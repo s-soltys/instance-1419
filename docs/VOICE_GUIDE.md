@@ -17,22 +17,23 @@ Every `.ink` script must obey this guide. The `consistency-auditor` checks all d
 * **Originality Boundary:** 100% original idioms, telemetry formats, and character voices—zero borrowed phrases or concepts from external CC BY-SA fiction.
 
 ## 1.5 Native-English Line-Edit, Physical Sanity & Anti-Cliché Checklist
-Before any `.ink` edit or `ui_copy.json` change is considered ready, both the writer and an **independent Prose & English Critic subagent** must run this 5-point audit:
-1. **5-Second Nitpicker Test:** Every sentence must read cleanly on its own with natural articles (`a full hundred percent`, `in the cold dark`, `a twenty-year silence`), standard collocations (`Sleep now` / `Rest easy`, not `Rest cleanly`; `a memory`, not `a warmth`), and zero ESL slips or telegraphese.
+Before any `.ink` edit or `ui_copy.json` change is considered ready, both the writer and the independent **`prose-critic`** skill (`.agents/skills/prose-critic/SKILL.md`) must run this audit:
+1. **5-Second Nitpicker & Plain-English / Low-Jargon Test:** Every sentence must read cleanly in natural, down-to-earth speech with proper articles (`a full hundred percent`, `in the cold dark`, `a twenty-year silence`), standard collocations (`Sleep now` / `Rest easy`, not `Rest cleanly`; `a memory`, not `a warmth`), zero ESL slips, and **zero unprompted sci-fi technobabble** (`connectome`, `subjective years`, `air-gap`, `safety hardware`, `telemetry` in warm/human speakers).
 2. **Read-Aloud Rhythm Check:** Speak every line aloud mentally at ~14–16 chars/s. Break up essay-style `—` aphorisms (`[Setup]—[punchy contrast]` must stay well under 35% of lines) and vary sentence openings/lengths.
-3. **Physical, Logic & Continuity Sanity:** Check concrete nouns and physics (`a paper cup of cold coffee`, not `a cold paper cup`; `ten light-years astern`, not `ten years astern`; no literal `heart rate` on digitized connectomes; no air-gap leaks or forgetting prior scenes).
+3. **Physical, Logic & Humane Address Sanity:** Check concrete nouns and physics (`a paper cup of cold coffee`, not `a cold paper cup`; `ten light-years astern`, not `ten years astern`; no literal `heart rate` on digitized minds; no air-gap leaks or forgetting prior scenes). **Never** address the protagonist as `"Instance-1419"` or `"1419"` in spoken dialogue.
 4. **No Cross-Character Prop Leakage:** Do not reuse Spouse-specific domestic props (`chipped mug`, `gutter`, `Tuesday`) inside the Intake Assistant, Overseer, or Sibling unless deliberately echoing a specific motif.
 5. **Blind Speaker-Voice Test:** Strip `# speaker:` tags from a cross-cast sample (`phantom_upload_witness`, `overseer`, `sibling_primary`, `phantom_spouse`, `archive_echo`). Each character must be identifiable from syntax, diction, and attitude alone.
 
-## 1.6 Two-Tier Voice Sync & Selective Regeneration Contract
+## 1.6 Two-Tier Voice Sync & Ask-Before-VO-Gen Contract
+* **HTML Review Pack Before VO Generation:** After `.ink` edits pass `prose-critic` and `npm run verify:fast`, export `npm run export:review` (`artifacts/shift_review.html`) and **ALWAYS ask the Creative Director to confirm before running `npm run generate:voices`**.
 * **Selective Regeneration:** `scripts/generate-voices.mjs` keys every clip by `synthHash` + `audioSha256`. Unchanged lines are **never** re-synthesized; only new or modified lines are sent to VoxCPM2-8bit, and removed lines are pruned cleanly.
 * **No Dynamic `{var}` in Voiced Lines:** Never embed `{humanity}` or other Ink variables inside voiced dialogue (use static conditional branches with separate `# id:` tags).
-* **Warn on Drafts, Hard-Block on `main`:** `scripts/lint-narrative.mjs` warns on `.ink` ↔ `voice_script.json` drift on local dev and draft branches, and **hard-fails** on PRs to `main`, pushes to `main`, releases, or when `VOICE_SYNC_STRICT=1` is set.
+* **Warn on Drafts, Hard-Block on `main` / `--release`:** `scripts/lint-narrative.mjs` warns on `.ink` ↔ `voice_script.json` drift, spoken jargon, `>35%` em-dashes, and `◇ ASK` hub floors on local dev/drafts, and **hard-fails** on PRs to `main`, pushes to `main`, `--release` (`24000 Hz` / `64k` MP3 parity included), or when `VOICE_SYNC_STRICT=1` is set (while `[RELATION:*]` parity, cross-knot burst chains, and spoken `1419` bans always hard-fail).
 
 ## 1.7 Pre-Scan Brief & Post-Scan Echo Prose Rules
 Every target entry in `src/content/anomalies.json` carries diegetic framing text authored to the same §1.5 native-English, hard-sci-fi bar as `.ink` dialogue:
 * **`preScanBrief` (`objective`, `instrumentAction`, `whyNow`):**
-  * **Length Cap:** `<= 16` words per field (`objective` settles over the 2.2s `optical_dive` callout; `whyNow` sits under the 3D reticle; `instrumentAction` labels the physical optical action).
+  * **Length Cap:** `<= 16` words per field (`objective` settles over the `3.6s` `optical_dive` handover; `whyNow` sits under the 3D reticle; `instrumentAction` labels the physical optical action).
   * **Register:** Concrete astronomical/engineering phrasing (never tutorialese like *"Click the circles to win"* or *"Unlock the next level"*).
   * **Spoiler-Floor Discipline (`spoilerFloorShift`):** Targets with `spoilerFloorShift <= 2` must **never** leak Sol–Centauri centering, artificiality, or the 93-billion-light-year enclosure—frame routine controls as genuine calibration or foreground dust checks.
 * **`postScanEcho` (`dossierFinding`, `psycheVoice`, `psycheLine`):**
@@ -70,7 +71,7 @@ Rendered sparingly at real turning points as softly styled italic marginalia (`�
   * *Mirroring:* Reacts explicitly to `sibling_delta = player_h - sibling_h` (pitying/grieving if you stay warm, eerily finishing each other's math if you both prune, or startled/hurt if you prune first).
 * **Secondary Sibling (`sibling_secondary` — `1418`, Missable):**
   * *Style:* Deadpan night-shift bureaucrat whose glitchy Overseer clock left them weirdly calm; treats deep-space solitude like an eccentric clerical desk.
-  * *Biological Parity:* Reuses `sibling_primary`'s exact biological voice anchor (`sibling_primary_warm.wav`), shifted via brisker cadence and off-phase carrier EQ (`210–5600 Hz`, subtle `1.03x` rate) so they register immediately as another copy of you.
+  * *Biological Parity:* Reuses `sibling_primary`'s exact biological voice anchor (`sibling_primary_warm.wav`), shifted via brisker cadence and off-phase carrier EQ (`210–5600 Hz`) so they register immediately as another copy of you.
 
 ### D. Dream Personas (`phantom_*` — 8 Dream Personas + 1 Prologue Anchor, Pure Intact Memories)
 All 8 Dream Personas (`phantom_spouse`, `phantom_parent`, `phantom_afternoon_stranger`, `phantom_rival` [neurotic, fiercely competitive, patterned precision, darkly extravagant Take B `14442`], `phantom_younger_self`, `phantom_skeptic`, `phantom_technician`, `phantom_waiting_room` — detailed in [`docs/CHARACTER_BIBLE.md`](CHARACTER_BIBLE.md), alongside the Prologue-only `phantom_upload_witness`) preserve Cast 2 restraint (natural close-mic warmth, zero melodrama or ASMR breathiness) and remain **pure intact memories unaware of the probe, pruning, or the 41,802-year gap**. Pre-upload friction stays anchored in their original scenes; the probe intrudes only via loops, missing rooms, telemetry slips, and fractal cracks.
@@ -90,7 +91,7 @@ All 8 Dream Personas (`phantom_spouse`, `phantom_parent`, `phantom_afternoon_str
 
 ## 3. Local Voice Generation Setup & Reproduction
 
-All character voice lines are synthesized locally using **VoxCPM2** (OpenBMB, Apache-2.0, 8-bit quantized 48 kHz continuous-latent TTS) running through Apple Silicon / MLX, with automated **Parakeet TDT 0.6B v3** STT WER verification (plus Qwen3-TTS and Kokoro-82M as fallbacks). Everything required to configure, anchor, and generate lines is committed to the repository:
+All character voice lines are synthesized locally using **VoxCPM2** (OpenBMB, Apache-2.0, 8-bit quantized 48 kHz continuous-latent TTS encoded to 24 kHz / 64 kbps MP3) running through Apple Silicon / MLX, with automated **Parakeet TDT 0.6B v3** STT WER verification. Everything required to configure, anchor, and generate lines is committed to the repository:
 
 * **Configuration:** [`src/content/voice_profiles.json`](../src/content/voice_profiles.json) holds the reserved Cast 2 single-anchor biological identities, `emotionInstructs` per emotion state (`warm`/`tender`/`fractured`, `measured`/`blunt`/`audit`, `warm`/`dry`/`joking`/`clipped`), `"voiced": false` for Psyche, and post-processing EQ/compression filters.
 * **Orchestration Script:** [`scripts/generate-voices.mjs`](../scripts/generate-voices.mjs) extracts all voiced dialogue lines from Ink stories (skipping `"voiced": false` speakers and stripping `(ARCHIVE · 1406):` prefixes), strips inline emotional markup (`[[warm:...]]`, `[[cold:...]]`), tracks turn continuation chains and per-line `synthHash` staleness, assigns deterministic IDs, and invokes the Python batch worker.
@@ -108,14 +109,16 @@ All character voice lines are synthesized locally using **VoxCPM2** (OpenBMB, Ap
    source .venv-voice/bin/activate
    pip install mlx mlx-audio soundfile numpy
    ```
-3. **Generate Voices:**
+3. **Generate Voices (ONLY after Director confirmation of `artifacts/shift_review.html`):**
    ```bash
+   # Extract voice_script.json + voice_runtime.json only (safe without Director confirm):
+   npm run generate:voices -- --extract-only
    # From project root (uses VoxCPM2-8bit + Parakeet WER QA by default):
    npm run generate:voices
    ```
+   * *Per-shift selective synthesis:* `npm run generate:voices -- --shift=2`
    * *Regenerating all anchors:* `npm run generate:voices -- --force-anchors`
    * *Forcing complete regeneration:* `npm run generate:voices -- --force`
    * *Generating specific lines:* `npm run generate:voices -- --ids=wake2_anim_transfer,intro_sib_open`
    * *Skipping STT QA pass (faster draft):* `npm run generate:voices -- --skip-stt-qa`
-   * *Legacy Qwen3-TTS or CPU Kokoro fallback:* `npm run generate:voices -- --provider=qwen3` or `--provider=kokoro`
 

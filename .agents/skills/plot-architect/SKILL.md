@@ -17,17 +17,17 @@ Use when designing or revising `docs/BEAT_SHEET.md`, `src/content/shifts.json`, 
 
 ## Core Workflow
 1. **Author the Shift Cohesion Packet (`docs/HARNESS.md` §1.6):**
-   * For every shift `1..6` in `shifts.json` v2, define `shiftMandate`, `requiredTargets` (2) + `optionalTargets` (1–2), monotonic `anomalyPhase`, and `narrativeHooks` (`openingKnot`, `postRequiredKnot`, `dreamKnot`, `optionalArchiveEchoId`).
+   * For every shift `1..6` in `shifts.json` v2, define `shiftMandate`, `requiredTargets` (3 in Shift 1; 2 in Shifts 2–6) + `optionalTargets` (1–2), monotonic `anomalyPhase`, and `narrativeHooks` (`openingKnot`, `postRequiredKnot`, `dreamKnot`, `optionalArchiveEchoId`).
    * For every target in `anomalies.json` v2 (narrative-owned fields only), lock `scaleClass` sign-off, `anomalyRole`, `spoilerFloorShift`, `preScanBrief` (`<=16` words/field), `postScanEcho` (`dossierFinding <=110` chars, unvoiced `psycheLine <=22` words, unique `storyFlag`), and `proofContribution`.
    * Wire target-reactive triggers (`requiredDecodedTargets`, `minRequiredScansInShift`, `minOptionalScansInShift`, `requiresFlag`) in `src/content/storylets.json`.
 2. **Enforce the 2-Hour Pacing Budget & Shift Scan Rule:**
    * Target runtime: **105–135 minutes** (`12k–16k` words read per run across Prologue + 6 Shifts + Finale; ~12–15 instruments played).
-   * Enforce **2 required optical scans + 1–2 optional push-your-luck deeper scans per shift** across the 21-instrument sky.
+   * Enforce **3 required scans in Shift 1 + 1 optional; 2 required + 1–2 optional push-your-luck deeper scans in Shifts 2–6** across the 21-instrument sky.
 3. **Coordinate the Overseer Network Timeline & 9-Persona Pool:**
    * Shifts 1–3 synchronized wake-ups (plus Shift 3 out-of-phase Secondary Sibling `1418` discovery window); Shift 4+ Overseer desynchronization; 3 sparse Archive tapes (`1406`, `1411`, `0812`).
-   * Manage **9 Dream Personas** (`2 Fixed Anchors + 2 rotating` = 4 cached/run); pair `<70%` downward pruning with sacrificing a specific cached persona (`Max_H` drop).
+   * Manage **1 Prologue Anchor + 8 Dream Personas** (`2 Fixed Anchors + 2 rotating` = 4 cached/run); pair `<70%` downward pruning with sacrificing a specific cached persona (`Max_H` drop).
 4. **Verify Economy Math & Real Ink:**
-   * Validate `balance.json` (`clean`, `deep_overclock`, `partial`), `shifts.json`, and compiled Ink via `node scripts/sim-playthroughs.mjs` and `npm run verify:fast`.
+   * Validate `balance.json` (`clean`, `partial`), `shifts.json`, and compiled Ink via `node scripts/sim-playthroughs.mjs` and `npm run verify:fast`.
 
 ## Hard Constraints
 * Honor all `docs/CANON.md` hard boundaries (never explain volunteer motive or 41,802-yr human evolution; zero proper names for loved ones).

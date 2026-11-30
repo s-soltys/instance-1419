@@ -8,6 +8,7 @@ test-results/
 artifacts/visual-check/
 artifacts/e2e-visual/
 artifacts/playscript.md
+artifacts/shift_review.html
 *.local
 .env
 .env.*

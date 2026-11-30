@@ -2,7 +2,7 @@
 
 **Target Runtime:** ~120 minutes (105–135 min acceptable blind playtest range)  
 **Target Read Prose Per Playthrough:** ~12,000–16,000 words  
-**Structure:** Prologue + 6 Waking/Dream Shifts (**2 required optical scans + 1–2 optional push-your-luck deeper scans per shift**; 2-stage baselines vs. 3-stage anomalies) + Interactive Signal Board & 20-Year Freeze Finale (3 Endings)
+**Structure:** Prologue + 6 Waking/Dream Shifts (**3 required scans in Shift 1 calibration + 1 optional; 2 required optical scans + 1–2 optional push-your-luck deeper scans in Shifts 2–6**; 2-stage baselines vs. 3-stage anomalies) + Interactive Signal Board & 20-Year Freeze Finale (3 Endings)
 
 ---
 
@@ -22,9 +22,9 @@
 
 ## 1.5 Shift Cohesion Matrix (All 21 Instruments Mapped)
 
-Every shift requires **2 Mandate Scans** to unlock Dream Defragmentation / shift advance and offers **1–2 Optional Push-Your-Luck Scans** (`+Anomaly`, `+Chaos_Drift`, `+Overseer_Suspicion`). See [`docs/CANON.md`](CANON.md) §2.5 for scale classes and spoiler-floor rules.
+Shift 1 requires **3 Mandate Scans** (home vector, prism calibration, J1419-A glitch) + **1 Optional Scan**; Shifts 2–6 require **2 Mandate Scans** to unlock Dream Defragmentation / shift advance and offer **1–2 Optional Push-Your-Luck Scans** (`+Anomaly`, `+Chaos_Drift`, `+Overseer_Suspicion`). See [`docs/CANON.md`](CANON.md) §2.5 for scale classes and spoiler-floor rules.
 
-| Shift | Shift Mandate | 2 Required Targets (Instrument) | 1–2 Optional Targets (Instrument) | Proof Thread | Sibling / Overseer / Archive Hooks |
+| Shift | Shift Mandate | Required Targets *(3 in Shift 1; 2 in Shifts 2–6)* | 1–2 Optional Targets (Instrument) | Proof Thread | Sibling / Overseer / Archive Hooks |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **1. Wake & Baseline** | Verify optics on home stars, calibrate wavelength prism on M57, and inspect Sibling 1420's J1419-A glitch. | `sol_centauri_bearing` (`constellation_recall` `CON-02` v4)<br>`fraunhofer_prism_knot` (`spectral_prism` `PRM-09`)<br>`cluster_j1419_a` (`lens_focus` `LNS-04`) | `carina_rift_nebula` (`wave_shaper` `WAV-01`) | Set 10.0-ly home vector; calibrate wavelength prism; expose straight notch behind J1419-A; optionally exclude dust. | `1420` relay opens after `PRM-09`; **Archive `1406`** + Overseer baseline on `LNS-04`; **A4 optional "stay awake"** before Dream 1. |
 | **2. Dust & Horizon Noise** | Rule out Milky Way dust, stellar glare, and normal planetary artifacts. | `dust_polarized_veil` (`polarization_filter` `POL-12`)<br>`deep_exposure_window` (`exposure_stacker` `EXP-13`) | `fomalhaut_glare_well` (`coronagraph_mask` `COR-11`)<br>`kepler_transit_arc` (`exoplanet_transit` `TRN-08`) | Dust extinction excluded; HUDF deep stack confirms notch behind $z>5$ galaxies; 1st routine exoplanet shimmer. | `1420` corroborates clean sky; Overseer flags elevated focus → Dream 2 (`phantom_parent`, 1st Prune/Petition). |

@@ -1,6 +1,6 @@
 {
   "name": "instance-1419",
-  "version": "0.1.0-spike",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,6 +12,7 @@
     "generate:music": "node scripts/generate-music.mjs",
     "lint:narrative": "node scripts/lint-narrative.mjs",
     "export:playscript": "node scripts/export-playscript.mjs",
+    "export:review": "node scripts/export-playscript.mjs",
     "check:hygiene": "node scripts/check-hygiene.mjs",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
@@ -31,7 +32,6 @@
   "devDependencies": {
     "@types/three": "^0.172.0",
     "jsdom": "^31.0.1",
-    "kokoro-js": "^1.2.1",
     "playwright-core": "^1.65.1",
     "typescript": "^5.7.3",
     "vite": "^6.1.0",

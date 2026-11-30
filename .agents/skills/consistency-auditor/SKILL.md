@@ -27,4 +27,4 @@ Run at the end of every feature or milestone before marking anything `"passing"`
    * Audit lore & hard numbers against `docs/CANON.md` (`Instance-1419`, `41,802 years`, `1,417 prior copies`, `~10 ly`, `93B ly`, `~2 subjective years`, `20-year freeze`, `2 required + optional` shift scans, `9` Dream Personas with `2 Fixed Anchors + 2 rotating`, §2.5 Scale Taxonomy & Spoiler-Horizon rules).
    * Audit prose, choice UX, burst/choice pacing (`1–3` spoken lines, `<= 5` visible choices), native-English/physical sanity (`docs/VOICE_GUIDE.md` §1.5 & §1.7), persisted `voice_script.json` sync & `sttWer` diffs, layout, and Cast 2 VO fidelity against `docs/VOICE_GUIDE.md`, `docs/ART_DIRECTION.md`, and the 4-point Taste Compass (`docs/HARNESS.md`).
 3. **Output Format:**
-   * Write concise audit reports under `docs/audits/<milestone>.md` with `PASS / BLOCKED` verdict and file/line-referenced fix tickets. Never silently rewrite creative work.
+   * Return a concise `PASS / BLOCKED` verdict (or typed `{pass, issues: [{file, line, severity, fix}]}` JSON in workflows) with file/line-referenced fix tickets. Never silently rewrite creative work.

@@ -453,7 +453,16 @@ function createInkHarnessStory(storyJson = compiledStories[0].json) {
   return { story, simState, syncVars };
 }
 
-function traverseRealInkKnot(knotName, rng, stateOverrides = {}) {
+function countWords(text) {
+  if (typeof text !== 'string') return 0;
+  const cleaned = text
+    .replace(/\[\[target:[a-z0-9_]+(?:::|\|)([^\]]+)\]\]/gi, '$1')
+    .replace(/\[\[(?:warm|cold):([^\]]+)\]\]/gi, '$1');
+  const m = cleaned.match(/\b[a-zA-Z0-9'’-]+\b/g);
+  return m ? m.length : 0;
+}
+
+function traverseRealInkKnot(knotName, rng, stateOverrides = {}, { askRate = null } = {}) {
   const storyJson = findStoryJsonForKnot(knotName);
   if (!storyJson) {
     throw new Error(`[sim-playthroughs] Missing compiled Ink knot "${knotName}"`);
@@ -463,13 +472,18 @@ function traverseRealInkKnot(knotName, rng, stateOverrides = {}) {
   story.ChoosePathString(knotName);
 
   const lines = [];
+  let readWords = 0;
   let steps = 0;
+  let asksTaken = 0;
   const MAX_STEPS = 200;
 
   while (steps < MAX_STEPS) {
     while (story.canContinue) {
       const txt = story.Continue()?.trim();
-      if (txt) lines.push(txt);
+      if (txt) {
+        lines.push(txt);
+        readWords += countWords(txt);
+      }
       steps++;
       if (steps >= MAX_STEPS) {
         throw new Error(`[sim-playthroughs] Ink infinite loop in knot "${knotName}"`);
@@ -478,10 +492,24 @@ function traverseRealInkKnot(knotName, rng, stateOverrides = {}) {
     const choices = story.currentChoices;
     if (choices.length === 0) break;
 
-    // Avoid infinitely looping on optional # kind:ask choices by picking advancing choices after a couple asks
+    const askChoices = choices.filter((c) => (c.tags ?? []).some((t) => t.trim() === 'kind:ask'));
     const nonAskChoices = choices.filter((c) => !(c.tags ?? []).some((t) => t.trim() === 'kind:ask'));
-    const pool = steps > 40 && nonAskChoices.length > 0 ? nonAskChoices : choices;
-    const pick = pool[Math.floor(rng() * pool.length)];
+
+    let pick;
+    if (askRate !== null) {
+      if (askChoices.length > 0 && asksTaken < 10 && rng() < askRate) {
+        pick = askChoices[Math.floor(rng() * askChoices.length)];
+        asksTaken++;
+      } else {
+        const pool = nonAskChoices.length > 0 ? nonAskChoices : choices;
+        pick = pool[Math.floor(rng() * pool.length)];
+      }
+    } else {
+      // Avoid infinitely looping on optional # kind:ask choices by picking advancing choices after a couple asks
+      const pool = steps > 40 && nonAskChoices.length > 0 ? nonAskChoices : choices;
+      pick = pool[Math.floor(rng() * pool.length)];
+    }
+    readWords += countWords(pick.text ?? '');
     story.ChooseChoiceIndex(pick.index);
     syncVars();
     steps++;
@@ -490,7 +518,7 @@ function traverseRealInkKnot(knotName, rng, stateOverrides = {}) {
   if (lines.length === 0) {
     throw new Error(`[sim-playthroughs] Ink knot "${knotName}" produced 0 text lines`);
   }
-  return { lines, simState };
+  return { lines, simState, readWords };
 }
 
 // Dynamically iterate implemented shifts + verify StoryletScheduler-style conditions
@@ -562,13 +590,18 @@ function pickStoryletSim(simCtx, targetMode) {
   }
 }
 
+const implementedShiftNums = implementedShifts.map((s) => s.shift);
 const inkRand = mulberry32(41802);
 const HUM_PRESETS = [84, 70, 56, 32];
 let inkTraversals = 0;
-for (let i = 0; i < 120; i++) {
+const sweepCount = Math.max(120, ENTRY_KNOTS.length * HUM_PRESETS.length * implementedShiftNums.length);
+for (let i = 0; i < sweepCount; i++) {
   const knot = ENTRY_KNOTS[i % ENTRY_KNOTS.length];
-  const hum = HUM_PRESETS[i % HUM_PRESETS.length];
-  const shift = i % 3 === 0 ? 2 : 1;
+  const hum = HUM_PRESETS[Math.floor(i / ENTRY_KNOTS.length) % HUM_PRESETS.length];
+  const shift =
+    implementedShiftNums[
+      Math.floor(i / (ENTRY_KNOTS.length * HUM_PRESETS.length)) % implementedShiftNums.length
+    ];
   traverseRealInkKnot(knot, inkRand, { humanity: hum, shift });
   inkTraversals++;
 }
@@ -595,7 +628,175 @@ for (let i = 0; i < 120; i++) {
   }
 }
 
+// Unreachable / dead knot detection inside implemented .ink files (ignoring vars.ink & Ink functions)
+{
+  const DIALOGUE_DIR = path.join(ROOT, 'src', 'content', 'dialogue');
+  const mainInkPath = path.join(DIALOGUE_DIR, 'main.ink');
+  const includedInkFiles = [];
+  if (fs.existsSync(mainInkPath)) {
+    const mainRaw = fs.readFileSync(mainInkPath, 'utf8');
+    for (const m of mainRaw.matchAll(/^\s*INCLUDE\s+(.+)\s*$/gm)) {
+      const rel = m[1].trim().replace(/\\/g, '/');
+      if (rel === 'shared/vars.ink' || rel.endsWith('/vars.ink')) continue;
+      const abs = path.join(DIALOGUE_DIR, rel);
+      if (fs.existsSync(abs)) includedInkFiles.push({ rel, abs });
+    }
+  }
+  const declaredKnots = new Map();
+  const knotEdges = new Map();
+  for (const { rel, abs } of includedInkFiles) {
+    const lines = fs.readFileSync(abs, 'utf8').split(/\r?\n/);
+    let curKnot = null;
+    let inFunc = false;
+    for (const rawLine of lines) {
+      const t = rawLine.trim();
+      if (!t || t.startsWith('//')) continue;
+      if (t.startsWith('===')) {
+        const m = t.match(/^===\s*(function\s+)?([a-zA-Z0-9_]+)/);
+        inFunc = Boolean(m?.[1]);
+        curKnot = inFunc ? null : (m?.[2] ?? null);
+        if (curKnot) {
+          declaredKnots.set(curKnot, rel);
+          if (!knotEdges.has(curKnot)) knotEdges.set(curKnot, new Set());
+        }
+        continue;
+      }
+      if (inFunc || !curKnot) continue;
+      for (const m of t.matchAll(/->\s*([a-zA-Z0-9_.]+)/g)) {
+        const target = m[1].split('.')[0];
+        if (target && target !== 'DONE' && target !== 'END') {
+          knotEdges.get(curKnot).add(target);
+        }
+      }
+      for (const m of t.matchAll(/#\s*(?:auto_interrupt|resume_dream):([a-zA-Z0-9_]+)/g)) {
+        knotEdges.get(curKnot).add(m[1]);
+      }
+    }
+  }
+  const reachQueue = [
+    ...ENTRY_KNOTS,
+    'intro_overseer_wakeup',
+  ].filter((k) => declaredKnots.has(k));
+  const reachableKnots = new Set();
+  while (reachQueue.length > 0) {
+    const k = reachQueue.shift();
+    if (reachableKnots.has(k)) continue;
+    reachableKnots.add(k);
+    for (const nxt of knotEdges.get(k) ?? []) {
+      if (!reachableKnots.has(nxt)) reachQueue.push(nxt);
+    }
+  }
+  const deadKnots = [...declaredKnots.entries()]
+    .filter(([k]) => !reachableKnots.has(k))
+    .map(([k, rel]) => `${k} (${rel})`);
+  if (deadKnots.length > 0) {
+    throw new Error(`[sim-playthroughs] Unreachable/dead Ink knot(s) detected: ${deadKnots.join(', ')}`);
+  }
+}
+
+// Per-run read-path word count & estimated runtime across implemented shifts
+function estimateImplementedReadPath() {
+  const pacingRand = mulberry32(141900);
+  const anomaliesById = new Map(anomaliesData.anomalies.map((a) => [a.id, a]));
+  const sampleRuns = 12;
+  let totalWordsAllRuns = 0;
+  let totalMinigameMinsAllRuns = 0;
+  let totalDreamTransitionMinsAllRuns = 0;
+
+  for (let r = 0; r < sampleRuns; r++) {
+    const hum = HUM_PRESETS[r % HUM_PRESETS.length];
+    const askRate = r % 2 === 0 ? 0.75 : 0.45;
+    let runWords = 0;
+    let runMinigameMins = 0;
+    let runDreamTransMins = 0;
+
+    for (const sh of implementedShifts) {
+      const hooks = sh.narrativeHooks ?? {};
+      const shiftStorylets = storyletsData.storylets
+        .filter((st) => {
+          const c = st.conditions ?? {};
+          if (c.exactShift !== undefined) return c.exactShift === sh.shift;
+          return sh.shift >= (c.minShift ?? 1) && sh.shift <= (c.maxShift ?? 6);
+        })
+        .map((st) => st.knot);
+
+      const shiftKnots = new Set();
+      if (sh.shift === 1) {
+        shiftKnots.add('intro_prologue_assistant');
+        shiftKnots.add('intro_overseer_wakeup');
+        shiftKnots.add('intro_sibling_first_call');
+      }
+      for (const hk of [hooks.openingKnot, hooks.postRequiredKnot, hooks.dreamKnot]) {
+        if (hk) shiftKnots.add(hk);
+      }
+      for (const sk of shiftStorylets) shiftKnots.add(sk);
+      shiftKnots.add('overseer_interrogation');
+      shiftKnots.add('dream_partner_aftermath');
+      if (sh.shift === 6) shiftKnots.add('future_humanity_echo');
+
+      for (const k of shiftKnots) {
+        if (!findStoryJsonForKnot(k)) continue;
+        const { readWords } = traverseRealInkKnot(k, pacingRand, { humanity: hum, shift: sh.shift }, { askRate });
+        runWords += readWords;
+      }
+
+      const reqIds = sh.requiredTargets ?? [];
+      const optIds = sh.optionalTargets ?? [];
+      const scannedIds = [...reqIds, ...optIds.filter((_, idx) => (r + idx) % 2 === 0)];
+      for (const tid of scannedIds) {
+        const a = anomaliesById.get(tid);
+        if (!a) continue;
+        runWords += countWords(a.preScanBrief?.objective ?? '');
+        runWords += countWords(a.preScanBrief?.instrumentAction ?? '');
+        runWords += countWords(a.preScanBrief?.whyNow ?? '');
+        runWords += countWords(a.postScanEcho?.dossierFinding ?? '');
+        runWords += countWords(a.postScanEcho?.psycheLine ?? '');
+      }
+
+      runMinigameMins += scannedIds.length * 2.5;
+      runDreamTransMins += 3.0 + (sh.shift === 1 ? 1.5 : 0);
+    }
+
+    totalWordsAllRuns += runWords;
+    totalMinigameMinsAllRuns += runMinigameMins;
+    totalDreamTransitionMinsAllRuns += runDreamTransMins;
+  }
+
+  const avgWords = Math.round(totalWordsAllRuns / sampleRuns);
+  const avgMgMins = totalMinigameMinsAllRuns / sampleRuns;
+  const avgDreamMins = totalDreamTransitionMinsAllRuns / sampleRuns;
+  const avgRuntimeMin = Number((avgWords / 145 + avgMgMins + avgDreamMins).toFixed(1));
+  const scale = implementedShifts.length / 6;
+  const targetWordMin = Math.round(12000 * scale);
+  const targetWordMax = Math.round(16000 * scale);
+  const targetMinMin = Math.round(105 * scale);
+  const targetMinMax = Math.round(135 * scale);
+
+  if (avgWords < Math.round(targetWordMin * 0.6) || avgWords > Math.round(targetWordMax * 1.5)) {
+    console.warn(
+      `[sim-playthroughs] WARN: Read-path word count (${avgWords} words) drifts far outside scaled target ${targetWordMin}..${targetWordMax} words for ${implementedShifts.length}/6 shift(s).`
+    );
+  }
+  if (avgRuntimeMin < targetMinMin * 0.6 || avgRuntimeMin > targetMinMax * 1.5) {
+    console.warn(
+      `[sim-playthroughs] WARN: Estimated runtime (${avgRuntimeMin} min) drifts far outside scaled target ${targetMinMin}..${targetMinMax} min for ${implementedShifts.length}/6 shift(s).`
+    );
+  }
+
+  return {
+    avgWords,
+    avgRuntimeMin,
+    targetWordMin,
+    targetWordMax,
+    targetMinMin,
+    targetMinMax,
+  };
+}
+
+const pacing = estimateImplementedReadPath();
+
 console.log(
-  `[sim-playthroughs] PASS (${TOTAL_RUNS} economy runs + ${inkTraversals} real-Ink knot traversals across ${ENTRY_KNOTS.length} knots, 0 soft-locks, permanent ceiling invariant verified): ` +
+  `[sim-playthroughs] PASS (${TOTAL_RUNS} economy runs + ${inkTraversals} real-Ink traversals across ${ENTRY_KNOTS.length} knots & ${implementedShifts.length}/6 implemented shift(s); ` +
+    `read-path ~${pacing.avgWords} words / ~${pacing.avgRuntimeMin} min est. [scaled target ${pacing.targetWordMin}..${pacing.targetWordMax}w, ${pacing.targetMinMin}..${pacing.targetMinMax}m], 0 dead knots, 0 soft-locks, permanent ceiling verified): ` +
     JSON.stringify(endingCounts)
 );

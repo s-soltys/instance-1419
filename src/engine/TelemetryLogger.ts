@@ -1,5 +1,9 @@
+import shiftsData from '../content/shifts.json';
 import { platform } from '../platform/PlatformAdapter';
 import type { GameMode, GameState } from './StateStore';
+
+const REQUIRED_TARGET_IDS = new Set(shiftsData.shifts.flatMap((sh) => sh.requiredTargets ?? []));
+const OPTIONAL_TARGET_IDS = new Set(shiftsData.shifts.flatMap((sh) => sh.optionalTargets ?? []));
 
 export type TelemetryEventType =
   | 'session_start'
@@ -31,10 +35,30 @@ export class TelemetryLogger {
   private readonly startedIso = new Date().toISOString();
   private readonly events: TelemetryEvent[] = [];
   private lastMode: GameMode | null = null;
+  private lastShift: number;
+  private shiftStartedAtMs: number;
+  private readonly shiftDurationsSec: Record<string, number> = {};
+  private minHumanity: number;
+  private maxHumanity: number;
 
   constructor(initialState: GameState) {
     this.lastMode = initialState.mode;
+    this.lastShift = initialState.shift;
+    this.shiftStartedAtMs = this.startedAtMs;
+    this.minHumanity = initialState.humanity;
+    this.maxHumanity = initialState.humanity;
     this.record('session_start', initialState, { mode: initialState.mode, shift: initialState.shift });
+  }
+
+  private flushShiftDuration(shiftNum: number, nowMs: number): void {
+    const deltaSec = Math.max(0, (nowMs - this.shiftStartedAtMs) / 1000);
+    const key = String(shiftNum);
+    this.shiftDurationsSec[key] = Number(((this.shiftDurationsSec[key] ?? 0) + deltaSec).toFixed(2));
+  }
+
+  private trackHumanity(humanity: number): void {
+    this.minHumanity = Math.min(this.minHumanity, humanity);
+    this.maxHumanity = Math.max(this.maxHumanity, humanity);
   }
 
   record(
@@ -42,11 +66,21 @@ export class TelemetryLogger {
     state: GameState,
     data?: Record<string, string | number | boolean>
   ): void {
+    const nowMs = performance.now();
+    this.trackHumanity(state.humanity);
+
+    if (type === 'shift_advance') {
+      const fromShift = typeof data?.fromShift === 'number' ? data.fromShift : this.lastShift;
+      this.flushShiftDuration(fromShift, nowMs);
+      this.lastShift = typeof data?.toShift === 'number' ? data.toShift : state.shift;
+      this.shiftStartedAtMs = nowMs;
+    }
+
     if (this.events.length >= MAX_EVENTS) {
       this.events.shift();
     }
     this.events.push({
-      tSec: Number(((performance.now() - this.startedAtMs) / 1000).toFixed(2)),
+      tSec: Number(((nowMs - this.startedAtMs) / 1000).toFixed(2)),
       type,
       humanity: state.humanity,
       maxHumanity: state.maxHumanity,
@@ -57,6 +91,11 @@ export class TelemetryLogger {
   }
 
   observeMode(state: GameState): void {
+    this.trackHumanity(state.humanity);
+    if (state.shift !== this.lastShift) {
+      const prevShift = this.lastShift;
+      this.record('shift_advance', state, { fromShift: prevShift, toShift: state.shift });
+    }
     if (state.mode !== this.lastMode) {
       this.lastMode = state.mode;
       this.record('mode_change', state, { mode: state.mode, targetId: state.activeTargetId ?? '' });
@@ -68,14 +107,45 @@ export class TelemetryLogger {
   }
 
   exportSummary(state: GameState): Record<string, unknown> {
+    const nowMs = performance.now();
     const minigameCompletes = this.events.filter((e) => e.type === 'minigame_complete');
+    const dialogueChoiceCount = this.events.filter((e) => e.type === 'dialogue_choice').length;
+
+    const shiftDurationsSec: Record<string, number> = { ...this.shiftDurationsSec };
+    const activeShiftKey = String(state.shift);
+    const activeShiftElapsed = Math.max(0, (nowMs - this.shiftStartedAtMs) / 1000);
+    shiftDurationsSec[activeShiftKey] = Number(
+      ((shiftDurationsSec[activeShiftKey] ?? 0) + activeShiftElapsed).toFixed(2)
+    );
+
+    const decodedSet = new Set(state.decodedMinigameTargets);
+    let requiredScansCount = 0;
+    let optionalScansCount = 0;
+    for (const targetId of decodedSet) {
+      if (REQUIRED_TARGET_IDS.has(targetId)) requiredScansCount++;
+      else if (OPTIONAL_TARGET_IDS.has(targetId)) optionalScansCount++;
+    }
+
+    const humanityTrajectory = {
+      min: Math.min(this.minHumanity, state.humanity),
+      max: Math.max(this.maxHumanity, state.humanity),
+      final: state.humanity,
+    };
+
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       startedAt: this.startedIso,
       exportedAt: new Date().toISOString(),
-      elapsedSec: Number(((performance.now() - this.startedAtMs) / 1000).toFixed(2)),
+      elapsedSec: Number(((nowMs - this.startedAtMs) / 1000).toFixed(2)),
       eventCount: this.events.length,
       minigamesCompletedCount: minigameCompletes.length,
+      endingId: state.endingId ?? null,
+      shiftDurationsSec,
+      requiredScansCount,
+      optionalScansCount,
+      prunedCount: state.prunedPersonas.length,
+      dialogueChoiceCount,
+      humanityTrajectory,
       finalStateSnapshot: {
         shift: state.shift,
         mode: state.mode,

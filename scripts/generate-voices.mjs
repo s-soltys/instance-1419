@@ -20,10 +20,11 @@ const COMPILED_DIR = path.join(DIALOGUE_DIR, 'compiled');
 const VOICE_SCRIPT_PATH = path.join(COMPILED_DIR, 'voice_script.json');
 const VOICE_RUNTIME_PATH = path.join(COMPILED_DIR, 'voice_runtime.json');
 const PROFILES_PATH = path.join(ROOT, 'src', 'content', 'voice_profiles.json');
+const SHIFTS_PATH = path.join(ROOT, 'src', 'content', 'shifts.json');
+const STORYLETS_PATH = path.join(ROOT, 'src', 'content', 'storylets.json');
 const VOICES_OUT_DIR = path.join(ROOT, 'public', 'voices');
 const ANCHORS_DIR = path.join(ROOT, '.voice-anchors');
 const VOXCPM2_WORKER = path.join(ROOT, 'scripts', 'generate-voices-voxcpm2.py');
-const QWEN3_WORKER = path.join(ROOT, 'scripts', 'generate-voices-qwen3.py');
 
 fs.mkdirSync(COMPILED_DIR, { recursive: true });
 fs.mkdirSync(VOICES_OUT_DIR, { recursive: true });
@@ -42,7 +43,6 @@ const forceRegen = args.includes('--force');
 const forceAnchors = args.includes('--force-anchors');
 const skipSttQa = args.includes('--skip-stt-qa');
 const noContinuation = args.includes('--no-continuation');
-const batchSizeArg = args.find((a) => a.startsWith('--batch-size='))?.split('=')[1];
 const idsArg = args.find((a) => a.startsWith('--ids='))?.split('=')[1];
 const shiftArg = args.find((a) => a.startsWith('--shift='))?.split('=')[1];
 const fileArg = args.find((a) => a.startsWith('--file='))?.split('=')[1];
@@ -56,16 +56,100 @@ const onlySpeakers = speakerArg ? new Set(speakerArg.split(',').map((s) => s.tri
 const onlyKnotPrefixes = knotArg ? knotArg.split(',').map((s) => s.trim()).filter(Boolean) : null;
 const hasFilter = Boolean(onlyIds || onlyShift || onlyFileSub || onlySpeakers || onlyKnotPrefixes);
 
+function buildShiftFilterMeta(shiftNum) {
+  const meta = {
+    knots: new Set(),
+    targetIds: [],
+    archiveEchoId: null,
+  };
+  if (!shiftNum) return meta;
+
+  const shiftsJson = fs.existsSync(SHIFTS_PATH) ? JSON.parse(fs.readFileSync(SHIFTS_PATH, 'utf8')) : { shifts: [] };
+  const storyletsJson = fs.existsSync(STORYLETS_PATH) ? JSON.parse(fs.readFileSync(STORYLETS_PATH, 'utf8')) : { storylets: [] };
+  const shiftDef = (shiftsJson.shifts ?? []).find((s) => s.shift === shiftNum);
+  const seeds = new Set();
+
+  if (shiftDef) {
+    meta.targetIds = [...(shiftDef.requiredTargets ?? []), ...(shiftDef.optionalTargets ?? [])];
+    const hooks = shiftDef.narrativeHooks ?? {};
+    for (const hk of ['openingKnot', 'postRequiredKnot', 'dreamKnot']) {
+      if (typeof hooks[hk] === 'string' && hooks[hk]) seeds.add(hooks[hk]);
+    }
+    if (typeof hooks.optionalArchiveEchoId === 'string' && hooks.optionalArchiveEchoId) {
+      meta.archiveEchoId = hooks.optionalArchiveEchoId;
+    }
+  }
+
+  for (const st of storyletsJson.storylets ?? []) {
+    const c = st.conditions ?? {};
+    const exactOrScoped =
+      c.exactShift === shiftNum || (c.minShift === shiftNum && c.maxShift === shiftNum);
+    if (exactOrScoped && st.knot) seeds.add(st.knot);
+  }
+
+  // Expand reachable knots inside matching shift files or from shift seeds (without crossing into shared hubs)
+  const SHARED_HUBS = new Set(['overseer_interrogation', 'dream_partner_aftermath', 'future_humanity_echo']);
+  const edges = new Map();
+  for (const abs of walkInkFiles(DIALOGUE_DIR, { includeStructural: false })) {
+    const raw = fs.readFileSync(abs, 'utf8');
+    let curKnot = null;
+    let inFunc = false;
+    for (const rawLine of raw.split(/\r?\n/)) {
+      const t = rawLine.trim();
+      if (!t || t.startsWith('//')) continue;
+      if (t.startsWith('===')) {
+        const m = t.match(/^===\s*(function\s+)?([a-zA-Z0-9_]+)/);
+        inFunc = Boolean(m?.[1]);
+        curKnot = inFunc ? null : (m?.[2] ?? null);
+        if (curKnot && !edges.has(curKnot)) edges.set(curKnot, new Set());
+        continue;
+      }
+      if (inFunc || !curKnot) continue;
+      for (const dm of t.matchAll(/->\s*([a-zA-Z0-9_.]+)/g)) {
+        const target = dm[1].split('.')[0];
+        if (target && target !== 'DONE' && target !== 'END') {
+          edges.get(curKnot).add(target);
+        }
+      }
+    }
+  }
+
+  const queue = [...seeds];
+  while (queue.length > 0) {
+    const k = queue.shift();
+    if (meta.knots.has(k)) continue;
+    meta.knots.add(k);
+    for (const nxt of edges.get(k) ?? []) {
+      if (!meta.knots.has(nxt) && (shiftNum === 1 || !SHARED_HUBS.has(nxt))) {
+        queue.push(nxt);
+      }
+    }
+  }
+  return meta;
+}
+
+const shiftFilterMeta = buildShiftFilterMeta(onlyShift);
+
 function matchesFilter(entry) {
   if (onlyIds && !onlyIds.has(entry.lineId)) return false;
   if (onlyShift) {
     const sf = entry._sourceFile ?? '';
     const knot = entry.knot ?? '';
+    const lineId = entry.lineId ?? '';
     const shiftMatch =
       sf.includes(`shift${onlyShift}`) ||
+      sf.startsWith(`shifts/shift${onlyShift}`) ||
+      sf.includes(`dreams/shift${onlyShift}`) ||
       knot.startsWith(`shift${onlyShift}_`) ||
       knot.startsWith(`s${onlyShift}_`) ||
-      (onlyShift === 1 && sf.includes('spike_shift1'));
+      knot.startsWith(`dream_shift${onlyShift}`) ||
+      (onlyShift === 1 && sf.includes('spike_shift1')) ||
+      shiftFilterMeta.knots.has(knot) ||
+      shiftFilterMeta.targetIds.some((tid) => knot.includes(tid) || sf.includes(tid) || lineId.includes(tid)) ||
+      Boolean(
+        shiftFilterMeta.archiveEchoId &&
+          (knot.includes(shiftFilterMeta.archiveEchoId) || lineId.includes(shiftFilterMeta.archiveEchoId.replace(/_echo$/, '')))
+      );
     if (!shiftMatch) return false;
   }
   if (onlyFileSub && !(entry._sourceFile ?? '').includes(onlyFileSub)) return false;
@@ -99,11 +183,9 @@ function writeScriptArtifacts(entries, prevById, synthesizedIds) {
   const engineName =
     activeProvider === 'voxcpm2'
       ? 'voxcpm2-8bit'
-      : activeProvider === 'qwen3'
-        ? 'qwen3-tts-12hz-1.7b-base-4bit'
-        : activeProvider === 'kokoro'
-          ? 'kokoro-82m-q8'
-          : activeProvider;
+      : activeProvider === 'kokoro'
+        ? 'kokoro-82m-q8'
+        : activeProvider;
   const serializedLines = entries.map(({ turnPrevSpokenText: _omit, _sourceFile: _omitSrc, ...rest }) => {
     const prev = prevById.get(rest.lineId);
     const outPath = path.join(ROOT, 'public', rest.audioFile);
@@ -278,58 +360,6 @@ function synthesizeVoxcpm2(entries, prevById) {
   return synthesizedIds;
 }
 
-function synthesizeQwen3(entries, prevById) {
-  const { filtered, pending } = getPendingEntries(entries, prevById);
-  const synthesizedIds = new Set();
-  if (pending.length === 0) {
-    console.log(`[generate-voices] Qwen3-TTS: 0 generated, ${filtered.length} cached.`);
-    return synthesizedIds;
-  }
-
-  const pythonBin = resolveVoicePython();
-  const qwen3Config = { ...(profilesJson.qwen3 ?? {}) };
-  if (batchSizeArg) {
-    qwen3Config.batchSize = Math.max(1, Number.parseInt(batchSizeArg, 10) || 4);
-  }
-
-  const jobPath = `/tmp/i1419_qwen3_job_${Date.now()}.json`;
-  const reportPath = `/tmp/i1419_qwen3_report_${Date.now()}.json`;
-  const jobPayload = {
-    qwen3Config,
-    anchorsDir: ANCHORS_DIR,
-    profiles,
-    reportPath,
-    tasks: pending.map((entry) => ({
-      lineId: entry.lineId,
-      speaker: entry.speaker,
-      emotion: entry.emotion,
-      spokenText: entry.spokenText,
-      outPath: path.join(ROOT, 'public', entry.audioFile),
-    })),
-  };
-
-  fs.writeFileSync(jobPath, JSON.stringify(jobPayload, null, 2));
-  console.log(
-    `[generate-voices] Launching Qwen3-TTS worker (${pythonBin}) for ${pending.length} pending line(s)...`
-  );
-
-  try {
-    const workerArgs = [QWEN3_WORKER, '--jobs', jobPath];
-    if (forceAnchors) workerArgs.push('--force-anchors');
-    execFileSync(pythonBin, workerArgs, { stdio: 'inherit', cwd: ROOT });
-    for (const entry of pending) synthesizedIds.add(entry.lineId);
-  } finally {
-    if (fs.existsSync(jobPath)) fs.unlinkSync(jobPath);
-    if (fs.existsSync(reportPath)) fs.unlinkSync(reportPath);
-  }
-
-  const cached = filtered.length - pending.length;
-  console.log(
-    `[generate-voices] Qwen3-TTS complete: ${pending.length} generated, ${cached} cached.`
-  );
-  return synthesizedIds;
-}
-
 async function synthesizeKokoro(entries, prevById) {
   const { filtered, pending } = getPendingEntries(entries, prevById);
   const synthesizedIds = new Set();
@@ -449,8 +479,6 @@ async function main() {
     console.log(`[generate-voices] Extract-only mode: ${entries.length} total line(s) (${filteredCount} matching filter).`);
   } else if (providerArg === 'voxcpm2') {
     synthesizedIds = synthesizeVoxcpm2(entries, prevById);
-  } else if (providerArg === 'qwen3') {
-    synthesizedIds = synthesizeQwen3(entries, prevById);
   } else if (providerArg === 'kokoro') {
     synthesizedIds = await synthesizeKokoro(entries, prevById);
   } else if (providerArg === 'say') {
@@ -475,7 +503,6 @@ async function main() {
     !extractOnly &&
     !hasFilter &&
     (providerArg === 'voxcpm2' ||
-      providerArg === 'qwen3' ||
       providerArg === 'kokoro' ||
       providerArg === 'say')
   ) {

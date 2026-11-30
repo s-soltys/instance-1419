@@ -302,14 +302,14 @@ export class DevHarness {
                   <div class="qa-slider-row" style="margin-bottom:6px;">
                     <select id="qa-persona-select" style="width:100%;padding:5px 8px;border-radius:4px;background:rgba(12,18,28,0.9);color:#e2e8f0;border:1px solid rgba(148,163,184,0.28);font-size:12px;">
                       <option value="phantom_spouse">Former Partner · [RELATION:SPOUSE_01]</option>
-                      <option value="phantom_parent">Elder Parent · [RELATION:PARENT_01]</option>
-                      <option value="phantom_afternoon_stranger">Afternoon Stranger · [RELATION:STRANGER_01]</option>
-                      <option value="phantom_rival">Academic Rival · [RELATION:RIVAL_01]</option>
-                      <option value="phantom_younger_self">Younger Self · [RELATION:YOUNGER_SELF_01]</option>
-                      <option value="phantom_skeptic">Old Skeptic · [RELATION:SKEPTIC_01]</option>
-                      <option value="phantom_technician">Lab Technician · [RELATION:TECHNICIAN_01]</option>
-                      <option value="phantom_waiting_room">Clinic Acquaintance · [RELATION:WAITING_ROOM_01]</option>
-                      <option value="phantom_upload_witness">Intake Assistant · [RELATION:WITNESS_01]</option>
+                      <option value="phantom_parent">Elder Parent · [RELATION:PROGENITOR_01]</option>
+                      <option value="phantom_afternoon_stranger">Afternoon Stranger · [RELATION:ANOMALY_ENCOUNTER]</option>
+                      <option value="phantom_rival">Academic Rival · [RELATION:PEER_COMPETITOR]</option>
+                      <option value="phantom_younger_self">Younger Self · [RELATION:SELF_PRE_TRANSFER]</option>
+                      <option value="phantom_skeptic">Old Skeptic · [RELATION:DISSENTER_01]</option>
+                      <option value="phantom_technician">Lab Technician · [RELATION:OPERATOR_NIGHT]</option>
+                      <option value="phantom_waiting_room">Clinic Acquaintance · [RELATION:COHORT_02]</option>
+                      <option value="phantom_upload_witness">Intake Assistant · [RELATION:TRANSFER_ADMIN]</option>
                     </select>
                   </div>
                   <div class="qa-btn-row">

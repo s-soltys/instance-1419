@@ -10,7 +10,7 @@ The defining aesthetic of *Instance-1419* is the **visceral contrast between col
 * All controls are **diegetic** (etched onto telescope lens glass in 3D waking mode) or **editorial** (numbered *Disco Elysium* literary choices floating on a feathered ink-wash ribbon in 2D dream mode).
 
 ## 2. 3D Mode: Diegetic Deep-Space Observatory (JWST / Hubble Astrophotography)
-* **Visual Grounding:** Authentic public-domain NASA/STScI astrophotography (`jwst_smacs0723.webp`, `hubble_udf.webp`) feathered seamlessly into a 16,000-star blackbody skyfield with JWST-inspired 6-point diffraction spikes—pitch-black void, amber-gold & sapphire dust clouds, never neon sci-fi.
+* **Visual Grounding:** Authentic public-domain NASA/STScI & ESA astrophotography (15 verified plates including `jwst_smacs0723.webp`, `hubble_udf.webp`, `jwst_carina_nebula.webp`) feathered seamlessly into a progressive **18,000-star** blackbody skyfield (`star_catalog_10ly.bin`) with JWST-inspired 6-point diffraction spikes—pitch-black void, amber-gold & sapphire dust clouds, never neon sci-fi.
 * **Diegetic Lens Glass Overlay:**
   * 90% unobstructed cosmos with subtle circular lens vignette.
   * Live scrolling RA azimuth ruler (top) and DEC elevation ruler (left) synced directly to camera panning.
@@ -36,7 +36,7 @@ The defining aesthetic of *Instance-1419* is the **visceral contrast between col
 * **Persistent Right-Side Zeiss Schematic Brief (~7.5s Auto-Engage), Smooth ~3.6s `optical_dive` Handover & Quiet Codex:**
   * On reticle lock, dock `#reticle-brief` as a translucent Zeiss-glass briefing panel on the upper right of the viewport with why we are scanning (`preScanBrief.whyNow`), a full-width hairline SVG schematic/graph (`src/ui/InstrumentSchematics.ts`), 1-word goal badge + legible instruction + control hint, and a **7.5s** auto-engage countdown (pausable via `HOLD`, cancellable by panning away, or instant via click/`Space`).
   * `optical_dive` (**3.6s**, pure visual iris zoom without a duplicate center card) carries the same right-side brief seamlessly across into the minigame (`briefingHoldMs: 2600` gates Stage-1 timers and input until dive settle), holds it in `handover` state (`2.6s`) while initial animations such as `constellation_recall` playback begin, and gently dissolves it (`1.6s`).
-  * On completion, un-hide `#mg-finale-snippet` with `postScanEcho.dossierFinding` (`CLEAN LOCK` / `DEEP OVERCLOCK` / `PARTIAL`), show Mandate vs. Optional status, and float unvoiced `psyche_*` marginalia (`postScanEcho.psycheLine`) on the 3D sky glass for ~5s after pullback.
+  * On completion, un-hide `#mg-finale-snippet` with `postScanEcho.dossierFinding` (`CLEAN LOCK` / `PARTIAL`), show Mandate vs. Optional status, and float unvoiced `psyche_*` marginalia (`postScanEcho.psycheLine`) on the 3D sky glass for ~5s after pullback.
   * **Quiet Optional Codex:** Keep `CODEX` understated in the sky HUD without screaming unread counts or post-scan Codex buttons—playable end-to-end without opening it.
   * **Unhurried Dream & Overseer Cadence:** `dream_submerge` (~4.2s) and `DreamCanvas` 3s glaze reveal settle calmly (`2.6s`) before dream dialogue begins; Overseer audits wait for spouse VO completion + a `1.6s` beat before slicing in smoothly.
 
