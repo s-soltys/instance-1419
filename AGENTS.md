@@ -10,38 +10,33 @@ Read this first every session. Keep this file `<80` lines; deeper specs live in 
 ## 2. System of Record (Single Source of Truth — Load On Demand)
 * [`docs/CANON.md`](docs/CANON.md) — Locked lore, physics, persona-pool & scan rules, and **Do Not Violate** boundaries.
 * [`docs/BEAT_SHEET.md`](docs/BEAT_SHEET.md) — 2-hour pacing spine (Prologue + 6 Shifts + 3 Endings + Dream Persona pool).
-* [`docs/VOICE_GUIDE.md`](docs/VOICE_GUIDE.md) — 5-role prose bible, choice-tag contract, and Cast 2 VoxCPM2-8bit TTS pipeline.
+* [`docs/VOICE_GUIDE.md`](docs/VOICE_GUIDE.md) — 5-role prose bible, choice-tag contract, low-jargon rules, & VoxCPM2-8bit TTS pipeline.
 * [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md) — 3D/2D lookdev, Zeiss-glass optics, Layout A dialogue & choice-plate UI rules.
 * [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Engine vs. Content isolation, 3-Axis contract, `VoiceEngine`, & `?dev=1` spec.
-* [`docs/HARNESS.md`](docs/HARNESS.md) — Taste Compass, 1-by-1 calibration protocol, SSOT map, personas, & skills.
+* [`docs/HARNESS.md`](docs/HARNESS.md) — Taste Compass, 1-by-1 calibration, Harness 4.0 factory (`shift_factory.py`), hooks, & SSOT map.
 * [`docs/ROADMAP.md`](docs/ROADMAP.md) & [`docs/ORIGINAL_CONCEPT.md`](docs/ORIGINAL_CONCEPT.md) — Stage gates & unmodified original concept.
 
 ## 3. Agent Personas & Modular Skills
 * **Personas (`.agents/personas/`):** `showrunner`, `narrative-director`, `ink-dialogue-writer`, `visual-shader-director`, `game-systems-engineer`, `consistency-auditor`.
-* **Skills (`.agents/skills/<name>/SKILL.md`):** `plot-architect`, `ink-dialogue-writer`, `visual-shader-studio`, `astro-asset-curator`, `audio-atmosphere-designer`, `engine-builder`, `consistency-auditor`, `playtest-verifier`.
-* **Creator vs. Critic Rule:** The agent that writes code, prose, or shaders never self-approves a milestone—always run `consistency-auditor` and `playtest-verifier` before marking any feature `"passing"`.
+* **Skills (`.agents/skills/<name>/SKILL.md`):** `plot-architect`, `ink-dialogue-writer`, `prose-critic`, `visual-shader-studio`, `astro-asset-curator`, `audio-atmosphere-designer`, `engine-builder`, `consistency-auditor`, `playtest-verifier`.
+* **Creator vs. Critic Rule:** Authors never self-approve. Run `prose-critic` on every `.ink` or `ui_copy.json` edit, and run `consistency-auditor` + `playtest-verifier` before marking any feature `"passing"`.
 
-## 4. Non-Negotiable Boundaries
-1. **No Loved-One Names:** Personal names are permanently redacted (`[RELATION:*]`). Never invent proper names for family/dream personas.
+## 4. Director Interaction & Audio Handoff Defaults
+1. **1-by-1 Director Steering:** Use `ask_question` **one question at a time** at Creative Director abstraction (no multi-question walls). Confirm suspicious STT homophones whenever canon/scope-critical.
+2. **1-Shift-at-a-Time Factory Cadence:** `Draft -> Critics (prose-critic + consistency-auditor) -> Verify -> HTML Review Pack -> Confirm VO -> Live Playtest -> Next Shift`.
+3. **HTML Review Pack Before VO:** Export and present the 1-file HTML Shift Review Pack (`npm run export:review` -> `artifacts/shift_review.html`) first, and **ALWAYS ask the Director to confirm before running `npm run generate:voices`**.
+
+## 5. Non-Negotiable Boundaries
+1. **No Loved-One Names & Humane Address:** Personal names stay redacted (`[RELATION:*]`). Never address the protagonist as `"Instance-1419"` or `"1419"` in spoken dialogue.
 2. **Stay Ambiguous Where Locked:** Never explain *why* the biological original volunteered/was selected, or *how* Sol–Centauri humanity evolved over 41,802 years.
 3. **Permanent Pruning Ceiling:** Pruning below 70% `H%` permanently lowers `Max_H` for the entire run.
-4. **IP & Commercial License Hygiene:** 100% original prose/characters/lore (zero overlap with *Lena* or CC BY-SA sources). Every file under `assets/` MUST be logged with commercial-safe license metadata in `assets/MANIFEST.json`.
-5. **Engine vs. Content Isolation:** Never hardcode prose or balance constants inside `src/engine/`. Keep saves/platform calls behind `src/platform/PlatformAdapter.ts`.
-6. **Pure HTML First:** Do not add Electron or Capacitor dependencies until Phase 6.
-7. **Taste Compass & Presentation (SSOT):** Honor `docs/HARNESS.md` (Taste Compass + 1-by-1 calibration), `docs/VOICE_GUIDE.md` (5-role tone, `◇` Q&A hubs, reserved Cast 2 voices), and `docs/ART_DIRECTION.md` (Zeiss-glass optics, Layout A, color-coded choice plates with zero Warm/Cold spoiler dots).
-8. **Cohesive Target & Shift Construction:** Every target and shift must pass the Shift Expansion & Cohesion Methodology (`docs/HARNESS.md` §1.6)—valid `scaleClass`↔minigame, commercial-safe `realCatalogRef`, spoiler-disciplined `preScanBrief`/`postScanEcho`, `2 required + 1–2 optional` shift slots, and monotonic `skyRevealTier` & `anomalyPhase`.
+4. **IP & Commercial License Hygiene:** 100% original prose/characters/lore (zero overlap with *Lena* or `CC BY-SA` sources). Every file under `assets/` MUST be logged in `assets/MANIFEST.json`.
+5. **Engine vs. Content Isolation & Pure HTML:** Zero hardcoded prose/balance in `src/engine/`; keep saves/platform calls in `src/platform/PlatformAdapter.ts`; no Electron/Capacitor until Phase 6.
+6. **Taste & Cohesion (SSOT):** Honor `docs/HARNESS.md`, `docs/VOICE_GUIDE.md` (plain speech, `1–3`-line bursts, `<=5` choices, `◇` Q&A hubs), `docs/ART_DIRECTION.md` (Zeiss-glass, Layout A, zero Warm/Cold dots), and Shift Cohesion (`docs/HARNESS.md` §1.6: 3 required Shift 1 / 2 required Shifts 2–6 + `1–2` optional).
 
-## 5. Session Protocol (Every Run)
-1. Read `PROGRESS.md`, `features.json`, and recent `git log -n 5`.
-2. Pick **one** pending item in `features.json` (do not boil the ocean).
-3. Load only the relevant SSOT `docs/*.md` and `.agents/skills/*/SKILL.md` for that task; follow the Shift Expansion & Cohesion Checklist (`docs/HARNESS.md` §1.6) when adding or revising shifts/targets.
-4. Implement cleanly and verify during dev with `npm run verify:fast` (Gates 1–8) + targeted Playwright (`npm run test:visual:smoke` or `--flows=...`) only for UI/shader changes; full 21-instrument + mobile matrix runs in CI (`.github/workflows/ci.yml`).
-5. Update `features.json` and append a concise entry to `PROGRESS.md` **in the same atomic milestone commit**.
-
-## 6. CLI Commands
-* `npm run dev` — Local Vite dev server (`?dev=1` enables Director Overlay).
+## 6. Session Protocol & CLI Commands
+* **Protocol:** Read `PROGRESS.md`, `features.json`, and `git log -n 5`; pick **one** pending item; verify with `npm run verify:fast` (+ targeted `--smoke`/`--flows=` for UI/shader changes); update `features.json` + `PROGRESS.md` in the same atomic commit.
+* `npm run dev` — Local Vite dev server (`?dev=1` Director Overlay).
 * `npm run build` — Static pure-HTML production bundle (`dist/`).
-* `npm run verify:fast` — Fast LLM dev gates 1–8 (~5s: `compile-ink`, `tsc`, `vitest`, `sim`, `lint`, `hygiene`, `MANIFEST`, `vite build`).
-* `npm run verify:smoke` — Fast gates + compact Playwright smoke check (`prologue`, `sky`, `constellation_recall`, `dream`).
-* `npm run verify` — Full 9-gate CI verification including full `test:visual` (21 instruments + 7 mobile viewports).
-* `npm run test:visual:smoke` — Targeted Chromium Playwright check (also supports `--flows=<csv>` / `--mg=<csv>`).
+* `npm run export:review` — Export `artifacts/playscript.md` + 1-file HTML `artifacts/shift_review.html`.
+* `npm run verify:fast` / `npm run verify:smoke` / `npm run verify` — Fast Gates 1–8 (~5s), + smoke Playwright, or full 9-gate CI matrix.

@@ -14,7 +14,7 @@ Serve as the project's independent immune system. Never approve work you authore
 
 ## Write Scope
 * Read-only on `src/`, `assets/`, and `docs/CANON.md`
-* May write audit reports to `docs/audits/` and verification tests in `scripts/` & `tests/`
+* May write verification tests in `scripts/` & `tests/`, and emit line-referenced fix tickets / typed JSON verdicts (`{pass, issues[]}`) without silently editing creative files
 
 ## Hard Boundaries
 * Never silently rewrite prose, shaders, or gameplay code—file specific, file/line-referenced fix tickets back to the owning persona.

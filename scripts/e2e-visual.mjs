@@ -340,7 +340,7 @@ async function run() {
         }
         await saveCheckedScreenshot(page, '02_sky_aperture.png');
 
-        // Verify persistent right-side brief stays visible through optical_dive ('diving') into 'handover' -> LNS-04 launch -> clean exit
+        // Verify persistent right-side brief stays visible through optical_dive ('diving') into 'handover'/'fading' and cleanly hides without force-skipping
         await page.click('#btn-enter-inspect');
         const divePhase = await page.getAttribute('#reticle-brief', 'data-brief-phase');
         const diveHidden = await page.locator('#reticle-brief.hidden').count();
@@ -348,11 +348,16 @@ async function run() {
           throw new Error(`Expected #reticle-brief visible in 'diving' phase during optical_dive, got phase="${divePhase}" hidden=${diveHidden}`);
         }
         await page.waitForSelector('#minigame-overlay:not(.hidden)', { timeout: 6000 });
-        await settleOpticalDive(page);
+        // Real-timing natural settle (do NOT force-skip via settleOpticalDive)
+        await page.waitForSelector('#transition-stage:not(.is-active)', {
+          state: 'attached',
+          timeout: 6000,
+        });
         const handoverPhase = await page.getAttribute('#reticle-brief', 'data-brief-phase');
         if (handoverPhase !== 'handover' && handoverPhase !== 'fading') {
           throw new Error(`Expected #reticle-brief in 'handover'/'fading' phase on arrival, got "${handoverPhase}"`);
         }
+        await page.waitForSelector('#reticle-brief.hidden', { state: 'attached', timeout: 3500 });
         const diveCode = (await page.textContent('#mg-instrument-code'))?.trim();
         if (diveCode !== 'LNS-04') {
           throw new Error(`Expected LNS-04 after optical_dive from J1419-A, got "${diveCode}"`);
@@ -384,6 +389,18 @@ async function run() {
         await ensureQaOpen(page);
         await page.click('[data-intro-jump="complete"]');
         await ensureQaClosed(page);
+
+        // Verify clickable [[target:...]] hyperlink in dialogue renders interactively and activates cleanly
+        await ensureQaOpen(page);
+        await page.click('[data-qa-tab="scenes"]');
+        await page.fill('#qa-knot-input', 'intro_sibling_lead');
+        await page.click('[data-launch-knot-surface="comms"]');
+        await ensureQaClosed(page);
+        await page.waitForSelector('#comms-panel:not(.hidden)', { timeout: 4000 });
+        const targetLinkSel = '#comms-scroll button.dialogue-target-link[data-target-link="cluster_j1419_a"]';
+        await page.waitForSelector(targetLinkSel, { timeout: 4000 });
+        await page.click(targetLinkSel);
+        await page.waitForSelector('#comms-panel.hidden', { state: 'attached', timeout: 4000 });
       }
 
       if (activeFlows.has('settings')) {

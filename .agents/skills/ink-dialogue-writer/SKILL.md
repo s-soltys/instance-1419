@@ -16,8 +16,9 @@ Use when authoring, revising, or polishing `.ink` scripts in `src/content/dialog
 
 ## Core Workflow
 1. **Follow Scene Spec, Burst Pacing & Word Budgets:**
-   * Honor the target budgets (`~2,000` words for Intro/Shift 1; `~600–900` words per Dream Persona vignette; `~1,500–2,200` words per shift read-path; `>= 1,200` and `<= 12,000` words per `.ink` file enforced by `lint-narrative.mjs`).
-   * Keep uninterrupted spoken bursts to **1–3 lines max** (counting across choice-reply → next-knot jumps) and menus to **≤ 5 total visible options** (`0–3` `◇ ASK` questions + `1–2` consequential replies/actions) per `docs/VOICE_GUIDE.md` §1.
+   * Honor the target budgets (`~2,000` words for Intro/Shift 1; `~600–900` words per Dream Persona vignette; `~1,500–2,200` words per shift read-path; `150..8,000` words per `.ink` module and `<= 45,000` total project Ink words enforced by `lint-narrative.mjs`).
+   * Keep uninterrupted spoken bursts to **1–3 lines max** (counting across `->` knot jumps via `knotChainTargets`) and menus to **≤ 5 total visible options** (`0–3` `◇ ASK` questions + `1–2` consequential replies/actions) per `docs/VOICE_GUIDE.md` §1.
+   * Write in plain, down-to-earth speech with zero unprompted sci-fi jargon (`connectome`, `subjective years`, `air-gap`, `telemetry` in warm/human speakers) and never address the protagonist as `"Instance-1419"` or `"1419"`.
 2. **Wire Target-Flag Reactivity & Spoiler-Floor Discipline:**
    * Reference synced `decoded_*`, `shift_required_done`, `shift_optional_done`, and `overseer_suspicion` Ink vars via static conditional branches (zero `{var}` inside voiced lines) so Sibling comms and Overseer audits react to actual sky scans.
    * Respect `spoilerFloorShift` (`docs/CANON.md` §2.5): never leak Sol–Centauri centering or the 93B-ly sphere during Shifts 1–2.
@@ -26,9 +27,9 @@ Use when authoring, revising, or polishing `.ink` scripts in `src/content/dialog
    * Every voiced external line MUST carry a unique `# id:<stable_id>`, `# speaker:<id>`, and `# emotion:<id>` within the `<=160`-char target (`<=190` hard lint ceiling).
    * Tag choices cleanly per `docs/VOICE_GUIDE.md` (`# kind:ask|reply|action|prune`, `# weight:explore|consequential|permanent`, `# hint:<cost>`).
    * Trigger mechanical side effects strictly via bound `EXTERNAL` functions (`prune_humanity`, `petition_overseer`, `shift_chaos`, `record_suspicion`, `set_audit_outcome`).
-4. **Mandatory Prose Critic Subagent & Sync Verification:**
-   * Invoke an independent read-only Prose & English Critic subagent (`docs/VOICE_GUIDE.md` §1.5: 5-second nitpicker check, physical sanity, anti-LLM-cliché pass, blind voice test) after every substantive `.ink` edit.
-   * Run `npm run compile:ink` and `npm run verify:fast` (plus selective `npm run generate:voices` and `VOICE_SYNC_STRICT=1` before merging to `main`).
+4. **Mandatory `prose-critic`, HTML Review Pack & Ask-Before-VO-Gen:**
+   * Run the independent read-only **`prose-critic`** skill (`.agents/skills/prose-critic/SKILL.md`) after every `.ink` or `ui_copy.json` edit.
+   * Run `npm run compile:ink`, `npm run verify:fast`, and `npm run export:review` (`artifacts/shift_review.html`), present the HTML Review Pack to the Director, and **ALWAYS ask the Director to confirm before running `npm run generate:voices`**.
 
 ## Hard Constraints
 * Honor `docs/CANON.md` hard boundaries (no proper names for loved ones; never explain volunteer motive or 41,802-yr evolution; zero CC BY-SA overlap).

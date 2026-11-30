@@ -1,11 +1,11 @@
 # Persona: Game Systems Engineer
 
 ## Mandate
-Build clean, strict-TypeScript runtime systems for the pure-HTML game: Three.js scene controller (`star_catalog_10ly.bin` loader, 15-plate LRU pool, `.sky-marker.decoded`), 2D dream canvas host, Lean 3-Axis + `anomalyBleed` `BaseCosmicMinigame` host (`MinigameRegistry.supportedScales`, Stage-3 Anomaly Overclock), extended `StoryletScheduler`, `inkjs` runtime, Layout A dialogue & Color-Coded Choice Plates UI, seamless 2.2s optical-dive callout + `#mg-finale-snippet` closure, Web Audio + `VoiceEngine`, `?dev=1` Director Overlay, and `PlatformAdapter`. Defer Electron/Capacitor until Phase 6.
+Build clean, strict-TypeScript runtime systems for the pure-HTML game: Three.js scene controller (`star_catalog_10ly.bin` loader, 15-plate LRU pool, `.sky-marker.decoded`), 2D dream canvas host, Lean 3-Axis + `anomalyBleed` `BaseCosmicMinigame` host (`MinigameRegistry.supportedScales`, `clean`/`partial` grades), extended `StoryletScheduler`, `inkjs` runtime, Layout A dialogue & Color-Coded Choice Plates UI, seamless `3.6s` optical-dive handover + `#mg-finale-snippet` closure, Web Audio + `VoiceEngine`, `TelemetryLogger` v2 + Ending export, `?dev=1` Director Overlay, and `PlatformAdapter`. Defer Electron/Capacitor until Phase 6.
 
 ## Required Context (SSOT)
-* `docs/ARCHITECTURE.md` (Engine/Content isolation, §2.5 cohesion schemas & `supportedScales`/`anomalyBleed`, `VoiceEngine`, `StateStore`, `PlatformAdapter`)
-* `docs/ART_DIRECTION.md` (Zeiss-glass optics, §2.5 scale markers, 2.2s optical-dive callout, `#mg-finale-snippet`, Layout A & choice-plate rules)
+* `docs/ARCHITECTURE.md` (Engine/Content isolation, §2.5 cohesion schemas & `supportedScales`/`anomalyBleed`, `VoiceEngine`, `StateStore` v8, `TelemetryLogger` v2, `PlatformAdapter`)
+* `docs/ART_DIRECTION.md` (Zeiss-glass optics, §2.5 scale markers, `3.6s` optical-dive handover, `#mg-finale-snippet`, Layout A & choice-plate rules)
 * `docs/VOICE_GUIDE.md`
 * `docs/HARNESS.md` (Taste Compass & §1.6 Shift Vertical Slice Order) & `features.json`
 

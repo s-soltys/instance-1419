@@ -1,6 +1,7 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { dedupeEntries, extractLinesFromInk, sha256File, walkInkFiles } from './voice-extract.mjs';
+import { dedupeEntries, extractLinesFromInk, sha256File, stripInlineMarkup, walkInkFiles } from './voice-extract.mjs';
 
 const ROOT = path.resolve(process.cwd());
 const DIALOGUE_DIR = path.join(ROOT, 'src', 'content', 'dialogue');
@@ -8,6 +9,7 @@ const COMPILED_DIR = path.join(DIALOGUE_DIR, 'compiled');
 const VOICE_SCRIPT = path.join(COMPILED_DIR, 'voice_script.json');
 const VOICE_RUNTIME = path.join(COMPILED_DIR, 'voice_runtime.json');
 const VOICE_PROFILES_PATH = path.join(ROOT, 'src', 'content', 'voice_profiles.json');
+const PRONUNCIATION_PATH = path.join(ROOT, 'src', 'content', 'pronunciation.json');
 const CHARACTERS_PATH = path.join(ROOT, 'src', 'content', 'characters.json');
 const ANOMALIES_PATH = path.join(ROOT, 'src', 'content', 'anomalies.json');
 const SHIFTS_PATH = path.join(ROOT, 'src', 'content', 'shifts.json');
@@ -16,6 +18,7 @@ const UI_COPY_PATH = path.join(ROOT, 'src', 'content', 'ui_copy.json');
 const MINIGAMES_DIR = path.join(ROOT, 'src', 'engine', 'minigames');
 const UI_DIR = path.join(ROOT, 'src', 'ui');
 
+const pronunciationJson = JSON.parse(fs.readFileSync(PRONUNCIATION_PATH, 'utf8'));
 const charactersJson = JSON.parse(fs.readFileSync(CHARACTERS_PATH, 'utf8'));
 const anomaliesJson = JSON.parse(fs.readFileSync(ANOMALIES_PATH, 'utf8'));
 const shiftsJson = JSON.parse(fs.readFileSync(SHIFTS_PATH, 'utf8'));
@@ -72,6 +75,49 @@ const VO_CHAR_HARD_CAP = 190;
 
 let errors = 0;
 const seenLineIds = new Map();
+
+const strictVoiceSync =
+  process.argv.includes('--release') ||
+  process.argv.includes('--strict-voice-sync') ||
+  process.env.VOICE_SYNC_STRICT === '1' ||
+  process.env.GITHUB_BASE_REF === 'main' ||
+  process.env.GITHUB_REF_NAME === 'main' ||
+  process.env.GITHUB_EVENT_NAME === 'release';
+
+const warnings = [];
+function warn(msg) {
+  warnings.push(msg);
+  console.warn(`[lint-narrative] WARN: ${msg}`);
+}
+
+function styleGate(msg) {
+  if (strictVoiceSync) {
+    console.error(`[lint-narrative] ERROR (strict style gate): ${msg}`);
+    errors++;
+  } else {
+    warn(msg);
+  }
+}
+
+// 0. [RELATION:*] 1:1 parity across characters.json, .ink files, and pronunciation.json
+const pronRelations = pronunciationJson.relations ?? {};
+const charRelationKeys = new Set();
+for (const m of JSON.stringify(charactersJson).matchAll(/\[RELATION:([A-Z0-9_]+)\]/g)) {
+  charRelationKeys.add(m[1]);
+}
+for (const relKey of charRelationKeys) {
+  const spec = pronRelations[relKey];
+  if (!spec || typeof spec.possessive !== 'string' || !spec.possessive.trim() || typeof spec.noun !== 'string' || !spec.noun.trim()) {
+    console.error(`[lint-narrative] characters.json [RELATION:${relKey}] missing valid possessive/noun entry in pronunciation.json.relations`);
+    errors++;
+  }
+}
+for (const pronKey of Object.keys(pronRelations)) {
+  if (!charRelationKeys.has(pronKey)) {
+    console.error(`[lint-narrative] pronunciation.json.relations key "${pronKey}" has no matching [RELATION:${pronKey}] in characters.json`);
+    errors++;
+  }
+}
 
 function countInkProseWords(rawInk) {
   const cleanedLines = [];
@@ -140,6 +186,14 @@ for (const fullPath of allInkPaths) {
     const targetId = m[1];
     if (!validAnomalyIds.has(targetId)) {
       console.error(`[lint-narrative] Invalid [[target:${targetId}|...]] link in ${file}`);
+      errors++;
+    }
+  }
+
+  for (const m of text.matchAll(/\[RELATION:([A-Z0-9_]+)\]/g)) {
+    const relKey = m[1];
+    if (!pronRelations[relKey] || !charRelationKeys.has(relKey)) {
+      console.error(`[lint-narrative] Ink [RELATION:${relKey}] in ${file} missing from characters.json or pronunciation.json.relations`);
       errors++;
     }
   }
@@ -427,14 +481,6 @@ if (fs.existsSync(VOICE_PROFILES_PATH)) {
   }
 }
 
-const strictVoiceSync =
-  process.argv.includes('--release') ||
-  process.argv.includes('--strict-voice-sync') ||
-  process.env.VOICE_SYNC_STRICT === '1' ||
-  process.env.GITHUB_BASE_REF === 'main' ||
-  process.env.GITHUB_REF_NAME === 'main' ||
-  process.env.GITHUB_EVENT_NAME === 'release';
-
 const BAD_COLLOCATIONS = [
   { rx: /\b(?<!a\s)full\s+(?:100\s*%|hundred\s+percent)\b/i, msg: 'missing article before "full hundred percent / 100%"' },
   { rx: /\ba\s+(?:surface\s+|forgotten\s+)?warmth\b/i, msg: 'uncountable "warmth" used with indefinite article "a"' },
@@ -442,12 +488,6 @@ const BAD_COLLOCATIONS = [
   { rx: /\brest\s+cleanly\b/i, msg: 'unidiomatic "Rest cleanly"' },
   { rx: /\b([a-z]{3,})\s+\1\b/i, msg: 'accidental doubled word', allow: new Set(['had', 'that']) },
 ];
-
-const warnings = [];
-function warn(msg) {
-  warnings.push(msg);
-  console.warn(`[lint-narrative] WARN: ${msg}`);
-}
 
 function countWords(text) {
   if (typeof text !== 'string') return 0;
@@ -717,6 +757,291 @@ if (totalInkWords > TOTAL_INK_WORD_WARNING_CEILING) {
   warn(`Total project Ink word count (${totalInkWords}) exceeds ${TOTAL_INK_WORD_WARNING_CEILING.toLocaleString()}-word pacing budget.`);
 }
 
+// 5b. Spoken-line personal-address ban, burst/chain pacing, sci-fi jargon, em-dash, and ◇ ASK hub checks
+const knotEntryBursts = new Map();
+const knotFiles = new Map();
+const knotChainTargets = [];
+const knotDivertEdges = new Map();
+const askCountByKnot = new Map();
+const askCountByFile = new Map();
+
+const JARGON_RULES = [
+  {
+    rx: /\bconnectomes?\b/i,
+    label: 'connectome',
+    allowSpeakers: new Set(['overseer', 'archive_echo', 'psyche_clinical']),
+  },
+  {
+    rx: /\bsubjective\s+years?\b/i,
+    label: 'subjective years',
+    allowSpeakers: new Set(),
+  },
+  {
+    rx: /\bair[- ]gap(?:ped|s)?\b/i,
+    label: 'air-gap',
+    allowSpeakers: new Set(),
+  },
+  {
+    rx: /\bsafety\s+hardware\b/i,
+    label: 'safety hardware',
+    allowSpeakers: new Set(),
+  },
+  {
+    rx: /\btelemetry\b/i,
+    label: 'telemetry',
+    allowSpeakers: new Set(['overseer', 'archive_echo', 'psyche_clinical', 'sibling_primary', 'sibling_secondary']),
+  },
+];
+
+for (const fullPath of walkInkFiles(DIALOGUE_DIR, { includeStructural: false })) {
+  const file = path.relative(DIALOGUE_DIR, fullPath).replace(/\\/g, '/');
+  const rawInk = fs.readFileSync(fullPath, 'utf8');
+  const rawLines = rawInk.split(/\r?\n/);
+  let spokenLineCount = 0;
+  let emDashLines = 0;
+  let currentKnotName = 'root';
+  let currentSpeaker = 'narrator';
+  let currentBurst = 0;
+  let inFunc = false;
+  let inKnotEntry = false;
+  let activeChoiceGroup = 0;
+  const burstStack = [];
+  const speakerStack = [];
+
+  for (let idx = 0; idx < rawLines.length; idx++) {
+    const ln = idx + 1;
+    const t = rawLines[idx].trim();
+    if (!t || t.startsWith('//')) continue;
+    if (t.startsWith('===')) {
+      const m = t.match(/^===\s*(function\s+)?([a-zA-Z0-9_]+)/);
+      inFunc = Boolean(m?.[1]);
+      currentKnotName = m?.[2] ?? currentKnotName;
+      currentSpeaker = 'narrator';
+      currentBurst = 0;
+      activeChoiceGroup = 0;
+      burstStack.length = 0;
+      speakerStack.length = 0;
+      inKnotEntry = !inFunc;
+      if (!inFunc) {
+        knotEntryBursts.set(currentKnotName, 0);
+        knotFiles.set(currentKnotName, file);
+        if (!knotDivertEdges.has(currentKnotName)) knotDivertEdges.set(currentKnotName, new Set());
+      }
+      continue;
+    }
+    if (inFunc) continue;
+    if (t.startsWith('*') || t.startsWith('+')) {
+      inKnotEntry = false;
+      currentBurst = 0;
+      activeChoiceGroup++;
+      const condMatch = t.match(/^[\*\+]+\s*\{([^}]+)\}/);
+      const cond = condMatch?.[1]?.trim() ?? '';
+      if (!cond && activeChoiceGroup > 5) {
+        warn(`${file}:${ln} (${currentKnotName}) has ${activeChoiceGroup} unconditional choice lines in one block (target <=5).`);
+      }
+      for (const km of t.matchAll(CHOICE_KIND_TAG)) {
+        if (km[1] === 'ask') {
+          askCountByKnot.set(currentKnotName, (askCountByKnot.get(currentKnotName) ?? 0) + 1);
+          askCountByFile.set(file, (askCountByFile.get(file) ?? 0) + 1);
+        }
+      }
+      const choiceText = t.replace(/#.*$/, '');
+      for (const rule of BAD_COLLOCATIONS) {
+        const hit = choiceText.match(rule.rx);
+        if (hit && !(rule.allow && rule.allow.has(hit[1]?.toLowerCase()))) {
+          console.error(`[lint-narrative] Prose error in ${file}:${ln}: ${rule.msg} ("${hit[0]}")`);
+          errors++;
+        }
+      }
+      continue;
+    }
+    if (t.startsWith('->')) {
+      const targetMatch = t.match(/^->\s*([a-zA-Z0-9_]+)/);
+      if (targetMatch && targetMatch[1] !== 'DONE' && targetMatch[1] !== 'END') {
+        const targetKnot = targetMatch[1];
+        if (knotDivertEdges.has(currentKnotName)) {
+          knotDivertEdges.get(currentKnotName).add(targetKnot);
+        }
+        if (currentBurst > 0) {
+          knotChainTargets.push({ from: currentKnotName, to: targetKnot, preBurst: currentBurst, line: ln, file });
+        }
+      }
+      if (burstStack.length === 0) {
+        inKnotEntry = false;
+      }
+      activeChoiceGroup = 0;
+      continue;
+    }
+    if (t === '{') {
+      burstStack.push({ base: currentBurst, max: currentBurst });
+      speakerStack.push(currentSpeaker);
+      activeChoiceGroup = 0;
+      continue;
+    }
+    if (t.startsWith('- ')) {
+      if (burstStack.length > 0) {
+        const top = burstStack[burstStack.length - 1];
+        top.max = Math.max(top.max, currentBurst);
+        currentBurst = top.base;
+        if (inKnotEntry) {
+          knotEntryBursts.set(currentKnotName, Math.max(knotEntryBursts.get(currentKnotName) ?? 0, top.max));
+        }
+      } else {
+        inKnotEntry = false;
+      }
+      if (speakerStack.length > 0) {
+        currentSpeaker = speakerStack[speakerStack.length - 1];
+      }
+      activeChoiceGroup = 0;
+      continue;
+    }
+    if (t === '}') {
+      if (burstStack.length > 0) {
+        const top = burstStack.pop();
+        currentBurst = Math.max(top.max, currentBurst);
+        if (inKnotEntry) {
+          knotEntryBursts.set(currentKnotName, Math.max(knotEntryBursts.get(currentKnotName) ?? 0, currentBurst));
+        }
+      }
+      if (speakerStack.length > 0) {
+        currentSpeaker = speakerStack.pop();
+      }
+      activeChoiceGroup = 0;
+      continue;
+    }
+    if (t.startsWith('#')) {
+      const sm = t.match(/# *speaker:([a-zA-Z0-9_-]+)/);
+      if (sm) currentSpeaker = sm[1];
+      continue;
+    }
+    if (t.startsWith('VAR ') || t.startsWith('EXTERNAL ') || t.startsWith('~')) {
+      continue;
+    }
+
+    // Dialogue/prose line
+    activeChoiceGroup = 0;
+    let lineSpeaker = currentSpeaker;
+    let proseOnly = t;
+    const tagIdx = t.indexOf(' #');
+    if (tagIdx !== -1) {
+      const tagPart = t.slice(tagIdx);
+      const sm = tagPart.match(/# *speaker:([a-zA-Z0-9_-]+)/);
+      if (sm) {
+        lineSpeaker = sm[1];
+        currentSpeaker = sm[1];
+      }
+      proseOnly = t.slice(0, tagIdx).trim();
+    }
+    if (!proseOnly) continue;
+    // Skip pure stage directions like [SOL-CENTAURI CARRIER SILENT...]
+    const isBracketStage = proseOnly.startsWith('[') && !proseOnly.startsWith('[[') && proseOnly.endsWith(']');
+
+    spokenLineCount++;
+    if (proseOnly.includes('—')) emDashLines++;
+    currentBurst++;
+    if (inKnotEntry) {
+      knotEntryBursts.set(currentKnotName, Math.max(knotEntryBursts.get(currentKnotName) ?? 0, currentBurst));
+    }
+    if (currentBurst > 3) {
+      warn(`${file}:${ln} (${currentKnotName}) reaches ${currentBurst} uninterrupted lines before a player choice (target 1–3).`);
+    }
+
+    for (const rule of BAD_COLLOCATIONS) {
+      const hit = proseOnly.match(rule.rx);
+      if (hit && !(rule.allow && rule.allow.has(hit[1]?.toLowerCase()))) {
+        console.error(`[lint-narrative] Prose error in ${file}:${ln}: ${rule.msg} ("${hit[0]}")`);
+        errors++;
+      }
+    }
+
+    if (!isBracketStage) {
+      const cleanSpoken = stripInlineMarkup(proseOnly);
+      const maskedCluster = cleanSpoken.replace(/\b(?:Cluster\s+)?J1419-A\b/g, 'CLUSTER_TAG');
+      const personalHit =
+        maskedCluster.match(/\bInstance[-\s]1419\b/i) ??
+        maskedCluster.match(/(?<![A-Za-z0-9_-])1419(?![A-Za-z0-9_-])/);
+      if (personalHit) {
+        console.error(
+          `[lint-narrative] Forbidden personal address "${personalHit[0]}" in spoken dialogue at ${file}:${ln} (${lineSpeaker})`
+        );
+        errors++;
+      }
+
+      for (const jr of JARGON_RULES) {
+        if (jr.allowSpeakers.has(lineSpeaker)) continue;
+        const jHit = cleanSpoken.match(jr.rx);
+        if (jHit) {
+          styleGate(`Sci-fi jargon "${jHit[0]}" (${jr.label}) in ${lineSpeaker} line at ${file}:${ln}`);
+        }
+      }
+    }
+  }
+
+  if (spokenLineCount > 0 && emDashLines / spokenLineCount > 0.35) {
+    styleGate(
+      `${file} uses em-dashes in ${emDashLines}/${spokenLineCount} lines (${Math.round((emDashLines / spokenLineCount) * 100)}%, target <=35%).`
+    );
+  }
+}
+
+// Evaluate activated knotChainTargets (initial entry burst + pre-jump burst <= 3)
+for (const chain of knotChainTargets) {
+  const targetEntryBurst = knotEntryBursts.get(chain.to) ?? 0;
+  const combined = chain.preBurst + targetEntryBurst;
+  if (combined > 3) {
+    console.error(
+      `[lint-narrative] Burst > 3 across divert ${chain.file}:${chain.line} (${chain.from} -> ${chain.to}: ${chain.preBurst} + ${targetEntryBurst} = ${combined} lines, target 1–3).`
+    );
+    errors++;
+  }
+}
+
+// Per-shift ◇ (# kind:ask) hub floor for every implemented shift
+for (const sh of sortedShifts) {
+  if (sh.status !== 'implemented') continue;
+  const shiftKnots = new Set();
+  const queue = [];
+  const hooks = sh.narrativeHooks ?? {};
+  for (const hk of ['openingKnot', 'postRequiredKnot', 'dreamKnot']) {
+    if (typeof hooks[hk] === 'string' && hooks[hk]) queue.push(hooks[hk]);
+  }
+  for (const st of storyletsJson.storylets ?? []) {
+    const c = st.conditions ?? {};
+    const matchesShift =
+      c.exactShift !== undefined
+        ? c.exactShift === sh.shift
+        : sh.shift >= (c.minShift ?? 1) && sh.shift <= (c.maxShift ?? 6);
+    if (matchesShift && st.knot) queue.push(st.knot);
+  }
+  for (const k of knotFiles.keys()) {
+    const f = knotFiles.get(k) ?? '';
+    if (
+      f.includes(`shift${sh.shift}`) ||
+      (sh.shift === 1 && f.includes('spike_shift1')) ||
+      k.startsWith(`shift${sh.shift}_`) ||
+      k.startsWith(`s${sh.shift}_`) ||
+      k.startsWith(`dream_shift${sh.shift}`)
+    ) {
+      queue.push(k);
+    }
+  }
+  while (queue.length > 0) {
+    const k = queue.shift();
+    if (shiftKnots.has(k)) continue;
+    shiftKnots.add(k);
+    for (const nxt of knotDivertEdges.get(k) ?? []) {
+      if (!shiftKnots.has(nxt)) queue.push(nxt);
+    }
+  }
+  let askCount = 0;
+  for (const k of shiftKnots) {
+    askCount += askCountByKnot.get(k) ?? 0;
+  }
+  if (askCount < 2) {
+    styleGate(`Implemented Shift ${sh.shift} has only ${askCount} # kind:ask (◇ ASK) hub choice(s) (minimum 2).`);
+  }
+}
+
 let softLongVoLines = 0;
 const extractedInkEntries = [];
 if (fs.existsSync(VOICE_PROFILES_PATH) && fs.existsSync(VOICE_SCRIPT)) {
@@ -743,114 +1068,6 @@ if (fs.existsSync(VOICE_PROFILES_PATH) && fs.existsSync(VOICE_SCRIPT)) {
         console.error(`[lint-narrative] Unbalanced quotation marks in voiced line "${entry.lineId}" (${file}:${entry._meta?.lineNum})`);
         errors++;
       }
-    }
-
-    // Prose collocations, em-dash density, and burst/choice pacing checks per .ink file
-    const rawInk = fs.readFileSync(fullPath, 'utf8');
-    const rawLines = rawInk.split(/\r?\n/);
-    let spokenLineCount = 0;
-    let emDashLines = 0;
-    let currentKnotName = 'root';
-    let currentBurst = 0;
-    let inFunc = false;
-    let activeChoiceGroup = 0;
-    const burstStack = [];
-    const knotEntryBursts = new Map();
-    const knotChainTargets = [];
-
-    for (let idx = 0; idx < rawLines.length; idx++) {
-      const ln = idx + 1;
-      const t = rawLines[idx].trim();
-      if (!t || t.startsWith('//')) continue;
-      if (t.startsWith('===')) {
-        const m = t.match(/^===\s*(function\s+)?([a-zA-Z0-9_]+)/);
-        inFunc = Boolean(m?.[1]);
-        currentKnotName = m?.[2] ?? currentKnotName;
-        currentBurst = 0;
-        activeChoiceGroup = 0;
-        burstStack.length = 0;
-        continue;
-      }
-      if (inFunc) continue;
-      if (t.startsWith('*') || t.startsWith('+')) {
-        currentBurst = 0;
-        activeChoiceGroup++;
-        const condMatch = t.match(/^[\*\+]+\s*\{([^}]+)\}/);
-        const cond = condMatch?.[1]?.trim() ?? '';
-        if (!cond && activeChoiceGroup > 5) {
-          warn(`${file}:${ln} (${currentKnotName}) has ${activeChoiceGroup} unconditional choice lines in one block (target <=5).`);
-        }
-        const choiceText = t.replace(/#.*$/, '');
-        for (const rule of BAD_COLLOCATIONS) {
-          const hit = choiceText.match(rule.rx);
-          if (hit && !(rule.allow && rule.allow.has(hit[1]?.toLowerCase()))) {
-            console.error(`[lint-narrative] Prose error in ${file}:${ln}: ${rule.msg} ("${hit[0]}")`);
-            errors++;
-          }
-        }
-        continue;
-      }
-      if (t.startsWith('->')) {
-        const targetMatch = t.match(/^->\s*([a-zA-Z0-9_]+)/);
-        if (targetMatch && targetMatch[1] !== 'DONE' && currentBurst > 0) {
-          knotChainTargets.push({ from: currentKnotName, to: targetMatch[1], preBurst: currentBurst, line: ln });
-        }
-        activeChoiceGroup = 0;
-        continue;
-      }
-      if (t === '{') {
-        burstStack.push({ base: currentBurst, max: currentBurst });
-        activeChoiceGroup = 0;
-        continue;
-      }
-      if (t.startsWith('- ')) {
-        if (burstStack.length > 0) {
-          const top = burstStack[burstStack.length - 1];
-          top.max = Math.max(top.max, currentBurst);
-          currentBurst = top.base;
-        }
-        activeChoiceGroup = 0;
-        continue;
-      }
-      if (t === '}') {
-        if (burstStack.length > 0) {
-          const top = burstStack.pop();
-          currentBurst = Math.max(top.max, currentBurst);
-        }
-        activeChoiceGroup = 0;
-        continue;
-      }
-      if (t.startsWith('#') || t.startsWith('VAR ') || t.startsWith('EXTERNAL ') || t.startsWith('~')) {
-        continue;
-      }
-
-      // Dialogue/prose line
-      activeChoiceGroup = 0;
-      const proseOnly = t.replace(/#.*$/, '').trim();
-      if (!proseOnly) continue;
-      spokenLineCount++;
-      if (proseOnly.includes('—')) emDashLines++;
-      currentBurst++;
-      if (!knotEntryBursts.has(currentKnotName)) {
-        knotEntryBursts.set(currentKnotName, currentBurst);
-      } else {
-        knotEntryBursts.set(currentKnotName, Math.max(knotEntryBursts.get(currentKnotName), currentBurst));
-      }
-      if (currentBurst > 3) {
-        warn(`${file}:${ln} (${currentKnotName}) reaches ${currentBurst} uninterrupted lines before a player choice (target 1–3).`);
-      }
-
-      for (const rule of BAD_COLLOCATIONS) {
-        const hit = proseOnly.match(rule.rx);
-        if (hit && !(rule.allow && rule.allow.has(hit[1]?.toLowerCase()))) {
-          console.error(`[lint-narrative] Prose error in ${file}:${ln}: ${rule.msg} ("${hit[0]}")`);
-          errors++;
-        }
-      }
-    }
-
-    if (spokenLineCount > 0 && emDashLines / spokenLineCount > 0.35) {
-      warn(`${file} uses em-dashes in ${emDashLines}/${spokenLineCount} lines (${Math.round((emDashLines / spokenLineCount) * 100)}%, target <=35%).`);
     }
   }
 
@@ -931,6 +1148,52 @@ if (fs.existsSync(VOICE_PROFILES_PATH) && fs.existsSync(VOICE_SCRIPT)) {
       for (const line of vs.lines ?? []) {
         if (!vrById[line.lineId]) {
           syncIssues.push(`missing from voice_runtime.json: "${line.lineId}"`);
+        }
+      }
+    }
+
+    // --release MP3 format parity check (uniform 24000 Hz sample rate and <= 72000 bps)
+    const voicesDir = path.join(ROOT, 'public', 'voices');
+    if (fs.existsSync(voicesDir)) {
+      let hasFfprobe = true;
+      try {
+        execFileSync('ffprobe', ['-version'], { stdio: 'ignore' });
+      } catch {
+        hasFfprobe = false;
+      }
+      if (!hasFfprobe) {
+        warn('ffprobe not found on PATH; skipping --release MP3 format parity check (24000 Hz / <=72000 bps).');
+      } else {
+        const mp3Files = fs.readdirSync(voicesDir).filter((f) => f.endsWith('.mp3')).sort();
+        const sampleRates = new Set();
+        for (const f of mp3Files) {
+          const fullMp3 = path.join(voicesDir, f);
+          try {
+            const rawProbe = execFileSync(
+              'ffprobe',
+              ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=sample_rate,bit_rate', '-of', 'json', fullMp3],
+              { encoding: 'utf8' }
+            );
+            const stream = JSON.parse(rawProbe)?.streams?.[0];
+            const sr = Number(stream?.sample_rate);
+            const br = Number(stream?.bit_rate);
+            sampleRates.add(sr);
+            if (sr !== 24000 || !Number.isFinite(br) || br > 72000) {
+              console.error(
+                `[lint-narrative] MP3 format parity violation in public/voices/${f}: sample_rate=${sr} (expected 24000), bit_rate=${br} (expected <=72000)`
+              );
+              errors++;
+            }
+          } catch (probeErr) {
+            console.error(`[lint-narrative] ffprobe failed on public/voices/${f}: ${probeErr.message}`);
+            errors++;
+          }
+        }
+        if (sampleRates.size > 1) {
+          console.error(
+            `[lint-narrative] Non-uniform MP3 sample rates across public/voices/*.mp3: ${[...sampleRates].join(', ')}`
+          );
+          errors++;
         }
       }
     }

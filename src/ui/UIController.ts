@@ -428,6 +428,7 @@ export class UIController {
         this.enterTitleOverlay(true);
       },
       onStartNewRun: () => this.resetRunState(),
+      onExportPlaytestTelemetry: () => this.telemetry.downloadSummary(this.store.getState()),
     });
     this.minigameHost.setExitRequestCallback((preserveDecoded, decodedSpec) => {
       if (this.activeMinigameTargetId !== null && !this.suppressMinigamePullback) {

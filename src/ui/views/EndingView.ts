@@ -36,6 +36,7 @@ const ENDING_COPY: Record<
 export interface EndingViewCallbacks {
   onReturnToTitle: () => void;
   onStartNewRun: () => void;
+  onExportPlaytestTelemetry?: () => void;
 }
 
 /**
@@ -100,6 +101,7 @@ export class EndingView {
         </details>
 
         <div class="ending-actions">
+          ${this.callbacks.onExportPlaytestTelemetry ? '<button class="etched-action" id="btn-ending-telemetry" type="button">EXPORT PLAYTEST LOG (.JSON)</button>' : ''}
           <button class="etched-action amber" id="btn-ending-title" type="button">RETURN TO TITLE · SHIFT SELECT UNLOCKED</button>
           <button class="etched-action" id="btn-ending-new-run" type="button">NEW RUN FROM PROLOGUE</button>
         </div>
@@ -108,6 +110,10 @@ export class EndingView {
 
     this.el.classList.remove('hidden');
 
+    this.el.querySelector('#btn-ending-telemetry')?.addEventListener('click', () => {
+      this.audio.playCue('boot_click');
+      this.callbacks.onExportPlaytestTelemetry?.();
+    });
     this.el.querySelector('#btn-ending-title')?.addEventListener('click', () => {
       this.audio.playCue('boot_click');
       this.hide();

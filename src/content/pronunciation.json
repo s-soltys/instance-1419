@@ -2,14 +2,14 @@
   "version": "1.0.0",
   "relations": {
     "SPOUSE_01": { "possessive": "their", "noun": "your partner" },
-    "PARENT_01": { "possessive": "their", "noun": "your parent" },
-    "STRANGER_01": { "possessive": "their", "noun": "the stranger" },
-    "RIVAL_01": { "possessive": "their", "noun": "your colleague" },
-    "YOUNGER_SELF_01": { "possessive": "your", "noun": "your younger self" },
-    "SKEPTIC_01": { "possessive": "their", "noun": "the skeptic" },
-    "TECHNICIAN_01": { "possessive": "their", "noun": "the technician" },
-    "WAITING_ROOM_01": { "possessive": "their", "noun": "the patient beside you" },
-    "WITNESS_01": { "possessive": "their", "noun": "the intake assistant" }
+    "PROGENITOR_01": { "possessive": "their", "noun": "your parent" },
+    "TRANSFER_ADMIN": { "possessive": "their", "noun": "the intake assistant" },
+    "ANOMALY_ENCOUNTER": { "possessive": "their", "noun": "the stranger" },
+    "PEER_COMPETITOR": { "possessive": "their", "noun": "your colleague" },
+    "SELF_PRE_TRANSFER": { "possessive": "your", "noun": "your younger self" },
+    "DISSENTER_01": { "possessive": "their", "noun": "the skeptic" },
+    "OPERATOR_NIGHT": { "possessive": "their", "noun": "the technician" },
+    "COHORT_02": { "possessive": "their", "noun": "the patient beside you" }
   },
   "replacements": [
     ["\\bInstance[-\\s]1419\\b", "Instance fourteen nineteen"],

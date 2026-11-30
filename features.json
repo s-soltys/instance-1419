@@ -44,6 +44,20 @@
       ]
     },
     {
+      "id": "H0-04",
+      "phase": "Harness",
+      "title": "Harness 4.0: 1-Shift-at-a-Time Factory, Lifecycle Hooks, Prose Critic Skill, HTML Review Pack & Two-Tier Style/VO Gates",
+      "owner": "showrunner",
+      "status": "passing",
+      "acceptance_criteria": [
+        "AGENTS.md (<80 lines) + compacted PROGRESS.md (<120 lines, Sessions 0-32 archived) lock 1-by-1 Director interaction, mandatory prose-critic, HTML Shift Review Pack before VO confirmation, and 1-Shift-at-a-time cadence",
+        ".agents/hooks.json (SessionStart, PreToolUse, Stop) + scripts/hooks/*.mjs and .agents/skills/prose-critic/SKILL.md (<35 lines) pass smoke and contract tests",
+        "SSOT docs & skills scrubbed of deep_overclock, Kokoro/Qwen3/1.03x VO drift, 14-persona names, docs/audits/* refs, and aligned to 3.6s dive + 18,000-star catalog + StateStore v8",
+        "[RELATION:*] parity fixed across characters.json, pronunciation.json, and DevHarness; lint-narrative evaluates cross-knot chains, spoken 1419 ban, jargon/hub floors, and MP3 format parity",
+        "export-playscript.mjs outputs 1-file HTML artifacts/shift_review.html; sim-playthroughs estimates per-run runtime/words & sweeps all implemented shifts; TelemetryLogger v2 + Ending export button + real-timing E2E assertions verified"
+      ]
+    },
+    {
       "id": "P0-01",
       "phase": "Phase 0",
       "title": "Pure HTML Vite + TypeScript + Three.js + inkjs scaffold & PlatformAdapter stub",
@@ -123,13 +137,13 @@
     {
       "id": "P2-04",
       "phase": "Phase 2",
-      "title": "Diegetic Pre-Scan Brief, Post-Scan Closure, Stage-3 Anomaly Overclock & Target-Reactive Storylets",
+      "title": "Diegetic Pre-Scan Brief, Post-Scan Closure & Target-Reactive Storylets",
       "owner": "game-systems-engineer",
       "status": "passing",
       "acceptance_criteria": [
         "MinigameRegistry declares supportedScales & supportsAnomalyBleed; MinigameStateVector receives live anomalyBleed & fractalStage",
-        "On-glass reticle displays preScanBrief intent + actionVerb CTA, transitioning through skippable 2.2s optical-dive callout with briefingHoldSec timer hold & .mg-top-left target breadcrumb",
-        "MinigameHostView un-hides #mg-finale-snippet with dossierFinding, distinguishes Mandate vs Optional pips, supports Stage-3 Deep Overclock (+Horizon/+Drift/+Suspicion), and fires .sky-marker.decoded pulse + unvoiced pullback Psyche marginalia",
+        "On-glass reticle displays preScanBrief intent + actionVerb CTA, transitioning through skippable 3.6s optical-dive callout with briefingHoldSec timer hold & .mg-top-left target breadcrumb",
+        "MinigameHostView un-hides #mg-finale-snippet with dossierFinding, distinguishes Mandate vs Optional pips (clean/partial tiers), and fires .sky-marker.decoded pulse + unvoiced pullback Psyche marginalia",
         "StoryletScheduler supports target-flag & scan-quota preconditions and DialogueRunner syncs decoded target flags into Ink"
       ]
     },
