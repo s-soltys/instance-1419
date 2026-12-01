@@ -41,6 +41,7 @@ uniform vec2 uFaceAnchor;       // per-persona normalized face center (0..1)
 uniform float uAnomalyProgress; // 0.0..1.0 global anomaly discovery progress
 uniform float uFractalStage;    // 1.0..6.0 current fractal shell stage
 uniform float uDreamCrackBleed; // 0.0..1.0 shifts.json anomalyPhase.dreamCrackBleed
+uniform float uHoldWarmth;      // 0.0..1.0 temporary Hold-to-Remember tactile clarity surge
 
 float luma(vec3 c) {
   return dot(c, vec3(0.299, 0.587, 0.114));
@@ -115,8 +116,16 @@ vec3 sampleTexBlended(vec2 uv, vec2 prevBase, float mixAmt) {
 
 void main() {
   float hRaw = clamp(uHumanity, 0.0, 1.0);
-  float hEff = clamp(hRaw - uPruned * 0.14, 0.0, 1.0);
-  float e = warmthCurve(hEff);
+  float holdWarmth = clamp(uHoldWarmth, 0.0, 1.0);
+  // Temporary Hold-to-Remember lifts warmth & dissolves ash filaments while held,
+  // capped more tightly on permanently pruned personas so the loss stays honest.
+  float holdBoost = holdWarmth * mix(0.42, 0.16, uPruned);
+  float hBase = clamp(hRaw - uPruned * 0.14, 0.0, 1.0);
+  float hEff = clamp(hBase + holdBoost, 0.0, 1.0);
+  float holdFrostMelt = 1.0 - holdWarmth * mix(0.72, 0.34, uPruned);
+  float e = warmthCurve(hEff) * holdFrostMelt;
+  float hFace = mix(hEff, clamp(hBase + holdWarmth * 0.04, 0.0, 1.0), uPruned);
+  float eFace = warmthCurve(hFace);
   float reveal = clamp(uReveal, 0.0, 1.0);
   float wake = clamp(uWakeProgress, 0.0, 1.0);
   float wakeFocus = smoothstep(0.10, 0.96, wake);
@@ -235,7 +244,7 @@ void main() {
     float faceDist = length((uv - uFaceAnchor) * vec2(1.08, 0.82));
     float faceZone = smoothstep(0.30, 0.06, faceDist);
     float interiorFade = smoothstep(0.18, 1.0, e) * (1.0 - silhouette * 0.78);
-    float faceVeilBoost = smoothstep(0.55, 1.0, e) * faceZone * (1.0 - silhouette * 0.65) * 0.24;
+    float faceVeilBoost = smoothstep(0.55, 1.0, eFace) * faceZone * (1.0 - silhouette * 0.65) * 0.24;
     vec3 ashVeil = vec3(0.035, 0.048, 0.072) + vec3(0.16, 0.20, 0.26) * (ashStatic * 0.70 + ashCloud * 0.30);
     col = mix(col, ashVeil, clamp(interiorFade * 0.74 + faceVeilBoost, 0.0, 0.90));
 
@@ -284,6 +293,13 @@ void main() {
     vec3 sleepShadow = vec3(0.02, 0.03, 0.05);
     vec3 warmBleed = vec3(0.20, 0.13, 0.07) * (1.0 - wakeFocus) * 0.42;
     col = mix(sleepShadow, col + warmBleed + scanShimmer, lidMask);
+  }
+
+  // Tactile golden warmth breath while player holds to remember (capped on pruned personas)
+  if (holdWarmth > 0.005) {
+    float holdHalo = smoothstep(0.95, 0.16, length((vUv - vec2(0.36, 0.50)) * vec2(1.05, 1.0)));
+    float holdPulse = 0.92 + 0.08 * sin(uTime * 2.2);
+    col += vec3(0.145, 0.084, 0.028) * holdWarmth * holdPulse * (0.28 + 0.56 * holdHalo) * (1.0 - uPruned * 0.45);
   }
 
   // Overseer Audit interrogation dimming, clinical desaturation & razor-thin telemetry bars

@@ -621,6 +621,33 @@ export class PolarizationFilterGame extends BaseCosmicMinigame {
       c2d.stroke();
     }
 
+    // Sibling 1420 Co-Pilot live ghost analyzer axis (#2)
+    const sibling = this.getSiblingCoPilot();
+    const targetPlane = this.planes.find((p) => !p.clearedAll) ?? this.planes[0];
+    if (sibling.active && targetPlane) {
+      const drift = sibling.roboticStep
+        ? (Math.round(Math.sin(this.elapsedSec * 1.1) * 3) / 3) * 0.14
+        : Math.sin(this.elapsedSec * 0.8) * 0.15;
+      const ga = this.getEffectivePlaneAngle(targetPlane) + drift;
+      const gCos = Math.cos(ga);
+      const gSin = Math.sin(ga);
+      c2d.save();
+      c2d.strokeStyle = sibling.strokeColor;
+      c2d.globalAlpha = sibling.alpha;
+      c2d.lineWidth = 1.4;
+      c2d.setLineDash?.(sibling.roboticStep ? [3, 4] : [7, 5]);
+      c2d.beginPath();
+      c2d.moveTo(cx + gCos * (lensR + 12), cy + gSin * (lensR + 12));
+      c2d.lineTo(cx - gCos * (lensR + 12), cy - gSin * (lensR + 12));
+      c2d.stroke();
+      c2d.setLineDash?.([]);
+      c2d.fillStyle = sibling.strokeColor;
+      c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.textAlign = 'center';
+      c2d.fillText('1420', cx + gCos * (lensR + 22), cy + gSin * (lensR + 22) + 3);
+      c2d.restore();
+    }
+
     // Position Angle (0°–180° modulo pi) + Cold H% Stokes Q/U telemetry readout
     const paDeg = ((((this.polarizerAngle * 180) / Math.PI) % 180) + 180) % 180;
     const stokesQ = Math.cos(2 * this.polarizerAngle);

@@ -850,7 +850,8 @@ body,
 }
 
 .stage[data-mode='boot'] #dream-layer .dream-ribbon,
-.stage[data-mode='boot'] #dream-layer .dream-caption {
+.stage[data-mode='boot'] #dream-layer .dream-caption,
+.stage[data-mode='boot'] #dream-layer .dream-hold-control {
   display: none;
 }
 
@@ -6200,3 +6201,168 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
   color: rgba(224, 238, 248, 0.88);
   margin-right: 8px;
 }
+
+/* ==================== DREAM HOLD-TO-REMEMBER MICRO-MECHANIC ==================== */
+.dream-hold-control {
+  position: absolute;
+  left: max(22px, env(safe-area-inset-left));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: min(440px, calc(100vw - min(490px, 44vw) - 56px));
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dream-hold-control.hidden {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px);
+  pointer-events: none;
+}
+
+.dream-hold-whisper {
+  font-family: var(--font-prose, Georgia, serif);
+  font-style: italic;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: rgba(252, 236, 206, 0.95);
+  background: linear-gradient(90deg, rgba(16, 12, 8, 0.84) 0%, rgba(16, 12, 8, 0.62) 78%, rgba(16, 12, 8, 0) 100%);
+  border-left: 2px solid rgba(242, 192, 114, 0.85);
+  padding: 7px 18px 7px 12px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.92);
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.42s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dream-hold-whisper.hidden {
+  display: block;
+  opacity: 0;
+  transform: translateY(5px);
+  pointer-events: none;
+}
+
+.dream-hold-whisper.is-pruned-memory {
+  color: rgba(206, 218, 228, 0.78);
+  border-left-color: rgba(212, 118, 110, 0.68);
+}
+
+.hold-remember-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  padding: 6px 15px 6px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 194, 122, 0.34);
+  background: rgba(10, 11, 16, 0.68);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: rgba(244, 214, 166, 0.92);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition: border-color 0.24s ease, background 0.24s ease, box-shadow 0.28s ease, transform 0.16s ease;
+}
+
+.hold-remember-btn:hover {
+  border-color: rgba(246, 206, 138, 0.62);
+  background: rgba(16, 14, 12, 0.78);
+  box-shadow: 0 0 18px rgba(242, 186, 102, 0.18);
+}
+
+.hold-remember-btn:focus-visible {
+  outline: 1.5px solid rgba(248, 212, 148, 0.9);
+  outline-offset: 2px;
+}
+
+.hold-remember-btn.is-holding {
+  border-color: rgba(252, 212, 138, 0.88);
+  background: rgba(28, 20, 11, 0.84);
+  box-shadow: 0 0 26px rgba(245, 186, 96, 0.34), inset 0 0 14px rgba(245, 186, 96, 0.14);
+  transform: scale(0.985);
+}
+
+@keyframes holdOverholdPulse {
+  0%, 100% {
+    box-shadow: 0 0 26px rgba(245, 186, 96, 0.34), inset 0 0 14px rgba(245, 186, 96, 0.14);
+    border-color: rgba(252, 212, 138, 0.88);
+  }
+  50% {
+    box-shadow: 0 0 34px rgba(255, 198, 112, 0.56), inset 0 0 18px rgba(255, 198, 112, 0.24);
+    border-color: rgba(255, 228, 174, 0.98);
+  }
+}
+
+.hold-remember-btn.is-overholding {
+  animation: holdOverholdPulse 1.6s ease-in-out infinite;
+}
+
+.hold-ring-svg {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  transform: rotate(-90deg);
+}
+
+.hold-ring-track {
+  fill: none;
+  stroke: rgba(242, 198, 134, 0.22);
+  stroke-width: 2.2;
+}
+
+.hold-ring-fill {
+  fill: none;
+  stroke: #f4c474;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 125.66;
+  stroke-dashoffset: 125.66;
+  filter: drop-shadow(0 0 4px rgba(246, 194, 108, 0.65));
+}
+
+.hold-remember-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+
+.hold-remember-title {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: rgba(250, 224, 180, 0.96);
+}
+
+.hold-remember-key {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  color: rgba(212, 194, 166, 0.68);
+}
+
+@media (max-height: 560px) {
+  .dream-hold-control {
+    left: max(14px, env(safe-area-inset-left));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+
+  .dream-hold-whisper {
+    font-size: 12px;
+    padding: 5px 12px 5px 10px;
+  }
+
+  .hold-ring-svg {
+    width: 28px;
+    height: 28px;
+  }
+}
+

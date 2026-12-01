@@ -54,6 +54,7 @@ interface CharacterInfo {
   accentColor: string;
   roomTitle?: string;
   blurredSubtitle?: string;
+  holdMemoryLine?: string;
 }
 
 const CHAR_MAP = charactersData.characters as Record<string, CharacterInfo>;
@@ -136,6 +137,10 @@ interface CachedShellRefs {
   vernierTrack: HTMLElement | null;
   dreamRibbon: HTMLElement | null;
   dreamCaption: HTMLElement | null;
+  dreamHoldControl: HTMLElement | null;
+  dreamHoldBtn: HTMLButtonElement | null;
+  dreamHoldRingFill: SVGCircleElement | null;
+  dreamHoldWhisper: HTMLElement | null;
   humanityReg: HTMLElement | null;
   regBandLabel: HTMLElement | null;
   regFill: HTMLElement | null;
@@ -326,6 +331,11 @@ export class UIController {
   private briefFadeTimer: number | null = null;
   private isEnteringDream = false;
   private suppressedBriefTargetId: string | null = null;
+  private dreamHoldActive = false;
+  private dreamHoldProgress = 0;
+  private dreamHoldElapsedMs = 0;
+  private dreamHoldLastMs = 0;
+  private dreamHoldRafId = 0;
 
   constructor(
     root: HTMLElement,
@@ -829,6 +839,19 @@ export class UIController {
             <div id="dream-mount" style="width:100%;height:100%;"></div>
           </div>
           <div class="dream-caption" id="dream-caption">${uiCopy.dreamFallbackCaption}</div>
+          <div class="dream-hold-control hidden" id="dream-hold-control">
+            <div class="dream-hold-whisper hidden" id="dream-hold-whisper" aria-live="polite"></div>
+            <button class="hold-remember-btn" id="btn-hold-remember" type="button" aria-label="Hold to remember (H)">
+              <svg class="hold-ring-svg" viewBox="0 0 48 48" aria-hidden="true">
+                <circle class="hold-ring-track" cx="24" cy="24" r="20" />
+                <circle class="hold-ring-fill" id="hold-ring-fill" cx="24" cy="24" r="20" />
+              </svg>
+              <span class="hold-remember-copy">
+                <span class="hold-remember-title">HOLD TO REMEMBER</span>
+                <span class="hold-remember-key">[H] · HOLD IMAGE WARM</span>
+              </span>
+            </button>
+          </div>
 
           <aside class="dream-ribbon" id="dream-ribbon">
             <div class="dream-speaker-bay" id="dream-speaker-bay"></div>
@@ -887,6 +910,10 @@ export class UIController {
       vernierTrack: q('#vernier-track'),
       dreamRibbon: q('#dream-ribbon'),
       dreamCaption: q('#dream-caption'),
+      dreamHoldControl: q('#dream-hold-control'),
+      dreamHoldBtn: q<HTMLButtonElement>('#btn-hold-remember'),
+      dreamHoldRingFill: q<SVGCircleElement>('#hold-ring-fill'),
+      dreamHoldWhisper: q('#dream-hold-whisper'),
       humanityReg: q('#humanity-register'),
       regBandLabel: q('#register-band-label'),
       regFill: q('#register-fill'),
@@ -1915,6 +1942,14 @@ export class UIController {
         return;
       }
       const dreamOpen = stateNow.mode === 'dream_2d' && !overseerOpen;
+      if (dreamOpen && !e.repeat && (e.key === 'h' || e.key === 'H')) {
+        const ctrl = this.shellRefs?.dreamHoldControl;
+        if (ctrl && !ctrl.classList.contains('hidden')) {
+          e.preventDefault();
+          this.setDreamHoldActive(true);
+          return;
+        }
+      }
       const selector = overseerOpen
         ? '#overseer-choices'
         : commsOpen
@@ -1926,6 +1961,159 @@ export class UIController {
         handleChoiceKeyboardNav(e, this.root.querySelector<HTMLElement>(selector));
       }
     });
+
+    window.addEventListener('keyup', (e) => {
+      if ((e.key === 'h' || e.key === 'H') && this.dreamHoldActive) {
+        this.setDreamHoldActive(false);
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      if (this.dreamHoldActive) {
+        this.setDreamHoldActive(false);
+      }
+    });
+
+    const holdBtn = this.shellRefs?.dreamHoldBtn;
+    if (holdBtn) {
+      const startHold = (e: PointerEvent) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        e.preventDefault();
+        try {
+          holdBtn.setPointerCapture(e.pointerId);
+        } catch {
+          // Pointer capture is optional for synthetic events
+        }
+        this.setDreamHoldActive(true);
+      };
+      const endHold = () => {
+        if (this.dreamHoldActive) {
+          this.setDreamHoldActive(false);
+        }
+      };
+      holdBtn.addEventListener('pointerdown', startHold);
+      holdBtn.addEventListener('pointerup', endHold);
+      holdBtn.addEventListener('pointercancel', endHold);
+      holdBtn.addEventListener('lostpointercapture', endHold);
+    }
+  }
+
+  private dreamHoldChimePlayed = false;
+  private dreamHoldStartProgress = 0;
+
+  private setDreamHoldActive(active: boolean): void {
+    const state = this.store.getState();
+    const allowed =
+      state.mode === 'dream_2d' &&
+      !state.overseerAuditActive &&
+      !this.settingsView.isOpen() &&
+      !this.codexView.isOpen();
+    const next = active && allowed;
+    if (this.dreamHoldActive === next) return;
+
+    this.dreamHoldActive = next;
+    this.dreamHoldLastMs = performance.now();
+    this.dreamHoldStartProgress = this.dreamHoldProgress;
+    if (next) {
+      this.dreamHoldChimePlayed = false;
+      this.audio.playCue('tick');
+    } else {
+      this.dreamHoldElapsedMs = 0;
+    }
+    this.dream.setHoldWarmth?.(next);
+    this.shellRefs?.dreamHoldBtn?.classList.toggle('is-holding', next);
+    if (!next) {
+      this.shellRefs?.dreamHoldBtn?.classList.remove('is-overholding');
+    }
+    if (!this.dreamHoldRafId) {
+      this.dreamHoldRafId = requestAnimationFrame(this.stepDreamHold);
+    }
+  }
+
+  private stepDreamHold = (): void => {
+    this.dreamHoldRafId = 0;
+    const now = performance.now();
+    const elapsedSec = Math.max(0, (now - this.dreamHoldLastMs) / 1000);
+
+    if (this.dreamHoldActive) {
+      this.dreamHoldProgress = Math.min(1, this.dreamHoldStartProgress + elapsedSec / 0.95);
+      this.dreamHoldElapsedMs = elapsedSec * 1000;
+    } else {
+      this.dreamHoldProgress = Math.max(0, this.dreamHoldStartProgress - elapsedSec / 1.35);
+      this.dreamHoldElapsedMs = 0;
+    }
+
+    const refs = this.shellRefs;
+    const ringCircumference = 125.66;
+    if (refs?.dreamHoldRingFill) {
+      refs.dreamHoldRingFill.style.strokeDashoffset = (
+        ringCircumference * (1 - this.dreamHoldProgress)
+      ).toFixed(2);
+    }
+    if (refs?.dreamHoldBtn) {
+      refs.dreamHoldBtn.classList.toggle('is-holding', this.dreamHoldActive);
+      refs.dreamHoldBtn.classList.toggle(
+        'is-overholding',
+        this.dreamHoldActive && this.dreamHoldElapsedMs >= 3000
+      );
+    }
+
+    if (refs?.dreamHoldWhisper) {
+      const state = this.store.getState();
+      const personaId = state.activeDreamPersonaId || 'phantom_spouse';
+      const meta = CHAR_MAP[personaId] ?? CHAR_MAP.phantom_spouse;
+      const isPruned = state.prunedPersonas.includes(personaId);
+      const showWhisper =
+        (this.dreamHoldActive && this.dreamHoldProgress >= 0.30) ||
+        (!this.dreamHoldActive && this.dreamHoldProgress >= 0.22);
+
+      if (showWhisper && meta.holdMemoryLine) {
+        if (!this.dreamHoldChimePlayed && this.dreamHoldActive) {
+          this.dreamHoldChimePlayed = true;
+          this.audio.playCue('petition_warm');
+        }
+        const nextLine = isPruned
+          ? `${meta.holdMemoryLine} (Edge permanently worn away.)`
+          : meta.holdMemoryLine;
+        if (refs.dreamHoldWhisper.textContent !== nextLine) {
+          refs.dreamHoldWhisper.textContent = nextLine;
+        }
+        refs.dreamHoldWhisper.classList.toggle('is-pruned-memory', isPruned);
+        refs.dreamHoldWhisper.classList.remove('hidden');
+      } else {
+        refs.dreamHoldWhisper.classList.add('hidden');
+      }
+    }
+
+    if (this.dreamHoldActive || this.dreamHoldProgress > 0.002) {
+      this.dreamHoldRafId = requestAnimationFrame(this.stepDreamHold);
+    } else {
+      this.dreamHoldProgress = 0;
+      this.dreamHoldStartProgress = 0;
+      if (refs?.dreamHoldRingFill) {
+        refs.dreamHoldRingFill.style.strokeDashoffset = ringCircumference.toFixed(2);
+      }
+      refs?.dreamHoldWhisper?.classList.add('hidden');
+    }
+  };
+
+  private resetDreamHold(): void {
+    if (this.dreamHoldRafId) {
+      cancelAnimationFrame(this.dreamHoldRafId);
+      this.dreamHoldRafId = 0;
+    }
+    this.dreamHoldActive = false;
+    this.dreamHoldProgress = 0;
+    this.dreamHoldStartProgress = 0;
+    this.dreamHoldElapsedMs = 0;
+    this.dreamHoldChimePlayed = false;
+    this.dream.setHoldWarmth?.(false);
+    const refs = this.shellRefs;
+    refs?.dreamHoldBtn?.classList.remove('is-holding', 'is-overholding');
+    if (refs?.dreamHoldRingFill) {
+      refs.dreamHoldRingFill.style.strokeDashoffset = '125.66';
+    }
+    refs?.dreamHoldWhisper?.classList.add('hidden');
   }
 
   onOpticsTelemetry(t: OpticsTelemetry): void {
@@ -3285,6 +3473,17 @@ export class UIController {
       }
     }
 
+    const showDreamHold =
+      state.mode === 'dream_2d' &&
+      !state.overseerAuditActive &&
+      (state.humanity < 78 || state.maxHumanity < 90 || state.prunedPersonas.length > 0);
+    if (refs.dreamHoldControl) {
+      refs.dreamHoldControl.classList.toggle('hidden', !showDreamHold);
+    }
+    if (!showDreamHold && (this.dreamHoldActive || this.dreamHoldProgress > 0)) {
+      this.resetDreamHold();
+    }
+
     if (refs.commsPanel && !refs.commsPanel.classList.contains('hidden')) {
       const commsSig = `${state.humanity}|${state.primarySiblingH}`;
       if (commsSig !== this.lastCommsBaySig) {
@@ -3318,7 +3517,7 @@ export class UIController {
       );
     }
 
-    const mgProfileSig = `${state.humanity}|${state.opticalFidelity.toFixed(2)}|${state.chaosDrift}|${state.overseerSuspicion}`;
+    const mgProfileSig = `${state.humanity}|${state.opticalFidelity.toFixed(2)}|${state.chaosDrift}|${state.overseerSuspicion}|${state.primarySiblingH}|${state.overseerDesynced ? 1 : 0}`;
     if (mgProfileSig !== this.lastMgProfileSig) {
       this.lastMgProfileSig = mgProfileSig;
       this.suppressMinigamePullback = true;
@@ -3869,6 +4068,7 @@ export class UIController {
     this.closeSiblingComms();
     this.hideCommsToast();
     this.hideOverseerPanel();
+    this.resetDreamHold();
     this.wakeupCanvas.setActive(false);
     this.dream.setHumanityOscillation?.(null);
     this.dream.setDrowsyPeek?.(false);

@@ -601,6 +601,34 @@ export class WaveShaperGame extends BaseCosmicMinigame {
       c2d.restore();
     }
 
+    // Sibling 1420 Co-Pilot live ghost waveform (#2)
+    const sibling = this.getSiblingCoPilot();
+    if (sibling.active) {
+      const shiftY = sibling.roboticStep
+        ? (Math.round(Math.sin(this.elapsedSec * 1.2) * 3) / 3) * 14
+        : Math.sin(this.elapsedSec * 0.85) * 14 + Math.cos(this.elapsedSec * 1.5) * 5;
+      c2d.save();
+      c2d.strokeStyle = sibling.strokeColor;
+      c2d.globalAlpha = sibling.alpha * 0.72;
+      c2d.lineWidth = 1.65;
+      c2d.setLineDash?.(sibling.roboticStep ? [4, 4] : [10, 5]);
+      c2d.beginPath();
+      for (let i = 0; i <= WAVE_STEPS; i++) {
+        const px = this.targetXY[i * 2];
+        const rawY = this.targetXY[i * 2 + 1] + shiftY * Math.sin((i / WAVE_STEPS) * Math.PI);
+        const py = sibling.roboticStep ? Math.round(rawY / 6) * 6 : rawY;
+        if (i === 0) c2d.moveTo(px, py);
+        else c2d.lineTo(px, py);
+      }
+      c2d.stroke();
+      c2d.setLineDash?.([]);
+      c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.fillStyle = sibling.strokeColor;
+      c2d.textAlign = 'right';
+      c2d.fillText('1420 · 14m LAG', this.targetXY[WAVE_STEPS * 2] - 4, this.targetXY[WAVE_STEPS * 2 + 1] - 10);
+      c2d.restore();
+    }
+
     // Player live wave via 2-pass optical bloom (ZERO shadowBlur!)
     const waveColor = match >= this.getLockThreshold() ? this.palette.lockHex : this.palette.accentHex;
     drawGlowPolylineXY(c2d, this.userXY, WAVE_STEPS + 1, waveColor, 2.7, {

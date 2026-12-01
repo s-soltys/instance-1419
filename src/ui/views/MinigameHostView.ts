@@ -149,6 +149,7 @@ export class MinigameHostView {
       maxHumanity: s.maxHumanity,
       wavelengthNm: s.wavelengthNm,
       primarySiblingH: s.primarySiblingH,
+      overseerDesynced: s.overseerDesynced,
       overseerSuspicion: s.overseerSuspicion,
       prunedPersonas: s.prunedPersonas.length,
       proofFragments: [...s.proofFragments],
@@ -174,7 +175,7 @@ export class MinigameHostView {
 
   private computeProfileSig(): string {
     const s = this.store.getState();
-    return `${Math.round(s.humanity)}:${s.opticalFidelity.toFixed(2)}:${Math.round(s.chaosDrift)}:${s.shift}`;
+    return `${Math.round(s.humanity)}:${s.opticalFidelity.toFixed(2)}:${Math.round(s.chaosDrift)}:${s.shift}:${Math.round(s.primarySiblingH)}:${s.overseerDesynced ? 1 : 0}`;
   }
 
   async launch(

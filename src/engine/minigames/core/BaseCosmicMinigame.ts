@@ -20,6 +20,11 @@ import {
   type DepthStarSpec,
 } from '../render/StarPSFAtlas';
 import { clamp, computeInstrumentProfile, createSeededRng, lerp, resolveInstrumentPayout } from '../tactilePhysics';
+import {
+  drawSiblingCoPilotBadge,
+  resolveSiblingCoPilotProfile,
+  type SiblingCoPilotProfile,
+} from './siblingCoPilot';
 import type {
   CognitiveInstrumentProfile,
   CosmicPlateId,
@@ -659,12 +664,19 @@ export abstract class BaseCosmicMinigame implements IMinigame {
     }
   }
 
+  protected getSiblingCoPilot(): SiblingCoPilotProfile {
+    return resolveSiblingCoPilotProfile(this.ctx?.state);
+  }
+
   protected drawSharedOverlays(
     c2d: CanvasRenderingContext2D,
     w: number,
     h: number,
     lockRing?: { cx: number; cy: number; radius: number; progress01: number; label?: string; colorHex?: string }
   ): void {
+    // Render Probe 1420 Co-Pilot carrier status top-right inside instrument glass (#2)
+    drawSiblingCoPilotBadge(c2d, w, h, this.compact, this.getSiblingCoPilot(), this.elapsedSec);
+
     if (lockRing && lockRing.progress01 > 0.008) {
       this.lockRingRequestedThisFrame = true;
       this.lockRingSpec = {

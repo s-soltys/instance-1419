@@ -611,6 +611,36 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
       c2d.restore();
     }
 
+    // Sibling 1420 Co-Pilot live ghost phase-plate vector (#2)
+    const sibling = this.getSiblingCoPilot();
+    const activeRing = this.rings[this.stage - 1];
+    if (sibling.active && activeRing) {
+      const ghostR = activeRing.rOuterFrac * maxR + 6;
+      const drift = sibling.roboticStep
+        ? (Math.round(Math.sin(this.elapsedSec * 1.15) * 3) / 3) * 0.14
+        : Math.sin(this.elapsedSec * 0.82) * 0.16 + Math.cos(this.elapsedSec * 1.38) * 0.06;
+      const gAngle = activeRing.targetAngle + drift;
+      c2d.save();
+      c2d.strokeStyle = sibling.strokeColor;
+      c2d.globalAlpha = sibling.alpha;
+      c2d.lineWidth = 1.6;
+      c2d.setLineDash?.(sibling.roboticStep ? [3, 4] : [8, 6]);
+      c2d.beginPath();
+      c2d.arc(cx, cy, ghostR, gAngle - 0.55, gAngle + 0.55);
+      c2d.stroke();
+      c2d.setLineDash?.([]);
+      const gx = cx + Math.cos(gAngle) * (ghostR + 4);
+      const gy = cy + Math.sin(gAngle) * (ghostR + 4);
+      c2d.fillStyle = sibling.strokeColor;
+      c2d.beginPath();
+      c2d.arc(gx, gy, 3.2, 0, Math.PI * 2);
+      c2d.fill();
+      c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.textAlign = 'center';
+      c2d.fillText('1420', gx, gy - 7);
+      c2d.restore();
+    }
+
     // Subtle astrophysical Einstein radius + Cold numeric deltas header
     c2d.save();
     c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';

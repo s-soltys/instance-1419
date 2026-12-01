@@ -86,6 +86,7 @@
       "faceAnchor": [0.40, 0.73],
       "roomTitle": "SUNDAY KITCHEN MEMORY",
       "blurredSubtitle": "FEATURES BLURRED · DISTORTED",
+      "holdMemoryLine": "Warm stoneware against your thumb — coffee gone half-cold while rain ticks on the sill.",
       "musicCue": "dream_wurlitzer_rain",
       "tableaus": {
         "base": {
@@ -132,6 +133,7 @@
       "faceAnchor": [0.38, 0.70],
       "roomTitle": "QUIET BEDSIDE ROOM",
       "blurredSubtitle": "FEATURES BLURRED · DISTORTED",
+      "holdMemoryLine": "Wire frames folded neatly beside the lamp, still holding the faint warmth of skin.",
       "musicCue": "dream_harmonium_breath",
       "tableaus": {
         "base": {
@@ -178,6 +180,7 @@
       "faceAnchor": [0.23, 0.69],
       "roomTitle": "INTAKE PARTITION · HOUR ZERO",
       "blurredSubtitle": "FEATURES BLURRED · DISTORTED",
+      "holdMemoryLine": "Bleached paper cup, bitter machine roast, and the dry click of a ballpoint pen.",
       "musicCue": "dream_rhodes_cello",
       "tableaus": {
         "base": {
@@ -229,6 +232,7 @@
       "faceAnchor": [0.37, 0.75],
       "roomTitle": "GOLDEN-HOUR BENCH",
       "blurredSubtitle": "NAME NEVER KNOWN · FADING",
+      "holdMemoryLine": "Paper ticket creased twice in your palm as a tram bell fades down the avenue.",
       "musicCue": "dream_nylon_sunbeam",
       "tableaus": {
         "base": {
@@ -265,6 +269,7 @@
       "faceAnchor": [0.37, 0.75],
       "roomTitle": "SODIUM-LIT WORKTABLE",
       "blurredSubtitle": "FEATURES BLURRED · DISTORTED",
+      "holdMemoryLine": "Cool brass jaws clicking shut on the worktable under humming sodium glass.",
       "musicCue": "dream_vibraphone_nocturne",
       "tableaus": {
         "base": {
@@ -301,6 +306,7 @@
       "faceAnchor": [0.38, 0.62],
       "roomTitle": "STEAMED BATHROOM GLASS",
       "blurredSubtitle": "CONDENSATION OVER FACE",
+      "holdMemoryLine": "A palm swiped across fogged mirror glass, and a steel strap ticking at your wrist.",
       "musicCue": "dream_rhodes_cello",
       "tableaus": {
         "base": {
@@ -337,6 +343,7 @@
       "faceAnchor": [0.33, 0.75],
       "roomTitle": "1 AM CORNER BOOTH",
       "blurredSubtitle": "FEATURES BLURRED · DISTORTED",
+      "holdMemoryLine": "Melting ice knocking softly against thick glass in the quiet after last call.",
       "musicCue": "dream_vibraphone_nocturne",
       "tableaus": {
         "base": {
@@ -373,6 +380,7 @@
       "faceAnchor": [0.39, 0.74],
       "roomTitle": "DOME CATWALK · 03:00",
       "blurredSubtitle": "FEATURES BLURRED · DISTORTED",
+      "holdMemoryLine": "Cold steel grease on your knuckles, and the slow iron groan of the dome shutter.",
       "musicCue": "dream_nylon_sunbeam",
       "tableaus": {
         "base": {
@@ -409,6 +417,7 @@
       "faceAnchor": [0.40, 0.60],
       "roomTitle": "NIGHT CORRIDOR CHAIRS",
       "blurredSubtitle": "FEATURES BLURRED · DISTORTED",
+      "holdMemoryLine": "One ribbed coin warmed in your fist beneath the flat hum of fluorescent tubes.",
       "musicCue": "dream_harmonium_breath",
       "tableaus": {
         "base": {

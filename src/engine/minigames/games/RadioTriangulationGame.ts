@@ -865,6 +865,34 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
       c2d.restore();
     }
 
+    // Sibling 1420 Co-Pilot live ghost VLBI cross-bearing (#2)
+    const sibling = this.getSiblingCoPilot();
+    if (sibling.active) {
+      const drift = sibling.roboticStep
+        ? (Math.round(Math.sin(this.elapsedSec * 1.1) * 3) / 3) * 14
+        : Math.sin(this.elapsedSec * 0.85) * 16;
+      const gx = srcX + drift;
+      const gy = srcY - drift * 0.65;
+      c2d.save();
+      c2d.strokeStyle = sibling.strokeColor;
+      c2d.globalAlpha = sibling.alpha * 0.8;
+      c2d.lineWidth = 1.3;
+      c2d.setLineDash?.(sibling.roboticStep ? [3, 4] : [7, 5]);
+      c2d.beginPath();
+      c2d.moveTo(cx + radius * 0.86, cy - radius * 0.52);
+      c2d.lineTo(gx, gy);
+      c2d.stroke();
+      c2d.setLineDash?.([]);
+      c2d.beginPath();
+      c2d.arc(gx, gy, 9, 0, Math.PI * 2);
+      c2d.stroke();
+      c2d.fillStyle = sibling.strokeColor;
+      c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.textAlign = 'left';
+      c2d.fillText('1420 EST.', gx + 12, gy + 3);
+      c2d.restore();
+    }
+
     // Subtle top-right VLBI telemetry tag (band + synthetic resolution)
     c2d.save();
     c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';

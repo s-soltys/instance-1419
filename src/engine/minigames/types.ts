@@ -76,6 +76,7 @@ export interface MinigameStateVector {
   maxHumanity?: number;
   wavelengthNm?: number;
   primarySiblingH?: number;
+  overseerDesynced?: boolean;
   overseerSuspicion?: number;
   prunedPersonas?: number;
   proofFragments?: string[];

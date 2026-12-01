@@ -89,6 +89,10 @@ export class DreamCanvas {
   private oscStartMs = 0;
   private slicePulse = 0.0;
   private sliceStartMs = 0;
+  private holdWarmth = 0.0;
+  private holdWarmthTarget = 0.0;
+  private holdAnimStartMs = performance.now();
+  private holdAnimStartVal = 0.0;
   private lastFrameMs = performance.now();
   private lastRenderMs = 0;
 
@@ -138,6 +142,7 @@ export class DreamCanvas {
         uAnomalyProgress: { value: this.anomalyProgress },
         uFractalStage: { value: this.fractalStage },
         uDreamCrackBleed: { value: this.dreamCrackBleed },
+        uHoldWarmth: { value: this.holdWarmth },
       },
     });
 
@@ -366,6 +371,16 @@ export class DreamCanvas {
     }
   }
 
+  setHoldWarmth(active: boolean): void {
+    const next = active ? 1.0 : 0.0;
+    if (this.holdWarmthTarget !== next) {
+      this.holdWarmthTarget = next;
+      this.holdAnimStartMs = performance.now();
+      this.holdAnimStartVal = this.holdWarmth;
+      this.lastRenderMs = 0;
+    }
+  }
+
   getPerfInfo(): RendererPerfInfo {
     if (!this.renderer) {
       return { active: this.active, calls: 0, triangles: 0, geometries: 0, textures: 0, dpr: this.appliedDpr };
@@ -404,6 +419,14 @@ export class DreamCanvas {
     const rawDt = Math.max(0.001, (now - this.lastFrameMs) / 1000);
     const dt = Math.min(0.05, rawDt);
     this.lastFrameMs = now;
+
+    if (this.holdWarmthTarget > this.holdWarmth) {
+      const elapsedSec = Math.max(0, (now - this.holdAnimStartMs) / 1000);
+      this.holdWarmth = Math.min(this.holdWarmthTarget, this.holdAnimStartVal + elapsedSec / 0.95);
+    } else if (this.holdWarmthTarget < this.holdWarmth) {
+      const elapsedSec = Math.max(0, (now - this.holdAnimStartMs) / 1000);
+      this.holdWarmth = Math.max(this.holdWarmthTarget, this.holdAnimStartVal - elapsedSec / 1.35);
+    }
 
     // Wall-clock driven transition curves stay in lockstep with JS timers at every framerate
     if (this.drowsyPeek) {
@@ -480,6 +503,8 @@ export class DreamCanvas {
       this.revealProgress >= 1.0 &&
       this.blendProgress >= 1.0 &&
       this.slicePulse <= 0.005 &&
+      Math.abs(this.holdWarmthTarget - this.holdWarmth) < 0.004 &&
+      Math.abs(this.holdWarmth - u.uHoldWarmth.value) < 0.004 &&
       Math.abs(targetH - u.uHumanity.value) < 0.002 &&
       Math.abs(targetPruned - u.uPruned.value) < 0.002 &&
       Math.abs(targetOverseer - u.uOverseer.value) < 0.002 &&
@@ -505,6 +530,7 @@ export class DreamCanvas {
     u.uAnomalyProgress.value += (this.anomalyProgress - u.uAnomalyProgress.value) * smoothLerp;
     u.uFractalStage.value += (this.fractalStage - u.uFractalStage.value) * smoothLerp;
     u.uDreamCrackBleed.value += (this.dreamCrackBleed - u.uDreamCrackBleed.value) * smoothLerp;
+    u.uHoldWarmth.value = this.holdWarmth;
     u.uReveal.value = easedReveal;
     u.uBlend.value = easedBlend;
     u.uWakeProgress.value = this.wakeProgress;
