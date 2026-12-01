@@ -99,10 +99,10 @@ export class HibernationInterludeView {
     this.el.classList.toggle('is-cold', opts.humanity < 45);
     this.el.classList.remove('hidden');
     this.canSkip = false;
-    this.audio.playCue('boot_click');
+    this.audio.playCue('hibernation_drift');
 
     const totalMs = opts.isFinalFreeze
-      ? Math.max(pacing.hibernation.interludeDurationMs, 6800)
+      ? Math.max(pacing.hibernation.interludeDurationMs, 6400)
       : pacing.hibernation.interludeDurationMs;
     const minSkipMs = pacing.hibernation.minSkipWaitMs;
 
