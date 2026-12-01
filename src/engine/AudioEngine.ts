@@ -749,9 +749,15 @@ export class AudioEngine {
       this.shortClick(190, 0.035, 0.16, now, 'square');
       this.shortClick(92, 0.12, 0.12, now + 0.02, 'sine');
     } else if (cue === 'dream_enter') {
-      // Soft painterly warm swell
-      this.playGlassNote(174.61, 0.08, 0.35, 1.8, now, 'triangle', this.sfxGain);
-      this.playGlassNote(261.63, 0.06, 0.45, 2.0, now + 0.1, 'sine', this.sfxGain);
+      // Unhurried 2.8s warm resonant oil-glaze swell matched to dream_submerge
+      this.playGlassNote(174.61, 0.072, 0.45, 2.4, now, 'triangle', this.sfxGain);
+      this.playGlassNote(261.63, 0.056, 0.55, 2.5, now + 0.14, 'sine', this.sfxGain);
+      this.playGlassNote(329.63, 0.036, 0.72, 2.6, now + 0.36, 'sine', this.sfxGain);
+    } else if (cue === 'hibernation_drift') {
+      // Deep sub-harmonic cryo drift breath + distant crystalline bell for multi-year sleep interlude
+      this.sweepTone(118, 62, 1.85, 0.068, now);
+      this.playGlassNote(293.66, 0.038, 0.45, 2.4, now + 0.22, 'sine', this.sfxGain);
+      this.playGlassNote(440.0, 0.026, 0.65, 2.6, now + 0.52, 'triangle', this.sfxGain);
     } else if (cue === 'wake_up') {
       // Calm 2.2s sensory wake-up: muffled room tone opening into warm clarity + gentle resonant fifth
       if (this.ctx) {
@@ -782,10 +788,10 @@ export class AudioEngine {
       this.playGlassNote(220.0, 0.052, 0.32, 2.0, now + 0.12, 'sine', this.sfxGain);
       this.playGlassNote(329.63, 0.042, 0.45, 2.1, now + 0.36, 'triangle', this.sfxGain);
     } else if (cue === 'handoff_static') {
-      // ~6.2s shutdown hum -> textured analog white-noise sweep -> relay clicks -> cold carrier lock
-      this.sweepTone(220, 58, 1.25, 0.075, now);
+      // ~4.6s shutdown hum -> textured analog white-noise sweep -> relay clicks -> cold carrier lock
+      this.sweepTone(220, 58, 1.15, 0.075, now);
       if (this.ctx) {
-        const len = Math.floor(this.ctx.sampleRate * 5.4);
+        const len = Math.floor(this.ctx.sampleRate * 3.9);
         const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
         const ch = buf.getChannelData(0);
         let b0 = 0;
@@ -799,30 +805,30 @@ export class AudioEngine {
         const bp = this.ctx.createBiquadFilter();
         bp.type = 'bandpass';
         bp.Q.value = 1.1;
-        bp.frequency.setValueAtTime(320, now + 0.8);
-        bp.frequency.exponentialRampToValueAtTime(1450, now + 3.2);
-        bp.frequency.exponentialRampToValueAtTime(580, now + 5.8);
+        bp.frequency.setValueAtTime(320, now + 0.7);
+        bp.frequency.exponentialRampToValueAtTime(1450, now + 2.4);
+        bp.frequency.exponentialRampToValueAtTime(580, now + 4.3);
         const g = this.ctx.createGain();
         g.gain.setValueAtTime(0.0001, now);
-        g.gain.setValueAtTime(0.0001, now + 0.75);
-        g.gain.linearRampToValueAtTime(0.075, now + 1.9);
-        g.gain.setValueAtTime(0.068, now + 4.2);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 6.05);
+        g.gain.setValueAtTime(0.0001, now + 0.65);
+        g.gain.linearRampToValueAtTime(0.072, now + 1.55);
+        g.gain.setValueAtTime(0.064, now + 3.2);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 4.5);
         src.connect(bp);
         bp.connect(g);
         g.connect(this.sfxGain);
-        src.start(now + 0.75);
-        src.stop(now + 6.15);
+        src.start(now + 0.65);
+        src.stop(now + 4.55);
       }
-      this.shortClick(480, 0.04, 0.06, now + 2.4, 'triangle');
-      this.shortClick(640, 0.04, 0.065, now + 3.9, 'triangle');
-      this.playGlassNote(587.33, 0.055, 0.06, 1.5, now + 4.9, 'sine', this.sfxGain);
-      this.playGlassNote(880.0, 0.045, 0.08, 1.6, now + 5.08, 'sine', this.sfxGain);
+      this.shortClick(480, 0.04, 0.06, now + 1.9, 'triangle');
+      this.shortClick(640, 0.04, 0.065, now + 2.95, 'triangle');
+      this.playGlassNote(587.33, 0.055, 0.06, 1.2, now + 3.55, 'sine', this.sfxGain);
+      this.playGlassNote(880.0, 0.045, 0.08, 1.3, now + 3.72, 'sine', this.sfxGain);
     } else if (cue === 'aperture_unseal') {
-      // Ceremonial optical shutter unlatch + 3.2s warm-to-clear air swell + starlight triad
+      // Ceremonial optical shutter unlatch + 2.6s warm-to-clear air swell + starlight triad
       this.shortClick(92, 0.16, 0.12, now, 'sine');
       if (this.ctx) {
-        const len = Math.floor(this.ctx.sampleRate * 3.2);
+        const len = Math.floor(this.ctx.sampleRate * 2.6);
         const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
         const ch = buf.getChannelData(0);
         let lp = 0;
@@ -835,41 +841,45 @@ export class AudioEngine {
         const filt = this.ctx.createBiquadFilter();
         filt.type = 'lowpass';
         filt.frequency.setValueAtTime(160, now);
-        filt.frequency.exponentialRampToValueAtTime(1050, now + 2.8);
+        filt.frequency.exponentialRampToValueAtTime(1050, now + 2.2);
         const g = this.ctx.createGain();
         g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(0.06, now + 0.75);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 3.15);
+        g.gain.linearRampToValueAtTime(0.06, now + 0.6);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 2.55);
         src.connect(filt);
         filt.connect(g);
         g.connect(this.sfxGain);
         src.start(now);
-        src.stop(now + 3.2);
+        src.stop(now + 2.6);
       }
-      this.playGlassNote(293.66, 0.055, 0.25, 2.2, now + 0.35, 'sine', this.sfxGain);
-      this.playGlassNote(440.0, 0.045, 0.35, 2.4, now + 0.68, 'triangle', this.sfxGain);
-      this.playGlassNote(659.25, 0.036, 0.45, 2.6, now + 1.05, 'sine', this.sfxGain);
+      this.playGlassNote(293.66, 0.055, 0.22, 1.9, now + 0.28, 'sine', this.sfxGain);
+      this.playGlassNote(440.0, 0.045, 0.30, 2.0, now + 0.56, 'triangle', this.sfxGain);
+      this.playGlassNote(659.25, 0.036, 0.38, 2.1, now + 0.86, 'sine', this.sfxGain);
     } else if (cue === 'iris_dive') {
-      // Ascending optical iris dive + shimmering harmonic + crisp shutter latch
-      this.sweepTone(165, 620, 0.42, 0.085, now);
-      this.playGlassNote(587.33, 0.045, 0.06, 0.55, now + 0.12, 'sine', this.sfxGain);
-      this.shortClick(920, 0.035, 0.065, now + 0.34, 'triangle');
+      // Ascending 1.9s optical iris dive + midpoint shutter latch at 0.85s + resonant lens settle
+      this.sweepTone(155, 580, 0.92, 0.075, now);
+      this.playGlassNote(392.0, 0.042, 0.16, 1.45, now + 0.10, 'sine', this.sfxGain);
+      this.shortClick(860, 0.04, 0.065, now + 0.84, 'triangle');
+      this.playGlassNote(587.33, 0.046, 0.12, 1.35, now + 0.86, 'triangle', this.sfxGain);
     } else if (cue === 'iris_pullback') {
-      // Descending optical pullback + soft glass tick
-      this.sweepTone(540, 175, 0.38, 0.078, now);
-      this.playGlassNote(392.0, 0.04, 0.04, 0.5, now + 0.08, 'sine', this.sfxGain);
-      this.shortClick(660, 0.028, 0.05, now + 0.3, 'sine');
+      // Descending 1.6s optical pullback + midpoint iris release at 0.55s + deep space resonance
+      this.sweepTone(520, 168, 0.82, 0.072, now);
+      this.playGlassNote(440.0, 0.042, 0.08, 1.15, now + 0.06, 'sine', this.sfxGain);
+      this.shortClick(620, 0.032, 0.052, now + 0.55, 'sine');
+      this.playGlassNote(293.66, 0.044, 0.18, 1.35, now + 0.58, 'triangle', this.sfxGain);
     } else if (cue === 'dream_wake') {
-      // Crisp cold cryo wake chime + descending sweep
-      this.playGlassNote(587.33, 0.068, 0.02, 1.05, now, 'sine', this.sfxGain);
-      this.playGlassNote(880.0, 0.052, 0.03, 1.15, now + 0.05, 'sine', this.sfxGain);
-      this.sweepTone(360, 125, 0.38, 0.065, now + 0.02);
+      // Crystalline 2.4s cryo shutter release (synchronized with shutter split at 0.75s)
+      this.sweepTone(340, 118, 0.78, 0.064, now);
+      this.playGlassNote(587.33, 0.062, 0.04, 1.45, now + 0.04, 'sine', this.sfxGain);
+      this.shortClick(980, 0.035, 0.058, now + 0.74, 'triangle');
+      this.playGlassNote(880.0, 0.048, 0.08, 1.65, now + 0.76, 'sine', this.sfxGain);
+      this.playGlassNote(440.0, 0.036, 0.25, 1.85, now + 0.92, 'triangle', this.sfxGain);
     } else if (cue === 'overseer_slice') {
       // Sharp sterile clinical signal slice
       this.shortClick(1420, 0.11, 0.12, now, 'triangle');
       this.shortClick(210, 0.12, 0.105, now + 0.015, 'sawtooth');
-      this.playGlassNote(880.0, 0.058, 0.01, 0.48, now + 0.04, 'sine', this.sfxGain);
-      this.playGlassNote(1174.66, 0.035, 0.02, 0.42, now + 0.08, 'sine', this.sfxGain);
+      this.playGlassNote(880.0, 0.058, 0.01, 0.65, now + 0.04, 'sine', this.sfxGain);
+      this.playGlassNote(1174.66, 0.035, 0.02, 0.58, now + 0.08, 'sine', this.sfxGain);
     } else if (cue === 'zoom_in') {
       this.sweepTone(320, 480, 0.11, 0.045, now);
     } else if (cue === 'zoom_out') {

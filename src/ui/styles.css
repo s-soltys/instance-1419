@@ -77,50 +77,46 @@ body,
   will-change: transform, opacity, clip-path;
 }
 
-/* --- 1. Boot -> 3D Sky (aperture_boot) --- */
+/* --- 1. Boot -> 3D Sky (aperture_boot: zero-blackout optical exhale over live sky) --- */
 @keyframes leaveApertureBoot {
   0% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.07); }
+  100% { opacity: 0; transform: scale(1.045); }
 }
 
 @keyframes arriveApertureBoot {
   0% {
-    opacity: 0.4;
-    clip-path: circle(0% at 50% 50%);
-  }
-  55% {
     opacity: 1;
-    clip-path: circle(62% at 50% 50%);
+    transform: scale(1.028);
   }
   100% {
     opacity: 1;
-    clip-path: circle(100% at 50% 50%);
+    transform: scale(1);
   }
 }
 
 .stage > section.is-leaving[data-leave-kind='aperture_boot'] {
-  animation: leaveApertureBoot 3.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: leaveApertureBoot var(--ts-leave, 1750ms) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .stage > section.is-arriving[data-arrive-kind='aperture_boot'] {
-  animation: arriveApertureBoot 3.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: arriveApertureBoot var(--ts-arrive, 2150ms) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* --- 2. 3D Sky -> Direct Minigame (optical_dive) --- */
+/* --- 2. 3D Sky -> Direct Minigame (optical_dive: overlapping cross-dissolve, zero dark valley) --- */
 @keyframes leaveOpticalDive {
   0% { opacity: 1; transform: scale(1); }
-  45% { opacity: 0.88; transform: scale(1.14); }
-  100% { opacity: 0; transform: scale(1.24); }
+  58% { opacity: 0.78; transform: scale(1.13); }
+  100% { opacity: 0; transform: scale(1.22); }
 }
 
 @keyframes arriveOpticalDive {
   0% {
     opacity: 0;
-    transform: scale(0.86);
+    transform: scale(0.88);
   }
-  58% {
+  52% {
     opacity: 0.96;
-    transform: scale(1.01);
+    transform: scale(1.008);
   }
   100% {
     opacity: 1;
@@ -129,23 +125,24 @@ body,
 }
 
 .stage > section.is-leaving[data-leave-kind='optical_dive'] {
-  animation: leaveOpticalDive 2.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: leaveOpticalDive var(--ts-leave, 1650ms) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .stage > section.is-arriving[data-arrive-kind='optical_dive'] {
-  animation: arriveOpticalDive 2.2s cubic-bezier(0.18, 0.9, 0.28, 1) both;
+  animation: arriveOpticalDive var(--ts-arrive, 1750ms) cubic-bezier(0.18, 0.9, 0.28, 1) both;
 }
 
 /* --- 3. Direct Minigame -> 3D Sky (optical_pullback) --- */
 @keyframes leaveOpticalPullback {
   0% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(0.86); }
+  55% { opacity: 0.62; transform: scale(0.93); }
+  100% { opacity: 0; transform: scale(0.88); }
 }
 
 @keyframes arriveOpticalPullback {
   0% {
     opacity: 0;
-    transform: scale(1.14);
+    transform: scale(1.1);
   }
   100% {
     opacity: 1;
@@ -154,33 +151,34 @@ body,
 }
 
 .stage > section.is-leaving[data-leave-kind='optical_pullback'] {
-  animation: leaveOpticalPullback 2.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: leaveOpticalPullback var(--ts-leave, 1350ms) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .stage > section.is-arriving[data-arrive-kind='optical_pullback'] {
-  animation: arriveOpticalPullback 2.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: arriveOpticalPullback var(--ts-arrive, 1650ms) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* --- 4. 3D Sky / Boot -> 2D Dream Cache (dream_submerge: slow painterly fade + GPU uReveal) --- */
+/* --- 4. 3D Sky / Boot -> 2D Dream Cache (dream_submerge: starlight-to-impasto melt) --- */
 @keyframes leaveDreamSubmergeWarm {
   0% { opacity: 1; transform: scale(1); }
-  45% { opacity: 0.72; transform: scale(1.04); }
-  100% { opacity: 0; transform: scale(1.08); }
+  52% { opacity: 0.68; transform: scale(1.035); }
+  100% { opacity: 0; transform: scale(1.07); }
 }
 
 @keyframes leaveDreamSubmergeCold {
   0% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.07); }
+  50% { opacity: 0.62; transform: scale(1.03); }
+  100% { opacity: 0; transform: scale(1.06); }
 }
 
 @keyframes arriveDreamSubmerge {
   0% {
     opacity: 0;
-    transform: scale(1.05);
+    transform: scale(1.04);
   }
-  60% {
-    opacity: 0.96;
-    transform: scale(1.01);
+  48% {
+    opacity: 0.95;
+    transform: scale(1.008);
   }
   100% {
     opacity: 1;
@@ -189,29 +187,30 @@ body,
 }
 
 .stage > section.is-leaving[data-leave-kind='dream_submerge'][data-leave-tone='warm'] {
-  animation: leaveDreamSubmergeWarm 3.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: leaveDreamSubmergeWarm var(--ts-leave, 2100ms) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .stage > section.is-leaving[data-leave-kind='dream_submerge'][data-leave-tone='cold'] {
-  animation: leaveDreamSubmergeCold 3.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: leaveDreamSubmergeCold var(--ts-leave, 2100ms) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .stage > section.is-arriving[data-arrive-kind='dream_submerge'] {
-  animation: arriveDreamSubmerge 3.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: arriveDreamSubmerge var(--ts-arrive, 2450ms) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* --- 5. 2D Dream -> 3D Sky (dream_wake: slow cold cryo shutter split) --- */
+/* --- 5. 2D Dream -> 3D Sky (dream_wake: synchronized cryo shutter split) --- */
 @keyframes leaveDreamWake {
   0% { opacity: 1; transform: scale(1); }
+  55% { opacity: 0.56; transform: scale(1.025); }
   100% { opacity: 0; transform: scale(1.05); }
 }
 
 @keyframes arriveDreamWake {
   0% {
-    opacity: 0.4;
+    opacity: 0.55;
     clip-path: inset(48% 0 48% 0);
   }
-  52% {
+  48% {
     opacity: 1;
     clip-path: inset(12% 0 12% 0);
   }
@@ -222,11 +221,11 @@ body,
 }
 
 .stage > section.is-leaving[data-leave-kind='dream_wake'] {
-  animation: leaveDreamWake 3.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: leaveDreamWake var(--ts-leave, 1850ms) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .stage > section.is-arriving[data-arrive-kind='dream_wake'] {
-  animation: arriveDreamWake 3.4s cubic-bezier(0.18, 0.92, 0.25, 1) both;
+  animation: arriveDreamWake var(--ts-arrive, 2100ms) cubic-bezier(0.18, 0.92, 0.25, 1) both;
 }
 
 /* --- Pure Additive Optical Light-Leak / Lens-Flare Stage (Zero Opaque Backdrop!) --- */
@@ -314,7 +313,7 @@ body,
   height: 100%;
   background: linear-gradient(90deg, rgba(140, 210, 245, 0.78), rgba(235, 176, 98, 0.92));
   transform-origin: left center;
-  animation: diveBriefFill 4.6s linear both;
+  animation: diveBriefFill var(--ts-dur, 2600ms) linear both;
 }
 
 @keyframes diveBriefFill {
@@ -332,9 +331,9 @@ body,
 }
 
 @keyframes fxBloomPulse {
-  0% { opacity: 0; transform: scale(0.72); }
-  36% { opacity: 0.92; transform: scale(1.05); }
-  100% { opacity: 0; transform: scale(1.36); }
+  0% { opacity: 0; transform: scale(0.76); }
+  34% { opacity: 0.88; transform: scale(1.04); }
+  100% { opacity: 0; transform: scale(1.32); }
 }
 
 .ts-bloom {
@@ -361,34 +360,13 @@ body,
 }
 
 .transition-stage.is-active .ts-bloom {
-  animation: fxBloomPulse 1.65s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.transition-stage[data-kind='dream_submerge'].is-active .ts-bloom,
-.transition-stage[data-kind='dream_wake'].is-active .ts-bloom {
-  animation-duration: 3.8s;
-}
-
-.transition-stage[data-kind='overseer_slice'].is-active .ts-bloom {
-  animation-duration: 2.2s;
-}
-
-.transition-stage[data-kind='aperture_boot'].is-active .ts-bloom {
-  animation-duration: 3.4s;
-}
-
-.transition-stage[data-kind='optical_dive'].is-active .ts-bloom {
-  animation-duration: 3.3s;
-}
-
-.transition-stage[data-kind='optical_pullback'].is-active .ts-bloom {
-  animation-duration: 2.4s;
+  animation: fxBloomPulse var(--ts-dur, 2600ms) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes fxFlareStreak {
   0% { opacity: 0; transform: translate(-50%, -50%) scaleX(0.15) scaleY(0.7); }
-  28% { opacity: 0.95; transform: translate(-50%, -50%) scaleX(1) scaleY(1.15); }
-  100% { opacity: 0; transform: translate(-50%, -50%) scaleX(1.38) scaleY(0.5); }
+  26% { opacity: 0.92; transform: translate(-50%, -50%) scaleX(1) scaleY(1.12); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scaleX(1.36) scaleY(0.45); }
 }
 
 .ts-flare {
@@ -418,41 +396,30 @@ body,
 }
 
 .transition-stage.is-active .ts-flare {
-  animation: fxFlareStreak 1.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.transition-stage[data-kind='overseer_slice'].is-active .ts-flare {
-  animation-duration: 2.0s;
-}
-
-.transition-stage[data-kind='aperture_boot'].is-active .ts-flare {
-  animation-duration: 2.9s;
-}
-
-.transition-stage[data-kind='optical_dive'].is-active .ts-flare {
-  animation-duration: 2.9s;
-}
-
-.transition-stage[data-kind='optical_pullback'].is-active .ts-flare {
-  animation-duration: 2.1s;
+  animation: fxFlareStreak calc(var(--ts-dur, 2600ms) * 0.88) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes fxIrisBoot {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.32) rotate(0deg); }
-  25% { opacity: 0.86; }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.95) rotate(36deg); }
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.36) rotate(0deg); }
+  24% { opacity: 0.84; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.92) rotate(32deg); }
 }
 
 @keyframes fxIrisDive {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(1.68) rotate(-14deg); }
-  28% { opacity: 0.88; }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.24) rotate(22deg); }
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(1.64) rotate(-14deg); }
+  28% { opacity: 0.86; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.26) rotate(22deg); }
 }
 
 @keyframes fxIrisPullback {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.34) rotate(16deg); }
-  26% { opacity: 0.85; }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.88) rotate(-16deg); }
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.36) rotate(14deg); }
+  26% { opacity: 0.84; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.86) rotate(-16deg); }
+}
+
+@keyframes fxIrisCounterSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(-42deg); }
 }
 
 .ts-iris-ring {
@@ -463,9 +430,27 @@ body,
   height: min(360px, 60vh);
   border-radius: 50%;
   border: 1.5px solid rgba(146, 218, 250, 0.72);
+  color: rgba(164, 224, 252, 0.85);
   box-shadow: 0 0 48px rgba(126, 200, 232, 0.32), inset 0 0 40px rgba(126, 200, 232, 0.2);
   opacity: 0;
   transform: translate(-50%, -50%);
+}
+
+.ts-iris-svg {
+  position: absolute;
+  inset: -8%;
+  width: 116%;
+  height: 116%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.ts-iris-arc-inner {
+  transform-origin: 120px 120px;
+}
+
+.transition-stage.is-active .ts-iris-arc-inner {
+  animation: fxIrisCounterSpin var(--ts-dur, 2600ms) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .ts-iris-inner {
@@ -484,21 +469,22 @@ body,
 }
 
 .transition-stage[data-kind='aperture_boot'].is-active .ts-iris-ring {
-  animation: fxIrisBoot 3.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fxIrisBoot var(--ts-dur, 2800ms) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .transition-stage[data-kind='optical_dive'][data-tone='warm'] .ts-iris-ring,
 .transition-stage[data-kind='optical_pullback'][data-tone='warm'] .ts-iris-ring {
   border-color: rgba(255, 184, 108, 0.72);
+  color: rgba(255, 206, 142, 0.86);
   box-shadow: 0 0 48px rgba(255, 184, 108, 0.32), inset 0 0 40px rgba(255, 184, 108, 0.18);
 }
 
 .transition-stage[data-kind='optical_dive'].is-active .ts-iris-ring {
-  animation: fxIrisDive 3.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fxIrisDive var(--ts-dur, 2600ms) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .transition-stage[data-kind='optical_pullback'].is-active .ts-iris-ring {
-  animation: fxIrisPullback 2.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fxIrisPullback var(--ts-dur, 2200ms) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes fxScanTop {
@@ -513,6 +499,19 @@ body,
   100% { opacity: 0; transform: translateY(50vh) scaleX(1.12); }
 }
 
+/* Cryo shutter blades locked to arriveDreamWake clip-path inset(48% -> 12% -> 0%) */
+@keyframes fxCryoShutterTop {
+  0% { opacity: 0.95; transform: translateY(-2vh) scaleX(0.92); }
+  48% { opacity: 0.92; transform: translateY(-38vh) scaleX(1.04); }
+  100% { opacity: 0; transform: translateY(-50vh) scaleX(1.1); }
+}
+
+@keyframes fxCryoShutterBottom {
+  0% { opacity: 0.95; transform: translateY(2vh) scaleX(0.92); }
+  48% { opacity: 0.92; transform: translateY(38vh) scaleX(1.04); }
+  100% { opacity: 0; transform: translateY(50vh) scaleX(1.1); }
+}
+
 .ts-scan-top,
 .ts-scan-bottom {
   position: absolute;
@@ -525,14 +524,20 @@ body,
   opacity: 0;
 }
 
-.transition-stage[data-kind='overseer_slice'].is-active .ts-scan-top,
-.transition-stage[data-kind='dream_wake'].is-active .ts-scan-top {
-  animation: fxScanTop 1.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+.transition-stage[data-kind='overseer_slice'].is-active .ts-scan-top {
+  animation: fxScanTop calc(var(--ts-dur, 1350ms) * 0.92) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.transition-stage[data-kind='overseer_slice'].is-active .ts-scan-bottom,
+.transition-stage[data-kind='overseer_slice'].is-active .ts-scan-bottom {
+  animation: fxScanBottom calc(var(--ts-dur, 1350ms) * 0.92) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.transition-stage[data-kind='dream_wake'].is-active .ts-scan-top {
+  animation: fxCryoShutterTop var(--ts-arrive, 2100ms) cubic-bezier(0.18, 0.92, 0.25, 1) var(--ts-switch, 750ms) both;
+}
+
 .transition-stage[data-kind='dream_wake'].is-active .ts-scan-bottom {
-  animation: fxScanBottom 1.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fxCryoShutterBottom var(--ts-arrive, 2100ms) cubic-bezier(0.18, 0.92, 0.25, 1) var(--ts-switch, 750ms) both;
 }
 
 /* Layer Arrival Choreography */
@@ -856,11 +861,15 @@ body,
   z-index: 1;
   pointer-events: none;
   opacity: 1;
-  transition: opacity 1.2s ease;
+  visibility: visible;
+  transition: opacity 0.65s ease, visibility 0s;
 }
 
 .wakeup-canvas-mount.hidden {
-  display: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.55s ease, visibility 0s linear 0.55s;
 }
 
 .wakeup-briefing-canvas {
@@ -879,7 +888,15 @@ body,
   text-align: center;
   gap: 16px;
   max-width: 640px;
+  opacity: 1;
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
   animation: arriveGlideUp 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.prologue-breath-panel.is-waking {
+  opacity: 0;
+  transform: translateY(-6px) scale(1.03);
+  pointer-events: none;
 }
 
 .prologue-breath-eyebrow {
@@ -1364,8 +1381,9 @@ body,
   transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-left-color 0.35s ease;
 }
 
-.reticle-brief.hidden {
-  display: none;
+.reticle-brief.hidden,
+.stage:not([data-mode='waking_3d']) .reticle-brief {
+  display: none !important;
 }
 
 .reticle-brief[data-brief-phase='diving'] {
@@ -1375,7 +1393,7 @@ body,
 }
 
 .reticle-brief[data-brief-phase='diving'] .reticle-auto-bar > span {
-  animation: briefDiveSweep 3.6s linear both;
+  animation: briefDiveSweep 2.6s linear both;
 }
 
 .reticle-brief[data-brief-phase='handover'] {
@@ -5468,6 +5486,14 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
   opacity: 1;
 }
 
+/* Title overlay already provides its own Settings control; avoid showing two Settings buttons */
+.stage[data-mode='boot'][data-boot-visual='title'] #btn-settings,
+.stage[data-intro-stage='title'][data-boot-visual='title'] #btn-settings {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* Scan Target #1: pan + zoom only; hide telemetry, vernier, bearings, codex, comms, dream */
 .stage[data-intro-stage='scan_target_1'] .top-telemetry .telemetry-readout,
 .stage[data-intro-stage='scan_target_1'] .vernier-dock,
@@ -5698,13 +5724,15 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   opacity: 1;
-  transition: opacity 0.65s ease;
+  visibility: visible;
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
 }
 
 .hibernation-interlude.hidden {
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  display: none;
+  transition: opacity 0.55s ease, visibility 0s linear 0.55s;
 }
 
 .hib-star-drift {
@@ -5738,6 +5766,12 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
   border: 1px solid rgba(164, 198, 224, 0.22);
   background: rgba(5, 10, 18, 0.72);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  transform: translateY(0) scale(1);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hibernation-interlude.hidden .hib-card {
+  transform: translateY(10px) scale(0.975);
 }
 
 .hibernation-interlude.is-cold .hib-card {
@@ -5966,11 +6000,17 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
   background: rgba(4, 8, 15, 0.88);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
 }
 
 .signal-composer-overlay.hidden,
 .ending-overlay.hidden {
-  display: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.32s ease, visibility 0s linear 0.32s;
 }
 
 .signal-composer-card,
@@ -5982,6 +6022,13 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
   border: 1px solid rgba(164, 198, 224, 0.28);
   background: rgba(7, 13, 22, 0.94);
   box-shadow: 0 28px 72px rgba(0, 0, 0, 0.72);
+  transform: translateY(0) scale(1);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.signal-composer-overlay.hidden .signal-composer-card,
+.ending-overlay.hidden .ending-card {
+  transform: translateY(12px) scale(0.98);
 }
 
 .sig-header {

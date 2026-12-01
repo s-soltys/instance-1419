@@ -29,23 +29,25 @@ export interface OverlayPulseOptions {
 interface TransitionTimings {
   switchMs: number;
   durationMs: number;
+  leaveMs: number;
 }
 
 /**
- * Unhurried, meditative GPU-composited timings across major scene seams.
- * Preserves 100% of PR #1 compositor-only performance (zero SVG filters / live-canvas blur).
+ * Tightened meditative GPU-composited timings across major scene seams (2.2s–3.1s).
+ * Every transition enforces arriveMs === durationMs - switchMs and leaveMs <= durationMs
+ * via CSS custom properties so arriving/leaving layers never hard-cut at finishTransition().
  */
-const TIMINGS: Record<TransitionKind, TransitionTimings> = {
-  aperture_boot: { switchMs: 950, durationMs: 3900 },
-  optical_dive: { switchMs: 1550, durationMs: 3600 },
-  optical_pullback: { switchMs: 750, durationMs: 2800 },
-  dream_submerge: { switchMs: 1200, durationMs: 4200 },
-  dream_wake: { switchMs: 1050, durationMs: 3800 },
-  overseer_slice: { switchMs: 420, durationMs: 2600 },
+export const TRANSITION_TIMINGS: Record<TransitionKind, TransitionTimings> = {
+  aperture_boot: { switchMs: 650, durationMs: 2800, leaveMs: 1750 },
+  optical_dive: { switchMs: 850, durationMs: 2600, leaveMs: 1650 },
+  optical_pullback: { switchMs: 550, durationMs: 2200, leaveMs: 1350 },
+  dream_submerge: { switchMs: 650, durationMs: 3100, leaveMs: 2100 },
+  dream_wake: { switchMs: 750, durationMs: 2850, leaveMs: 1850 },
+  overseer_slice: { switchMs: 320, durationMs: 1900, leaveMs: 1100 },
 };
 
 /**
- * Coordinates seamless, slow, meditative two-layer optical/painterly cross-morphing
+ * Coordinates seamless, meditative two-layer optical/painterly cross-morphing
  * across every major screen seam—zero opaque interstitial HTML curtains.
  */
 export class TransitionDirector {
@@ -73,11 +75,20 @@ export class TransitionDirector {
     return this.root.querySelector<HTMLElement>('#transition-stage');
   }
 
+  private clearTimingVars(el: HTMLElement | null): void {
+    if (!el) return;
+    el.style.removeProperty('--ts-dur');
+    el.style.removeProperty('--ts-switch');
+    el.style.removeProperty('--ts-leave');
+    el.style.removeProperty('--ts-arrive');
+  }
+
   private cleanupInFlightLayers(nextFrom: HTMLElement | null, nextTo: HTMLElement | null): void {
     if (this.activeFromEl) {
       this.activeFromEl.classList.remove('is-leaving');
       delete this.activeFromEl.dataset.leaveKind;
       delete this.activeFromEl.dataset.leaveTone;
+      this.clearTimingVars(this.activeFromEl);
       if (this.activeFromEl !== nextFrom && this.activeFromEl !== nextTo) {
         this.activeFromEl.classList.add('hidden');
       }
@@ -87,6 +98,7 @@ export class TransitionDirector {
       this.activeToEl.classList.remove('is-arriving', 'is-entering');
       delete this.activeToEl.dataset.arriveKind;
       delete this.activeToEl.dataset.arriveTone;
+      this.clearTimingVars(this.activeToEl);
       this.activeToEl = null;
     }
   }
@@ -115,11 +127,22 @@ export class TransitionDirector {
       labelEl.textContent = opts.label;
     }
 
-    const timing = TIMINGS[opts.kind];
+    const timing = TRANSITION_TIMINGS[opts.kind];
+    const arriveMs = Math.max(200, timing.durationMs - timing.switchMs);
     const tone = opts.tone ?? 'cold';
+
+    const applyVars = (el: HTMLElement) => {
+      el.style.setProperty('--ts-dur', `${timing.durationMs}ms`);
+      el.style.setProperty('--ts-switch', `${timing.switchMs}ms`);
+      el.style.setProperty('--ts-leave', `${timing.leaveMs}ms`);
+      el.style.setProperty('--ts-arrive', `${arriveMs}ms`);
+    };
+
+    applyVars(stageEl);
 
     if (fromEl && !fromEl.classList.contains('hidden') && fromEl !== toEl) {
       this.activeFromEl = fromEl;
+      applyVars(fromEl);
       fromEl.dataset.leaveKind = opts.kind;
       fromEl.dataset.leaveTone = tone;
       const wasLeaving = fromEl.classList.contains('is-leaving');
@@ -154,6 +177,7 @@ export class TransitionDirector {
 
       if (toEl) {
         this.activeToEl = toEl;
+        applyVars(toEl);
         const wasArriving = toEl.classList.contains('is-arriving') || toEl.classList.contains('is-entering');
         toEl.classList.remove('is-leaving', 'hidden', 'is-arriving', 'is-entering');
         delete toEl.dataset.leaveKind;
@@ -177,6 +201,7 @@ export class TransitionDirector {
 
       stageEl.classList.remove('is-active', 'is-pulse', 'is-dive-brief');
       stageEl.setAttribute('aria-hidden', 'true');
+      this.clearTimingVars(stageEl);
       if (labelEl) {
         labelEl.classList.add('sr-only');
       }
@@ -186,6 +211,7 @@ export class TransitionDirector {
         this.activeFromEl.classList.remove('is-leaving');
         delete this.activeFromEl.dataset.leaveKind;
         delete this.activeFromEl.dataset.leaveTone;
+        this.clearTimingVars(this.activeFromEl);
         if (!this.activeFromEl.classList.contains('is-arriving')) {
           this.activeFromEl.classList.add('hidden');
         }
@@ -196,6 +222,7 @@ export class TransitionDirector {
         this.activeToEl.classList.remove('is-arriving', 'is-entering');
         delete this.activeToEl.dataset.arriveKind;
         delete this.activeToEl.dataset.arriveTone;
+        this.clearTimingVars(this.activeToEl);
       }
       this.activeToEl = null;
 
@@ -250,19 +277,22 @@ export class TransitionDirector {
       labelEl.textContent = label;
     }
 
+    const midpointMs = opts?.midpointMs ?? 240;
+    const durationMs = opts?.durationMs ?? 1350;
+
     const wasActive = stageEl.classList.contains('is-active') || stageEl.classList.contains('is-pulse');
     stageEl.classList.remove('is-active', 'is-dive-brief');
     stageEl.setAttribute('aria-hidden', 'true');
     stageEl.dataset.kind = kind;
     stageEl.dataset.tone = 'cold';
     stageEl.dataset.phase = 'active';
+    stageEl.style.setProperty('--ts-dur', `${durationMs}ms`);
+    stageEl.style.setProperty('--ts-switch', `${midpointMs}ms`);
+    stageEl.style.setProperty('--ts-arrive', `${Math.max(200, durationMs - midpointMs)}ms`);
     if (wasActive) {
       void stageEl.offsetWidth;
     }
     stageEl.classList.add('is-pulse', 'is-active');
-
-    const midpointMs = opts?.midpointMs ?? 240;
-    const durationMs = opts?.durationMs ?? 1150;
 
     const tMid = window.setTimeout(() => {
       onMidpoint?.();
@@ -271,6 +301,7 @@ export class TransitionDirector {
     const tDone = window.setTimeout(() => {
       stageEl.classList.remove('is-active', 'is-pulse', 'is-dive-brief');
       delete stageEl.dataset.phase;
+      this.clearTimingVars(stageEl);
       opts?.onComplete?.();
     }, durationMs);
 

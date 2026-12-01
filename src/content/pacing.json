@@ -37,8 +37,8 @@
     "statusShiftCeilingDropDurationMs": 5400
   },
   "hibernation": {
-    "interludeDurationMs": 6000,
-    "minSkipWaitMs": 1800
+    "interludeDurationMs": 4200,
+    "minSkipWaitMs": 1400
   },
   "audio": {
     "skyHarmonicIntervalMs": 11500,
