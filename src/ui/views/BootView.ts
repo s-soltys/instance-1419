@@ -161,9 +161,14 @@ export class BootView {
     this.inputLocked = false;
     this.setVisualMode('breath');
     this.root.querySelector('#wakeup-canvas-mount')?.classList.add('hidden');
-    this.root.querySelector('#prologue-breath-panel')?.classList.remove('hidden');
+    const breathPanel = this.root.querySelector('#prologue-breath-panel');
+    breathPanel?.classList.remove('hidden', 'is-waking');
     this.root.querySelector('#prologue-convo-ribbon')?.classList.add('hidden');
     this.root.querySelector('#title-overlay')?.classList.add('hidden');
+  }
+
+  dissolveBreathPanel(): void {
+    this.root.querySelector('#prologue-breath-panel')?.classList.add('is-waking');
   }
 
   showHandoff(): void {

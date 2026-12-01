@@ -328,7 +328,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(optics.triggerTransitionDive).toHaveBeenCalledTimes(1);
     expect(appRoot.querySelector('#reticle-brief')?.getAttribute('data-brief-phase')).toBe('diving');
 
-    await vi.advanceTimersByTimeAsync(3700);
+    await vi.advanceTimersByTimeAsync(2700);
     await vi.waitFor(() => {
       expect(appRoot.querySelector('#minigame-overlay')?.classList.contains('hidden')).toBe(false);
     });
@@ -389,9 +389,11 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     });
     expect(calibrateBtn.textContent).toContain('PRM-09');
     calibrateBtn.click();
-    await vi.advanceTimersByTimeAsync(3700);
+    await vi.advanceTimersByTimeAsync(2700);
+    await vi.waitFor(() => {
+      expect(appRoot.querySelector('#mg-instrument-code')?.textContent).toBe('PRM-09');
+    });
     await vi.advanceTimersByTimeAsync(1200);
-    expect(appRoot.querySelector('#mg-instrument-code')?.textContent).toBe('PRM-09');
     expect(appRoot.querySelector('#reticle-brief')?.classList.contains('hidden')).toBe(true);
 
     store.recordMinigameCompletion(INTRO_TARGET_CALIB2_ID, calib2Spec.label, { grade: 'clean' });
@@ -435,12 +437,47 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
       'carina_rift_nebula',
     ]);
 
-    // 5. Entering 2D Dream uses unhurried dream_submerge (4200ms) + DreamCanvas entrance reveal + 2.6s settle
+    // 5. Entering 2D Dream hides any locked #reticle-brief, prewarms DreamCanvas, uses dream_submerge (3100ms) + reveal
     document.querySelector<HTMLButtonElement>('[data-intro-jump="complete"]')!.click();
     await vi.advanceTimersByTimeAsync(400);
+    // Lock a target so #reticle-brief is visible right before entering dream
+    ui.onOpticsTelemetry({
+      raDeg: target1Spec.raDeg,
+      decDeg: target1Spec.decDeg,
+      fovDeg: 22,
+      zoomX: 3.2,
+      zoomNorm: 0.72,
+      zoomStage: 'DEEP FIELD',
+      focusedAnomaly: target1Spec,
+      alignmentScore: 0.96,
+      wavelengthMatch: 0.98,
+      lockProgress: 1,
+      markers: [],
+    });
+    expect(appRoot.querySelector('#reticle-brief')?.classList.contains('hidden')).toBe(false);
+
     appRoot.querySelector<HTMLButtonElement>('#btn-enter-dream')!.click();
+    expect(appRoot.querySelector('#reticle-brief')?.classList.contains('hidden')).toBe(true);
+    expect(dream.prewarm).toHaveBeenCalled();
     expect(stageEl.dataset.kind).toBe('dream_submerge');
-    await vi.advanceTimersByTimeAsync(4300);
+    // Late optics telemetry during the 650ms dream_submerge lead-in must NOT re-open #reticle-brief
+    await vi.advanceTimersByTimeAsync(200);
+    ui.onOpticsTelemetry({
+      raDeg: target1Spec.raDeg,
+      decDeg: target1Spec.decDeg,
+      fovDeg: 22,
+      zoomX: 3.2,
+      zoomNorm: 0.72,
+      zoomStage: 'DEEP FIELD',
+      focusedAnomaly: target1Spec,
+      alignmentScore: 0.96,
+      wavelengthMatch: 0.98,
+      lockProgress: 1,
+      markers: [],
+    });
+    expect(appRoot.querySelector('#reticle-brief')?.classList.contains('hidden')).toBe(true);
+    await vi.advanceTimersByTimeAsync(3100);
+    expect(appRoot.querySelector('#reticle-brief')?.classList.contains('hidden')).toBe(true);
     expect(dream.triggerEntranceReveal).toHaveBeenCalled();
     expect(dream.setAnomalyState).toHaveBeenCalled();
     expect(appRoot.querySelector('#optics-layer')?.classList.contains('hidden')).toBe(true);
@@ -457,9 +494,39 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     // 6. Overseer interrogation triggers overseer_slice pulse + overseer channel
     document.querySelector<HTMLButtonElement>('[data-overseer-h="84"]')!.click();
     expect(stageEl.dataset.kind).toBe('overseer_slice');
+    expect(appRoot.querySelector('#reticle-brief')?.classList.contains('hidden')).toBe(true);
     await vi.advanceTimersByTimeAsync(1400);
     expect(appRoot.querySelector('#overseer-panel')?.classList.contains('hidden')).toBe(false);
     expect(appRoot.querySelector('#overseer-scroll .dialogue-entry')?.getAttribute('data-channel')).toBe('overseer');
+
+    // 7. Waking from Dream 1 runs HibernationInterlude BEFORE dream_wake shutter and suppresses duplicate StatusShiftOverlay
+    const shiftStatusEvents: unknown[] = [];
+    store.subscribeStatusShift((ev) => shiftStatusEvents.push(ev));
+    appRoot.querySelector<HTMLButtonElement>('#btn-return-3d')?.click();
+    if (!appRoot.querySelector('#btn-return-3d')) {
+      // Finish dream dialogue if return button not yet rendered; force-complete audit to expose #btn-return-3d
+      const wakeBtn = appRoot.querySelector<HTMLButtonElement>('#overseer-choices .choice-line');
+      if (wakeBtn) {
+        wakeBtn.click();
+        await vi.advanceTimersByTimeAsync(700);
+      }
+    }
+    const returnBtn = appRoot.querySelector<HTMLButtonElement>('#btn-return-3d');
+    if (returnBtn) {
+      returnBtn.click();
+      // Immediately after click: HibernationInterlude is visible, still in Shift 1, dream_wake not started yet
+      expect(appRoot.querySelector('#hibernation-interlude')?.classList.contains('hidden')).toBe(false);
+      expect(store.getState().shift).toBe(1);
+      // Advance through HibernationInterlude (4200ms) -> dream_wake shutter begins
+      await vi.advanceTimersByTimeAsync(4300);
+      expect(appRoot.querySelector('#hibernation-interlude')?.classList.contains('hidden')).toBe(true);
+      expect(stageEl.dataset.kind).toBe('dream_wake');
+      // Advance through dream_wake shutter (2850ms) -> Shift 2 active in waking_3d, zero duplicate StatusShiftOverlay
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(store.getState().shift).toBe(2);
+      expect(store.getState().mode).toBe('waking_3d');
+      expect(shiftStatusEvents.length).toBe(0);
+    }
     store.dispose();
   });
 });

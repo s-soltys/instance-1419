@@ -322,6 +322,7 @@ export class UIController {
   private briefPhase: 'idle' | 'locked' | 'diving' | 'handover' | 'fading' = 'idle';
   private briefHandoverTimer: number | null = null;
   private briefFadeTimer: number | null = null;
+  private isEnteringDream = false;
 
   constructor(
     root: HTMLElement,
@@ -556,6 +557,19 @@ export class UIController {
           <div class="ts-bloom"></div>
           <div class="ts-flare"></div>
           <div class="ts-iris-ring">
+            <svg class="ts-iris-svg" viewBox="0 0 240 240" aria-hidden="true">
+              <g class="ts-iris-arc-outer">
+                <circle cx="120" cy="120" r="108" fill="none" stroke="currentColor" stroke-width="0.9" stroke-dasharray="44 18 12 18" opacity="0.68" />
+                <line x1="120" y1="4" x2="120" y2="16" stroke="currentColor" stroke-width="1.2" opacity="0.85" />
+                <line x1="120" y1="224" x2="120" y2="236" stroke="currentColor" stroke-width="1.2" opacity="0.85" />
+                <line x1="4" y1="120" x2="16" y2="120" stroke="currentColor" stroke-width="1.2" opacity="0.85" />
+                <line x1="224" y1="120" x2="236" y2="120" stroke="currentColor" stroke-width="1.2" opacity="0.85" />
+              </g>
+              <g class="ts-iris-arc-inner">
+                <circle cx="120" cy="120" r="82" fill="none" stroke="currentColor" stroke-width="0.75" stroke-dasharray="4 10" opacity="0.58" />
+                <circle cx="120" cy="120" r="56" fill="none" stroke="currentColor" stroke-width="0.65" stroke-dasharray="22 22" opacity="0.45" />
+              </g>
+            </svg>
             <div class="ts-iris-inner"></div>
             <div class="ts-iris-crosshair"></div>
           </div>
@@ -1000,6 +1014,7 @@ export class UIController {
     this.cancelAutoDive(false);
     this.hideInstrumentBrief();
     this.isDivingToMinigame = false;
+    this.isEnteringDream = false;
   }
 
   private clearBriefTransitionTimers(): void {
@@ -1150,12 +1165,13 @@ export class UIController {
     if (this.prologuePhase === 'breath') {
       this.prologuePhase = 'transitioning';
       this.bootView.setInputLocked(true);
+      this.bootView.dissolveBreathPanel();
       this.audio.playCue('wake_up');
       this.dream.triggerWakeSequence?.();
       this.prologueStepTimer = window.setTimeout(() => {
         this.prologueStepTimer = null;
         this.startPrologueAssistant();
-      }, 1550);
+      }, 1250);
       return;
     }
 
@@ -1227,7 +1243,7 @@ export class UIController {
     this.bootView.dissolvePrologueRibbon();
     this.audio.playCue('handoff_static');
 
-    // Stage 1 (1.35s): Eyelids drift shut and intake room powers down into white-noise standby
+    // Stage 1 (1.25s): Eyelids drift shut and intake room powers down into white-noise standby
     const tStandby = window.setTimeout(() => {
       this.dream.setActive(false);
       this.root.querySelector('#dream-layer')?.classList.add('hidden');
@@ -1244,9 +1260,9 @@ export class UIController {
 
       const s = this.store.getState();
       this.syncAudioMusic({ ...s, mode: 'boot' });
-    }, 1350);
+    }, 1250);
 
-    // Stage 2 (after ~4.9s of standby static calibration): crisp Overseer slice wakes Watch #1419
+    // Stage 2 (after 3.3s of standby static calibration): crisp Overseer slice wakes Watch #1419
     const tWake = window.setTimeout(() => {
       this.audio.playCue('overseer_slice');
       this.transitions.playOverlayPulse(
@@ -1265,17 +1281,17 @@ export class UIController {
           this.syncAudioMusic({ ...s, mode: 'boot' });
         },
         {
-          midpointMs: 380,
-          durationMs: 1350,
+          midpointMs: 300,
+          durationMs: 1200,
           onComplete: () => {
             this.prologueStepTimer = window.setTimeout(() => {
               this.prologueStepTimer = null;
               this.startPrologueWakeup();
-            }, 350);
+            }, 300);
           },
         }
       );
-    }, 6250);
+    }, 4550);
 
     this.prologueTimers.push(tStandby, tWake);
   }
@@ -1304,7 +1320,7 @@ export class UIController {
     this.bootView.setInputLocked(true);
     this.voice.stop();
     this.bootView.dissolvePrologueRibbon();
-    this.wakeupCanvas.setPhase('anim_aperture');
+    this.wakeupCanvas.triggerApertureDismiss();
     this.audio.playCue('aperture_unseal');
 
     // Ensure live drifting 3D cosmos is glowing softly behind the unsealing Zeiss shutter arcs
@@ -1318,7 +1334,7 @@ export class UIController {
       this.wakeupCanvas.setActive(false);
       this.store.setIntroStage('title');
       this.enterTitleOverlay(false);
-    }, 4100);
+    }, 1600);
   }
 
   private choosePrologueOption(choiceIndex: number): void {
@@ -1897,7 +1913,14 @@ export class UIController {
 
   onOpticsTelemetry(t: OpticsTelemetry): void {
     const state = this.store.getState();
-    if (state.mode !== 'waking_3d' || this.activeMinigameTargetId !== null || this.isDivingToMinigame) return;
+    if (
+      state.mode !== 'waking_3d' ||
+      this.activeMinigameTargetId !== null ||
+      this.isDivingToMinigame ||
+      this.isEnteringDream
+    ) {
+      return;
+    }
 
     const refs = this.opticsRefs;
     this.audio.updateProbeSignal(t.alignmentScore, t.wavelengthMatch, t.lockProgress);
@@ -2256,7 +2279,7 @@ export class UIController {
             },
             {
               iterationIndex: resolvedIter,
-              briefingHoldMs: 3600,
+              briefingHoldMs: 2600,
             }
           );
         } finally {
@@ -2705,6 +2728,8 @@ export class UIController {
     this.closeSiblingComms();
     this.hideCommsToast();
     this.hideSkyPsycheWhisper();
+    this.isEnteringDream = true;
+    this.hideInstrumentBrief();
     this.wakeupCanvas.setActive(false);
     this.dream.setHumanityOscillation?.(null);
     this.dream.setDrowsyPeek?.(false);
@@ -2725,15 +2750,21 @@ export class UIController {
         : variant === 'low'
           ? 'OPENING FADED MEMORY…'
           : 'DRIFTING INTO SLEEP…';
-    const targetH = variant === 'high' ? 84 : variant === 'low' ? 24 : this.store.getState().humanity;
+    const currState = this.store.getState();
+    const targetH = variant === 'high' ? 84 : variant === 'low' ? 24 : currState.humanity;
+    const targetPersona = currState.activeDreamPersonaId || 'phantom_spouse';
+    // Pre-warm WebGL + portrait texture ahead of midpoint so the starlight-to-impasto melt paints frame 1 live
+    this.dream.prewarm?.(targetPersona, 'base');
 
     this.transitions.play({
       kind: 'dream_submerge',
       label,
       tone: targetH >= 45 ? 'warm' : 'cold',
-      fromSelector: this.modeToSelector(this.store.getState().mode),
+      fromSelector: this.modeToSelector(currState.mode),
       toSelector: '#dream-layer',
       onMidpoint: () => {
+        this.isEnteringDream = false;
+        this.hideInstrumentBrief();
         this.optics?.setAmbientDrift(false);
         if (variant === 'high') {
           this.store.patch({
@@ -2764,7 +2795,7 @@ export class UIController {
           });
         }
 
-        this.dream.triggerEntranceReveal?.();
+        this.dream.triggerEntranceReveal?.(2.45);
         this.hideOverseerPanel();
         if (this.dreamSettleTimer !== null) window.clearTimeout(this.dreamSettleTimer);
         this.dreamSettleTimer = window.setTimeout(() => {
@@ -2780,7 +2811,7 @@ export class UIController {
             this.startDreamDialogue(knot);
             afterStart?.();
           }
-        }, 2600);
+        }, 2150);
       },
     });
   }
@@ -2821,54 +2852,76 @@ export class UIController {
       onWakeToSky: () => {
         if (this.isWakingFromDream) return;
         this.isWakingFromDream = true;
-        this.audio.playCue('dream_wake');
+        this.voice.stop();
         const prevSnapshot = this.store.getState();
         const shouldHibernate = prevSnapshot.shift < 6;
-        const yearsSlept =
-          shiftsData.shifts.find((sh) => sh.shift === prevSnapshot.shift)?.realHibernationYearsAfter ?? 5.0;
-        this.transitions.play({
-          kind: 'dream_wake',
-          label: 'WAKING TO SKY APERTURE…',
-          tone: 'cold',
-          fromSelector: this.modeToSelector(prevSnapshot.mode),
-          toSelector: '#optics-layer',
-          onMidpoint: () => {
-            this.hideOverseerPanel();
-            const prev = this.store.getState();
-            if (prev.introStage !== 'complete') {
-              this.store.setIntroStage('complete');
-            }
-            if (prev.shift < 6) {
-              this.store.advanceShift();
-              this.totalRealYearsElapsed += yearsSlept;
-            }
-            this.optics.setAmbientDrift(false);
-            this.optics.triggerPullbackArrival?.();
-            this.store.patch({ mode: 'waking_3d', overseerAuditActive: false });
-          },
-          onComplete: () => {
-            if (!shouldHibernate) {
+        const currShiftSpec = shiftsData.shifts.find((sh) => sh.shift === prevSnapshot.shift);
+        const yearsSlept = currShiftSpec?.realHibernationYearsAfter ?? 5.0;
+
+        const playWakeShutter = (advanceSilently: boolean) => {
+          this.audio.playCue('dream_wake');
+          this.transitions.play({
+            kind: 'dream_wake',
+            label: 'WAKING TO SKY APERTURE…',
+            tone: 'cold',
+            fromSelector: this.modeToSelector(this.store.getState().mode),
+            toSelector: '#optics-layer',
+            onMidpoint: () => {
+              this.hideOverseerPanel();
+              this.root.querySelector('#dream-ribbon')?.classList.remove('receded');
+              this.dream.setWakeProgress?.(1.0);
+              const prev = this.store.getState();
+              if (prev.introStage !== 'complete') {
+                this.store.setIntroStage('complete');
+              }
+              if (prev.shift < 6) {
+                this.store.advanceShift({ silent: advanceSilently });
+                this.totalRealYearsElapsed += yearsSlept;
+              }
+              this.optics.setAmbientDrift(false);
+              this.optics.triggerPullbackArrival?.();
+              this.store.patch({ mode: 'waking_3d', overseerAuditActive: false });
+            },
+            onComplete: () => {
               this.isWakingFromDream = false;
-              return;
-            }
-            const nextState = this.store.getState();
-            const nextShiftSpec = shiftsData.shifts.find((sh) => sh.shift === nextState.shift);
-            void this.hibernationInterlude
-              .play({
-                yearsSlept,
-                totalYearsElapsed: this.totalRealYearsElapsed,
-                nextShift: nextState.shift,
-                nextTitle: nextShiftSpec?.title ?? `Shift ${nextState.shift}`,
-                monthsLeft: nextState.subjectiveMonthsLeft,
-                humanity: nextState.humanity,
-              })
-              .then(() => {
-                this.isWakingFromDream = false;
+              if (shouldHibernate) {
                 this.proactiveCommsSent = false;
                 this.scheduleProactiveComms();
-              });
-          },
-        });
+              }
+            },
+          });
+        };
+
+        if (!shouldHibernate) {
+          playWakeShutter(false);
+          return;
+        }
+
+        // Chronological wake sequence: dream closes -> Hibernation Drift interlude -> synchronized cryo shutter -> 3D sky
+        const nextShift = Math.min(shiftsData.shifts.length, prevSnapshot.shift + 1);
+        const nextShiftSpec = shiftsData.shifts.find((sh) => sh.shift === nextShift);
+        const nextMonthsLeft = Math.max(
+          0,
+          prevSnapshot.subjectiveMonthsLeft - (currShiftSpec?.monthsPerShift ?? 4)
+        );
+        const nextTotalYears = Number((this.totalRealYearsElapsed + yearsSlept).toFixed(1));
+
+        this.dream.triggerSleepClose?.();
+        this.hideOverseerPanel();
+        this.root.querySelector('#dream-ribbon')?.classList.add('receded');
+
+        void this.hibernationInterlude
+          .play({
+            yearsSlept,
+            totalYearsElapsed: nextTotalYears,
+            nextShift,
+            nextTitle: nextShiftSpec?.title ?? `Shift ${nextShift}`,
+            monthsLeft: nextMonthsLeft,
+            humanity: prevSnapshot.humanity,
+          })
+          .then(() => {
+            playWakeShutter(true);
+          });
       },
     });
   }
@@ -2921,6 +2974,7 @@ export class UIController {
     }
     const revealToken = ++this.overseerInterruptToken;
 
+    this.hideInstrumentBrief();
     this.audio.playCue('overseer_slice');
     this.dream.triggerSlicePulse?.();
     const visualPane = this.root.querySelector<HTMLElement>('.dream-visual-pane');
@@ -2935,7 +2989,10 @@ export class UIController {
       }, 950);
     }
 
-    this.transitions.playOverlayPulse('overseer_slice', 'OVERSEER // AUDIT INTERCEPT');
+    this.transitions.playOverlayPulse('overseer_slice', 'OVERSEER // AUDIT INTERCEPT', undefined, {
+      midpointMs: 240,
+      durationMs: 1350,
+    });
     this.root.querySelector('#dream-ribbon')?.classList.add('receded');
 
     this.overseerRevealTimer = window.setTimeout(() => {
@@ -2954,7 +3011,7 @@ export class UIController {
           }
         }, 550);
       }
-    }, 950);
+    }, 720);
   }
 
   private hideOverseerPanel(): void {
@@ -3364,6 +3421,7 @@ export class UIController {
         this.activeMinigameTargetId = null;
         this.closeSiblingComms();
         this.hideCommsToast();
+        this.hideInstrumentBrief();
         this.wakeupCanvas.setActive(false);
         if (mode === 'dream_2d') {
           this.enterDreamVariant('current');
@@ -3384,6 +3442,7 @@ export class UIController {
         this.activeMinigameTargetId = null;
         this.closeSiblingComms();
         this.hideCommsToast();
+        this.hideInstrumentBrief();
         this.wakeupCanvas.setActive(false);
 
         if (stage === 'prologue') {
@@ -3463,6 +3522,7 @@ export class UIController {
         this.activeMinigameTargetId = null;
         this.closeSiblingComms();
         this.hideCommsToast();
+        this.hideInstrumentBrief();
         this.wakeupCanvas.setActive(false);
 
         const curr = this.store.getState();
@@ -3490,6 +3550,7 @@ export class UIController {
         this.clearTimers();
         this.voice.stop();
         this.hideCommsToast();
+        this.hideInstrumentBrief();
         this.suppressMinigamePullback = true;
         this.minigameHost.destroy();
         this.suppressMinigamePullback = false;
@@ -3509,7 +3570,7 @@ export class UIController {
           this.closeSiblingComms();
           this.optics.setAmbientDrift(false);
           this.store.patch({ mode: 'dream_2d', introStage: 'complete', activeTargetId: null });
-          this.dream.triggerEntranceReveal?.();
+          this.dream.triggerEntranceReveal?.(2.45);
           this.hideOverseerPanel();
           this.startDreamDialogue(knotName);
         }
@@ -3519,6 +3580,7 @@ export class UIController {
         this.voice.stop();
         this.closeSiblingComms();
         this.hideCommsToast();
+        this.hideInstrumentBrief();
         this.suppressMinigamePullback = true;
         this.minigameHost.destroy();
         this.suppressMinigamePullback = false;
@@ -3537,7 +3599,7 @@ export class UIController {
           overseerAuditActive: false,
           lastAuditOutcome: 'none',
         });
-        this.dream.triggerEntranceReveal?.();
+        this.dream.triggerEntranceReveal?.(2.45);
         this.hideOverseerPanel();
         this.startDreamDialogue('dream_shift1_audit');
       },
@@ -3604,29 +3666,36 @@ export class UIController {
         this.voice.stop();
         this.closeSiblingComms();
         this.hideCommsToast();
+        this.isEnteringDream = true;
+        this.hideInstrumentBrief();
         this.suppressMinigamePullback = true;
         this.minigameHost.destroy();
         this.suppressMinigamePullback = false;
         this.activeMinigameTargetId = null;
+        const curr = this.store.getState();
+        const targetPersona = curr.activeDreamPersonaId || 'phantom_spouse';
+        this.dream.prewarm?.(targetPersona, 'base');
         this.audio.playCue('dream_enter');
         this.transitions.play({
           kind: 'dream_submerge',
           label: 'OPENING DREAM CACHE…',
           tone: playerH >= 45 ? 'warm' : 'cold',
-          fromSelector: this.modeToSelector(this.store.getState().mode),
+          fromSelector: this.modeToSelector(curr.mode),
           toSelector: '#dream-layer',
           onMidpoint: () => {
-            const curr = this.store.getState();
+            this.isEnteringDream = false;
+            this.hideInstrumentBrief();
+            const latest = this.store.getState();
             this.optics.setAmbientDrift(false);
             this.store.patch({
               mode: 'dream_2d',
-              maxHumanity: Math.max(curr.maxHumanity, playerH),
+              maxHumanity: Math.max(latest.maxHumanity, playerH),
               humanity: playerH,
               prunedPersonas: pruned ? ['phantom_spouse'] : [],
               overseerAuditActive: false,
               lastAuditOutcome: 'none',
             });
-            this.dream.triggerEntranceReveal?.();
+            this.dream.triggerEntranceReveal?.(2.45);
             this.hideOverseerPanel();
             this.startDreamDialogue('dream_shift1_audit');
           },
@@ -3637,6 +3706,7 @@ export class UIController {
         this.voice.stop();
         this.closeSiblingComms();
         this.hideCommsToast();
+        this.hideInstrumentBrief();
         this.suppressMinigamePullback = true;
         this.minigameHost.destroy();
         this.suppressMinigamePullback = false;

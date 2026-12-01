@@ -60,6 +60,10 @@ export class DreamCanvas {
 
   private currentPersonaId = 'phantom_spouse';
   private currentVariantKey = 'base';
+  private activeTexture: THREE.Texture | null = null;
+  private activeTexAspect = 1280 / 714;
+  private blendProgress = 1.0;
+  private blendStartMs = 0;
   private humanity = 70;
   private pruned = false;
   private overseerActive = false;
@@ -69,19 +73,22 @@ export class DreamCanvas {
   private active = false;
   private rafId = 0;
   private revealProgress = 1.0;
+  private revealStartMs = 0;
+  private revealDurationSec = 2.45;
   private wakeProgress = 1.0;
   private wakeAnimating = false;
-  private wakeElapsed = 0;
+  private wakeStartMs = 0;
   private wakeStartProgress = 0.02;
   private drowsyPeek = false;
-  private drowsyElapsed = 0;
+  private drowsyStartMs = 0;
   private sleepClosing = false;
-  private sleepCloseElapsed = 0;
+  private sleepCloseStartMs = 0;
   private sleepStartProgress = 1.0;
   private headTiltRad = 0;
   private oscConfig: HumanityOscillationConfig | null = null;
   private oscElapsed = 0;
   private slicePulse = 0.0;
+  private sliceStartMs = 0;
   private lastFrameMs = performance.now();
   private lastRenderMs = 0;
 
@@ -113,6 +120,8 @@ export class DreamCanvas {
       fragmentShader: DREAM_FRAGMENT,
       uniforms: {
         uTexture: { value: null },
+        uPrevTexture: { value: null },
+        uBlend: { value: 1.0 },
         uTime: { value: 0 },
         uHumanity: { value: this.humanity / 100 },
         uPruned: { value: this.pruned ? 1.0 : 0.0 },
@@ -123,6 +132,7 @@ export class DreamCanvas {
         uSlicePulse: { value: this.slicePulse },
         uViewAspect: { value: w / h },
         uTexAspect: { value: 1280 / 714 },
+        uPrevTexAspect: { value: 1280 / 714 },
         uFaceAnchor: { value: new THREE.Vector2(initialAnchor[0], initialAnchor[1]) },
         uAnomalyProgress: { value: this.anomalyProgress },
         uFractalStage: { value: this.fractalStage },
@@ -140,11 +150,24 @@ export class DreamCanvas {
     this.mat = mat;
     this.loader = new THREE.TextureLoader();
 
-    this.setPersona(this.currentPersonaId, this.currentVariantKey);
+    this.setPersona(this.currentPersonaId, this.currentVariantKey, false);
     window.addEventListener('resize', this.onResizeBound);
   }
 
-  setPersona(personaId: string, variantKey = 'base'): void {
+  /**
+   * Pre-warms WebGL context and begins loading the target persona painting ahead of
+   * `dream_submerge` midpoint so the first visible frame is already live (zero dark valley).
+   */
+  prewarm(personaId?: string, variantKey = 'base'): void {
+    this.ensureInitialized();
+    const targetPersona = personaId ?? this.currentPersonaId;
+    if (targetPersona !== this.currentPersonaId || variantKey !== this.currentVariantKey) {
+      this.setPersona(targetPersona, variantKey, false);
+    }
+  }
+
+  setPersona(personaId: string, variantKey = 'base', crossfade = true): void {
+    const changed = personaId !== this.currentPersonaId || variantKey !== this.currentVariantKey;
     this.currentPersonaId = personaId;
     this.currentVariantKey = variantKey;
     if (!this.mat || !this.loader) return;
@@ -159,30 +182,58 @@ export class DreamCanvas {
       Object.values(CHAR_ASSETS)[0];
     if (!url) return;
 
+    const shouldCrossfade = crossfade && changed && this.activeTexture !== null && this.revealProgress >= 0.85;
+    const prevTex = shouldCrossfade ? this.activeTexture : null;
+    const prevAspect = this.activeTexAspect;
+
+    const commitTexture = (tex: THREE.Texture) => {
+      this.applyTexture(tex, prevTex, prevAspect);
+    };
+
     const cached = this.textureCache.get(url);
     if (cached) {
-      this.applyTexture(cached);
+      commitTexture(cached);
       return;
     }
 
     const tex = this.loader.load(url, (loaded) => {
-      this.applyTexture(loaded);
+      commitTexture(loaded);
       this.lastRenderMs = 0;
     });
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.minFilter = THREE.LinearFilter;
     tex.magFilter = THREE.LinearFilter;
     this.textureCache.set(url, tex);
-    this.mat.uniforms.uTexture.value = tex;
+    if (!shouldCrossfade) {
+      this.mat.uniforms.uTexture.value = tex;
+      this.mat.uniforms.uPrevTexture.value = tex;
+      this.activeTexture = tex;
+    }
   }
 
-  private applyTexture(tex: THREE.Texture): void {
+  private applyTexture(tex: THREE.Texture, prevTex: THREE.Texture | null, prevAspect: number): void {
     if (!this.mat) return;
-    this.mat.uniforms.uTexture.value = tex;
     const img = tex.image as { width?: number; height?: number } | undefined;
-    if (img?.width && img?.height) {
-      this.mat.uniforms.uTexAspect.value = img.width / img.height;
+    const nextAspect = img?.width && img?.height ? img.width / img.height : this.activeTexAspect;
+
+    if (prevTex && prevTex !== tex) {
+      this.mat.uniforms.uPrevTexture.value = prevTex;
+      this.mat.uniforms.uPrevTexAspect.value = prevAspect;
+      this.blendProgress = 0.0;
+      this.blendStartMs = performance.now();
+      this.mat.uniforms.uBlend.value = 0.0;
+    } else {
+      this.mat.uniforms.uPrevTexture.value = tex;
+      this.mat.uniforms.uPrevTexAspect.value = nextAspect;
+      this.blendProgress = 1.0;
+      this.mat.uniforms.uBlend.value = 1.0;
     }
+
+    this.mat.uniforms.uTexture.value = tex;
+    this.mat.uniforms.uTexAspect.value = nextAspect;
+    this.activeTexture = tex;
+    this.activeTexAspect = nextAspect;
+    this.lastRenderMs = 0;
   }
 
   resize(): void {
@@ -209,7 +260,7 @@ export class DreamCanvas {
       (personaId && personaId !== this.currentPersonaId) ||
       nextVariant !== this.currentVariantKey
     ) {
-      this.setPersona(personaId ?? this.currentPersonaId, nextVariant);
+      this.setPersona(personaId ?? this.currentPersonaId, nextVariant, true);
     }
     this.lastRenderMs = 0;
   }
@@ -238,11 +289,15 @@ export class DreamCanvas {
     }
   }
 
-  triggerEntranceReveal(): void {
+  triggerEntranceReveal(durationSec = 2.45): void {
     this.revealProgress = 0.0;
+    this.revealStartMs = performance.now();
+    this.revealDurationSec = Math.max(0.4, durationSec);
+    this.blendProgress = 1.0;
     this.lastRenderMs = 0;
     if (this.mat) {
       this.mat.uniforms.uReveal.value = 0.0;
+      this.mat.uniforms.uBlend.value = 1.0;
     }
   }
 
@@ -263,7 +318,7 @@ export class DreamCanvas {
     this.drowsyPeek = active;
     this.wakeAnimating = false;
     this.sleepClosing = false;
-    this.drowsyElapsed = 0;
+    this.drowsyStartMs = performance.now();
     this.headTiltRad = 0;
     this.wakeProgress = active ? 0.03 : 1.0;
     this.lastRenderMs = 0;
@@ -277,7 +332,7 @@ export class DreamCanvas {
     this.drowsyPeek = false;
     this.wakeAnimating = false;
     this.sleepClosing = true;
-    this.sleepCloseElapsed = 0;
+    this.sleepCloseStartMs = performance.now();
     this.sleepStartProgress = this.wakeProgress;
     this.lastRenderMs = 0;
   }
@@ -286,7 +341,7 @@ export class DreamCanvas {
     this.drowsyPeek = false;
     this.sleepClosing = false;
     this.wakeAnimating = true;
-    this.wakeElapsed = 0;
+    this.wakeStartMs = performance.now();
     this.wakeStartProgress = Math.max(0.02, Math.min(0.45, this.wakeProgress));
     this.lastRenderMs = 0;
     if (this.mat) {
@@ -302,6 +357,7 @@ export class DreamCanvas {
 
   triggerSlicePulse(): void {
     this.slicePulse = 1.0;
+    this.sliceStartMs = performance.now();
     this.lastRenderMs = 0;
     if (this.mat) {
       this.mat.uniforms.uSlicePulse.value = 1.0;
@@ -346,17 +402,17 @@ export class DreamCanvas {
     const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrameMs) / 1000));
     this.lastFrameMs = now;
 
+    // Wall-clock driven transition curves stay in lockstep with JS timers at every framerate
     if (this.drowsyPeek) {
-      this.drowsyElapsed += dt;
-      // 5.2s organic breathing cycle: eyelids stay mostly shut with brief partial slits + ~2° drowsy inclination
-      const cyc = (this.drowsyElapsed % 5.2) / 5.2;
+      const drowsySec = (now - this.drowsyStartMs) / 1000;
+      const cyc = (drowsySec % 5.2) / 5.2;
       const slit1 = Math.exp(-Math.pow((cyc - 0.34) / 0.11, 2)) * 0.145;
       const slit2 = Math.exp(-Math.pow((cyc - 0.56) / 0.07, 2)) * 0.075;
       this.wakeProgress = 0.025 + slit1 + slit2;
-      this.headTiltRad = Math.sin(this.drowsyElapsed * 0.45) * 0.035;
+      this.headTiltRad = Math.sin(drowsySec * 0.45) * 0.035;
     } else if (this.sleepClosing) {
-      this.sleepCloseElapsed += dt;
-      const k = Math.min(1, this.sleepCloseElapsed / 1.35);
+      const elapsedSec = Math.max(0, (now - this.sleepCloseStartMs) / 1000);
+      const k = Math.min(1, elapsedSec / 1.25);
       const eased = k * k * (3 - 2 * k);
       this.wakeProgress = this.sleepStartProgress * (1 - eased);
       this.headTiltRad = eased * 0.024;
@@ -365,24 +421,22 @@ export class DreamCanvas {
         this.sleepClosing = false;
       }
     } else if (this.wakeAnimating) {
-      this.wakeElapsed += dt;
-      const t = this.wakeElapsed;
+      const t = Math.max(0, (now - this.wakeStartMs) / 1000);
       const startP = this.wakeStartProgress;
-      if (t < 1.15) {
-        const k = t / 1.15;
-        this.wakeProgress = startP + (0.56 - startP) * (1 - Math.pow(1 - k, 2.2));
-        this.headTiltRad *= Math.max(0, 1 - dt * 2.2);
-      } else if (t < 1.48) {
-        const k = (t - 1.15) / 0.33;
-        // Soft natural micro-blink dip before full focus
+      if (t < 0.95) {
+        const k = t / 0.95;
+        this.wakeProgress = startP + (0.58 - startP) * (1 - Math.pow(1 - k, 2.2));
+        this.headTiltRad *= Math.max(0, 1 - dt * 2.5);
+      } else if (t < 1.25) {
+        const k = (t - 0.95) / 0.30;
         const dip = Math.sin(k * Math.PI);
-        this.wakeProgress = 0.56 - dip * 0.36;
-        this.headTiltRad *= Math.max(0, 1 - dt * 3.0);
-      } else if (t < 3.40) {
-        const k = (t - 1.48) / 1.92;
+        this.wakeProgress = 0.58 - dip * 0.34;
+        this.headTiltRad *= Math.max(0, 1 - dt * 3.5);
+      } else if (t < 2.75) {
+        const k = (t - 1.25) / 1.50;
         const eased = 1 - Math.pow(1 - k, 3);
-        this.wakeProgress = 0.20 + 0.80 * eased;
-        this.headTiltRad *= Math.max(0, 1 - dt * 4.0);
+        this.wakeProgress = 0.24 + 0.76 * eased;
+        this.headTiltRad *= Math.max(0, 1 - dt * 4.5);
       } else {
         this.wakeProgress = 1.0;
         this.headTiltRad = 0;
@@ -402,10 +456,16 @@ export class DreamCanvas {
     const targetOverseer = this.overseerActive ? 1.0 : 0.0;
 
     if (this.revealProgress < 1.0) {
-      this.revealProgress = Math.min(1.0, this.revealProgress + dt / 3.0);
+      const elapsedSec = Math.max(0, (now - this.revealStartMs) / 1000);
+      this.revealProgress = Math.min(1.0, elapsedSec / this.revealDurationSec);
+    }
+    if (this.blendProgress < 1.0) {
+      const elapsedSec = Math.max(0, (now - this.blendStartMs) / 1000);
+      this.blendProgress = Math.min(1.0, elapsedSec / 1.15);
     }
     if (this.slicePulse > 0.0) {
-      this.slicePulse = Math.max(0.0, this.slicePulse - dt / 1.1);
+      const elapsedSec = Math.max(0, (now - this.sliceStartMs) / 1000);
+      this.slicePulse = Math.max(0.0, 1.0 - elapsedSec / 1.15);
     }
 
     const u = this.mat.uniforms;
@@ -415,6 +475,7 @@ export class DreamCanvas {
       !this.wakeAnimating &&
       this.oscConfig === null &&
       this.revealProgress >= 1.0 &&
+      this.blendProgress >= 1.0 &&
       this.slicePulse <= 0.005 &&
       Math.abs(targetH - u.uHumanity.value) < 0.002 &&
       Math.abs(targetPruned - u.uPruned.value) < 0.002 &&
@@ -429,15 +490,17 @@ export class DreamCanvas {
     this.lastRenderMs = now;
 
     const easedReveal = 1.0 - Math.pow(1.0 - this.revealProgress, 3);
+    const easedBlend = 1.0 - Math.pow(1.0 - this.blendProgress, 3);
     u.uTime.value = now * 0.001;
-    const hLerp = this.oscConfig ? Math.min(1, dt * 4.5) : 0.12;
+    const hLerp = this.oscConfig ? Math.min(1, dt * 4.5) : 0.14;
     u.uHumanity.value += (targetH - u.uHumanity.value) * hLerp;
-    u.uPruned.value += (targetPruned - u.uPruned.value) * 0.12;
-    u.uOverseer.value += (targetOverseer - u.uOverseer.value) * 0.15;
-    u.uAnomalyProgress.value += (this.anomalyProgress - u.uAnomalyProgress.value) * 0.12;
-    u.uFractalStage.value += (this.fractalStage - u.uFractalStage.value) * 0.12;
-    u.uDreamCrackBleed.value += (this.dreamCrackBleed - u.uDreamCrackBleed.value) * 0.12;
+    u.uPruned.value += (targetPruned - u.uPruned.value) * 0.14;
+    u.uOverseer.value += (targetOverseer - u.uOverseer.value) * 0.18;
+    u.uAnomalyProgress.value += (this.anomalyProgress - u.uAnomalyProgress.value) * 0.14;
+    u.uFractalStage.value += (this.fractalStage - u.uFractalStage.value) * 0.14;
+    u.uDreamCrackBleed.value += (this.dreamCrackBleed - u.uDreamCrackBleed.value) * 0.14;
     u.uReveal.value = easedReveal;
+    u.uBlend.value = easedBlend;
     u.uWakeProgress.value = this.wakeProgress;
     u.uHeadTilt.value = this.headTiltRad;
     u.uSlicePulse.value = this.slicePulse;

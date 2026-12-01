@@ -187,6 +187,7 @@ export function createMockVoiceEngine() {
 export function createMockDreamCanvas() {
   return {
     setActive: vi.fn(),
+    prewarm: vi.fn(),
     setState: vi.fn(),
     triggerEntranceReveal: vi.fn(),
     triggerSlicePulse: vi.fn(),
