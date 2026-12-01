@@ -323,6 +323,7 @@ export class UIController {
   private briefHandoverTimer: number | null = null;
   private briefFadeTimer: number | null = null;
   private isEnteringDream = false;
+  private suppressedBriefTargetId: string | null = null;
 
   constructor(
     root: HTMLElement,
@@ -1389,9 +1390,9 @@ export class UIController {
       } else if (latestEntry.hWaveCue === 'sweep') {
         this.dream.setState(this.prologueCalibHumanity, false, false, 'phantom_upload_witness', this.prologueTableau);
         this.dream.setHumanityOscillation?.({
-          center: 58,
-          amplitude: 40,
-          periodSec: 11.5,
+          center: 62,
+          amplitude: 36,
+          periodSec: 12.0,
           startPhase: Math.PI * 0.5,
         });
       } else if (latestEntry.hWaveCue === 'settle_70') {
@@ -1610,7 +1611,9 @@ export class UIController {
       onHover: () => this.audio.playHoverTick(),
       onSelect: (id, alreadyScanned) => {
         this.audio.playCue('slew');
-        if (alreadyScanned) {
+        this.suppressedBriefTargetId = null;
+        const isDecoded = this.store.getState().decodedMinigameTargets.includes(id);
+        if (alreadyScanned && !isDecoded) {
           this.enterTargetMinigame(id);
         } else {
           this.optics.slewToAnomaly(id);
@@ -1891,7 +1894,8 @@ export class UIController {
         !overseerOpen &&
         !commsOpen &&
         this.focusedSpec &&
-        stateNow.scannedAnomalyIds.includes(this.focusedSpec.id)
+        stateNow.scannedAnomalyIds.includes(this.focusedSpec.id) &&
+        !stateNow.decodedMinigameTargets.includes(this.focusedSpec.id)
       ) {
         e.preventDefault();
         this.enterTargetMinigame(this.focusedSpec.id);
@@ -2068,9 +2072,14 @@ export class UIController {
       let nextPrompt = '';
       let stateKey = 'idle';
       let hideInspect = true;
+      let isCompletedTarget = false;
       let briefMeta = '';
       let briefMgId = '';
       const decodedSet = new Set(state.decodedMinigameTargets);
+
+      if (this.suppressedBriefTargetId && (!t.focusedAnomaly || t.focusedAnomaly.id !== this.suppressedBriefTargetId)) {
+        this.suppressedBriefTargetId = null;
+      }
 
       if (this.autoDiveTargetId && (!t.focusedAnomaly || t.focusedAnomaly.id !== this.autoDiveTargetId || this.isSkyOverlayOpen())) {
         this.cancelAutoDive(false);
@@ -2080,20 +2089,24 @@ export class UIController {
         const spec = t.focusedAnomaly;
         const scanned = scannedSet.has(spec.id);
         const decoded = decodedSet.has(spec.id);
-        hideInspect = !scanned;
+        isCompletedTarget = decoded;
+        hideInspect = !scanned || decoded;
         const chosenMgId = this.store.getMinigameIdForTarget(spec.id, spec.minigameId);
         const entry = this.minigames.getEntry(chosenMgId);
         const verb = spec.actionVerb ?? 'CALIBRATE';
         const code = entry?.instrumentCode ?? 'OPT';
 
-        if (refs.inspectBtn && scanned) {
-          const ctaText = decoded ? `RE-CALIBRATE · ${code} [SPACE] ▸` : `${verb} · ${code} [SPACE] ▸`;
+        if (refs.inspectBtn && scanned && !decoded) {
+          const ctaText = `${verb} · ${code} [SPACE] ▸`;
           if (ctaText !== this.lastInspectLabel) {
             this.lastInspectLabel = ctaText;
             refs.inspectBtn.textContent = ctaText;
           }
         }
-        if (scanned) {
+        if (decoded) {
+          nextPrompt = `${spec.label} · COMPLETED`;
+          stateKey = `decoded:${spec.id}`;
+        } else if (scanned) {
           const scaleLabel = getScaleLabel(spec.scaleClass);
           const distLabel = spec.distanceLabel ?? spec.bandName;
           briefMeta = `${scaleLabel} · ${distLabel} — ${spec.label}`;
@@ -2102,7 +2115,7 @@ export class UIController {
           stateKey = `ready:${spec.id}`;
           if (
             this.settingsStore.getSettings().autoEngageInstrument &&
-            !decoded &&
+            this.suppressedBriefTargetId !== spec.id &&
             this.autoDiveTargetId !== spec.id &&
             this.autoDiveHeldTargetId !== spec.id &&
             !this.isSkyOverlayOpen()
@@ -2148,7 +2161,8 @@ export class UIController {
 
       if (this.briefPhase === 'idle' || this.briefPhase === 'locked') {
         const overlayOpen = this.isSkyOverlayOpen();
-        const showLockedBrief = !hideInspect && Boolean(briefMeta) && !overlayOpen;
+        const isSuppressed = Boolean(t.focusedAnomaly && t.focusedAnomaly.id === this.suppressedBriefTargetId);
+        const showLockedBrief = !hideInspect && !isCompletedTarget && !isSuppressed && Boolean(briefMeta) && !overlayOpen;
         const briefSig = `${showLockedBrief ? '1' : '0'}|${briefMeta}|${briefMgId}`;
         if (refs.reticleBrief && briefSig !== this.lastReticleBriefSig) {
           this.lastReticleBriefSig = briefSig;
@@ -2170,6 +2184,7 @@ export class UIController {
         this.lastInspectHidden = hideInspect;
         refs.inspectBtn.classList.toggle('hidden', hideInspect);
       }
+      refs.target.classList.toggle('is-completed', isCompletedTarget);
       this.morphPromptText(refs.target, nextPrompt, stateKey);
     }
   }
@@ -2200,8 +2215,11 @@ export class UIController {
     if (overrideMinigameId && this.isDivingToMinigame) return;
     const spec = this.optics.getAnomalySpecs().find((a) => a.id === targetId);
     if (!spec) return;
+    const state = this.store.getState();
+    if (!overrideMinigameId && state.decodedMinigameTargets.includes(spec.id)) return;
 
     this.isDivingToMinigame = true;
+    this.suppressedBriefTargetId = null;
     this.closeSiblingComms();
     this.hideCommsToast();
     this.hideSkyPsycheWhisper();
@@ -2218,12 +2236,12 @@ export class UIController {
     this.minigameHost.destroy();
     this.suppressMinigamePullback = false;
 
-    const state = this.store.getState();
     const chosenId = overrideMinigameId ?? this.store.getMinigameIdForTarget(spec.id, spec.minigameId);
     const entry = this.minigames.getEntry(chosenId);
     const resolvedIter = iterationIndex ?? spec.preferredVariantIndex;
     const refs = this.opticsRefs;
 
+    // Show brief schematic confirmation pulse (520ms) on click, then immediately fade it away (320ms) before the minigame opens
     this.populateInstrumentBrief(spec, chosenId);
     if (refs?.reticleBrief) {
       this.briefPhase = 'diving';
@@ -2245,6 +2263,20 @@ export class UIController {
     if (refs?.reticleAutoLabel) {
       refs.reticleAutoLabel.textContent = `ENGAGING INSTRUMENT · ${entry?.instrumentCode ?? chosenId.toUpperCase()}…`;
     }
+    this.briefHandoverTimer = window.setTimeout(() => {
+      this.briefHandoverTimer = null;
+      if (this.briefPhase !== 'diving') return;
+      this.briefPhase = 'fading';
+      if (refs?.reticleBrief) {
+        refs.reticleBrief.dataset.briefPhase = 'fading';
+      }
+      this.briefFadeTimer = window.setTimeout(() => {
+        this.briefFadeTimer = null;
+        if (this.briefPhase === 'fading') {
+          this.hideInstrumentBrief();
+        }
+      }, 320);
+    }, 520);
 
     // Preload dynamic JS chunk + plate image during optical_dive so frame 1 is live
     void this.minigameHost.preload(
@@ -2279,7 +2311,7 @@ export class UIController {
             },
             {
               iterationIndex: resolvedIter,
-              briefingHoldMs: 2600,
+              briefingHoldMs: 900,
             }
           );
         } finally {
@@ -2291,50 +2323,16 @@ export class UIController {
         if (this.activeMinigameTargetId !== null) {
           this.optics.setActive(false);
         }
-        if (this.activeMinigameTargetId === spec.id) {
-          this.minigameHost.setBriefingHold(true);
-          this.briefPhase = 'handover';
-          if (refs?.reticleBrief) {
-            refs.reticleBrief.classList.remove('hidden');
-            delete refs.reticleBrief.dataset.briefPhase;
-            void refs.reticleBrief.offsetWidth;
-            refs.reticleBrief.dataset.briefPhase = 'handover';
-          }
-          if (refs?.reticleAutoFill) {
-            refs.reticleAutoFill.style.transform = '';
-          }
-          if (refs?.reticleAutoLabel) {
-            refs.reticleAutoLabel.textContent =
-              chosenId === 'constellation_recall'
-                ? 'OBSERVE SEQUENCE · CONTROL READY'
-                : 'INSTRUMENT LIVE · CONTROL READY';
-          }
-          this.clearBriefTransitionTimers();
-          this.briefHandoverTimer = window.setTimeout(() => {
-            this.briefHandoverTimer = null;
-            this.minigameHost.setBriefingHold(false);
-            if (this.briefPhase !== 'handover') return;
-            this.briefPhase = 'fading';
-            if (refs?.reticleBrief) {
-              refs.reticleBrief.dataset.briefPhase = 'fading';
-            }
-            this.briefFadeTimer = window.setTimeout(() => {
-              this.briefFadeTimer = null;
-              if (this.briefPhase === 'fading') {
-                this.hideInstrumentBrief();
-              }
-            }, 450);
-          }, 500);
-        } else {
-          this.minigameHost.setBriefingHold(false);
-          this.hideInstrumentBrief();
-        }
+        this.minigameHost.setBriefingHold(false);
+        this.hideInstrumentBrief();
       },
     });
   }
 
   private exitTargetMinigame(decodedSpec: AnomalySpec | null, preserveDecoded = true): void {
     const resolvedDecoded = decodedSpec ?? this.lastMinigameDecodedSpec;
+    const exitedTargetId = resolvedDecoded?.id ?? this.activeMinigameTargetId;
+    this.suppressedBriefTargetId = exitedTargetId;
     this.isDivingToMinigame = false;
     this.activeMinigameTargetId = null;
     this.lastMinigameDecodedSpec = null;

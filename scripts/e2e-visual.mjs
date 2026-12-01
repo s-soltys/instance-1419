@@ -340,30 +340,32 @@ async function run() {
         }
         await saveCheckedScreenshot(page, '02_sky_aperture.png');
 
-        // Verify persistent right-side brief stays visible through optical_dive ('diving') into 'handover'/'fading' and cleanly hides without force-skipping
+        // Verify right-side brief shows briefly in 'diving' on click, then immediately clears before minigame settles (and never re-pops on exit)
         await page.click('#btn-enter-inspect');
         const divePhase = await page.getAttribute('#reticle-brief', 'data-brief-phase');
         const diveHidden = await page.locator('#reticle-brief.hidden').count();
         if (divePhase !== 'diving' || diveHidden > 0) {
-          throw new Error(`Expected #reticle-brief visible in 'diving' phase during optical_dive, got phase="${divePhase}" hidden=${diveHidden}`);
+          throw new Error(`Expected #reticle-brief visible in 'diving' phase on click, got phase="${divePhase}" hidden=${diveHidden}`);
         }
+        await page.waitForSelector('#reticle-brief.hidden', { state: 'attached', timeout: 3500 });
         await page.waitForSelector('#minigame-overlay:not(.hidden)', { timeout: 6000 });
-        // Real-timing natural settle (do NOT force-skip via settleOpticalDive)
         await page.waitForSelector('#transition-stage:not(.is-active)', {
           state: 'attached',
           timeout: 6000,
         });
-        const handoverPhase = await page.getAttribute('#reticle-brief', 'data-brief-phase');
-        if (handoverPhase !== 'handover' && handoverPhase !== 'fading') {
-          throw new Error(`Expected #reticle-brief in 'handover'/'fading' phase on arrival, got "${handoverPhase}"`);
+        if ((await page.locator('#reticle-brief.hidden').count()) === 0) {
+          throw new Error('Expected #reticle-brief to remain hidden once minigame arrived');
         }
-        await page.waitForSelector('#reticle-brief.hidden', { state: 'attached', timeout: 3500 });
         const diveCode = (await page.textContent('#mg-instrument-code'))?.trim();
         if (diveCode !== 'LNS-04') {
           throw new Error(`Expected LNS-04 after optical_dive from J1419-A, got "${diveCode}"`);
         }
         await page.click('#mg-btn-close');
         await page.waitForSelector('#minigame-overlay', { state: 'hidden', timeout: 5500 });
+        await page.waitForTimeout(450);
+        if ((await page.locator('#reticle-brief.hidden').count()) === 0) {
+          throw new Error('Expected #reticle-brief to stay hidden after exiting minigame back to sky');
+        }
 
         // Verify .sky-marker.decoded state via mg_1_done + ?dev=1 Shift 1 vs Shift 6 sky reveal & fractal check
         await ensureQaOpen(page);
