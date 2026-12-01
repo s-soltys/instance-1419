@@ -21,17 +21,20 @@ precision highp float;
 
 varying vec2 vUv;
 uniform sampler2D uTexture;
+uniform sampler2D uPrevTexture;
+uniform float uBlend;         // 0.0..1.0 oil-glaze cross-fade from uPrevTexture -> uTexture
 uniform float uTime;
-uniform float uHumanity;    // 0.0..1.0
-uniform float uPruned;      // 0.0..1.0
-uniform float uOverseer;    // 0.0..1.0
-uniform float uReveal;      // 0.0..1.0 entrance reveal
-uniform float uWakeProgress;// 0.0..1.0 eyelid/focus wake-up curve
-uniform float uHeadTilt;    // subtle drowsy head-tilt angle in radians
-uniform float uSlicePulse;  // 0.0..1.0 Overseer clinical intercept slice
-uniform float uViewAspect;  // viewport width / height
-uniform float uTexAspect;   // texture width / height
-uniform vec2 uFaceAnchor;   // per-persona normalized face center (0..1)
+uniform float uHumanity;      // 0.0..1.0
+uniform float uPruned;        // 0.0..1.0
+uniform float uOverseer;      // 0.0..1.0
+uniform float uReveal;        // 0.0..1.0 entrance reveal
+uniform float uWakeProgress;  // 0.0..1.0 eyelid/focus wake-up curve
+uniform float uHeadTilt;      // subtle drowsy head-tilt angle in radians
+uniform float uSlicePulse;    // 0.0..1.0 Overseer clinical intercept slice
+uniform float uViewAspect;    // viewport width / height
+uniform float uTexAspect;     // texture width / height
+uniform float uPrevTexAspect; // previous texture width / height
+uniform vec2 uFaceAnchor;     // per-persona normalized face center (0..1)
 uniform float uAnomalyProgress; // 0.0..1.0 global anomaly discovery progress
 uniform float uFractalStage;    // 1.0..6.0 current fractal shell stage
 uniform float uDreamCrackBleed; // 0.0..1.0 shifts.json anomalyPhase.dreamCrackBleed
@@ -144,7 +147,7 @@ void main() {
 
   vec2 uv = coverUv(vUv, uViewAspect, uTexAspect);
   if (reveal < 0.999) {
-    float zoomScale = mix(1.09, 1.0, reveal);
+    float zoomScale = mix(1.08, 1.0, reveal);
     uv = clamp((uv - vec2(0.42, 0.5)) / zoomScale + vec2(0.42, 0.5), 0.002, 0.998);
   }
   if (wake < 0.999) {
@@ -179,7 +182,7 @@ void main() {
   float cellKeep = 0.0;
   float cellChroma = 0.0;
 
-  if (shardBase > 0.002 || anomalyBleed > 0.01) {
+  if (shardBase > 0.002 || anomalyBleed > 0.01 || reveal < 0.995) {
     vor = voronoi(uv * mix(7.2, 13.5, max(shardBase, anomalyBleed * 0.65)));
     vec2 cellRnd = hash22(vor.yz);
     cellKeep = cellRnd.x;
@@ -215,9 +218,21 @@ void main() {
   float gentleFaceHaze = smoothstep(0.86, 0.36, hA) * 0.0034 * rawFaceMask;
   float bodyBlur = obliterateFace * 0.011;
   float faceObliterationBlur = obliterateFace * 0.056 * rawFaceMask;
-  float wakeBlur = (1.0 - wakeFocus) * 0.032;
-  float blurRadius = gentleFaceHaze + bodyBlur + faceObliterationBlur + wakeBlur + (1.0 - reveal) * 0.022;
+  float wakeBlur = (1.0 - wakeFocus) * 0.028;
+  float blendSoftBlur = sin(clamp(uBlend, 0.0, 1.0) * 3.14159265) * 0.0065;
+  float blurRadius = gentleFaceHaze + bodyBlur + faceObliterationBlur + wakeBlur + blendSoftBlur + (1.0 - reveal) * 0.018;
   vec3 baseCol = sampleBlurred(uTexture, sampleUv, blurRadius, uViewAspect);
+
+  // Wet oil-glaze cross-fade when swapping tableaus or Dream Hub rooms
+  if (uBlend < 0.998) {
+    vec2 prevUv = coverUv(vUv, uViewAspect, uPrevTexAspect);
+    prevUv = clamp(prevUv + (sampleUv - uv), 0.002, 0.998);
+    vec3 prevCol = sampleBlurred(uPrevTexture, prevUv, blurRadius + 0.003, uViewAspect);
+    float strokeNoise = 0.5 + 0.28 * sin(uv.x * 11.0 + uv.y * 6.5) + 0.22 * cos(uv.y * 14.0 - uv.x * 5.0);
+    float brushMask = smoothstep(strokeNoise * 0.45 - 0.18, strokeNoise * 0.45 + 0.38, uBlend * 1.35 - 0.12);
+    float mixAmt = mix(uBlend, brushMask, 0.65);
+    baseCol = mix(prevCol, baseCol, clamp(mixAmt, 0.0, 1.0));
+  }
 
   // Extra wide silhouette smear inside face zone at 20-35% so eyes/nose/mouth vanish cleanly
   if (obliterateFace > 0.02 && rawFaceMask > 0.01) {
@@ -348,10 +363,23 @@ void main() {
   col *= mix(vigStrength, 1.0, vig);
 
   if (reveal < 0.999) {
-    vec3 warmVeil = vec3(0.24, 0.14, 0.055);
-    vec3 coldVeil = vec3(0.06, 0.14, 0.22);
-    vec3 veilCol = mix(coldVeil, warmVeil, smoothstep(0.25, 0.72, hRaw));
-    col = mix(veilCol, col, smoothstep(0.0, 0.92, reveal));
+    float warmBias = smoothstep(0.25, 0.72, hRaw);
+    // Radial blossom outward from the subject/window light with organic impasto eddies (warm) or Voronoi facets (cold)
+    float radialDist = length((vUv - vec2(0.36, 0.50)) * vec2(1.05, 0.92));
+    float eddy = 0.12 * sin(vUv.x * 10.0 + vUv.y * 7.0) + 0.08 * cos(vUv.y * 13.0 - vUv.x * 6.0);
+    float facetJitter = (cellKeep - 0.5) * mix(0.28, 0.10, warmBias);
+    float field = radialDist * 0.72 + eddy * mix(0.35, 1.0, warmBias) + facetJitter;
+    float front = reveal * 1.45 - 0.18;
+    float paintMask = smoothstep(field - 0.24, field + 0.16, front);
+    float rimGlow = smoothstep(0.22, 0.0, abs(front - field)) * (1.0 - reveal) * 0.65;
+    float coldFacetEdge = (1.0 - smoothstep(0.0, 0.04, vor.w)) * (1.0 - warmBias) * (1.0 - reveal);
+
+    vec3 warmUnder = vec3(0.055, 0.034, 0.020);
+    vec3 coldUnder = vec3(0.018, 0.036, 0.058);
+    vec3 underCol = mix(coldUnder, warmUnder, warmBias);
+    vec3 rimCol = mix(vec3(0.46, 0.84, 1.0), vec3(0.96, 0.68, 0.34), warmBias);
+
+    col = mix(underCol, col, paintMask) + rimCol * (rimGlow * 0.42 + coldFacetEdge * 0.35);
   }
 
   // Organic curved eyelid / optical-iris wake-up veil (active when uWakeProgress < 1.0)

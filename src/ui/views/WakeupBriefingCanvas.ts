@@ -65,6 +65,7 @@ export class WakeupBriefingCanvas {
   private prevPhase: WakeupAnimPhase | null = null;
   private phaseElapsed = 0;
   private transitionT = 1;
+  private dismissAperture = false;
 
   private captions: Record<WakeupAnimPhase, { code: string; label: string }> = { ...DEFAULT_CAPTIONS };
 
@@ -130,11 +131,24 @@ export class WakeupBriefingCanvas {
   setPhase(rawPhase: string | undefined): void {
     const next: WakeupAnimPhase =
       rawPhase && VALID_PHASES.has(rawPhase) ? (rawPhase as WakeupAnimPhase) : 'anim_transfer';
-    if (next === this.phase && this.transitionT >= 0.99) return;
+    if (next === this.phase && this.transitionT >= 0.99 && !this.dismissAperture) return;
+    this.dismissAperture = false;
     this.prevPhase = this.phase;
     this.phase = next;
     this.phaseElapsed = 0;
     this.transitionT = 0;
+  }
+
+  /**
+   * Forces a crisp 1.45s radial iris-out of the Zeiss shutter arcs when transitioning
+   * from Overseer Wakeup to Title — even if `anim_aperture` already played on the last line.
+   */
+  triggerApertureDismiss(): void {
+    this.dismissAperture = true;
+    this.prevPhase = null;
+    this.phase = 'anim_aperture';
+    this.phaseElapsed = 0;
+    this.transitionT = 1;
   }
 
   getPhase(): WakeupAnimPhase {
@@ -176,7 +190,7 @@ export class WakeupBriefingCanvas {
     this.elapsedSec += dt;
     this.phaseElapsed += dt;
     if (this.transitionT < 1) {
-      this.transitionT = Math.min(1, this.transitionT + dt / 1.15);
+      this.transitionT = Math.min(1, this.transitionT + dt / 1.0);
     }
 
     this.render();
@@ -191,7 +205,11 @@ export class WakeupBriefingCanvas {
 
     // Subtle dark schematic scrim on non-aperture phases so lines read crisply while aperture lets 3D stars breathe
     const apertureFade =
-      this.phase === 'anim_aperture' ? 1 - easeOutCubic(clamp01(this.phaseElapsed / 3.9)) : 1;
+      this.phase === 'anim_aperture'
+        ? this.dismissAperture
+          ? Math.max(0, 0.25 * (1 - easeOutCubic(clamp01(this.phaseElapsed / 1.1))))
+          : 1 - easeOutCubic(clamp01(this.phaseElapsed / 2.8))
+        : 1;
 
     if (this.phase === 'anim_handoff_static') {
       ctx.fillStyle = 'rgba(2, 4, 8, 0.96)';
@@ -729,11 +747,12 @@ export class WakeupBriefingCanvas {
 
   /** Phase 5: Schematic expands & thins radially outward, unsealing 6 counter-rotating shutter arcs into 3D cosmos */
   private drawAperture(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, tSec: number): void {
-    const dissolve = easeOutCubic(clamp01(tSec / 4.0));
-    const fade = 1 - dissolve * 0.94;
+    const dur = this.dismissAperture ? 1.45 : 3.2;
+    const dissolve = easeOutCubic(clamp01(tSec / dur));
+    const fade = this.dismissAperture ? 1 - dissolve : 1 - dissolve * 0.88;
     if (fade <= 0.02) return;
 
-    const expand = 1 + dissolve * 0.72;
+    const expand = this.dismissAperture ? 1.15 + dissolve * 0.95 : 1 + dissolve * 0.65;
     ctx.strokeStyle = `rgba(182, 220, 246, ${(0.58 * fade).toFixed(3)})`;
     ctx.lineWidth = 1.25;
     ctx.beginPath();
@@ -749,7 +768,7 @@ export class WakeupBriefingCanvas {
 
     // 6 counter-rotating Zeiss-glass shutter arcs opening radially
     const bR = r * 1.12 * expand;
-    const rot = dissolve * 0.42;
+    const rot = dissolve * (this.dismissAperture ? 0.68 : 0.42);
     ctx.strokeStyle = `rgba(220, 238, 252, ${(0.48 * fade).toFixed(3)})`;
     ctx.lineWidth = 1.3;
     for (let q = 0; q < 6; q++) {

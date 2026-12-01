@@ -1071,7 +1071,7 @@ export class OpticsScene {
     this.targetYawDeg = this.yawDeg + delta;
     this.targetPitchDeg = -6;
     this.targetFovDeg = 54;
-    this.introPullUntil = performance.now() + 3400;
+    this.introPullUntil = performance.now() + 2600;
   }
 
   private isTargetVisible(id: string): boolean {
@@ -1119,14 +1119,14 @@ export class OpticsScene {
       this.targetPitchDeg = spec.decDeg;
     }
     this.targetFovDeg = 3.6;
-    this.transitionBoostUntil = performance.now() + 1550;
+    this.transitionBoostUntil = performance.now() + 1200;
   }
 
   triggerPullbackArrival(): void {
     const restoreFov = THREE.MathUtils.clamp(this.preDiveFovDeg || 54, 12, 72);
     this.fovDeg = Math.max(8, Math.min(18, restoreFov * 0.42));
     this.targetFovDeg = restoreFov;
-    this.transitionBoostUntil = performance.now() + 1050;
+    this.transitionBoostUntil = performance.now() + 1000;
   }
 
   getAnomalySpecs(): AnomalySpec[] {
@@ -1194,19 +1194,21 @@ export class OpticsScene {
     this.rafId = requestAnimationFrame(this.loop);
 
     const now = performance.now();
-    const dt = Math.min(0.05, (now - this.lastFrameTime) / 1000);
+    const rawDt = Math.max(0, (now - this.lastFrameTime) / 1000);
+    const dt = Math.min(0.25, rawDt);
+    const driftDt = Math.min(0.05, rawDt);
     this.lastFrameTime = now;
     const elapsed = now * 0.001;
 
     if (this.ambientDrift) {
-      this.targetYawDeg += dt * 1.15;
+      this.targetYawDeg += driftDt * 1.15;
       this.targetPitchDeg = this.driftBasePitchDeg + Math.sin(elapsed * 0.16) * 2.4;
       this.targetFovDeg = 62;
     } else if (!this.isDragging && this.magneticDetentTargetId && this.isTargetVisible(this.magneticDetentTargetId)) {
       const detentSpec = this.anomalySpecs.find((a) => a.id === this.magneticDetentTargetId);
       const angleDeg = this.getMagneticDetentAngleDeg();
       if (detentSpec && angleDeg !== null && angleDeg > 0.15 && angleDeg < 7.0) {
-        const pull = (1 - angleDeg / 7.0) * Math.min(1, dt * 2.4);
+        const pull = (1 - angleDeg / 7.0) * Math.min(1, driftDt * 2.4);
         const yawDelta = ((((detentSpec.raDeg - this.targetYawDeg) % 360) + 540) % 360) - 180;
         this.targetYawDeg += yawDelta * pull;
         this.targetPitchDeg += (detentSpec.decDeg - this.targetPitchDeg) * pull;

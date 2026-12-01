@@ -876,7 +876,7 @@ export class StateStore {
     return result;
   }
 
-  advanceShift(): void {
+  advanceShift(opts?: { silent?: boolean }): void {
     const currentIdx = Math.max(0, this.state.shift - 1);
     const currentDef = shiftsData.shifts[currentIdx] ?? shiftsData.shifts[0];
     const prevShift = this.state.shift;
@@ -904,13 +904,15 @@ export class StateStore {
       expiredOptionalTargets: [...nextExpiredSet],
     });
 
-    this.emitStatusShift({
-      tone: 'discovery',
-      title: `${uiCopy.statusAlerts.shiftAdvance.titlePrefix} ${nextShift}`,
-      detail: `${nextDef.title} — ${uiCopy.statusAlerts.shiftAdvance.detail}`,
-      prevValue: prevShift,
-      nextValue: nextShift,
-    });
+    if (!opts?.silent) {
+      this.emitStatusShift({
+        tone: 'discovery',
+        title: `${uiCopy.statusAlerts.shiftAdvance.titlePrefix} ${nextShift}`,
+        detail: `${nextDef.title} — ${uiCopy.statusAlerts.shiftAdvance.detail}`,
+        prevValue: prevShift,
+        nextValue: nextShift,
+      });
+    }
   }
 
   setStoryFlag(name: string, value = true): void {
