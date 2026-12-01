@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import charactersData from '../../src/content/characters.json';
 import { DialogueRunner, type DialogueSnapshot } from '../../src/engine/DialogueRunner';
 import { StateStore } from '../../src/engine/StateStore';
 import {
   DialogueFeedView,
+  filterVisibleDialogueEntries,
   formatInlineHighlights,
   renderChoicePlatesHtml,
   stripInlineHighlights,
@@ -307,6 +309,75 @@ describe('DialogueFeedView auto-scroll behavior', () => {
     // Advance past second rAF + 180ms settle timeout: remaining gap is pinned cleanly to bottom
     vi.advanceTimersByTime(200);
     expect(scrollEl.scrollTop).toBe(920);
+
+    store.dispose();
+  });
+
+  it('hides internal Psyche inclinations, color-codes RPG choices (? vs forward vs prune), and unlocks choices via unified click-to-advance', () => {
+    localStorage.clear();
+    const store = new StateStore();
+    const audioStub = { playHoverTick: vi.fn(), playCue: vi.fn() } as never;
+    const voiceStub = { speakQueue: vi.fn(), speakSingle: vi.fn(), stop: vi.fn() } as never;
+    const telemetryStub = { record: vi.fn() } as never;
+
+    const root = document.createElement('div');
+    root.innerHTML = '<div id="comms-scroll"></div><div id="comms-choices"></div>';
+    const scrollEl = root.querySelector<HTMLElement>('#comms-scroll')!;
+    const choicesEl = root.querySelector<HTMLElement>('#comms-choices')!;
+
+    const rawEntries = [
+      { speaker: 'psyche_warmth', text: 'Internal whisper should stay hidden.' },
+      { speaker: 'sibling_primary', text: 'First spoken line.', lineId: 's1' },
+      { speaker: 'sibling_primary', text: 'Second spoken line.', lineId: 's2' },
+    ];
+    expect(filterVisibleDialogueEntries(rawEntries).length).toBe(2);
+
+    const feed = new DialogueFeedView(root, store, audioStub, voiceStub, telemetryStub);
+    const snap: DialogueSnapshot = {
+      knot: 'intro_sibling_first_call',
+      entries: rawEntries,
+      lastAddedEntries: rawEntries,
+      choices: [
+        { index: 0, text: 'Ask about the Overseer?', kind: 'ask', weight: 'explore' },
+        { index: 1, text: 'Move conversation forward', kind: 'reply', weight: 'explore' },
+        { index: 2, text: 'Permanent cut', kind: 'prune', weight: 'permanent' },
+      ],
+      ended: false,
+    };
+
+    feed.renderInto('#comms-scroll', '#comms-choices', snap, { onChoose: vi.fn() });
+
+    // Zero internal Psyche entries rendered
+    expect(scrollEl.querySelectorAll('.role-psyche').length).toBe(0);
+    expect(scrollEl.querySelectorAll('.dialogue-entry').length).toBe(2);
+
+    // Classic RPG choice color-coding: ? ask vs forward reply vs permanent prune
+    const askBtn = choicesEl.querySelector<HTMLButtonElement>('[data-choice-index="0"]')!;
+    const forwardBtn = choicesEl.querySelector<HTMLButtonElement>('[data-choice-index="1"]')!;
+    const pruneBtn = choicesEl.querySelector<HTMLButtonElement>('[data-choice-index="2"]')!;
+    expect(askBtn.classList.contains('is-tier-ask')).toBe(true);
+    expect(askBtn.querySelector('.choice-num')?.textContent).toBe('?');
+    expect(forwardBtn.classList.contains('is-tier-consequential')).toBe(true);
+    expect(pruneBtn.classList.contains('is-tier-permanent')).toBe(true);
+    expect(pruneBtn.querySelector('.choice-num')?.textContent).toBe('✕');
+
+    // Unified click-to-advance: 2 lines -> 1st line live, 2nd pending, Continue bar visible
+    expect(feed.isRevealing()).toBe(true);
+    expect(choicesEl.classList.contains('is-awaiting-reveal')).toBe(true);
+    const continueBtn = choicesEl.querySelector<HTMLButtonElement>('.dialogue-reveal-cue');
+    expect(continueBtn).not.toBeNull();
+
+    // One click on Continue reveals the 2nd line and unlocks all choices immediately (no timer wait)
+    continueBtn!.click();
+    expect(feed.isRevealing()).toBe(false);
+    expect(choicesEl.classList.contains('is-awaiting-reveal')).toBe(false);
+    expect(scrollEl.querySelectorAll('.is-reveal-pending').length).toBe(0);
+
+    // Register check for the 3 new Intake Assistant sitting pose tableaus
+    const intakeTableaus = charactersData.characters.phantom_upload_witness.tableaus as Record<string, unknown>;
+    expect(intakeTableaus.lean).toBeDefined();
+    expect(intakeTableaus.cup).toBeDefined();
+    expect(intakeTableaus.listen).toBeDefined();
 
     store.dispose();
   });

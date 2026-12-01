@@ -3730,22 +3730,31 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
   flex-shrink: 0;
 }
 
-/* Non-consequential / Optional exploration plates (cool neutral-slate) */
-.choice-line.is-tier-explore {
-  background: rgba(154, 176, 198, 0.06);
-  border-color: rgba(154, 176, 198, 0.22);
-  color: rgba(206, 220, 234, 0.9);
+/* Inquiry / Question plates (? · cool cerulean-cyan — safe to explore without advancing) */
+.choice-line.is-tier-explore,
+.choice-line.is-tier-ask {
+  background: rgba(88, 174, 212, 0.08);
+  border-color: rgba(110, 200, 232, 0.28);
+  border-left: 3px solid #6ec8e8;
+  color: rgba(212, 234, 246, 0.94);
 }
 
-.choice-line.is-tier-explore .choice-num {
-  color: #8ea7be;
+.choice-line.is-tier-explore .choice-num,
+.choice-line.is-tier-ask .choice-num {
+  color: #7cd6f5;
+  font-weight: 700;
+  font-size: 12px;
 }
 
 .choice-line.is-tier-explore:hover,
-.choice-line.is-tier-explore.is-kbd-focus {
-  background: rgba(154, 176, 198, 0.13);
-  border-color: rgba(176, 202, 226, 0.48);
-  color: #f0f6fc;
+.choice-line.is-tier-explore.is-kbd-focus,
+.choice-line.is-tier-ask:hover,
+.choice-line.is-tier-ask.is-kbd-focus {
+  background: rgba(110, 200, 232, 0.16);
+  border-color: rgba(124, 214, 245, 0.62);
+  border-left-color: #9be4ff;
+  color: #f4fbff;
+  box-shadow: 0 0 16px rgba(110, 200, 232, 0.14);
   transform: translateX(4px);
 }
 
@@ -3755,31 +3764,36 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
   align-self: center;
   font-family: var(--font-mono);
   font-size: 8.5px;
+  font-weight: 600;
   letter-spacing: 0.16em;
-  color: rgba(164, 188, 210, 0.65);
-  border: 1px solid rgba(154, 176, 198, 0.22);
-  padding: 2px 5px;
+  color: rgba(142, 220, 248, 0.88);
+  background: rgba(88, 174, 212, 0.12);
+  border: 1px solid rgba(110, 200, 232, 0.34);
+  padding: 2px 6px;
   border-radius: 2px;
   flex-shrink: 0;
 }
 
-/* Consequential replies (distinct warm luminous amber) */
+/* Consequential / Forward RPG replies (distinct Disco Elysium warm terracotta-amber) */
 .choice-line.is-tier-consequential {
-  background: rgba(235, 176, 98, 0.08);
-  border-color: rgba(235, 176, 98, 0.34);
-  color: #fae8cb;
+  background: rgba(232, 154, 70, 0.11);
+  border-color: rgba(232, 154, 70, 0.38);
+  border-left: 3px solid #e89a46;
+  color: #ffefd6;
 }
 
 .choice-line.is-tier-consequential .choice-num {
-  color: #ebad5c;
+  color: #f3ae5c;
+  font-weight: 700;
 }
 
 .choice-line.is-tier-consequential:hover,
 .choice-line.is-tier-consequential.is-kbd-focus {
-  background: rgba(235, 176, 98, 0.16);
-  border-color: rgba(235, 176, 98, 0.72);
-  color: #fffaf0;
-  box-shadow: 0 0 18px rgba(235, 176, 98, 0.12);
+  background: rgba(232, 154, 70, 0.22);
+  border-color: rgba(246, 178, 96, 0.78);
+  border-left-color: #ffc578;
+  color: #fffbf2;
+  box-shadow: 0 0 20px rgba(232, 154, 70, 0.18);
   transform: translateX(4px);
 }
 
@@ -3790,23 +3804,27 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
   letter-spacing: 0.04em;
 }
 
-/* Irreversible permanent prune Hold-to-Commit plates */
+/* Irreversible permanent prune Hold-to-Commit plates (crimson-rose) */
 .choice-line.is-tier-permanent {
-  background: rgba(212, 92, 108, 0.08);
-  border-color: rgba(226, 118, 132, 0.42);
-  color: #ffe3e7;
+  background: rgba(216, 84, 102, 0.11);
+  border-color: rgba(235, 112, 128, 0.44);
+  border-left: 3px solid #ef6c7e;
+  color: #ffe5e9;
 }
 
 .choice-line.is-tier-permanent .choice-num {
-  color: #ff9aa8;
+  color: #ff94a3;
+  font-weight: 700;
 }
 
 .choice-line.is-tier-permanent:hover,
 .choice-line.is-tier-permanent.is-kbd-focus,
 .choice-line.is-tier-permanent.is-armed {
-  background: rgba(212, 92, 108, 0.16);
-  border-color: rgba(255, 136, 152, 0.78);
+  background: rgba(216, 84, 102, 0.22);
+  border-color: rgba(255, 136, 152, 0.82);
+  border-left-color: #ff94a3;
   color: #ffffff;
+  box-shadow: 0 0 18px rgba(239, 108, 126, 0.18);
   transform: translateX(4px);
 }
 
@@ -5685,37 +5703,12 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
 }
 
 .dialogue-reveal-cue {
-  display: block;
-  width: 100%;
-  background: rgba(10, 17, 27, 0.42);
-  border: 1px dashed rgba(176, 206, 232, 0.24);
-  color: rgba(188, 214, 234, 0.72);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  padding: 8px 12px;
-  text-align: center;
-  cursor: pointer;
-  margin-bottom: 6px;
-  transition: color 0.18s ease, border-color 0.18s ease;
+  margin-bottom: 4px;
 }
 
-.dialogue-reveal-cue:hover {
-  color: rgba(232, 242, 250, 0.94);
-  border-color: rgba(176, 206, 232, 0.5);
-}
-
-.dialogue-choices.is-awaiting-reveal .choice-line {
-  opacity: 0;
-  pointer-events: none;
-  max-height: 0;
-  margin: 0;
-  padding-top: 0;
-  padding-bottom: 0;
-  border-width: 0;
-  overflow: hidden;
-  transition: opacity 0.35s ease;
+.is-awaiting-reveal > .choice-line,
+.is-awaiting-reveal > .choice-group-divider {
+  display: none !important;
 }
 
 .hibernation-interlude {

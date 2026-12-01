@@ -1,5 +1,4 @@
 import charactersData from '../../content/characters.json';
-import pacing from '../../content/pacing.json';
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type {
   DialogueChoice,
@@ -66,6 +65,18 @@ function inferChannel(scrollSel: string): DialogueChannel {
   return 'dream';
 }
 
+/**
+ * Internal Psyche inclinations (psyche_warmth / psyche_clinical / psyche_horizon)
+ * are hidden from dialogue feeds so exchanges remain purely character-to-character.
+ */
+export function isHiddenPsycheEntry(entry: DialogueEntry): boolean {
+  return CHAR_MAP[entry.speaker]?.role === 'psyche';
+}
+
+export function filterVisibleDialogueEntries(entries: DialogueEntry[]): DialogueEntry[] {
+  return entries.filter((entry) => !isHiddenPsycheEntry(entry));
+}
+
 function getChoiceTierMeta(c: DialogueChoice, replyOrd: number): {
   tierClass: string;
   glyph: string;
@@ -77,23 +88,21 @@ function getChoiceTierMeta(c: DialogueChoice, replyOrd: number): {
   const isPermanent = c.kind === 'prune' || c.weight === 'permanent';
 
   if (isPermanent) {
-    return { tierClass: 'is-tier-permanent', glyph: '◈', isPermanent: true, isAsk: false };
+    return { tierClass: 'is-tier-permanent', glyph: '✕', isPermanent: true, isAsk: false };
   }
   if (isAsk) {
-    return { tierClass: 'is-tier-explore', glyph: '◇', isPermanent: false, isAsk: true };
+    return { tierClass: 'is-tier-explore is-tier-ask', glyph: '?', isPermanent: false, isAsk: true };
   }
   if (isAction) {
-    const weightCls = c.weight === 'explore' ? 'is-tier-explore' : 'is-tier-consequential';
     return {
-      tierClass: `is-tier-action ${weightCls}`,
-      glyph: '→',
+      tierClass: 'is-tier-action is-tier-consequential',
+      glyph: '▸',
       isPermanent: false,
       isAsk: false,
     };
   }
-  const tierClass = c.weight === 'explore' ? 'is-tier-explore' : 'is-tier-consequential';
   return {
-    tierClass,
+    tierClass: 'is-tier-consequential',
     glyph: `${String(replyOrd).padStart(2, '0')}.`,
     isPermanent: false,
     isAsk: false,
@@ -101,10 +110,10 @@ function getChoiceTierMeta(c: DialogueChoice, replyOrd: number): {
 }
 
 /**
- * Renders color-coded Style 1 + 4 tactile choice plates:
- * - Non-consequential / optional exploration (`◇` / `weight:explore`) in calm neutral-slate
- * - Consequential replies (`weight:consequential`) in luminous warm-amber
- * - Irreversible pruning (`kind:prune` / `weight:permanent`) as Hold-to-Commit plates
+ * Renders classic RPG / Disco Elysium–inspired color-coded choice plates:
+ * - Inquiry questions (`kind:ask`) in cool cerulean-cyan with `?` badge (safe to explore)
+ * - Forward / consequential replies (`kind:reply` / `kind:action`) in warm terracotta-amber
+ * - Irreversible pruning (`kind:prune` / `weight:permanent`) in crimson Hold-to-Commit plates
  */
 export function renderChoicePlatesHtml(choices: DialogueChoice[]): string {
   const askChoices = choices.filter((c) => c.kind === 'ask');
@@ -118,7 +127,7 @@ export function renderChoicePlatesHtml(choices: DialogueChoice[]): string {
     const ord = c.kind === 'ask' || c.kind === 'action' ? 0 : ++replyOrd;
     const { tierClass, glyph, isPermanent, isAsk } = getChoiceTierMeta(c, ord);
     const kindAttr = c.kind ?? (isPermanent ? 'prune' : 'reply');
-    const weightAttr = c.weight ?? (isPermanent ? 'permanent' : 'consequential');
+    const weightAttr = c.weight ?? (isPermanent ? 'permanent' : isAsk ? 'explore' : 'consequential');
     const hintHtml = isPermanent
       ? `<span class="choice-cost-hint">${escapeHtml(c.costHint ?? 'Permanent · clears optics, lowers warmth ceiling')}</span>`
       : '';
@@ -128,7 +137,7 @@ export function renderChoicePlatesHtml(choices: DialogueChoice[]): string {
     const tagHtml = isPermanent
       ? `<span class="choice-hold-tag">HOLD OR CLICK TWICE</span>`
       : isAsk
-        ? `<span class="choice-tier-tag">ASK</span>`
+        ? `<span class="choice-tier-tag is-ask-tag">ASK</span>`
         : '';
 
     return `
@@ -356,7 +365,7 @@ export class DialogueFeedView {
 
   setPacingMode(mode: DialoguePacingSetting): void {
     this.pacingMode = mode;
-    if (mode !== 'contemplative' && this.revealActive) {
+    if (mode === 'instant' && this.revealActive) {
       this.flushRevealImmediately();
     }
   }
@@ -421,8 +430,9 @@ export class DialogueFeedView {
   }
 
   speakEntries(entries: DialogueEntry[]): void {
-    if (!entries.length) return;
-    const reqs: VoiceRequest[] = entries.map((e) => ({
+    const visible = filterVisibleDialogueEntries(entries).filter((e) => !e.isPlayerChoice);
+    if (!visible.length) return;
+    const reqs: VoiceRequest[] = visible.map((e) => ({
       lineId: e.lineId,
       text: stripInlineHighlights(e.text),
       speaker: e.speaker,
@@ -433,8 +443,16 @@ export class DialogueFeedView {
   }
 
   speakEntriesIfImmediate(entries: DialogueEntry[]): void {
-    if (this.pacingMode === 'contemplative') return;
+    if (this.pacingMode !== 'instant') return;
     this.speakEntries(entries);
+  }
+
+  private speakSingleEntry(entry: DialogueEntry | undefined): void {
+    if (!entry || entry.isPlayerChoice || isHiddenPsycheEntry(entry)) return;
+    const plain = stripInlineHighlights(entry.text).trim();
+    if (!plain || (plain.startsWith('[') && plain.endsWith(']'))) return;
+    this.voice.stop();
+    this.voice.speakSingle(plain, entry.speaker, entry.emotion, entry.lineId);
   }
 
   handleChoice(
@@ -472,11 +490,9 @@ export class DialogueFeedView {
         btn.classList.toggle('is-dismissed', !isPicked);
       });
 
-      const holdMs =
-        this.pacingMode === 'contemplative' ? pacing.dialogue.replyEchoHoldMs : 260;
+      const holdMs = 260;
       this.replyBeatTimer = window.setTimeout(() => {
         this.replyBeatTimer = null;
-        this.speakEntriesIfImmediate(snap.lastAddedEntries);
         onSettled(snap);
       }, holdMs);
       return;
@@ -494,19 +510,12 @@ export class DialogueFeedView {
     channel: DialogueChannel
   ): string {
     const ch = CHAR_MAP[entry.speaker] ?? CHAR_MAP.narrator;
+    if (ch.role === 'psyche') {
+      return '';
+    }
     const isNew = idx >= animateFrom;
     const animClass = isNew ? 'is-new' : 'is-history';
     const delayMs = isNew ? Math.min(4, Math.max(0, idx - animateFrom)) * 70 : 0;
-
-    if (ch.role === 'psyche') {
-      const cueLabel = ch.whisperLabel ?? ch.displayName.toLowerCase();
-      return `
-        <div class="dialogue-entry role-psyche is-psyche-whisper ${animClass}" data-channel="${channel}" style="border-left-color:${ch.accentColor};--entry-delay:${delayMs}ms;">
-          <span class="psyche-cue" style="color:${ch.accentColor};">· ${escapeHtml(cueLabel)}</span>
-          <div class="dialogue-text">${formatInlineHighlights(entry.text)}</div>
-        </div>
-      `;
-    }
 
     const playerClass = entry.isPlayerChoice ? 'is-player-echo' : '';
     const isContinuation = Boolean(
@@ -666,15 +675,16 @@ export class DialogueFeedView {
     entries: DialogueEntry[],
     opts?: { animateFromIndex?: number; channel?: DialogueChannel; deferScroll?: boolean }
   ): void {
+    const visibleEntries = filterVisibleDialogueEntries(entries);
     const animateFrom = opts?.animateFromIndex ?? 0;
     const channel = opts?.channel ?? inferChannel(`#${scrollEl.id}`);
     const cache = this.ensureDelegatedReplay(scrollEl);
 
     const canAppend =
       cache.renderedCount > 0 &&
-      cache.renderedCount <= entries.length &&
+      cache.renderedCount <= visibleEntries.length &&
       cache.channel === channel &&
-      prefixMatches(cache.entries, entries, cache.renderedCount);
+      prefixMatches(cache.entries, visibleEntries, cache.renderedCount);
 
     if (canAppend) {
       if (animateFrom >= cache.renderedCount) {
@@ -684,21 +694,21 @@ export class DialogueFeedView {
         });
       }
       let deltaHtml = '';
-      for (let i = cache.renderedCount; i < entries.length; i++) {
-        deltaHtml += this.renderEntryHtml(entries[i], i, entries[i - 1], animateFrom, channel);
+      for (let i = cache.renderedCount; i < visibleEntries.length; i++) {
+        deltaHtml += this.renderEntryHtml(visibleEntries[i], i, visibleEntries[i - 1], animateFrom, channel);
       }
       if (deltaHtml) {
         scrollEl.insertAdjacentHTML('beforeend', deltaHtml);
       }
     } else {
-      const entryHtml = entries
-        .map((entry, idx) => this.renderEntryHtml(entry, idx, entries[idx - 1], animateFrom, channel))
+      const entryHtml = visibleEntries
+        .map((entry, idx) => this.renderEntryHtml(entry, idx, visibleEntries[idx - 1], animateFrom, channel))
         .join('');
       scrollEl.innerHTML = entryHtml;
     }
 
-    cache.entries = entries.slice();
-    cache.renderedCount = entries.length;
+    cache.entries = visibleEntries.slice();
+    cache.renderedCount = visibleEntries.length;
     cache.channel = channel;
 
     if (!opts?.deferScroll) {
@@ -734,8 +744,10 @@ export class DialogueFeedView {
       });
     }
 
-    const animateFrom = Math.max(0, snap.entries.length - Math.max(1, snap.lastAddedEntries.length));
-    this.renderEntriesOnly(scrollEl, snap.entries, {
+    const visibleEntries = filterVisibleDialogueEntries(snap.entries);
+    const visibleAdded = filterVisibleDialogueEntries(snap.lastAddedEntries);
+    const animateFrom = Math.max(0, visibleEntries.length - Math.max(1, visibleAdded.length));
+    this.renderEntriesOnly(scrollEl, visibleEntries, {
       animateFromIndex: animateFrom,
       channel,
       deferScroll: true,
@@ -757,7 +769,7 @@ export class DialogueFeedView {
       const nextKnot = snap.resumeDreamKnot;
       choicesEl.innerHTML = `
         <button class="choice-line choice-enter is-tier-action is-tier-consequential" id="btn-overseer-return" style="--choice-idx:0" type="button">
-          <span class="choice-num">→</span>
+          <span class="choice-num">▸</span>
           <span class="choice-body">Return to the dream</span>
         </button>
       `;
@@ -768,7 +780,7 @@ export class DialogueFeedView {
     } else if (scrollSel === '#dream-scroll' && !snap.autoInterruptKnot && handlers.onWakeToSky) {
       choicesEl.innerHTML = `
         <button class="choice-line choice-enter is-tier-action is-tier-consequential" id="btn-return-3d" style="--choice-idx:0" type="button">
-          <span class="choice-num">→</span>
+          <span class="choice-num">▸</span>
           <span class="choice-body">Wake up and return to the sky</span>
         </button>
       `;
@@ -781,7 +793,7 @@ export class DialogueFeedView {
       const label = handlers.closeCommsLabel ?? 'Close relay';
       choicesEl.innerHTML = `
         <button class="choice-line choice-enter is-tier-action is-tier-consequential" id="btn-comms-done" style="--choice-idx:0" type="button">
-          <span class="choice-num">→</span>
+          <span class="choice-num">▸</span>
           <span class="choice-body">${escapeHtml(label)}</span>
         </button>
       `;
@@ -793,140 +805,100 @@ export class DialogueFeedView {
       choicesEl.innerHTML = '';
     }
 
-    if (this.pacingMode === 'contemplative' && snap.lastAddedEntries.length > 0) {
-      const hasInteractiveChoices = choicesEl.querySelector('.choice-line') !== null;
-      if (snap.lastAddedEntries.length > 1 || hasInteractiveChoices) {
-        this.startContemplativeReveal(scrollEl, choicesEl, snap.lastAddedEntries, hasInteractiveChoices);
-      }
+    if (this.pacingMode !== 'instant' && visibleAdded.length > 0) {
+      this.startClickToAdvanceReveal(scrollEl, choicesEl, visibleAdded);
     }
 
     // Scroll only after choicesEl has updated so flex-shrink never clips the latest line
     this.scrollToLatest(scrollEl);
   }
 
-  private startContemplativeReveal(
+  /**
+   * Unified Prologue-style click-to-advance pacing across Waking World (Comms),
+   * Dream, and Overseer dialogues:
+   * - Reveals the first new character line immediately (plus player echo if present)
+   *   and speaks it non-blockingly.
+   * - If additional lines remain in the turn, displays a crisp Continue button
+   *   (`CLICK OR SPACE`) and reveals one line per click/Spacebar.
+   * - The instant the final line of the turn is revealed, all choices unlock immediately
+   *   with zero audio/reading timer lockout.
+   */
+  private startClickToAdvanceReveal(
     scrollEl: HTMLElement,
     choicesEl: HTMLElement,
-    addedEntries: DialogueEntry[],
-    hasInteractiveChoices: boolean
+    addedEntries: DialogueEntry[]
   ): void {
     const token = ++this.revealToken;
+    const allEls = Array.from(scrollEl.querySelectorAll<HTMLElement>('.dialogue-entry'));
+    const startIdx = Math.max(0, allEls.length - addedEntries.length);
+
+    const hasLeadingPlayerEcho = Boolean(addedEntries[0]?.isPlayerChoice);
+    let revealedCount = Math.min(addedEntries.length, hasLeadingPlayerEcho ? 2 : 1);
+
+    // Speak the initial character line right away (non-blocking)
+    const firstSpoken = addedEntries[revealedCount - 1];
+    this.speakSingleEntry(firstSpoken);
+
+    // If all lines of this turn are already visible, choices stay unlocked immediately
+    if (revealedCount >= addedEntries.length) {
+      for (let i = startIdx; i < allEls.length; i++) {
+        allEls[i]?.classList.add('is-reveal-live');
+      }
+      return;
+    }
+
     this.revealActive = true;
     this.revealScrollEl = scrollEl;
     this.revealChoicesEl = choicesEl;
 
-    const allEls = Array.from(scrollEl.querySelectorAll<HTMLElement>('.dialogue-entry'));
-    const startIdx = Math.max(0, allEls.length - addedEntries.length);
-    for (let i = startIdx + 1; i < allEls.length; i++) {
-      allEls[i].classList.add('is-reveal-pending');
+    for (let i = startIdx; i < startIdx + revealedCount; i++) {
+      allEls[i]?.classList.add('is-reveal-live');
     }
-    if (allEls[startIdx]) {
-      allEls[startIdx].classList.add('is-reveal-live');
+    for (let i = startIdx + revealedCount; i < allEls.length; i++) {
+      allEls[i]?.classList.add('is-reveal-pending');
     }
 
-    if (hasInteractiveChoices) {
-      choicesEl.classList.add('is-awaiting-reveal');
-      const cue = document.createElement('button');
-      cue.type = 'button';
-      cue.className = 'dialogue-reveal-cue';
-      cue.textContent = 'Listening · Click or press Space to advance';
-      cue.addEventListener('click', () => this.advanceReveal());
-      choicesEl.prepend(cue);
-    }
+    choicesEl.classList.add('is-awaiting-reveal');
+    const cue = document.createElement('button');
+    cue.type = 'button';
+    cue.className = 'prologue-continue-bar dialogue-reveal-cue choice-enter';
+    cue.innerHTML = `
+      <span class="prologue-continue-glyph">▾</span>
+      <span class="prologue-continue-label">Continue</span>
+      <span class="prologue-key-hint">CLICK OR SPACE</span>
+    `;
+    cue.addEventListener('mouseenter', () => this.audio.playHoverTick());
+    cue.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.advanceReveal();
+    });
+    choicesEl.prepend(cue);
 
-    const waitMsOrSkip = (ms: number): Promise<void> => {
-      if (ms <= 0 || token !== this.revealToken) return Promise.resolve();
-      return new Promise<void>((resolve) => {
-        let settled = false;
-        const finish = () => {
-          if (settled) return;
-          settled = true;
-          window.clearTimeout(timer);
-          if (this.revealAdvanceFn === onAdvance) this.revealAdvanceFn = null;
-          resolve();
-        };
-        const onAdvance = () => finish();
-        this.revealAdvanceFn = onAdvance;
-        const timer = window.setTimeout(finish, ms);
-      });
-    };
+    const stepForward = () => {
+      if (token !== this.revealToken || !this.revealActive) return;
+      this.audio.playCue('tick');
 
-    const waitReadingOrVoice = async (entry: DialogueEntry): Promise<void> => {
-      const plain = stripInlineHighlights(entry.text).trim();
-      const canSpeak =
-        !entry.isPlayerChoice &&
-        plain.length > 0 &&
-        !(plain.startsWith('[') && plain.endsWith(']'));
+      const nextEntry = addedEntries[revealedCount];
+      const nextEl = allEls[startIdx + revealedCount];
+      if (nextEl) {
+        nextEl.classList.remove('is-reveal-pending');
+        nextEl.classList.add('is-reveal-live');
+      }
+      revealedCount += 1;
+      this.speakSingleEntry(nextEntry);
 
-      if (canSpeak && typeof this.voice.speakEntry === 'function') {
-        let skipped = false;
-        const skipPromise = new Promise<'skip'>((resolve) => {
-          this.revealAdvanceFn = () => {
-            skipped = true;
-            this.voice.stop();
-            resolve('skip');
-          };
-        });
-        const played = await Promise.race([
-          this.voice.speakEntry({
-            lineId: entry.lineId,
-            text: plain,
-            speaker: entry.speaker,
-            emotion: entry.emotion,
-            pauseBeforeMs: entry.pauseBeforeMs,
-          }),
-          skipPromise,
-        ]);
-        if (this.revealAdvanceFn) this.revealAdvanceFn = null;
-        if (skipped || token !== this.revealToken || played === true) {
-          return;
-        }
+      if (revealedCount >= addedEntries.length) {
+        this.revealActive = false;
+        this.revealAdvanceFn = null;
+        choicesEl.classList.remove('is-awaiting-reveal');
+        cue.remove();
+        this.revealScrollEl = null;
+        this.revealChoicesEl = null;
       }
 
-      if (token !== this.revealToken) return;
-      const readMs = entry.isPlayerChoice
-        ? 240
-        : Math.min(
-            pacing.dialogue.unvoicedMaxMs,
-            pacing.dialogue.unvoicedBaseMs + plain.length * pacing.dialogue.unvoicedMsPerChar
-          );
-      await waitMsOrSkip(readMs);
-    };
-
-    void (async () => {
-      for (let i = 0; i < addedEntries.length; i++) {
-        if (token !== this.revealToken) return;
-        const entry = addedEntries[i];
-        const prev = i > 0 ? addedEntries[i - 1] : null;
-        if (i > 0) {
-          const basePause =
-            prev && prev.speaker === entry.speaker
-              ? pacing.dialogue.postVoicePauseSameSpeakerMs
-              : pacing.dialogue.postVoicePauseSpeakerChangeMs;
-          const pauseMs = Math.max(basePause, entry.pauseBeforeMs ?? 0);
-          await waitMsOrSkip(pauseMs);
-          if (token !== this.revealToken) return;
-          const el = allEls[startIdx + i];
-          if (el) {
-            el.classList.remove('is-reveal-pending');
-            el.classList.add('is-reveal-live');
-            this.scrollToLatest(scrollEl);
-          }
-        }
-        await waitReadingOrVoice(entry);
-      }
-
-      if (token !== this.revealToken) return;
-      if (hasInteractiveChoices) {
-        await waitMsOrSkip(pacing.dialogue.choiceAppearDelayMs);
-      }
-      if (token !== this.revealToken) return;
-
-      this.revealActive = false;
-      this.revealAdvanceFn = null;
-      choicesEl.classList.remove('is-awaiting-reveal');
-      choicesEl.querySelector('.dialogue-reveal-cue')?.remove();
       this.scrollToLatest(scrollEl);
-    })();
+    };
+
+    this.revealAdvanceFn = stepForward;
   }
 }

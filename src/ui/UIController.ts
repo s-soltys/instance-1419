@@ -37,6 +37,7 @@ import { BootView } from './views/BootView';
 import { CodexView } from './views/CodexView';
 import {
   DialogueFeedView,
+  filterVisibleDialogueEntries,
   formatInlineHighlights,
   handleChoiceKeyboardNav,
   stripInlineHighlights,
@@ -246,6 +247,7 @@ export class UIController {
   private prologuePhase: 'breath' | 'assistant' | 'transitioning' | 'wakeup' | 'title' = 'breath';
   private prologueTableau = 'base';
   private prologueCalibHumanity = 100;
+  private prologueSweepActive = false;
   private activePrologueSnap: DialogueSnapshot | null = null;
   private prologueRevealedCount = 0;
   private prologueStepTimer: number | null = null;
@@ -1182,8 +1184,9 @@ export class UIController {
       return;
     }
 
-    // Step through consecutive lines one at a time at the player's own calm pace
-    if (this.prologueRevealedCount < snap.entries.length) {
+    // Step through consecutive visible character lines one at a time at the player's own pace
+    const allVisible = filterVisibleDialogueEntries(snap.entries);
+    if (this.prologueRevealedCount < allVisible.length) {
       this.prologueRevealedCount += 1;
       this.renderPrologueStep(true);
       return;
@@ -1205,6 +1208,7 @@ export class UIController {
     this.prologuePhase = 'assistant';
     this.prologueTableau = 'base';
     this.prologueCalibHumanity = 100;
+    this.prologueSweepActive = false;
     this.bootView.setInputLocked(false);
     this.wakeupCanvas.setActive(false);
 
@@ -1230,7 +1234,8 @@ export class UIController {
 
     const snap = this.prologueDialogue.startKnot('intro_prologue_assistant');
     this.activePrologueSnap = snap;
-    this.prologueRevealedCount = Math.min(1, snap.entries.length);
+    const allVisible = filterVisibleDialogueEntries(snap.entries);
+    this.prologueRevealedCount = Math.min(1, allVisible.length);
     this.renderPrologueStep(true);
   }
 
@@ -1312,7 +1317,8 @@ export class UIController {
 
     const snap = this.prologueDialogue.startKnot('intro_overseer_wakeup');
     this.activePrologueSnap = snap;
-    this.prologueRevealedCount = Math.min(1, snap.entries.length);
+    const allVisible = filterVisibleDialogueEntries(snap.entries);
+    this.prologueRevealedCount = Math.min(1, allVisible.length);
     this.renderPrologueStep(true);
   }
 
@@ -1344,7 +1350,9 @@ export class UIController {
     this.voice.stop();
     this.bootView.setInputLocked(true);
 
-    const prevCount = this.activePrologueSnap?.entries.length ?? 0;
+    const prevCount = this.activePrologueSnap
+      ? filterVisibleDialogueEntries(this.activePrologueSnap.entries).length
+      : 0;
     const nextSnap = this.prologueDialogue.choose(choiceIndex);
     this.telemetry.record('dialogue_choice', this.store.getState(), {
       knot: nextSnap.knot,
@@ -1355,12 +1363,13 @@ export class UIController {
       this.prologueStepTimer = null;
       this.bootView.setInputLocked(false);
       this.activePrologueSnap = nextSnap;
+      const allVisible = filterVisibleDialogueEntries(nextSnap.entries);
       // Show player echo + first character response immediately, then step remaining lines smoothly
-      const hasPlayerEcho = Boolean(nextSnap.entries[prevCount]?.isPlayerChoice);
+      const hasPlayerEcho = Boolean(allVisible[prevCount]?.isPlayerChoice);
       const stepDelta = hasPlayerEcho ? 2 : 1;
-      this.prologueRevealedCount = Math.min(nextSnap.entries.length, prevCount + stepDelta);
+      this.prologueRevealedCount = Math.min(allVisible.length, prevCount + stepDelta);
       this.renderPrologueStep(true);
-    }, 340);
+    }, 260);
   }
 
   private renderPrologueStep(speakLatest: boolean): void {
@@ -1368,7 +1377,8 @@ export class UIController {
     const scrollEl = this.root.querySelector<HTMLElement>('#prologue-scroll');
     if (!snap || !scrollEl) return;
 
-    const visibleEntries = snap.entries.slice(0, this.prologueRevealedCount);
+    const allVisible = filterVisibleDialogueEntries(snap.entries);
+    const visibleEntries = allVisible.slice(0, this.prologueRevealedCount);
     const latestEntry = visibleEntries[visibleEntries.length - 1];
 
     // Drive intake suite tableaus + H% calibration wave during assistant prologue
@@ -1385,18 +1395,23 @@ export class UIController {
       }
       if (latestEntry.hWaveCue === 'hold_100') {
         this.prologueCalibHumanity = 100;
+        this.prologueSweepActive = false;
         this.dream.setHumanityOscillation?.(null);
         this.dream.setState(100, false, false, 'phantom_upload_witness', this.prologueTableau);
       } else if (latestEntry.hWaveCue === 'sweep') {
-        this.dream.setState(this.prologueCalibHumanity, false, false, 'phantom_upload_witness', this.prologueTableau);
-        this.dream.setHumanityOscillation?.({
-          center: 62,
-          amplitude: 36,
-          periodSec: 12.0,
-          startPhase: Math.PI * 0.5,
-        });
+        if (!this.prologueSweepActive) {
+          this.prologueSweepActive = true;
+          this.dream.setState(this.prologueCalibHumanity, false, false, 'phantom_upload_witness', this.prologueTableau);
+          this.dream.setHumanityOscillation?.({
+            center: 59,
+            amplitude: 41,
+            periodSec: 9.0,
+            startPhase: Math.PI * 0.5,
+          });
+        }
       } else if (latestEntry.hWaveCue === 'settle_70') {
         this.prologueCalibHumanity = 70;
+        this.prologueSweepActive = false;
         this.dream.setHumanityOscillation?.(null);
         this.dream.setState(70, false, false, 'phantom_upload_witness', this.prologueTableau);
       }
@@ -1422,9 +1437,7 @@ export class UIController {
 
     if (speakLatest && latestEntry) {
       if (latestEntry.audioCue) this.audio.playCue(latestEntry.audioCue);
-      if (latestEntry.speaker.startsWith('psyche_')) {
-        this.audio.playCue('tick');
-      } else if (!latestEntry.isPlayerChoice) {
+      if (!latestEntry.isPlayerChoice) {
         this.voice.stop();
         this.voice.speakSingle(
           stripInlineHighlights(latestEntry.text),
@@ -1435,7 +1448,7 @@ export class UIController {
       }
     }
 
-    const hasMoreLines = this.prologueRevealedCount < snap.entries.length;
+    const hasMoreLines = this.prologueRevealedCount < allVisible.length;
     if (hasMoreLines) {
       this.bootView.renderPrologueControls({
         continueLabel: 'Continue',
