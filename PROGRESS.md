@@ -92,6 +92,21 @@ Each agent session reads the latest entries here before starting work and append
 * **Completed Sky Systems (`src/ui/UIController.ts`, `src/ui/directors/ShiftDirector.ts`, `src/ui/styles.css`):**
   * Marked completed (`decoded`) systems as `✓ LOGGED` in the bearing list and mint-cyan `COMPLETED` on `#reticle-target`, hiding `#reticle-brief` and `#btn-enter-inspect` completely while keeping slewing enabled to admire logged systems (blocking `[Space]` and bearing clicks from re-launching completed minigames).
 * **Verified:** `npm run verify:fast` (`15` test files / `189` tests PASS), `npm run test:visual:smoke` (`0` errors), and Playwright WebM + filmstrip recordings across all 3 updated flows.
+
+---
+
+## Session 40 — 2026-12-01 — Organic Magnetic-Filament Warmth Shader, Intake Sitting Poses & Unified RPG Dialogue Overhaul
+* **Candidate K Organic Warmth Shader (`src/engine/shaders/dreamShaders.ts`, `src/engine/DreamCanvas.ts`, `src/ui/UIController.ts`):**
+  * Replaced all artificial Voronoi polygon grids, concentric rings, and wireframe overlays in `dreamShaders.ts` with Director-cast **Candidate K — Magnetic Contour Filaments & Simplex Ash**: a single-pass shared 9-tap art-space kernel (`540×304` reference scale) with isotropic organic grain (zero diagonal striping) and a steeper perceptual curve (`pow(clamp((1.0 - h)/0.88, 0, 1), 0.66)`) that is already unmistakable at `70%` Warmth and sculpts breathing pale contour filaments over living ash static at low warmth while veiling facial detail.
+  * Upgraded `DreamCanvas` warmth oscillation (`setHumanityOscillation`) and uniform lerps (`uHumanity`, `uPruned`, `uOverseer`, anomaly bleed) to wall-clock timing so the Intake warmth check sweep (`18%–100%`, `9.0s`) runs smoothly at every framerate without resetting on line 2.
+* **3 Additional Intake Assistant Sitting Poses (`assets/characters/dream_upload_witness_{lean,cup,listen}.webp`, `assets/MANIFEST.json`, `src/content/characters.json`, `src/content/dialogue/spike_shift1.ink`):**
+  * Generated 3 room-registered oil-impasto sitting variants (`lean`, `cup`, `listen`), logged them in `assets/MANIFEST.json`, registered them under `phantom_upload_witness.tableaus`, and choreographed natural posture shifts across the Prologue desk conversation (`base` -> `lean` -> `cup` / `listen` -> `beat2` -> `beat3_warm`) using the existing `1.15s` wet oil-glaze shader cross-fade (zero spoken-line churn / zero VO regen needed).
+* **Unified Click-to-Advance *Disco Elysium* RPG Dialogues (`src/ui/views/DialogueFeedView.ts`, `src/ui/UIController.ts`, `src/ui/styles.css`, `tests/unit/dialogueIntroAndAudit.test.ts`):**
+  * Unified Prologue, Waking World (Sibling Comms), Dream, and Overseer to identical click-to-advance pacing (`▾ Continue · CLICK OR SPACE` per line when multiple lines exist, unlocking choices immediately on the final line with zero audio/reading timer lockout).
+  * Upgraded choice plates to bold *Disco Elysium*–inspired color coding: cool cerulean-cyan `?` + `ASK` pill for non-advancing inquiries (`kind:ask`), bold warm terracotta-amber `01.`/`▸` for forward-moving choices (`kind:reply` / `kind:action`), and crimson-rose `✕` Hold-to-Commit for permanent memory cuts (`kind:prune`).
+  * Filtered internal Psyche observations (`role === 'psyche'`) out of dialogue feeds and voice queues across Prologue, Waking World, and Dream so exchanges remain purely character-to-character.
+* **Verified:** `npm run verify:smoke` PASS (`15` test files / `190` tests + Playwright smoke `0` errors) and live Chromium visual verification across Prologue sitting poses, Candidate K warmth sweep (`100%`/`70%`/`18%`), Waking World Comms, and low-warmth Dream (`0` Psyche entries, `0` console/WebGL errors).
 * **Next Recommended Action:** Complete `P3-01` human blind playtesting for Shift 1, then begin Shifts 2–6 via `scripts/workflows/shift_factory.py`.
+
 
 

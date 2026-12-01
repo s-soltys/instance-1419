@@ -9,41 +9,41 @@
 "Look at your hands first, or listen to the rain on the window. The clinic's quiet, and nobody's rushing you."
 
 * ["The light feels strange. Like looking at a room I already left." # kind:reply # weight:explore]
-    # visual:prologue_assistant # tableau:base # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_c1_a1
+    # visual:prologue_assistant # tableau:lean # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_c1_a1
     "That's normal at first. I'm the intake assistant from the front desk, and I'll stay right here until the room feels steady."
     -> intro_prologue_assistant_bearings
 
 * ["Where did everyone else go? My coat was on the back of that chair." # kind:reply # weight:explore]
-    # visual:prologue_assistant # tableau:base # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_c1_b1
+    # visual:prologue_assistant # tableau:lean # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_c1_b1
     "The hall cleared out ten minutes ago. I'm the intake assistant who sat across from you with the forms."
     -> intro_prologue_assistant_bearings
 
 * ["My throat feels odd when I try to swallow. Like nothing's moving." # kind:reply # weight:explore]
-    # visual:prologue_assistant # tableau:base # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_c1_c1
+    # visual:prologue_assistant # tableau:lean # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_c1_c1
     "That fades once you stop checking for a pulse. I'm the intake assistant from the desk, so take your time."
     -> intro_prologue_assistant_bearings
 
 === intro_prologue_assistant_bearings ===
-# visual:prologue_assistant # tableau:base # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_bear_1
+# visual:prologue_assistant # tableau:lean # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_bear_1
 "Stay in the chair for a minute while your head clears. You don't have to make sense of everything in the first ten seconds."
-# visual:prologue_assistant # tableau:base # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_bear_2
+# visual:prologue_assistant # tableau:lean # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_bear_2
 "Ask whatever feels off first, before we get into the rest."
 -> intro_assistant_qa_open
 
 === intro_assistant_qa_open ===
 * ["Did the scan already finish, or are we still waiting to start?" # kind:ask # weight:explore]
-    # visual:prologue_assistant # tableau:base # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qao_scan_1
+    # visual:prologue_assistant # tableau:listen # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qao_scan_1
     "The scan finished about an hour ago. What you're feeling now is just your mind waking back up."
-    # visual:prologue_assistant # tableau:base # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qao_scan_2
+    # visual:prologue_assistant # tableau:listen # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qao_scan_2
     "It always takes a minute for the chair, the desk, and the rain outside to line up properly."
     -> intro_assistant_qa_open
 
 * ["Why is the whole clinic empty? Nobody touched that paper cup on the desk." # kind:ask # weight:explore]
-    # visual:prologue_assistant # tableau:base # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qao_cup_1
+    # visual:prologue_assistant # tableau:cup # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qao_cup_1
     "The cold coffee is mine from the six o'clock shift. Everyone else went home when the rain picked up."
-    # visual:prologue_assistant # tableau:base # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qao_cup_2
+    # visual:prologue_assistant # tableau:cup # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qao_cup_2
     "We keep the waiting rooms clear during wakeups so nobody has to deal with hallway noise right away."
-    # visual:prologue_assistant # tableau:base # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qao_cup_3
+    # visual:prologue_assistant # tableau:cup # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qao_cup_3
     "Just one lamp, one desk, and someone who actually knows why you're here."
     -> intro_assistant_qa_open
 
@@ -71,44 +71,44 @@ You remember rain hitting the clinic awning, and nothing on the street beyond it
 
 === intro_assistant_qa_1 ===
 * ["Hold on. If someone walked back to the train... what does that make me?" # kind:ask # weight:explore]
-    # visual:prologue_assistant # tableau:beat2 # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qa1_copy_1
+    # visual:prologue_assistant # tableau:lean # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qa1_copy_1
     "It makes you the version who stayed in the chair when the front door closed."
-    # visual:prologue_assistant # tableau:beat2 # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qa1_copy_2
+    # visual:prologue_assistant # tableau:lean # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qa1_copy_2
     "You remember every ordinary morning up to that signature, right down to the wet ink."
-    # visual:prologue_assistant # tableau:beat2 # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qa1_copy_3
+    # visual:prologue_assistant # tableau:lean # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qa1_copy_3
     "You're real enough to sit across from me and argue about the coffee."
     -> intro_assistant_qa_1
 
 * ["If I'm a copy, could other versions of me wake up later without knowing?" # kind:ask # weight:explore]
-    # visual:prologue_assistant # tableau:beat2 # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qa1_many_1
+    # visual:prologue_assistant # tableau:listen # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qa1_many_1
     "Yes. Once a mind clears this check, each copy starts from that same morning."
-    # visual:prologue_assistant # tableau:beat2 # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qa1_many_2
+    # visual:prologue_assistant # tableau:listen # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qa1_many_2
     "Another version of you might wake up tomorrow, or years from now, with no memory of sitting here."
     -> intro_assistant_qa_1
 
 * ["Why did I even sign up for this? I can't quite put my finger on the reason." # kind:ask # weight:explore]
-    # visual:prologue_assistant # tableau:beat2 # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qa1_why_1
+    # visual:prologue_assistant # tableau:cup # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qa1_why_1
     "You left the reason box blank on page four. Most volunteers do, honestly."
-    # visual:prologue_assistant # tableau:beat2 # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qa1_why_2
+    # visual:prologue_assistant # tableau:cup # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qa1_why_2
     "Nobody here asks for a neat speech about why you walked in. Only whether you feel steady now."
     -> intro_assistant_qa_1
 
 * ["I remember the table at home before I left. Someone told me not to go quiet." # kind:reply # weight:consequential # affinity:warm]
     ~ pro_anchor = "table"
-    # visual:prologue_assistant # tableau:beat2 # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_r2_a1
+    # visual:prologue_assistant # tableau:listen # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_r2_a1
     "Hold onto whoever waited across that table, even the sharp edges. There will be stretches where nobody from home can pick up."
     -> intro_prologue_assistant_bridge
 
 * ["It stops at the ink. Another version of me could wake up anywhere and forget all of this." # kind:reply # weight:consequential # affinity:cold]
     ~ pro_anchor = "doubt"
-    # visual:prologue_assistant # tableau:beat2 # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_r2_b1
+    # visual:prologue_assistant # tableau:listen # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_r2_b1
     "Nobody really feels that part until they sit in this chair. Each copy starts from this morning and walks its own road."
     -> intro_prologue_assistant_bridge
 
 === intro_prologue_assistant_bridge ===
-# visual:prologue_assistant # tableau:beat2 # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_bridge_1
+# visual:prologue_assistant # tableau:cup # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_bridge_1
 "Take a slow look around the room while it holds. Ordinary things are what people reach for later."
-# visual:prologue_assistant # tableau:beat2 # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_bridge_2
+# visual:prologue_assistant # tableau:cup # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_bridge_2
 "Ask whatever else you need before we run the warmth check."
 -> intro_assistant_qa_mid
 
@@ -121,35 +121,35 @@ You remember rain hitting the clinic awning, and nothing on the street beyond it
     -> intro_assistant_qa_mid
 
 * ["How do I know my own memories haven't already been edited?" # kind:ask # weight:explore]
-    # visual:prologue_assistant # tableau:beat2 # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qam_edit_1
+    # visual:prologue_assistant # tableau:lean # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qam_edit_1
     "Listen to the rain on the awning and the hum of that desk lamp. Nothing in here has been trimmed yet."
-    # visual:prologue_assistant # tableau:beat2 # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qam_edit_2
+    # visual:prologue_assistant # tableau:lean # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qam_edit_2
     "If anyone ever asks you to trade old memories for sharper focus later, they have to ask you to your face."
     -> intro_assistant_qa_mid
 
 * ["Do you do this every day—sit with people right after they find out?" # kind:ask # weight:explore]
-    # visual:prologue_assistant # tableau:beat2 # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qam_job_1
+    # visual:prologue_assistant # tableau:cup # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qam_job_1
     "Four or five mornings a week, yes. You learn to pour the coffee before people wake up, not after."
-    # visual:prologue_assistant # tableau:beat2 # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qam_job_2
+    # visual:prologue_assistant # tableau:cup # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qam_job_2
     "Most people ask the same three questions, stare at their hands for a minute, and get surprisingly practical."
-    # visual:prologue_assistant # tableau:beat2 # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qam_job_3
+    # visual:prologue_assistant # tableau:cup # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qam_job_3
     "Nobody handles it cleanly, and nobody has to."
     -> intro_assistant_qa_mid
 
 * ["The room feels solid enough. Go ahead with the warmth check." # kind:reply # weight:consequential]
-    # visual:prologue_assistant # tableau:beat2 # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qam_solid
+    # visual:prologue_assistant # tableau:lean # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qam_solid
     "Good. Let's see how the room feels when the dial moves."
     -> intro_prologue_assistant_calib
 
 * ["Does the version on the train even remember sitting here with you?" # kind:reply # weight:consequential]
-    # visual:prologue_assistant # tableau:beat2 # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qam_train
+    # visual:prologue_assistant # tableau:lean # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_qam_train
     "No. They shook my hand at the door and left the rest to us."
     -> intro_prologue_assistant_calib
 
 === intro_prologue_assistant_calib ===
-# visual:prologue_assistant # tableau:beat2 # h_wave:sweep # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_cal_1
+# visual:prologue_assistant # tableau:lean # h_wave:sweep # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_cal_1
 "Before I hand you off, I need to run the warmth check. Right now you're sitting at a full hundred percent."
-# visual:prologue_assistant # tableau:beat2 # h_wave:sweep # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_cal_2
+# visual:prologue_assistant # tableau:lean # h_wave:sweep # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_cal_2
 "Watch the room while I sweep the dial down and back up, so you feel warmth and cold clarity before anyone asks later."
 
 * ["Stop—the room goes completely dead when it drops. Everything turns into cold glass." # kind:reply # weight:consequential # affinity:warm]
