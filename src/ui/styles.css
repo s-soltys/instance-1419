@@ -1393,7 +1393,7 @@ body,
 }
 
 .reticle-brief[data-brief-phase='diving'] .reticle-auto-bar > span {
-  animation: briefDiveSweep 2.6s linear both;
+  animation: briefDiveSweep 0.52s linear both;
 }
 
 .reticle-brief[data-brief-phase='handover'] {
@@ -1404,14 +1404,19 @@ body,
 
 .reticle-brief[data-brief-phase='handover'] .reticle-auto-bar > span {
   background: linear-gradient(90deg, rgba(111, 214, 182, 0.85), rgba(126, 200, 232, 0.85));
-  animation: briefHandoverDrain 0.5s linear both;
+  animation: briefHandoverDrain 0.32s linear both;
 }
 
 .reticle-brief[data-brief-phase='fading'] {
   pointer-events: none;
   opacity: 0;
   transform: translate3d(20px, 0, 0);
-  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#reticle-target.is-completed {
+  color: rgba(132, 224, 194, 0.92);
+  text-shadow: 0 0 14px rgba(111, 214, 182, 0.34);
 }
 
 .reticle-brief-head {
