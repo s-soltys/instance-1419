@@ -6200,3 +6200,490 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
   color: rgba(224, 238, 248, 0.88);
   margin-right: 8px;
 }
+
+/* ==================== PACK 1: X-FACTOR OBSERVATORY & MEMORY POLISH ==================== */
+
+/* #5 Living Redaction Shimmer ([RELATION:*]) */
+.redaction-tag {
+  position: relative;
+  display: inline-block;
+  padding: 0 4px;
+  margin: 0 1px;
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  letter-spacing: 0.06em;
+  color: rgba(244, 212, 152, 0.92);
+  border-bottom: 1px dotted rgba(235, 176, 98, 0.45);
+  cursor: default;
+  vertical-align: baseline;
+}
+
+.redaction-tag .redaction-code {
+  display: inline-block;
+  transition: opacity 0.28s ease, filter 0.28s ease;
+}
+
+.redaction-tag .redaction-ghost {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display, Georgia, serif);
+  font-style: italic;
+  letter-spacing: 0.14em;
+  color: rgba(255, 224, 168, 0.95);
+  filter: blur(2.6px);
+  opacity: 0;
+  pointer-events: none;
+  text-shadow: 0 0 10px rgba(235, 176, 98, 0.72);
+  transition: opacity 0.24s ease, filter 0.24s ease;
+}
+
+.stage[data-warmth-band='warm'] .redaction-tag .redaction-code,
+.stage[data-warmth-band='steady'] .redaction-tag .redaction-code {
+  animation: redactionCodeBlink 6.4s ease-in-out infinite;
+}
+
+.stage[data-warmth-band='warm'] .redaction-tag .redaction-ghost,
+.stage[data-warmth-band='steady'] .redaction-tag .redaction-ghost {
+  animation: redactionGhostPulse 6.4s ease-in-out infinite;
+}
+
+.stage[data-warmth-band='warm'] .redaction-tag:hover .redaction-code,
+.stage[data-warmth-band='warm'] .redaction-tag:focus .redaction-code,
+.stage[data-warmth-band='steady'] .redaction-tag:hover .redaction-code,
+.stage[data-warmth-band='steady'] .redaction-tag:focus .redaction-code {
+  opacity: 0.22;
+  filter: blur(1.2px);
+}
+
+.stage[data-warmth-band='warm'] .redaction-tag:hover .redaction-ghost,
+.stage[data-warmth-band='warm'] .redaction-tag:focus .redaction-ghost,
+.stage[data-warmth-band='steady'] .redaction-tag:hover .redaction-ghost,
+.stage[data-warmth-band='steady'] .redaction-tag:focus .redaction-ghost {
+  opacity: 0.92;
+  filter: blur(2.1px);
+}
+
+.stage[data-warmth-band='cold'] .redaction-tag {
+  color: rgba(154, 198, 224, 0.88);
+  border-bottom-color: rgba(126, 200, 232, 0.32);
+}
+
+.stage[data-warmth-band='cold'] .redaction-tag .redaction-ghost {
+  display: none;
+}
+
+@keyframes redactionCodeBlink {
+  0%, 72%, 100% {
+    opacity: 1;
+    filter: blur(0px);
+  }
+  80%, 88% {
+    opacity: 0.28;
+    filter: blur(1.1px);
+  }
+}
+
+@keyframes redactionGhostPulse {
+  0%, 72%, 100% {
+    opacity: 0;
+    filter: blur(3.4px);
+  }
+  80%, 88% {
+    opacity: 0.85;
+    filter: blur(2.3px);
+  }
+}
+
+/* #6 Silent UI Drift — Subtle Cold-Band Clinical Trim */
+.stage[data-warmth-band='cold'] .top-telemetry {
+  border-bottom-color: rgba(126, 200, 232, 0.16);
+}
+
+.stage[data-warmth-band='cold'] .etched-action.amber {
+  border-color: rgba(138, 198, 226, 0.42);
+  color: rgba(198, 228, 244, 0.92);
+}
+
+.stage[data-warmth-band='cold'] .warmth-label {
+  color: rgba(146, 206, 234, 0.78);
+  letter-spacing: 0.2em;
+}
+
+/* #10 Permanent Max_H Scar Zone, Prune Shear Flash & Fractured Room Glyphs */
+.warmth-scar,
+.register-scar {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    -52deg,
+    rgba(226, 94, 108, 0.56) 0px,
+    rgba(226, 94, 108, 0.56) 2px,
+    rgba(24, 12, 18, 0.52) 2px,
+    rgba(24, 12, 18, 0.52) 5px
+  );
+  border-left: 1px solid rgba(255, 134, 146, 0.88);
+  z-index: 2;
+}
+
+.warmth-scar.hidden,
+.register-scar.hidden {
+  display: none;
+}
+
+.register-bar {
+  position: relative;
+}
+
+.stage.is-prune-shearing::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 95;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(226, 94, 108, 0) 0%,
+      rgba(226, 94, 108, 0.22) 48%,
+      rgba(255, 224, 228, 0.62) 50%,
+      rgba(126, 200, 232, 0.24) 52%,
+      rgba(126, 200, 232, 0) 100%
+    );
+  animation: pruneShearFlash 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes pruneShearFlash {
+  0% {
+    opacity: 0;
+    transform: translateX(-14%) skewX(-8deg);
+  }
+  16% {
+    opacity: 1;
+    transform: translateX(0%) skewX(-4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(12%) skewX(0deg);
+  }
+}
+
+.dream-header-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid rgba(235, 176, 98, 0.24);
+  background: rgba(10, 16, 26, 0.55);
+  flex-shrink: 0;
+}
+
+.avatar-card.is-pruned-persona .dream-header-glyph {
+  border-color: rgba(226, 94, 108, 0.42);
+  background: rgba(34, 14, 20, 0.58);
+}
+
+.dream-room-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dream-room-chip.is-pruned {
+  border-style: dashed;
+  border-color: rgba(226, 94, 108, 0.38);
+  color: rgba(186, 152, 160, 0.72);
+  text-decoration: line-through;
+  opacity: 0.66;
+}
+
+/* #13 Overseer Blind-Spot Peek (CH-1 PSYCHE DRIFT vs CH-2 EXTERNAL OPTICS: NULL) */
+.overseer-blindspot-strip {
+  margin-top: 8px;
+  padding: 7px 9px;
+  border: 1px solid rgba(132, 186, 214, 0.22);
+  background: rgba(7, 13, 21, 0.76);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.overseer-blindspot-strip.is-elevated {
+  border-color: rgba(235, 176, 98, 0.42);
+}
+
+.ovs-chan {
+  display: grid;
+  grid-template-columns: 122px minmax(52px, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.12em;
+  color: rgba(188, 216, 236, 0.78);
+}
+
+.ovs-chan.is-blind {
+  color: rgba(214, 138, 146, 0.84);
+}
+
+.ovs-spark {
+  width: 100%;
+  height: 18px;
+  display: block;
+}
+
+.ovs-spark-drift {
+  stroke: #7ec8e8;
+  stroke-dasharray: 260;
+  animation: ovsDriftTrace 2.8s linear infinite;
+}
+
+.overseer-blindspot-strip.is-elevated .ovs-spark-drift {
+  stroke: #ebb062;
+}
+
+.ovs-spark-null {
+  stroke: rgba(226, 94, 108, 0.62);
+}
+
+.ovs-chan-val {
+  font-weight: 600;
+  color: #cfe6f6;
+  white-space: nowrap;
+}
+
+.ovs-chan-val.is-null {
+  color: rgba(242, 128, 138, 0.92);
+  padding: 1px 5px;
+  border: 1px solid rgba(226, 94, 108, 0.36);
+  background: rgba(54, 16, 24, 0.48);
+}
+
+@keyframes ovsDriftTrace {
+  0% {
+    stroke-dashoffset: 36;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* #21 Overseer End-of-Audit Clinical Verdict Stamps */
+.overseer-verdict-stamp {
+  margin: 0 18px 8px;
+  padding: 9px 12px;
+  border: 1.5px solid rgba(126, 200, 232, 0.65);
+  background: rgba(9, 18, 29, 0.92);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.14em;
+  box-shadow: 0 0 18px rgba(126, 200, 232, 0.16);
+}
+
+.overseer-verdict-stamp.hidden {
+  display: none;
+}
+
+.overseer-verdict-stamp[data-tone='cold'] {
+  border-color: rgba(235, 112, 126, 0.78);
+  background: rgba(30, 11, 18, 0.92);
+  box-shadow: 0 0 22px rgba(226, 94, 108, 0.22);
+}
+
+.overseer-verdict-stamp[data-tone='warn'] {
+  border-color: rgba(235, 176, 98, 0.8);
+  background: rgba(30, 22, 10, 0.92);
+  box-shadow: 0 0 22px rgba(235, 176, 98, 0.2);
+}
+
+.overseer-verdict-stamp.is-slamming {
+  animation: verdictStampSlam 0.46s cubic-bezier(0.18, 0.92, 0.32, 1.15);
+}
+
+.ovs-stamp-eyebrow {
+  font-size: 8px;
+  color: rgba(186, 212, 232, 0.68);
+}
+
+.ovs-stamp-code {
+  font-size: 12px;
+  color: #edf6fc;
+  letter-spacing: 0.16em;
+}
+
+.overseer-verdict-stamp[data-tone='cold'] .ovs-stamp-code {
+  color: #ffb2bc;
+}
+
+.overseer-verdict-stamp[data-tone='warn'] .ovs-stamp-code {
+  color: #f8d48e;
+}
+
+.ovs-stamp-sub {
+  font-size: 9px;
+  color: rgba(204, 222, 238, 0.76);
+}
+
+@keyframes verdictStampSlam {
+  0% {
+    opacity: 0;
+    transform: scale(1.24) rotate(-2.5deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.97) rotate(0.4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.overseer-verdict-strip {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(132, 186, 214, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ovs-strip-head {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  color: rgba(170, 202, 224, 0.66);
+}
+
+.ovs-strip-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ovs-mini-stamp {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  padding: 2px 6px;
+  border: 1px solid rgba(126, 200, 232, 0.42);
+  color: rgba(206, 232, 246, 0.9);
+  background: rgba(12, 22, 34, 0.72);
+}
+
+.ovs-mini-stamp.tone-cold {
+  border-color: rgba(235, 112, 126, 0.56);
+  color: #ffbec6;
+  background: rgba(42, 14, 22, 0.65);
+}
+
+.ovs-mini-stamp.tone-warn {
+  border-color: rgba(235, 176, 98, 0.56);
+  color: #f8d89c;
+  background: rgba(42, 30, 12, 0.62);
+}
+
+.codex-verdict-archive {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(164, 198, 224, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+/* #20 Observatory Exposure Shutter Flash & Captured Plate Thumbnails */
+.mg-shutter-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 44;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 246, 224, 0.92), rgba(212, 236, 250, 0.42) 56%, rgba(8, 14, 24, 0.85) 100%);
+  box-shadow: inset 0 0 0 2px rgba(244, 212, 152, 0.75);
+}
+
+.mg-shutter-flash.is-flashing {
+  animation: exposureShutterFlash 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes exposureShutterFlash {
+  0% {
+    opacity: 0;
+    clip-path: inset(48% 0 48% 0);
+  }
+  26% {
+    opacity: 0.95;
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.mg-finale-visual-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.mg-finale-plate {
+  margin: 0;
+  padding: 5px;
+  border: 1px solid rgba(235, 176, 98, 0.42);
+  background: rgba(6, 11, 19, 0.86);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 176px;
+}
+
+.mg-finale-plate img {
+  display: block;
+  width: 100%;
+  height: 94px;
+  object-fit: cover;
+  border: 1px solid rgba(164, 198, 224, 0.22);
+}
+
+.mg-finale-plate figcaption {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  color: rgba(244, 212, 152, 0.82);
+  text-align: center;
+}
+
+.codex-proof-card.has-thumb {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.codex-proof-thumb {
+  width: 112px;
+  height: 64px;
+  object-fit: cover;
+  border: 1px solid rgba(235, 176, 98, 0.38);
+  background: #060b13;
+  display: block;
+}
+
+.codex-proof-body {
+  min-width: 0;
+}
+

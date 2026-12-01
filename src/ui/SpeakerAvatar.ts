@@ -28,7 +28,12 @@ function getDreamColor(speakerId: string, humanity: number): string {
   return base;
 }
 
-export function renderObjectGlyph(glyphId: string, color: string, size = 18): string {
+export function renderObjectGlyph(
+  glyphId: string,
+  color: string,
+  size = 18,
+  fractured = false
+): string {
   let inner = '';
   switch (glyphId) {
     case 'chipped_mug':
@@ -96,7 +101,13 @@ export function renderObjectGlyph(glyphId: string, color: string, size = 18): st
         <line x1="12" y1="9.2" x2="12" y2="14.8" stroke="${color}" stroke-width="1.4" stroke-linecap="round" />`;
       break;
   }
-  return `<svg class="object-micro-glyph" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${inner}</svg>`;
+  const shearOverlay = fractured
+    ? `<line x1="3" y1="20.5" x2="21" y2="3.5" stroke="#ff8b80" stroke-width="1.6" stroke-linecap="round" /><line x1="5" y1="21.5" x2="22" y2="4.5" stroke="rgba(6,10,16,0.9)" stroke-width="1.1" />`
+    : '';
+  const body = fractured
+    ? `<g opacity="0.62" stroke-dasharray="2.4 1.6">${inner}</g>${shearOverlay}`
+    : inner;
+  return `<svg class="object-micro-glyph ${fractured ? 'is-fractured-glyph' : ''}" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${body}</svg>`;
 }
 
 function renderOverseerSvg(variant: OverseerAvatarVariant, color: string): string {

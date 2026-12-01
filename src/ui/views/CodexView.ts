@@ -389,23 +389,48 @@ export class CodexView {
               <div class="codex-proof-shift-group">
                 <div class="codex-proof-shift-head">SHIFT ${shiftNum} ARCHIVE</div>
                 ${items
-                  .map(
-                    (item) => `
-                  <div class="codex-proof-card">
-                    <div class="codex-proof-head">
-                      <strong>[${item.instrumentCode}] ${item.title}</strong>
-                      <span>${item.grade.replace('_', ' ').toUpperCase()}</span>
+                  .map((item) => {
+                    const thumb = this.store.getCapturedPlateThumb?.(item.targetId) ?? null;
+                    const thumbHtml = thumb
+                      ? `<img class="codex-proof-thumb" src="${thumb}" alt="${item.title} exposure capture" />`
+                      : '';
+                    return `
+                  <div class="codex-proof-card ${thumb ? 'has-thumb' : ''}">
+                    ${thumbHtml}
+                    <div class="codex-proof-body">
+                      <div class="codex-proof-head">
+                        <strong>[${item.instrumentCode}] ${item.title}</strong>
+                        <span>${item.grade.replace('_', ' ').toUpperCase()}</span>
+                      </div>
+                      <p>${item.snippet || item.principle}</p>
                     </div>
-                    <p>${item.snippet || item.principle}</p>
                   </div>
-                `
-                  )
+                `;
+                  })
                   .join('')}
               </div>
             `
           )
           .join('');
       }
+
+      const verdicts = state.auditVerdicts ?? [];
+      const verdictArchiveHtml =
+        verdicts.length > 0
+          ? `
+            <div class="codex-verdict-archive">
+              <span class="codex-proof-shift-head">OVERSEER AUDIT VERDICTS</span>
+              <div class="ovs-strip-stamps">
+                ${verdicts
+                  .map(
+                    (v) =>
+                      `<span class="ovs-mini-stamp tone-${v.tone}" title="${v.label}">SHIFT ${v.shift} · ${v.code}</span>`
+                  )
+                  .join('')}
+              </div>
+            </div>
+          `
+          : '';
 
       proofDossierHtml = `
         <section class="codex-proof-section" aria-label="Decoded Proof Fragments">
@@ -414,6 +439,7 @@ export class CodexView {
             <span>ANOMALY PROGRESS · ${state.anomalyProgress}%</span>
           </div>
           <div class="codex-proof-list">${cards}</div>
+          ${verdictArchiveHtml}
           ${
             canCapstone
               ? `<button class="etched-action amber" id="btn-codex-capstone" type="button">COMPOSE SHIFT-6 CARRIER (SIG-06) ▸</button>`

@@ -53,6 +53,7 @@ export class MinigameHostView {
   private finaleRevealTimerId: number | null = null;
   private finaleArcTimerId: number | null = null;
   private finaleTimerId: number | null = null;
+  private shutterTimerId: number | null = null;
   private unbindControls: (() => void) | null = null;
   private onActiveChangeCb: ((minigameId: string | null) => void) | null = null;
   private onExitRequestCb: ((preserveDecoded: boolean, decodedSpec: AnomalySpec | null) => void) | null = null;
@@ -365,10 +366,101 @@ export class MinigameHostView {
       clearTimeout(this.finaleTimerId);
       this.finaleTimerId = null;
     }
+    if (this.shutterTimerId !== null) {
+      clearTimeout(this.shutterTimerId);
+      this.shutterTimerId = null;
+    }
+    this.root.querySelector('#mg-shutter-flash')?.classList.remove('is-flashing');
     this.unbindControls?.();
     this.unbindControls = null;
     this.audio.getInstrumentHandle().stopInstrumentAudio();
     this.root.querySelector('#mg-field-guide-card')?.classList.add('hidden');
+  }
+
+  private captureLiveExposurePlate(targetId: string, instrumentCode: string): string | null {
+    try {
+      const mount = this.root.querySelector<HTMLElement>('#minigame-mount');
+      const srcCanvas = mount?.querySelector<HTMLCanvasElement>('canvas');
+      if (!srcCanvas || srcCanvas.width < 16 || srcCanvas.height < 16) return null;
+
+      const outW = 320;
+      const outH = 180;
+      const offscreen = document.createElement('canvas');
+      offscreen.width = outW;
+      offscreen.height = outH;
+      const ctx = offscreen.getContext('2d');
+      if (!ctx) return null;
+
+      ctx.fillStyle = '#070c14';
+      ctx.fillRect(0, 0, outW, outH);
+
+      const srcAspect = srcCanvas.width / Math.max(1, srcCanvas.height);
+      const dstAspect = outW / outH;
+      let sx = 0;
+      let sy = 0;
+      let sw = srcCanvas.width;
+      let sh = srcCanvas.height;
+      if (srcAspect > dstAspect) {
+        sw = srcCanvas.height * dstAspect;
+        sx = (srcCanvas.width - sw) * 0.5;
+      } else {
+        sh = srcCanvas.width / dstAspect;
+        sy = (srcCanvas.height - sh) * 0.5;
+      }
+      ctx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, outW, outH);
+
+      // Subtle Zeiss exposure frame corner ticks & catalog micro-etch
+      ctx.strokeStyle = 'rgba(235, 176, 98, 0.55)';
+      ctx.lineWidth = 1;
+      const m = 8;
+      const l = 12;
+      ctx.beginPath();
+      ctx.moveTo(m, m + l); ctx.lineTo(m, m); ctx.lineTo(m + l, m);
+      ctx.moveTo(outW - m - l, m); ctx.lineTo(outW - m, m); ctx.lineTo(outW - m, m + l);
+      ctx.moveTo(m, outH - m - l); ctx.lineTo(m, outH - m); ctx.lineTo(m + l, outH - m);
+      ctx.moveTo(outW - m - l, outH - m); ctx.lineTo(outW - m, outH - m); ctx.lineTo(outW - m, outH - m - l);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(244, 212, 152, 0.78)';
+      ctx.font = '600 9px monospace';
+      ctx.fillText(`PLATE // ${instrumentCode}`, m + 4, outH - m - 4);
+
+      let dataUrl = '';
+      try {
+        dataUrl = offscreen.toDataURL('image/webp', 0.72);
+      } catch {
+        dataUrl = '';
+      }
+      if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+        dataUrl = offscreen.toDataURL('image/png');
+      }
+      if (!dataUrl || dataUrl.length < 48) return null;
+      this.store.setCapturedPlateThumb(targetId, dataUrl);
+      return dataUrl;
+    } catch {
+      return null;
+    }
+  }
+
+  private triggerShutterFlash(grade: MinigameGradeTier = 'clean'): void {
+    try {
+      this.audio.getInstrumentHandle().playCaptureShutter?.(grade);
+    } catch {
+      // Non-fatal audio guard in headless/jsdom
+    }
+    const flash = this.root.querySelector<HTMLElement>('#mg-shutter-flash');
+    if (!flash) return;
+    if (this.shutterTimerId !== null) {
+      clearTimeout(this.shutterTimerId);
+      this.shutterTimerId = null;
+    }
+    flash.classList.remove('is-flashing');
+    void flash.offsetWidth;
+    flash.classList.add('is-flashing');
+    this.shutterTimerId = window.setTimeout(() => {
+      this.shutterTimerId = null;
+      flash.classList.remove('is-flashing');
+    }, 340);
   }
 
   private handleComplete(
@@ -384,11 +476,16 @@ export class MinigameHostView {
 
     this.isFinishing = true;
 
+    const resolvedGrade: MinigameGradeTier =
+      result.grade === 'partial' ? 'partial' : 'clean';
+
+    // Observatory Exposure Shutter (#20): freeze-frame live instrument canvas into a crisp plate thumbnail
+    const capturedThumb = this.captureLiveExposurePlate(spec.id, mg.instrumentCode);
+    this.triggerShutterFlash(resolvedGrade);
+
     const prevState = this.store.getState();
     const prevAnomaly = prevState.anomalyProgress;
     const wasAlreadyDecoded = prevState.decodedMinigameTargets.includes(spec.id);
-    const resolvedGrade: MinigameGradeTier =
-      result.grade === 'partial' ? 'partial' : 'clean';
     const dossierFinding = spec.postScanEcho?.dossierFinding ?? result.dossierSnippet ?? '';
     const proofFragmentId = result.proofFragmentId ?? `proof_${spec.id}`;
 
@@ -496,20 +593,31 @@ export class MinigameHostView {
           : gained > 0
             ? `+${gained}% HORIZON`
             : 'CALIBRATED';
+        const plateThumbHtml = capturedThumb
+          ? `
+            <figure class="mg-finale-plate">
+              <img src="${capturedThumb}" alt="Captured ${mg.instrumentCode} exposure plate" />
+              <figcaption>EXPOSURE PLATE · ${mg.instrumentCode} · ${nextState.wavelengthNm} NM</figcaption>
+            </figure>
+          `
+          : '';
         visualEl.innerHTML = `
-          <div class="mg-finale-ring-wrap">
-            <svg class="mg-finale-ring-svg" viewBox="0 0 120 120">
-              <circle class="mg-finale-ring-outer" cx="60" cy="60" r="54" />
-              <circle class="mg-finale-ring-track" cx="60" cy="60" r="46" />
-              <circle class="mg-finale-ring-arc-prev" cx="60" cy="60" r="46"
-                stroke-dasharray="${circ}" stroke-dashoffset="${prevDash}" transform="rotate(-90 60 60)" />
-              <circle class="mg-finale-ring-arc-next" id="mg-finale-arc-next" cx="60" cy="60" r="46"
-                stroke-dasharray="${circ}" stroke-dashoffset="${prevDash}" transform="rotate(-90 60 60)" />
-            </svg>
-            <div class="mg-finale-ring-center">
-              <strong class="mg-finale-ring-pct">${nextAnomaly}%</strong>
-              <span class="mg-finale-ring-delta">${deltaLabel}</span>
+          <div class="mg-finale-visual-row">
+            <div class="mg-finale-ring-wrap">
+              <svg class="mg-finale-ring-svg" viewBox="0 0 120 120">
+                <circle class="mg-finale-ring-outer" cx="60" cy="60" r="54" />
+                <circle class="mg-finale-ring-track" cx="60" cy="60" r="46" />
+                <circle class="mg-finale-ring-arc-prev" cx="60" cy="60" r="46"
+                  stroke-dasharray="${circ}" stroke-dashoffset="${prevDash}" transform="rotate(-90 60 60)" />
+                <circle class="mg-finale-ring-arc-next" id="mg-finale-arc-next" cx="60" cy="60" r="46"
+                  stroke-dasharray="${circ}" stroke-dashoffset="${prevDash}" transform="rotate(-90 60 60)" />
+              </svg>
+              <div class="mg-finale-ring-center">
+                <strong class="mg-finale-ring-pct">${nextAnomaly}%</strong>
+                <span class="mg-finale-ring-delta">${deltaLabel}</span>
+              </div>
             </div>
+            ${plateThumbHtml}
           </div>
           ${shiftTargets.length > 0 ? `<div class="mg-finale-nodes">${nodesMarkup}</div>` : ''}
         `;
@@ -721,6 +829,11 @@ export class MinigameHostView {
       clearTimeout(this.finaleTimerId);
       this.finaleTimerId = null;
     }
+    if (this.shutterTimerId !== null) {
+      clearTimeout(this.shutterTimerId);
+      this.shutterTimerId = null;
+    }
+    this.root.querySelector('#mg-shutter-flash')?.classList.remove('is-flashing');
     this.unbindControls?.();
     this.unbindControls = null;
     this.root.querySelector('#mg-capture-finale')?.classList.add('hidden');

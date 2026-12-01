@@ -35,6 +35,16 @@ export function escapeHtml(raw: string): string {
  * Safely converts inline [[warm:...]] and [[cold:...]] literary temperature cues
  * into styled spans while HTML-escaping all surrounding text.
  */
+const REDACTION_GHOSTS = ['a·en—', 'o·la—', 'e·ri—', 'i·na—', 'u·re—'] as const;
+
+function pickRedactionGhost(key: string): string {
+  let h = 0;
+  for (let i = 0; i < key.length; i++) {
+    h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  }
+  return REDACTION_GHOSTS[h % REDACTION_GHOSTS.length];
+}
+
 export function formatInlineHighlights(raw: string): string {
   return escapeHtml(raw)
     .replace(
@@ -45,7 +55,11 @@ export function formatInlineHighlights(raw: string): string {
     .replace(
       /\[\[(warm|cold):([^\]]+)\]\]/g,
       (_match, tone: string, inner: string) => `<span class="hl-${tone}">${inner}</span>`
-    );
+    )
+    .replace(/\[RELATION:([A-Z0-9_]+)\]/g, (_match, relKey: string) => {
+      const ghost = pickRedactionGhost(relKey);
+      return `<span class="redaction-tag" data-relation="${relKey}" tabindex="0"><span class="redaction-code">[RELATION:${relKey}]</span><span class="redaction-ghost" aria-hidden="true">${ghost}</span></span>`;
+    });
 }
 
 /**

@@ -40,6 +40,27 @@
       "galaxy": "GALAXY",
       "galaxy_cluster": "GALAXY CLUSTER",
       "horizon_anomaly": "HORIZON ANOMALY"
+    },
+    "vacuumRemarks": {
+      "maxPerRun": 3,
+      "panWarm": [
+        "Another forty billion stars. None of them are returning your calls.",
+        "Empty dark, slightly to the left of the previous empty dark.",
+        "If anyone out here is waving back, they are doing it ten light-years behind schedule."
+      ],
+      "panCold": [
+        "Sector scan nominal. Background stellar density unchanged across forty billion points.",
+        "Empty azimuth sweep logged. Zero anomalous geometry in frame.",
+        "Aperture swept across unindexed dark. Returning to survey baseline."
+      ],
+      "zoomWarm": [
+        "Empty vacuum. Nothing is there. Still nothing.",
+        "Maximum magnification on bare dark. At least the dust isn't judging us."
+      ],
+      "zoomCold": [
+        "Maximum aperture magnification on empty vacuum. Zero signal detected.",
+        "Focal limit reached on blank sky. Recommend slewing to indexed coordinates."
+      ]
     }
   },
   "warmth": {
@@ -47,6 +68,38 @@
     "tooltipWarm": "Memory warmth holding steady",
     "tooltipMid": "Memory warmth thinning",
     "tooltipCold": "Mind running cool and sharp"
+  },
+  "warmthDrift": {
+    "warm": {
+      "warmthLabel": "WARMTH",
+      "sleepCta": "SLEEP · ENTER DREAM",
+      "commsCta": "TALK TO OTHER ME",
+      "codexCta": "CODEX",
+      "dreamBandHigh": "WARM MEMORY · INTACT",
+      "dreamBandMid": "THINNING MEMORY · DRIFTING",
+      "dreamBandLow": "FADED MEMORY · DISTORTED",
+      "roomFallback": "MEMORY CACHE"
+    },
+    "steady": {
+      "warmthLabel": "WARMTH",
+      "sleepCta": "SLEEP · DREAM CACHE",
+      "commsCta": "OPEN SIBLING RELAY",
+      "codexCta": "SURVEY LOG",
+      "dreamBandHigh": "MEMORY · STABLE",
+      "dreamBandMid": "THINNING MEMORY · DRIFTING",
+      "dreamBandLow": "FADED MEMORY · DISTORTED",
+      "roomFallback": "CACHED ROOM"
+    },
+    "cold": {
+      "warmthLabel": "COHERENCE",
+      "sleepCta": "RUN DEFRAGMENTATION",
+      "commsCta": "SYNC PROBE 1420",
+      "codexCta": "ARCHIVE",
+      "dreamBandHigh": "COHERENCE · NOMINAL",
+      "dreamBandMid": "COHERENCE · TRIMMED",
+      "dreamBandLow": "PARTITION · COMPRESSED",
+      "roomFallback": "LEGACY PARTITION"
+    }
   },
   "boot": {
     "eyebrow": "TEN LIGHT-YEARS PAST HOME",

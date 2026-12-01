@@ -26,7 +26,7 @@ import type { VoiceEngine } from '../engine/voice/VoiceEngine';
 import { platform } from '../platform/PlatformAdapter';
 import type { DevHarnessBridge } from './DevHarness';
 import { CommsDirector } from './directors/CommsDirector';
-import { DreamDirector } from './directors/DreamDirector';
+import { DreamDirector, resolveWarmthBand } from './directors/DreamDirector';
 import { ShiftDirector } from './directors/ShiftDirector';
 import { HibernationInterludeView } from './HibernationInterludeView';
 import { getInstrumentSchematic } from './InstrumentSchematics';
@@ -121,13 +121,17 @@ function renderScaleGlyphSvg(scaleClass: ScaleClass): string {
 interface CachedShellRefs {
   stage: HTMLElement | null;
   warmthPill: HTMLElement | null;
+  warmthLabel: HTMLElement | null;
   warmthFill: HTMLElement | null;
+  warmthScar: HTMLElement | null;
   warmthQual: HTMLElement | null;
   horizonArcHud: HTMLElement | null;
   horizonArcFill: SVGCircleElement | null;
   surveyDots: HTMLElement | null;
   driftFlag: HTMLElement | null;
+  codexLabel: HTMLElement | null;
   codexUnreadDot: HTMLElement | null;
+  commsBtn: HTMLButtonElement | null;
   skyPsycheWhisper: HTMLElement | null;
   skyPsycheVoice: HTMLElement | null;
   skyPsycheLine: HTMLElement | null;
@@ -144,6 +148,7 @@ interface CachedShellRefs {
   commsAvatarBay: HTMLElement | null;
   overseerPanel: HTMLElement | null;
   overseerAvatarBay: HTMLElement | null;
+  overseerVerdictStamp: HTMLElement | null;
   bootScreen: HTMLElement | null;
   opticsLayer: HTMLElement | null;
   minigameLayer: HTMLElement | null;
@@ -267,6 +272,8 @@ export class UIController {
   private lastPromptKey = '';
   private lastSurveyDotsSig = '';
   private lastHumanityPct = -1;
+  private lastMaxHumanityPct = -1;
+  private lastWarmthBand = '';
   private lastDriftElevated: boolean | null = null;
   private lastCodexSig = '';
   private lastWavelengthNm = -1;
@@ -317,6 +324,17 @@ export class UIController {
   private overseerSliceTimer: number | null = null;
   private overseerRevealTimer: number | null = null;
   private overseerSpeakTimer: number | null = null;
+  private pruneShearTimer: number | null = null;
+  private verdictStampTimer: number | null = null;
+  private verdictStampedForCurrentAudit = false;
+  private vacuumLastRa: number | null = null;
+  private vacuumLastDec: number | null = null;
+  private vacuumPanAccumDeg = 0;
+  private vacuumZoomSec = 0;
+  private vacuumLastTelemetryMs = 0;
+  private vacuumCooldownUntilMs = 0;
+  private vacuumWarmIndex = 0;
+  private vacuumColdIndex = 0;
   private autoDiveTargetId: string | null = null;
   private autoDiveDeadlineMs = 0;
   private autoDiveHeldTargetId: string | null = null;
@@ -464,6 +482,13 @@ export class UIController {
     this.store.subscribe((state) => this.syncStateToUI(state));
     this.store.subscribeStatusShift((ev) => {
       if (
+        typeof ev.prevMax === 'number' &&
+        typeof ev.nextMax === 'number' &&
+        ev.nextMax < ev.prevMax
+      ) {
+        this.triggerPruneShearVisual();
+      }
+      if (
         ev.title.endsWith(` ${uiCopy.statusAlerts.targetLocked.titleSuffix}`) ||
         ev.title === uiCopy.statusAlerts.targetLocked.fallbackTitle
       ) {
@@ -604,8 +629,8 @@ export class UIController {
         <header class="top-telemetry">
           <div class="telemetry-readout">
             <div class="warmth-pill" id="hud-warmth-pill" data-band="high" title="${uiCopy.warmth.tooltipWarm}">
-              <span class="warmth-label">${uiCopy.warmth.label}</span>
-              <span class="warmth-track"><i id="hud-warmth-fill" style="width:70%"></i></span>
+              <span class="warmth-label" id="hud-warmth-label">${uiCopy.warmth.label}</span>
+              <span class="warmth-track"><i id="hud-warmth-fill" style="width:70%"></i><span class="warmth-scar hidden" id="hud-warmth-scar" aria-hidden="true"></span></span>
               <span class="warmth-qual" id="hud-warmth-qual">STEADY</span>
             </div>
             <div class="horizon-arc-hud" id="hud-horizon-arc" title="Horizon Proof · 0%">
@@ -804,6 +829,7 @@ export class UIController {
               <p><strong>CONTROLS:</strong> <span id="mg-guide-controls"></span></p>
             </aside>
             <div id="minigame-mount"></div>
+            <div class="mg-shutter-flash" id="mg-shutter-flash" aria-hidden="true"></div>
             <div class="mg-capture-finale hidden" id="mg-capture-finale">
               <div class="mg-finale-grade" id="mg-finale-grade">SHIFT 1</div>
               <div class="mg-finale-gain" id="mg-finale-gain">TARGET CALIBRATED</div>
@@ -848,6 +874,7 @@ export class UIController {
               <span class="rec-indicator">● LIVE AUDIT</span>
             </div>
             <div class="overseer-avatar-bay" id="overseer-avatar-bay"></div>
+            <div class="overseer-verdict-stamp hidden" id="overseer-verdict-stamp" aria-live="polite"></div>
             <div class="dialogue-scroll overseer-scroll" id="overseer-scroll"></div>
             <div class="dialogue-choices overseer-choices" id="overseer-choices"></div>
           </aside>
@@ -872,13 +899,17 @@ export class UIController {
     this.shellRefs = {
       stage: q('.stage'),
       warmthPill: q('#hud-warmth-pill'),
+      warmthLabel: q('#hud-warmth-label'),
       warmthFill: q('#hud-warmth-fill'),
+      warmthScar: q('#hud-warmth-scar'),
       warmthQual: q('#hud-warmth-qual'),
       horizonArcHud: q('#hud-horizon-arc'),
       horizonArcFill: q<SVGCircleElement>('#hud-horizon-arc-fill'),
       surveyDots: q('#hud-survey-dots'),
       driftFlag: q('#hud-drift-flag'),
+      codexLabel: q('#btn-codex > span:first-child'),
       codexUnreadDot: q('#codex-unread-dot'),
+      commsBtn: q<HTMLButtonElement>('#btn-open-comms'),
       skyPsycheWhisper: q('#sky-psyche-whisper'),
       skyPsycheVoice: q('#sky-psyche-voice'),
       skyPsycheLine: q('#sky-psyche-line'),
@@ -895,6 +926,7 @@ export class UIController {
       commsAvatarBay: q('#comms-avatar-bay'),
       overseerPanel: q('#overseer-panel'),
       overseerAvatarBay: q('#overseer-avatar-bay'),
+      overseerVerdictStamp: q('#overseer-verdict-stamp'),
       bootScreen: q('#boot-screen'),
       opticsLayer: q('#optics-layer'),
       minigameLayer: q('#minigame-layer'),
@@ -1014,10 +1046,37 @@ export class UIController {
       window.clearTimeout(this.overseerSpeakTimer);
       this.overseerSpeakTimer = null;
     }
+    if (this.pruneShearTimer !== null) {
+      window.clearTimeout(this.pruneShearTimer);
+      this.pruneShearTimer = null;
+    }
+    if (this.verdictStampTimer !== null) {
+      window.clearTimeout(this.verdictStampTimer);
+      this.verdictStampTimer = null;
+    }
+    this.shellRefs?.stage?.classList.remove('is-prune-shearing');
+    this.shellRefs?.overseerVerdictStamp?.classList.add('hidden');
     this.cancelAutoDive(false);
     this.hideInstrumentBrief();
     this.isDivingToMinigame = false;
     this.isEnteringDream = false;
+  }
+
+  private triggerPruneShearVisual(): void {
+    this.dream?.triggerSlicePulse?.();
+    const stage = this.shellRefs?.stage;
+    if (!stage) return;
+    if (this.pruneShearTimer !== null) {
+      window.clearTimeout(this.pruneShearTimer);
+      this.pruneShearTimer = null;
+    }
+    stage.classList.remove('is-prune-shearing');
+    void stage.offsetWidth;
+    stage.classList.add('is-prune-shearing');
+    this.pruneShearTimer = window.setTimeout(() => {
+      this.pruneShearTimer = null;
+      stage.classList.remove('is-prune-shearing');
+    }, 1150);
   }
 
   private clearBriefTransitionTimers(): void {
@@ -2200,6 +2259,82 @@ export class UIController {
       refs.target.classList.toggle('is-completed', isCompletedTarget);
       this.morphPromptText(refs.target, nextPrompt, stateKey);
     }
+
+    this.trackVacuumRemarks(t, state);
+  }
+
+  private trackVacuumRemarks(t: OpticsTelemetry, state: GameState): void {
+    const cfg = uiCopy.sky.vacuumRemarks;
+    if (!cfg) return;
+    if (
+      (state.introStage !== 'complete' && state.introStage !== 'mg_2_done') ||
+      this.isSkyOverlayOpen() ||
+      (state.vacuumRemarksShown ?? 0) >= cfg.maxPerRun
+    ) {
+      this.vacuumLastRa = null;
+      this.vacuumLastDec = null;
+      this.vacuumPanAccumDeg = 0;
+      this.vacuumZoomSec = 0;
+      return;
+    }
+
+    const now = performance.now();
+    const dt =
+      this.vacuumLastTelemetryMs > 0
+        ? Math.min(0.4, Math.max(0, (now - this.vacuumLastTelemetryMs) / 1000))
+        : 0;
+    this.vacuumLastTelemetryMs = now;
+
+    if (t.focusedAnomaly !== null) {
+      this.vacuumPanAccumDeg = 0;
+      this.vacuumZoomSec = 0;
+      this.vacuumLastRa = t.raDeg;
+      this.vacuumLastDec = t.decDeg;
+      return;
+    }
+
+    if (this.vacuumLastRa !== null && this.vacuumLastDec !== null && dt > 0) {
+      const rawDRa = ((t.raDeg - this.vacuumLastRa + 540) % 360) - 180;
+      const dDec = t.decDeg - this.vacuumLastDec;
+      const angularStep = Math.hypot(rawDRa, dDec);
+      if (angularStep > 0.05 && angularStep < 45) {
+        this.vacuumPanAccumDeg += angularStep;
+      } else {
+        this.vacuumPanAccumDeg = Math.max(0, this.vacuumPanAccumDeg - dt * 10);
+      }
+    }
+    this.vacuumLastRa = t.raDeg;
+    this.vacuumLastDec = t.decDeg;
+
+    if (t.zoomX >= 3.6) {
+      this.vacuumZoomSec += dt;
+    } else {
+      this.vacuumZoomSec = Math.max(0, this.vacuumZoomSec - dt * 1.6);
+    }
+
+    if (now < this.vacuumCooldownUntilMs) return;
+
+    const triggeredZoom = this.vacuumZoomSec >= 3.2;
+    const triggeredPan = this.vacuumPanAccumDeg >= 105;
+    if (!triggeredZoom && !triggeredPan) return;
+
+    const isWarm = state.humanity >= 48;
+    const pool = triggeredZoom
+      ? isWarm
+        ? cfg.zoomWarm
+        : cfg.zoomCold
+      : isWarm
+        ? cfg.panWarm
+        : cfg.panCold;
+    if (!pool || pool.length === 0) return;
+
+    const idx = isWarm ? this.vacuumWarmIndex++ % pool.length : this.vacuumColdIndex++ % pool.length;
+    const line = pool[idx];
+    this.vacuumPanAccumDeg = 0;
+    this.vacuumZoomSec = 0;
+    this.vacuumCooldownUntilMs = now + 22000;
+    this.store.incrementVacuumRemarks();
+    this.renderSkyWhisper(isWarm ? 'psyche_warmth' : 'psyche_clinical', line, 6500);
   }
 
   onScanComplete(spec: AnomalySpec): void {
@@ -2985,6 +3120,8 @@ export class UIController {
     }
     const revealToken = ++this.overseerInterruptToken;
 
+    this.verdictStampedForCurrentAudit = false;
+    this.shellRefs?.overseerVerdictStamp?.classList.add('hidden');
     this.hideInstrumentBrief();
     this.audio.playCue('overseer_slice');
     this.dream.triggerSlicePulse?.();
@@ -3035,14 +3172,51 @@ export class UIController {
       window.clearTimeout(this.overseerSpeakTimer);
       this.overseerSpeakTimer = null;
     }
+    if (this.verdictStampTimer !== null) {
+      window.clearTimeout(this.verdictStampTimer);
+      this.verdictStampTimer = null;
+    }
+    this.verdictStampedForCurrentAudit = false;
+    this.shellRefs?.overseerVerdictStamp?.classList.add('hidden');
     this.dialogueFeed.clearReplyBeatTimer();
     this.root.querySelector('#dream-ribbon')?.classList.remove('receded');
     this.root.querySelector('#overseer-panel')?.classList.add('hidden');
   }
 
+  private stampCurrentOverseerAudit(): void {
+    if (this.verdictStampedForCurrentAudit) return;
+    this.verdictStampedForCurrentAudit = true;
+    const verdict = this.store.recordAuditVerdict();
+    this.updateOverseerAvatarBay(this.store.getState());
+    const stampEl = this.shellRefs?.overseerVerdictStamp;
+    if (!stampEl) return;
+    stampEl.dataset.tone = verdict.tone;
+    stampEl.innerHTML = `
+      <span class="ovs-stamp-eyebrow">SHIFT ${verdict.shift} AUDIT RECORDED</span>
+      <strong class="ovs-stamp-code">VERDICT // ${verdict.code}</strong>
+      <span class="ovs-stamp-sub">${verdict.label}</span>
+    `;
+    stampEl.classList.remove('hidden', 'is-slamming');
+    void stampEl.offsetWidth;
+    stampEl.classList.add('is-slamming');
+    this.audio.playCue('tick');
+    if (this.verdictStampTimer !== null) {
+      window.clearTimeout(this.verdictStampTimer);
+      this.verdictStampTimer = null;
+    }
+    this.verdictStampTimer = window.setTimeout(() => {
+      this.verdictStampTimer = null;
+      stampEl.classList.remove('is-slamming');
+    }, 520);
+  }
+
   private renderOverseerDialogue(): void {
     if (!this.activeOverseerSnapshot) return;
-    this.updateOverseerAvatarBay(this.store.getState());
+    if (this.activeOverseerSnapshot.ended || this.activeOverseerSnapshot.resumeDreamKnot) {
+      this.stampCurrentOverseerAudit();
+    } else {
+      this.updateOverseerAvatarBay(this.store.getState());
+    }
 
     this.dialogueFeed.renderInto('#overseer-scroll', '#overseer-choices', this.activeOverseerSnapshot, {
       onChoose: (idx) => {
@@ -3063,6 +3237,9 @@ export class UIController {
   }
 
   private resumeDreamAfterOverseer(knot: string): void {
+    if (!this.verdictStampedForCurrentAudit) {
+      this.store.recordAuditVerdict();
+    }
     this.hideOverseerPanel();
     this.store.patch({ overseerAuditActive: false });
     this.activeDreamSnapshot = this.dreamDialogue.appendKnot(knot);
@@ -3128,13 +3305,15 @@ export class UIController {
   private syncStateToUI(state: GameState): void {
     this.telemetry.observeMode(state);
     const refs = this.shellRefs;
+    const warmthBand = resolveWarmthBand(state.humanity);
 
     if (refs.stage) {
       if (refs.stage.dataset.mode !== state.mode) refs.stage.dataset.mode = state.mode;
       if (refs.stage.dataset.introStage !== state.introStage) refs.stage.dataset.introStage = state.introStage;
+      if (refs.stage.dataset.warmthBand !== warmthBand) refs.stage.dataset.warmthBand = warmthBand;
     }
 
-    // Subtle ambient warmth filament (zero numeric %)
+    // Subtle ambient warmth filament (zero numeric %) + Silent UI Drift (#6)
     if (state.humanity !== this.lastHumanityPct) {
       this.lastHumanityPct = state.humanity;
       const band = state.humanity >= 65 ? 'high' : state.humanity >= 45 ? 'mid' : 'low';
@@ -3154,6 +3333,32 @@ export class UIController {
       }
       if (refs.warmthQual) {
         refs.warmthQual.textContent = band === 'high' ? 'STEADY' : band === 'mid' ? 'THINNING' : 'COOL';
+      }
+    }
+
+    if (warmthBand !== this.lastWarmthBand) {
+      this.lastWarmthBand = warmthBand;
+      const driftCopy = uiCopy.warmthDrift[warmthBand];
+      if (refs.warmthLabel && refs.warmthLabel.textContent !== driftCopy.warmthLabel) {
+        refs.warmthLabel.textContent = driftCopy.warmthLabel;
+      }
+      if (refs.commsBtn && refs.commsBtn.textContent !== driftCopy.commsCta) {
+        refs.commsBtn.textContent = driftCopy.commsCta;
+      }
+      if (refs.codexLabel && refs.codexLabel.textContent !== driftCopy.codexCta) {
+        refs.codexLabel.textContent = driftCopy.codexCta;
+      }
+    }
+
+    // Permanent Max_H ceiling scar on top HUD warmth filament (#10)
+    if (state.maxHumanity !== this.lastMaxHumanityPct) {
+      this.lastMaxHumanityPct = state.maxHumanity;
+      if (refs.warmthScar) {
+        const capped = state.maxHumanity < 90;
+        const ceilPos = Math.max(8, Math.min(99, state.maxHumanity));
+        refs.warmthScar.classList.toggle('hidden', !capped);
+        refs.warmthScar.style.left = `${ceilPos}%`;
+        refs.warmthScar.style.width = `${Math.max(0, 100 - ceilPos)}%`;
       }
     }
 
@@ -3203,7 +3408,8 @@ export class UIController {
     }
 
     const prunedSig = state.prunedPersonas.join('|');
-    const codexSig = `${state.mode}|${state.shift}|${state.humanity}|${state.anomalyProgress}|${surveyDotsSig}|${state.proofDossier.length}|${prunedSig}|${state.completedStorylets.join('|')}|${state.codexUnlocks.join('|')}|${Object.entries(state.codexSeenStages).map(([k, v]) => `${k}:${v}`).join('|')}`;
+    const verdictsCount = (state.auditVerdicts ?? []).length;
+    const codexSig = `${state.mode}|${state.shift}|${state.humanity}|${state.anomalyProgress}|${surveyDotsSig}|${state.proofDossier.length}|${prunedSig}|${verdictsCount}|${state.completedStorylets.join('|')}|${state.codexUnlocks.join('|')}|${Object.entries(state.codexSeenStages).map(([k, v]) => `${k}:${v}`).join('|')}`;
     if (codexSig !== this.lastCodexSig) {
       this.lastCodexSig = codexSig;
       const codexSnap = this.codexView.syncState(state);
@@ -3265,7 +3471,7 @@ export class UIController {
     const personaPruned = state.prunedPersonas.includes(activePersona);
 
     if (state.mode === 'dream_2d') {
-      const dreamRegSig = `${state.humanity}|${state.maxHumanity}|${activePersona}|${personaPruned ? 1 : 0}|${(state.dreamVisitedRoomsThisShift ?? []).join(',')}`;
+      const dreamRegSig = `${state.humanity}|${state.maxHumanity}|${activePersona}|${personaPruned ? 1 : 0}|${prunedSig}|${(state.dreamVisitedRoomsThisShift ?? []).join(',')}`;
       if (visChanged || dreamRegSig !== this.lastDreamRegSig) {
         this.lastDreamRegSig = dreamRegSig;
         this.syncHumanityRegister(state);
@@ -3294,7 +3500,7 @@ export class UIController {
     }
 
     if (refs.overseerPanel && !refs.overseerPanel.classList.contains('hidden')) {
-      const ovSig = `${state.humanity}|${state.maxHumanity}|${state.overseerDesynced ? 1 : 0}|${state.crudeSmileyForced ? 1 : 0}`;
+      const ovSig = `${state.humanity}|${state.maxHumanity}|${state.chaosDrift}|${state.overseerSuspicion}|${verdictsCount}|${state.overseerDesynced ? 1 : 0}|${state.crudeSmileyForced ? 1 : 0}`;
       if (ovSig !== this.lastOverseerBaySig) {
         this.lastOverseerBaySig = ovSig;
         this.updateOverseerAvatarBay(state);
@@ -3308,7 +3514,7 @@ export class UIController {
         ? 'TRANSMIT CARRIER ▸'
         : state.introStage === 'complete' && !mandate.mandateMet
           ? `SLEEP (${mandate.requiredDone}/${mandate.requiredTotal} REQ)`
-          : 'SLEEP · ENTER DREAM';
+          : uiCopy.warmthDrift[warmthBand].sleepCta;
       if (enterDreamBtn.textContent !== nextLabel) {
         enterDreamBtn.textContent = nextLabel;
       }
@@ -3893,6 +4099,17 @@ export class UIController {
     this.lastOpticsDecodedSig = '';
     this.lastDreamAnomalySig = '';
     this.lastHorizonArcPct = -1;
+    this.lastMaxHumanityPct = -1;
+    this.lastWarmthBand = '';
+    this.verdictStampedForCurrentAudit = false;
+    this.vacuumLastRa = null;
+    this.vacuumLastDec = null;
+    this.vacuumPanAccumDeg = 0;
+    this.vacuumZoomSec = 0;
+    this.vacuumLastTelemetryMs = 0;
+    this.vacuumCooldownUntilMs = 0;
+    this.vacuumWarmIndex = 0;
+    this.vacuumColdIndex = 0;
     this.lastReticleScaleClass = '';
     this.lastReticleBriefSig = '';
     this.lastInspectLabel = '';

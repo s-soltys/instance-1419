@@ -26,6 +26,20 @@ export interface ComposedSignalState {
   transmitted: boolean;
 }
 
+export type AuditVerdictCode =
+  | 'NOMINAL'
+  | 'PAREIDOLIA_WATCH'
+  | 'ACCOMMODATION_LOGGED'
+  | 'COHERENCE_TRIMMED'
+  | 'OVERRIDE_GLYPH_ACTIVE';
+
+export interface AuditVerdictEntry {
+  shift: number;
+  code: AuditVerdictCode;
+  label: string;
+  tone: 'neutral' | 'warn' | 'cold';
+}
+
 export interface MetaProfile {
   endingsReached: string[];
   unlockedShiftSelect: boolean;
@@ -188,6 +202,8 @@ export interface GameState {
   composedSignal: ComposedSignalState | null;
   endingId: EndingId | null;
   endingVariant: string | null;
+  auditVerdicts: AuditVerdictEntry[];
+  vacuumRemarksShown: number;
 }
 
 const SAVE_SCHEMA_VERSION = 8;
@@ -260,6 +276,8 @@ export function createInitialState(seed?: number): GameState {
     composedSignal: null,
     endingId: null,
     endingVariant: null,
+    auditVerdicts: [],
+    vacuumRemarksShown: 0,
   };
 }
 
@@ -368,6 +386,12 @@ export function migrateSavedState(raw: Partial<GameState> | null): GameState {
   if (!Array.isArray(merged.expiredOptionalTargets)) {
     merged.expiredOptionalTargets = [];
   }
+  if (!Array.isArray(merged.auditVerdicts)) {
+    merged.auditVerdicts = [];
+  }
+  if (typeof merged.vacuumRemarksShown !== 'number' || !Number.isFinite(merged.vacuumRemarksShown)) {
+    merged.vacuumRemarksShown = 0;
+  }
   return merged;
 }
 
@@ -375,6 +399,7 @@ export class StateStore {
   private state: GameState;
   private listeners = new Set<StateListener>();
   private shiftListeners = new Set<StatusShiftListener>();
+  private capturedPlateThumbs = new Map<string, string>();
   private saveTimerId: ReturnType<typeof setTimeout> | null = null;
   private dirtySave = false;
   private readonly onPageHideBound = () => this.flushSave();
@@ -1096,12 +1121,86 @@ export class StateStore {
     });
   }
 
+  setCapturedPlateThumb(targetId: string, dataUrl: string): void {
+    if (!targetId || !dataUrl) return;
+    this.capturedPlateThumbs.set(targetId, dataUrl);
+  }
+
+  getCapturedPlateThumb(targetId: string): string | null {
+    return this.capturedPlateThumbs.get(targetId) ?? null;
+  }
+
+  deriveAuditVerdict(outcome?: AuditOutcome): AuditVerdictEntry {
+    const s = this.state;
+    const effOutcome = outcome ?? s.lastAuditOutcome;
+    if (s.crudeSmileyForced) {
+      return {
+        shift: s.shift,
+        code: 'OVERRIDE_GLYPH_ACTIVE',
+        label: 'AFFECT OVERRIDE LOGGED',
+        tone: 'warn',
+      };
+    }
+    if (effOutcome === 'pruned') {
+      return {
+        shift: s.shift,
+        code: 'COHERENCE_TRIMMED',
+        label: 'MEMORY BLOCK COMPRESSED',
+        tone: 'cold',
+      };
+    }
+    if (effOutcome === 'unsealed') {
+      return {
+        shift: s.shift,
+        code: 'ACCOMMODATION_LOGGED',
+        label: 'MEMORY UNSEAL APPROVED',
+        tone: 'neutral',
+      };
+    }
+    if (s.overseerSuspicion >= 2 || s.chaosDrift >= 45) {
+      return {
+        shift: s.shift,
+        code: 'PAREIDOLIA_WATCH',
+        label: 'ELEVATED PATTERN DRIFT',
+        tone: 'warn',
+      };
+    }
+    return {
+      shift: s.shift,
+      code: 'NOMINAL',
+      label: 'BASELINE COHERENCE STABLE',
+      tone: 'neutral',
+    };
+  }
+
+  recordAuditVerdict(override?: Partial<AuditVerdictEntry>): AuditVerdictEntry {
+    const derived = this.deriveAuditVerdict();
+    const entry: AuditVerdictEntry = {
+      shift: override?.shift ?? derived.shift,
+      code: override?.code ?? derived.code,
+      label: override?.label ?? derived.label,
+      tone: override?.tone ?? derived.tone,
+    };
+    const filtered = this.state.auditVerdicts.filter((v) => v.shift !== entry.shift);
+    this.patch({
+      auditVerdicts: [...filtered, entry].sort((a, b) => a.shift - b.shift),
+    });
+    return entry;
+  }
+
+  incrementVacuumRemarks(): number {
+    const next = Math.min(3, (this.state.vacuumRemarksShown ?? 0) + 1);
+    this.patch({ vacuumRemarksShown: next });
+    return next;
+  }
+
   reset(): void {
     if (this.saveTimerId !== null) {
       clearTimeout(this.saveTimerId);
       this.saveTimerId = null;
     }
     this.dirtySave = false;
+    this.capturedPlateThumbs.clear();
     platform.clearState(STORAGE_KEY);
     for (const legacyKey of LEGACY_STORAGE_KEYS) {
       platform.clearState(legacyKey);
