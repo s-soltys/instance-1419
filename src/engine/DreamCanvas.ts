@@ -86,7 +86,7 @@ export class DreamCanvas {
   private sleepStartProgress = 1.0;
   private headTiltRad = 0;
   private oscConfig: HumanityOscillationConfig | null = null;
-  private oscElapsed = 0;
+  private oscStartMs = 0;
   private slicePulse = 0.0;
   private sliceStartMs = 0;
   private lastFrameMs = performance.now();
@@ -131,6 +131,7 @@ export class DreamCanvas {
         uHeadTilt: { value: this.headTiltRad },
         uSlicePulse: { value: this.slicePulse },
         uViewAspect: { value: w / h },
+        uResolution: { value: new THREE.Vector2(w * this.appliedDpr, h * this.appliedDpr) },
         uTexAspect: { value: 1280 / 714 },
         uPrevTexAspect: { value: 1280 / 714 },
         uFaceAnchor: { value: new THREE.Vector2(initialAnchor[0], initialAnchor[1]) },
@@ -242,6 +243,7 @@ export class DreamCanvas {
     const h = Math.max(1, this.container.clientHeight || window.innerHeight || 720);
     this.renderer.setSize(w, h);
     this.mat.uniforms.uViewAspect.value = w / h;
+    (this.mat.uniforms.uResolution.value as THREE.Vector2).set(w * this.appliedDpr, h * this.appliedDpr);
     this.lastRenderMs = 0;
   }
 
@@ -351,7 +353,7 @@ export class DreamCanvas {
 
   setHumanityOscillation(config: HumanityOscillationConfig | null): void {
     this.oscConfig = config ? { ...config } : null;
-    this.oscElapsed = 0;
+    this.oscStartMs = performance.now();
     this.lastRenderMs = 0;
   }
 
@@ -399,7 +401,8 @@ export class DreamCanvas {
     this.rafId = requestAnimationFrame(this.loop);
 
     const now = performance.now();
-    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrameMs) / 1000));
+    const rawDt = Math.max(0.001, (now - this.lastFrameMs) / 1000);
+    const dt = Math.min(0.05, rawDt);
     this.lastFrameMs = now;
 
     // Wall-clock driven transition curves stay in lockstep with JS timers at every framerate
@@ -446,9 +449,9 @@ export class DreamCanvas {
 
     let targetH = this.humanity / 100;
     if (this.oscConfig) {
-      this.oscElapsed += dt;
+      const oscSec = Math.max(0, (now - this.oscStartMs) / 1000);
       const period = Math.max(1.5, this.oscConfig.periodSec);
-      const phase = (this.oscConfig.startPhase ?? 0) + (this.oscElapsed / period) * Math.PI * 2;
+      const phase = (this.oscConfig.startPhase ?? 0) + (oscSec / period) * Math.PI * 2;
       const oscVal = this.oscConfig.center + Math.sin(phase) * this.oscConfig.amplitude;
       targetH = Math.max(0.10, Math.min(1.0, oscVal / 100));
     }
@@ -492,13 +495,16 @@ export class DreamCanvas {
     const easedReveal = 1.0 - Math.pow(1.0 - this.revealProgress, 3);
     const easedBlend = 1.0 - Math.pow(1.0 - this.blendProgress, 3);
     u.uTime.value = now * 0.001;
-    const hLerp = this.oscConfig ? Math.min(1, dt * 4.5) : 0.14;
+    const hLerp = this.oscConfig
+      ? Math.min(1, 1 - Math.exp(-rawDt * 8.0))
+      : Math.min(1, 1 - Math.exp(-rawDt * 5.5));
+    const smoothLerp = Math.min(1, 1 - Math.exp(-rawDt * 5.5));
     u.uHumanity.value += (targetH - u.uHumanity.value) * hLerp;
-    u.uPruned.value += (targetPruned - u.uPruned.value) * 0.14;
-    u.uOverseer.value += (targetOverseer - u.uOverseer.value) * 0.18;
-    u.uAnomalyProgress.value += (this.anomalyProgress - u.uAnomalyProgress.value) * 0.14;
-    u.uFractalStage.value += (this.fractalStage - u.uFractalStage.value) * 0.14;
-    u.uDreamCrackBleed.value += (this.dreamCrackBleed - u.uDreamCrackBleed.value) * 0.14;
+    u.uPruned.value += (targetPruned - u.uPruned.value) * smoothLerp;
+    u.uOverseer.value += (targetOverseer - u.uOverseer.value) * Math.min(1, 1 - Math.exp(-rawDt * 7.0));
+    u.uAnomalyProgress.value += (this.anomalyProgress - u.uAnomalyProgress.value) * smoothLerp;
+    u.uFractalStage.value += (this.fractalStage - u.uFractalStage.value) * smoothLerp;
+    u.uDreamCrackBleed.value += (this.dreamCrackBleed - u.uDreamCrackBleed.value) * smoothLerp;
     u.uReveal.value = easedReveal;
     u.uBlend.value = easedBlend;
     u.uWakeProgress.value = this.wakeProgress;

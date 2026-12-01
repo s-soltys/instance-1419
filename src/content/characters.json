@@ -185,6 +185,21 @@
           "image": "assets/characters/dream_upload_witness_impasto.webp",
           "faceAnchor": [0.23, 0.69]
         },
+        "lean": {
+          "label": "Seated · Leaning Forward",
+          "image": "assets/characters/dream_upload_witness_lean.webp",
+          "faceAnchor": [0.24, 0.69]
+        },
+        "cup": {
+          "label": "Seated · Hand on Coffee Cup",
+          "image": "assets/characters/dream_upload_witness_cup.webp",
+          "faceAnchor": [0.24, 0.69]
+        },
+        "listen": {
+          "label": "Seated · Thoughtful Listening",
+          "image": "assets/characters/dream_upload_witness_listen.webp",
+          "faceAnchor": [0.24, 0.69]
+        },
         "beat2": {
           "label": "Beat 2 · Detached Pen Tap",
           "image": "assets/characters/dream_upload_witness_beat2.webp",
