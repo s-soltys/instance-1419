@@ -79,5 +79,19 @@ Each agent session reads the latest entries here before starting work and append
 * **Dual-Reality Visual & Audio Polish (`dreamShaders.ts`, `DreamCanvas.ts`, `UIController.ts`, `styles.css`, `AudioEngine.ts`, `HibernationInterludeView.ts`):**
   * Added Zeiss-glass counter-rotating SVG caliper arcs inside `.ts-iris-ring`, radial starlight-to-impasto / crystalline Voronoi `uReveal` melt, wet oil-glaze `uPrevTexture`/`uBlend` (`1.15s`) tableau/room cross-fades, `DreamCanvas.prewarm()` ahead of `dream_submerge` midpoint, synchronized dual cryo-shutter scanlines (`fxCryoShutterTop/Bottom`), and matched procedural Web Audio cue envelopes (`iris_dive`, `iris_pullback`, `dream_enter`, `dream_wake`, `handoff_static`, `aperture_unseal`, `hibernation_drift`).
 * **Verified:** `npm run verify:fast` (`15` test files / `189` tests PASS, including new `tests/unit/transitionDirector.test.ts` and `uiControllerWiring.test.ts` regressions), `npm run test:visual:smoke` (`0` errors), and before/after Playwright WebM + 8-frame filmstrip visual audits across all transitions.
+
+---
+
+## Session 39 — 2026-12-01 — Intake Warmth Check Shader, Minigame Brief Dismiss & Completed Sky Systems
+* **Intake Assistant Warmth Check (`src/content/dialogue/spike_shift1.ink`, `src/engine/shaders/dreamShaders.ts`, `src/ui/UIController.ts`):**
+  * Kept the intake assistant seated continuously across the desk (`tableau:beat2`) during `intro_prologue_assistant_calib` instead of plunging abruptly behind dark glass bars (`beat3_strained`) while H% is still 100%, and tuned `h_wave:sweep` (`center: 62, amplitude: 36, periodSec: 12.0`).
+  * Eliminated the cheap bottom-left→top-right Voronoi pattern zoom/slide in `dreamShaders.ts` by locking primary (`8.6`) and micro (`18.5`) Voronoi grids to stationary, face-anchored, aspect-corrected coordinates (`vorUv`) with organic peripheral-to-center frost nucleation and softened peripheral `wireAmt`.
+* **Minigame Briefing Quick-Dismiss & Post-Exit Suppression (`src/ui/UIController.ts`, `src/ui/styles.css`):**
+  * Shortened `#reticle-brief` dive confirmation to `520ms` (`diving`) -> `320ms` (`fading`) -> `hidden` so the briefing card clears completely before `optical_dive` reaches midpoint (`850ms`) with zero post-arrival handover stall (`briefingHoldMs: 900`).
+  * Added `suppressedBriefTargetId` on `exitTargetMinigame()` so leaving a minigame back to the sky never immediately flashes `#reticle-brief` back on screen.
+* **Completed Sky Systems (`src/ui/UIController.ts`, `src/ui/directors/ShiftDirector.ts`, `src/ui/styles.css`):**
+  * Marked completed (`decoded`) systems as `✓ LOGGED` in the bearing list and mint-cyan `COMPLETED` on `#reticle-target`, hiding `#reticle-brief` and `#btn-enter-inspect` completely while keeping slewing enabled to admire logged systems (blocking `[Space]` and bearing clicks from re-launching completed minigames).
+* **Verified:** `npm run verify:fast` (`15` test files / `189` tests PASS), `npm run test:visual:smoke` (`0` errors), and Playwright WebM + filmstrip recordings across all 3 updated flows.
 * **Next Recommended Action:** Complete `P3-01` human blind playtesting for Shift 1, then begin Shifts 2–6 via `scripts/workflows/shift_factory.py`.
+
 

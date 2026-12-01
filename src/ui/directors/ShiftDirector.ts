@@ -155,7 +155,7 @@ export class ShiftDirector {
       const isOpt = optSet.has(spec.id);
       const roleTag = isReq ? 'REQ' : isOpt ? 'OPT' : '';
       const badge = isDecoded
-        ? 'DECODED'
+        ? '✓ LOGGED'
         : isExpired
           ? 'EXPIRED'
           : isScanned

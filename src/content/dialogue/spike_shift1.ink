@@ -147,9 +147,9 @@ You remember rain hitting the clinic awning, and nothing on the street beyond it
     -> intro_prologue_assistant_calib
 
 === intro_prologue_assistant_calib ===
-# visual:prologue_assistant # tableau:beat3_strained # h_wave:sweep # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_cal_1
+# visual:prologue_assistant # tableau:beat2 # h_wave:sweep # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_cal_1
 "Before I hand you off, I need to run the warmth check. Right now you're sitting at a full hundred percent."
-# visual:prologue_assistant # tableau:beat3_strained # h_wave:sweep # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_cal_2
+# visual:prologue_assistant # tableau:beat2 # h_wave:sweep # speaker:phantom_upload_witness # emotion:warm # id:pro_ast_cal_2
 "Watch the room while I sweep the dial down and back up, so you feel warmth and cold clarity before anyone asks later."
 
 * ["Stop—the room goes completely dead when it drops. Everything turns into cold glass." # kind:reply # weight:consequential # affinity:warm]

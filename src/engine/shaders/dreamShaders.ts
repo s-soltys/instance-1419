@@ -173,35 +173,38 @@ void main() {
   uv.x += sin(uv.y * mix(14.0, 8.5, hRaw) + uTime * warpSpeed) * warpAmp;
   uv.y += cos(uv.x * mix(12.0, 7.5, hRaw) + uTime * (warpSpeed * 0.82)) * (warpAmp * 0.84);
 
-  // Cohesive Voronoi stained-glass fracture (outer margins first; max 0.032 offset preserves general silhouette at 20-30%)
+  // Stationary, face-anchored Voronoi stained-glass fracture (fixed scale prevents cheap bottom-left->top-right pattern zoom/slide)
   float shardFaceScale = 1.0 - faceProtect * 0.88;
+  float frostMargin = smoothstep(0.14, 0.72, rawFaceDist);
   float anomalyBleed = clamp(max(uDreamCrackBleed, uAnomalyProgress * smoothstep(1.0, 6.0, uFractalStage)), 0.0, 1.0);
   vec4 vor = vec4(0.0, 0.0, 0.0, 1.0);
   vec4 vorMicro = vec4(0.0, 0.0, 0.0, 1.0);
   vec2 sampleUv = uv;
   float cellKeep = 0.0;
   float cellChroma = 0.0;
+  vec2 vorUv = (uv - uFaceAnchor) * vec2(uViewAspect * 0.68, 1.0);
 
   if (shardBase > 0.002 || anomalyBleed > 0.01 || reveal < 0.995) {
-    vor = voronoi(uv * mix(7.2, 13.5, max(shardBase, anomalyBleed * 0.65)));
+    vor = voronoi(vorUv * 8.6 + vec2(3.1, 2.4));
     vec2 cellRnd = hash22(vor.yz);
     cellKeep = cellRnd.x;
     cellChroma = (cellRnd.y - 0.5) * 2.0;
 
     if (shardBase > 0.002) {
-      float shearAng = (cellRnd.y - 0.5) * 0.055 * pow(shardBase, 1.25) * shardFaceScale;
+      float localShard = shardBase * mix(0.28, 1.0, frostMargin) * shardFaceScale;
+      float shearAng = (cellRnd.y - 0.5) * 0.042 * pow(localShard, 1.25);
       float sA = sin(shearAng);
       float cA = cos(shearAng);
       vec2 rel = uv - uFaceAnchor;
       vec2 sheared = uFaceAnchor + vec2(rel.x * cA - rel.y * sA, rel.x * sA + rel.y * cA);
-      vec2 cellOffset = (cellRnd - 0.5) * 0.032 * pow(shardBase, 1.15) * shardFaceScale;
-      sampleUv = clamp(mix(uv, sheared, 0.25 * shardBase * shardFaceScale) + cellOffset, 0.002, 0.998);
+      vec2 cellOffset = (cellRnd - 0.5) * 0.024 * pow(localShard, 1.15);
+      sampleUv = clamp(mix(uv, sheared, 0.22 * localShard) + cellOffset, 0.002, 0.998);
     }
   }
   if (microShardAmt > 0.005) {
-    vorMicro = voronoi(uv * 22.0 + vec2(4.2, 1.9));
+    vorMicro = voronoi(vorUv * 18.5 + vec2(7.4, 5.2));
     vec2 microRnd = hash22(vorMicro.yz + vec2(9.1, 3.7));
-    sampleUv = clamp(sampleUv + (microRnd - 0.5) * 0.008 * microShardAmt, 0.002, 0.998);
+    sampleUv = clamp(sampleUv + (microRnd - 0.5) * 0.006 * microShardAmt * mix(0.35, 1.0, frostMargin), 0.002, 0.998);
   }
 
   // Glitch tear bands + Overseer clinical slice pulse
@@ -322,14 +325,16 @@ void main() {
     col = mix(col, vec3(0.52, 0.86, 1.0), contour * edgeAmt * 0.50);
   }
 
-  // Primary & micro Voronoi fracture cracks
+  // Primary & micro Voronoi fracture cracks — nucleate organically from periphery inward without scaling
   if (shardBase > 0.002) {
-    float crack = (1.0 - smoothstep(0.0, 0.045, vor.w)) * shardBase * shardFaceScale;
-    col = mix(col, vec3(0.04, 0.08, 0.14), crack * 0.62);
+    float crackMask = smoothstep(0.08, 0.78, frostMargin + shardBase * 0.48) * shardBase * shardFaceScale;
+    float crack = (1.0 - smoothstep(0.0, 0.036, vor.w)) * crackMask;
+    float iceRim = (1.0 - smoothstep(0.012, 0.068, vor.w)) * crackMask * 0.24;
+    col = mix(col, vec3(0.04, 0.08, 0.14), crack * 0.56) + vec3(0.46, 0.78, 0.96) * iceRim;
   }
   if (microShardAmt > 0.005) {
-    float microCrack = (1.0 - smoothstep(0.0, 0.032, vorMicro.w)) * microShardAmt;
-    col = mix(col, vec3(0.18, 0.42, 0.56), microCrack * 0.28);
+    float microCrack = (1.0 - smoothstep(0.0, 0.028, vorMicro.w)) * microShardAmt * mix(0.22, 1.0, frostMargin);
+    col = mix(col, vec3(0.20, 0.44, 0.58), microCrack * 0.24);
   }
   // Recursive geometric anomaly fracture bleed along Voronoi borders (grows with anomalyProgress * fractalStage)
   if (anomalyBleed > 0.01) {
@@ -347,13 +352,14 @@ void main() {
     col = mix(col, vec3(0.04, 0.06, 0.09), speckle * edgeDist * midDrift * 0.50);
   }
 
-  // Cryo wireframe telemetry grid & concentric calibration rings below ~35% H%
+  // Subtle peripheral frost-etched telemetry below ~35% H% (never pops across portrait center)
   if (wireAmt > 0.005) {
+    float periphWire = wireAmt * smoothstep(0.24, 0.76, rawFaceDist);
     vec2 gridUv = abs(fract(vUv * vec2(22.0, 12.0)) - 0.5);
-    float wire = (1.0 - smoothstep(0.0, 0.015, min(gridUv.x, gridUv.y))) * wireAmt;
-    float ringDist = length((vUv - vec2(0.38, 0.5)) * vec2(uViewAspect, 1.0));
-    float ringWave = 1.0 - smoothstep(0.0, 0.012, abs(fract(ringDist * 4.5) - 0.5));
-    col += vec3(0.44, 0.82, 0.98) * (wire * 0.14 + ringWave * wireAmt * 0.09);
+    float wire = (1.0 - smoothstep(0.0, 0.012, min(gridUv.x, gridUv.y))) * periphWire;
+    float ringDist = length((vUv - uFaceAnchor) * vec2(uViewAspect, 1.0));
+    float ringWave = (1.0 - smoothstep(0.0, 0.010, abs(fract(ringDist * 4.0) - 0.5))) * periphWire;
+    col += vec3(0.44, 0.82, 0.98) * (wire * 0.055 + ringWave * 0.04);
   }
 
   // Gradual peripheral memory-edge darkening
