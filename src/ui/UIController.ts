@@ -173,6 +173,15 @@ interface CachedOpticsHudRefs {
   raTicks: HTMLElement | null;
   decTicks: HTMLElement | null;
   inspectBtn: HTMLButtonElement | null;
+  proofWebBtn: HTMLButtonElement | null;
+  signalscopeBtn: HTMLButtonElement | null;
+  signalscopeHud: HTMLElement | null;
+  signalscopeChevron: SVGGElement | null;
+  signalscopeLockArc: SVGCircleElement | null;
+  signalscopeFreq: HTMLElement | null;
+  signalscopeLabel: HTMLElement | null;
+  signalscopeDist: HTMLElement | null;
+  signalscopeBars: HTMLElement[];
 }
 
 interface MarkerDomCache {
@@ -288,6 +297,8 @@ export class UIController {
   private lastMusicCtxSig = '';
   private avatarAnimRaf = 0;
   private unbindVoiceSub: (() => void) | null = null;
+  private interceptedBeacons = new Set<string>();
+  private lastSignalscopeSig = '';
 
   private pendingCommsStorylet: StoryletSpec | null = null;
   private pendingPostTarget2 = false;
@@ -686,6 +697,31 @@ export class UIController {
             <circle cx="130" cy="130" r="1.8" fill="#ebb062" />
           </svg>
 
+          <div class="signalscope-hud hidden" id="signalscope-hud" aria-live="polite">
+            <svg class="signalscope-compass-svg" viewBox="0 0 320 320" aria-hidden="true">
+              <circle cx="160" cy="160" r="118" fill="none" stroke="rgba(139,233,192,0.22)" stroke-width="1" stroke-dasharray="3 7" />
+              <circle cx="160" cy="160" r="134" fill="none" stroke="rgba(139,233,192,0.12)" stroke-width="0.8" />
+              <circle id="signalscope-lock-arc" cx="160" cy="160" r="118" fill="none" stroke="#8be9c0" stroke-width="2"
+                stroke-dasharray="741.42" stroke-dashoffset="741.42" transform="rotate(-90 160 160)" />
+              <g id="signalscope-chevron" transform="rotate(0 160 160)">
+                <polygon points="292,160 278,153 282,160 278,167" fill="#8be9c0" />
+                <line x1="258" y1="160" x2="276" y2="160" stroke="#8be9c0" stroke-width="1.4" opacity="0.85" />
+                <path d="M 271 142 A 118 118 0 0 1 271 178" fill="none" stroke="#8be9c0" stroke-width="1.8" opacity="0.72" />
+              </g>
+            </svg>
+            <div class="signalscope-readout">
+              <div class="signalscope-head">
+                <span class="signalscope-tag">SIGNALSCOPE · RADIO</span>
+                <strong id="signalscope-freq">1420.4 MHz</strong>
+                <span class="signalscope-dist" id="signalscope-dist">0°</span>
+              </div>
+              <div class="signalscope-label" id="signalscope-label">${uiCopy.sky.signalscope.idleLabel}</div>
+              <div class="signalscope-bars" id="signalscope-bars" aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
+            </div>
+          </div>
+
           <div class="reticle-readout">
             <div class="reticle-main" id="reticle-target"></div>
             <button class="inspect-cta hidden" id="btn-enter-inspect" type="button">${uiCopy.sky.calibrateCtaFallback}</button>
@@ -732,6 +768,10 @@ export class UIController {
                 <button class="etched-action" id="btn-zoom-out" type="button">−</button>
                 <button class="etched-action" id="btn-zoom-in" type="button">+</button>
               </div>
+            </div>
+            <div class="optics-tool-row">
+              <button class="etched-action is-active" id="btn-proof-web" type="button" title="Toggle 3D Great-Circle Proof Web [G]">WEB [G]</button>
+              <button class="etched-action" id="btn-signalscope" type="button" title="Passive 3D Sky Radio Signalscope [R]">LISTEN [R]</button>
             </div>
             <button class="etched-action codex-trigger" id="btn-codex" type="button" aria-haspopup="dialog">
               <span>CODEX</span>
@@ -922,6 +962,15 @@ export class UIController {
       raTicks: q('#ra-ruler-ticks'),
       decTicks: q('#dec-ruler-ticks'),
       inspectBtn: q<HTMLButtonElement>('#btn-enter-inspect'),
+      proofWebBtn: q<HTMLButtonElement>('#btn-proof-web'),
+      signalscopeBtn: q<HTMLButtonElement>('#btn-signalscope'),
+      signalscopeHud: q('#signalscope-hud'),
+      signalscopeChevron: q<SVGGElement>('#signalscope-chevron'),
+      signalscopeLockArc: q<SVGCircleElement>('#signalscope-lock-arc'),
+      signalscopeFreq: q('#signalscope-freq'),
+      signalscopeLabel: q('#signalscope-label'),
+      signalscopeDist: q('#signalscope-dist'),
+      signalscopeBars: Array.from(this.root.querySelectorAll<HTMLElement>('#signalscope-bars i')),
     };
   }
 
@@ -1749,6 +1798,12 @@ export class UIController {
       this.audio.playCue('tick');
       this.cancelAutoDive(true);
     });
+    this.root.querySelector('#btn-proof-web')?.addEventListener('click', () => {
+      this.toggleProofWeb();
+    });
+    this.root.querySelector('#btn-signalscope')?.addEventListener('click', () => {
+      this.toggleSignalscope();
+    });
 
     this.root.querySelector('#btn-codex')?.addEventListener('click', () => {
       this.audio.playCue('choice');
@@ -1901,6 +1956,30 @@ export class UIController {
         this.enterTargetMinigame(this.focusedSpec.id);
         return;
       }
+      if (
+        (e.key === 'g' || e.key === 'G') &&
+        stateNow.mode === 'waking_3d' &&
+        this.activeMinigameTargetId === null &&
+        !this.isDivingToMinigame &&
+        !overseerOpen &&
+        !commsOpen
+      ) {
+        e.preventDefault();
+        this.toggleProofWeb();
+        return;
+      }
+      if (
+        (e.key === 'r' || e.key === 'R') &&
+        stateNow.mode === 'waking_3d' &&
+        this.activeMinigameTargetId === null &&
+        !this.isDivingToMinigame &&
+        !overseerOpen &&
+        !commsOpen
+      ) {
+        e.preventDefault();
+        this.toggleSignalscope();
+        return;
+      }
       const dreamOpen = stateNow.mode === 'dream_2d' && !overseerOpen;
       const selector = overseerOpen
         ? '#overseer-choices'
@@ -1915,6 +1994,105 @@ export class UIController {
     });
   }
 
+  private toggleProofWeb(): void {
+    const next = !(this.optics.isProofWebVisible?.() ?? true);
+    this.optics.setProofWebVisible?.(next);
+    this.audio.playCue('tick');
+    this.syncProofWebButton();
+  }
+
+  private syncProofWebButton(): void {
+    const btn = this.opticsRefs?.proofWebBtn;
+    if (!btn) return;
+    const on = this.optics?.isProofWebVisible?.() ?? true;
+    const edges = this.optics?.getProofWebEdgeCount?.() ?? 0;
+    btn.classList.toggle('is-active', on);
+    btn.textContent = on ? (edges > 0 ? `WEB · ${edges}` : 'WEB [G]') : 'WEB · OFF';
+  }
+
+  private toggleSignalscope(forceState?: boolean): void {
+    const curr = this.optics.isSignalscopeActive?.() ?? false;
+    const next = forceState !== undefined ? forceState : !curr;
+    this.optics.setSignalscopeActive?.(next);
+    this.opticsRefs?.signalscopeBtn?.classList.toggle('is-active', next);
+    if (this.opticsRefs?.signalscopeBtn) {
+      this.opticsRefs.signalscopeBtn.textContent = next
+        ? uiCopy.sky.signalscope.buttonOn
+        : uiCopy.sky.signalscope.buttonOff;
+    }
+    this.opticsRefs?.signalscopeHud?.classList.toggle('hidden', !next);
+    this.shellRefs?.stage?.classList.toggle('is-signalscope-active', next);
+    if (!next) {
+      this.audio.updateSignalscopeAudio?.(false, 0, 0, null);
+    } else {
+      this.audio.playCue('comms_ping');
+    }
+  }
+
+  private updateSignalscopeHud(t: OpticsTelemetry, state: GameState): void {
+    const sig = t.signalscope;
+    const refs = this.opticsRefs;
+    if (!sig || !sig.active) {
+      this.audio.updateSignalscopeAudio?.(false, 0, 0, null);
+      if (refs.signalscopeHud && !refs.signalscopeHud.classList.contains('hidden')) {
+        refs.signalscopeHud.classList.add('hidden');
+      }
+      return;
+    }
+
+    this.audio.updateSignalscopeAudio?.(true, sig.strength, sig.pan, sig.nearestBeaconKind);
+    refs.signalscopeHud?.classList.remove('hidden');
+
+    const deg = ((sig.screenAngleRad * 180) / Math.PI).toFixed(1);
+    if (refs.signalscopeChevron) {
+      refs.signalscopeChevron.setAttribute('transform', `rotate(${deg} 160 160)`);
+      refs.signalscopeChevron.style.opacity = String((0.28 + sig.strength * 0.72).toFixed(2));
+    }
+    if (refs.signalscopeLockArc) {
+      const circ = 741.42;
+      refs.signalscopeLockArc.setAttribute('stroke-dashoffset', (circ * (1 - sig.lockProgress)).toFixed(1));
+    }
+
+    const beaconMap = uiCopy.sky.signalscope.beacons as Record<
+      string,
+      { label: string; voice: string; intercept: string }
+    >;
+    const meta = sig.nearestBeaconId ? beaconMap[sig.nearestBeaconId] : undefined;
+    const litBars = Math.round(sig.strength * refs.signalscopeBars.length);
+    const uiSig = `${sig.nearestBeaconId ?? ''}|${litBars}|${Math.round(sig.angularDistDeg)}|${Math.round(sig.lockProgress * 10)}`;
+    if (uiSig !== this.lastSignalscopeSig) {
+      this.lastSignalscopeSig = uiSig;
+      if (refs.signalscopeFreq) {
+        refs.signalscopeFreq.textContent = `${sig.freqMhz.toFixed(1)} MHz`;
+      }
+      if (refs.signalscopeDist) {
+        refs.signalscopeDist.textContent = sig.angularDistDeg <= 13.5 ? 'LOCKING' : `${Math.round(sig.angularDistDeg)}°`;
+      }
+      if (refs.signalscopeLabel) {
+        refs.signalscopeLabel.textContent =
+          sig.strength >= 0.25 && meta ? meta.label : uiCopy.sky.signalscope.idleLabel;
+      }
+      for (let i = 0; i < refs.signalscopeBars.length; i++) {
+        refs.signalscopeBars[i].classList.toggle('lit', i < litBars);
+      }
+      refs.signalscopeHud?.classList.toggle('is-locked', sig.lockProgress >= 0.95);
+    }
+
+    if (
+      sig.nearestBeaconId &&
+      meta &&
+      sig.lockProgress >= 0.98 &&
+      !this.interceptedBeacons.has(sig.nearestBeaconId)
+    ) {
+      this.interceptedBeacons.add(sig.nearestBeaconId);
+      this.audio.playCue('comms_ping');
+      this.renderSkyWhisper(meta.voice, meta.intercept, 8500);
+      if (sig.nearestBeaconId === 'beacon_probe_1418' && state.shift >= 3 && !state.secondarySiblingFound) {
+        this.store.patch({ secondarySiblingFound: true });
+      }
+    }
+  }
+
   onOpticsTelemetry(t: OpticsTelemetry): void {
     const state = this.store.getState();
     if (
@@ -1923,11 +2101,13 @@ export class UIController {
       this.isDivingToMinigame ||
       this.isEnteringDream
     ) {
+      this.audio.updateSignalscopeAudio?.(false, 0, 0, null);
       return;
     }
 
     const refs = this.opticsRefs;
     this.audio.updateProbeSignal(t.alignmentScore, t.wavelengthMatch, t.lockProgress);
+    this.updateSignalscopeHud(t, state);
     this.focusedSpec = t.focusedAnomaly;
 
     if (refs.raTicks) {
@@ -3341,6 +3521,13 @@ export class UIController {
     if (decodedSig !== this.lastOpticsDecodedSig) {
       this.lastOpticsDecodedSig = decodedSig;
       this.optics.setDecodedTargetIds?.(new Set(state.decodedMinigameTargets));
+      this.syncProofWebButton();
+    }
+    this.optics.setWarmthHint?.(state.humanity);
+    if (state.mode !== 'waking_3d' || this.activeMinigameTargetId !== null) {
+      if (this.optics.isSignalscopeActive?.()) {
+        this.toggleSignalscope(false);
+      }
     }
 
     if (state.opticalFidelity !== this.lastOpticsFidelity) {
@@ -3883,6 +4070,11 @@ export class UIController {
     this.lastReticleScaleClass = '';
     this.lastReticleBriefSig = '';
     this.lastInspectLabel = '';
+    this.interceptedBeacons.clear();
+    this.lastSignalscopeSig = '';
+    this.toggleSignalscope(false);
+    this.optics.setProofWebVisible?.(true);
+    this.syncProofWebButton();
     this.resumeModeAfterTitle = 'waking_3d';
     this.store.reset();
     this.renderBearingIndex();

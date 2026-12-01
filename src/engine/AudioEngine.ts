@@ -46,6 +46,13 @@ export class AudioEngine {
   private probeHarmonicOsc: OscillatorNode | null = null;
   private probeGain: GainNode | null = null;
 
+  // Passive 3D Sky Radio Signalscope stereo carrier nodes
+  private radioOsc: OscillatorNode | null = null;
+  private radioModOsc: OscillatorNode | null = null;
+  private radioFilter: BiquadFilterNode | null = null;
+  private radioPanner: StereoPannerNode | null = null;
+  private radioGain: GainNode | null = null;
+
   // Instrument Stereo Beat Synth & Tactile Feedback Nodes
   private beatOscA: OscillatorNode | null = null;
   private beatOscB: OscillatorNode | null = null;
@@ -639,6 +646,80 @@ export class AudioEngine {
     this.probeOsc.frequency.setTargetAtTime(baseFreq, now, 0.08);
     this.probeHarmonicOsc.frequency.setTargetAtTime(baseFreq * 1.5, now, 0.08);
     this.probeGain.gain.setTargetAtTime(targetVol, now, 0.08);
+  }
+
+  private ensureRadioCarrier(): void {
+    if (!this.ctx || !this.sfxGain || this.radioGain) return;
+    try {
+      const osc = this.ctx.createOscillator();
+      const mod = this.ctx.createOscillator();
+      const filt = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      mod.type = 'triangle';
+      filt.type = 'bandpass';
+      filt.frequency.value = 620;
+      filt.Q.value = 3.2;
+      gain.gain.value = 0.0001;
+
+      osc.connect(filt);
+      mod.connect(filt);
+      filt.connect(gain);
+
+      if (typeof this.ctx.createStereoPanner === 'function') {
+        const panner = this.ctx.createStereoPanner();
+        panner.pan.value = 0;
+        gain.connect(panner);
+        panner.connect(this.sfxGain);
+        this.radioPanner = panner;
+      } else {
+        gain.connect(this.sfxGain);
+      }
+
+      osc.start();
+      mod.start();
+      this.radioOsc = osc;
+      this.radioModOsc = mod;
+      this.radioFilter = filt;
+      this.radioGain = gain;
+    } catch {
+      // Safe fallback in restricted/headless audio contexts
+    }
+  }
+
+  /**
+   * Drives the Passive 3D Sky Radio Signalscope stereo carrier tone as the player
+   * sweeps across sky radio beacons (Sol–Centauri HI line, Probe 1420, Probe 1418, predecessors).
+   */
+  updateSignalscopeAudio(active: boolean, strength: number, pan: number, kind: string | null): void {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (!active || this.mode !== 'waking_3d' || this.settings.muted || strength < 0.04) {
+      this.radioGain?.gain.setTargetAtTime(0.0001, now, 0.12);
+      return;
+    }
+    this.ensureRadioCarrier();
+    if (!this.radioOsc || !this.radioModOsc || !this.radioFilter || !this.radioGain) return;
+
+    const baseHz =
+      kind === 'home'
+        ? 392.0
+        : kind === 'sibling_1420'
+          ? 523.25
+          : kind === 'sibling_1418'
+            ? 587.33
+            : 311.13;
+    const cadenceHz = kind === 'predecessor' ? 4.8 : kind === 'sibling_1418' ? 3.4 : 2.1;
+    const pulse = 0.55 + 0.45 * Math.sin(now * Math.PI * 2 * cadenceHz);
+    const vol = Math.min(0.085, (0.012 + strength * 0.068) * pulse);
+
+    this.radioOsc.frequency.setTargetAtTime(baseHz + strength * 34, now, 0.07);
+    this.radioModOsc.frequency.setTargetAtTime(baseHz * 1.5, now, 0.07);
+    this.radioFilter.frequency.setTargetAtTime(360 + strength * 920, now, 0.08);
+    if (this.radioPanner) {
+      this.radioPanner.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), now, 0.06);
+    }
+    this.radioGain.gain.setTargetAtTime(vol, now, 0.08);
   }
 
   playVernierDetent(wavelengthNm: number): void {

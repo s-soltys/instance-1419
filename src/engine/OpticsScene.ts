@@ -13,6 +13,17 @@ import {
   STAR_FRAGMENT,
   STAR_VERTEX,
 } from './shaders/opticsShaders';
+import {
+  buildGreatCircleArcPoints,
+  evaluateSignalscope,
+  RADIO_BEACONS,
+  raDecToUnitVec,
+  resolveActiveProofWebEdges,
+  type ProofWebEdgeDef,
+  type SignalscopeTelemetry,
+} from './skyProofWeb';
+
+export type { SignalscopeTelemetry } from './skyProofWeb';
 
 const ASTRO_PLATE_GLOB = import.meta.glob('../../assets/astro/*.webp', {
   import: 'default',
@@ -138,6 +149,7 @@ export interface OpticsTelemetry {
   wavelengthMatch: number;
   lockProgress: number;
   markers: ProjectedMarker[];
+  signalscope?: SignalscopeTelemetry;
 }
 
 export interface RendererPerfInfo {
@@ -248,7 +260,24 @@ export class OpticsScene {
   // Reusable per-frame math scratch objects
   private readonly _lookTarget = new THREE.Vector3();
   private readonly _camForward = new THREE.Vector3();
+  private readonly _camRight = new THREE.Vector3();
+  private readonly _camUp = new THREE.Vector3();
   private readonly _worldPos = new THREE.Vector3();
+
+  // #1 Live 3D Great-Circle Proof Web (single LineSegments + Points anchor overlay)
+  private proofWebLines: THREE.LineSegments | null = null;
+  private proofWebNodes: THREE.Points | null = null;
+  private proofWebVisible = true;
+  private proofWebEdges: ProofWebEdgeDef[] = [];
+  private proofWebAnimTargetId = '';
+  private proofWebAnimStartMs = 0;
+  private humanityWarmth01 = 0.7;
+
+  // #8 Passive 3D Sky Radio Signalscope pulsing beacon rings
+  private signalscopeActive = false;
+  private radioRingLines: THREE.LineSegments | null = null;
+  private radioLockProgress = 0;
+  private radioLastBeaconId = '';
 
   private viewW = 1280;
   private viewH = 720;
@@ -412,8 +441,228 @@ export class OpticsScene {
     this.buildAnomalyPlates(scene);
     this.syncVisiblePlatePrefetch();
 
+    // 5. Live 3D Great-Circle Proof Web & Passive Sky Radio Signalscope rings
+    this.buildProofWebOverlay(scene);
+    this.buildRadioSignalscopeOverlay(scene);
+    this.rebuildProofWebGeometry(1.0);
+
     this.bindEvents();
     this.applyCameraOrientation();
+  }
+
+  private buildProofWebOverlay(scene: THREE.Scene): void {
+    const lineGeo = new THREE.BufferGeometry();
+    const lineMat = new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const lines = new THREE.LineSegments(lineGeo, lineMat);
+    lines.frustumCulled = false;
+    lines.renderOrder = 3;
+    scene.add(lines);
+    this.proofWebLines = lines;
+    this.disposableGeos.push(lineGeo);
+    this.disposableMats.push(lineMat);
+
+    const nodeGeo = new THREE.BufferGeometry();
+    const nodeMat = new THREE.PointsMaterial({
+      size: 6.5,
+      sizeAttenuation: false,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const nodes = new THREE.Points(nodeGeo, nodeMat);
+    nodes.frustumCulled = false;
+    nodes.renderOrder = 4;
+    scene.add(nodes);
+    this.proofWebNodes = nodes;
+    this.disposableGeos.push(nodeGeo);
+    this.disposableMats.push(nodeMat);
+  }
+
+  private buildRadioSignalscopeOverlay(scene: THREE.Scene): void {
+    const ringGeo = new THREE.BufferGeometry();
+    const ringMat = new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const rings = new THREE.LineSegments(ringGeo, ringMat);
+    rings.frustumCulled = false;
+    rings.visible = false;
+    rings.renderOrder = 5;
+    scene.add(rings);
+    this.radioRingLines = rings;
+    this.disposableGeos.push(ringGeo);
+    this.disposableMats.push(ringMat);
+  }
+
+  private rebuildProofWebGeometry(newEdgeProgress: number): void {
+    this.proofWebEdges = resolveActiveProofWebEdges(this.decodedTargetIds, this.anomalyDirs);
+    if (!this.proofWebLines || !this.proofWebNodes) return;
+
+    const radius = 136;
+    const segmentsPerArc = 22;
+    const totalSegs = this.proofWebEdges.length * segmentsPerArc;
+    const linePos = new Float32Array(totalSegs * 2 * 3);
+    const lineCol = new Float32Array(totalSegs * 2 * 3);
+
+    const warmBase = new THREE.Color('#ebb062');
+    const coldBase = new THREE.Color('#7ec8e8');
+    const baseColor = new THREE.Color().lerpColors(coldBase, warmBase, this.humanityWarmth01);
+    const bleedColor = new THREE.Color('#9ee8ff').lerp(new THREE.Color('#ffd38a'), this.humanityWarmth01 * 0.45);
+    const enclosureColor = new THREE.Color('#ffd980');
+
+    let writeIdx = 0;
+    const nodeIds = new Set<string>();
+    for (const edge of this.proofWebEdges) {
+      const dirA = this.anomalyDirs.get(edge.from);
+      const dirB = this.anomalyDirs.get(edge.to);
+      if (!dirA || !dirB) continue;
+      nodeIds.add(edge.from);
+      nodeIds.add(edge.to);
+
+      const isAnimatedEdge =
+        Boolean(this.proofWebAnimTargetId) &&
+        (edge.from === this.proofWebAnimTargetId || edge.to === this.proofWebAnimTargetId);
+      const prog = isAnimatedEdge ? newEdgeProgress : 1.0;
+      const pts = buildGreatCircleArcPoints(dirA, dirB, radius, segmentsPerArc, prog);
+      const col =
+        edge.tier === 'enclosure'
+          ? enclosureColor
+          : edge.tier === 'bleed'
+            ? bleedColor
+            : baseColor;
+
+      for (let s = 0; s < segmentsPerArc; s++) {
+        const p0 = pts[s];
+        const p1 = pts[s + 1];
+        // Gentle luminous taper near arc midpoint & pulse brightness on newly drawn arc
+        const midFade = 0.62 + 0.38 * Math.sin(((s + 0.5) / segmentsPerArc) * Math.PI);
+        const boost = isAnimatedEdge ? 1.32 : 0.92;
+        const intensity = midFade * boost;
+
+        linePos[writeIdx] = p0.x;
+        linePos[writeIdx + 1] = p0.y;
+        linePos[writeIdx + 2] = p0.z;
+        lineCol[writeIdx] = Math.min(1, col.r * intensity);
+        lineCol[writeIdx + 1] = Math.min(1, col.g * intensity);
+        lineCol[writeIdx + 2] = Math.min(1, col.b * intensity);
+        writeIdx += 3;
+
+        linePos[writeIdx] = p1.x;
+        linePos[writeIdx + 1] = p1.y;
+        linePos[writeIdx + 2] = p1.z;
+        lineCol[writeIdx] = Math.min(1, col.r * intensity);
+        lineCol[writeIdx + 1] = Math.min(1, col.g * intensity);
+        lineCol[writeIdx + 2] = Math.min(1, col.b * intensity);
+        writeIdx += 3;
+      }
+    }
+
+    const lineGeo = this.proofWebLines.geometry as THREE.BufferGeometry;
+    lineGeo.setAttribute('position', new THREE.BufferAttribute(linePos, 3));
+    lineGeo.setAttribute('color', new THREE.BufferAttribute(lineCol, 3));
+    lineGeo.computeBoundingSphere();
+
+    const nodeList = [...nodeIds];
+    const nodePos = new Float32Array(nodeList.length * 3);
+    const nodeCol = new Float32Array(nodeList.length * 3);
+    for (let i = 0; i < nodeList.length; i++) {
+      const dir = this.anomalyDirs.get(nodeList[i])!;
+      nodePos[i * 3] = dir.x * radius;
+      nodePos[i * 3 + 1] = dir.y * radius;
+      nodePos[i * 3 + 2] = dir.z * radius;
+      const isHot = nodeList[i] === this.proofWebAnimTargetId;
+      nodeCol[i * 3] = isHot ? 1.0 : enclosureColor.r;
+      nodeCol[i * 3 + 1] = isHot ? 0.95 : enclosureColor.g;
+      nodeCol[i * 3 + 2] = isHot ? 0.72 : enclosureColor.b;
+    }
+    const nodeGeo = this.proofWebNodes.geometry as THREE.BufferGeometry;
+    nodeGeo.setAttribute('position', new THREE.BufferAttribute(nodePos, 3));
+    nodeGeo.setAttribute('color', new THREE.BufferAttribute(nodeCol, 3));
+    nodeGeo.computeBoundingSphere();
+  }
+
+  private updateRadioRingsGeometry(elapsedSec: number): void {
+    if (!this.radioRingLines) return;
+    const activeBeacons = RADIO_BEACONS.filter((b) => this.currentShift >= b.minShift);
+    const ringsPerBeacon = 2;
+    const segsPerRing = 28;
+    const totalVerts = activeBeacons.length * ringsPerBeacon * segsPerRing * 2;
+    const pos = new Float32Array(totalVerts * 3);
+    const col = new Float32Array(totalVerts * 3);
+    const radius = 128;
+
+    const up = new THREE.Vector3(0, 1, 0);
+    const alt = new THREE.Vector3(1, 0, 0);
+    const centerDir = new THREE.Vector3();
+    const tangentU = new THREE.Vector3();
+    const tangentV = new THREE.Vector3();
+    const pt = new THREE.Vector3();
+    const c = new THREE.Color();
+
+    let w = 0;
+    for (let bIdx = 0; bIdx < activeBeacons.length; bIdx++) {
+      const beacon = activeBeacons[bIdx];
+      raDecToUnitVec(beacon.raDeg, beacon.decDeg, centerDir);
+      const ref = Math.abs(centerDir.y) < 0.9 ? up : alt;
+      tangentU.crossVectors(centerDir, ref).normalize();
+      tangentV.crossVectors(centerDir, tangentU).normalize();
+      c.set(beacon.accentHex);
+
+      for (let r = 0; r < ringsPerBeacon; r++) {
+        const phase = (elapsedSec * 0.48 + r * 0.5 + bIdx * 0.19) % 1;
+        const angRad = THREE.MathUtils.degToRad(1.8 + phase * 8.5);
+        const alpha = (1 - phase) * (0.45 + 0.55 * (1 - phase));
+        const cosA = Math.cos(angRad);
+        const sinA = Math.sin(angRad);
+
+        for (let s = 0; s < segsPerRing; s++) {
+          const a0 = (s / segsPerRing) * Math.PI * 2;
+          const a1 = ((s + 1) / segsPerRing) * Math.PI * 2;
+
+          pt.copy(centerDir)
+            .multiplyScalar(cosA)
+            .addScaledVector(tangentU, Math.cos(a0) * sinA)
+            .addScaledVector(tangentV, Math.sin(a0) * sinA)
+            .multiplyScalar(radius);
+          pos[w] = pt.x;
+          pos[w + 1] = pt.y;
+          pos[w + 2] = pt.z;
+          col[w] = c.r * alpha;
+          col[w + 1] = c.g * alpha;
+          col[w + 2] = c.b * alpha;
+          w += 3;
+
+          pt.copy(centerDir)
+            .multiplyScalar(cosA)
+            .addScaledVector(tangentU, Math.cos(a1) * sinA)
+            .addScaledVector(tangentV, Math.sin(a1) * sinA)
+            .multiplyScalar(radius);
+          pos[w] = pt.x;
+          pos[w + 1] = pt.y;
+          pos[w + 2] = pt.z;
+          col[w] = c.r * alpha;
+          col[w + 1] = c.g * alpha;
+          col[w + 2] = c.b * alpha;
+          w += 3;
+        }
+      }
+    }
+
+    const geo = this.radioRingLines.geometry as THREE.BufferGeometry;
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.computeBoundingSphere();
   }
 
   private bakeSkyNoiseTexture(renderer: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget): void {
@@ -968,8 +1217,64 @@ export class OpticsScene {
     if (justDecodedId) {
       this.justDecodedId = justDecodedId;
       this.decodePulseUntil = performance.now() + 1200;
+      this.proofWebAnimTargetId = justDecodedId;
+      this.proofWebAnimStartMs = performance.now();
+    } else {
+      this.proofWebAnimTargetId = '';
+      this.proofWebAnimStartMs = 0;
     }
     this.syncDecodedStarUniforms();
+    this.rebuildProofWebGeometry(justDecodedId ? 0.05 : 1.0);
+  }
+
+  setProofWebVisible(visible: boolean): void {
+    this.proofWebVisible = visible;
+    if (this.proofWebLines) {
+      this.proofWebLines.visible = visible && !this.ambientDrift && this.proofWebEdges.length > 0;
+    }
+    if (this.proofWebNodes) {
+      this.proofWebNodes.visible = visible && !this.ambientDrift && this.proofWebEdges.length > 0;
+    }
+  }
+
+  isProofWebVisible(): boolean {
+    return this.proofWebVisible;
+  }
+
+  getProofWebEdgeCount(): number {
+    return this.proofWebEdges.length;
+  }
+
+  setWarmthHint(humanity: number): void {
+    const next = THREE.MathUtils.clamp((humanity - 25) / 55, 0, 1);
+    if (Math.abs(next - this.humanityWarmth01) > 0.04) {
+      this.humanityWarmth01 = next;
+      this.rebuildProofWebGeometry(1.0);
+    }
+  }
+
+  setSignalscopeActive(active: boolean): void {
+    this.signalscopeActive = active;
+    if (!active) {
+      this.radioLockProgress = 0;
+      this.radioLastBeaconId = '';
+    }
+    if (this.radioRingLines) {
+      this.radioRingLines.visible = active && !this.ambientDrift;
+    }
+  }
+
+  isSignalscopeActive(): boolean {
+    return this.signalscopeActive;
+  }
+
+  slewToRaDec(raDeg: number, decDeg: number, fovDeg = 34): void {
+    this.introPullUntil = 0;
+    const delta = ((((raDeg - this.yawDeg) % 360) + 540) % 360) - 180;
+    this.targetYawDeg = this.yawDeg + delta;
+    this.targetPitchDeg = THREE.MathUtils.clamp(decDeg, -78, 78);
+    this.targetFovDeg = THREE.MathUtils.clamp(fovDeg, 4, 72);
+    this.transitionBoostUntil = performance.now() + 950;
   }
 
   private syncDecodedStarUniforms(): void {
@@ -1324,6 +1629,66 @@ export class OpticsScene {
       if (this.lockProgress < 0.05) this.lastLockedId = '';
     }
 
+    // Animate newly decoded 3D Great-Circle Proof Web arcs (0 -> 1 over 1.45s)
+    if (this.proofWebAnimTargetId && this.proofWebAnimStartMs > 0) {
+      const animT = THREE.MathUtils.clamp((now - this.proofWebAnimStartMs) / 1450, 0, 1);
+      const eased = 1 - Math.pow(1 - animT, 3);
+      this.rebuildProofWebGeometry(Math.max(0.05, eased));
+      if (animT >= 1) {
+        this.proofWebAnimTargetId = '';
+        this.proofWebAnimStartMs = 0;
+      }
+    }
+    const showWeb = this.proofWebVisible && !this.ambientDrift && this.proofWebEdges.length > 0;
+    if (this.proofWebLines) this.proofWebLines.visible = showWeb;
+    if (this.proofWebNodes) this.proofWebNodes.visible = showWeb;
+
+    // Passive 3D Sky Radio Signalscope evaluation & pulsing geodesic rings
+    let signalscopeTelemetry: SignalscopeTelemetry;
+    if (this.signalscopeActive && !this.ambientDrift) {
+      this._camRight.set(1, 0, 0).applyQuaternion(this.camera.quaternion).normalize();
+      this._camUp.set(0, 1, 0).applyQuaternion(this.camera.quaternion).normalize();
+      const evalRes = evaluateSignalscope(
+        this._camForward,
+        this._camRight,
+        this._camUp,
+        this.currentShift
+      );
+      if (evalRes.nearestBeaconId && evalRes.angularDistDeg <= 13.5) {
+        if (this.radioLastBeaconId !== evalRes.nearestBeaconId) {
+          this.radioLastBeaconId = evalRes.nearestBeaconId;
+          this.radioLockProgress = 0;
+        }
+        this.radioLockProgress = Math.min(1, this.radioLockProgress + dt * 0.85);
+      } else {
+        this.radioLockProgress = Math.max(0, this.radioLockProgress - dt * 0.65);
+        if (this.radioLockProgress <= 0.02) this.radioLastBeaconId = '';
+      }
+      if (this.radioRingLines) {
+        this.radioRingLines.visible = true;
+        this.updateRadioRingsGeometry(elapsed);
+      }
+      signalscopeTelemetry = {
+        active: true,
+        ...evalRes,
+        lockProgress: this.radioLockProgress,
+      };
+    } else {
+      if (this.radioRingLines) this.radioRingLines.visible = false;
+      this.radioLockProgress = 0;
+      signalscopeTelemetry = {
+        active: false,
+        nearestBeaconId: null,
+        nearestBeaconKind: null,
+        freqMhz: 1420.4,
+        strength: 0,
+        pan: 0,
+        screenAngleRad: 0,
+        angularDistDeg: 180,
+        lockProgress: 0,
+      };
+    }
+
     this.renderer.render(this.scene, this.camera);
 
     const normalizedRa = ((this.yawDeg % 360) + 360) % 360;
@@ -1349,6 +1714,7 @@ export class OpticsScene {
       wavelengthMatch: this.ambientDrift ? 0 : bestWaveMatch,
       lockProgress: this.ambientDrift ? 0 : this.lockProgress,
       markers: this.projectMarkers(),
+      signalscope: signalscopeTelemetry,
     });
   };
 

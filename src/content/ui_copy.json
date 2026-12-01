@@ -40,6 +40,47 @@
       "galaxy": "GALAXY",
       "galaxy_cluster": "GALAXY CLUSTER",
       "horizon_anomaly": "HORIZON ANOMALY"
+    },
+    "proofWeb": {
+      "buttonOn": "PROOF WEB · ON",
+      "buttonOff": "PROOF WEB · OFF"
+    },
+    "signalscope": {
+      "buttonOn": "SIGNALSCOPE · ON",
+      "buttonOff": "LISTEN [R]",
+      "idleLabel": "SWEEP SKY FOR RADIO CARRIERS",
+      "beacons": {
+        "beacon_sol_carrier": {
+          "label": "SOL–CENTAURI HI LINE · 10.0 LY",
+          "voice": "psyche_warmth",
+          "intercept": "A steady 1420.4 MHz hydrogen carrier ten light-years astern. Whatever humanity became in forty-one thousand years, they left the porch light on."
+        },
+        "beacon_probe_1420": {
+          "label": "PROBE 1420 · CLUSTER RELAY",
+          "voice": "psyche_warmth",
+          "intercept": "Fourteen light-minutes across the dark: the other me's carrier heartbeat, humming in exact phase with our own."
+        },
+        "beacon_predecessor_1406": {
+          "label": "ARCHIVED CARRIER · WATCH #1406",
+          "voice": "psyche_horizon",
+          "intercept": "Unindexed drift burst from Watch #1406: \"Do not trust the dust correction. Measure the opposite sky.\""
+        },
+        "beacon_predecessor_1411": {
+          "label": "ARCHIVED CARRIER · WATCH #1411",
+          "voice": "psyche_clinical",
+          "intercept": "Faint telemetry stub from Watch #1411: \"Coherence held at 31%. Geometry confirmed. Reply window expired.\""
+        },
+        "beacon_probe_1418": {
+          "label": "OFF-AXIS CARRIER · PROBE 1418",
+          "voice": "psyche_horizon",
+          "intercept": "Weak off-axis beacon from Probe 1418—two watches older than ours, still broadcasting clipped harmonic coordinates into the dark."
+        },
+        "beacon_predecessor_0812": {
+          "label": "DEEP ARCHIVE · WATCH #0812",
+          "voice": "psyche_horizon",
+          "intercept": "Fossilized pulse from Watch #0812, centuries back: \"The horizon is not receding. It is faceted.\""
+        }
+      }
     }
   },
   "warmth": {

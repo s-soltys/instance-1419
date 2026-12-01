@@ -6207,3 +6207,147 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
   color: rgba(224, 238, 248, 0.88);
   margin-right: 8px;
 }
+
+/* ==================== TIER S: 3D PROOF WEB & PASSIVE RADIO SIGNALSCOPE ==================== */
+.optics-tool-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  width: 100%;
+}
+
+.stage[data-intro-stage='prologue'] .optics-tool-row,
+.stage[data-intro-stage='title'] .optics-tool-row,
+.stage[data-intro-stage='scan_target_1'] .optics-tool-row,
+.stage[data-intro-stage='scan_target_calib2'] .optics-tool-row {
+  display: none;
+}
+
+.optics-tool-row .etched-action {
+  padding: 6px 6px;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+#btn-proof-web.is-active {
+  border-color: rgba(235, 176, 98, 0.56);
+  color: #f4d8a8;
+  background: rgba(235, 176, 98, 0.11);
+}
+
+#btn-signalscope.is-active {
+  border-color: rgba(139, 233, 192, 0.68);
+  color: #b4f7da;
+  background: rgba(139, 233, 192, 0.14);
+  box-shadow: 0 0 14px rgba(139, 233, 192, 0.2);
+}
+
+.signalscope-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 14;
+}
+
+.signalscope-hud.hidden {
+  display: none;
+}
+
+.signalscope-compass-svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 318px;
+  height: 318px;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 8px rgba(139, 233, 192, 0.32));
+}
+
+.signalscope-hud.is-locked .signalscope-compass-svg {
+  filter: drop-shadow(0 0 14px rgba(139, 233, 192, 0.62));
+}
+
+.signalscope-readout {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 148px);
+  transform: translateX(-50%);
+  min-width: 268px;
+  padding: 8px 13px;
+  border: 1px solid rgba(139, 233, 192, 0.42);
+  background: rgba(6, 14, 22, 0.84);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: center;
+}
+
+.signalscope-hud.is-locked .signalscope-readout {
+  border-color: rgba(139, 233, 192, 0.82);
+  box-shadow: 0 0 22px rgba(139, 233, 192, 0.22);
+}
+
+.signalscope-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+}
+
+.signalscope-tag {
+  color: rgba(139, 233, 192, 0.86);
+}
+
+#signalscope-freq {
+  color: #edf8f4;
+  font-weight: 600;
+}
+
+.signalscope-dist {
+  color: rgba(190, 222, 234, 0.78);
+}
+
+.signalscope-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: rgba(226, 244, 238, 0.92);
+  text-align: center;
+}
+
+.signalscope-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 14px;
+  margin-top: 2px;
+}
+
+.signalscope-bars i {
+  display: block;
+  width: 10px;
+  height: 4px;
+  background: rgba(139, 233, 192, 0.18);
+  transition: background-color 0.12s ease, height 0.12s ease;
+}
+
+.signalscope-bars i:nth-child(2) { height: 5px; }
+.signalscope-bars i:nth-child(3) { height: 6px; }
+.signalscope-bars i:nth-child(4) { height: 8px; }
+.signalscope-bars i:nth-child(5) { height: 9px; }
+.signalscope-bars i:nth-child(6) { height: 11px; }
+.signalscope-bars i:nth-child(7) { height: 12px; }
+.signalscope-bars i:nth-child(8) { height: 14px; }
+
+.signalscope-bars i.lit {
+  background: #8be9c0;
+  box-shadow: 0 0 8px rgba(139, 233, 192, 0.58);
+}
+
