@@ -68,7 +68,8 @@ describe('DialogueRunner intro knots, tags, and Shift-1 soft Dream audit', () =>
     expect(seenHWaves.has('settle_70')).toBe(true);
     expect(seenTableaus.has('base')).toBe(true);
     expect(seenTableaus.has('beat2')).toBe(true);
-    expect(seenTableaus.has('beat3_strained')).toBe(true);
+    // Warmth check keeps the intake assistant seated on beat2 rather than plunging behind dark glass bars
+    expect(seenTableaus.has('beat3_strained')).toBe(false);
     expect(seenTableaus.has('beat3_warm')).toBe(true);
     store.dispose();
   });

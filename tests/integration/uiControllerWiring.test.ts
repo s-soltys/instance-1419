@@ -328,14 +328,16 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(optics.triggerTransitionDive).toHaveBeenCalledTimes(1);
     expect(appRoot.querySelector('#reticle-brief')?.getAttribute('data-brief-phase')).toBe('diving');
 
-    await vi.advanceTimersByTimeAsync(2700);
+    // Brief shows engaging confirmation for 520ms, fades out over 320ms, and is completely hidden before minigame lands
+    await vi.advanceTimersByTimeAsync(560);
+    expect(appRoot.querySelector('#reticle-brief')?.getAttribute('data-brief-phase')).toBe('fading');
+    await vi.advanceTimersByTimeAsync(360);
+    expect(appRoot.querySelector('#reticle-brief')?.classList.contains('hidden')).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(1900);
     await vi.waitFor(() => {
       expect(appRoot.querySelector('#minigame-overlay')?.classList.contains('hidden')).toBe(false);
     });
-
-    expect(appRoot.querySelector('#reticle-brief')?.classList.contains('hidden')).toBe(false);
-    expect(appRoot.querySelector('#reticle-brief')?.getAttribute('data-brief-phase')).toBe('handover');
-    await vi.advanceTimersByTimeAsync(1200);
     expect(appRoot.querySelector('#reticle-brief')?.classList.contains('hidden')).toBe(true);
 
     expect(appRoot.querySelector('#optics-layer')?.classList.contains('hidden')).toBe(true);
@@ -362,6 +364,25 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(store.getState().mode).toBe('waking_3d');
     expect(store.getState().introStage).toBe('scan_target_calib2');
     expect(optics.setMagneticDetentTarget).toHaveBeenCalledWith(INTRO_TARGET_CALIB2_ID);
+
+    // Completed system must show COMPLETED on reticle and keep #reticle-brief & scan CTA hidden (no rescan!)
+    ui.onOpticsTelemetry({
+      raDeg: target1Spec.raDeg,
+      decDeg: target1Spec.decDeg,
+      fovDeg: 22,
+      zoomX: 3.2,
+      zoomNorm: 0.72,
+      zoomStage: 'DEEP FIELD',
+      focusedAnomaly: target1Spec,
+      alignmentScore: 0.96,
+      wavelengthMatch: 0.98,
+      lockProgress: 1,
+      markers: [],
+    });
+    expect(appRoot.querySelector('#reticle-brief')?.classList.contains('hidden')).toBe(true);
+    expect(calibrateBtn.classList.contains('hidden')).toBe(true);
+    expect(appRoot.querySelector('#reticle-target')?.textContent).toContain('COMPLETED');
+    expect(appRoot.querySelector('#reticle-target')?.classList.contains('is-completed')).toBe(true);
 
     const whisperLink = appRoot.querySelector<HTMLButtonElement>(
       `#sky-psyche-whisper [data-target-link="${INTRO_TARGET_CALIB2_ID}"]`
@@ -440,15 +461,17 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     // 5. Entering 2D Dream hides any locked #reticle-brief, prewarms DreamCanvas, uses dream_submerge (3100ms) + reveal
     document.querySelector<HTMLButtonElement>('[data-intro-jump="complete"]')!.click();
     await vi.advanceTimersByTimeAsync(400);
-    // Lock a target so #reticle-brief is visible right before entering dream
+    // Lock an incomplete optional target so #reticle-brief is visible right before entering dream
+    const carinaSpec = optics.getAnomalySpecs().find((a) => a.id === 'carina_rift_nebula')!;
+    store.recordAnomalyScan(carinaSpec.id, carinaSpec.anomalyGain, carinaSpec.label);
     ui.onOpticsTelemetry({
-      raDeg: target1Spec.raDeg,
-      decDeg: target1Spec.decDeg,
+      raDeg: carinaSpec.raDeg,
+      decDeg: carinaSpec.decDeg,
       fovDeg: 22,
       zoomX: 3.2,
       zoomNorm: 0.72,
       zoomStage: 'DEEP FIELD',
-      focusedAnomaly: target1Spec,
+      focusedAnomaly: carinaSpec,
       alignmentScore: 0.96,
       wavelengthMatch: 0.98,
       lockProgress: 1,
@@ -463,13 +486,13 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     // Late optics telemetry during the 650ms dream_submerge lead-in must NOT re-open #reticle-brief
     await vi.advanceTimersByTimeAsync(200);
     ui.onOpticsTelemetry({
-      raDeg: target1Spec.raDeg,
-      decDeg: target1Spec.decDeg,
+      raDeg: carinaSpec.raDeg,
+      decDeg: carinaSpec.decDeg,
       fovDeg: 22,
       zoomX: 3.2,
       zoomNorm: 0.72,
       zoomStage: 'DEEP FIELD',
-      focusedAnomaly: target1Spec,
+      focusedAnomaly: carinaSpec,
       alignmentScore: 0.96,
       wavelengthMatch: 0.98,
       lockProgress: 1,
