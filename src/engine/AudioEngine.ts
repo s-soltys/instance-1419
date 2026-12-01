@@ -1074,4 +1074,42 @@ export class AudioEngine {
       this.playGlassNote(587.33, 0.055, 0.06, 1.6, now + 0.2, 'sine', this.sfxGain);
     }
   }
+
+  /**
+   * Multi-voice harmonic carrier audition for the Shift 6 Zeiss Harmonic Patchbay.
+   * Shape, chord voicing, and harmonic shimmer adapt to carrier tone + slotted counts.
+   */
+  playCarrierPreview(
+    tone: 'warm_harmonic' | 'mixed_ledger' | 'sparse_geometric',
+    motifCount: number,
+    proofCount: number
+  ): void {
+    this.unlock();
+    if (!this.ctx || !this.sfxGain || this.settings.muted) return;
+    const now = this.ctx.currentTime;
+    this.playSolenoidClack(true);
+
+    const freqs =
+      tone === 'warm_harmonic'
+        ? [220.0, 277.18, 329.63, 440.0, 493.88]
+        : tone === 'mixed_ledger'
+          ? [246.94, 329.63, 369.99, 493.88]
+          : [293.66, 440.0, 587.33, 880.0];
+    const oscType: OscillatorType =
+      tone === 'warm_harmonic' ? 'triangle' : tone === 'mixed_ledger' ? 'sine' : 'sine';
+    const voices = Math.max(2, Math.min(freqs.length, 2 + Math.min(2, motifCount) + (proofCount > 0 ? 1 : 0)));
+
+    for (let i = 0; i < voices; i++) {
+      const f = freqs[i];
+      const gain = Math.max(0.025, 0.068 - i * 0.01);
+      this.playGlassNote(f, gain, 0.08 + i * 0.04, 1.85 + i * 0.12, now + i * 0.065, oscType, this.sfxGain);
+    }
+
+    // Crisp geodesic proof telemetry pings proportional to slotted proof arcs
+    const pings = Math.min(4, Math.max(1, proofCount));
+    for (let p = 0; p < pings; p++) {
+      const pingFreq = tone === 'sparse_geometric' ? 1174.66 + p * 140 : 783.99 + p * 98;
+      this.shortClick(pingFreq, 0.045, 0.045, now + 0.14 + p * 0.11, 'sine');
+    }
+  }
 }

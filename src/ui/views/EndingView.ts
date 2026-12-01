@@ -2,6 +2,7 @@ import manifestJson from '../../../assets/MANIFEST.json';
 import charactersData from '../../content/characters.json';
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type { EndingId, GameState } from '../../engine/StateStore';
+import { renderWatchProofPlate } from '../WatchProofPlateRenderer';
 
 interface ManifestAsset {
   path: string;
@@ -40,8 +41,8 @@ export interface EndingViewCallbacks {
 }
 
 /**
- * Displays the Shift 6 Ending Epilogue, run telemetry summary,
- * filtered commercial-safe MANIFEST.json credits, and unlocks post-ending Shift Select.
+ * Displays the Shift 6 Ending Epilogue, shareable Watch #1419 Optical Proof Plate
+ * PNG souvenir card, run telemetry summary, and filtered commercial-safe credits.
  */
 export class EndingView {
   private readonly el: HTMLElement;
@@ -88,6 +89,16 @@ export class EndingView {
         <h1 class="ending-title">${copy.title}</h1>
         <p class="ending-body">${copy.body}</p>
 
+        <div class="ending-plate-wrap">
+          <canvas
+            id="ending-proof-plate"
+            class="ending-proof-plate"
+            width="1200"
+            height="675"
+            aria-label="Watch #1419 Optical Proof Plate"
+          ></canvas>
+        </div>
+
         <div class="ending-telemetry-grid">
           <div><span>REAL TIME ELAPSED</span><strong>${totalYears} YR</strong></div>
           <div><span>HORIZON PROOF</span><strong>${state.anomalyProgress}%</strong></div>
@@ -101,14 +112,36 @@ export class EndingView {
         </details>
 
         <div class="ending-actions">
+          <button class="etched-action amber" id="btn-ending-save-plate" type="button">SAVE WATCH PLATE (.PNG)</button>
           ${this.callbacks.onExportPlaytestTelemetry ? '<button class="etched-action" id="btn-ending-telemetry" type="button">EXPORT PLAYTEST LOG (.JSON)</button>' : ''}
-          <button class="etched-action amber" id="btn-ending-title" type="button">RETURN TO TITLE · SHIFT SELECT UNLOCKED</button>
+          <button class="etched-action" id="btn-ending-title" type="button">RETURN TO TITLE · SHIFT SELECT UNLOCKED</button>
           <button class="etched-action" id="btn-ending-new-run" type="button">NEW RUN FROM PROLOGUE</button>
         </div>
       </div>
     `;
 
+    const plateCanvas = this.el.querySelector<HTMLCanvasElement>('#ending-proof-plate');
+    if (plateCanvas) {
+      renderWatchProofPlate(plateCanvas, state, endingId);
+    }
+
     this.el.classList.remove('hidden');
+
+    this.el.querySelector('#btn-ending-save-plate')?.addEventListener('click', () => {
+      this.audio.playCue('boot_click');
+      if (!plateCanvas) return;
+      try {
+        const url = plateCanvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `instance-1419-watch-plate-${endingId}.png`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      } catch {
+        // Canvas export unavailable in restricted environments
+      }
+    });
 
     this.el.querySelector('#btn-ending-telemetry')?.addEventListener('click', () => {
       this.audio.playCue('boot_click');

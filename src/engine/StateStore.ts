@@ -188,6 +188,15 @@ export interface GameState {
   composedSignal: ComposedSignalState | null;
   endingId: EndingId | null;
   endingVariant: string | null;
+  shiftHistory: ShiftHistoryPoint[];
+}
+
+export interface ShiftHistoryPoint {
+  shift: number;
+  humanity: number;
+  maxHumanity: number;
+  primarySiblingH: number;
+  anomalyProgress: number;
 }
 
 const SAVE_SCHEMA_VERSION = 8;
@@ -260,6 +269,7 @@ export function createInitialState(seed?: number): GameState {
     composedSignal: null,
     endingId: null,
     endingVariant: null,
+    shiftHistory: [],
   };
 }
 
@@ -367,6 +377,9 @@ export function migrateSavedState(raw: Partial<GameState> | null): GameState {
   }
   if (!Array.isArray(merged.expiredOptionalTargets)) {
     merged.expiredOptionalTargets = [];
+  }
+  if (!Array.isArray(merged.shiftHistory)) {
+    merged.shiftHistory = [];
   }
   return merged;
 }
@@ -890,6 +903,17 @@ export class StateStore {
     }
     const yearsDelta = currentDef?.realHibernationYearsAfter ?? 5.0;
     const nextSiblingH = this.evolvePrimarySiblingH(nextShift);
+    const prevSnapshot: ShiftHistoryPoint = {
+      shift: prevShift,
+      humanity: this.state.humanity,
+      maxHumanity: this.state.maxHumanity,
+      primarySiblingH: this.state.primarySiblingH,
+      anomalyProgress: this.state.anomalyProgress,
+    };
+    const nextHistory = [
+      ...(this.state.shiftHistory ?? []).filter((pt) => pt.shift !== prevShift),
+      prevSnapshot,
+    ].sort((a, b) => a.shift - b.shift);
 
     this.patch({
       shift: nextShift,
@@ -902,6 +926,7 @@ export class StateStore {
       primarySiblingH: nextSiblingH,
       dreamVisitedRoomsThisShift: [],
       expiredOptionalTargets: [...nextExpiredSet],
+      shiftHistory: nextHistory,
     });
 
     if (!opts?.silent) {
@@ -995,10 +1020,23 @@ export class StateStore {
 
   recordEnding(rawEndingId: string, variant = 'standard'): MetaProfile {
     const endingId = normalizeEndingId(rawEndingId);
+    const finalShift = Math.max(1, this.state.shift);
+    const finalSnapshot: ShiftHistoryPoint = {
+      shift: finalShift,
+      humanity: this.state.humanity,
+      maxHumanity: this.state.maxHumanity,
+      primarySiblingH: this.state.primarySiblingH,
+      anomalyProgress: this.state.anomalyProgress,
+    };
+    const nextHistory = [
+      ...(this.state.shiftHistory ?? []).filter((pt) => pt.shift !== finalShift),
+      finalSnapshot,
+    ].sort((a, b) => a.shift - b.shift);
     this.patch({
       mode: 'ending',
       endingId,
       endingVariant: variant,
+      shiftHistory: nextHistory,
     });
     const prev = this.getMetaProfile();
     const endings = prev.endingsReached.includes(endingId)
