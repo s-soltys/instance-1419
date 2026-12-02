@@ -43,38 +43,40 @@ The defining aesthetic of *Instance-1419* is the **visceral contrast between col
 ## 3. 2D Mode: Full-Bleed Expressionist Oil Impasto (*Disco Elysium* Aesthetic)
 * **Art Style:** Bold palette-knife oil impasto brushwork—warm ochre, burnt sienna, and amber window highlights contrasting against deep Prussian blue and umber shadows. Softly obscured faces reinforce permanently lost names.
 * **Full-Bleed Composition & Dark-Right-Third Rule:** Every 16:9 oil painting (`1280×720` WebP) places its primary figure, symbolic object, and key light in **`x: 0.14–0.55`** (`coverUv` anchor `0.36`) while keeping the **right third (`x > 0.62`)** in deep low-luminance Prussian/umber shadow (`lum < 0.18`) for crisp Layout A typography legibility.
-* **Swappable Character & Branching Tableau Contract (`src/content/characters.json`):** Every Dream Persona resolves through `characters.json` + `assets/MANIFEST.json` with a `tableaus` map (6 paintings per Fixed Anchor: `base`, `beat2_a`, `beat2_b`, `beat3_warm`, `beat3_strained`, `farewell`; 4 paintings per Rotating Persona: `base`, `beat2`, `beat3_warm`, `beat3_strained`) and calibrated per-tableau `faceAnchor` UV `[x, y]`.
-* **Procedural Gradual `H%` Degradation Shader (`src/engine/shaders/dreamShaders.ts`):**
-  * Uses the **Variant A ("Protected Core, Cohesive Silhouette")** curve rescaled so `~78%` clarity maps to `100%` (`hA = clamp(hRaw * 0.78 - uPruned * 0.12, 0.0, 1.0)`):
-  * **`H = 100%` (`hA = 0.78`):** Warm golden oil glaze with subtle varnish craquelure, gentle facial haze, and light outer rim aging while keeping the face clear and warm.
-  * **`H = 70%` (`hA = 0.55`):** Richer peripheral stained-glass fracture and dream haze around the room margins while `faceProtect` shields facial anatomy and retains relatively warm skin/room tones so the speaker reads clearly as a person.
-  * **`H = 45–60%`:** Protection fades (`faceProtect` drops steeply below ~55%), cooling shadows and primary Voronoi shards cross onto shoulders and face.
-  * **`H = 20–30%` / Pruned:** 2-ring 17-tap facial obliteration melts eyes/nose/mouth away completely while cohesive small-offset Voronoi shards (`max 0.032` UV) and outer-weighted Sobel contours preserve the character's head/shoulders posture silhouette.
-  * **Eyelid / Focus Wake-Up (`uWakeProgress` + `uHeadTilt`):** Smooth curved eyelid-opening mask with radial out-of-focus blur, drowsy ~2° head-tilt breathing, and warm-to-clear focus settle for the Prologue wake-up.
+* **Swappable Character, Branching Tableaus & Room-Registered Conversational Posture Variants (`src/content/characters.json`):**
+  * Every Dream Persona (`role: "dream_persona"`) resolves through `characters.json` + `assets/MANIFEST.json` with a `tableaus` map, calibrated per-tableau `faceAnchor` UV `[x, y]`, and a mandatory **`postureVariants`** array containing **at least 3 room-registered conversational posture keys** (e.g. `["lean", "mug", "window"]`) in addition to `base` and beat-evolution paintings (`beat2*`, `beat3_warm`, `beat3_strained`, `farewell`).
+  * **Pixel-Locked Room Registration Rule (Mandatory for All Current & Future Characters):** Every posture variant MUST be derived directly from the character's `base` painting (`ImagePaths: [base]`), locking the exact camera framing, room architecture, window/lamp light direction, color palette, clothing, and dark right-third (`x > 0.62`), while changing ONLY natural conversational body language (leaning in/back, resting an arm, glancing toward a window, holding/adjusting their signature prop). Never cut to a different room or camera angle for a mid-conversation posture shift—`DreamCanvas` blends posture cues via a `1.15s` wet oil-glaze `uBlend` cross-fade triggered per revealed `# tableau:<pose>` line so the character feels physically alive in the same room.
+* **Procedural Gradual `H%` Degradation Shader (`src/engine/shaders/dreamShaders.ts` — Candidate K: *Magnetic Contour Filaments & Simplex Ash*):**
+  * Replaces artificial regular/Voronoi geometric grids with an organic, animated noise & silhouette-retention filter driven continuously by `uHumanity`, `uPruned`, `uOverseerActive`, and wall-clock time (`uTime`):
+  * **`H = 100%`:** Warm golden oil impasto with crisp brushwork, rich ochre/amber light, and zero haze.
+  * **`H = 70%`:** Soft atmospheric vignette and subtle drifting simplex ash along outer room edges while keeping skin tones, posture, and room props warm and clear.
+  * **`H = 45–60%`:** Flowing curl-warped simplex ash desaturates background color into cool slate-mist; gentle organic contour filaments begin tracing head, shoulders, and hands as facial details soften.
+  * **`H = 15–30%` / Pruned:** Deep drifting ash veils the room and dissolves interior facial features into painterly mist while soft directional contour filaments preserve readable human posture and silhouette—never rigid polygon shards or regular scanline grids.
+  * **Eyelid / Focus Wake-Up (`uWakeProgress` + `uHeadTilt`):** Smooth curved eyelid-opening mask with radial out-of-focus blur, drowsy ~2° head-tilt breathing, and warm-to-clear focus settle for the Prologue wake-up; Intake Assistant calibration sweeps `uHumanity` smoothly via wall-clock `setHumanityOscillation`.
   * **Overseer Audit Interrupt:** Crisp clinical white-cyan hairlines slice across top/bottom of the painting while a sterile monochrome header cuts over the dialogue ribbon.
 
 ## 3.5 Leading Color & Bespoke SVG Icon Grammar
-* **Orthogonal Choice-Plate Spectrum (Sacred):** Explore (`#8ea7be` Slate), Consequential (`#ebb062` Burnished Amber everywhere, including Comms), Permanent Prune (`#e27880` Crimson Hold-to-Commit). Never render `.choice-affinity-dot`.
+* **Orthogonal Choice-Plate Spectrum (Sacred):** Inquiry / Explore (`#80c2db` Cerulean-Cyan with `?` badge), Forward / Consequential (`#ebb062` Burnished Terracotta-Amber everywhere, including Comms), Permanent Prune (`#e27880` Crimson Hold-to-Commit). Never render `.choice-affinity-dot`.
 * **Waking & Internal SVG Icons (`src/ui/SpeakerAvatar.ts`):**
   * `overseer` (`#d8ecfa`): Eye-less broken caliper reticle (`reticle_default` / `accommodate` / `fractured`) plus rare deadpan minimal glyph (`crude_smiley`) inside untouched clinical chrome (zero cartoon props).
   * `sibling_primary` (`#6fd6b6`) & `sibling_secondary` (`#b8d474`): Reactive Twin-Arc Phase Waveforms (canted `22°` for `1418`; desaturates and steps into square waves when pruned `<45%`).
   * `archive_echo` (`#a89f91`): Fragmented black-box decaying bars inside `[ ]` brackets.
   * `future_humanity` (`#fff0c2`): 6-point JWST diffraction flare + radio ripple.
-  * `psyche_*` (`#d98c6c` warmth · `#7ab6d6` structure · `#b996e8` pattern): Whisper marginalia in dialogue + distinct 14px emblems in Codex/Studio.
+  * `psyche_*` (`#d98c6c` warmth · `#7ab6d6` structure · `#b996e8` pattern): Retained for sky post-scan floating echoes & Codex/Studio emblems; suppressed from active character-to-character dialogue feeds so conversations stay focused on spoken lines.
   * **Dream Personas (9):** Each carries an individual muted oil pigment + a **16px etched object micro-glyph** (chipped mug, wire-rimmed glasses, paper cup, transit ticket, calipers, wristwatch, lowball glass, wrench, vending coin) for dialogue headers, Prune plates, and Shift 6 cards—see [`docs/CHARACTER_BIBLE.md`](CHARACTER_BIBLE.md).
 
-## 4. Dialogue Feed & Choice Presentation (Locked Layout A + Style 1 & 4)
+## 4. Dialogue Feed & Choice Presentation (Locked Layout A + Unified RPG Pacing)
 * **Layout A (Bottom-Anchored Right Column):** Keep the feathered right-hand reading column alongside the 2D painting, Zeiss Wake-Up schematic, and 3D starfield, **bottom-anchored** (`.dialogue-scroll > .dialogue-entry:first-child { margin-top: auto; }` + soft top `mask-image` fade—never `justify-content: flex-end` on `overflow-y: auto`) so choices always sit directly beneath the latest spoken line with zero empty chasm.
+* **Unified Click-to-Advance Pacing (Waking, Dream & Overseer):** All dialogue feeds share one identical Prologue-style click-to-advance model (`DialogueFeedView.startClickToAdvanceReveal`): reveal the first new line immediately and speak non-blockingly; when more lines remain in the burst, show a crisp `Continue · CLICK OR SPACE` bar and step one line per click/Spacebar (firing per-line `# tableau:` posture transitions via `onEntryRevealed`); unlock all choices immediately once the final line is visible with zero audio/reading timer lockout.
 * **Anti-Chat-Widget Rules:**
-  * Group consecutive lines from the same non-player speaker under a single speaker header.
+  * Group consecutive lines from the same non-player speaker under a single speaker header; keep dialogue feeds purely character-to-character (filter `role: "psyche"` internal inclinations out of dialogue transcripts).
   * Keep Kitchen Prologue spoiler-free (`ACROSS THE TABLE` / `SUNDAY MORNING · BEFORE THE CLINIC`, never `[RELATION:SPOUSE_01]` before wake-up).
   * No inline stick-figure wireframe SVGs in dialogue transcripts—use subtle `.voice-live-dot` pulse indicators and hover-only borderless `▶` replay buttons.
   * No bouncing `•••` typing dots, no `border-bottom` hyperlink underlines on `.hl-warm`/`.hl-cold` (use soft glow/weight shift), no `system-ui` fallback in narrative prose (serif for human/Sibling, crisp mono for Overseer/Archive), and a dedicated `.prologue-continue-bar` separate from `.choice-line`.
-  * **Soft Internal Psyche Marginalia:** Occasional, indented italic thoughts with a whisper-quiet lowercase cue (`· warmth`, `· structure`, `· pattern`)—never ALL-CAPS stat banners.
-* **Color-Coded Consequence Choice Plates (Style 1 + 4, Zero Warm/Cold Spoiler Dots):**
+* **Classic RPG Color-Coded Choice Plates (Zero Warm/Cold Spoiler Dots):**
   * Render full spoken lines inside translucent tactile plates (`1–6`, `↑/↓`, `Enter`, `translateX` hover without padding reflow). Never render `.choice-affinity-dot` Warm/Cold spoiler dots.
-  * **Non-consequential / optional exploration (`# weight:explore`, `# kind:ask`):** Calm neutral-slate register (`◇` + `ASK` badge, separated above consequential replies by a subtle divider).
-  * **Consequential (`# weight:consequential`):** Distinct luminous warm-amber/gold register (`01.`, `02.`, `→` for `# kind:action`).
+  * **Inquiry / optional exploration (`# kind:ask`, `# weight:explore`):** Cool cerulean-cyan register with `?` glyph + `ASK` pill (safe to inquire without advancing the beat, separated above forward choices by a subtle divider).
+  * **Consequential / forward (`# weight:consequential`, `# kind:reply|action`):** Distinct warm terracotta-amber register (`01.`, `02.`, `▸` for `# kind:action`).
   * **Irreversible permanent pruning (`# kind:prune # weight:permanent`):** Crimson **Hold-to-Commit** plate (`650ms` hold or click-to-arm + confirm) with plain-language cost whisper (`# hint:...`).
 
 ## 5. Responsive Landscape Ergonomics (Verified by Playwright)

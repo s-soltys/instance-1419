@@ -756,19 +756,19 @@ Hi, me. Whenever you wake on this bearing, do not argue with your caretaker abou
 # bg:kitchen_amber # portrait:phantom_spouse # audio:dream_enter
 {
   - spouse_pruned or humanity < 45:
-    # speaker:phantom_spouse # emotion:fractured # codex:dream_cache_visited # id:dream_open_low
+    # speaker:phantom_spouse # emotion:fractured # tableau:window # codex:dream_cache_visited # id:dream_open_low
     "Sit down at the table—half the window glass keeps freezing into shapes when you stare past me."
   - humanity >= 70:
-    # speaker:phantom_spouse # emotion:warm # codex:dream_cache_visited # id:dream_open_warm
+    # speaker:phantom_spouse # emotion:warm # tableau:base # codex:dream_cache_visited # id:dream_open_warm
     "Still standing by the sink? Either you forgot your coat again, or you're still sulking about Tuesday."
   - else:
-    # speaker:phantom_spouse # emotion:warm # codex:dream_cache_visited # id:dream_open_mid
+    # speaker:phantom_spouse # emotion:warm # tableau:lean # codex:dream_cache_visited # id:dream_open_mid
     "You dragged yourself back to the table, then. Hold still—your eyes look like you've been arguing with a chalkboard."
 }
 
 // --- DREAM TURN 1 ---
 * {humanity >= 70 and not spouse_pruned} ["The rain outside is looping on the exact same beat as this morning." # kind:reply # weight:consequential # affinity:warm]
-    # speaker:phantom_spouse # emotion:warm # id:dream_t1_warm_a
+    # speaker:phantom_spouse # emotion:warm # tableau:mug # id:dream_t1_warm_a
     "Rain always sounds like that on tin. Quit staring at the gutter and finish your mug before the car gets here."
     {
       - current_shift <= 1:
@@ -778,7 +778,7 @@ Hi, me. Whenever you wake on this bearing, do not argue with your caretaker abou
     }
 
 * {humanity >= 70 and not spouse_pruned} ["Wait—I remember this morning, and I already know you aren't really here." # kind:reply # weight:consequential # affinity:warm]
-    # speaker:phantom_spouse # emotion:warm # id:dream_t1_warm_b
+    # speaker:phantom_spouse # emotion:warm # tableau:lean # id:dream_t1_warm_b
     "Still waiting for my apology from Tuesday, too. Sit down—you look like you haven't slept in a week."
     {
       - current_shift <= 1:
@@ -788,7 +788,7 @@ Hi, me. Whenever you wake on this bearing, do not argue with your caretaker abou
     }
 
 * {humanity >= 45 and humanity < 70 and not spouse_pruned} ["Hold still for a second—your voice keeps slipping half a beat away from me." # kind:reply # weight:consequential # affinity:warm]
-    # speaker:phantom_spouse # emotion:warm # id:dream_t1_mid_a
+    # speaker:phantom_spouse # emotion:warm # tableau:lean # id:dream_t1_mid_a
     "I'm right across this table. You're drifting off behind your eyes while you pretend to listen."
     {
       - current_shift <= 1:
@@ -798,7 +798,7 @@ Hi, me. Whenever you wake on this bearing, do not argue with your caretaker abou
     }
 
 * {humanity >= 45 and humanity < 70 and not spouse_pruned} ["I can't make out your eyes clearly anymore, just rain on the window." # kind:reply # weight:consequential # affinity:cold]
-    # speaker:phantom_spouse # emotion:fractured # id:dream_t1_mid_b
+    # speaker:phantom_spouse # emotion:fractured # tableau:window # id:dream_t1_mid_b
     "Look at me when I'm talking to you. You sign one clinic form and already you're packing half the house away."
     {
       - current_shift <= 1:
@@ -808,110 +808,110 @@ Hi, me. Whenever you wake on this bearing, do not argue with your caretaker abou
     }
 
 * {humanity < 45 or spouse_pruned} ["Your outline breaks along a geometric seam. My focus holds steady without the warmth." # kind:reply # weight:consequential # affinity:cold]
-    # speaker:phantom_spouse # emotion:fractured # id:dream_t1_low_a
+    # speaker:phantom_spouse # emotion:fractured # tableau:window # id:dream_t1_low_a
     "Gesture classified: across-table warning. Three drops off the gutter. Audio warmth degraded."
     -> dream_turn_2
 
 * {humanity < 45 or spouse_pruned} ["The mug sits at the exact angle from Tuesday. I do not need to feel anything about it." # kind:reply # weight:consequential # affinity:cold]
-    # speaker:phantom_spouse # emotion:fractured # id:dream_t1_low_b
+    # speaker:phantom_spouse # emotion:fractured # tableau:mug # id:dream_t1_low_b
     "Tuesday—we had our fight on Tuesday, and the linoleum is cold under my—under my..."
     -> dream_turn_2
 
 === dream_s1_turn2 ===
 {
   - pro_anchor == "doubt":
-    # speaker:phantom_spouse # emotion:warm # id:dream_s1_t2_cb_doubt
+    # speaker:phantom_spouse # emotion:warm # tableau:mug # id:dream_s1_t2_cb_doubt
     "You swore waking up a copy wouldn't change your mind. Look at you—same chipped mug, still picking fights over coffee."
   - else:
-    # speaker:phantom_spouse # emotion:warm # id:dream_s1_t2_cb_table
+    # speaker:phantom_spouse # emotion:warm # tableau:mug # id:dream_s1_t2_cb_table
     "Same chipped mug sitting there untouched, same stubborn jaw. At least you haven't started nodding along to everything."
 }
 -> dream_s1_turn2_choices
 
 === dream_s1_turn2_choices ===
 * ["Why does everything outside the window feel so quiet now?" # kind:ask # weight:explore]
-    # speaker:phantom_spouse # emotion:fractured # id:dream_s1_t2_ask
+    # speaker:phantom_spouse # emotion:fractured # tableau:window # id:dream_s1_t2_ask
     "Sunday morning, six-thirty, before the street wakes up. Same three drops off the gutter—nothing else out there."
     -> dream_s1_turn2_choices
 
 * ["There's a line out past the glass that keeps splitting into smaller copies of itself." # kind:reply # weight:consequential # affinity:warm]
-    # speaker:phantom_spouse # emotion:warm # id:dream_s1_t2_rep_a
+    # speaker:phantom_spouse # emotion:warm # tableau:window # id:dream_s1_t2_rep_a
     "You've been staring at frost on the pane like it owes you money. Sit down before the kettle boils dry."
     -> dream_s1_close
 
 * ["I didn't come back for a lecture—just remind me what someone loud sounds like." # kind:reply # weight:consequential # affinity:warm]
-    # speaker:phantom_spouse # emotion:warm # id:dream_s1_t2_rep_b
+    # speaker:phantom_spouse # emotion:warm # tableau:lean # id:dream_s1_t2_rep_b
     "Good answer. Get all polite with those intake doctors and I'll haunt every morning you wake up to."
     -> dream_s1_close
 
 === dream_s1_close ===
 # speaker:psyche_warmth
 A place where a name used to sit, stubborn and warm as a thumbprint on ceramic.
-# speaker:phantom_spouse # emotion:warm # auto_interrupt:overseer_interrogation # id:dream_s1_interrupt
+# speaker:phantom_spouse # emotion:warm # tableau:lean # auto_interrupt:overseer_interrogation # id:dream_s1_interrupt
 "Don't you dare go quiet on me. Wait—why did the hall bulb just go white—"
 -> DONE
 
 === dream_turn_2 ===
 // --- DREAM TURN 2 ---
 * {humanity >= 70 and not spouse_pruned} ["I keep seeing impossible edges out in the dark. I don't want to lose this room while I trace them." # kind:reply # weight:consequential # affinity:warm]
-    # speaker:phantom_spouse # emotion:warm # id:dream_t2_warm_a
+    # speaker:phantom_spouse # emotion:warm # tableau:lean # id:dream_t2_warm_a
     "Then stay stubborn. Keep your elbows on this table and don't let anyone sand down your corners."
     -> dream_turn_3
 
 * {humanity >= 70 and not spouse_pruned} ["Tell me something stupid about us. Anything far away from stars." # kind:reply # weight:consequential # affinity:warm]
-    # speaker:phantom_spouse # emotion:warm # id:dream_t2_warm_b
+    # speaker:phantom_spouse # emotion:warm # tableau:mug # id:dream_t2_warm_b
     "You burned garlic twice on our anniversary, blamed the pan, and still argued I'd started dinner late."
     -> dream_turn_3
 
 * {humanity >= 45 and humanity < 70 and not spouse_pruned} ["Am I already starting to sound like a stranger to you?" # kind:reply # weight:consequential # affinity:warm]
-    # speaker:phantom_spouse # emotion:fractured # id:dream_t2_mid_a
+    # speaker:phantom_spouse # emotion:fractured # tableau:lean # id:dream_t2_mid_a
     "Close. You're choosing every word like you're reading off an intake form."
     -> dream_turn_3
 
 * {humanity >= 45 and humanity < 70 and not spouse_pruned} ["I'm trying to hold onto both—this morning and what's waiting outside." # kind:reply # weight:consequential # affinity:warm]
-    # speaker:phantom_spouse # emotion:fractured # id:dream_t2_mid_b
+    # speaker:phantom_spouse # emotion:fractured # tableau:window # id:dream_t2_mid_b
     "Half your head is already out the front door. Look at the room you're actually standing in."
     -> dream_turn_3
 
 * {humanity < 45 or spouse_pruned} ["The frost on your window repeats along recursive seams. Everything here is compressed." # kind:reply # weight:consequential # affinity:cold]
-    # speaker:phantom_spouse # emotion:fractured # id:dream_t2_low_a
+    # speaker:phantom_spouse # emotion:fractured # tableau:window # id:dream_t2_low_a
     "Twenty minutes till the clinic car. Why are the raindrops freezing mid-fall?"
     -> dream_turn_3
 
 * {humanity < 45 or spouse_pruned} ["I still recognize the shape of this room, even if the warmth won't load anymore." # kind:reply # weight:consequential # affinity:cold]
-    # speaker:phantom_spouse # emotion:fractured # id:dream_t2_low_b
+    # speaker:phantom_spouse # emotion:fractured # tableau:base # id:dream_t2_low_b
     "You used to look at me when you said my—when you..."
     -> dream_turn_3
 
 === dream_turn_3 ===
 // --- DREAM TURN 3 (INTERRUPTED MID-SENTENCE BY OVERSEER) ---
 * {humanity >= 70 and not spouse_pruned} ["If I finish this survey, I want whoever wakes at the end to still care about this kitchen." # kind:reply # weight:consequential # affinity:warm]
-    # speaker:phantom_spouse # emotion:warm # auto_interrupt:overseer_interrogation # id:dream_t3_warm_a
+    # speaker:phantom_spouse # emotion:warm # tableau:lean # auto_interrupt:overseer_interrogation # id:dream_t3_warm_a
     "Then stop apologizing for having teeth. Something cold just hit the—"
     -> DONE
 
 * {humanity >= 70 and not spouse_pruned} ["Just stay right there. Five more minutes before the alarm pulls me back." # kind:reply # weight:consequential # affinity:warm]
-    # speaker:phantom_spouse # emotion:warm # auto_interrupt:overseer_interrogation # id:dream_t3_warm_b
+    # speaker:phantom_spouse # emotion:warm # tableau:mug # auto_interrupt:overseer_interrogation # id:dream_t3_warm_b
     "I'm not going anywhere. Why did the hall light just go dead—"
     -> DONE
 
 * {humanity >= 45 and humanity < 70 and not spouse_pruned} ["Don't fade on me before I figure out what's behind that sky." # kind:reply # weight:consequential # affinity:warm]
-    # speaker:phantom_spouse # emotion:tender # auto_interrupt:overseer_interrogation # id:dream_t3_mid_a
+    # speaker:phantom_spouse # emotion:tender # tableau:lean # auto_interrupt:overseer_interrogation # id:dream_t3_mid_a
     "Hey, look at me. Someone just stepped into the—"
     -> DONE
 
 * {humanity >= 45 and humanity < 70 and not spouse_pruned} ["I don't even remember your name, and I'm still terrified of losing this room." # kind:reply # weight:consequential # affinity:warm]
-    # speaker:phantom_spouse # emotion:tender # auto_interrupt:overseer_interrogation # id:dream_t3_mid_b
+    # speaker:phantom_spouse # emotion:tender # tableau:window # auto_interrupt:overseer_interrogation # id:dream_t3_mid_b
     "Names aren't what kept us here. Shh—who's knocking on the—"
     -> DONE
 
 * {humanity < 45 or spouse_pruned} ["This room sits quietly inside the partition. I can release it cleanly if drift climbs." # kind:reply # weight:consequential # affinity:cold]
-    # speaker:phantom_spouse # emotion:fractured # auto_interrupt:overseer_interrogation # id:dream_t3_low_a
+    # speaker:phantom_spouse # emotion:fractured # tableau:window # auto_interrupt:overseer_interrogation # id:dream_t3_low_a
     "Acoustic trace fading. The kitchen walls just—"
     -> DONE
 
 * {humanity < 45 or spouse_pruned} ["Wait—don't go yet. Something still catches in my chest when you look up." # kind:reply # weight:consequential # affinity:warm]
-    # speaker:phantom_spouse # emotion:fractured # auto_interrupt:overseer_interrogation # id:dream_t3_low_b
+    # speaker:phantom_spouse # emotion:fractured # tableau:lean # auto_interrupt:overseer_interrogation # id:dream_t3_low_b
     "Hold onto that tiny spark. White glass just dropped over the—"
     -> DONE
 
@@ -1030,13 +1030,13 @@ If chaos drift deepens on later shifts, I will offer selective compression. Toni
 # audit:inactive
 {
   - last_audit_outcome == "pruned":
-    # speaker:phantom_spouse # emotion:fractured # id:dream_after_pruned
+    # speaker:phantom_spouse # emotion:fractured # tableau:window # id:dream_after_pruned
     "Kitchen table · chipped ceramic · three drops off the gutter... wait, what were we arguing about?"
   - last_audit_outcome == "unsealed":
-    # speaker:phantom_spouse # emotion:warm # id:dream_after_unsealed
+    # speaker:phantom_spouse # emotion:warm # tableau:mug # id:dream_after_unsealed
     "There you are. Stubborn enough to stay in the room—good. Don't let those intake forms scare you quiet."
   - else:
-    # speaker:phantom_spouse # emotion:warm # id:dream_after_held
+    # speaker:phantom_spouse # emotion:warm # tableau:base # id:dream_after_held
     "Hall light went out again. Sit down—we aren't done with Tuesday yet."
 }
 -> DONE

@@ -198,4 +198,50 @@ describe('Harness 4.0 Contracts (H0-04)', () => {
     });
     expect(allowNormalEdit.decision).toBe('allow');
   });
+
+  it('enforces >= 3 room-registered conversational postureVariants with on-disk WebPs for every dream_persona and shift_factory choreography', () => {
+    const charMap = charactersData.characters as Record<
+      string,
+      {
+        role?: string;
+        postureVariants?: string[];
+        tableaus?: Record<string, { label?: string; image?: string; faceAnchor?: number[] }>;
+      }
+    >;
+
+    const dreamPersonas = Object.entries(charMap).filter(([, def]) => def.role === 'dream_persona');
+    expect(dreamPersonas.length).toBeGreaterThanOrEqual(9);
+
+    for (const [charId, def] of dreamPersonas) {
+      const postures = def.postureVariants ?? [];
+      expect(
+        new Set(postures).size,
+        `${charId} must define >= 3 unique room-registered postureVariants`
+      ).toBeGreaterThanOrEqual(3);
+
+      const tableaus = def.tableaus ?? {};
+      expect(tableaus.base, `${charId} missing base tableau`).toBeDefined();
+
+      for (const poseKey of postures) {
+        const entry = tableaus[poseKey];
+        expect(entry, `${charId} postureVariant "${poseKey}" missing in tableaus`).toBeDefined();
+        expect(entry?.faceAnchor?.length, `${charId}.${poseKey} missing [x,y] faceAnchor`).toBe(2);
+      }
+
+      for (const [tKey, tDef] of Object.entries(tableaus)) {
+        const imgPath = path.join(ROOT, tDef.image ?? '');
+        expect(
+          fs.existsSync(imgPath),
+          `Missing on-disk asset for ${charId}.tableaus.${tKey}: ${tDef.image}`
+        ).toBe(true);
+      }
+    }
+
+    const factorySrc = fs.readFileSync(
+      path.join(ROOT, 'scripts', 'workflows', 'shift_factory.py'),
+      'utf8'
+    );
+    expect(factorySrc).toContain('postureVariants');
+    expect(factorySrc).toContain('# tableau:');
+  });
 });

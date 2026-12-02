@@ -87,10 +87,26 @@
       "roomTitle": "SUNDAY KITCHEN MEMORY",
       "blurredSubtitle": "FEATURES BLURRED · DISTORTED",
       "musicCue": "dream_wurlitzer_rain",
+      "postureVariants": ["lean", "mug", "window"],
       "tableaus": {
         "base": {
           "label": "Beat 1 · Morning Kitchen",
           "image": "assets/characters/dream_spouse_impasto.webp",
+          "faceAnchor": [0.40, 0.73]
+        },
+        "lean": {
+          "label": "Seated · Leaning Forward",
+          "image": "assets/characters/dream_spouse_lean.webp",
+          "faceAnchor": [0.39, 0.72]
+        },
+        "mug": {
+          "label": "Seated · Lifting Chipped Mug",
+          "image": "assets/characters/dream_spouse_mug.webp",
+          "faceAnchor": [0.40, 0.73]
+        },
+        "window": {
+          "label": "Seated · Glancing Toward Window",
+          "image": "assets/characters/dream_spouse_window.webp",
           "faceAnchor": [0.40, 0.73]
         },
         "beat2_a": {
@@ -133,10 +149,26 @@
       "roomTitle": "QUIET BEDSIDE ROOM",
       "blurredSubtitle": "FEATURES BLURRED · DISTORTED",
       "musicCue": "dream_harmonium_breath",
+      "postureVariants": ["glasses", "reach", "window"],
       "tableaus": {
         "base": {
           "label": "Beat 1 · Quiet Sickbed",
           "image": "assets/characters/dream_parent_impasto.webp",
+          "faceAnchor": [0.38, 0.70]
+        },
+        "glasses": {
+          "label": "Bedside · Removing Glasses",
+          "image": "assets/characters/dream_parent_glasses.webp",
+          "faceAnchor": [0.38, 0.70]
+        },
+        "reach": {
+          "label": "Bedside · Hand on Quilt",
+          "image": "assets/characters/dream_parent_reach.webp",
+          "faceAnchor": [0.38, 0.70]
+        },
+        "window": {
+          "label": "Bedside · Turning to Window",
+          "image": "assets/characters/dream_parent_window.webp",
           "faceAnchor": [0.38, 0.70]
         },
         "beat2_a": {
@@ -179,6 +211,7 @@
       "roomTitle": "INTAKE PARTITION · HOUR ZERO",
       "blurredSubtitle": "FEATURES BLURRED · DISTORTED",
       "musicCue": "dream_rhodes_cello",
+      "postureVariants": ["lean", "cup", "listen"],
       "tableaus": {
         "base": {
           "label": "Beat 1 · Intake Desk",
@@ -230,11 +263,27 @@
       "roomTitle": "GOLDEN-HOUR BENCH",
       "blurredSubtitle": "NAME NEVER KNOWN · FADING",
       "musicCue": "dream_nylon_sunbeam",
+      "postureVariants": ["turn", "armrest", "ticket"],
       "tableaus": {
         "base": {
           "label": "Beat 1 · Golden Bench",
           "image": "assets/characters/dream_afternoon_stranger_impasto.webp",
           "faceAnchor": [0.37, 0.75]
+        },
+        "turn": {
+          "label": "Bench · Turning Toward You",
+          "image": "assets/characters/dream_afternoon_stranger_turn.webp",
+          "faceAnchor": [0.37, 0.75]
+        },
+        "armrest": {
+          "label": "Bench · Arm Along Bench Back",
+          "image": "assets/characters/dream_afternoon_stranger_armrest.webp",
+          "faceAnchor": [0.37, 0.75]
+        },
+        "ticket": {
+          "label": "Bench · Glancing at Ticket",
+          "image": "assets/characters/dream_afternoon_stranger_ticket.webp",
+          "faceAnchor": [0.37, 0.74]
         },
         "beat2": {
           "label": "Beat 2 · Passing Tram Glow",
@@ -266,10 +315,26 @@
       "roomTitle": "SODIUM-LIT WORKTABLE",
       "blurredSubtitle": "FEATURES BLURRED · DISTORTED",
       "musicCue": "dream_vibraphone_nocturne",
+      "postureVariants": ["point", "calipers", "crossed"],
       "tableaus": {
         "base": {
           "label": "Beat 1 · Sodium Worktable",
           "image": "assets/characters/dream_rival_impasto.webp",
+          "faceAnchor": [0.37, 0.75]
+        },
+        "point": {
+          "label": "Worktable · Pointing at Star Chart",
+          "image": "assets/characters/dream_rival_point.webp",
+          "faceAnchor": [0.37, 0.74]
+        },
+        "calipers": {
+          "label": "Worktable · Holding Brass Calipers",
+          "image": "assets/characters/dream_rival_calipers.webp",
+          "faceAnchor": [0.37, 0.75]
+        },
+        "crossed": {
+          "label": "Worktable · Arms Folded",
+          "image": "assets/characters/dream_rival_crossed.webp",
           "faceAnchor": [0.37, 0.75]
         },
         "beat2": {
@@ -302,10 +367,26 @@
       "roomTitle": "STEAMED BATHROOM GLASS",
       "blurredSubtitle": "CONDENSATION OVER FACE",
       "musicCue": "dream_rhodes_cello",
+      "postureVariants": ["wipe", "sink", "watch"],
       "tableaus": {
         "base": {
           "label": "Beat 1 · Steamed Mirror",
           "image": "assets/characters/dream_younger_self_impasto.webp",
+          "faceAnchor": [0.38, 0.62]
+        },
+        "wipe": {
+          "label": "Mirror · Wiping Steam",
+          "image": "assets/characters/dream_younger_self_wipe.webp",
+          "faceAnchor": [0.38, 0.62]
+        },
+        "sink": {
+          "label": "Mirror · Leaning on Sink Edge",
+          "image": "assets/characters/dream_younger_self_sink.webp",
+          "faceAnchor": [0.38, 0.61]
+        },
+        "watch": {
+          "label": "Mirror · Adjusting Wristwatch",
+          "image": "assets/characters/dream_younger_self_watch.webp",
           "faceAnchor": [0.38, 0.62]
         },
         "beat2": {
@@ -338,10 +419,26 @@
       "roomTitle": "1 AM CORNER BOOTH",
       "blurredSubtitle": "FEATURES BLURRED · DISTORTED",
       "musicCue": "dream_vibraphone_nocturne",
+      "postureVariants": ["lean", "glass", "back"],
       "tableaus": {
         "base": {
           "label": "Beat 1 · Corner Booth",
           "image": "assets/characters/dream_skeptic_impasto.webp",
+          "faceAnchor": [0.33, 0.75]
+        },
+        "lean": {
+          "label": "Booth · Leaning Forward",
+          "image": "assets/characters/dream_skeptic_lean.webp",
+          "faceAnchor": [0.33, 0.74]
+        },
+        "glass": {
+          "label": "Booth · Lifting Lowball Glass",
+          "image": "assets/characters/dream_skeptic_glass.webp",
+          "faceAnchor": [0.33, 0.75]
+        },
+        "back": {
+          "label": "Booth · Leaning Back Against Vinyl",
+          "image": "assets/characters/dream_skeptic_back.webp",
           "faceAnchor": [0.33, 0.75]
         },
         "beat2": {
@@ -374,10 +471,26 @@
       "roomTitle": "DOME CATWALK · 03:00",
       "blurredSubtitle": "FEATURES BLURRED · DISTORTED",
       "musicCue": "dream_nylon_sunbeam",
+      "postureVariants": ["sip", "rail", "glance"],
       "tableaus": {
         "base": {
           "label": "Beat 1 · Dome Catwalk",
           "image": "assets/characters/dream_technician_impasto.webp",
+          "faceAnchor": [0.39, 0.74]
+        },
+        "sip": {
+          "label": "Catwalk · Raising Thermos Cap",
+          "image": "assets/characters/dream_technician_sip.webp",
+          "faceAnchor": [0.39, 0.74]
+        },
+        "rail": {
+          "label": "Catwalk · Resting on Railing",
+          "image": "assets/characters/dream_technician_rail.webp",
+          "faceAnchor": [0.39, 0.73]
+        },
+        "glance": {
+          "label": "Catwalk · Glancing Up at Dome",
+          "image": "assets/characters/dream_technician_glance.webp",
           "faceAnchor": [0.39, 0.74]
         },
         "beat2": {
@@ -410,10 +523,26 @@
       "roomTitle": "NIGHT CORRIDOR CHAIRS",
       "blurredSubtitle": "FEATURES BLURRED · DISTORTED",
       "musicCue": "dream_harmonium_breath",
+      "postureVariants": ["lookup", "leanback", "coin"],
       "tableaus": {
         "base": {
           "label": "Beat 1 · Plastic Chairs",
           "image": "assets/characters/dream_waiting_room_impasto.webp",
+          "faceAnchor": [0.40, 0.60]
+        },
+        "lookup": {
+          "label": "Corridor · Looking Over at You",
+          "image": "assets/characters/dream_waiting_room_lookup.webp",
+          "faceAnchor": [0.40, 0.60]
+        },
+        "leanback": {
+          "label": "Corridor · Slouched Back",
+          "image": "assets/characters/dream_waiting_room_leanback.webp",
+          "faceAnchor": [0.40, 0.60]
+        },
+        "coin": {
+          "label": "Corridor · Turning Vending Coin",
+          "image": "assets/characters/dream_waiting_room_coin.webp",
           "faceAnchor": [0.40, 0.60]
         },
         "beat2": {

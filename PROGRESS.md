@@ -106,7 +106,11 @@ Each agent session reads the latest entries here before starting work and append
   * Upgraded choice plates to bold *Disco Elysium*–inspired color coding: cool cerulean-cyan `?` + `ASK` pill for non-advancing inquiries (`kind:ask`), bold warm terracotta-amber `01.`/`▸` for forward-moving choices (`kind:reply` / `kind:action`), and crimson-rose `✕` Hold-to-Commit for permanent memory cuts (`kind:prune`).
   * Filtered internal Psyche observations (`role === 'psyche'`) out of dialogue feeds and voice queues across Prologue, Waking World, and Dream so exchanges remain purely character-to-character.
 * **Verified:** `npm run verify:smoke` PASS (`15` test files / `190` tests + Playwright smoke `0` errors) and live Chromium visual verification across Prologue sitting poses, Candidate K warmth sweep (`100%`/`70%`/`18%`), Waking World Comms, and low-warmth Dream (`0` Psyche entries, `0` console/WebGL errors).
+
+---
+
+## Session 41 — 2026-12-02 — Room-Registered Conversational Posture Variants (All 9 Dream Personas) & Harness Enforcement
+* **24 New Room-Registered Posture Variants (`assets/characters/dream_*_*.webp`, `characters.json`, `MANIFEST.json`):** Generated and visually verified 3 pixel-locked oil-impasto conversational posture variants for all 8 remaining Dream Personas (`phantom_spouse`: `lean`/`mug`/`window`; `phantom_parent`: `glasses`/`reach`/`window`; `phantom_afternoon_stranger`: `turn`/`armrest`/`ticket`; `phantom_rival`: `point`/`calipers`/`crossed`; `phantom_younger_self`: `wipe`/`sink`/`watch`; `phantom_skeptic`: `lean`/`glass`/`back`; `phantom_technician`: `sip`/`rail`/`glance`; `phantom_waiting_room`: `lookup`/`leanback`/`coin`), completing `>= 3` room-registered `postureVariants` across all 9 personas (`1280×720` WebP, dark right third `x > 0.62`).
+* **Per-Line Dream Posture Transitions & Shift 1 Choreography (`DialogueFeedView.ts`, `UIController.ts`, `spike_shift1.ink`):** Added `onEntryRevealed` in `DialogueFeedView` and wired `UIController.renderDreamDialogue()` so `# tableau:<pose>` drives `DreamCanvas`'s `1.15s` wet oil-glaze `uBlend` cross-fade on each revealed line; choreographed `phantom_spouse` postures (`base`/`lean`/`mug`/`window`) across Shift 1 Dream (`0` spoken text / VO churn).
+* **Harness & SSOT Standardization (`ART_DIRECTION.md`, `HARNESS.md`, `.agents/{skills,personas}/*`, `shift_factory.py`, `lint-narrative.mjs`, `harness4Contracts.test.ts`):** Locked the `>= 3` room-registered `postureVariants` + `# tableau:` choreography contract (plus Candidate K shader & unified RPG dialogue spec) across SSOT docs, skills, personas, Shift 2–6 `shift_factory.py`, mechanical `lint-narrative.mjs` **Check 20**, and unit contract tests.
 * **Next Recommended Action:** Complete `P3-01` human blind playtesting for Shift 1, then begin Shifts 2–6 via `scripts/workflows/shift_factory.py`.
-
-
-

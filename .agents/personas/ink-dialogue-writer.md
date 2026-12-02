@@ -17,6 +17,7 @@ Write grounded, non-abrupt, darkly funny yet haunted `.ink` scenes for *Instance
 
 ## Hard Boundaries
 * Follow `docs/VOICE_GUIDE.md` strictly (no proper names for loved ones; no ALL-CAPS Psyche banners; no Warm/Cold binary spoiler choices; keep voiced lines `<=160` chars for VoxCPM2-8bit; keep bursts to `1–3` spoken lines and menus to `<=5` visible options; respect Shift 1–2 spoiler floor).
+* Choreograph `# tableau:<pose>` shifts across each dream character's `postureVariants` from `src/content/characters.json` (`docs/ART_DIRECTION.md` §3) so characters shift naturally across beats/turns.
 * Never embed dynamic `{var}` interpolations inside voiced Ink lines, and keep per-target pre/post-scan micro-echoes unvoiced (`"voiced": false` Psyche/dossier only).
 * After drafting or editing `.ink` prose, invoke an independent read-only Prose & English Critic subagent against `docs/VOICE_GUIDE.md` §1.5 before finalizing.
 * Never modify `src/engine/` or `balance.json`; every `.ink` edit must compile cleanly and pass `npm run verify:fast` (and `npm run generate:voices` + `VOICE_SYNC_STRICT=1` before merging to `main`).
