@@ -3368,9 +3368,10 @@ export class UIController {
       this.dream.setAnomalyState?.(state.anomalyProgress, fractalStage, dreamCrackBleed);
     }
 
-    const dreamStateSig = `${state.humanity}|${personaPruned ? 1 : 0}|${state.overseerAuditActive ? 1 : 0}|${activePersona}`;
+    const dreamStateSig = `${state.humanity}|${state.maxHumanity}|${personaPruned ? 1 : 0}|${state.overseerAuditActive ? 1 : 0}|${activePersona}`;
     if (!bootUsesDream && dreamStateSig !== this.lastDreamStateSig) {
       this.lastDreamStateSig = dreamStateSig;
+      this.dream.setMaxHumanity?.(state.maxHumanity);
       this.dream.setState(
         state.humanity,
         personaPruned,

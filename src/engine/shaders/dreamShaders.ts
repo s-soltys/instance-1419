@@ -41,6 +41,9 @@ uniform vec2 uFaceAnchor;       // per-persona normalized face center (0..1)
 uniform float uAnomalyProgress; // 0.0..1.0 global anomaly discovery progress
 uniform float uFractalStage;    // 1.0..6.0 current fractal shell stage
 uniform float uDreamCrackBleed; // 0.0..1.0 shifts.json anomalyPhase.dreamCrackBleed
+uniform vec2 uPointerUv;        // normalized pointer position in texture UV space
+uniform float uPointerHeat;     // 0.0..1.0 tactile Warmth-Wipe melt halo intensity
+uniform float uMaxHumanity;     // 0.0..1.0 permanent Max_H ceiling (blocks face wipe when pruned low)
 
 float luma(vec3 c) {
   return dot(c, vec3(0.299, 0.587, 0.114));
@@ -185,10 +188,19 @@ void main() {
     orig = orig * mix(vec3(1.0), vec3(1.045, 1.008, 0.95), pureWarm) + vec3(0.012, 0.006, 0.0) * pureWarm;
   }
 
+  // Tactile Warmth-Wipe cursor melt halo (resisted over face core when Max_H ceiling is permanently pruned low)
+  float rawFaceDist = length((uv - uFaceAnchor) * vec2(1.08, 0.82));
+  float rawFaceMask = smoothstep(0.30, 0.06, rawFaceDist);
+  float wipeDist = length((uv - uPointerUv) * vec2(uViewAspect * 0.66, 1.0));
+  float rawWipeHalo = smoothstep(0.24, 0.03, wipeDist) * clamp(uPointerHeat, 0.0, 1.0) * smoothstep(0.95, 0.55, hRaw);
+  float faceWipeResist = rawFaceMask * smoothstep(0.48, 0.34, clamp(uMaxHumanity, 0.0, 1.0));
+  float effectiveWipe = rawWipeHalo * (1.0 - faceWipeResist * 0.94);
+  float eLocal = e * (1.0 - effectiveWipe * 0.88);
+
   vec3 col = orig;
 
   // --- CANDIDATE K: Magnetic Contour Filaments & Simplex Ash (Shared 9-Tap Kernel) ---
-  if (e > 0.003) {
+  if (eLocal > 0.003) {
     // Fixed art-space kernel scale matching Round 2 casting lookdev across 720p/1080p/4K/mobile
     vec2 refRes = vec2(540.0, 304.0);
     vec2 px = 1.9 / refRes;
@@ -216,7 +228,7 @@ void main() {
 
     // Organic domain-warped phase so magnetic contour filaments breathe around human posture & relief
     float warp = fbm3(uv * 5.5 + vec2(uTime * 0.12, -uTime * 0.09));
-    float phase = sLum * (10.5 + 8.5 * e) + warp * 2.3 + uTime * 0.22;
+    float phase = sLum * (10.5 + 8.5 * eLocal) + warp * 2.3 + uTime * 0.22;
     float rawLine = abs(sin(phase * 3.14159265));
     float reliefMask = smoothstep(0.05, 0.30, gMag) * smoothstep(0.06, 0.85, sLum);
     float filament = pow(1.0 - rawLine, 5.5) * clamp(reliefMask * 1.4 + silhouette * 0.7, 0.0, 1.0);
@@ -229,27 +241,30 @@ void main() {
 
     // Abyssal slate base cooling warm pigment into midnight indigo-charcoal
     vec3 abyssal = mix(vec3(0.025, 0.035, 0.058), vec3(0.20, 0.25, 0.33), smoothstep(0.08, 0.75, sLum));
-    col = mix(orig, abyssal, e * 0.88);
+    col = mix(orig, abyssal, eLocal * 0.88);
 
     // Softly veil interior facial contrast behind living ash static while preserving human silhouette
-    float faceDist = length((uv - uFaceAnchor) * vec2(1.08, 0.82));
-    float faceZone = smoothstep(0.30, 0.06, faceDist);
-    float interiorFade = smoothstep(0.18, 1.0, e) * (1.0 - silhouette * 0.78);
-    float faceVeilBoost = smoothstep(0.55, 1.0, e) * faceZone * (1.0 - silhouette * 0.65) * 0.24;
+    float interiorFade = smoothstep(0.18, 1.0, eLocal) * (1.0 - silhouette * 0.78);
+    float faceVeilBoost = smoothstep(0.55, 1.0, eLocal) * rawFaceMask * (1.0 - silhouette * 0.65) * 0.24;
     vec3 ashVeil = vec3(0.035, 0.048, 0.072) + vec3(0.16, 0.20, 0.26) * (ashStatic * 0.70 + ashCloud * 0.30);
     col = mix(col, ashVeil, clamp(interiorFade * 0.74 + faceVeilBoost, 0.0, 0.90));
 
     // Dark charcoal silhouette anchor + luminous breathing contour filaments
-    col = mix(col, vec3(0.015, 0.022, 0.038), silhouette * e * 0.62);
+    col = mix(col, vec3(0.015, 0.022, 0.038), silhouette * eLocal * 0.62);
 
     float anomalyBleed = clamp(max(uDreamCrackBleed, uAnomalyProgress * smoothstep(1.0, 6.0, uFractalStage)), 0.0, 1.0);
-    vec3 filBase = mix(vec3(0.68, 0.58, 0.46), vec3(0.56, 0.72, 0.88), smoothstep(0.25, 0.85, e));
+    vec3 filBase = mix(vec3(0.68, 0.58, 0.46), vec3(0.56, 0.72, 0.88), smoothstep(0.25, 0.85, eLocal));
     vec3 filColor = mix(filBase, vec3(0.94, 0.76, 0.48), anomalyBleed * (0.35 + 0.30 * sin(uTime * 0.7 + warp * 4.0)));
-    col += filColor * filament * (0.28 + 0.55 * e);
-    col += vec3(0.20, 0.28, 0.38) * smoothstep(0.28, 0.78, dog) * e * 0.52;
+    col += filColor * filament * (0.28 + 0.55 * eLocal);
+    col += vec3(0.20, 0.28, 0.38) * smoothstep(0.28, 0.78, dog) * eLocal * 0.52;
 
     // Full-frame subtle living isotropic ash grain
-    col += vec3(ashFine - 0.5) * (0.055 + 0.135 * e);
+    col += vec3(ashFine - 0.5) * (0.055 + 0.135 * eLocal);
+  }
+
+  if (effectiveWipe > 0.01) {
+    float wipeRing = exp(-pow((wipeDist - 0.15) * 26.0, 2.0)) * effectiveWipe;
+    col += vec3(0.14, 0.08, 0.025) * effectiveWipe * 0.52 + vec3(0.95, 0.74, 0.42) * wipeRing * 0.16;
   }
 
   // Soft peripheral vignette anchoring the painting inside the frame

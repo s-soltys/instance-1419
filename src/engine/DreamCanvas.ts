@@ -65,6 +65,12 @@ export class DreamCanvas {
   private blendProgress = 1.0;
   private blendStartMs = 0;
   private humanity = 70;
+  private maxHumanity = 90;
+  private pointerUvX = 0.36;
+  private pointerUvY = 0.5;
+  private pointerTargetUvX = 0.36;
+  private pointerTargetUvY = 0.5;
+  private pointerHeat = 0.0;
   private pruned = false;
   private overseerActive = false;
   private anomalyProgress = 0;
@@ -91,6 +97,7 @@ export class DreamCanvas {
   private sliceStartMs = 0;
   private lastFrameMs = performance.now();
   private lastRenderMs = 0;
+  private readonly onPointerMoveBound = (e: PointerEvent) => this.handlePointerWipe(e);
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -138,6 +145,9 @@ export class DreamCanvas {
         uAnomalyProgress: { value: this.anomalyProgress },
         uFractalStage: { value: this.fractalStage },
         uDreamCrackBleed: { value: this.dreamCrackBleed },
+        uPointerUv: { value: new THREE.Vector2(this.pointerUvX, this.pointerUvY) },
+        uPointerHeat: { value: this.pointerHeat },
+        uMaxHumanity: { value: this.maxHumanity / 100 },
       },
     });
 
@@ -153,6 +163,40 @@ export class DreamCanvas {
 
     this.setPersona(this.currentPersonaId, this.currentVariantKey, false);
     window.addEventListener('resize', this.onResizeBound);
+    window.addEventListener('pointermove', this.onPointerMoveBound, { passive: true });
+  }
+
+  private handlePointerWipe(e: PointerEvent): void {
+    if (!this.active || this.overseerActive || !this.renderer) return;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = 1.0 - (e.clientY - rect.top) / rect.height;
+    if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+    this.triggerWarmthWipeAt(nx, ny);
+  }
+
+  triggerWarmthWipeAt(nx: number, ny: number): void {
+    const viewAspect = this.mat ? Number(this.mat.uniforms.uViewAspect.value) || 1.77 : 1.77;
+    const texAspect = this.activeTexAspect || 1.77;
+    let tx = nx;
+    let ty = ny;
+    if (viewAspect > texAspect) {
+      const scale = texAspect / viewAspect;
+      ty = (ny - 0.5) * scale + 0.5;
+    } else {
+      const scale = viewAspect / texAspect;
+      tx = (nx - 0.36) * scale + 0.36;
+    }
+    this.pointerTargetUvX = Math.max(0.01, Math.min(0.99, tx));
+    this.pointerTargetUvY = Math.max(0.01, Math.min(0.99, ty));
+    this.pointerHeat = 1.0;
+    this.lastRenderMs = 0;
+  }
+
+  setMaxHumanity(maxH: number): void {
+    this.maxHumanity = Math.max(10, Math.min(100, maxH));
+    this.lastRenderMs = 0;
   }
 
   /**
@@ -386,6 +430,7 @@ export class DreamCanvas {
     this.setActive(false);
     if (!this.initialized) return;
     window.removeEventListener('resize', this.onResizeBound);
+    window.removeEventListener('pointermove', this.onPointerMoveBound);
     for (const tex of this.textureCache.values()) {
       tex.dispose();
     }
@@ -457,6 +502,15 @@ export class DreamCanvas {
     }
     const targetPruned = this.pruned ? 1.0 : 0.0;
     const targetOverseer = this.overseerActive ? 1.0 : 0.0;
+    const targetMaxH = this.maxHumanity / 100;
+
+    // Warmth-Wipe pointer halo smoothing + 1.8s frost refreeze decay
+    const pointerLerp = Math.min(1, rawDt * 11.0);
+    this.pointerUvX += (this.pointerTargetUvX - this.pointerUvX) * pointerLerp;
+    this.pointerUvY += (this.pointerTargetUvY - this.pointerUvY) * pointerLerp;
+    if (this.pointerHeat > 0.0) {
+      this.pointerHeat = Math.max(0.0, this.pointerHeat - rawDt * 0.56);
+    }
 
     if (this.revealProgress < 1.0) {
       const elapsedSec = Math.max(0, (now - this.revealStartMs) / 1000);
@@ -480,7 +534,9 @@ export class DreamCanvas {
       this.revealProgress >= 1.0 &&
       this.blendProgress >= 1.0 &&
       this.slicePulse <= 0.005 &&
+      this.pointerHeat <= 0.005 &&
       Math.abs(targetH - u.uHumanity.value) < 0.002 &&
+      Math.abs(targetMaxH - u.uMaxHumanity.value) < 0.002 &&
       Math.abs(targetPruned - u.uPruned.value) < 0.002 &&
       Math.abs(targetOverseer - u.uOverseer.value) < 0.002 &&
       Math.abs(this.anomalyProgress - u.uAnomalyProgress.value) < 0.002 &&
@@ -500,6 +556,7 @@ export class DreamCanvas {
       : Math.min(1, 1 - Math.exp(-rawDt * 5.5));
     const smoothLerp = Math.min(1, 1 - Math.exp(-rawDt * 5.5));
     u.uHumanity.value += (targetH - u.uHumanity.value) * hLerp;
+    u.uMaxHumanity.value += (targetMaxH - u.uMaxHumanity.value) * smoothLerp;
     u.uPruned.value += (targetPruned - u.uPruned.value) * smoothLerp;
     u.uOverseer.value += (targetOverseer - u.uOverseer.value) * Math.min(1, 1 - Math.exp(-rawDt * 7.0));
     u.uAnomalyProgress.value += (this.anomalyProgress - u.uAnomalyProgress.value) * smoothLerp;
@@ -510,6 +567,8 @@ export class DreamCanvas {
     u.uWakeProgress.value = this.wakeProgress;
     u.uHeadTilt.value = this.headTiltRad;
     u.uSlicePulse.value = this.slicePulse;
+    (u.uPointerUv.value as THREE.Vector2).set(this.pointerUvX, this.pointerUvY);
+    u.uPointerHeat.value = this.pointerHeat;
 
     this.renderer.render(this.scene, this.camera);
   };
