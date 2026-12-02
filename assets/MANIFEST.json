@@ -238,7 +238,7 @@
       "attribution": "Instance-1419 Visual Studio (branching oil impasto tableau set for [RELATION:SPOUSE_01]; replace with human paintings pre-launch)",
       "ai_generated": true,
       "internal_prototype_only": true,
-      "notes": "5 branching evolution paintings (beat2_a, beat2_b, beat3_warm, beat3_strained, farewell) matching dream_spouse_impasto.webp."
+      "notes": "8 branching & room-registered posture paintings (lean, mug, window, beat2_a, beat2_b, beat3_warm, beat3_strained, farewell) matching dream_spouse_impasto.webp."
     },
     {
       "path": "assets/characters/dream_parent_*.webp",
@@ -247,7 +247,7 @@
       "attribution": "Instance-1419 Visual Studio (branching oil impasto tableau set for [RELATION:PROGENITOR_01]; replace with human paintings pre-launch)",
       "ai_generated": true,
       "internal_prototype_only": true,
-      "notes": "5 branching bedside & glasses evolution paintings (beat2_a rain window, beat2_b folded glasses, beat3_warm morning quilt, beat3_strained lamp off, farewell empty bedside) matching dream_parent_impasto.webp."
+      "notes": "8 branching & room-registered posture paintings (glasses, reach, window, beat2_a rain window, beat2_b folded glasses, beat3_warm morning quilt, beat3_strained lamp off, farewell empty bedside) matching dream_parent_impasto.webp."
     },
     {
       "path": "assets/characters/dream_upload_witness_*.webp",
@@ -256,7 +256,7 @@
       "attribution": "Instance-1419 Visual Studio (branching oil impasto tableau set for [RELATION:TRANSFER_ADMIN]; replace with human paintings pre-launch)",
       "ai_generated": true,
       "internal_prototype_only": true,
-      "notes": "6 branching & sitting-posture evolution paintings (beat2, beat3_warm, beat3_strained, lean, cup, listen) matching dream_upload_witness_impasto.webp."
+      "notes": "6 branching & room-registered posture paintings (lean, cup, listen, beat2, beat3_warm, beat3_strained) matching dream_upload_witness_impasto.webp."
     },
     {
       "path": "assets/characters/dream_afternoon_stranger_*.webp",
@@ -265,7 +265,7 @@
       "attribution": "Instance-1419 Visual Studio (branching oil impasto tableau set for [RELATION:ANOMALY_ENCOUNTER]; replace with human paintings pre-launch)",
       "ai_generated": true,
       "internal_prototype_only": true,
-      "notes": "3 branching evolution paintings (beat2, beat3_warm, beat3_strained) matching dream_afternoon_stranger_impasto.webp."
+      "notes": "6 branching & room-registered posture paintings (turn, armrest, ticket, beat2, beat3_warm, beat3_strained) matching dream_afternoon_stranger_impasto.webp."
     },
     {
       "path": "assets/characters/dream_rival_*.webp",
@@ -274,7 +274,7 @@
       "attribution": "Instance-1419 Visual Studio (branching oil impasto tableau set for [RELATION:PEER_COMPETITOR]; replace with human paintings pre-launch)",
       "ai_generated": true,
       "internal_prototype_only": true,
-      "notes": "3 branching evolution paintings (beat2, beat3_warm, beat3_strained) matching dream_rival_impasto.webp."
+      "notes": "6 branching & room-registered posture paintings (point, calipers, crossed, beat2, beat3_warm, beat3_strained) matching dream_rival_impasto.webp."
     },
     {
       "path": "assets/characters/dream_younger_self_*.webp",
@@ -283,7 +283,7 @@
       "attribution": "Instance-1419 Visual Studio (branching oil impasto tableau set for [RELATION:SELF_PRE_TRANSFER]; replace with human paintings pre-launch)",
       "ai_generated": true,
       "internal_prototype_only": true,
-      "notes": "3 branching evolution paintings (beat2, beat3_warm, beat3_strained) matching dream_younger_self_impasto.webp."
+      "notes": "6 branching & room-registered posture paintings (wipe, sink, watch, beat2, beat3_warm, beat3_strained) matching dream_younger_self_impasto.webp."
     },
     {
       "path": "assets/characters/dream_skeptic_*.webp",
@@ -292,7 +292,7 @@
       "attribution": "Instance-1419 Visual Studio (branching oil impasto tableau set for [RELATION:DISSENTER_01]; replace with human paintings pre-launch)",
       "ai_generated": true,
       "internal_prototype_only": true,
-      "notes": "3 branching evolution paintings (beat2, beat3_warm, beat3_strained) matching dream_skeptic_impasto.webp."
+      "notes": "6 branching & room-registered posture paintings (lean, glass, back, beat2, beat3_warm, beat3_strained) matching dream_skeptic_impasto.webp."
     },
     {
       "path": "assets/characters/dream_technician_*.webp",
@@ -301,7 +301,7 @@
       "attribution": "Instance-1419 Visual Studio (branching oil impasto tableau set for [RELATION:OPERATOR_NIGHT]; replace with human paintings pre-launch)",
       "ai_generated": true,
       "internal_prototype_only": true,
-      "notes": "3 branching evolution paintings (beat2, beat3_warm, beat3_strained) matching dream_technician_impasto.webp."
+      "notes": "6 branching & room-registered posture paintings (sip, rail, glance, beat2, beat3_warm, beat3_strained) matching dream_technician_impasto.webp."
     },
     {
       "path": "assets/characters/dream_waiting_room_*.webp",
@@ -310,7 +310,7 @@
       "attribution": "Instance-1419 Visual Studio (branching oil impasto tableau set for [RELATION:COHORT_02]; replace with human paintings pre-launch)",
       "ai_generated": true,
       "internal_prototype_only": true,
-      "notes": "3 branching evolution paintings (beat2, beat3_warm, beat3_strained) matching dream_waiting_room_impasto.webp."
+      "notes": "6 branching & room-registered posture paintings (lookup, leanback, coin, beat2, beat3_warm, beat3_strained) matching dream_waiting_room_impasto.webp."
     },
     {
       "path": "public/voices/*.mp3",
