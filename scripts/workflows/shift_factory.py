@@ -13,12 +13,22 @@ from pathlib import Path
 ROOT = Path(WORKSPACES[0]) if "WORKSPACES" in globals() and WORKSPACES else Path.cwd()
 SHIFTS_PATH = ROOT / "src" / "content" / "shifts.json"
 ANOMALIES_PATH = ROOT / "src" / "content" / "anomalies.json"
+CHARACTERS_PATH = ROOT / "src" / "content" / "characters.json"
 
 shift_num = int(args.get("shift", 2))
 
 shifts_data = json.loads(SHIFTS_PATH.read_text(encoding="utf-8"))
 anomalies_data = json.loads(ANOMALIES_PATH.read_text(encoding="utf-8"))
+characters_data = json.loads(CHARACTERS_PATH.read_text(encoding="utf-8"))
 anomalies_by_id = {a["id"]: a for a in anomalies_data.get("anomalies", [])}
+dream_postures_summary = json.dumps(
+    {
+        cid: ["base", *cdef.get("postureVariants", [])]
+        for cid, cdef in characters_data.get("characters", {}).items()
+        if cdef.get("role") == "dream_persona"
+    },
+    indent=2,
+)
 
 shift_def = next((s for s in shifts_data.get("shifts", []) if s.get("shift") == shift_num), None)
 if not shift_def:
@@ -120,7 +130,9 @@ draft_tasks = [
         "scope": (
             f"Author the 2D dreamscape Ink scene for Shift {shift_num} in `{dream_ink_rel}`: "
             f"`=== {dream_knot} ===` (plus any helper knots prefixed `dream_shift{shift_num}_`). "
-            "Keep dream personas as pure intact pre-upload memories unaware of the probe, pruning, or 41,802-year gap."
+            "Keep dream personas as pure intact pre-upload memories unaware of the probe, pruning, or 41,802-year gap. "
+            "Choreograph `# tableau:<pose>` tags across each speaking persona's room-registered `postureVariants` from `characters.json` "
+            "(cycling at least 2–3 distinct poses across turns to match physical beats)."
         ),
     },
 ]
@@ -131,12 +143,16 @@ def build_draft_prompt(task: dict) -> str:
 
 Read these SSOT docs and files first before writing:
 - `docs/VOICE_GUIDE.md` (5-role tone, §1.5 grammar/rhythm/physical sanity, §1.6 static branches without `{{var}}` in voiced lines)
+- `docs/ART_DIRECTION.md` (§3 Room-Registered Conversational Posture Variants & `# tableau:<pose>` choreography)
 - `docs/CANON.md` and `docs/BEAT_SHEET.md`
 - `src/content/dialogue/shared/vars.ink` and `src/content/characters.json`
-- `src/content/dialogue/spike_shift1.ink` (reference style, tag format, and H-branching)
+- `src/content/dialogue/spike_shift1.ink` (reference style, tag format, `# tableau:` posture shifts, and H-branching)
 
 Shift Cohesion Packet:
 {target_brief_summary}
+
+Available Dream Persona Room-Registered Postures (`characters.json` `postureVariants`):
+{dream_postures_summary}
 
 Strict Write Ownership:
 - ONLY create or edit `{task['file']}`.
@@ -151,6 +167,7 @@ Hard Narrative & Lint Rules:
 5. Zero proper names for loved ones (`[RELATION:*]` keys from `characters.json` only). Never address the player as `Instance-1419`, `Instance 1419`, or `1419`.
 6. Zero sci-fi jargon (`connectome`, `subjective years`, `air-gap`, `safety hardware`, `telemetry`) in warm/human speakers (`phantom_*`, `psyche_warmth`). Em-dashes <= 35% of lines.
 7. Every knot must be reachable from the root hook knots (`{', '.join(task['ownedKnots'])}`) or cleanly end with `-> DONE`.
+8. For every 2D dream scene, tag speaking lines with `# tableau:<pose>` using ONLY valid keys from that character's `tableaus` / `postureVariants` above (shift posture naturally across turns, using >= 3 distinct poses per dream scene).
 """
 
 
@@ -198,11 +215,12 @@ Return typed JSON {{pass, issues}} with exact `file`, `line` (1-based), `severit
             "prompt": f"""Run an independent read-only Consistency & Canon audit on Shift {shift_num} `.ink` files:
 {files_list}
 
-First read `.agents/skills/consistency-auditor/SKILL.md`, `docs/CANON.md`, `docs/BEAT_SHEET.md`, `docs/HARNESS.md` (§1.6), `src/content/shifts.json`, `src/content/anomalies.json`, `src/content/characters.json`, and `src/content/dialogue/shared/vars.ink`.
+First read `.agents/skills/consistency-auditor/SKILL.md`, `docs/CANON.md`, `docs/BEAT_SHEET.md`, `docs/ART_DIRECTION.md` (§3), `docs/HARNESS.md` (§1.6), `src/content/shifts.json`, `src/content/anomalies.json`, `src/content/characters.json`, and `src/content/dialogue/shared/vars.ink`.
 Do NOT edit any files. Check:
 1. Exact hook knot parity (`{opening_knot}`, `{post_required_knot}`, `{dream_knot}`, archive `{archive_echo_id}`) and valid `[[target:...]]` / `storyFlag` / external function signatures matching `vars.ink`.
 2. Canon boundaries: zero loved-one names (valid `[RELATION:*]` only), volunteer motive & 41,802-year evolution left ambiguous, `spoilerFloorShift` respected, pure intact dream personas unaware of probe/pruning.
 3. Unique `# id:` tags (no collision with `spike_shift1.ink`), valid `# speaker:` / `# kind:` / `# weight:` tags, zero unreachable/dead knots.
+4. Dream posture choreography: every `# tableau:<pose>` tag in dream scenes MUST resolve to a valid tableau key for its speaking persona in `src/content/characters.json` and cycle through >= 2–3 distinct room-registered `postureVariants` across the scene.
 
 Return typed JSON {{pass, issues}} with exact `file`, `line` (1-based), `severity` (`"error"` or `"warning"`), and concrete `fix` instructions.""",
         },

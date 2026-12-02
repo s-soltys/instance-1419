@@ -19,14 +19,16 @@ Use when creating or iterating on GLSL shaders in `src/engine/shaders/`, 3D cosm
    * Drive `STAR_VERTEX`/`SKY_FRAGMENT`/`ANOMALY_FRAGMENT` from `uSkySurveyTier` (`skyRevealTier` 1–6 + ~30° local sector deepening around decoded targets), `uFractalStage` (`1..6`), `uAnomalyProgress`, and `uSolDir` (20-year phase-lagged 3D spherical recursive fold filigree per `docs/ART_DIRECTION.md` §2.5).
    * Lazy-load all 15 `CosmicPlateId` plates into the bounded (`<= 6`) LRU GPU pool, angularly scaled by `scaleClass`, paired with the 6 diegetic 14px Zeiss SVG scale markers and reticle etches.
    * Keep spatial/optical/catalog fields in `anomalies.json` synced without overwriting `narrative-director` fields.
-2. **2D `H%` Painterly Degradation & Voronoi Bleed (`dreamShaders.ts`):**
-   * Drive Variant A (`uHumanity`, `uPruned`, `uOverseerActive`) plus `uAnomalyProgress`/`uFractalStage` Voronoi border crack bleed cleanly at 60fps across `H = 90%, 70%, 45%, 20%`.
-3. **Cohesive Swappable 2D Dream Characters:**
-   * Generate or curate dream character portraits and shared environment tableaus following `docs/ART_DIRECTION.md` §3 so all **9 personas** (`docs/CHARACTER_BIBLE.md`) share one unified oil-impasto look (`x: 0.14–0.55`, dark right third).
-   * Register every asset in `src/content/characters.json` AND log its provenance/license/`ai_generated` flag in `assets/MANIFEST.json`.
+2. **2D `H%` Painterly Degradation (`dreamShaders.ts` — Candidate K):**
+   * Drive Candidate K (*Magnetic Contour Filaments & Simplex Ash* — `uHumanity`, `uPruned`, `uOverseerActive`, wall-clock `uTime`) cleanly at 60fps across `H = 100%, 70%, 45%, 20%` per `docs/ART_DIRECTION.md` §3—zero rigid geometric Voronoi grids or regular tile patterns.
+3. **Cohesive Swappable 2D Dream Characters & Room-Registered Conversational Posture Variants:**
+   * Generate or curate dream character base paintings and branching tableaus following `docs/ART_DIRECTION.md` §3 so all **9 personas** (and any future character added to `characters.json`) share one unified oil-impasto look (`x: 0.14–0.55`, dark right third `x > 0.62`, `1280×720` WebP).
+   * **Mandatory Posture Variant Pipeline (`>= 3` per character):** Derive at least **3 room-registered conversational posture variants** directly from each character's `base` painting (`ImagePaths: [base]`), locking camera framing, room architecture, light direction, props, and dark right third while shifting only subtle natural body language (lean, prop interaction, window glance) so `DreamCanvas`'s `1.15s` wet oil-glaze `uBlend` transitions feel seamless.
+   * Register `postureVariants` + every `tableaus[key]` (`label`, `image`, calibrated `faceAnchor`) in `src/content/characters.json` AND log provenance/license/`ai_generated` in `assets/MANIFEST.json`.
 4. **Two-Speed Visual Verification:**
    * During active dev, run `npm run verify:fast` + targeted Playwright (`npm run test:visual:smoke` or `node scripts/e2e-visual.mjs --flows=sky,dream --mg=...`) across `1280x720` and `844x390` before handing off to `consistency-auditor` (full 21-instrument sweep runs in CI via `npm run test:visual`).
 
 ## Hard Constraints
 * Never hardcode portrait file paths in engine code—always resolve through `src/content/characters.json`.
+* Never introduce a new `dream_persona` without `>= 3` room-registered `postureVariants` verified on disk (enforced by `lint-narrative.mjs` Check 20 and `harness4Contracts.test.ts`).
 * Keep shader complexity mobile-WebGL safe (no heavy multi-pass raymarching loops that throttle phone GPUs).

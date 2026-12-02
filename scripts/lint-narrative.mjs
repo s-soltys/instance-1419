@@ -1244,6 +1244,86 @@ if (fs.existsSync(MUSIC_CATALOG_PATH)) {
   }
 }
 
+// 8. Check 20: Dream Persona Room-Registered Conversational Posture Variants (>= 3 per character) & Ink # tableau: tag integrity
+const dreamPersonaTableaus = new Map();
+const allTableauKeys = new Set();
+for (const [charId, charDef] of Object.entries(charactersJson.characters ?? {})) {
+  if (charDef?.role !== 'dream_persona') continue;
+  const tableaus = charDef.tableaus ?? {};
+  const keys = new Set(Object.keys(tableaus));
+  dreamPersonaTableaus.set(charId, keys);
+  for (const k of keys) allTableauKeys.add(k);
+
+  if (!tableaus.base) {
+    console.error(`[lint-narrative] Check 20: Dream persona "${charId}" missing required "base" tableau in characters.json`);
+    errors++;
+  }
+
+  const postureVariants = Array.isArray(charDef.postureVariants) ? charDef.postureVariants : [];
+  const uniquePostures = new Set(postureVariants);
+  if (uniquePostures.size < 3) {
+    console.error(
+      `[lint-narrative] Check 20: Dream persona "${charId}" must define >= 3 unique room-registered postureVariants in characters.json (found ${uniquePostures.size})`
+    );
+    errors++;
+  }
+  for (const poseKey of uniquePostures) {
+    if (!tableaus[poseKey]) {
+      console.error(
+        `[lint-narrative] Check 20: Dream persona "${charId}" postureVariant "${poseKey}" is missing from tableaus in characters.json`
+      );
+      errors++;
+    }
+  }
+  for (const [tKey, tDef] of Object.entries(tableaus)) {
+    const imgRel = tDef?.image;
+    if (typeof imgRel !== 'string' || !imgRel.trim()) {
+      console.error(`[lint-narrative] Check 20: Dream persona "${charId}.tableaus.${tKey}" missing image path`);
+      errors++;
+      continue;
+    }
+    const imgAbs = path.join(ROOT, imgRel);
+    if (!fs.existsSync(imgAbs) || fs.statSync(imgAbs).size <= 1024) {
+      console.error(`[lint-narrative] Check 20: Missing or empty tableau asset "${imgRel}" for "${charId}.tableaus.${tKey}"`);
+      errors++;
+    }
+  }
+}
+
+for (const fullPath of allInkPaths) {
+  const file = path.relative(DIALOGUE_DIR, fullPath).replace(/\\/g, '/');
+  const lines = fs.readFileSync(fullPath, 'utf8').split(/\r?\n/);
+  let currentPortrait = null;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^\s*===/.test(line)) currentPortrait = null;
+    const portraitHit = line.match(/# *portrait:([a-zA-Z0-9_-]+)/);
+    if (portraitHit) currentPortrait = portraitHit[1];
+
+    const tableauHit = line.match(/# *tableau:([a-zA-Z0-9_-]+)/);
+    if (!tableauHit) continue;
+    const tKey = tableauHit[1];
+    const speakerHit = line.match(/# *speaker:([a-zA-Z0-9_-]+)/);
+    const owner = speakerHit?.[1] && dreamPersonaTableaus.has(speakerHit[1])
+      ? speakerHit[1]
+      : currentPortrait && dreamPersonaTableaus.has(currentPortrait)
+        ? currentPortrait
+        : null;
+
+    if (owner) {
+      if (!dreamPersonaTableaus.get(owner)?.has(tKey)) {
+        console.error(
+          `[lint-narrative] Check 20: Unknown # tableau:${tKey} for "${owner}" in ${file}:${i + 1} (valid: ${[...(dreamPersonaTableaus.get(owner) ?? [])].join(', ')})`
+        );
+        errors++;
+      }
+    } else if (!allTableauKeys.has(tKey)) {
+      console.error(`[lint-narrative] Check 20: Unknown # tableau:${tKey} in ${file}:${i + 1}`);
+      errors++;
+    }
+  }
+}
+
 if (errors > 0) {
   console.error(`[lint-narrative] FAILED with ${errors} issue(s).`);
   process.exit(1);
@@ -1253,5 +1333,5 @@ if (softLongVoLines > 0) {
   console.log(`[lint-narrative] Note: ${softLongVoLines} voiced line(s) sit in soft ${VO_CHAR_WARN + 1}..${VO_CHAR_HARD_CAP} char range (under ${VO_CHAR_HARD_CAP} hard cap).`);
 }
 console.log(
-  `[lint-narrative] PASS (${totalInkWords} Ink words across ${compiledInkFiles.length} compiled Ink file(s), ${seenLineIds.size} unique line IDs, choice tags, Checks 13-19 cohesion/spoiler/scale contracts, 1420/1406 voice parity, anti-HTML & zero spoiler dots, Codex, VO & Lyria music verified).`
+  `[lint-narrative] PASS (${totalInkWords} Ink words across ${compiledInkFiles.length} compiled Ink file(s), ${seenLineIds.size} unique line IDs, choice tags, Checks 13-20 cohesion/spoiler/scale/posture contracts, 1420/1406 voice parity, anti-HTML & zero spoiler dots, Codex, VO & Lyria music verified).`
 );

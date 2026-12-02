@@ -2835,10 +2835,8 @@ export class UIController {
 
   private renderDreamDialogue(): void {
     if (!this.activeDreamSnapshot) return;
-    const latestTableau = [...this.activeDreamSnapshot.lastAddedEntries]
-      .reverse()
-      .find((e) => e.tableauCue)?.tableauCue;
-    if (latestTableau) {
+    const applyDreamTableau = (tableauKey?: string) => {
+      if (!tableauKey) return;
       const st = this.store.getState();
       const pid = st.activeDreamPersonaId || 'phantom_spouse';
       this.dream.setState(
@@ -2846,11 +2844,14 @@ export class UIController {
         st.prunedPersonas.includes(pid),
         st.overseerAuditActive,
         pid,
-        latestTableau
+        tableauKey
       );
-    }
+    };
 
     this.dialogueFeed.renderInto('#dream-scroll', '#dream-choices', this.activeDreamSnapshot, {
+      onEntryRevealed: (entry) => {
+        applyDreamTableau(entry.tableauCue);
+      },
       onChoose: (idx) => {
         this.dialogueFeed.handleChoice('#dream-scroll', '#dream-choices', this.dreamDialogue, idx, (snap) => {
           this.activeDreamSnapshot = snap;

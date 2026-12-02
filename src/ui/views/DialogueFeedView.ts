@@ -726,6 +726,7 @@ export class DialogueFeedView {
       onWakeToSky?: () => void;
       onCloseComms?: () => void;
       closeCommsLabel?: string;
+      onEntryRevealed?: (entry: DialogueEntry) => void;
     }
   ): void {
     this.cancelReveal();
@@ -806,7 +807,11 @@ export class DialogueFeedView {
     }
 
     if (this.pacingMode !== 'instant' && visibleAdded.length > 0) {
-      this.startClickToAdvanceReveal(scrollEl, choicesEl, visibleAdded);
+      this.startClickToAdvanceReveal(scrollEl, choicesEl, visibleAdded, handlers.onEntryRevealed);
+    } else if (visibleAdded.length > 0 && handlers.onEntryRevealed) {
+      for (const entry of visibleAdded) {
+        handlers.onEntryRevealed(entry);
+      }
     }
 
     // Scroll only after choicesEl has updated so flex-shrink never clips the latest line
@@ -826,7 +831,8 @@ export class DialogueFeedView {
   private startClickToAdvanceReveal(
     scrollEl: HTMLElement,
     choicesEl: HTMLElement,
-    addedEntries: DialogueEntry[]
+    addedEntries: DialogueEntry[],
+    onEntryRevealed?: (entry: DialogueEntry) => void
   ): void {
     const token = ++this.revealToken;
     const allEls = Array.from(scrollEl.querySelectorAll<HTMLElement>('.dialogue-entry'));
@@ -835,9 +841,10 @@ export class DialogueFeedView {
     const hasLeadingPlayerEcho = Boolean(addedEntries[0]?.isPlayerChoice);
     let revealedCount = Math.min(addedEntries.length, hasLeadingPlayerEcho ? 2 : 1);
 
-    // Speak the initial character line right away (non-blocking)
+    // Speak the initial character line right away (non-blocking) and notify reveal listeners
     const firstSpoken = addedEntries[revealedCount - 1];
     this.speakSingleEntry(firstSpoken);
+    if (firstSpoken) onEntryRevealed?.(firstSpoken);
 
     // If all lines of this turn are already visible, choices stay unlocked immediately
     if (revealedCount >= addedEntries.length) {
@@ -886,6 +893,7 @@ export class DialogueFeedView {
       }
       revealedCount += 1;
       this.speakSingleEntry(nextEntry);
+      if (nextEntry) onEntryRevealed?.(nextEntry);
 
       if (revealedCount >= addedEntries.length) {
         this.revealActive = false;
