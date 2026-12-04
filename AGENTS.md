@@ -18,12 +18,12 @@ Read this first every session. Keep this file `<80` lines; deeper specs live in 
 
 ## 3. Agent Personas & Modular Skills
 * **Personas (`.agents/personas/`):** `showrunner`, `narrative-director`, `ink-dialogue-writer`, `visual-shader-director`, `game-systems-engineer`, `consistency-auditor`.
-* **Skills (`.agents/skills/<name>/SKILL.md`):** `plot-architect`, `ink-dialogue-writer`, `prose-critic`, `visual-shader-studio`, `astro-asset-curator`, `audio-atmosphere-designer`, `engine-builder`, `consistency-auditor`, `playtest-verifier`.
-* **Creator vs. Critic Rule:** Authors never self-approve. Run `prose-critic` on every `.ink` or `ui_copy.json` edit, and run `consistency-auditor` + `playtest-verifier` before marking any feature `"passing"`.
+* **Skills (`.agents/skills/<name>/SKILL.md`):** `plot-architect`, `ink-dialogue-writer`, `prose-critic`, `voice-critic`, `visual-shader-studio`, `astro-asset-curator`, `audio-atmosphere-designer`, `engine-builder`, `consistency-auditor`, `playtest-verifier`.
+* **Creator vs. Critic Rule:** Authors never self-approve. Run `prose-critic` on every `.ink`/`ui_copy.json` edit, run `voice-critic` + `npm run audit:voices:strict` after every `npm run generate:voices` pass, and run `consistency-auditor` + `playtest-verifier` before marking any feature `"passing"`.
 
 ## 4. Director Interaction & Audio Handoff Defaults
 1. **1-by-1 Director Steering:** Use `ask_question` **one question at a time** at Creative Director abstraction (no multi-question walls). Confirm suspicious STT homophones whenever canon/scope-critical.
-2. **1-Shift-at-a-Time Factory Cadence:** `Draft -> Critics (prose-critic + consistency-auditor) -> Verify -> HTML Review Pack -> Confirm VO -> Live Playtest -> Next Shift`.
+2. **1-Shift-at-a-Time Factory Cadence:** `Draft -> Critics (prose-critic + consistency-auditor) -> Verify -> HTML Review Pack -> Confirm VO -> Multi-Take VO + voice-critic -> Live Playtest -> Next Shift`.
 3. **HTML Review Pack Before VO:** Export and present the 1-file HTML Shift Review Pack (`npm run export:review` -> `artifacts/shift_review.html`) first, and **ALWAYS ask the Director to confirm before running `npm run generate:voices`**.
 
 ## 5. Non-Negotiable Boundaries
@@ -38,5 +38,6 @@ Read this first every session. Keep this file `<80` lines; deeper specs live in 
 * **Protocol:** Read `PROGRESS.md`, `features.json`, and `git log -n 5`; pick **one** pending item; verify with `npm run verify:fast` (+ targeted `--smoke`/`--flows=` for UI/shader changes); update `features.json` + `PROGRESS.md` in the same atomic commit.
 * `npm run dev` — Local Vite dev server (`?dev=1` Director Overlay).
 * `npm run build` — Static pure-HTML production bundle (`dist/`).
-* `npm run export:review` — Export `artifacts/playscript.md` + 1-file HTML `artifacts/shift_review.html`.
+* `npm run export:review` — Export `artifacts/playscript.md` + 1-file HTML `artifacts/shift_review.html` (with anchor players & Voice QA badges).
+* `npm run audit:voices` / `npm run audit:voices:strict` — Deterministic audio consistency, anchor lock, loudness & prosody QA check.
 * `npm run verify:fast` / `npm run verify:smoke` / `npm run verify` — Fast Gates 1–8 (~5s), + smoke Playwright, or full 9-gate CI matrix.

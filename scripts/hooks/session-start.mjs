@@ -50,7 +50,7 @@ function main() {
     `[Harness 4.0 Session Boot] Branch: ${branch} | Active: ${activeFeature} | Git: ${dirtySummary}`,
     'Director Defaults:',
     '1. Ask 1 question at a time via ask_question at Director abstraction; confirm suspicious STT homophones.',
-    '2. Work 1 Shift at a time: Draft -> Critics (prose-critic + consistency-auditor) -> Verify -> HTML Review Pack -> Confirm VO -> Live Playtest.',
+    '2. Work 1 Shift at a time: Draft -> Critics (prose-critic + consistency-auditor) -> Verify -> HTML Review Pack -> Confirm VO -> audit:voices:strict + voice-critic -> Live Playtest.',
     '3. Keep prose plain, grounded, and low-jargon (1-3 line bursts across jumps, <=5 choices, rich ◇ ASK hubs, zero spoken "1419").',
     '4. Export & present artifacts/shift_review.html (`npm run export:review`) first; ALWAYS ask Director to confirm before `npm run generate:voices`.',
     '5. Use `npm run verify:fast` (~5s) during dev; reserve full `npm run verify` for CI or phase sign-off.',
