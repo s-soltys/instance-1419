@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { stripInlineMarkup, walkInkFiles } from './voice-extract.mjs';
+import { resolveAnchorsDir, stripInlineMarkup, walkInkFiles } from './voice-extract.mjs';
+import { analyzePunctuationAlignment, computeWer, endsWithCutoffDash } from './voice-qa-rules.mjs';
 
 const ROOT = path.resolve(process.cwd());
 const DIALOGUE_DIR = path.join(ROOT, 'src', 'content', 'dialogue');
@@ -16,9 +17,11 @@ const HTML_OUT_PATH = path.join(ROOT, 'artifacts', 'shift_review.html');
 const characters = JSON.parse(fs.readFileSync(CHARACTERS_PATH, 'utf8')).characters ?? {};
 const shiftsJson = fs.existsSync(SHIFTS_PATH) ? JSON.parse(fs.readFileSync(SHIFTS_PATH, 'utf8')) : { shifts: [] };
 const anomaliesJson = fs.existsSync(ANOMALIES_PATH) ? JSON.parse(fs.readFileSync(ANOMALIES_PATH, 'utf8')) : { anomalies: [] };
-const voiceProfiles = fs.existsSync(VOICE_PROFILES_PATH)
-  ? JSON.parse(fs.readFileSync(VOICE_PROFILES_PATH, 'utf8')).profiles ?? {}
-  : {};
+const voiceProfilesDoc = fs.existsSync(VOICE_PROFILES_PATH)
+  ? JSON.parse(fs.readFileSync(VOICE_PROFILES_PATH, 'utf8'))
+  : { profiles: {} };
+const voiceProfiles = voiceProfilesDoc.profiles ?? {};
+const ANCHORS_DIR = resolveAnchorsDir(voiceProfilesDoc, ROOT);
 const voiceScriptJson = fs.existsSync(VOICE_SCRIPT_PATH)
   ? JSON.parse(fs.readFileSync(VOICE_SCRIPT_PATH, 'utf8'))
   : { lines: [] };
@@ -254,7 +257,41 @@ function parseDialogueFile(relPath, absPath) {
     const mp3Disk = mp3Rel ? path.join(ROOT, 'public', mp3Rel) : null;
     const hasMp3 = Boolean(mp3Disk && fs.existsSync(mp3Disk) && fs.statSync(mp3Disk).size > 512);
     const voiceRec = lineId ? voiceRecById.get(lineId) : null;
-    const sttWer = typeof voiceRec?.sttWer === 'number' ? voiceRec.sttWer : null;
+    const isCutoff = endsWithCutoffDash(cleanBody);
+    const sttWer =
+      voiceRec?.spokenText && typeof voiceRec?.sttTranscript === 'string'
+        ? computeWer(voiceRec.spokenText, voiceRec.sttTranscript)
+        : typeof voiceRec?.sttWer === 'number'
+          ? voiceRec.sttWer
+          : null;
+    const punctQa =
+      voiceRec?.spokenText && typeof voiceRec?.sttTranscript === 'string'
+        ? analyzePunctuationAlignment(voiceRec.spokenText, voiceRec.sttTranscript, { isCutoff })
+        : { issues: [], severity: 'ok', penalty: 0 };
+    const qaBadges = [];
+    for (const iss of punctQa.issues) {
+      if (iss.severity === 'error' || iss.severity === 'warn') {
+        qaBadges.push({ severity: iss.severity, label: iss.code.replace(/_/g, ' '), title: iss.detail });
+      }
+    }
+    for (const flag of voiceRec?.qaFlags ?? []) {
+      const [sev, ...rest] = String(flag).includes(':') ? String(flag).split(':') : ['warn', String(flag)];
+      const code = rest.join(':');
+      if (!qaBadges.some((b) => b.label === code.replace(/_/g, ' '))) {
+        qaBadges.push({
+          severity: sev === 'error' ? 'error' : 'warn',
+          label: code.replace(/_/g, ' '),
+          title: flag,
+        });
+      }
+    }
+    const lufs = typeof voiceRec?.lufs === 'number' ? voiceRec.lufs : null;
+    const timbreSim = typeof voiceRec?.timbreSim === 'number' ? voiceRec.timbreSim : null;
+    const isFlaggedAudio =
+      Boolean(isVoicedSpeaker && hasMp3) &&
+      (qaBadges.length > 0 ||
+        (typeof sttWer === 'number' && sttWer > 0.12) ||
+        (lufs !== null && (lufs < -19.2 || lufs > -14.8)));
     if (isVoicedSpeaker) {
       voicedCount++;
       if (!hasMp3) missingMp3Count++;
@@ -271,6 +308,10 @@ function parseDialogueFile(relPath, absPath) {
       hasMp3,
       mp3Src: hasMp3 ? `../public/${mp3Rel}` : null,
       sttWer,
+      lufs,
+      timbreSim,
+      qaBadges,
+      isFlaggedAudio,
     });
   }
 
@@ -346,6 +387,46 @@ function renderShiftTargetCardsHtml() {
     .join('\n');
 }
 
+function renderVoiceAnchorsHtml() {
+  const cards = [];
+  for (const [spkId, prof] of Object.entries(voiceProfiles)) {
+    if (prof?.voiced === false) continue;
+    const v = prof?.voxcpm2;
+    if (!v?.anchorFile) continue;
+    const anchorDisk = path.join(ANCHORS_DIR, v.anchorFile);
+    const hasAnchor = fs.existsSync(anchorDisk) && fs.statSync(anchorDisk).size > 4096;
+    const relFromArtifacts = path.relative(path.dirname(HTML_OUT_PATH), anchorDisk).replace(/\\/g, '/');
+    const derivedEntries = Object.entries(v.derivedEmotionPrompts ?? {});
+    const derivedHtml = derivedEntries
+      .map(([emo, dp]) => {
+        const dpDisk = path.join(ANCHORS_DIR, dp.promptFile);
+        const hasDp = fs.existsSync(dpDisk) && fs.statSync(dpDisk).size > 4096;
+        const dpRel = path.relative(path.dirname(HTML_OUT_PATH), dpDisk).replace(/\\/g, '/');
+        return `<div class="anchor-sub">
+          <span class="pill pill-meta">derived · ${escapeHtml(emo)}</span>
+          ${hasDp ? `<audio controls preload="none" src="${escapeHtml(dpRel)}"></audio>` : `<span class="vo-badge vo-pending">prompt pending</span>`}
+        </div>`;
+      })
+      .join('');
+    cards.push(`
+      <div class="anchor-card" style="border-top-color:${escapeHtml(speakerColor(spkId))}">
+        <div class="anchor-title" style="color:${escapeHtml(speakerColor(spkId))}">${escapeHtml(speakerLabel(spkId))} <code>(${escapeHtml(spkId)})</code></div>
+        <div class="muted" style="font-size:11px;margin-bottom:6px">${escapeHtml(v.anchorFile)}${v.anchorSha256 ? ` · sha:${escapeHtml(v.anchorSha256.slice(0, 8))}` : ''}</div>
+        ${hasAnchor ? `<audio controls preload="none" src="${escapeHtml(relFromArtifacts)}"></audio>` : `<span class="vo-badge vo-pending">anchor not imported</span>`}
+        ${derivedHtml}
+      </div>
+    `);
+  }
+  return `
+    <details class="shift-panel">
+      <summary class="shift-summary">
+        <span class="shift-badge status-impl">CAST VOICE ANCHORS</span>
+        <span class="shift-title">Locked Biological Anchors &amp; Derived Emotion Prompts (${cards.length} voiced roles)</span>
+      </summary>
+      <div class="anchor-grid">${cards.join('\n')}</div>
+    </details>`;
+}
+
 function renderHtmlReview(sections, totals) {
   const allSpeakers = Array.from(
     new Set(sections.flatMap((s) => [...s.speakerLines.keys()]))
@@ -405,14 +486,28 @@ function renderHtmlReview(sections, totals) {
                 } else if (item.hasMp3) {
                   const werBadge =
                     typeof item.sttWer === 'number'
-                      ? `<span class="vo-badge ${item.sttWer <= 0.05 ? 'wer-ok' : item.sttWer <= 0.15 ? 'wer-warn' : 'wer-bad'}">WER ${(item.sttWer * 100).toFixed(1)}%</span>`
+                      ? `<span class="vo-badge ${item.sttWer <= 0.05 ? 'wer-ok' : item.sttWer <= 0.12 ? 'wer-warn' : 'wer-bad'}">WER ${(item.sttWer * 100).toFixed(1)}%</span>`
                       : '';
-                  audioHtml = `<div class="audio-row"><audio controls preload="none" src="${escapeHtml(item.mp3Src)}"></audio>${werBadge}</div>`;
+                  const lufsBadge =
+                    typeof item.lufs === 'number'
+                      ? `<span class="vo-badge ${item.lufs >= -19.2 && item.lufs <= -14.8 ? 'wer-ok' : 'wer-bad'}">${item.lufs.toFixed(1)} LUFS</span>`
+                      : '';
+                  const timbreBadge =
+                    typeof item.timbreSim === 'number'
+                      ? `<span class="vo-badge ${item.timbreSim >= 0.88 ? 'wer-ok' : 'wer-bad'}">SIM ${(item.timbreSim * 100).toFixed(0)}%</span>`
+                      : '';
+                  const qaFlagHtml = (item.qaBadges ?? [])
+                    .map(
+                      (b) =>
+                        `<span class="vo-badge ${b.severity === 'error' ? 'wer-bad' : 'wer-warn'}" title="${escapeHtml(b.title)}">${escapeHtml(b.label)}</span>`
+                    )
+                    .join('');
+                  audioHtml = `<div class="audio-row"><audio controls preload="none" src="${escapeHtml(item.mp3Src)}"></audio>${werBadge}${lufsBadge}${timbreBadge}${qaFlagHtml}</div>`;
                 } else {
                   audioHtml = `<span class="vo-badge vo-pending">unvoiced / pending</span>`;
                 }
                 return `
-                  <div class="line-card" data-item-type="line" data-speaker="${escapeHtml(item.speaker)}" data-unvoiced="${unvoicedPending ? '1' : '0'}" style="margin-left:${indent}px; border-left-color:${escapeHtml(color)}">
+                  <div class="line-card ${item.isFlaggedAudio ? 'line-flagged' : ''}" data-item-type="line" data-speaker="${escapeHtml(item.speaker)}" data-unvoiced="${unvoicedPending ? '1' : '0'}" data-flagged="${item.isFlaggedAudio ? '1' : '0'}" style="margin-left:${indent}px; border-left-color:${escapeHtml(color)}">
                     <div class="line-meta">
                       <span class="speaker-name" style="color:${escapeHtml(color)}">${escapeHtml(speakerLabel(item.speaker))}</span>
                       <span class="emotion-pill">${escapeHtml(item.emotion)}</span>
@@ -521,6 +616,11 @@ function renderHtmlReview(sections, totals) {
       background: rgba(11, 17, 25, 0.85); border: 1px solid rgba(255,255,255,0.06);
       border-left: 3px solid var(--zeiss); border-radius: 6px; padding: 10px 12px;
     }
+    .line-flagged { border-color: rgba(224,122,108,0.45); background: rgba(34, 18, 22, 0.55); }
+    .anchor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 12px; }
+    .anchor-card { background: rgba(9, 14, 21, 0.85); border: 1px solid var(--border); border-top: 2px solid var(--zeiss); border-radius: 8px; padding: 10px; }
+    .anchor-title { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+    .anchor-sub { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
     .line-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 4px; }
     .speaker-name { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
     .emotion-pill, .id-chip, .cond-chip, .hint-chip {
@@ -597,12 +697,15 @@ function renderHtmlReview(sections, totals) {
         </select>
         <label class="toggle"><input type="checkbox" id="filter-ask" /> ◇ ASK only</label>
         <label class="toggle"><input type="checkbox" id="filter-unvoiced" /> Unvoiced / Pending only</label>
+        <label class="toggle"><input type="checkbox" id="filter-flagged" /> Flagged Audio only</label>
       </div>
     </div>
   </header>
   <main>
     <div class="section-heading">Shifts &amp; Target Cohesion Cards (shifts.json + anomalies.json)</div>
     ${renderShiftTargetCardsHtml()}
+    <div class="section-heading" style="margin-top:22px">Cast Voice Anchors (Single-Anchor Identity Lock)</div>
+    ${renderVoiceAnchorsHtml()}
     <div class="section-heading" style="margin-top:28px">Compiled Dialogue &amp; Branch Script</div>
     ${sectionsHtml}
   </main>
@@ -612,6 +715,7 @@ function renderHtmlReview(sections, totals) {
       const spkSel = document.getElementById('filter-speaker');
       const askCb = document.getElementById('filter-ask');
       const unvCb = document.getElementById('filter-unvoiced');
+      const flagCb = document.getElementById('filter-flagged');
       const visEl = document.getElementById('visible-count');
 
       function applyFilters() {
@@ -619,9 +723,10 @@ function renderHtmlReview(sections, totals) {
         const spkVal = spkSel.value;
         const askOnly = askCb.checked;
         const unvOnly = unvCb.checked;
+        const flagOnly = flagCb.checked;
         let visibleItems = 0;
 
-        const hasItemFilter = askOnly || unvOnly || Boolean(spkVal);
+        const hasItemFilter = askOnly || unvOnly || flagOnly || Boolean(spkVal);
         document.querySelectorAll('.file-section').forEach((sec) => {
           const fileMatch = !fileVal || sec.dataset.file === fileVal;
           if (!fileMatch) {
@@ -639,6 +744,7 @@ function renderHtmlReview(sections, totals) {
               let show = true;
               if (askOnly && !(type === 'choice' && item.dataset.isAsk === '1')) show = false;
               if (unvOnly && !(type === 'line' && item.dataset.unvoiced === '1')) show = false;
+              if (flagOnly && !(type === 'line' && item.dataset.flagged === '1')) show = false;
               if (spkVal && !(type === 'line' && item.dataset.speaker === spkVal)) show = false;
               item.classList.toggle('hidden', !show);
               if (show) {
@@ -651,12 +757,12 @@ function renderHtmlReview(sections, totals) {
           });
           sec.classList.toggle('hidden', !secHasMatch && hasItemFilter);
         });
-        visEl.textContent = (fileVal || spkVal || askOnly || unvOnly)
+        visEl.textContent = (fileVal || spkVal || askOnly || unvOnly || flagOnly)
           ? 'Showing ' + visibleItems + ' matching item(s)'
           : '';
       }
 
-      [fileSel, spkSel, askCb, unvCb].forEach((el) => el.addEventListener('change', applyFilters));
+      [fileSel, spkSel, askCb, unvCb, flagCb].forEach((el) => el.addEventListener('change', applyFilters));
     })();
   </script>
 </body>

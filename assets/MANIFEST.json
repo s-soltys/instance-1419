@@ -313,14 +313,34 @@
       "notes": "6 branching & room-registered posture paintings (lookup, leanback, coin, beat2, beat3_warm, beat3_strained) matching dream_waiting_room_impasto.webp."
     },
     {
+      "path": "assets/voice-anchors/*.wav",
+      "source_url": "https://huggingface.co/mlx-community/VoxCPM2-8bit",
+      "source": "Instance-1419 Locked Cast 2 Biological Voice Anchors (Apache-2.0 local TTS)",
+      "license": "Apache-2.0",
+      "attribution": "Instance-1419 committed single-anchor biological cast reference WAVs (local Apache-2.0 MLX synthesis, SHA-256 locked in src/content/voice_profiles.json)",
+      "ai_generated": true,
+      "internal_prototype_only": true,
+      "notes": "Committed biological reference anchors (1 per speaker) used as VoxCPM2 ref_audio so voice identity stays identical across every branch, worktree, and future shift."
+    },
+    {
+      "path": "assets/voice-anchors/prompts/*.wav",
+      "source_url": "https://huggingface.co/mlx-community/VoxCPM2-8bit",
+      "source": "VoxCPM2 (OpenBMB / mlx-audio local)",
+      "license": "Apache-2.0",
+      "attribution": "VoxCPM2 8-bit timbre-locked derived emotion prompt clips cloned from each character's single biological anchor",
+      "ai_generated": true,
+      "internal_prototype_only": true,
+      "notes": "Timbre-verified degraded emotion prompt clips (clipped/fractured) cloned strictly from each character's primary anchorFile for Mode 4 prompt_audio conditioning without speaker swaps."
+    },
+    {
       "path": "public/voices/*.mp3",
       "source_url": "https://huggingface.co/mlx-community/VoxCPM2-8bit",
       "source": "VoxCPM2 (OpenBMB / mlx-audio local)",
       "license": "Apache-2.0",
-      "attribution": "VoxCPM2 8-bit (OpenBMB, Apache-2.0) local 48 kHz continuous-latent voice synthesis via mlx-audio with Parakeet TDT v3 STT WER verification",
+      "attribution": "VoxCPM2 8-bit (OpenBMB, Apache-2.0) local 48 kHz continuous-latent voice synthesis via mlx-audio with Parakeet TDT v3 prosody/acoustic QA",
       "ai_generated": true,
       "internal_prototype_only": false,
-      "notes": "Expressive character dialogue audio synthesized locally via scripts/generate-voices.mjs (--provider=voxcpm2) with single-anchor emotional steering, turn continuation, per-character EQ, EBU R128 -17 LUFS normalization (48 kHz mono 128 kbps MP3), and automated Parakeet TDT 0.6B v3 WER QA."
+      "notes": "Expressive character dialogue audio synthesized locally via scripts/generate-voices.mjs (--provider=voxcpm2) with committed single-anchor biological locking, timbre-verified derived emotion prompts, clean cut-off interrupt slicing, multi-take Parakeet TDT 0.6B v3 WER/punctuation/tail/timbre QA, character EQ, and short-clip-safe 2-pass EBU R128 -17 LUFS normalization into 24 kHz mono 64 kbps MP3."
     },
     {
       "path": "public/music/*.mp3",

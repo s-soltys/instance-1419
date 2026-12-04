@@ -1,7 +1,20 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { dedupeEntries, extractLinesFromInk, sha256File, stripInlineMarkup, walkInkFiles } from './voice-extract.mjs';
+import {
+  dedupeEntries,
+  extractLinesFromInk,
+  resolveAnchorsDir,
+  sha256File,
+  stripInlineMarkup,
+  walkInkFiles,
+} from './voice-extract.mjs';
+import {
+  analyzePunctuationAlignment,
+  CUTOFF_DANGLING_WORDS,
+  endsWithCutoffDash,
+  normalizeWordsForWer,
+} from './voice-qa-rules.mjs';
 
 const ROOT = path.resolve(process.cwd());
 const DIALOGUE_DIR = path.join(ROOT, 'src', 'content', 'dialogue');
@@ -477,6 +490,37 @@ if (fs.existsSync(VOICE_PROFILES_PATH)) {
         `[lint-narrative] Biological-original Kokoro fallback mismatch: ${sib.kokoroVoice} != ${arch.kokoroVoice}`
       );
       errors++;
+    }
+  }
+
+  // Check 12b: Single-Biological-Anchor Invariant (no legacy separate-seed VoiceDesign emotionAnchors)
+  for (const [spk, prof] of Object.entries(profiles)) {
+    if (prof?.voiced === false) continue;
+    const v = prof?.voxcpm2 ?? {};
+    const q = prof?.qwen3 ?? {};
+    if (!v.anchorFile) {
+      console.error(`[lint-narrative] Check 12b: Voiced speaker "${spk}" missing voxcpm2.anchorFile`);
+      errors++;
+    }
+    if (q.emotionAnchors && Object.keys(q.emotionAnchors).length > 0) {
+      console.error(
+        `[lint-narrative] Check 12b: Voiced speaker "${spk}" defines forbidden multi-seed qwen3.emotionAnchors (use voxcpm2.derivedEmotionPrompts cloned from single biological anchorFile)`
+      );
+      errors++;
+    }
+    for (const [emo, dp] of Object.entries(v.derivedEmotionPrompts ?? {})) {
+      if (!dp?.promptFile || !String(dp.promptFile).startsWith('prompts/')) {
+        console.error(
+          `[lint-narrative] Check 12b: ${spk}.voxcpm2.derivedEmotionPrompts.${emo}.promptFile must live under "prompts/"`
+        );
+        errors++;
+      }
+      if (dp?.promptFile === v.anchorFile) {
+        console.error(
+          `[lint-narrative] Check 12b: ${spk}.${emo} derivedEmotionPrompts.promptFile collides with primary anchorFile`
+        );
+        errors++;
+      }
     }
   }
 }
@@ -1068,6 +1112,16 @@ if (fs.existsSync(VOICE_PROFILES_PATH) && fs.existsSync(VOICE_SCRIPT)) {
         console.error(`[lint-narrative] Unbalanced quotation marks in voiced line "${entry.lineId}" (${file}:${entry._meta?.lineNum})`);
         errors++;
       }
+      // Check 12d: Cut-off interrupt lines ending on dangling articles/prepositions need pronunciation.json cutoffCompletions
+      if (endsWithCutoffDash(entry._meta?.rawText ?? entry.text)) {
+        const words = normalizeWordsForWer(entry.spokenText);
+        const lastWord = words[words.length - 1] ?? '';
+        if (CUTOFF_DANGLING_WORDS.has(lastWord) && !entry._meta?.hasExplicitCutoffCompletion) {
+          styleGate(
+            `Cut-off interrupt line "${entry.lineId}" ends on dangling word "${lastWord}" without a pronunciation.json cutoffCompletions entry`
+          );
+        }
+      }
     }
   }
 
@@ -1152,16 +1206,73 @@ if (fs.existsSync(VOICE_PROFILES_PATH) && fs.existsSync(VOICE_SCRIPT)) {
       }
     }
 
+    // Check 12c & 12e: Committed biological anchors + persisted prosody/punctuation QA gate
+    const anchorsDir = resolveAnchorsDir(voiceProfiles, ROOT);
+    const activeSpks = new Set((vs.lines ?? []).map((l) => l.speaker));
+    const activeEmoPairs = new Set((vs.lines ?? []).map((l) => `${l.speaker}:${l.emotion}`));
+    const qaExceptions = voiceProfiles?.voxcpm2?.qaExceptions ?? {};
+
+    for (const spk of activeSpks) {
+      const v = profiles[spk]?.voxcpm2;
+      if (!v?.anchorFile) continue;
+      const aPath = path.join(anchorsDir, v.anchorFile);
+      if (!fs.existsSync(aPath) || fs.statSync(aPath).size <= 4096) {
+        console.error(
+          `[lint-narrative] Check 12c: Missing committed biological anchor for active speaker "${spk}": ${path.relative(ROOT, aPath)}`
+        );
+        errors++;
+      } else if (v.anchorSha256 && sha256File(aPath) !== v.anchorSha256) {
+        console.error(
+          `[lint-narrative] Check 12c: Biological anchor SHA mismatch for "${spk}": disk=${sha256File(aPath)} != locked=${v.anchorSha256}`
+        );
+        errors++;
+      }
+      for (const [emo, dp] of Object.entries(v.derivedEmotionPrompts ?? {})) {
+        if (!activeEmoPairs.has(`${spk}:${emo}`)) continue;
+        const pPath = path.join(anchorsDir, dp.promptFile);
+        if (!fs.existsSync(pPath) || fs.statSync(pPath).size <= 4096) {
+          console.error(
+            `[lint-narrative] Check 12c: Missing derived emotion prompt for "${spk}:${emo}": ${path.relative(ROOT, pPath)}`
+          );
+          errors++;
+        } else if (dp.promptSha256 && sha256File(pPath) !== dp.promptSha256) {
+          console.error(
+            `[lint-narrative] Check 12c: Derived prompt SHA mismatch for "${spk}:${emo}": disk=${sha256File(pPath)} != locked=${dp.promptSha256}`
+          );
+          errors++;
+        }
+      }
+    }
+
+    for (const line of vs.lines ?? []) {
+      if (typeof line.sttTranscript !== 'string' || !line.sttTranscript.trim()) continue;
+      const allowedCodes = new Set(qaExceptions[line.lineId]?.allowCodes ?? []);
+      const isCutoff = Boolean(line.isCutoff || endsWithCutoffDash(line.text));
+      const pa = analyzePunctuationAlignment(line.spokenText, line.sttTranscript, { isCutoff });
+      for (const iss of pa.issues) {
+        if (iss.severity !== 'error' || allowedCodes.has(iss.code)) continue;
+        console.error(
+          `[lint-narrative] Check 12e (Voice QA): "${line.lineId}" (${line.speaker}/${line.emotion}) failed ${iss.code}: ${iss.detail}`
+        );
+        errors++;
+      }
+    }
+
     // --release MP3 format parity check (uniform 24000 Hz sample rate and <= 72000 bps)
     const voicesDir = path.join(ROOT, 'public', 'voices');
     if (fs.existsSync(voicesDir)) {
-      let hasFfprobe = true;
-      try {
-        execFileSync('ffprobe', ['-version'], { stdio: 'ignore' });
-      } catch {
-        hasFfprobe = false;
-      }
-      if (!hasFfprobe) {
+      const ffprobeBin = ['/opt/homebrew/bin/ffprobe', '/usr/local/bin/ffprobe', '/usr/bin/ffprobe', 'ffprobe'].find(
+        (cand) => {
+          if (cand !== 'ffprobe' && !fs.existsSync(cand)) return false;
+          try {
+            execFileSync(cand, ['-version'], { stdio: 'ignore' });
+            return true;
+          } catch {
+            return false;
+          }
+        }
+      );
+      if (!ffprobeBin) {
         warn('ffprobe not found on PATH; skipping --release MP3 format parity check (24000 Hz / <=72000 bps).');
       } else {
         const mp3Files = fs.readdirSync(voicesDir).filter((f) => f.endsWith('.mp3')).sort();
@@ -1170,7 +1281,7 @@ if (fs.existsSync(VOICE_PROFILES_PATH) && fs.existsSync(VOICE_SCRIPT)) {
           const fullMp3 = path.join(voicesDir, f);
           try {
             const rawProbe = execFileSync(
-              'ffprobe',
+              ffprobeBin,
               ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=sample_rate,bit_rate', '-of', 'json', fullMp3],
               { encoding: 'utf8' }
             );

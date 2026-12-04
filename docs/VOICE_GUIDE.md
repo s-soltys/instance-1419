@@ -24,11 +24,13 @@ Before any `.ink` edit or `ui_copy.json` change is considered ready, both the wr
 4. **No Cross-Character Prop Leakage:** Do not reuse Spouse-specific domestic props (`chipped mug`, `gutter`, `Tuesday`) inside the Intake Assistant, Overseer, or Sibling unless deliberately echoing a specific motif.
 5. **Blind Speaker-Voice Test:** Strip `# speaker:` tags from a cross-cast sample (`phantom_upload_witness`, `overseer`, `sibling_primary`, `phantom_spouse`, `archive_echo`). Each character must be identifiable from syntax, diction, and attitude alone.
 
-## 1.6 Two-Tier Voice Sync & Ask-Before-VO-Gen Contract
+## 1.6 Two-Tier Voice Sync, Single-Anchor Identity Lock & Ask-Before-VO-Gen Contract
 * **HTML Review Pack Before VO Generation:** After `.ink` edits pass `prose-critic` and `npm run verify:fast`, export `npm run export:review` (`artifacts/shift_review.html`) and **ALWAYS ask the Creative Director to confirm before running `npm run generate:voices`**.
-* **Selective Regeneration:** `scripts/generate-voices.mjs` keys every clip by `synthHash` + `audioSha256`. Unchanged lines are **never** re-synthesized; only new or modified lines are sent to VoxCPM2-8bit, and removed lines are pruned cleanly.
+* **Committed Single-Biological-Anchor Invariant:** Every voiced character has **exactly one** committed biological anchor WAV under `assets/voice-anchors/` (SHA-256 locked in `src/content/voice_profiles.json` and registered in `assets/MANIFEST.json`). Never assign a separate VoiceDesign seed for degraded emotions (`clipped`/`fractured`)—instead, clone a timbre-verified derived emotion prompt (`assets/voice-anchors/prompts/*.wav`) **from** that character's single biological anchor and pass `ref_audio = <biological_anchor>` + `prompt_audio = <derived_prompt>` in Mode 4. Silent anchor auto-generation is disabled (`requireCommittedAnchors: true`) so worktrees and PRs never drift into different voice actors.
+* **Selective Regeneration & Cut-Off Interrupt Hygiene:** `scripts/generate-voices.mjs` keys every clip by `synthHash` (including anchor + derived-prompt SHA-256 and `cutoffCompletions`) + `audioSha256`. Mid-sentence `—` interrupt lines ending on dangling words (`the`, `a`, `just`, etc.) declare calm completions in `src/content/pronunciation.json` (`cutoffCompletions`) and slice cleanly via Parakeet word timestamps with a 12ms fade-out.
 * **No Dynamic `{var}` in Voiced Lines:** Never embed `{humanity}` or other Ink variables inside voiced dialogue (use static conditional branches with separate `# id:` tags).
-* **Warn on Drafts, Hard-Block on `main` / `--release`:** `scripts/lint-narrative.mjs` warns on `.ink` ↔ `voice_script.json` drift, spoken jargon, `>35%` em-dashes, and `◇ ASK` hub floors on local dev/drafts, and **hard-fails** on PRs to `main`, pushes to `main`, `--release` (`24000 Hz` / `64k` MP3 parity included), or when `VOICE_SYNC_STRICT=1` is set (while `[RELATION:*]` parity, cross-knot burst chains, and spoken `1419` bans always hard-fail).
+* **Post-VO Quality Gates & `voice-critic`:** After synthesis, `npm run audit:voices:strict` verifies anchor SHA lock, `24000 Hz / <=72 kbps` mono MP3 parity, `-17 ± 2.2 LUFS` loudness, internal pause caps (`<=1.35s`), non-speech tail cleanliness, cross-emotion timbre consistency, and Parakeet punctuation/question alignment (with explicit `voxcpm2.qaExceptions` for rare intentional dramatic pauses). Always run `.agents/skills/voice-critic/SKILL.md` (direct listening verification) before opening a PR to `main`.
+* **Warn on Drafts, Hard-Block on `main` / `--release`:** `scripts/lint-narrative.mjs` and `scripts/audit-voices.mjs` warn on local dev/draft drift and **hard-fail** on PRs to `main`, pushes to `main`, `--release`, or `VOICE_SYNC_STRICT=1` (while `[RELATION:*]` parity, cross-knot burst chains, spoken `1419` bans, and the Single-Biological-Anchor invariant always hard-fail).
 
 ## 1.7 Pre-Scan Brief & Post-Scan Echo Prose Rules
 Every target entry in `src/content/anomalies.json` carries diegetic framing text authored to the same §1.5 native-English, hard-sci-fi bar as `.ink` dialogue:
@@ -93,9 +95,9 @@ All 8 Dream Personas (`phantom_spouse`, `phantom_parent`, `phantom_afternoon_str
 
 All character voice lines are synthesized locally using **VoxCPM2** (OpenBMB, Apache-2.0, 8-bit quantized 48 kHz continuous-latent TTS encoded to 24 kHz / 64 kbps MP3) running through Apple Silicon / MLX, with automated **Parakeet TDT 0.6B v3** STT WER verification. Everything required to configure, anchor, and generate lines is committed to the repository:
 
-* **Configuration:** [`src/content/voice_profiles.json`](../src/content/voice_profiles.json) holds the reserved Cast 2 single-anchor biological identities, `emotionInstructs` per emotion state (`warm`/`tender`/`fractured`, `measured`/`blunt`/`audit`, `warm`/`dry`/`joking`/`clipped`), `"voiced": false` for Psyche, and post-processing EQ/compression filters.
-* **Orchestration Script:** [`scripts/generate-voices.mjs`](../scripts/generate-voices.mjs) extracts all voiced dialogue lines from Ink stories (skipping `"voiced": false` speakers and stripping `(ARCHIVE · 1406):` prefixes), strips inline emotional markup (`[[warm:...]]`, `[[cold:...]]`), tracks turn continuation chains and per-line `synthHash` staleness, assigns deterministic IDs, and invokes the Python batch worker.
-* **MLX Worker:** [`scripts/generate-voices-voxcpm2.py`](../scripts/generate-voices-voxcpm2.py) loads `mlx-community/VoxCPM2-8bit` once, clones each speaker from a single canonical biological anchor with per-emotion `instruct` and turn continuation (`prompt_audio` + `prompt_text`), runs automated acoustic + Parakeet TDT v3 STT WER QA retries, and applies gentle edge fades + character EQ + two-pass EBU R128 `-17 LUFS` normalization into 48 kHz mono `128 kbps` MP3 (no `agate`).
+* **Configuration:** [`src/content/voice_profiles.json`](../src/content/voice_profiles.json) (`schema_version: 6`) holds the reserved Cast 2 single-anchor biological identities (`assets/voice-anchors/*.wav` + locked `anchorSha256`), timbre-verified `derivedEmotionPrompts` (`prompts/*_clipped.wav`, `prompts/*_fractured.wav`), `"voiced": false` for Psyche, QA bounds/exceptions, and post-processing EQ/compression filters.
+* **Orchestration & QA Scripts:** [`scripts/generate-voices.mjs`](../scripts/generate-voices.mjs) extracts voiced dialogue via [`scripts/voice-extract.mjs`](../scripts/voice-extract.mjs) (resolving `pronunciation.json` replacements + `cutoffCompletions` and hashing anchor/prompt SHAs into `synthHash`), invokes the Python batch worker, and persists full QA receipts into `voice_script.json`. [`scripts/audit-voices.mjs`](../scripts/audit-voices.mjs) (`npm run audit:voices:strict`) enforces anchor integrity, loudness, pause/tail hygiene, cross-emotion timbre consistency, and Parakeet punctuation alignment in Node + `ffmpeg` (CI-ready).
+* **MLX Worker:** [`scripts/generate-voices-voxcpm2.py`](../scripts/generate-voices-voxcpm2.py) loads `mlx-community/VoxCPM2-8bit` once, locks timbre to each speaker's committed biological anchor (`ref_audio`) with Mode 4 `prompt_audio` + `prompt_text` (primary anchor or timbre-verified derived emotion prompt), slices `—` cut-off lines cleanly via Parakeet word timestamps, runs multi-take (`--multi-take=N` + up to 3 automatic QA retries) scoring across WER, punctuation/clause alignment, tail energy, pause ceiling, and anchor F0/mel similarity, and applies edge fades + character EQ + short-clip-safe 2-pass EBU R128 `-17 LUFS` normalization into `24 kHz` mono `64 kbps` MP3 (no `agate`).
 
 ### Running on a New Machine
 
@@ -109,16 +111,20 @@ All character voice lines are synthesized locally using **VoxCPM2** (OpenBMB, Ap
    source .venv-voice/bin/activate
    pip install mlx mlx-audio soundfile numpy
    ```
-3. **Generate Voices (ONLY after Director confirmation of `artifacts/shift_review.html`):**
+3. **Generate & Audit Voices (ONLY after Director confirmation of `artifacts/shift_review.html`):**
    ```bash
    # Extract voice_script.json + voice_runtime.json only (safe without Director confirm):
    npm run generate:voices -- --extract-only
-   # From project root (uses VoxCPM2-8bit + Parakeet WER QA by default):
+   # Synthesize pending lines (uses committed assets/voice-anchors/ + Parakeet Prosody/Acoustic QA):
    npm run generate:voices
+   # High-precision multi-take regeneration on specific flagged line IDs:
+   npm run generate:voices -- --ids=ovs_open_high,dream_t3_mid_a --multi-take=3
+   # Deterministic audio consistency audit (also runs in CI on PRs to main):
+   npm run audit:voices:strict
    ```
    * *Per-shift selective synthesis:* `npm run generate:voices -- --shift=2`
-   * *Regenerating all anchors:* `npm run generate:voices -- --force-anchors`
+   * *Regenerating derived emotion prompts only:* `npm run generate:voices -- --force-prompts`
+   * *Regenerating biological anchors (recast only — updates anchorSha256):* `npm run generate:voices -- --force-anchors`
    * *Forcing complete regeneration:* `npm run generate:voices -- --force`
-   * *Generating specific lines:* `npm run generate:voices -- --ids=wake2_anim_transfer,intro_sib_open`
    * *Skipping STT QA pass (faster draft):* `npm run generate:voices -- --skip-stt-qa`
 
