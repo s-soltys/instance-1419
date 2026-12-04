@@ -88,6 +88,26 @@ export class MinigameHostView {
     return this.activeMinigame?.id ?? null;
   }
 
+  getFeedbackInfo(): {
+    id: string;
+    targetId: string | null;
+    instrumentCode: string;
+    title: string;
+    stageLabel: string;
+    backdrop3DMode: string;
+  } | null {
+    if (!this.isActive() || !this.activeMinigame) return null;
+    const refs = this.getHudRefs();
+    return {
+      id: this.activeMinigame.id,
+      targetId: this.activeSpec?.id ?? null,
+      instrumentCode: refs.codeEl?.textContent?.trim() || '',
+      title: refs.titleEl?.textContent?.trim() || this.activeMinigame.id,
+      stageLabel: refs.stageLabelEl?.textContent?.trim() || '',
+      backdrop3DMode: this.activeBackdrop3D?.mode ?? 'off',
+    };
+  }
+
   setActiveChangeCallback(cb: (minigameId: string | null) => void): void {
     this.onActiveChangeCb = cb;
   }

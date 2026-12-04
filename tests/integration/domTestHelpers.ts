@@ -135,6 +135,7 @@ export function createMockShowcaseScene() {
     triggerDeparturePullOut: vi.fn(),
     zoomBy: vi.fn(),
     resetView: vi.fn(),
+    renderForCapture: vi.fn(() => null),
     getPerfInfo: vi.fn(() => ({ active: false, calls: 0, triangles: 0, geometries: 0, textures: 0, dpr: 1 })),
     getInstrumentBridge: vi.fn(() => bridge),
     _bridge: bridge,
@@ -163,6 +164,7 @@ export function createMockOpticsScene() {
     slewToAnomaly: vi.fn(),
     zoomBy: vi.fn(),
     getViewportSize: vi.fn(() => ({ width: 1280, height: 720 })),
+    renderForCapture: vi.fn(() => null),
     getPerfInfo: vi.fn(() => ({ active: false, calls: 0, triangles: 0, geometries: 0, textures: 0, dpr: 1 })),
   };
 }
@@ -196,6 +198,7 @@ export function createMockDreamCanvas() {
     setDrowsyPeek: vi.fn(),
     triggerSleepClose: vi.fn(),
     setHumanityOscillation: vi.fn(),
+    renderForCapture: vi.fn(() => null),
     getPerfInfo: vi.fn(() => ({ active: false, calls: 0, triangles: 0, geometries: 0, textures: 0, dpr: 1 })),
   };
 }

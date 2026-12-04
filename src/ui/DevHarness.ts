@@ -40,6 +40,7 @@ export interface DevHarnessBridge {
   triggerStatusAlert(kind: 'prune' | 'unseal' | 'locked' | 'decoded'): void;
   previewTransition(kind: TransitionKind): void;
   exportTelemetry(): void;
+  openFeedback?(tab?: 'capture' | 'log'): void;
   resetAll(): void;
   getPerfSnapshot?: () => DevPerfSnapshot;
 }
@@ -177,6 +178,7 @@ export class DevHarness {
               <input id="qa-autohide" type="checkbox" checked />
               <span>Auto-hide on launch</span>
             </label>
+            <button class="qa-btn primary" id="qa-open-feedback" type="button">FEEDBACK [F8]</button>
             <button class="qa-btn" id="qa-export-telemetry" type="button">EXPORT TELEMETRY</button>
             <button class="qa-btn danger" id="qa-reset-btn" type="button">RESET SAVE</button>
             <button class="qa-btn" id="qa-close-btn" type="button">CLOSE [~]</button>
@@ -577,6 +579,10 @@ export class DevHarness {
     });
     this.host.querySelector('#qa-close-btn')?.addEventListener('click', () => {
       this.setOpen(false);
+    });
+    this.host.querySelector('#qa-open-feedback')?.addEventListener('click', () => {
+      this.setOpen(false);
+      this.bridge.openFeedback?.('capture');
     });
     this.host.querySelector('#qa-export-telemetry')?.addEventListener('click', () => {
       this.bridge.exportTelemetry();

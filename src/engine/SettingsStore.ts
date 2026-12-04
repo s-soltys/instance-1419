@@ -19,6 +19,7 @@ export interface UserSettings {
   dialoguePacing: DialoguePacingSetting;
   autoEngageInstrument: boolean;
   hapticsEnabled: boolean;
+  feedbackMode: boolean;
 }
 
 const SETTINGS_SCHEMA_VERSION = 2;
@@ -47,6 +48,7 @@ export function createDefaultSettings(): UserSettings {
     dialoguePacing: 'contemplative',
     autoEngageInstrument: pacing.optics.autoEngageEnabledDefault,
     hapticsEnabled: true,
+    feedbackMode: false,
   };
 }
 
@@ -82,6 +84,7 @@ function sanitizeSettings(raw: Partial<UserSettings> | null): UserSettings {
         ? raw.autoEngageInstrument
         : defaults.autoEngageInstrument,
     hapticsEnabled: typeof raw.hapticsEnabled === 'boolean' ? raw.hapticsEnabled : defaults.hapticsEnabled,
+    feedbackMode: typeof raw.feedbackMode === 'boolean' ? raw.feedbackMode : defaults.feedbackMode,
   };
 }
 

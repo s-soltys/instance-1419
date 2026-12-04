@@ -1352,6 +1352,14 @@ export class OpticsScene {
     });
   };
 
+  renderForCapture(): HTMLCanvasElement | null {
+    if (!this.initialized || !this.active || !this.renderer || !this.scene || !this.camera) {
+      return null;
+    }
+    this.renderer.render(this.scene, this.camera);
+    return this.renderer.domElement;
+  }
+
   dispose(): void {
     this.disposed = true;
     this.setActive(false);

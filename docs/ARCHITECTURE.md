@@ -62,11 +62,12 @@ Core serializable state persisted automatically between beats (`saveSchemaVersio
 * Multi-shift & Ending v8 fields: `storyFlags: Record<string, boolean>`, `elapsedRealYears: number`, `overseerDesynced: boolean`, `crudeSmileyForced: boolean`, `dreamVisitedRoomsThisShift: string[]`, `personaBeatIndex: Record<string, number>`, `expiredOptionalTargets: string[]`, `composedSignal: ComposedSignalState | null`, `endingId: EndingId | null`, `endingVariant: string | null`, `inkStateJson: string | null`
 * `TelemetryLogger` (`schemaVersion: 2`) exports `endingId`, `shiftDurationsSec`, `requiredScansCount`, `optionalScansCount`, `prunedCount`, `dialogueChoiceCount`, and `humanityTrajectory` (`{ min, max, final }`) via the Ending screen's 1-click JSON export.
 
-## 4. Director Overlay (`?dev=1`)
+## 4. Director Overlay (`?dev=1`) & Playtest Feedback Mode
 Enabled whenever the URL includes `?dev=1` (stripped or gated in release builds):
 * Jump to any `shift` or `mode` (`boot`, `waking_3d`, `dream_2d`, `ending_1/2/3`).
 * Live sliders for `humanity` (0–90%), `chaosDrift` (0–100%), and `opticalFidelity`.
 * Buttons to swap active Dream Persona portrait, fire an Overseer Audit Interrupt, or dump JSON telemetry summary.
+* **Playtest Feedback Mode (`Settings -> Preferences` / `?feedback=1` / `F8`):** Floating corner pill + native `<dialog>` note composer (`src/ui/FeedbackOverlay.ts`) capturing composite WebGL + DOM `.stage` screenshots (`src/engine/feedback/screenshotCapture.ts`), live dialogue/optics/minigame/console context, and IndexedDB-backed sessions (`FeedbackStore`) exportable as `.zip` (`FEEDBACK.md` + `feedback.json` + `screenshots/*.png`) or saved directly to `.feedback-sessions/` during `npm run dev`.
 
 ## 5. Asset & Verification Contracts
 * **`assets/MANIFEST.json`:** Every image, texture, star catalog, or audio file under `assets/` must have a matching manifest entry with `path`, `source`, `license` (no `CC BY-SA` or `NC`), `attribution`, and `ai_generated: boolean` (used to auto-render in-game Credits and prepare Steam's AI content survey accurately).

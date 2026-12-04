@@ -187,6 +187,16 @@ export class SettingsView {
                 <button class="etched-toggle" id="toggle-haptics" type="button" aria-pressed="true">ON</button>
               </div>
             </div>
+
+            <div class="settings-row">
+              <div class="settings-meta">
+                <strong>FEEDBACK &amp; DEBUG MODE</strong>
+                <span>Shows a floating feedback button (or press F8) to capture notes, screenshots, and telemetry for review.</span>
+              </div>
+              <div class="settings-controls">
+                <button class="etched-toggle" id="toggle-feedback-mode" type="button" aria-pressed="false">OFF</button>
+              </div>
+            </div>
           </section>
 
           <!-- TAB 3: CREDITS & RUN -->
@@ -374,6 +384,12 @@ export class SettingsView {
       this.audio.playCue('tick');
     });
 
+    overlay.querySelector('#toggle-feedback-mode')?.addEventListener('click', () => {
+      const cur = this.settingsStore.getSettings();
+      this.settingsStore.patch({ feedbackMode: !cur.feedbackMode });
+      this.audio.playCue('tick');
+    });
+
     // Run & Credits controls
     overlay.querySelector('#btn-settings-export')?.addEventListener('click', () => {
       this.audio.playCue('choice');
@@ -524,6 +540,13 @@ export class SettingsView {
       hapBtn.textContent = s.hapticsEnabled ? 'ON' : 'OFF';
       hapBtn.classList.toggle('is-on', s.hapticsEnabled);
       hapBtn.setAttribute('aria-pressed', String(s.hapticsEnabled));
+    }
+
+    const fbBtn = overlay.querySelector<HTMLButtonElement>('#toggle-feedback-mode');
+    if (fbBtn) {
+      fbBtn.textContent = s.feedbackMode ? 'ON' : 'OFF';
+      fbBtn.classList.toggle('is-on', s.feedbackMode);
+      fbBtn.setAttribute('aria-pressed', String(s.feedbackMode));
     }
   }
 }
