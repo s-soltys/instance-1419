@@ -1,0 +1,2445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>INSTANCE-1419 · Optics Entry/Exit &amp; Lens Focus Audition</title>
+<style>
+  :root {
+    --bg: #05080f;
+    --ink: #e8f1fa;
+    --muted: rgba(196, 218, 238, 0.64);
+    --amber: #e8aa5e;
+    --amber-soft: rgba(232, 170, 94, 0.22);
+    --cyan: #7ad4e4;
+    --cyan-soft: rgba(122, 212, 228, 0.22);
+    --mint: #7ad4b6;
+    --mint-soft: rgba(122, 212, 182, 0.24);
+    --hairline: rgba(180, 212, 238, 0.2);
+    --font-serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    user-select: none;
+  }
+
+  #stage {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 48%, #0a111d 0%, #05080f 68%, #020408 100%);
+  }
+
+  #audition-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: default;
+  }
+
+  /* Subtle photographic film grain */
+  .grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0.035;
+    background-image: radial-gradient(rgba(255,255,255,0.6) 0.5px, transparent 0.5px);
+    background-size: 3px 3px;
+  }
+
+  /* Top floating audition control deck (single flex column — zero row overlap at any viewport!) */
+  .top-chrome {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 20px 12px;
+    background: linear-gradient(180deg, rgba(4, 7, 13, 0.92) 0%, rgba(4, 7, 13, 0.58) 76%, transparent 100%);
+    pointer-events: none;
+  }
+
+  .audition-bar,
+  .sub-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 14px;
+    pointer-events: none;
+  }
+
+  .audition-bar > *,
+  .sub-bar > * {
+    pointer-events: auto;
+  }
+
+  .bar-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .brand-tag {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    margin-right: 6px;
+    white-space: nowrap;
+  }
+
+  .brand-tag b {
+    color: var(--amber);
+    font-weight: 600;
+  }
+
+  .tab-btn,
+  .ctrl-btn {
+    appearance: none;
+    background: rgba(8, 14, 24, 0.62);
+    border: none;
+    border-bottom: 1px solid rgba(180, 212, 238, 0.22);
+    color: rgba(212, 228, 244, 0.72);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.13em;
+    padding: 5px 9px;
+    cursor: pointer;
+    transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    white-space: nowrap;
+  }
+
+  .tab-btn:hover,
+  .ctrl-btn:hover {
+    color: #ffffff;
+    border-bottom-color: rgba(232, 170, 94, 0.65);
+    background: rgba(16, 26, 40, 0.76);
+  }
+
+  .tab-btn.active {
+    color: #ffe3b8;
+    border-bottom: 1.5px solid var(--amber);
+    background: rgba(232, 170, 94, 0.12);
+  }
+
+  .ctrl-btn.active {
+    color: #d6f7ff;
+    border-bottom: 1.5px solid var(--cyan);
+    background: rgba(122, 212, 228, 0.12);
+  }
+
+  .ctrl-btn.mint.active {
+    color: #c8ffe9;
+    border-bottom: 1.5px solid var(--mint);
+    background: rgba(122, 212, 182, 0.14);
+  }
+
+  .sep {
+    width: 1px;
+    height: 14px;
+    background: rgba(180, 212, 238, 0.18);
+    margin: 0 3px;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  /* Quiet bottom-left design notes + bottom-right hotkey whisper */
+  .audition-footer {
+    position: absolute;
+    bottom: 14px;
+    left: 20px;
+    right: 20px;
+    z-index: 18;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    pointer-events: none;
+  }
+
+  .concept-note {
+    max-width: min(560px, 64vw);
+    border-left: 1.5px solid rgba(232, 170, 94, 0.55);
+    padding: 4px 0 4px 12px;
+    background: linear-gradient(90deg, rgba(5, 9, 16, 0.72), transparent);
+  }
+
+  .concept-note-title {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.18em;
+    color: var(--amber);
+    margin-bottom: 3px;
+  }
+
+  .concept-note-body {
+    font-family: var(--font-serif);
+    font-size: 13px;
+    line-height: 1.42;
+    color: rgba(226, 238, 250, 0.84);
+    margin: 0;
+  }
+
+  .hotkey-hint {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    color: rgba(186, 214, 240, 0.62);
+    text-align: right;
+    text-shadow: 0 1px 8px rgba(0,0,0,0.9);
+  }
+
+  .hotkey-hint kbd {
+    display: inline-block;
+    padding: 1px 5px;
+    border: 1px solid rgba(186, 214, 240, 0.3);
+    color: rgba(232, 244, 255, 0.88);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    margin: 0 2px;
+  }
+
+  /* Compact viewport ergonomics (e.g. 844x390 landscape) */
+  @media (max-height: 520px), (max-width: 900px) {
+    .top-chrome {
+      padding: 5px 12px 6px;
+      gap: 4px;
+    }
+    .tab-btn, .ctrl-btn {
+      font-size: 8.5px;
+      padding: 3px 6px;
+      letter-spacing: 0.09em;
+    }
+    .brand-tag {
+      display: none;
+    }
+    .concept-note {
+      display: none;
+    }
+    .hotkey-hint {
+      display: none;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="audition-canvas"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <div class="top-chrome">
+    <header class="audition-bar">
+      <div class="bar-group">
+        <span class="brand-tag"><b>INSTANCE-1419</b> · OPTICS AUDITION</span>
+        <button class="tab-btn active" data-tab="brief" type="button">1 · ENTRY / EXIT (#6 + #8)</button>
+        <button class="tab-btn" data-tab="lens" type="button">2 · LNS-04 FOCUS (#11)</button>
+      </div>
+
+      <div class="bar-group" id="tab1-primary-controls">
+        <button class="ctrl-btn active" data-proposal="A" type="button">[1] A · COAXIAL MEDALLION</button>
+        <button class="ctrl-btn" data-proposal="B" type="button">[2] B · ORBITAL CALIPER</button>
+        <button class="ctrl-btn" data-proposal="C" type="button">[3] C · ZEISS IRIS STAGE</button>
+      </div>
+
+      <div class="bar-group hidden" id="tab2-primary-controls">
+        <button class="ctrl-btn active" data-lens-opt="1" type="button">[1] OPT 1 · OUTER DIOPTER COLLAR + WHEEL</button>
+        <button class="ctrl-btn" data-lens-opt="2" type="button">[2] OPT 2 · 2D POLAR DRAG (TWIST + PULL)</button>
+      </div>
+    </header>
+
+    <div class="sub-bar" id="tab1-sub-controls">
+      <div class="bar-group">
+        <button class="ctrl-btn active" data-target="con02" type="button">CON-02 · SOL–CENTAURI</button>
+        <button class="ctrl-btn" data-target="lns04" type="button">LNS-04 · CLUSTER J1419-A</button>
+        <span class="sep"></span>
+        <button class="ctrl-btn mint active" data-phase="entry" type="button">ENTRY · LOCKED</button>
+        <button class="ctrl-btn mint" data-phase="dive" type="button">PLAY DIVE ▸</button>
+        <button class="ctrl-btn mint" data-phase="exit" type="button">EXIT · COMPLETED</button>
+      </div>
+      <div class="bar-group">
+        <button class="ctrl-btn" id="btn-toggle-autodive" type="button">AUTO-DIVE ARC: OFF</button>
+      </div>
+    </div>
+
+    <div class="sub-bar hidden" id="tab2-sub-controls">
+      <div class="bar-group">
+        <button class="ctrl-btn active" data-lens-stage="2" type="button">PASS II · MIDDLE SHELL</button>
+        <button class="ctrl-btn" data-lens-stage="3" type="button">PASS III · INNER SHELL (93-BLY HEX)</button>
+        <span class="sep"></span>
+        <button class="ctrl-btn mint" id="btn-lens-scramble" type="button">SCRAMBLE</button>
+        <button class="ctrl-btn" id="btn-lens-solve" type="button">SNAP ALIGN</button>
+      </div>
+      <div class="bar-group">
+        <span id="lens-live-readout" style="font-family:var(--font-mono);font-size:9.5px;letter-spacing:0.15em;color:rgba(200,224,244,0.78);"></span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="audition-footer">
+    <div class="concept-note" id="concept-note">
+      <div class="concept-note-title" id="concept-note-title">PROPOSAL A · COAXIAL APERTURE MEDALLION</div>
+      <p class="concept-note-body" id="concept-note-body"></p>
+    </div>
+    <div class="hotkey-hint" id="hotkey-hint">
+      <kbd>SPACE</kbd> ENGAGE / RETURN · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> PROPOSALS · <kbd>T</kbd> SWITCH TARGET
+    </div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ==================== MATH & EASING HELPERS ====================
+  const TAU = Math.PI * 2;
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOutCubic = (t) => { const k = 1 - clamp01(t); return 1 - k * k * k; };
+  const easeInOutCubic = (t) => { const c = clamp01(t); return c < 0.5 ? 4*c*c*c : 1 - Math.pow(-2*c + 2, 3)/2; };
+  const wrapAngle = (a) => {
+    let r = (a + Math.PI) % TAU;
+    if (r < 0) r += TAU;
+    return r - Math.PI;
+  };
+  const angleDiff = (a, b) => wrapAngle(a - b);
+
+  function createRng(seedInit) {
+    let s = seedInit >>> 0;
+    return () => {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  // ==================== OPTIONAL TACTILE WEB AUDIO ====================
+  let audioCtx = null;
+  function playSoftTick(freq = 640, gain = 0.032, dur = 0.055) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(gain, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.01);
+    } catch (_) {}
+  }
+
+  function playIrisChord(ascending = true) {
+    const notes = ascending ? [293.66, 440, 587.33] : [587.33, 440, 293.66];
+    notes.forEach((f, i) => setTimeout(() => playSoftTick(f, 0.028, 0.24), i * 55));
+  }
+
+  // ==================== TARGET DATA ====================
+  const TARGETS = {
+    con02: {
+      id: 'con02',
+      code: 'CON-02',
+      label: 'SOL–CENTAURI BEARING',
+      scale: 'STAR SYSTEM · 10.0 LY',
+      actionVerb: 'TRACE BASELINE',
+      goalWord: 'TRACE',
+      whyNow: 'Verifying your astrometric zero-point opens Probe 1420\u2019s relay.',
+      howShort: 'Watch the reference comet flash, then tap the stars in order.',
+      statusDone: 'BASELINE LOCKED',
+      finding: 'Optical baseline anchored 10.0 light-years astern on Sol and Alpha Centauri.',
+      shiftCountLabel: 'SHIFT 1 · 1 OF 3',
+      shiftPips: [
+        { req: true, done: true, just: true },
+        { req: true, done: false, just: false },
+        { req: true, done: false, just: false },
+        { req: false, done: false, just: false },
+      ],
+    },
+    lns04: {
+      id: 'lns04',
+      code: 'LNS-04',
+      label: 'CLUSTER J1419-A',
+      scale: 'GALAXY CLUSTER · 4.6 BLY',
+      actionVerb: 'UNWARP LENS',
+      goalWord: 'UNWARP',
+      whyNow: 'Probe 1420 flagged an unbent line here; rule out mirror error.',
+      howShort: 'Rotate the concentric lens shells until the warped arcs align.',
+      statusDone: 'CLEAN LOCK',
+      finding: 'Quadrupole lensing inverted; straight nested notches persist behind Cluster J1419-A.',
+      shiftCountLabel: 'SHIFT 1 · 3 OF 3',
+      shiftPips: [
+        { req: true, done: true, just: false },
+        { req: true, done: true, just: false },
+        { req: true, done: true, just: true },
+        { req: false, done: false, just: false },
+      ],
+    },
+  };
+
+  const PROPOSAL_NOTES = {
+    A: {
+      title: 'PROPOSAL A · COAXIAL APERTURE MEDALLION (SINGLE UNIFIED CIRCLE)',
+      body: 'The scanning reticle itself blooms into an unboxed Zeiss dial: live animated schematic inside, lower arc IS the Enter CTA — zero floating box. Post-game mirrors the exact medallion sealed in mint, dropping confusing % completely.',
+    },
+    B: {
+      title: 'PROPOSAL B · ORBITAL CALIPER WING (UNOBSTRUCTED TARGET + TANGENT BEZEL)',
+      body: 'Leaves the live 3D target completely clear inside the central reticle. A crisp meridian line connects directly to a borderless circular schematic bezel on the right with the CTA fused onto its lower rim — combining right-side brief + Enter into one instrument.',
+    },
+    C: {
+      title: 'PROPOSAL C · ZEISS IRIS STAGE (FULL-BLEED OVERSEER-STYLE SCHEMATIC)',
+      body: 'Directly echoes the Overseer Wake-Up canvas aesthetic: a generous thin-hairline circular Zeiss field with live vector motion and an integrated shutter-latch CTA seated on the lower meridian. Exit mirrors it identically in mint.',
+    },
+  };
+
+  const LENS_NOTES = {
+    1: {
+      title: 'LNS-04 OPTION 1 · CONCENTRIC OUTER DIOPTER COLLAR + SCROLL WHEEL (RECOMMENDED)',
+      body: 'Just like a Zeiss telephoto lens: drag inside the circles to twist the active shear shell; drag the tight concentric outer diopter collar (or scroll wheel anywhere over the lens) to tune focal piston Δz. Zero bottom slider, zero angle/focus cross-coupling.',
+    },
+    2: {
+      title: 'LNS-04 OPTION 2 · DIRECT 2D POLAR DRAG (TWIST = ANGLE, RADIAL IN/OUT = FOCUS)',
+      body: 'Zero extra ring or slider: drag circularly around the center to rotate the active shell, and pull radially inward/outward to tune focal depth Δz (watch the breathing focal halo converge onto the active rim). Scroll wheel & arrows also work.',
+    },
+  };
+
+  // ==================== APP STATE ====================
+  const state = {
+    tab: 'brief', // 'brief' | 'lens'
+    proposal: 'A', // 'A' | 'B' | 'C'
+    targetKey: 'con02',
+    phase: 'entry', // 'entry' | 'dive' | 'exit' | 'pullback'
+    phaseT: 0,
+    phaseEnterT: 0,
+    autoDiveOn: false,
+    autoDiveProgress: 0,
+    hoverCta: false,
+    hoverCenter: false,
+    pointerX: 0,
+    pointerY: 0,
+    // Tab 2 Lens state
+    lensOption: 1, // 1 | 2
+    lensStage: 2, // 2 | 3
+    rings: [],
+    focalDepth: 0.16,
+    targetFocalDepth: 0.72,
+    dragMode: null, // 'ring' | 'collar' | 'polar' | null
+    lastPointerAngle: 0,
+    lastPointerRadius: 0,
+    polarAxisLock: null, // null | 'angle' | 'focal'
+    polarAccumAng: 0,
+    polarAccumRad: 0,
+    hoverZone: null, // 'ring' | 'collar' | null
+    wheelFlash: 0,
+    wasAngOk: false,
+    wasFocOk: false,
+    lockHold: 0,
+    lensSolvedFlash: 0,
+    lensSolved: false,
+  };
+
+  // Active hit zones updated during render for crisp pointer interaction
+  let hitZones = {
+    cta: null, // { type: 'circle'|'arc'|'rect', ... }
+    secondaryCta: null,
+  };
+
+  // ==================== CANVAS SETUP ====================
+  const canvas = document.getElementById('audition-canvas');
+  const ctx = canvas.getContext('2d');
+  let W = 1280;
+  let H = 720;
+  let DPR = 1;
+
+  function resize() {
+    W = Math.max(320, window.innerWidth);
+    H = Math.max(280, window.innerHeight);
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ==================== PRECOMPUTED STARFIELD & PROCEDURAL GALAXY PLATE ====================
+  const rngBg = createRng(14192026);
+  const bgStars = [];
+  const starColors = ['#fff5e4', '#ffd8a8', '#c8e0ff', '#9ec5ff', '#ffe6bd', '#e8f0ff'];
+  for (let i = 0; i < 240; i++) {
+    bgStars.push({
+      x: rngBg(),
+      y: rngBg(),
+      r: 0.5 + Math.pow(rngBg(), 3.2) * 2.1,
+      a: 0.16 + Math.pow(rngBg(), 1.8) * 0.72,
+      col: starColors[Math.floor(rngBg() * starColors.length)],
+      phase: rngBg() * TAU,
+      spiked: i < 14,
+    });
+  }
+
+  // Procedural offscreen sharp + blurred SMACS-style deep-field plate for Tab 2 (zero per-frame blur!)
+  let lensPlateSharp = null;
+  let lensPlateBlur = null;
+  function buildProceduralGalaxyPlates() {
+    const size = 512;
+    const sharp = document.createElement('canvas');
+    sharp.width = size;
+    sharp.height = size;
+    const sc = sharp.getContext('2d');
+
+    const grad = sc.createRadialGradient(size/2, size/2, 16, size/2, size/2, size*0.52);
+    grad.addColorStop(0, '#182436');
+    grad.addColorStop(0.45, '#0b1220');
+    grad.addColorStop(1, '#04070d');
+    sc.fillStyle = grad;
+    sc.fillRect(0, 0, size, size);
+
+    const rng = createRng(7231419);
+    // Soft nebulous cluster glow patches
+    for (let i = 0; i < 18; i++) {
+      const gx = size * (0.18 + rng() * 0.64);
+      const gy = size * (0.18 + rng() * 0.64);
+      const gr = 28 + rng() * 72;
+      const g = sc.createRadialGradient(gx, gy, 0, gx, gy, gr);
+      const warm = rng() > 0.45;
+      g.addColorStop(0, warm ? 'rgba(235, 176, 108, 0.14)' : 'rgba(122, 192, 240, 0.14)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      sc.fillStyle = g;
+      sc.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
+    }
+
+    // Distant elliptical & spiral galaxies across the deep field
+    for (let i = 0; i < 62; i++) {
+      const a = rng() * TAU;
+      const dist = Math.pow(rng(), 0.72) * size * 0.46;
+      const x = size/2 + Math.cos(a) * dist;
+      const y = size/2 + Math.sin(a) * dist;
+      const rx = 2.5 + rng() * 9.5;
+      const ry = rx * (0.28 + rng() * 0.45);
+      const rot = a + Math.PI * 0.5 + (rng() - 0.5) * 0.6;
+      const warm = rng() > 0.38;
+      sc.save();
+      sc.translate(x, y);
+      sc.rotate(rot);
+      const g = sc.createRadialGradient(0, 0, 0, 0, 0, rx);
+      g.addColorStop(0, warm ? 'rgba(255, 224, 174, 0.92)' : 'rgba(186, 226, 255, 0.88)');
+      g.addColorStop(0.45, warm ? 'rgba(218, 134, 72, 0.42)' : 'rgba(104, 168, 226, 0.36)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      sc.scale(1, ry / rx);
+      sc.fillStyle = g;
+      sc.beginPath();
+      sc.arc(0, 0, rx, 0, TAU);
+      sc.fill();
+      sc.restore();
+    }
+
+    // Crisp foreground cluster stars with subtle diffraction spikes
+    for (let i = 0; i < 95; i++) {
+      const x = rng() * size;
+      const y = rng() * size;
+      const r = 0.7 + Math.pow(rng(), 3.2) * 3.0;
+      const warm = rng() > 0.5;
+      sc.fillStyle = warm ? 'rgba(255, 240, 212, 0.92)' : 'rgba(196, 228, 255, 0.92)';
+      sc.beginPath();
+      sc.arc(x, y, r, 0, TAU);
+      sc.fill();
+      if (r > 2.0) {
+        sc.strokeStyle = warm ? 'rgba(255, 224, 176, 0.45)' : 'rgba(150, 214, 255, 0.5)';
+        sc.lineWidth = 0.9;
+        for (let k = 0; k < 3; k++) {
+          const ang = (k * Math.PI) / 3;
+          sc.beginPath();
+          sc.moveTo(x - Math.cos(ang) * r * 7, y - Math.sin(ang) * r * 7);
+          sc.lineTo(x + Math.cos(ang) * r * 7, y + Math.sin(ang) * r * 7);
+          sc.stroke();
+        }
+      }
+    }
+
+    // Pre-bake blurred pair ONCE
+    const blur = document.createElement('canvas');
+    blur.width = 256;
+    blur.height = 256;
+    const bc = blur.getContext('2d');
+    bc.save();
+    if ('filter' in bc) {
+      bc.filter = 'blur(7px)';
+      bc.drawImage(sharp, 0, 0, 256, 256);
+    } else {
+      bc.drawImage(sharp, 0, 0, 256, 256);
+    }
+    bc.restore();
+
+    lensPlateSharp = sharp;
+    lensPlateBlur = blur;
+  }
+  buildProceduralGalaxyPlates();
+
+  // ==================== LENS TAB STATE INIT ====================
+  const LENS_LANDMARKS = [
+    { angleRad: 0.28, colorHex: '#ffd285', arcSpan: 0.26 },
+    { angleRad: 2.22, colorHex: '#92ccff', arcSpan: 0.19 },
+    { angleRad: 4.50, colorHex: '#ff9678', arcSpan: 0.15 },
+  ];
+  const BOKEH_SPECS = [];
+  {
+    const rb = createRng(931419);
+    for (let i = 0; i < 16; i++) {
+      BOKEH_SPECS.push({ ang: rb() * TAU, rFrac: 0.24 + rb() * 0.70 });
+    }
+  }
+
+  function initLensStage(stageNum, seedOffset = 0) {
+    state.lensStage = stageNum;
+    state.dragMode = null;
+    state.polarAxisLock = null;
+    state.lockHold = 0;
+    state.lensSolved = false;
+    state.lensSolvedFlash = 0;
+    state.wasAngOk = false;
+    state.wasFocOk = false;
+    const rng = createRng(141900 + stageNum * 97 + seedOffset * 1337);
+    const bands = [
+      [0.70, 0.98],
+      [0.44, 0.68],
+      [0.20, 0.42],
+    ];
+    state.rings = bands.map(([rIn, rOut], idx) => {
+      const targetAngle = (rng() - 0.5) * 1.1;
+      const solved = idx < stageNum - 1;
+      const offset = solved ? 0 : (idx % 2 === 0 ? 1 : -1) * (0.95 + rng() * 0.9);
+      return {
+        idx,
+        angle: wrapAngle(targetAngle + offset),
+        targetAngle: wrapAngle(targetAngle),
+        rIn,
+        rOut,
+      };
+    });
+    state.targetFocalDepth = 0.28 + rng() * 0.46;
+    state.focalDepth = state.targetFocalDepth > 0.5 ? 0.14 : 0.84;
+  }
+  let scrambleCounter = 1;
+  initLensStage(2, 0);
+
+  // ==================== SHARED VECTOR DRAWING PRIMITIVES ====================
+  function drawSpikedStar(c, x, y, r, color, alpha, spikes = 6) {
+    c.save();
+    c.globalAlpha = clamp01(alpha);
+    // Soft concentric core halo (no shadowBlur)
+    c.fillStyle = color;
+    c.globalAlpha = clamp01(alpha * 0.18);
+    c.beginPath();
+    c.arc(x, y, r * 2.8, 0, TAU);
+    c.fill();
+    c.globalAlpha = clamp01(alpha * 0.42);
+    c.beginPath();
+    c.arc(x, y, r * 1.5, 0, TAU);
+    c.fill();
+    c.globalAlpha = clamp01(alpha);
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.arc(x, y, Math.max(1.2, r * 0.62), 0, TAU);
+    c.fill();
+
+    if (spikes > 0) {
+      c.strokeStyle = color;
+      c.lineWidth = Math.max(0.8, r * 0.22);
+      c.globalAlpha = clamp01(alpha * 0.7);
+      const axes = spikes === 6 ? 3 : 2;
+      const len = r * 3.6;
+      for (let k = 0; k < axes; k++) {
+        const a = (k * Math.PI) / axes;
+        c.beginPath();
+        c.moveTo(x - Math.cos(a) * len, y - Math.sin(a) * len);
+        c.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+        c.stroke();
+      }
+    }
+    c.restore();
+  }
+
+  function drawSkyBackdrop(c, tSec, targetKey, zoomBoost = 0, solvedMix = 0) {
+    // Deep space obsidian fill
+    c.fillStyle = '#05080f';
+    c.fillRect(0, 0, W, H);
+
+    // Subtle radial nebula warmth/coolness wash
+    const cx = W * 0.5;
+    const cy = H * 0.5;
+    const scale = 1 + zoomBoost * 0.42;
+
+    c.save();
+    c.translate(cx, cy);
+    c.scale(scale, scale);
+    c.translate(-cx, -cy);
+
+    // Ambient starfield
+    for (let i = 0; i < bgStars.length; i++) {
+      const s = bgStars[i];
+      const sx = s.x * W;
+      const sy = s.y * H;
+      const tw = 0.78 + 0.22 * Math.sin(tSec * 1.3 + s.phase);
+      const a = s.a * tw * (1 - solvedMix * 0.35);
+      if (s.spiked) {
+        drawSpikedStar(c, sx, sy, s.r * 1.1, s.col, a * 0.85, 6);
+      } else {
+        c.fillStyle = s.col;
+        c.globalAlpha = a;
+        c.beginPath();
+        c.arc(sx, sy, s.r, 0, TAU);
+        c.fill();
+      }
+    }
+    c.globalAlpha = 1;
+
+    // Live 3D-style celestial target at center
+    if (solvedMix < 0.99) {
+      const skyAlpha = 1 - solvedMix;
+      c.save();
+      c.globalAlpha = skyAlpha;
+      if (targetKey === 'con02') {
+        // Twin Sol + Alpha Centauri golden stars (mirroring screenshot 06)
+        const solX = cx - 42;
+        const solY = cy - 8;
+        const cenX = cx + 62;
+        const cenY = cy + 16;
+
+        // Soft warm corona rings
+        const g1 = c.createRadialGradient(solX, solY, 2, solX, solY, 130);
+        g1.addColorStop(0, 'rgba(255, 248, 224, 0.95)');
+        g1.addColorStop(0.18, 'rgba(255, 222, 158, 0.55)');
+        g1.addColorStop(0.5, 'rgba(218, 168, 92, 0.14)');
+        g1.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = g1;
+        c.beginPath();
+        c.arc(solX, solY, 130, 0, TAU);
+        c.fill();
+
+        // 6-point JWST diffraction spikes
+        c.strokeStyle = 'rgba(255, 232, 184, 0.45)';
+        c.lineWidth = 2.2;
+        for (let k = 0; k < 3; k++) {
+          const a = (k * Math.PI) / 3 + 0.08;
+          c.beginPath();
+          c.moveTo(solX - Math.cos(a) * 185, solY - Math.sin(a) * 185);
+          c.lineTo(solX + Math.cos(a) * 185, solY + Math.sin(a) * 185);
+          c.stroke();
+        }
+        c.fillStyle = '#fffdf5';
+        c.beginPath();
+        c.arc(solX, solY, 14, 0, TAU);
+        c.fill();
+
+        // Alpha Centauri companion
+        const g2 = c.createRadialGradient(cenX, cenY, 2, cenX, cenY, 64);
+        g2.addColorStop(0, 'rgba(255, 234, 182, 0.92)');
+        g2.addColorStop(0.32, 'rgba(232, 170, 94, 0.42)');
+        g2.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = g2;
+        c.beginPath();
+        c.arc(cenX, cenY, 64, 0, TAU);
+        c.fill();
+      } else {
+        // Cluster J1419-A gravitational lensing plate + faint straight horizon notch
+        if (lensPlateSharp) {
+          c.save();
+          c.beginPath();
+          c.arc(cx, cy, Math.min(W, H) * 0.29, 0, TAU);
+          c.clip();
+          c.globalAlpha = skyAlpha * 0.78;
+          const span = Math.min(W, H) * 0.62;
+          c.drawImage(lensPlateSharp, cx - span/2, cy - span/2, span, span);
+          c.restore();
+        }
+        // Subtle Einstein caustic arcs
+        c.strokeStyle = 'rgba(232, 182, 112, 0.55)';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.arc(cx, cy, 88, -0.5, 0.35);
+        c.stroke();
+        c.strokeStyle = 'rgba(138, 212, 245, 0.5)';
+        c.beginPath();
+        c.arc(cx, cy, 108, 1.9, 2.75);
+        c.stroke();
+        // Faint ruled 93-BLY discontinuity notch
+        c.strokeStyle = 'rgba(148, 224, 255, 0.38)';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(cx - 110, cy - 52);
+        c.lineTo(cx + 108, cy + 56);
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    // Solved minigame blurred background preview (for Exit / Completed mirror state)
+    if (solvedMix > 0.01) {
+      c.save();
+      c.globalAlpha = solvedMix;
+      if (lensPlateBlur) {
+        const span = Math.max(W, H) * 0.92;
+        c.globalAlpha = solvedMix * 0.52;
+        c.drawImage(lensPlateBlur, cx - span/2, cy - span/2, span, span);
+      }
+      // Subtle solved nebula/asterism residual glow
+      const g = c.createRadialGradient(cx, cy, 10, cx, cy, Math.min(W, H) * 0.48);
+      g.addColorStop(0, targetKey === 'con02' ? 'rgba(122, 212, 182, 0.14)' : 'rgba(122, 212, 228, 0.16)');
+      g.addColorStop(0.55, 'rgba(8, 16, 28, 0.42)');
+      g.addColorStop(1, 'rgba(3, 6, 12, 0.88)');
+      c.globalAlpha = solvedMix;
+      c.fillStyle = g;
+      c.fillRect(0, 0, W, H);
+      c.restore();
+    }
+
+    c.restore();
+
+    // Subtle etched RA/DEC observatory rulers along top/left edges (grounding the 3D sky context)
+    c.save();
+    c.strokeStyle = 'rgba(190, 220, 244, 0.16)';
+    c.lineWidth = 1;
+    const raW = Math.min(440, W * 0.46);
+    const raX0 = cx - raW * 0.5;
+    c.beginPath();
+    for (let x = 0; x <= raW; x += 14) {
+      const maj = x % 70 === 0;
+      c.moveTo(raX0 + x, H - 14);
+      c.lineTo(raX0 + x, H - (maj ? 22 : 18));
+    }
+    c.stroke();
+
+    const decH = Math.min(260, H * 0.42);
+    const decY0 = cy - decH * 0.5;
+    c.beginPath();
+    for (let y = 0; y <= decH; y += 14) {
+      const maj = y % 70 === 0;
+      c.moveTo(14, decY0 + y);
+      c.lineTo(14 + (maj ? 8 : 4), decY0 + y);
+    }
+    c.stroke();
+    c.restore();
+  }
+
+  // ==================== LIVE LOOPING VECTOR SCHEMATICS (OVERSEER AESTHETIC) ====================
+  function drawAnimatedSchematic(c, targetKey, cx, cy, r, tSec, completed = false) {
+    c.save();
+    if (targetKey === 'con02') {
+      // 4-star iconic untangled asterism inside radius r
+      const pts = [
+        { x: cx - r * 0.66, y: cy + r * 0.26 },
+        { x: cx - r * 0.18, y: cy - r * 0.42 },
+        { x: cx + r * 0.24, y: cy + r * 0.18 },
+        { x: cx + r * 0.68, y: cy - r * 0.34 },
+      ];
+
+      // Subtle circular astrometric reference ring
+      c.strokeStyle = completed ? 'rgba(122, 212, 182, 0.22)' : 'rgba(164, 206, 236, 0.16)';
+      c.setLineDash([2, 6]);
+      c.lineWidth = 1;
+      c.beginPath();
+      c.arc(cx, cy, r * 0.88, 0, TAU);
+      c.stroke();
+      c.setLineDash([]);
+
+      if (completed) {
+        // Locked mint asterism wash + glowing filaments
+        c.fillStyle = 'rgba(122, 212, 182, 0.08)';
+        c.beginPath();
+        pts.forEach((p, i) => (i === 0 ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y)));
+        c.closePath();
+        c.fill();
+
+        c.strokeStyle = 'rgba(122, 212, 182, 0.88)';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        pts.forEach((p, i) => (i === 0 ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y)));
+        c.stroke();
+
+        // Gentle traveling confirmation shimmer along locked baseline
+        const pulse = 0.72 + 0.28 * Math.sin(tSec * 2.0);
+        pts.forEach((p, i) => {
+          drawSpikedStar(c, p.x, p.y, i === 0 ? 4.4 : 3.5, '#7ad4b6', 0.92 * pulse, 6);
+          c.strokeStyle = 'rgba(122, 212, 182, 0.55)';
+          c.lineWidth = 1;
+          c.beginPath();
+          c.arc(p.x, p.y, 9, 0, TAU);
+          c.stroke();
+        });
+      } else {
+        // Pre-game looping comet trace animation (cycle = 4.2s)
+        const cycle = (tSec % 4.2) / 4.2; // 0..0.72 tracing 3 segments, 0.72..0.92 hold, 0.92..1 fade
+        const traceU = clamp01(cycle / 0.68) * 3; // 0..3
+        const fadeEnv = cycle > 0.86 ? 1 - (cycle - 0.86) / 0.14 : clamp01(cycle / 0.06);
+
+        // Faint dashed guide polyline
+        c.strokeStyle = 'rgba(156, 206, 236, 0.22)';
+        c.setLineDash([3, 5]);
+        c.lineWidth = 1;
+        c.beginPath();
+        pts.forEach((p, i) => (i === 0 ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y)));
+        c.stroke();
+        c.setLineDash([]);
+
+        // Traced glowing amber filament up to current comet head
+        const segIdx = Math.min(2, Math.floor(traceU));
+        const segFrac = easeInOutCubic(traceU - segIdx);
+        const headX = lerp(pts[segIdx].x, pts[segIdx + 1].x, segFrac);
+        const headY = lerp(pts[segIdx].y, pts[segIdx + 1].y, segFrac);
+
+        c.strokeStyle = `rgba(232, 170, 94, ${(0.88 * fadeEnv).toFixed(3)})`;
+        c.lineWidth = 1.65;
+        c.beginPath();
+        c.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i <= segIdx; i++) c.lineTo(pts[i].x, pts[i].y);
+        c.lineTo(headX, headY);
+        c.stroke();
+
+        // Stars + arrival bloom rings
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          const reached = traceU >= i - 0.02;
+          const arriveAge = reached ? clamp01((traceU - i) / 0.65) : 0;
+          const isFinal = i === 3 && traceU >= 2.98;
+          const col = isFinal ? '#7ad4b6' : reached ? '#ffe2ad' : '#7ad4e4';
+          drawSpikedStar(c, p.x, p.y, reached ? 4.0 : 2.8, col, (reached ? 0.96 : 0.62) * (0.4 + 0.6 * fadeEnv), 6);
+
+          // Expanding caustic ring on comet arrival
+          if (reached && arriveAge < 1) {
+            c.strokeStyle = isFinal ? '#7ad4b6' : '#e8aa5e';
+            c.globalAlpha = (1 - arriveAge) * 0.72 * fadeEnv;
+            c.lineWidth = 1.1;
+            c.beginPath();
+            c.arc(p.x, p.y, 7 + arriveAge * 14, 0, TAU);
+            c.stroke();
+            c.globalAlpha = 1;
+          }
+
+          // Whisper index digit
+          c.font = '600 8.5px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+          c.fillStyle = reached ? 'rgba(255, 232, 188, 0.85)' : 'rgba(156, 206, 236, 0.55)';
+          c.textAlign = 'center';
+          c.fillText(String(i + 1), p.x, p.y + (i % 2 === 0 ? 17 : -12));
+        }
+
+        // Comet head sparkle while moving
+        if (traceU < 2.98 && fadeEnv > 0.1) {
+          drawSpikedStar(c, headX, headY, 3.6, '#fff4da', 0.95 * fadeEnv, 4);
+        }
+      }
+    } else {
+      // LNS-04 Gravitational Lens Focus animated schematic
+      const radii = [r * 0.82, r * 0.55, r * 0.30];
+      const marks = [0.25, 2.25, 4.48];
+      const cols = ['#ffd285', '#92ccff', '#ff9678'];
+
+      if (completed) {
+        const pulse = 0.75 + 0.25 * Math.sin(tSec * 2.0);
+        radii.forEach((rr, idx) => {
+          c.strokeStyle = `rgba(122, 212, 182, ${(0.8 - idx * 0.12).toFixed(3)})`;
+          c.lineWidth = 1.35;
+          c.beginPath();
+          c.arc(cx, cy, rr, 0, TAU);
+          c.stroke();
+        });
+        // Aligned radial bridges
+        marks.forEach((a) => {
+          c.strokeStyle = `rgba(122, 212, 182, ${(0.72 * pulse).toFixed(3)})`;
+          c.lineWidth = 1.5;
+          c.beginPath();
+          c.moveTo(cx + Math.cos(a) * r * 0.30, cy + Math.sin(a) * r * 0.30);
+          c.lineTo(cx + Math.cos(a) * r * 0.92, cy + Math.sin(a) * r * 0.92);
+          c.stroke();
+        });
+        // Crisp central 93-BLY hex lattice core
+        c.strokeStyle = '#9cf0d4';
+        c.lineWidth = 1.2;
+        c.beginPath();
+        const hr = r * 0.18;
+        for (let s = 0; s <= 6; s++) {
+          const a = (s * Math.PI) / 3 - Math.PI / 6;
+          const hx = cx + Math.cos(a) * hr;
+          const hy = cy + Math.sin(a) * hr;
+          if (s === 0) c.moveTo(hx, hy); else c.lineTo(hx, hy);
+        }
+        c.stroke();
+      } else {
+        // Looping alignment animation (cycle = 4.6s): rings rotate into alignment, flash mint, gently unwind
+        const cyc = (tSec % 4.6) / 4.6;
+        let align01 = 0;
+        if (cyc < 0.55) align01 = easeInOutCubic(cyc / 0.55);
+        else if (cyc < 0.80) align01 = 1;
+        else align01 = 1 - easeInOutCubic((cyc - 0.80) / 0.20);
+        const locked = align01 > 0.96;
+
+        // Outer reference index ticks
+        marks.forEach((a, i) => {
+          c.strokeStyle = locked ? '#7ad4b6' : cols[i];
+          c.lineWidth = 1.8;
+          c.beginPath();
+          c.moveTo(cx + Math.cos(a) * (r * 0.86), cy + Math.sin(a) * (r * 0.86));
+          c.lineTo(cx + Math.cos(a) * (r * 0.98), cy + Math.sin(a) * (r * 0.98));
+          c.stroke();
+        });
+
+        const initErrs = [0.75, -1.05, 0.55];
+        radii.forEach((rr, idx) => {
+          const err = initErrs[idx] * (1 - align01);
+          c.strokeStyle = locked
+            ? 'rgba(122, 212, 182, 0.85)'
+            : idx === 0
+              ? 'rgba(232, 170, 94, 0.78)'
+              : 'rgba(148, 210, 240, 0.42)';
+          c.lineWidth = idx === 0 ? 1.5 : 1.1;
+          c.beginPath();
+          c.arc(cx, cy, rr, 0, TAU);
+          c.stroke();
+
+          const rPrev = idx < 2 ? radii[idx + 1] : r * 0.14;
+          marks.forEach((a, m) => {
+            const ang = a + err;
+            c.strokeStyle = locked ? '#7ad4b6' : cols[m];
+            c.globalAlpha = idx === 0 ? 0.9 : 0.62;
+            c.lineWidth = 1.5;
+            c.beginPath();
+            c.moveTo(cx + Math.cos(ang) * (rPrev + 2), cy + Math.sin(ang) * (rPrev + 2));
+            c.lineTo(cx + Math.cos(ang) * (rr - 2), cy + Math.sin(ang) * (rr - 2));
+            c.stroke();
+          });
+          c.globalAlpha = 1;
+        });
+
+        // Subtle inner hex emerging as alignment locks
+        c.strokeStyle = `rgba(122, 212, 182, ${(0.18 + 0.72 * align01).toFixed(3)})`;
+        c.lineWidth = 1;
+        c.beginPath();
+        const hr = r * 0.14;
+        for (let s = 0; s <= 6; s++) {
+          const a = (s * Math.PI) / 3 - Math.PI / 6;
+          const hx = cx + Math.cos(a) * hr;
+          const hy = cy + Math.sin(a) * hr;
+          if (s === 0) c.moveTo(hx, hy); else c.lineTo(hx, hy);
+        }
+        c.stroke();
+      }
+    }
+    c.restore();
+  }
+
+  function drawShiftPipsOnArc(c, cx, cy, r, pips, centerAngle = -Math.PI * 0.5, stepRad = 0.13) {
+    const start = centerAngle - ((pips.length - 1) * stepRad) * 0.5;
+    c.save();
+    // Subtle connecting hairline arc
+    if (pips.length > 1) {
+      c.strokeStyle = 'rgba(186, 214, 240, 0.24)';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.arc(cx, cy, r, start, start + (pips.length - 1) * stepRad);
+      c.stroke();
+    }
+    pips.forEach((p, idx) => {
+      const a = start + idx * stepRad;
+      const px = cx + Math.cos(a) * r;
+      const py = cy + Math.sin(a) * r;
+      c.save();
+      c.translate(px, py);
+      c.rotate(Math.PI * 0.25);
+      const sz = p.just ? 4.2 : 3.4;
+      if (p.done) {
+        c.fillStyle = p.just ? '#7ad4b6' : '#e8aa5e';
+        c.fillRect(-sz, -sz, sz * 2, sz * 2);
+      } else {
+        c.fillStyle = '#05080f';
+        c.fillRect(-sz, -sz, sz * 2, sz * 2);
+        c.strokeStyle = p.req ? 'rgba(200, 224, 244, 0.6)' : 'rgba(200, 224, 244, 0.36)';
+        c.lineWidth = 1;
+        if (!p.req) c.setLineDash([2, 2]);
+        c.strokeRect(-sz, -sz, sz * 2, sz * 2);
+        c.setLineDash([]);
+      }
+      c.restore();
+      if (p.just) {
+        c.strokeStyle = 'rgba(122, 212, 182, 0.52)';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.arc(px, py, 9.5, 0, TAU);
+        c.stroke();
+      }
+    });
+    c.restore();
+  }
+
+  function drawWrappedText(c, text, x, y, maxW, lineH, align = 'center') {
+    c.textAlign = align;
+    const words = text.split(' ');
+    let line = '';
+    const lines = [];
+    for (let i = 0; i < words.length; i++) {
+      const test = line ? line + ' ' + words[i] : words[i];
+      if (c.measureText(test).width > maxW && line) {
+        lines.push(line);
+        line = words[i];
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+    const startY = y - ((lines.length - 1) * lineH) * 0.5;
+    lines.forEach((ln, idx) => c.fillText(ln, x, startY + idx * lineH));
+    return lines.length;
+  }
+
+  function drawZeissShutterDive(c, cx, cy, baseR, progress01, toneHex) {
+    const p = easeOutCubic(progress01);
+    const fade = Math.sin(clamp01(progress01) * Math.PI);
+    const expand = lerp(1.28, 0.38, p);
+    c.save();
+    c.strokeStyle = toneHex;
+    c.globalAlpha = 0.78 * fade;
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.arc(cx, cy, baseR * expand, 0, TAU);
+    c.stroke();
+
+    c.setLineDash([4, 9]);
+    c.globalAlpha = 0.52 * fade;
+    c.beginPath();
+    c.arc(cx, cy, baseR * expand * 0.72, 0, TAU);
+    c.stroke();
+    c.setLineDash([]);
+
+    // 6 counter-rotating Zeiss shutter arcs (directly echoing WakeupBriefingCanvas.drawAperture)
+    const rot = p * 0.95;
+    c.lineWidth = 1.6;
+    c.globalAlpha = 0.82 * fade;
+    for (let q = 0; q < 6; q++) {
+      const a0 = q * (Math.PI / 3) + 0.16 + (q % 2 === 0 ? rot : -rot);
+      c.beginPath();
+      c.arc(cx, cy, baseR * (expand * 1.16), a0, a0 + 0.34);
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  // ==================== TAB 1 RENDERERS (PROPOSALS A, B, C) ====================
+  function renderTab1(tSec) {
+    const target = TARGETS[state.targetKey];
+    const isDive = state.phase === 'dive';
+    const isPullback = state.phase === 'pullback';
+    const isExit = state.phase === 'exit';
+
+    let zoomBoost = 0;
+    let solvedMix = isExit ? 1 : 0;
+    if (isDive) {
+      const p = clamp01(state.phaseT / 1.35);
+      zoomBoost = easeInOutCubic(p);
+      solvedMix = easeInOutCubic(clamp01((p - 0.35) / 0.65));
+    } else if (isPullback) {
+      const p = clamp01(state.phaseT / 1.1);
+      zoomBoost = 1 - easeOutCubic(p);
+      solvedMix = 1 - easeInOutCubic(clamp01(p / 0.7));
+    }
+
+    drawSkyBackdrop(ctx, tSec, state.targetKey, zoomBoost, solvedMix);
+
+    const cx = W * 0.5;
+    const cy = H * 0.5;
+    const compact = H < 500 || W < 820;
+
+    hitZones = { cta: null, secondaryCta: null };
+
+    if (isDive) {
+      const p = clamp01(state.phaseT / 1.35);
+      drawZeissShutterDive(ctx, cx, cy, Math.min(W, H) * 0.34, p, '#e8aa5e');
+      return;
+    }
+    if (isPullback) {
+      const p = clamp01(state.phaseT / 1.1);
+      drawZeissShutterDive(ctx, cx, cy, Math.min(W, H) * 0.34, 1 - p, '#7ad4b6');
+      return;
+    }
+
+    const enterEase = easeOutCubic(clamp01(state.phaseEnterT / 0.68));
+    const accent = isExit ? '#7ad4b6' : '#e8aa5e';
+    const accentRgb = isExit ? '122, 212, 182' : '232, 170, 94';
+
+    if (state.proposal === 'A') {
+      renderProposalA(ctx, cx, cy, compact, target, isExit, enterEase, tSec, accent, accentRgb);
+    } else if (state.proposal === 'B') {
+      renderProposalB(ctx, cx, cy, compact, target, isExit, enterEase, tSec, accent, accentRgb);
+    } else {
+      renderProposalC(ctx, cx, cy, compact, target, isExit, enterEase, tSec, accent, accentRgb);
+    }
+  }
+
+  // --- PROPOSAL A: COAXIAL APERTURE MEDALLION ---
+  function renderProposalA(c, cx, cy, compact, target, isExit, enterEase, tSec, accent, accentRgb) {
+    const r = Math.min(W * (compact ? 0.30 : 0.25), H * (compact ? 0.34 : 0.32));
+    const curR = lerp(r * 0.55, r, enterEase);
+
+    c.save();
+    c.globalAlpha = enterEase;
+
+    // Soft circular dark-glass optical veil inside medallion so vector ink sings over starlight
+    const vig = c.createRadialGradient(cx, cy, curR * 0.15, cx, cy, curR * 1.18);
+    vig.addColorStop(0, 'rgba(4, 9, 17, 0.84)');
+    vig.addColorStop(0.76, 'rgba(4, 9, 17, 0.72)');
+    vig.addColorStop(1, 'rgba(4, 9, 17, 0)');
+    c.fillStyle = vig;
+    c.beginPath();
+    c.arc(cx, cy, curR * 1.18, 0, TAU);
+    c.fill();
+
+    // Whisper-thin crosshair axes extending slightly beyond ring
+    c.strokeStyle = 'rgba(180, 212, 238, 0.12)';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(cx - curR * 1.28, cy);
+    c.lineTo(cx - curR * 1.04, cy);
+    c.moveTo(cx + curR * 1.04, cy);
+    c.lineTo(cx + curR * 1.28, cy);
+    c.stroke();
+
+    // Outer calibrated Zeiss degree ticks
+    c.strokeStyle = `rgba(${accentRgb}, 0.28)`;
+    c.lineWidth = 1;
+    c.beginPath();
+    for (let deg = 0; deg < 360; deg += 10) {
+      const a = (deg * Math.PI) / 180 + tSec * (isExit ? 0.015 : 0.04);
+      const len = deg % 30 === 0 ? 7 : 3.5;
+      c.moveTo(cx + Math.cos(a) * (curR + 3), cy + Math.sin(a) * (curR + 3));
+      c.lineTo(cx + Math.cos(a) * (curR + 3 + len), cy + Math.sin(a) * (curR + 3 + len));
+    }
+    c.stroke();
+
+    // Main circular Zeiss bezel
+    c.strokeStyle = `rgba(${accentRgb}, ${state.hoverCta ? 0.92 : 0.56})`;
+    c.lineWidth = state.hoverCta ? 1.8 : 1.3;
+    c.beginPath();
+    c.arc(cx, cy, curR, 0, TAU);
+    c.stroke();
+
+    // Optional Auto-Dive progress sweep along outer rim
+    if (!isExit && state.autoDiveOn) {
+      c.strokeStyle = '#7ad4e4';
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.arc(cx, cy, curR + 12, -Math.PI * 0.5, -Math.PI * 0.5 + TAU * state.autoDiveProgress);
+      c.stroke();
+    }
+
+    // Inner dashed optical circle
+    c.strokeStyle = 'rgba(186, 218, 242, 0.16)';
+    c.setLineDash([2, 7]);
+    c.lineWidth = 1;
+    c.beginPath();
+    c.arc(cx, cy, curR * 0.86, 0, TAU);
+    c.stroke();
+    c.setLineDash([]);
+
+    // Top 12 o'clock metadata or Shift Pips (mirror symmetry!)
+    c.font = '600 9px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+    c.textAlign = 'center';
+    if (isExit) {
+      drawShiftPipsOnArc(c, cx, cy, curR + 18, target.shiftPips, -Math.PI * 0.5, 0.12);
+      c.fillStyle = 'rgba(122, 212, 182, 0.86)';
+      c.fillText(`${target.shiftCountLabel} · ${target.statusDone}`, cx, cy - curR * 0.64);
+    } else {
+      c.fillStyle = 'rgba(122, 212, 228, 0.84)';
+      c.fillText(`${target.scale} · ${target.code}`, cx, cy - curR * 0.64);
+    }
+
+    // Target serif heading
+    c.font = `400 ${compact ? 15 : 19}px ` + getComputedStyle(document.documentElement).getPropertyValue('--font-serif');
+    c.fillStyle = '#f4f8fd';
+    c.fillText(target.label, cx, cy - curR * 0.44);
+
+    // Center live looping vector schematic (Entry) or sealed emblem (Exit)
+    drawAnimatedSchematic(c, target.id, cx, cy - curR * 0.04, curR * 0.34, tSec, isExit);
+
+    // Concise 1-line instruction (Entry) or 1-line finding (Exit)
+    c.font = `${compact ? 11 : 12.5}px ` + getComputedStyle(document.documentElement).getPropertyValue('--font-sans');
+    c.fillStyle = 'rgba(224, 236, 248, 0.84)';
+    drawWrappedText(
+      c,
+      isExit ? target.finding : target.howShort,
+      cx,
+      cy + curR * 0.44,
+      curR * 1.38,
+      compact ? 14 : 16,
+      'center'
+    );
+
+    // Integrated Lower-Arc CTA Trigger (woven directly into the bottom chord of the medallion!)
+    const arcA0 = Math.PI * 0.22;
+    const arcA1 = Math.PI * 0.78;
+    const chordY = cy + curR * Math.sin(arcA0);
+    const chordHalfW = curR * Math.cos(arcA0);
+    const ctaTextY = cy + curR * 0.805;
+
+    // Subtle integrated chord highlight band
+    c.fillStyle = `rgba(${accentRgb}, ${state.hoverCta ? 0.24 : 0.11})`;
+    c.beginPath();
+    c.arc(cx, cy, curR - 1, arcA0, arcA1);
+    c.closePath();
+    c.fill();
+
+    // Crisp hairline top chord separator + illuminated lower arc rim
+    c.strokeStyle = `rgba(${accentRgb}, ${state.hoverCta ? 0.72 : 0.34})`;
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(cx - chordHalfW, chordY);
+    c.lineTo(cx + chordHalfW, chordY);
+    c.stroke();
+
+    c.strokeStyle = accent;
+    c.lineWidth = state.hoverCta ? 2.6 : 1.7;
+    c.globalAlpha = enterEase * (state.hoverCta ? 1.0 : 0.78);
+    c.beginPath();
+    c.arc(cx, cy, curR, arcA0, arcA1);
+    c.stroke();
+
+    // CTA Typography centered squarely inside lower arc
+    c.globalAlpha = enterEase;
+    c.font = `600 ${compact ? 9.5 : 10.5}px ` + getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+    c.fillStyle = state.hoverCta ? '#ffffff' : isExit ? '#d4ffef' : '#ffe4ba';
+    c.textAlign = 'center';
+    const ctaLabel = isExit
+      ? 'RETURN TO SKY  [SPACE] ▸'
+      : `${target.actionVerb}  [SPACE] ▸`;
+    c.fillText(ctaLabel, cx, ctaTextY + 3);
+
+    hitZones.cta = { type: 'circle', cx, cy, r: curR + 12 };
+    c.restore();
+  }
+
+  // --- PROPOSAL B: ORBITAL CALIPER WING (UNOBSTRUCTED TARGET + TANGENT CIRCULAR BEZEL) ---
+  function renderProposalB(c, cx, cy, compact, target, isExit, enterEase, tSec, accent, accentRgb) {
+    // Center reticle stays locked dead-center over the live 3D target on Entry, or balances left of wing on Exit
+    const retR = compact ? 52 : 80;
+    const wingR = Math.min(W * (compact ? 0.155 : 0.145), H * (compact ? 0.28 : 0.255));
+    const retCx = isExit ? cx - wingR * 0.88 : cx;
+    const armGap = compact ? 28 : 54;
+    const wingCx = retCx + retR + armGap + wingR;
+    const clampWingCx = Math.min(wingCx, W - wingR - 20);
+    const wingSlide = lerp(24, 0, enterEase);
+
+    c.save();
+    c.globalAlpha = enterEase;
+
+    // 1. Central Reticle (Unobstructed 3D target on Entry; Sealed Mint Emblem on Exit)
+    if (isExit) {
+      const g = c.createRadialGradient(retCx, cy, 4, retCx, cy, retR * 1.15);
+      g.addColorStop(0, 'rgba(4, 10, 18, 0.84)');
+      g.addColorStop(1, 'rgba(4, 10, 18, 0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(retCx, cy, retR * 1.15, 0, TAU);
+      c.fill();
+      drawAnimatedSchematic(c, target.id, retCx, cy, retR * 0.72, tSec, true);
+      drawShiftPipsOnArc(c, retCx, cy, retR + 16, target.shiftPips, -Math.PI * 0.5, 0.2);
+    }
+
+    // Reticle outer calibration brackets
+    c.strokeStyle = 'rgba(195, 224, 246, 0.24)';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.arc(retCx, cy, retR + 14, -Math.PI * 0.75, -Math.PI * 0.25);
+    c.stroke();
+    c.beginPath();
+    c.arc(retCx, cy, retR + 14, Math.PI * 0.25, Math.PI * 0.75);
+    c.stroke();
+
+    // Reticle lock ring
+    c.strokeStyle = state.hoverCta || state.hoverCenter ? '#ffffff' : accent;
+    c.lineWidth = state.hoverCta || state.hoverCenter ? 1.9 : 1.5;
+    c.beginPath();
+    c.arc(retCx, cy, retR, 0, TAU);
+    c.stroke();
+
+    if (!isExit && state.autoDiveOn) {
+      c.strokeStyle = '#7ad4e4';
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.arc(retCx, cy, retR + 7, -Math.PI * 0.5, -Math.PI * 0.5 + TAU * state.autoDiveProgress);
+      c.stroke();
+    }
+
+    // Subtle target name below center reticle on Entry
+    c.font = '600 9.5px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+    c.textAlign = 'center';
+    c.fillStyle = isExit ? 'rgba(122, 212, 182, 0.86)' : 'rgba(222, 238, 250, 0.82)';
+    c.fillText(isExit ? target.statusDone : `${target.label} · LOCKED`, retCx, cy + retR + 28);
+
+    // 2. Horizontal Meridian Caliper Arm joining Reticle -> Tangent Circular Wing (Overseer drawShell style!)
+    const armX0 = retCx + retR;
+    const armX1 = clampWingCx + wingSlide - wingR;
+    const armSpan = Math.max(12, armX1 - armX0);
+    c.strokeStyle = `rgba(${accentRgb}, ${state.hoverCta || state.hoverCenter ? 0.9 : 0.52})`;
+    c.lineWidth = 1.25;
+    c.beginPath();
+    c.moveTo(armX0, cy);
+    c.lineTo(armX0 + armSpan * enterEase, cy);
+    c.stroke();
+
+    // Traveling optical ping bead along caliper arm
+    const pingU = (tSec * 0.55) % 1;
+    const pingAlpha = Math.sin(pingU * Math.PI);
+    c.fillStyle = accent;
+    c.globalAlpha = enterEase * pingAlpha * 0.9;
+    c.beginPath();
+    c.arc(armX0 + armSpan * pingU, cy, 2.4, 0, TAU);
+    c.fill();
+    c.globalAlpha = enterEase;
+
+    // 3. Borderless Tangent Circular Bezel Wing (right side, zero rectangular HTML box!)
+    const wx = clampWingCx + wingSlide;
+    const wy = cy;
+    const wVig = c.createRadialGradient(wx, wy, wingR * 0.1, wx, wy, wingR * 1.22);
+    wVig.addColorStop(0, 'rgba(4, 10, 18, 0.88)');
+    wVig.addColorStop(0.76, 'rgba(4, 10, 18, 0.72)');
+    wVig.addColorStop(1, 'rgba(4, 10, 18, 0)');
+    c.fillStyle = wVig;
+    c.beginPath();
+    c.arc(wx, wy, wingR * 1.22, 0, TAU);
+    c.fill();
+
+    // Tangent circle hairline rim
+    c.strokeStyle = `rgba(${accentRgb}, ${state.hoverCta ? 0.92 : 0.48})`;
+    c.lineWidth = state.hoverCta ? 1.7 : 1.15;
+    c.beginPath();
+    c.arc(wx, wy, wingR, 0, TAU);
+    c.stroke();
+
+    c.strokeStyle = 'rgba(180, 214, 240, 0.16)';
+    c.setLineDash([2, 6]);
+    c.beginPath();
+    c.arc(wx, wy, wingR + 8, -0.9, 0.9);
+    c.stroke();
+    c.setLineDash([]);
+
+    // Wing interior content
+    c.textAlign = 'center';
+    if (isExit) {
+      c.font = '600 9px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+      c.fillStyle = 'rgba(122, 212, 182, 0.85)';
+      c.fillText(target.shiftCountLabel, wx, wy - wingR * 0.56);
+
+      c.font = `400 ${compact ? 14 : 17}px ` + getComputedStyle(document.documentElement).getPropertyValue('--font-serif');
+      c.fillStyle = '#ffffff';
+      c.fillText(target.label, wx, wy - wingR * 0.30);
+
+      // Subtle hairline divider
+      c.strokeStyle = 'rgba(122, 212, 182, 0.3)';
+      c.beginPath();
+      c.moveTo(wx - wingR * 0.55, wy - wingR * 0.12);
+      c.lineTo(wx + wingR * 0.55, wy - wingR * 0.12);
+      c.stroke();
+
+      c.font = `${compact ? 10.5 : 12}px ` + getComputedStyle(document.documentElement).getPropertyValue('--font-sans');
+      c.fillStyle = 'rgba(224, 238, 250, 0.86)';
+      drawWrappedText(c, target.finding, wx, wy + wingR * 0.18, wingR * 1.38, compact ? 14 : 16, 'center');
+    } else {
+      c.font = '600 8.5px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+      c.fillStyle = 'rgba(122, 212, 228, 0.86)';
+      c.fillText(`${target.code} · ${target.goalWord}`, wx, wy - wingR * 0.62);
+
+      // Live looping schematic inside top half of circular wing
+      drawAnimatedSchematic(c, target.id, wx, wy - wingR * 0.15, wingR * 0.42, tSec, false);
+
+      // Concise instruction in lower half
+      c.font = `${compact ? 10.5 : 11.5}px ` + getComputedStyle(document.documentElement).getPropertyValue('--font-sans');
+      c.fillStyle = 'rgba(232, 242, 252, 0.88)';
+      drawWrappedText(c, target.howShort, wx, wy + wingR * 0.40, wingR * 1.36, compact ? 13 : 15, 'center');
+    }
+
+    // Fused Lower-Rim CTA Arc right inside the bottom of the wing!
+    const wArc0 = Math.PI * 0.20;
+    const wArc1 = Math.PI * 0.80;
+    const wChordY = wy + wingR * Math.sin(wArc0);
+    const wChordHalfW = wingR * Math.cos(wArc0);
+    c.fillStyle = `rgba(${accentRgb}, ${state.hoverCta ? 0.26 : 0.12})`;
+    c.beginPath();
+    c.arc(wx, wy, wingR - 1, wArc0, wArc1);
+    c.closePath();
+    c.fill();
+
+    c.strokeStyle = `rgba(${accentRgb}, ${state.hoverCta ? 0.72 : 0.34})`;
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(wx - wChordHalfW, wChordY);
+    c.lineTo(wx + wChordHalfW, wChordY);
+    c.stroke();
+
+    c.strokeStyle = accent;
+    c.lineWidth = state.hoverCta ? 2.4 : 1.6;
+    c.beginPath();
+    c.arc(wx, wy, wingR, wArc0, wArc1);
+    c.stroke();
+
+    c.font = `600 ${compact ? 8.5 : 9.5}px ` + getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+    c.fillStyle = state.hoverCta ? '#ffffff' : isExit ? '#d4ffef' : '#ffe4ba';
+    c.textAlign = 'center';
+    c.fillText(isExit ? 'RETURN TO SKY ▸' : `${target.actionVerb} ▸`, wx, wy + wingR * 0.79);
+
+    hitZones.cta = { type: 'circle', cx: wx, cy: wy, r: wingR + 10 };
+    hitZones.secondaryCta = { type: 'circle', cx: retCx, cy: cy, r: retR + 10 };
+    c.restore();
+  }
+
+  // --- PROPOSAL C: ZEISS IRIS STAGE (FULL-BLEED OVERSEER-STYLE CIRCULAR SCHEMATIC) ---
+  function renderProposalC(c, cx, cy, compact, target, isExit, enterEase, tSec, accent, accentRgb) {
+    const r = Math.min(W * (compact ? 0.34 : 0.28), H * (compact ? 0.36 : 0.35));
+    const scaleAnim = isExit ? lerp(1.16, 1.0, enterEase) : lerp(0.86, 1.0, enterEase);
+    const curR = r * scaleAnim;
+
+    c.save();
+    c.globalAlpha = enterEase;
+
+    // Gentle full-screen radial scrim echoing WakeupBriefingCanvas (lets glowing star breathe softly behind)
+    const scrim = c.createRadialGradient(cx, cy, curR * 0.2, cx, cy, Math.max(W, H) * 0.65);
+    scrim.addColorStop(0, 'rgba(3, 6, 12, 0.74)');
+    scrim.addColorStop(0.58, 'rgba(3, 6, 12, 0.56)');
+    scrim.addColorStop(1, 'rgba(2, 4, 9, 0.78)');
+    c.fillStyle = scrim;
+    c.fillRect(0, 0, W, H);
+
+    // Gossamer full-bleed crosshair axes (exact WakeupBriefingCanvas signature)
+    c.strokeStyle = 'rgba(170, 206, 236, 0.085)';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(cx - curR * 1.55, cy);
+    c.lineTo(cx + curR * 1.55, cy);
+    c.moveTo(cx, cy - curR * 1.32);
+    c.lineTo(cx, cy + curR * 1.32);
+    c.stroke();
+
+    // Outer dashed orbital ring
+    c.strokeStyle = 'rgba(170, 206, 236, 0.14)';
+    c.setLineDash([2, 8]);
+    c.beginPath();
+    c.arc(cx, cy, curR * 1.12, 0, TAU);
+    c.stroke();
+    c.setLineDash([]);
+
+    // Primary Zeiss optical perimeter ring
+    c.strokeStyle = `rgba(${accentRgb}, 0.55)`;
+    c.lineWidth = 1.35;
+    c.beginPath();
+    c.arc(cx, cy, curR, 0, TAU);
+    c.stroke();
+
+    // Sweeping illuminated perimeter arc (echoes WakeupBriefingCanvas.drawBlindClock 24-month arc)
+    const arcSpan = state.autoDiveOn && !isExit
+      ? TAU * state.autoDiveProgress
+      : Math.PI * (0.42 + 0.04 * Math.sin(tSec * 1.4));
+    const arcStart = state.autoDiveOn && !isExit ? -Math.PI * 0.5 : -Math.PI * 0.21;
+    c.strokeStyle = accent;
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.arc(cx, cy, curR * 1.055, arcStart, arcStart + arcSpan);
+    c.stroke();
+
+    // Opposite counter-arc for optical symmetry
+    if (!state.autoDiveOn || isExit) {
+      c.strokeStyle = 'rgba(122, 212, 228, 0.36)';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.arc(cx, cy, curR * 1.055, Math.PI * 0.79, Math.PI * 1.21);
+      c.stroke();
+    }
+
+    // Upper meridian inside stage: Scale / Shift Pips + Serif Title + italic whyNow
+    c.textAlign = 'center';
+    if (isExit) {
+      drawShiftPipsOnArc(c, cx, cy, curR * 0.88, target.shiftPips, -Math.PI * 0.5, 0.13);
+      c.font = '600 9px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+      c.fillStyle = 'rgba(122, 212, 182, 0.88)';
+      c.fillText(`${target.shiftCountLabel} · ${target.statusDone}`, cx, cy - curR * 0.62);
+    } else {
+      c.font = '600 9px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+      c.fillStyle = 'rgba(122, 212, 228, 0.84)';
+      c.fillText(`${target.scale} · ${target.code}`, cx, cy - curR * 0.68);
+    }
+
+    c.font = `400 ${compact ? 17 : 22}px ` + getComputedStyle(document.documentElement).getPropertyValue('--font-serif');
+    c.fillStyle = '#f4f8fd';
+    c.fillText(target.label, cx, cy - curR * 0.47);
+
+    if (!isExit && !compact) {
+      c.font = 'italic 12.5px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-serif');
+      c.fillStyle = 'rgba(218, 234, 248, 0.72)';
+      c.fillText(target.whyNow, cx, cy - curR * 0.33);
+    }
+
+    // Center heart: Generous Overseer-crisp animated schematic (or sealed mint emblem on Exit)
+    drawAnimatedSchematic(c, target.id, cx, cy + (isExit ? -curR * 0.04 : curR * 0.02), curR * 0.34, tSec, isExit);
+
+    // Lower meridian chord: 1-line finding / instruction
+    c.font = `${compact ? 11 : 12.5}px ` + getComputedStyle(document.documentElement).getPropertyValue('--font-sans');
+    c.fillStyle = 'rgba(226, 238, 250, 0.86)';
+    drawWrappedText(
+      c,
+      isExit ? target.finding : target.howShort,
+      cx,
+      cy + curR * 0.45,
+      curR * 1.38,
+      compact ? 14 : 16,
+      'center'
+    );
+
+    // Integrated Shutter-Latch Button seated cleanly on the lower meridian chord (zero heavy box!)
+    const btnW = Math.min(curR * 1.24, 248);
+    const btnH = compact ? 30 : 34;
+    const btnX = cx - btnW * 0.5;
+    const btnY = cy + curR * 0.62;
+
+    c.fillStyle = `rgba(${accentRgb}, ${state.hoverCta ? 0.22 : 0.08})`;
+    c.fillRect(btnX, btnY, btnW, btnH);
+
+    // Hairline top & bottom optical brackets (classic Zeiss reticle latch)
+    c.strokeStyle = state.hoverCta ? '#ffffff' : accent;
+    c.lineWidth = state.hoverCta ? 1.5 : 1.1;
+    c.beginPath();
+    c.moveTo(btnX, btnY);
+    c.lineTo(btnX + btnW, btnY);
+    c.moveTo(btnX, btnY + btnH);
+    c.lineTo(btnX + btnW, btnY + btnH);
+    // Corner tick ears
+    c.moveTo(btnX, btnY); c.lineTo(btnX, btnY + 6);
+    c.moveTo(btnX + btnW, btnY); c.lineTo(btnX + btnW, btnY + 6);
+    c.moveTo(btnX, btnY + btnH); c.lineTo(btnX, btnY + btnH - 6);
+    c.moveTo(btnX + btnW, btnY + btnH); c.lineTo(btnX + btnW, btnY + btnH - 6);
+    c.stroke();
+
+    c.font = `600 ${compact ? 9.5 : 10.5}px ` + getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+    c.fillStyle = state.hoverCta ? '#ffffff' : isExit ? '#d4ffef' : '#ffe4ba';
+    c.textAlign = 'center';
+    c.fillText(
+      isExit ? 'RETURN TO SKY  [SPACE] ▸' : `${target.actionVerb} · ${target.code}  [SPACE] ▸`,
+      cx,
+      btnY + btnH * 0.5 + 4
+    );
+
+    hitZones.cta = { type: 'rect', x: btnX - 8, y: btnY - 8, w: btnW + 16, h: btnH + 16 };
+    c.restore();
+  }
+
+  // ==================== TAB 2: LNS-04 INTEGRATED FOCAL CONTROL AUDITION ====================
+  // Option 1: Concentric Outer Diopter Focus Collar (250° arc hugging the outer ring) + Scroll Wheel
+  // Option 2: Direct 2D Polar Drag on Active Ring (Twist = Angle, Radial Pull = Focus)
+  const COLLAR_START_ANG = Math.PI * 0.68; // lower-left ~122°
+  const COLLAR_SPAN_RAD = Math.PI * 1.64;  // sweeps 295° clockwise over top to lower-right! (open gap at bottom for cue text)
+
+  function getLensGeom() {
+    const compact = H < 500;
+    const cx = W * 0.5;
+    const cy = H * (compact ? 0.57 : 0.51);
+    // Leave clean room for outer diopter collar (1.22 * maxR) without clipping top bar or footer
+    const maxR = Math.min(W * 0.25, H * (compact ? 0.265 : 0.29));
+    return { cx, cy, maxR, compact };
+  }
+
+  function focalToCollarAngle(val01) {
+    return COLLAR_START_ANG + clamp01(val01) * COLLAR_SPAN_RAD;
+  }
+
+  function collarAngleToFocal(angRad) {
+    // Normalize relative to COLLAR_START_ANG in [0, TAU)
+    let rel = (angRad - COLLAR_START_ANG) % TAU;
+    if (rel < 0) rel += TAU;
+    // Dead gap sits centered around bottom (PI * 0.5)
+    if (rel > COLLAR_SPAN_RAD) {
+      const gapHalf = (TAU - COLLAR_SPAN_RAD) * 0.5;
+      return rel - COLLAR_SPAN_RAD < gapHalf ? 1 : 0;
+    }
+    return clamp01(rel / COLLAR_SPAN_RAD);
+  }
+
+  function isLensAngleOk() {
+    const active = state.rings[state.lensStage - 1];
+    return active ? Math.abs(angleDiff(active.angle, active.targetAngle)) <= 0.16 : false;
+  }
+
+  function isLensFocalOk() {
+    return Math.abs(state.focalDepth - state.targetFocalDepth) <= 0.095;
+  }
+
+  function computeLensMatch() {
+    const active = state.rings[state.lensStage - 1];
+    if (!active) return 0;
+    const angErr = Math.abs(angleDiff(active.angle, active.targetAngle));
+    const angScore = clamp01(1 - angErr / 1.0);
+    const focErr = Math.abs(state.focalDepth - state.targetFocalDepth);
+    const focScore = clamp01(1 - focErr / 0.48);
+    return angScore * 0.6 + focScore * 0.4;
+  }
+
+  function stepLens(dt) {
+    const angOk = isLensAngleOk();
+    const focOk = isLensFocalOk();
+    if (angOk && !state.wasAngOk) playSoftTick(740, 0.036, 0.08);
+    if (focOk && !state.wasFocOk) playSoftTick(880, 0.036, 0.08);
+    state.wasAngOk = angOk;
+    state.wasFocOk = focOk;
+    state.wheelFlash = Math.max(0, state.wheelFlash - dt * 2.2);
+
+    if (state.lensSolvedFlash > 0) {
+      state.lensSolvedFlash = Math.max(0, state.lensSolvedFlash - dt * 0.75);
+    }
+
+    if (!state.lensSolved) {
+      if (angOk && focOk) {
+        state.lockHold += dt;
+        if (state.lockHold >= 0.85) {
+          state.lensSolved = true;
+          state.lensSolvedFlash = 1;
+          playIrisChord(true);
+        }
+      } else {
+        state.lockHold = Math.max(0, state.lockHold - dt * 1.8);
+      }
+    }
+
+    // Update subtle mono live readout in sub-bar
+    const readout = document.getElementById('lens-live-readout');
+    if (readout) {
+      const active = state.rings[state.lensStage - 1];
+      const deg = active ? Math.round((Math.abs(angleDiff(active.angle, active.targetAngle)) * 180) / Math.PI) : 0;
+      const um = Math.round((state.focalDepth - state.targetFocalDepth) * 80);
+      readout.innerHTML =
+        `<span style="color:${angOk ? '#7ad4b6' : '#e8aa5e'}">ANGLE ${angOk ? 'LOCKED' : 'Δθ ' + deg + '°'}</span>` +
+        ` &nbsp;·&nbsp; ` +
+        `<span style="color:${focOk ? '#7ad4b6' : '#7ad4e4'}">FOCUS ${focOk ? 'LOCKED' : 'Δz ' + (um >= 0 ? '+' : '') + um + ' μm'}</span>`;
+    }
+  }
+
+  function renderTab2(tSec) {
+    drawSkyBackdrop(ctx, tSec, 'lns04', 0, 0.35);
+
+    const { cx, cy, maxR, compact } = getLensGeom();
+    const match = computeLensMatch();
+    const angOk = isLensAngleOk();
+    const focOk = isLensFocalOk();
+    const focErr = Math.abs(state.focalDepth - state.targetFocalDepth);
+    const zoomScale = 1 + (state.focalDepth - state.targetFocalDepth) * 0.24;
+
+    // 1. Render all 3 concentric adaptive-optics lens shells
+    for (let i = 0; i < state.rings.length; i++) {
+      const ring = state.rings[i];
+      const rIn = ring.rIn * maxR;
+      const rOut = ring.rOut * maxR;
+      const isSolved = ring.idx < state.lensStage - 1 || state.lensSolved;
+      const isActive = ring.idx === state.lensStage - 1 && !state.lensSolved;
+      const err = isSolved ? 0 : angleDiff(ring.angle, ring.targetAngle);
+      const blurMix = isSolved
+        ? 0
+        : isActive
+          ? clamp01(Math.abs(err) * 0.5 + focErr * 1.75)
+          : 0.65;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, rOut, 0, TAU);
+      ctx.arc(cx, cy, rIn, 0, TAU, true);
+      ctx.clip();
+
+      ctx.translate(cx, cy);
+      ctx.rotate(err);
+      if (isActive) ctx.scale(zoomScale, zoomScale);
+      ctx.translate(-cx, -cy);
+
+      const drawSpan = maxR * 2.25;
+      const dx = cx - drawSpan * 0.5;
+      const dy = cy - drawSpan * 0.5;
+      const baseAlpha = isSolved ? 0.96 : isActive ? 0.94 : 0.45;
+      if (lensPlateSharp && lensPlateBlur) {
+        if (blurMix <= 0.03) {
+          ctx.globalAlpha = baseAlpha;
+          ctx.drawImage(lensPlateSharp, dx, dy, drawSpan, drawSpan);
+        } else {
+          ctx.globalAlpha = baseAlpha;
+          ctx.drawImage(lensPlateBlur, dx, dy, drawSpan, drawSpan);
+          ctx.globalAlpha = baseAlpha * (1 - blurMix);
+          ctx.drawImage(lensPlateSharp, dx, dy, drawSpan, drawSpan);
+        }
+      }
+
+      // Asymmetric color-coded Einstein arcs + radial bridges
+      const rMid = (rIn + rOut) * 0.5;
+      for (let l = 0; l < LENS_LANDMARKS.length; l++) {
+        const lm = LENS_LANDMARKS[l];
+        const col = isSolved ? '#7ad4b6' : lm.colorHex;
+        const lmA = isSolved ? 0.92 : isActive ? 0.88 : 0.28;
+
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = lmA * 0.72;
+        ctx.lineWidth = isActive ? 2.4 : 1.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rMid, lm.angleRad - lm.arcSpan * 0.5, lm.angleRad + lm.arcSpan * 0.5);
+        ctx.stroke();
+
+        ctx.globalAlpha = lmA;
+        ctx.lineWidth = isActive ? 2.1 : 1.4;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(lm.angleRad) * rIn, cy + Math.sin(lm.angleRad) * rIn);
+        ctx.lineTo(cx + Math.cos(lm.angleRad) * rOut, cy + Math.sin(lm.angleRad) * rOut);
+        ctx.stroke();
+
+        if (isActive && state.lensStage === 3 && Math.abs(err) > 0.08) {
+          ctx.globalAlpha = clamp(Math.abs(err) * 0.38, 0, 0.4);
+          ctx.strokeStyle = '#ff7b66';
+          ctx.lineWidth = 1.2;
+          const offA = lm.angleRad + err * 0.08;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(offA) * rIn, cy + Math.sin(offA) * rIn);
+          ctx.lineTo(cx + Math.cos(offA) * rOut, cy + Math.sin(offA) * rOut);
+          ctx.stroke();
+        }
+      }
+
+      // Bokeh dust rings sharpening into crisp pinpoint stars as focalDepth converges!
+      if (isActive) {
+        for (let b = 0; b < BOKEH_SPECS.length; b++) {
+          const bk = BOKEH_SPECS[b];
+          const rB = bk.rFrac * maxR;
+          if (rB < rIn + 5 || rB > rOut - 5) continue;
+          const bx = cx + Math.cos(bk.ang) * rB;
+          const by = cy + Math.sin(bk.ang) * rB;
+          const bokehR = lerp(1.5, 11.5, clamp01(focErr * 2.3));
+          if (bokehR > 3.2) {
+            ctx.strokeStyle = `rgba(186, 224, 250, ${(0.34 * (1 - focErr * 0.65)).toFixed(3)})`;
+            ctx.lineWidth = 1.15;
+            ctx.beginPath();
+            ctx.arc(bx, by, bokehR, 0, TAU);
+            ctx.stroke();
+          } else {
+            drawSpikedStar(ctx, bx, by, 2.5, '#e8f4ff', 0.9, 4);
+          }
+        }
+      }
+
+      ctx.restore();
+
+      // Shell bezel outline + tactile knurled ticks on active shell
+      const ringCol = isSolved
+        ? '#7ad4b6'
+        : isActive
+          ? angOk
+            ? '#7ad4b6'
+            : '#e8aa5e'
+          : 'rgba(186, 214, 240, 0.22)';
+      ctx.save();
+      ctx.strokeStyle = ringCol;
+      ctx.lineWidth = isActive ? (state.dragMode === 'ring' || state.hoverZone === 'ring' ? 2.6 : 2.1) : isSolved ? 1.5 : 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rOut, 0, TAU);
+      ctx.stroke();
+
+      if (isActive) {
+        ctx.strokeStyle = ringCol;
+        ctx.globalAlpha = 0.48;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        for (let t = 0; t < 24; t++) {
+          const ta = err + (t / 24) * TAU;
+          const len = t % 3 === 0 ? 5.5 : 3;
+          ctx.moveTo(cx + Math.cos(ta) * (rOut - len), cy + Math.sin(ta) * (rOut - len));
+          ctx.lineTo(cx + Math.cos(ta) * rOut, cy + Math.sin(ta) * rOut);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 2. Outer bezel landmark index ticks
+    ctx.save();
+    for (let l = 0; l < LENS_LANDMARKS.length; l++) {
+      const lm = LENS_LANDMARKS[l];
+      ctx.strokeStyle = state.lensSolved ? '#7ad4b6' : lm.colorHex;
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(lm.angleRad) * (maxR * 1.005), cy + Math.sin(lm.angleRad) * (maxR * 1.005));
+      ctx.lineTo(cx + Math.cos(lm.angleRad) * (maxR * 1.06), cy + Math.sin(lm.angleRad) * (maxR * 1.06));
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 3. Central aperture core (93-BLY Hex Horizon Lattice on Stage 3!)
+    const coreR = 0.20 * maxR - 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, coreR, 0, TAU);
+    ctx.clip();
+    ctx.fillStyle = 'rgba(4, 10, 18, 0.84)';
+    ctx.fillRect(cx - coreR, cy - coreR, coreR * 2, coreR * 2);
+
+    const coreCol = match > 0.85 || state.lensSolved ? '#7ad4b6' : '#7ad4e4';
+    ctx.strokeStyle = coreCol;
+    ctx.globalAlpha = 0.25 + match * 0.68;
+    ctx.lineWidth = 1;
+    if (state.lensStage === 3) {
+      const hexR = Math.max(8, coreR * 0.58);
+      ctx.beginPath();
+      for (let s = 0; s <= 6; s++) {
+        const a = (s * Math.PI) / 3 - Math.PI / 6;
+        const hx = cx + Math.cos(a) * hexR;
+        const hy = cy + Math.sin(a) * hexR;
+        if (s === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
+      }
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    for (let g = -coreR; g <= coreR; g += Math.max(10, coreR * 0.42)) {
+      ctx.moveTo(cx + g, cy - coreR); ctx.lineTo(cx + g, cy + coreR);
+      ctx.moveTo(cx - coreR, cy + g); ctx.lineTo(cx + coreR, cy + g);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // 4. INTEGRATED FOCAL CONTROL — OPTION 1 vs OPTION 2
+    const activeRing = state.rings[state.lensStage - 1];
+    const pistonUm = (state.focalDepth - 0.5) * 80;
+    const umText = `${pistonUm >= 0 ? '+' : ''}${pistonUm.toFixed(0)} μm`;
+
+    if (state.lensOption === 1) {
+      // OPTION 1: CONCENTRIC OUTER DIOPTER FOCUS COLLAR (hugged directly around lens!)
+      const colR = maxR * 1.155;
+      const isCollarActive = state.dragMode === 'collar' || state.hoverZone === 'collar' || state.wheelFlash > 0.05;
+      const colHex = focOk ? '#7ad4b6' : isCollarActive ? '#ffe4ba' : '#7ad4e4';
+
+      ctx.save();
+      // Subtle translucent collar channel
+      ctx.strokeStyle = isCollarActive ? 'rgba(122, 212, 228, 0.14)' : 'rgba(180, 212, 238, 0.06)';
+      ctx.lineWidth = maxR * 0.14;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(cx, cy, colR, COLLAR_START_ANG, COLLAR_START_ANG + COLLAR_SPAN_RAD);
+      ctx.stroke();
+
+      // Calibrated micrometer ticks along the circular diopter arc
+      ctx.strokeStyle = focOk ? 'rgba(122, 212, 182, 0.42)' : 'rgba(190, 222, 246, 0.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      const numTicks = 32;
+      for (let t = 0; t <= numTicks; t++) {
+        const a = COLLAR_START_ANG + (t / numTicks) * COLLAR_SPAN_RAD;
+        const maj = t % 8 === 0;
+        const med = t % 4 === 0;
+        const half = maj ? 6.5 : med ? 4 : 2.2;
+        ctx.moveTo(cx + Math.cos(a) * (colR - half), cy + Math.sin(a) * (colR - half));
+        ctx.lineTo(cx + Math.cos(a) * (colR + half), cy + Math.sin(a) * (colR + half));
+      }
+      ctx.stroke();
+
+      // Hairline base arc
+      ctx.strokeStyle = 'rgba(200, 226, 246, 0.24)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, colR, COLLAR_START_ANG, COLLAR_START_ANG + COLLAR_SPAN_RAD);
+      ctx.stroke();
+
+      // Active illuminated arc up to current focal knob
+      const knobAng = focalToCollarAngle(state.focalDepth);
+      ctx.strokeStyle = colHex;
+      ctx.lineWidth = isCollarActive ? 2.6 : 1.9;
+      ctx.beginPath();
+      ctx.arc(cx, cy, colR, COLLAR_START_ANG, knobAng);
+      ctx.stroke();
+
+      // Machined Zeiss hollow collar pip + center dot
+      const kx = cx + Math.cos(knobAng) * colR;
+      const ky = cy + Math.sin(knobAng) * colR;
+      ctx.beginPath();
+      ctx.arc(kx, ky, isCollarActive ? 8.5 : 7, 0, TAU);
+      ctx.fillStyle = 'rgba(5, 10, 18, 0.94)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = colHex;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(kx, ky, 2.2, 0, TAU);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      // Subtle lock resonance brackets around pip when focused
+      if (focOk) {
+        ctx.strokeStyle = '#7ad4b6';
+        ctx.lineWidth = 1.1;
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.arc(kx, ky, 12.5, knobAng - 0.5, knobAng + 0.5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(kx, ky, 12.5, knobAng + Math.PI - 0.5, knobAng + Math.PI + 0.5);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Micro-etched label tucked neatly into the open bottom gap of the diopter collar
+      ctx.font = '600 9.5px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+      ctx.textAlign = 'center';
+      ctx.fillStyle = colHex;
+      ctx.fillText(`DIOPTER FOCUS · ${umText}`, cx, cy + colR + 2);
+      ctx.font = '500 8.5px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+      ctx.fillStyle = 'rgba(186, 214, 240, 0.58)';
+      ctx.fillText('DRAG OUTER COLLAR OR SCROLL WHEEL', cx, cy + colR + 15);
+      ctx.restore();
+    } else {
+      // OPTION 2: DIRECT 2D POLAR DRAG (Zero extra collar! Breathing focal halo converges right onto active shell rim)
+      const activeOutR = (activeRing ? activeRing.rOut : 0.68) * maxR;
+      const signedFocalErr = state.focalDepth - state.targetFocalDepth;
+      // Ghost focal plane ring shifts radially in/out around the active ring rim and snaps directly onto it at 0 error!
+      const ghostR = clamp(activeOutR + signedFocalErr * maxR * 0.42, coreR + 8, maxR * 1.16);
+      const colHex = focOk ? '#7ad4b6' : '#7ad4e4';
+
+      ctx.save();
+      ctx.strokeStyle = colHex;
+      ctx.globalAlpha = focOk ? 0.85 : 0.72;
+      ctx.lineWidth = focOk ? 2.2 : 1.5;
+      ctx.setLineDash(focOk ? [] : [5, 5]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, ghostR, 0, TAU);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 4 inward/outward radial caliper arrows showing pull direction to converge onto active rim
+      if (!focOk && !state.lensSolved) {
+        ctx.strokeStyle = 'rgba(122, 212, 228, 0.65)';
+        ctx.lineWidth = 1.25;
+        for (let k = 0; k < 4; k++) {
+          const a = k * (Math.PI * 0.5) + Math.PI * 0.25;
+          const x0 = cx + Math.cos(a) * ghostR;
+          const y0 = cy + Math.sin(a) * ghostR;
+          const x1 = cx + Math.cos(a) * activeOutR;
+          const y1 = cy + Math.sin(a) * activeOutR;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          ctx.stroke();
+        }
+      }
+
+      ctx.font = '600 9.5px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+      ctx.textAlign = 'center';
+      ctx.fillStyle = colHex;
+      ctx.fillText(`FOCAL PLANE · ${umText}`, cx, cy + maxR + 24);
+      ctx.font = '500 8.5px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+      ctx.fillStyle = 'rgba(186, 214, 240, 0.6)';
+      ctx.fillText('TWIST RING = ROTATE · PULL IN / OUT (OR WHEEL) = FOCUS', cx, cy + maxR + 38);
+      ctx.restore();
+    }
+
+    // 5. Lock-hold arc directly on active rim
+    if (state.lockHold > 0.02 && !state.lensSolved && activeRing) {
+      const p = clamp01(state.lockHold / 0.85);
+      const activeR = activeRing.rOut * maxR + 3;
+      ctx.save();
+      ctx.strokeStyle = '#7ad4b6';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(cx, cy, activeR, -Math.PI * 0.5, -Math.PI * 0.5 + TAU * p);
+      ctx.stroke();
+      ctx.font = '600 10px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+      ctx.fillStyle = '#7ad4b6';
+      ctx.textAlign = 'center';
+      ctx.fillText(`FOCUSING ${Math.round(p * 100)}%`, cx, cy + 4);
+      ctx.restore();
+    }
+
+    // Solved celebration stamp
+    if (state.lensSolved) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(122, 212, 182, ${(0.45 + 0.55 * state.lensSolvedFlash).toFixed(3)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, maxR * (1.02 + (1 - state.lensSolvedFlash) * 0.06), 0, TAU);
+      ctx.stroke();
+
+      ctx.font = '600 11px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+      ctx.fillStyle = '#c8ffe9';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        state.lensStage === 3 ? '93-BLY HORIZON LATTICE RESOLVED · CLICK SCRAMBLE TO RETEST' : 'MIDDLE SHELL LOCKED · SWITCH TO PASS III OR SCRAMBLE',
+        cx,
+        cy - maxR * (state.lensOption === 1 ? 1.29 : 1.15)
+      );
+      ctx.restore();
+    }
+  }
+
+  // ==================== INTERACTION & HIT-TESTING ====================
+  function hitTestZone(zone, x, y) {
+    if (!zone) return false;
+    if (zone.type === 'circle') {
+      return Math.hypot(x - zone.cx, y - zone.cy) <= zone.r;
+    }
+    if (zone.type === 'rect') {
+      return x >= zone.x && x <= zone.x + zone.w && y >= zone.y && y <= zone.y + zone.h;
+    }
+    return false;
+  }
+
+  function triggerTab1PrimaryAction() {
+    if (state.phase === 'entry') {
+      state.phase = 'dive';
+      state.phaseT = 0;
+      state.autoDiveProgress = 0;
+      playIrisChord(true);
+      syncUiButtons();
+    } else if (state.phase === 'exit') {
+      state.phase = 'pullback';
+      state.phaseT = 0;
+      playIrisChord(false);
+      syncUiButtons();
+    }
+  }
+
+  canvas.addEventListener('pointermove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    state.pointerX = x;
+    state.pointerY = y;
+
+    if (state.tab === 'brief') {
+      state.hoverCta = hitTestZone(hitZones.cta, x, y);
+      state.hoverCenter = hitTestZone(hitZones.secondaryCta, x, y);
+      canvas.style.cursor = state.hoverCta || state.hoverCenter ? 'pointer' : 'default';
+      return;
+    }
+
+    // Tab 2 Lens drag & hover
+    const { cx, cy, maxR } = getLensGeom();
+    const dist = Math.hypot(x - cx, y - cy);
+
+    if (!state.dragMode) {
+      if (state.lensOption === 1 && dist > maxR * 1.02 && dist <= maxR * 1.38) {
+        state.hoverZone = 'collar';
+        canvas.style.cursor = 'grab';
+      } else if (dist >= 18 && dist <= maxR * 1.02) {
+        state.hoverZone = 'ring';
+        canvas.style.cursor = 'grab';
+      } else {
+        state.hoverZone = null;
+        canvas.style.cursor = 'default';
+      }
+      return;
+    }
+
+    if (state.lensSolved) return;
+    canvas.style.cursor = 'grabbing';
+
+    if (state.dragMode === 'collar') {
+      const ang = Math.atan2(y - cy, x - cx);
+      let nextF = collarAngleToFocal(ang);
+      if (Math.abs(nextF - state.targetFocalDepth) < 0.055) {
+        nextF = lerp(nextF, state.targetFocalDepth, 0.35);
+      }
+      state.focalDepth = nextF;
+      return;
+    }
+
+    if (state.dragMode === 'ring' || state.dragMode === 'polar') {
+      if (dist < 14) return;
+      const ang = Math.atan2(y - cy, x - cx);
+      const dAng = angleDiff(ang, state.lastPointerAngle);
+      const dRad = dist - state.lastPointerRadius;
+      state.lastPointerAngle = ang;
+      state.lastPointerRadius = dist;
+
+      const active = state.rings[state.lensStage - 1];
+      if (!active) return;
+
+      if (state.dragMode === 'ring') {
+        active.angle = wrapAngle(active.angle + dAng);
+        const diff = angleDiff(active.targetAngle, active.angle);
+        if (Math.abs(diff) < 0.12) active.angle = wrapAngle(active.angle + diff * 0.18);
+      } else {
+        // Option 2: Direct 2D polar drag (twist = angle, radial pull = focal depth)
+        // Soft continuous coupling with gentle angular/radial bias so it feels responsive
+        const tangPx = Math.abs(dAng) * Math.max(40, dist);
+        const radPx = Math.abs(dRad);
+        state.polarAccumAng += tangPx;
+        state.polarAccumRad += radPx;
+
+        active.angle = wrapAngle(active.angle + dAng);
+        const diff = angleDiff(active.targetAngle, active.angle);
+        if (Math.abs(diff) < 0.12) active.angle = wrapAngle(active.angle + diff * 0.16);
+
+        // Radial pull adjusts focal depth (damped slightly if pure circular rotation)
+        if (radPx > 0.35 && (radPx > tangPx * 0.32 || !isLensFocalOk())) {
+          let nextF = clamp01(state.focalDepth + (dRad / (maxR * 0.72)));
+          if (Math.abs(nextF - state.targetFocalDepth) < 0.05) {
+            nextF = lerp(nextF, state.targetFocalDepth, 0.3);
+          }
+          state.focalDepth = nextF;
+        }
+      }
+    }
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    if (state.tab === 'brief') {
+      if (hitTestZone(hitZones.cta, x, y) || hitTestZone(hitZones.secondaryCta, x, y)) {
+        triggerTab1PrimaryAction();
+      }
+      return;
+    }
+
+    if (state.lensSolved) return;
+    canvas.setPointerCapture?.(e.pointerId);
+    const { cx, cy, maxR } = getLensGeom();
+    const dist = Math.hypot(x - cx, y - cy);
+
+    if (state.lensOption === 1 && dist > maxR * 1.02 && dist <= maxR * 1.42) {
+      state.dragMode = 'collar';
+      const ang = Math.atan2(y - cy, x - cx);
+      state.focalDepth = collarAngleToFocal(ang);
+      playSoftTick(560, 0.024, 0.045);
+      return;
+    }
+
+    if (dist >= 16 && dist <= maxR * 1.18) {
+      state.dragMode = state.lensOption === 1 ? 'ring' : 'polar';
+      state.lastPointerAngle = Math.atan2(y - cy, x - cx);
+      state.lastPointerRadius = dist;
+      state.polarAccumAng = 0;
+      state.polarAccumRad = 0;
+      playSoftTick(480, 0.024, 0.045);
+    }
+  });
+
+  const endDrag = () => {
+    state.dragMode = null;
+    if (state.tab === 'lens') canvas.style.cursor = state.hoverZone ? 'grab' : 'default';
+  };
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+
+  canvas.addEventListener('wheel', (e) => {
+    if (state.tab !== 'lens' || state.lensSolved) return;
+    e.preventDefault();
+    const step = e.deltaY > 0 ? -0.028 : 0.028;
+    let nextF = clamp01(state.focalDepth + step);
+    if (Math.abs(nextF - state.targetFocalDepth) < 0.045) {
+      nextF = lerp(nextF, state.targetFocalDepth, 0.32);
+    }
+    state.focalDepth = nextF;
+    state.wheelFlash = 1;
+  }, { passive: false });
+
+  window.addEventListener('keydown', (e) => {
+    if (state.tab === 'brief') {
+      if (e.code === 'Space' || e.key === 'Enter') {
+        e.preventDefault();
+        triggerTab1PrimaryAction();
+      } else if (e.key === '1') {
+        setProposal('A');
+      } else if (e.key === '2') {
+        setProposal('B');
+      } else if (e.key === '3') {
+        setProposal('C');
+      } else if (e.key.toLowerCase() === 't') {
+        setTarget(state.targetKey === 'con02' ? 'lns04' : 'con02');
+      }
+    } else {
+      if (e.key === '1') setLensOption(1);
+      else if (e.key === '2') setLensOption(2);
+      else if (e.key === 'ArrowLeft' && !state.lensSolved) {
+        e.preventDefault();
+        const active = state.rings[state.lensStage - 1];
+        if (active) active.angle = wrapAngle(active.angle - 0.075);
+      } else if (e.key === 'ArrowRight' && !state.lensSolved) {
+        e.preventDefault();
+        const active = state.rings[state.lensStage - 1];
+        if (active) active.angle = wrapAngle(active.angle + 0.075);
+      } else if (e.key === 'ArrowUp' && !state.lensSolved) {
+        e.preventDefault();
+        state.focalDepth = clamp01(state.focalDepth + 0.035);
+        state.wheelFlash = 0.8;
+      } else if (e.key === 'ArrowDown' && !state.lensSolved) {
+        e.preventDefault();
+        state.focalDepth = clamp01(state.focalDepth - 0.035);
+        state.wheelFlash = 0.8;
+      }
+    }
+  });
+
+  // ==================== CONTROL BAR WIRING ====================
+  function setTab(tab) {
+    state.tab = tab;
+    playSoftTick(520, 0.02, 0.04);
+    syncUiButtons();
+  }
+
+  function setProposal(p) {
+    state.proposal = p;
+    state.phaseEnterT = 0;
+    state.autoDiveProgress = 0;
+    playSoftTick(600, 0.02, 0.04);
+    syncUiButtons();
+  }
+
+  function setTarget(tk) {
+    state.targetKey = tk;
+    state.phaseEnterT = 0;
+    state.autoDiveProgress = 0;
+    playSoftTick(640, 0.02, 0.04);
+    syncUiButtons();
+  }
+
+  function setPhase(ph) {
+    state.phase = ph;
+    state.phaseT = 0;
+    state.phaseEnterT = 0;
+    state.autoDiveProgress = 0;
+    if (ph === 'dive') playIrisChord(true);
+    else playSoftTick(540, 0.02, 0.04);
+    syncUiButtons();
+  }
+
+  function setLensOption(opt) {
+    state.lensOption = opt;
+    playSoftTick(620, 0.02, 0.04);
+    syncUiButtons();
+  }
+
+  function syncUiButtons() {
+    const isBrief = state.tab === 'brief';
+    document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
+    document.getElementById('tab1-primary-controls').classList.toggle('hidden', !isBrief);
+    document.getElementById('tab1-sub-controls').classList.toggle('hidden', !isBrief);
+    document.getElementById('tab2-primary-controls').classList.toggle('hidden', isBrief);
+    document.getElementById('tab2-sub-controls').classList.toggle('hidden', isBrief);
+
+    document.querySelectorAll('[data-proposal]').forEach((b) => b.classList.toggle('active', b.dataset.proposal === state.proposal));
+    document.querySelectorAll('[data-target]').forEach((b) => b.classList.toggle('active', b.dataset.target === state.targetKey));
+    document.querySelectorAll('[data-phase]').forEach((b) => b.classList.toggle('active', b.dataset.phase === state.phase));
+    document.querySelectorAll('[data-lens-opt]').forEach((b) => b.classList.toggle('active', Number(b.dataset.lensOpt) === state.lensOption));
+    document.querySelectorAll('[data-lens-stage]').forEach((b) => b.classList.toggle('active', Number(b.dataset.lensStage) === state.lensStage));
+
+    const autoBtn = document.getElementById('btn-toggle-autodive');
+    autoBtn.textContent = `AUTO-DIVE ARC: ${state.autoDiveOn ? 'ON (5s)' : 'OFF'}`;
+    autoBtn.classList.toggle('active', state.autoDiveOn);
+
+    const note = isBrief ? PROPOSAL_NOTES[state.proposal] : LENS_NOTES[state.lensOption];
+    document.getElementById('concept-note-title').textContent = note.title;
+    document.getElementById('concept-note-body').textContent = note.body;
+
+    document.getElementById('hotkey-hint').innerHTML = isBrief
+      ? '<kbd>SPACE</kbd> ENGAGE / RETURN · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> PROPOSALS · <kbd>T</kbd> SWITCH TARGET'
+      : '<kbd>←</kbd><kbd>→</kbd> ROTATE SHELL · <kbd>↑</kbd><kbd>↓</kbd> / <kbd>WHEEL</kbd> FOCUS · <kbd>1</kbd><kbd>2</kbd> OPTIONS';
+  }
+
+  document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+  document.querySelectorAll('[data-proposal]').forEach((b) => b.addEventListener('click', () => setProposal(b.dataset.proposal)));
+  document.querySelectorAll('[data-target]').forEach((b) => b.addEventListener('click', () => setTarget(b.dataset.target)));
+  document.querySelectorAll('[data-phase]').forEach((b) => b.addEventListener('click', () => setPhase(b.dataset.phase)));
+  document.querySelectorAll('[data-lens-opt]').forEach((b) => b.addEventListener('click', () => setLensOption(Number(b.dataset.lensOpt))));
+  document.querySelectorAll('[data-lens-stage]').forEach((b) => b.addEventListener('click', () => {
+    initLensStage(Number(b.dataset.lensStage), scrambleCounter++);
+    syncUiButtons();
+  }));
+  document.getElementById('btn-toggle-autodive').addEventListener('click', () => {
+    state.autoDiveOn = !state.autoDiveOn;
+    state.autoDiveProgress = 0;
+    syncUiButtons();
+  });
+  document.getElementById('btn-lens-scramble').addEventListener('click', () => {
+    initLensStage(state.lensStage, scrambleCounter++);
+    playSoftTick(440, 0.025, 0.05);
+  });
+  document.getElementById('btn-lens-solve').addEventListener('click', () => {
+    const active = state.rings[state.lensStage - 1];
+    if (active) active.angle = active.targetAngle;
+    state.focalDepth = state.targetFocalDepth;
+    playSoftTick(880, 0.03, 0.08);
+  });
+
+  syncUiButtons();
+
+  // ==================== MAIN RAF LOOP ====================
+  let lastTs = performance.now();
+  let elapsed = 0;
+
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+    lastTs = now;
+    elapsed += dt;
+
+    if (state.tab === 'brief') {
+      state.phaseT += dt;
+      state.phaseEnterT += dt;
+
+      if (state.phase === 'entry' && state.autoDiveOn) {
+        state.autoDiveProgress += dt / 5.0;
+        if (state.autoDiveProgress >= 1) {
+          state.autoDiveProgress = 0;
+          triggerTab1PrimaryAction();
+        }
+      } else if (state.phase === 'dive' && state.phaseT >= 1.35) {
+        state.phase = 'exit';
+        state.phaseT = 0;
+        state.phaseEnterT = 0;
+        syncUiButtons();
+      } else if (state.phase === 'pullback' && state.phaseT >= 1.1) {
+        state.phase = 'entry';
+        state.phaseT = 0;
+        state.phaseEnterT = 0;
+        syncUiButtons();
+      }
+
+      renderTab1(elapsed);
+    } else {
+      stepLens(dt);
+      renderTab2(elapsed);
+    }
+
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
