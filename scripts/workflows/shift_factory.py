@@ -38,7 +38,10 @@ hooks = shift_def.get("narrativeHooks", {})
 opening_knot = hooks.get("openingKnot") or f"shift{shift_num}_wake"
 post_required_knot = hooks.get("postRequiredKnot") or f"shift{shift_num}_post_required"
 dream_knot = hooks.get("dreamKnot") or f"dream_shift{shift_num}"
-archive_echo_id = hooks.get("optionalArchiveEchoId")
+codex_archive_note = (
+    "Predecessor traces (`1406`/`1411`/`0812`) are silent Codex-only logs (`# codex:archive_*` in Shift 2+); "
+    "NEVER write active `archive_echo` relay transmissions or Archive Bleed messages."
+)
 
 req_targets = [anomalies_by_id[tid] for tid in shift_def.get("requiredTargets", []) if tid in anomalies_by_id]
 opt_targets = [anomalies_by_id[tid] for tid in shift_def.get("optionalTargets", []) if tid in anomalies_by_id]
@@ -114,13 +117,11 @@ draft_tasks = [
     {
         "file": shift_ink_rel,
         "role": f"Shift {shift_num} Waking Writer",
-        "ownedKnots": [opening_knot, post_required_knot]
-        + [f"shift{shift_num}_optional_scan_echo"]
-        + ([archive_echo_id] if archive_echo_id else []),
+        "ownedKnots": [opening_knot, post_required_knot, f"shift{shift_num}_optional_scan_echo"],
         "scope": (
             f"Author the waking/comms/overseer Ink scenes for Shift {shift_num} in `{shift_ink_rel}`: "
-            f"`=== {opening_knot} ===`, `=== {post_required_knot} ===`, optional-scan reaction, "
-            + (f"and archive tape `=== {archive_echo_id} ===`." if archive_echo_id else "without archive tapes.")
+            f"`=== {opening_knot} ===`, `=== {post_required_knot} ===`, and optional-scan reaction. "
+            f"{codex_archive_note}"
         ),
     },
     {
@@ -217,7 +218,7 @@ Return typed JSON {{pass, issues}} with exact `file`, `line` (1-based), `severit
 
 First read `.agents/skills/consistency-auditor/SKILL.md`, `docs/CANON.md`, `docs/BEAT_SHEET.md`, `docs/ART_DIRECTION.md` (§3), `docs/HARNESS.md` (§1.6), `src/content/shifts.json`, `src/content/anomalies.json`, `src/content/characters.json`, and `src/content/dialogue/shared/vars.ink`.
 Do NOT edit any files. Check:
-1. Exact hook knot parity (`{opening_knot}`, `{post_required_knot}`, `{dream_knot}`, archive `{archive_echo_id}`) and valid `[[target:...]]` / `storyFlag` / external function signatures matching `vars.ink`.
+1. Exact hook knot parity (`{opening_knot}`, `{post_required_knot}`, `{dream_knot}`) and valid `[[target:...]]` / `storyFlag` / external function signatures matching `vars.ink`, with ZERO active `archive_echo` relay transmissions (predecessor logs are silent Codex-only entries in Shift 2+).
 2. Canon boundaries: zero loved-one names (valid `[RELATION:*]` only), volunteer motive & 41,802-year evolution left ambiguous, `spoilerFloorShift` respected, pure intact dream personas unaware of probe/pruning.
 3. Unique `# id:` tags (no collision with `spike_shift1.ink`), valid `# speaker:` / `# kind:` / `# weight:` tags, zero unreachable/dead knots.
 4. Dream posture choreography: every `# tableau:<pose>` tag in dream scenes MUST resolve to a valid tableau key for its speaking persona in `src/content/characters.json` and cycle through >= 2–3 distinct room-registered `postureVariants` across the scene.
