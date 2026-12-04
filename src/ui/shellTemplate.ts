@@ -240,6 +240,7 @@ export function renderShellHtml(): string {
                     <span class="mg-pip active" data-stage="1"></span>
                     <span class="mg-pip" data-stage="2"></span>
                     <span class="mg-pip" data-stage="3"></span>
+                    <span class="mg-pip hidden" data-stage="4"></span>
                   </div>
                   <span class="mg-stage-label" id="mg-stage-label">PASS I · COARSE</span>
                 </div>

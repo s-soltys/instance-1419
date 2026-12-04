@@ -34,6 +34,11 @@ interface ConstellationVariantConfig {
   sectorTag: string;
 }
 
+interface ShapeArchetype {
+  tag: string;
+  pts: ReadonlyArray<readonly [number, number]>;
+}
+
 const VARIANT_CONFIGS: readonly ConstellationVariantConfig[] = [
   {
     starPalette: ['A', 'B', 'F', 'G'],
@@ -58,6 +63,66 @@ const VARIANT_CONFIGS: readonly ConstellationVariantConfig[] = [
     decoyClass: 'M',
     parallaxBoost: 1.25,
     sectorTag: 'SOL–CENTAURI BASELINE',
+  },
+  {
+    starPalette: ['O', 'A', 'F', 'B'],
+    decoyClass: 'M',
+    parallaxBoost: 1.12,
+    sectorTag: 'CARINA OB1 ARC',
+  },
+  {
+    starPalette: ['B', 'F', 'G', 'A'],
+    decoyClass: 'K',
+    parallaxBoost: 1.18,
+    sectorTag: 'VELA FILAMENT DRIFT',
+  },
+  {
+    starPalette: ['A', 'G', 'B', 'F'],
+    decoyClass: 'M',
+    parallaxBoost: 1.08,
+    sectorTag: 'CYGNUS RIFT FIELD',
+  },
+  {
+    starPalette: ['O', 'B', 'A', 'G'],
+    decoyClass: 'K',
+    parallaxBoost: 1.2,
+    sectorTag: 'PLEIADES HALO NET',
+  },
+];
+
+// 8 iconic 6-star constellation shape archetypes (normalized [-1, 1] space)
+const STAGE3_ARCHETYPES: readonly ShapeArchetype[] = [
+  {
+    tag: 'CORONA ARC',
+    pts: [[-0.86, -0.18], [-0.52, 0.42], [-0.12, 0.64], [0.34, 0.56], [0.68, 0.22], [0.88, -0.26]],
+  },
+  {
+    tag: 'DIPPER LADLE',
+    pts: [[-0.88, -0.34], [-0.46, -0.4], [-0.06, -0.14], [0.22, 0.44], [0.76, 0.46], [0.82, -0.12]],
+  },
+  {
+    tag: 'SCORPIUS HOOK',
+    pts: [[-0.78, -0.58], [-0.32, -0.44], [-0.14, 0.0], [0.18, 0.44], [0.64, 0.52], [0.82, 0.12]],
+  },
+  {
+    tag: 'KITE TAIL',
+    pts: [[-0.84, 0.14], [-0.32, -0.12], [0.06, -0.64], [0.58, -0.14], [0.12, 0.58], [0.74, 0.52]],
+  },
+  {
+    tag: 'HOURGLASS CREST',
+    pts: [[-0.74, -0.56], [0.0, -0.2], [0.74, -0.56], [0.52, 0.36], [0.0, 0.16], [-0.62, 0.54]],
+  },
+  {
+    tag: 'CASSIOPEIA WING',
+    pts: [[-0.86, -0.24], [-0.46, 0.46], [-0.08, -0.18], [0.32, 0.44], [0.68, -0.28], [0.88, 0.22]],
+  },
+  {
+    tag: 'HYDRA SERPENT',
+    pts: [[-0.88, 0.34], [-0.54, -0.36], [-0.14, -0.44], [0.16, 0.26], [0.54, 0.48], [0.86, -0.18]],
+  },
+  {
+    tag: 'LYRA TRIDENT',
+    pts: [[-0.82, -0.46], [-0.34, -0.12], [-0.48, 0.48], [0.06, 0.28], [0.54, 0.52], [0.82, -0.24]],
   },
 ];
 
@@ -123,39 +188,121 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
   private hoveredNodeId = -1;
   private kbdSelectedNodeId = -1;
 
+  private stage3ArchetypeTag = '';
+
   // Reusable polyline buffer for zero-GC filament rendering
-  private readonly chainXY = new Float32Array(24);
-  private readonly posCacheX = new Float32Array(16);
-  private readonly posCacheY = new Float32Array(16);
+  private readonly chainXY = new Float32Array(28);
+  private readonly posCacheX = new Float32Array(20);
+  private readonly posCacheY = new Float32Array(20);
 
   protected override onMount(): void {
-    this.variantCfg = VARIANT_CONFIGS[this.iterationIndex % VARIANT_CONFIGS.length];
+    const themeRng = this.stageRng(1, 'theme');
+    const baseCfg = VARIANT_CONFIGS[this.iterationIndex % VARIANT_CONFIGS.length];
+    const pickedIdx = Math.floor(themeRng() * VARIANT_CONFIGS.length);
+    const pickedCfg = VARIANT_CONFIGS[pickedIdx];
+    this.variantCfg =
+      this.iterationIndex % 4 === 3
+        ? {
+            ...baseCfg,
+            starPalette: pickedCfg.starPalette,
+          }
+        : VARIANT_CONFIGS[(this.iterationIndex + pickedIdx) % VARIANT_CONFIGS.length];
+    this.stage3ArchetypeTag = '';
     this.wrongTapCount = 0;
     this.smoothPx = 0;
     this.smoothPy = 0;
   }
 
-  protected override onSetupStage(stage: 1 | 2 | 3, rng: () => number): void {
+  protected override onSetupStage(stage: 1 | 2 | 3 | 4, rng: () => number): void {
     this.overridePrompt = null;
     this.consecutiveWrongOnStep = 0;
     this.hoveredNodeId = -1;
     this.kbdSelectedNodeId = -1;
 
-    const totalMain = stage === 1 ? 7 : stage === 2 ? 9 : 11;
-    const seqLen = stage === 1 ? 3 : stage === 2 ? 4 : 5;
-    const decoyCount = stage === 3 ? 2 : 0;
+    const totalMain = stage === 1 ? 8 : stage === 2 ? 10 : 13;
+    const seqLen = stage === 1 ? 3 : stage === 2 ? 4 : 6;
+    const decoyCount = stage >= 3 ? (rng() > 0.45 ? 3 : 2) : 0;
 
     // Safe vertical bounds keeping stars & caustic rings cleanly above REPLAY button on 844x390
-    const yMin = 0.22;
-    const yMax = 0.65;
+    const yMin = 0.21;
+    const yMax = 0.66;
     const xMin = 0.14;
     const xMax = 0.86;
 
     const candidates: SkyNode[] = [];
+    this.stage3ArchetypeTag = '';
+
+    // Stage 3: generate an iconic rotated/mirrored 6-star constellation archetype first
+    if (stage >= 3) {
+      const archetype = STAGE3_ARCHETYPES[Math.floor(rng() * STAGE3_ARCHETYPES.length)];
+      this.stage3ArchetypeTag = archetype.tag;
+      const rot = rng() * Math.PI * 2;
+      const cosR = Math.cos(rot);
+      const sinR = Math.sin(rot);
+      const flipX = rng() > 0.5 ? 1 : -1;
+      const flipY = rng() > 0.5 ? 1 : -1;
+      const reverseOrder = rng() > 0.5;
+
+      const rawPts: Array<{ x: number; y: number }> = [];
+      let minRx = Infinity;
+      let maxRx = -Infinity;
+      let minRy = Infinity;
+      let maxRy = -Infinity;
+
+      for (let i = 0; i < archetype.pts.length; i++) {
+        const idx = reverseOrder ? archetype.pts.length - 1 - i : i;
+        const px = archetype.pts[idx][0] * flipX + (rng() - 0.5) * 0.08;
+        const py = archetype.pts[idx][1] * flipY + (rng() - 0.5) * 0.08;
+        const rx = px * cosR - py * sinR;
+        const ry = px * sinR + py * cosR;
+        rawPts.push({ x: rx, y: ry });
+        if (rx < minRx) minRx = rx;
+        if (rx > maxRx) maxRx = rx;
+        if (ry < minRy) minRy = ry;
+        if (ry > maxRy) maxRy = ry;
+      }
+
+      const spanX = Math.max(0.4, maxRx - minRx);
+      const spanY = Math.max(0.4, maxRy - minRy);
+      const padX = 0.04 + rng() * 0.05;
+      const padY = 0.03 + rng() * 0.04;
+      const availX = xMax - xMin - padX * 2;
+      const availY = yMax - yMin - padY * 2;
+      const offX = xMin + padX + rng() * 0.04;
+      const offY = yMin + padY + rng() * 0.03;
+
+      for (let i = 0; i < rawPts.length; i++) {
+        const bx = clamp(offX + ((rawPts[i].x - minRx) / spanX) * (availX - 0.04), xMin, xMax);
+        const by = clamp(offY + ((rawPts[i].y - minRy) / spanY) * (availY - 0.03), yMin, yMax);
+        const tooClose = candidates.some((c) => Math.hypot(c.bx - bx, (c.by - by) * 0.72) < 0.085);
+        if (tooClose) {
+          candidates.length = 0;
+          break;
+        }
+        const idx = candidates.length;
+        candidates.push({
+          id: idx,
+          bx,
+          by,
+          distancePc: 18 + rng() * 76,
+          parallaxMas: 0,
+          parallaxWeight: 1,
+          driftPhase: rng() * Math.PI * 2,
+          isDecoy: false,
+          spectralClass: this.variantCfg.starPalette[idx % this.variantCfg.starPalette.length],
+          flash: 0,
+          wrongFlash: 0,
+          decoyFlare: 0,
+          size: 10.2 + rng() * 2.6,
+        });
+      }
+    }
+
+    const seededShapeCount = candidates.length;
     let guard = 0;
-    while (candidates.length < totalMain && guard < 900) {
+    while (candidates.length < totalMain && guard < 1100) {
       guard++;
-      const minSep = guard < 450 ? 0.12 : 0.095;
+      const minSep = guard < 550 ? 0.112 : 0.088;
       const bx = xMin + rng() * (xMax - xMin);
       const by = yMin + rng() * (yMax - yMin);
       // Aspect-aware separation so nodes stay comfortably clickable on 844x390 without starving Stage 3 decoys
@@ -200,37 +347,43 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
     }
     this.nodes = candidates;
 
-    // Choose sequence from non-decoy stars, then untangle via 2-opt so asterisms look iconic & clean
-    const validIds = this.nodes.filter((n) => !n.isDecoy).map((n) => n.id);
-    for (let i = validIds.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [validIds[i], validIds[j]] = [validIds[j], validIds[i]];
-    }
-    const chosen = validIds.slice(0, Math.min(seqLen, validIds.length));
-
-    // Order by angular sweep around centroid, then 2-opt uncross any remaining self-intersections
-    if (chosen.length >= 3) {
-      let cx = 0;
-      let cy = 0;
-      for (const id of chosen) {
-        cx += this.nodes[id].bx;
-        cy += this.nodes[id].by;
-      }
-      cx /= chosen.length;
-      cy /= chosen.length;
-      const dir = rng() > 0.5 ? 1 : -1;
-      chosen.sort((a, b) => {
-        const angA = Math.atan2(this.nodes[a].by - cy, this.nodes[a].bx - cx);
-        const angB = Math.atan2(this.nodes[b].by - cy, this.nodes[b].bx - cx);
-        return (angA - angB) * dir;
-      });
-      // Rotate start node deterministically for variety
-      const rotStart = Math.floor(rng() * chosen.length);
-      const rotated = chosen.slice(rotStart).concat(chosen.slice(0, rotStart));
-      this.untanglePath(rotated);
-      this.sequence = rotated;
+    if (seededShapeCount === seqLen) {
+      const shapeSeq = Array.from({ length: seqLen }, (_, i) => i);
+      this.untanglePath(shapeSeq);
+      this.sequence = shapeSeq;
     } else {
-      this.sequence = chosen;
+      // Choose sequence from non-decoy stars, then untangle via 2-opt so asterisms look iconic & clean
+      const validIds = this.nodes.filter((n) => !n.isDecoy).map((n) => n.id);
+      for (let i = validIds.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [validIds[i], validIds[j]] = [validIds[j], validIds[i]];
+      }
+      const chosen = validIds.slice(0, Math.min(seqLen, validIds.length));
+
+      // Order by angular sweep around centroid, then 2-opt uncross any remaining self-intersections
+      if (chosen.length >= 3) {
+        let cx = 0;
+        let cy = 0;
+        for (const id of chosen) {
+          cx += this.nodes[id].bx;
+          cy += this.nodes[id].by;
+        }
+        cx /= chosen.length;
+        cy /= chosen.length;
+        const dir = rng() > 0.5 ? 1 : -1;
+        chosen.sort((a, b) => {
+          const angA = Math.atan2(this.nodes[a].by - cy, this.nodes[a].bx - cx);
+          const angB = Math.atan2(this.nodes[b].by - cy, this.nodes[b].bx - cx);
+          return (angA - angB) * dir;
+        });
+        // Rotate start node deterministically for variety
+        const rotStart = Math.floor(rng() * chosen.length);
+        const rotated = chosen.slice(rotStart).concat(chosen.slice(0, rotStart));
+        this.untanglePath(rotated);
+        this.sequence = rotated;
+      } else {
+        this.sequence = chosen;
+      }
     }
 
     this.startPlayback();
@@ -420,7 +573,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
         this.mode = 'stage_clear';
         this.triggerStageClear(
           `CONSTELLATION ${this.stage}/${this.maxStages} LOCKED`,
-          this.stage === 3 ? 0.55 : 0.7,
+          this.stage === this.maxStages ? 0.55 : 0.7,
           sx,
           sy
         );
@@ -682,8 +835,16 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
     c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
     c2d.fillStyle = `rgba(${this.palette.secondaryRgb}, 0.65)`;
     c2d.textAlign = 'left';
+    const stageTag =
+      this.stage === 1
+        ? 'EPOCH 0'
+        : this.stage === 2
+        ? 'SIDEREAL LOCK'
+        : this.stage3ArchetypeTag
+        ? `${this.stage3ArchetypeTag} · DECOY FILTER`
+        : 'DECOY FILTER';
     c2d.fillText(
-      `${this.variantCfg.sectorTag} · ${this.stage === 1 ? 'EPOCH 0' : this.stage === 2 ? 'SIDEREAL LOCK' : 'DECOY FILTER'}`,
+      `${this.variantCfg.sectorTag} · ${stageTag}`,
       w * 0.08,
       this.compact ? 58 : 76
     );
@@ -796,7 +957,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
   }
 
   protected override getStageProgress01(): number {
-    return clamp((this.stage - 1 + this.recallIndex / Math.max(1, this.sequence.length)) / 3, 0, 1);
+    return clamp((this.stage - 1 + this.recallIndex / Math.max(1, this.sequence.length)) / this.maxStages, 0, 1);
   }
 
   protected override getPromptText(): string {
@@ -813,7 +974,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
     return this.mode === 'recall' ? { id: 'replay', label: 'REPLAY PATTERN' } : null;
   }
 
-  protected override solveCurrentStage(_stage: 1 | 2 | 3): void {
+  protected override solveCurrentStage(_stage: 1 | 2 | 3 | 4): void {
     this.mode = 'recall';
     this.recallIndex = this.sequence.length;
   }
@@ -840,7 +1001,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
       physicalPrinciple:
         'Sidereal astrometry anchors fixed reference asterisms across deep-sky plates while distinguishing true field stars from foreground spectral flare interlopers.',
       goalSummary:
-        'Watch the comet link stars in order, then trace them across 3 stages (3 → 4 → 5 stars, filtering out foreground flare decoys in Stage 3).',
+        'Watch the comet link stars in order, then trace them across 3 stages (3 → 4 → 6 stars, filtering out foreground flare decoys in Stage 3).',
       controlsDesktop: 'Click stars in order (or Tab/Arrows + Enter); press R to replay.',
       controlsTouch: 'Tap stars in order; double-taps are ignored and wrong taps keep your chain intact.',
       warmthEffect: 'Warm H% gives unhurried musical playback; Cold H% speeds cadence and overlays catalog astrometry readouts.',

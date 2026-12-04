@@ -31,6 +31,8 @@ import {
   quantizeHexToSpectralClass,
 } from '../../src/engine/minigames/render/StarPSFAtlas';
 import { createSeededRng } from '../../src/engine/minigames/tactilePhysics';
+import { ConstellationRecallGame } from '../../src/engine/minigames/games/ConstellationRecallGame';
+import { WaveShaperGame } from '../../src/engine/minigames/games/WaveShaperGame';
 import type {
   InstrumentFieldGuide,
   MinigameResult,
@@ -294,5 +296,108 @@ describe('Phase 2B shared minigame core & render pipeline', () => {
     expect(valueFromStripPos(vStrips[0], vStrips[0].x, vStrips[0].y)).toBeCloseTo(1, 2);
     expect(valueFromStripPos(vStrips[0], vStrips[0].x, vStrips[0].y + vStrips[0].h)).toBeCloseTo(0, 2);
     drawVernierStrip(c2d, vStrips[0], '#9ee8ff');
+  });
+
+  it('generates non-crossing 6-star Stage 3 iconic archetypes + decoys across 24 seeds for CON-02 and runs 3 stages on WAV-01 baseline', () => {
+    const mountEl = document.createElement('div');
+    document.body.appendChild(mountEl);
+
+    const seenArchetypes = new Set<string>();
+    const seenFirstPositions = new Set<string>();
+    for (let s = 0; s < 24; s++) {
+      const game = new ConstellationRecallGame();
+      game.mount({
+        container: mountEl,
+        targetId: 'sol_centauri_bearing',
+        targetName: 'SOL–CENTAURI BEARING',
+        minigameId: 'constellation_recall',
+        state: {
+          humanity: 75,
+          maxHumanity: 90,
+          opticalFidelity: 0.55,
+          chaosDrift: 15,
+          shift: 1,
+          anomalyRole: 'baseline',
+        },
+        iterationIndex: s % 4,
+        variantSeed: `con02_seed_${s}:r${s * 7919}`,
+        showcase: createMockShowcaseScene()._bridge,
+        audio: createMockAudioEngine()._instrumentHandle,
+        onComplete: () => {},
+      });
+
+      const harness = game.getSolvabilityHarness();
+      expect(harness.getDiagnostics().stageCount).toBe(3);
+      harness.solveStage(1);
+      harness.solveStage(2);
+
+      const priv = game as unknown as {
+        stage: number;
+        nodes: Array<{ id: number; bx: number; by: number; isDecoy: boolean }>;
+        sequence: number[];
+        stage3ArchetypeTag: string;
+      };
+      expect(priv.stage).toBe(3);
+      expect(priv.sequence.length).toBe(6);
+      expect(priv.nodes.filter((n) => n.isDecoy).length).toBeGreaterThanOrEqual(2);
+      if (priv.stage3ArchetypeTag) seenArchetypes.add(priv.stage3ArchetypeTag);
+
+      // Verify Stage 3 asterism segments never self-intersect
+      const orient = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number) =>
+        (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+      for (let i = 0; i < priv.sequence.length - 2; i++) {
+        for (let j = i + 2; j < priv.sequence.length - 1; j++) {
+          const a = priv.nodes[priv.sequence[i]];
+          const b = priv.nodes[priv.sequence[i + 1]];
+          const c = priv.nodes[priv.sequence[j]];
+          const d = priv.nodes[priv.sequence[j + 1]];
+          const crosses =
+            orient(a.bx, a.by, b.bx, b.by, c.bx, c.by) * orient(a.bx, a.by, b.bx, b.by, d.bx, d.by) < 0 &&
+            orient(c.bx, c.by, d.bx, d.by, a.bx, a.by) * orient(c.bx, c.by, d.bx, d.by, b.bx, b.by) < 0;
+          expect(crosses).toBe(false);
+        }
+      }
+
+      const firstNode = priv.nodes[priv.sequence[0]];
+      seenFirstPositions.add(`${firstNode.bx.toFixed(2)},${firstNode.by.toFixed(2)}`);
+      harness.solveStage(3);
+      expect(harness.getDiagnostics().completed).toBe(true);
+      game.destroy();
+    }
+
+    expect(seenArchetypes.size).toBeGreaterThanOrEqual(4);
+    expect(seenFirstPositions.size).toBeGreaterThanOrEqual(12);
+
+    // WAV-01 on baseline carina_rift_nebula runs all 3 stages cleanly
+    const wav = new WaveShaperGame();
+    let wavCompleted = false;
+    wav.mount({
+      container: mountEl,
+      targetId: 'carina_rift_nebula',
+      targetName: 'CARINA RIFT NURSERY',
+      minigameId: 'wave_shaper',
+      state: {
+        humanity: 70,
+        maxHumanity: 90,
+        opticalFidelity: 0.55,
+        chaosDrift: 22,
+        shift: 1,
+        anomalyRole: 'baseline',
+      },
+      iterationIndex: 0,
+      showcase: createMockShowcaseScene()._bridge,
+      audio: createMockAudioEngine()._instrumentHandle,
+      onComplete: () => {
+        wavCompleted = true;
+      },
+    });
+    const wavHarness = wav.getSolvabilityHarness();
+    expect(wavHarness.getDiagnostics().stageCount).toBe(3);
+    wavHarness.solveStage(1);
+    wavHarness.solveStage(2);
+    expect(wavCompleted).toBe(false);
+    wavHarness.solveStage(3);
+    expect(wavCompleted).toBe(true);
+    wav.destroy();
   });
 });

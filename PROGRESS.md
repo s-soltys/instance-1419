@@ -129,3 +129,18 @@ Each agent session reads the latest entries here before starting work and append
 * **Verified:** `npm run verify:smoke` PASS (`20/20` files / `219/219` tests, smoke E2E `0` errors) and `npm run verify:release` PASS (strict voice audit + release-bundle check).
 * **Open for the Director:** `canPetitionUpward()` denial rules are modelled in `sim-playthroughs` but never enforced in-game; HUD qualifier `STEADY` = warm band while the Signal Composer readout uses `STEADY` = mid band; prose-critic wording suggestions for `petitionDenied.*` and minigame subtitles.
 * **Next Recommended Action:** Move remaining per-minigame guide copy into `minigames.json` (lower the prose baseline), then extract Prologue/Overseer/Comms flows from `UIController`.
+
+---
+
+## Session 47 — 2026-12-04 — Playtest Feedback Pass (`2026-12-04_11-31-46`): 3-Stage Minimum, 4-Shell LNS-04, CON-02 Stage 3 Shapes & Zeiss Iris Outer Static
+* **Universal 3-Stage Minimum & 4-Stage Support (`BaseCosmicMinigame.ts`, `types.ts`, `vernierWidgets.ts`, `shellTemplate.ts`, `MinigameHostView.ts`):**
+  * Removed the `anomalyRole === 'baseline' ? 2 : 3` cap via overridable `getStageCount()` so all cosmic instruments (including baseline `CON-02` and `WAV-01`) play at least 3 stages, while supporting 4-stage instruments (`PASS I · OUTER` → `PASS IV · LOCK`, 4th `#mg-stage-pips` pip).
+  * Included `runSeed`, `minigameRunCounts`, and a fresh random nonce for live `constellation_recall` launches in `MinigameHostView.launch()` when `options.variantSeed` is omitted (preserving deterministic `variantSeed` overrides in tests).
+* **CON-02, LNS-04 & WAV-01 Upgrades (`ConstellationRecallGame.ts`, `TelescopeLensFocusGame.ts`, `WaveShaperGame.ts`):**
+  * **CON-02 (#1):** Expanded to 8 deep-sky sector themes/palettes, Stage 1 (8 stars / 3 seq), Stage 2 (10 stars / 4 seq), and Stage 3 (13 stars: 6-star rotated/mirrored iconic constellations from 8 `STAGE3_ARCHETYPES` + 2-opt untangle safety + 2–3 foreground decoys).
+  * **LNS-04 (#3):** Expanded to 4 concentric adaptive-optics lens shells (`[0.79, 0.98]`, `[0.58, 0.77]`, `[0.38, 0.56]`, `[0.19, 0.36]`), with outer diopter focus collar active on Stages 2–4, Stage 4 chromatic aberration split + 93-BLY hex core, and mirrored 4-ring schematic in `OpticalIrisStageView.ts`.
+  * **WAV-01 (#4):** Runs all 3 stages on baseline `carina_rift_nebula` (`Phase+Wavenumber → +Flux Amplitude → +Harmonic Overtone`) with `lockHoldTargetSec = 0.95`.
+* **Zeiss Iris Stage Scale, CTA Readability & Peripheral Static Distortion (#2, `OpticalIrisStageView.ts`, `styles.css`):**
+  * Enlarged Entry/Exit aperture radius on desktop (`224–336px`, mobile capped `132–168px`), enlarged interior schematic (`0.315`/`0.305` of `curR`), and scaled up `.iris-shutter-cta` button text (`12–14px` desktop, `10px` mobile).
+  * Kept the inner circle crystal-clear over live 3D sky/data while adding a peripheral blur mask (`.iris-stage::before`) and pre-baked `192×192` tiled static noise, horizontal scanlines, drifting RF distortion bands, and meniscus fringe rings strictly outside the aperture (`drawPeripheralStaticDistortion`).
+* **Verified:** `node scripts/verify.mjs --fast` PASS (all 8 gates; `20/20` test files / `220/220` tests including updated `minigame3AxisContract`, `minigameSolvability`, `lns04FocusCollar`, `minigameHost`, and new CON-02 24-seed / WAV-01 3-stage regressions in `minigameCoreRender.test.ts`; `116` hygiene prose literals within baseline) and `node scripts/e2e-visual.mjs --flows=sky,minigames,mobile --minigames=constellation_recall,lens_focus,wave_shaper` PASS (`0` errors; desktop `1280×720` & mobile `844×390` screenshots inspected).

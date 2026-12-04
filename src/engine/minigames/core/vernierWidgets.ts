@@ -21,7 +21,13 @@ export interface VernierItemInput {
   rightText?: string;
 }
 
-export function stageLabel(stage: 1 | 2 | 3): string {
+export function stageLabel(stage: 1 | 2 | 3 | 4, maxStages: 2 | 3 | 4 = 3): string {
+  if (maxStages === 4) {
+    if (stage === 1) return 'PASS I · OUTER';
+    if (stage === 2) return 'PASS II · MID';
+    if (stage === 3) return 'PASS III · INNER';
+    return 'PASS IV · LOCK';
+  }
   return stage === 1 ? 'PASS I · COARSE' : stage === 2 ? 'PASS II · FINE' : 'PASS III · LOCK';
 }
 

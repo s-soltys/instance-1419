@@ -8,7 +8,8 @@ import {
 } from '../integration/domTestHelpers';
 
 interface LensInternals {
-  stage: 1 | 2 | 3;
+  stage: 1 | 2 | 3 | 4;
+  maxStages: 2 | 3 | 4;
   rings: Array<{ idx: number; angle: number; targetAngle: number; rInnerFrac: number; rOuterFrac: number }>;
   focalDepth: number;
   targetFocalDepth: number;
@@ -395,7 +396,9 @@ describe('LNS-04 Concentric Outer Diopter Focus Collar & Scroll Wheel', () => {
         },
       } as unknown as CanvasRenderingContext2D;
 
-      // Stage 1: no outer focus collar Δz bezel yet
+      // Stage 1: no outer focus collar Δz bezel yet, 4 shells initialized
+      expect(priv.rings.length).toBe(4);
+      expect(priv.maxStages).toBe(4);
       priv.onRender(recCtx, 1280, 720);
       expect(texts.some((t) => /FOCAL PISTON/i.test(t))).toBe(false);
 
@@ -412,7 +415,7 @@ describe('LNS-04 Concentric Outer Diopter Focus Collar & Scroll Wheel', () => {
       expect(prompt2).toMatch(/OUTER FOCUS RING/i);
       expect(prompt2).not.toMatch(/FOCAL PISTON|FOCUS rack/i);
 
-      // Stage 3: outer collar stays active with inline Δz etch & concise collar prompt
+      // Stage 3: inner-mid shell + outer collar stay active with inline Δz etch
       texts.length = 0;
       game.getSolvabilityHarness().solveStage(2);
       expect(priv.stage).toBe(3);
@@ -422,6 +425,19 @@ describe('LNS-04 Concentric Outer Diopter Focus Collar & Scroll Wheel', () => {
       const prompt3 = priv.getPromptText();
       expect(prompt3).toMatch(/OUTER FOCUS RING/i);
       expect(prompt3).not.toMatch(/FOCAL PISTON|FOCUS rack/i);
+
+      // Stage 4: core shell + outer collar stay active and complete cleanly
+      texts.length = 0;
+      game.getSolvabilityHarness().solveStage(3);
+      expect(priv.stage).toBe(4);
+      priv.onRender(recCtx, 1280, 720);
+      expect(texts.some((t) => /^Δz\s+[+-]?\d+\s*μm/.test(t))).toBe(true);
+      expect(maxShadowBlur).toBe(0);
+      const prompt4 = priv.getPromptText();
+      expect(prompt4).toMatch(/OUTER FOCUS RING/i);
+      expect(prompt4).not.toMatch(/FOCAL PISTON|FOCUS rack/i);
+      game.getSolvabilityHarness().solveStage(4);
+      expect(game.getSolvabilityHarness().getDiagnostics().completed).toBe(true);
 
       const guide = game.getFieldGuide();
       expect(guide.controlsDesktop).toMatch(/outer focus collar/i);

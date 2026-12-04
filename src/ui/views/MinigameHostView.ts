@@ -233,8 +233,12 @@ export class MinigameHostView {
           : this.store.getNextIterationIndex(mg.id, variantCount);
     const activeVariant =
       variantList.length > 0 ? variantList[iterationIndex % variantList.length] : undefined;
+    const runCount = s.minigameRunCounts[mg.id] ?? 0;
+    const randomSuffix =
+      mg.id === 'constellation_recall' ? `:r${Math.floor(Math.random() * 1e9)}` : '';
     const variantSeed =
-      options?.variantSeed ?? `${spec.id}:${mg.id}:v${iterationIndex}:s${s.shift}`;
+      options?.variantSeed ??
+      `${spec.id}:${mg.id}:v${iterationIndex}:s${s.shift}:seed${s.runSeed}:n${runCount}${randomSuffix}`;
     const plateOverride =
       options?.plateOverride ?? activeVariant?.plateId ?? (spec.plateId as CosmicPlateId | undefined);
 
@@ -262,7 +266,7 @@ export class MinigameHostView {
     if (freshRefs.titleEl) freshRefs.titleEl.textContent = spec.label;
     if (freshRefs.subEl) freshRefs.subEl.textContent = mg.title;
 
-    this.renderStagePips(1, 'PASS I · COARSE', spec.anomalyRole === 'baseline' ? 2 : 3);
+    this.renderStagePips(1, 'PASS I · COARSE', 3);
     if (freshRefs.helperBtn) {
       freshRefs.helperBtn.classList.add('hidden');
       freshRefs.helperBtn.classList.remove('active');
@@ -338,7 +342,7 @@ export class MinigameHostView {
     if (ctrlEl) ctrlEl.textContent = isCoarse ? guide.controlsTouch : guide.controlsDesktop;
   }
 
-  private renderStagePips(stageIndex: 1 | 2 | 3, label: string, maxStages: 2 | 3 = 3): void {
+  private renderStagePips(stageIndex: 1 | 2 | 3 | 4, label: string, maxStages: 2 | 3 | 4 = 3): void {
     const refs = this.getHudRefs();
     if (refs.stageLabelEl && refs.stageLabelEl.textContent !== label) {
       refs.stageLabelEl.textContent = label;
@@ -580,7 +584,8 @@ export class MinigameHostView {
     const actionId = hud.actionButton?.id ?? '';
     const actionLabel = hud.actionButton?.label ?? '';
     const actionActive = hud.actionButton?.active ? '1' : '0';
-    const sig = `${hud.stageIndex}|${hud.stageLabel}|${hud.promptText}|${actionId}|${actionLabel}|${actionActive}`;
+    const stageCount = hud.stageCount ?? 3;
+    const sig = `${hud.stageIndex}|${stageCount}|${hud.stageLabel}|${hud.promptText}|${actionId}|${actionLabel}|${actionActive}`;
     if (sig === this.lastHudSig) return;
     this.lastHudSig = sig;
 
@@ -588,7 +593,7 @@ export class MinigameHostView {
     this.renderStagePips(
       hud.stageIndex,
       hud.stageLabel,
-      this.activeSpec?.anomalyRole === 'baseline' ? 2 : 3
+      stageCount
     );
 
     if (refs.cueEl && refs.cueEl.textContent !== hud.promptText) {

@@ -103,8 +103,8 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   protected startedAt = 0;
   protected completed = false;
   protected postCompleteAmbient = false;
-  protected maxStages: 2 | 3 = 3;
-  protected stage: 1 | 2 | 3 = 1;
+  protected maxStages: 2 | 3 | 4 = 3;
+  protected stage: 1 | 2 | 3 | 4 = 1;
   protected stageEnterT = 1;
   protected stageFlash = 0;
   protected stageFlashText = '';
@@ -160,7 +160,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
     this.postCompleteAmbient = false;
     this.paused = false;
     this.elapsedSec = 0;
-    this.maxStages = ctx.state.anomalyRole === 'baseline' ? 2 : 3;
+    this.maxStages = this.getStageCount(ctx.state);
     this.stage = 1;
     this.stageEnterT = 1;
     this.stageFlash = 0;
@@ -262,7 +262,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   updateState(nextState: MinigameStateVector): void {
     if (!this.ctx || this.completed) return;
     this.ctx.state = nextState;
-    this.maxStages = nextState.anomalyRole === 'baseline' ? 2 : 3;
+    this.maxStages = this.getStageCount(nextState);
     this.palette = getCosmicPalette(nextState.humanity);
     this.profile = computeInstrumentProfile(nextState);
     this.clarity01 = this.profile.clarity01;
@@ -295,7 +295,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   /**
    * Deterministic stage PRNG seeded from (targetId, minigameId, iterationIndex, shift, stage).
    */
-  protected stageRng(stage: 1 | 2 | 3 = this.stage, salt = ''): () => number {
+  protected stageRng(stage: 1 | 2 | 3 | 4 = this.stage, salt = ''): () => number {
     return createSeededRng(`${this.variantSeed}:st${stage}${salt ? ':' + salt : ''}`);
   }
 
@@ -502,7 +502,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
       this.lockRingSpec = null;
     }
 
-    // Two-phase optical aperture cross-dissolve between Stage 1 -> 2 (-> 3 for anomalies)
+    // Two-phase optical aperture cross-dissolve between Stage 1 -> 2 (-> 3 -> 4)
     if (this.stageTransitionPhase === 'holding') {
       this.stageClearTimer -= dt;
       if (this.stageClearTimer <= 0) {
@@ -524,7 +524,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
       this.stageVeilAlpha = u * u * 0.86;
       this.stageClearTimer = Math.max(0.001, this.stageTransitionDuration - this.stageTransitionElapsed);
       if (u >= 1) {
-        this.setupStage((this.stage + 1) as 2 | 3);
+        this.setupStage((this.stage + 1) as 2 | 3 | 4);
         this.stageTransitionPhase = 'opening';
         this.stageTransitionElapsed = 0;
         this.stageTransitionDuration = pacing.minigames.stageVeilOpenSec;
@@ -546,7 +546,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
       if (this.stageClearTimer <= 0) {
         this.stageClearTimer = 0;
         if (this.stage < this.maxStages) {
-          this.setupStage((this.stage + 1) as 2 | 3);
+          this.setupStage((this.stage + 1) as 2 | 3 | 4);
           this.emitHud(true);
         } else {
           this.onAllStagesCleared();
@@ -705,7 +705,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
     }
   }
 
-  protected setupStage(stage: 1 | 2 | 3): void {
+  protected setupStage(stage: 1 | 2 | 3 | 4): void {
     this.stage = stage;
     this.stageEnterT = stage === 1 ? 1 : 0;
     this.lockHoldSec = 0;
@@ -742,7 +742,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
 
     if (delaySec <= 0) {
       if (this.stage < this.maxStages) {
-        this.setupStage((this.stage + 1) as 2 | 3);
+        this.setupStage((this.stage + 1) as 2 | 3 | 4);
       } else {
         this.onAllStagesCleared();
       }
@@ -766,7 +766,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
 
     const snap = this.buildHudSnapshot();
     const progBucket = Math.round(clamp(snap.stageProgress, 0, 1) * 50);
-    const sig = `${snap.stageIndex}|${snap.stageLabel}|${progBucket}|${snap.promptText}|${snap.actionButton?.id ?? ''}|${snap.actionButton?.label ?? ''}|${snap.actionButton?.active ? 1 : 0}|${snap.variantTag ?? ''}`;
+    const sig = `${snap.stageIndex}|${snap.stageCount ?? 3}|${snap.stageLabel}|${progBucket}|${snap.promptText}|${snap.actionButton?.id ?? ''}|${snap.actionButton?.label ?? ''}|${snap.actionButton?.active ? 1 : 0}|${snap.variantTag ?? ''}`;
     if (!force && sig === this.lastHudSig) return;
 
     this.lastHudSig = sig;
@@ -777,7 +777,8 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   protected buildHudSnapshot(): HudHeartbeatSnapshot {
     return {
       stageIndex: this.stage,
-      stageLabel: stageLabel(this.stage),
+      stageCount: this.maxStages,
+      stageLabel: stageLabel(this.stage, this.maxStages),
       stageProgress: this.getStageProgress01(),
       promptText: this.getPromptText(),
       actionButton: this.getHelperActionSpec(),
@@ -810,7 +811,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
 
   getSolvabilityHarness(): SolvabilityHarness {
     return {
-      solveStage: (targetStage: 1 | 2 | 3) => {
+      solveStage: (targetStage: 1 | 2 | 3 | 4) => {
         if (this.completed) return;
         if (this.stage !== targetStage) {
           this.setupStage(targetStage);
@@ -823,7 +824,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
         }
         if (!this.completed) {
           if (targetStage < this.maxStages) {
-            this.setupStage((targetStage + 1) as 2 | 3);
+            this.setupStage((targetStage + 1) as 2 | 3 | 4);
             this.emitHud(true);
           } else {
             this.onAllStagesCleared();
@@ -862,6 +863,9 @@ export abstract class BaseCosmicMinigame implements IMinigame {
 
   // ==================== SUBCLASS HOOKS ====================
 
+  protected getStageCount(_state: MinigameStateVector): 2 | 3 | 4 {
+    return 3;
+  }
   protected onMount(): void {}
   protected onProfileUpdated(): void {}
   protected onResize(_w: number, _h: number): void {}
@@ -884,14 +888,14 @@ export abstract class BaseCosmicMinigame implements IMinigame {
    * Real-rules win predicate verified by `getSolvabilityHarness().solveStage()`
    * immediately after `solveCurrentStage()` runs. Every game must enforce its true physical win condition.
    */
-  protected abstract verifySolved(stage: 1 | 2 | 3): boolean;
+  protected abstract verifySolved(stage: 1 | 2 | 3 | 4): boolean;
 
-  protected abstract onSetupStage(stage: 1 | 2 | 3, rng: () => number): void;
+  protected abstract onSetupStage(stage: 1 | 2 | 3 | 4, rng: () => number): void;
   protected abstract onUpdate(dt: number): void;
   protected abstract onRender(c2d: CanvasRenderingContext2D, w: number, h: number): void;
   protected abstract getStageProgress01(): number;
   protected abstract getPromptText(): string;
-  protected abstract solveCurrentStage(stage: 1 | 2 | 3): void;
+  protected abstract solveCurrentStage(stage: 1 | 2 | 3 | 4): void;
   protected abstract onAllStagesCleared(): void;
   abstract getFieldGuide(): InstrumentFieldGuide;
 }

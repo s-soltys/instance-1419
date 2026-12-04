@@ -16,8 +16,8 @@ import {
 
 interface InspectableMinigame {
   profile: CognitiveInstrumentProfile;
-  stage: 1 | 2 | 3;
-  maxStages: 2 | 3;
+  stage: 1 | 2 | 3 | 4;
+  maxStages: 2 | 3 | 4;
   elapsedSec: number;
 }
 
@@ -86,11 +86,11 @@ describe('Minigame Lean 3-Axis contract across all 21 cosmic instruments', () =>
     });
   }
 
-  it('runs 2 stages for baseline targets and 3 stages for boundary_bleed / direct_anomaly targets, and pauses cleanly', async () => {
+  it('runs 3 stages for baseline targets (e.g. CON-02, WAV-01) and 4 stages for LNS-04, and pauses cleanly', async () => {
     const mountEl = document.createElement('div');
     document.body.appendChild(mountEl);
 
-    // 1. Baseline target completes cleanly after Stage 2
+    // 1. Baseline target completes cleanly after Stage 3 (universal 3-stage minimum)
     let baselineRes: MinigameResult | null = null;
     const baseInst = await reg.createAsync('constellation_recall');
     baseInst.mount({
@@ -106,16 +106,17 @@ describe('Minigame Lean 3-Axis contract across all 21 cosmic instruments', () =>
         baselineRes = res;
       },
     });
-    expect((baseInst as unknown as InspectableMinigame).maxStages).toBe(2);
+    expect((baseInst as unknown as InspectableMinigame).maxStages).toBe(3);
     const harnessBase = baseInst.getSolvabilityHarness!();
     harnessBase.solveStage(1);
-    expect(baselineRes).toBeNull();
     harnessBase.solveStage(2);
+    expect(baselineRes).toBeNull();
+    harnessBase.solveStage(3);
     expect(baselineRes).not.toBeNull();
     expect(baselineRes!.grade).toBe('clean');
     baseInst.destroy();
 
-    // 2. Anomaly target runs 3 stages and resolves clean without Stage-3 Overclock
+    // 2. LNS-04 runs 4 concentric shell stages and resolves clean
     let anomRes: MinigameResult | null = null;
     const instAnom = await reg.createAsync('lens_focus');
     instAnom.mount({
@@ -131,12 +132,13 @@ describe('Minigame Lean 3-Axis contract across all 21 cosmic instruments', () =>
         anomRes = res;
       },
     });
-    expect((instAnom as unknown as InspectableMinigame).maxStages).toBe(3);
+    expect((instAnom as unknown as InspectableMinigame).maxStages).toBe(4);
     const harnessAnom = instAnom.getSolvabilityHarness!();
     harnessAnom.solveStage(1);
     harnessAnom.solveStage(2);
-    expect(anomRes).toBeNull();
     harnessAnom.solveStage(3);
+    expect(anomRes).toBeNull();
+    harnessAnom.solveStage(4);
     expect(anomRes).not.toBeNull();
     expect(anomRes!.grade).toBe('clean');
     expect(anomRes!.anomalyGain).toBeGreaterThan(0);

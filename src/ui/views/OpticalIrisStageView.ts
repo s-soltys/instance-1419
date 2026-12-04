@@ -61,10 +61,10 @@ const DASH_PIP_OPT: number[] = [2, 2];
 // Static precomputed coordinates for motifs (zero per-frame object allocations)
 // CON-02 4-star asterism (x, y normalized by r)
 const CON02_PTS = new Float32Array([-0.66, 0.26, -0.18, -0.42, 0.24, 0.18, 0.68, -0.34]);
-// LNS-04 concentric shell radii fractions & asymmetric landmarks
-const LNS04_RADII = new Float32Array([0.82, 0.55, 0.3]);
+// LNS-04 concentric shell radii fractions & asymmetric landmarks (4 shells)
+const LNS04_RADII = new Float32Array([0.86, 0.65, 0.45, 0.26]);
 const LNS04_MARKS = new Float32Array([0.25, 2.25, 4.48]);
-const LNS04_ERRS = new Float32Array([0.75, -1.05, 0.55]);
+const LNS04_ERRS = new Float32Array([0.75, -1.05, 0.65, -0.5]);
 const LNS04_COLS: readonly string[] = [COL_GOLD, COL_SKY, COL_CORAL];
 // PRM-09 emission lines (normalized [-0.72..0.72])
 const PRM09_LINES = new Float32Array([-0.54, -0.14, 0.22, 0.58]);
@@ -116,6 +116,7 @@ export class OpticalIrisStageView {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D | null;
   private resizeObserver: ResizeObserver | null = null;
+  private staticPattern: CanvasPattern | null = null;
 
   private width = 1280;
   private height = 720;
@@ -188,6 +189,7 @@ export class OpticalIrisStageView {
     this.mountEl.innerHTML = '';
     this.mountEl.appendChild(this.canvas);
     this.ctx = this.canvas.getContext('2d');
+    this.initStaticNoisePattern();
 
     this.resize();
 
@@ -206,10 +208,37 @@ export class OpticalIrisStageView {
   static computeRadius(w: number, h: number): number {
     const compact = h < 520 || w < 820;
     if (compact) {
-      return clamp(Math.min(h * 0.39, w * 0.26), 124, 168);
+      return clamp(Math.min(h * 0.415, w * 0.28), 132, 168);
     }
-    // ~52-55vh diameter on 1080p/720p desktop, comfortably clear of top bar & vernier
-    return clamp(Math.min(h * 0.27, w * 0.24), 196, 286);
+    // Generous central aperture on desktop while clearing top telemetry & bottom vernier dock
+    return clamp(Math.min(h * 0.315, w * 0.27), 224, 336);
+  }
+
+  private initStaticNoisePattern(): void {
+    if (typeof document === 'undefined' || !this.ctx || typeof this.ctx.createPattern !== 'function') {
+      return;
+    }
+    const size = 192;
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const octx = off.getContext('2d');
+    if (!octx || typeof octx.createImageData !== 'function') return;
+
+    const img = octx.createImageData(size, size);
+    const data = img.data;
+    let seed = 0x51a71c93;
+    for (let i = 0; i < data.length; i += 4) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const v = (seed >>> 24) & 0xff;
+      const spike = v > 218 ? 195 : v < 36 ? 24 : Math.round(v * 0.68);
+      data[i] = Math.min(255, Math.round(spike * 0.78));
+      data[i + 1] = Math.min(255, Math.round(spike * 0.94));
+      data[i + 2] = Math.min(255, spike + 24);
+      data[i + 3] = v > 196 ? 130 : v < 54 ? 95 : 42;
+    }
+    octx.putImageData(img, 0, 0);
+    this.staticPattern = this.ctx.createPattern(off, 'repeat');
   }
 
   isActive(): boolean {
@@ -374,6 +403,8 @@ export class OpticalIrisStageView {
     const curR = r * scaleAnim;
     const tSec = this.elapsedSec;
 
+    this.drawPeripheralStaticDistortion(c, w, h, cx, cy, curR, tSec, enterEase, isExit);
+
     c.save();
     c.globalAlpha = enterEase;
 
@@ -469,7 +500,7 @@ export class OpticalIrisStageView {
 
       // Center sealed mint vector emblem
       c.globalAlpha = enterEase;
-      this.drawInstrumentSchematic(c, this.minigameId, cx, cy - curR * 0.03, curR * 0.285, tSec, true, sealColor);
+      this.drawInstrumentSchematic(c, this.minigameId, cx, cy - curR * 0.025, curR * 0.305, tSec, true, sealColor);
     } else {
       // ENTRY: Crisp amber (or cold cyan) Zeiss perimeter ring + sweeping arc + live looping schematic
       const primaryCol = this.accentTone === 'cold' ? COL_CYAN : COL_AMBER;
@@ -507,9 +538,82 @@ export class OpticalIrisStageView {
 
       // Live looping center circular lens vector schematic
       c.globalAlpha = enterEase;
-      this.drawInstrumentSchematic(c, this.minigameId, cx, cy - curR * 0.015, curR * 0.295, tSec, false, primaryCol);
+      this.drawInstrumentSchematic(c, this.minigameId, cx, cy - curR * 0.015, curR * 0.315, tSec, false, primaryCol);
     }
 
+    c.restore();
+  }
+
+  private drawPeripheralStaticDistortion(
+    c: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    cx: number,
+    cy: number,
+    curR: number,
+    tSec: number,
+    enterEase: number,
+    isExit: boolean
+  ): void {
+    c.save();
+    // Clip strictly outside the clear inner lens window
+    c.beginPath();
+    c.rect(0, 0, w, h);
+    c.arc(cx, cy, curR + 1.5, 0, TAU, true);
+    c.clip?.();
+
+    if (this.staticPattern) {
+      const tick = Math.floor(tSec * 16);
+      const ox = (tick * 73) % 192;
+      const oy = (tick * 137) % 192;
+      c.save();
+      c.translate(-ox, -oy);
+      c.fillStyle = this.staticPattern;
+      c.globalAlpha = enterEase * (isExit ? 0.14 : 0.24);
+      c.fillRect(ox, oy, w, h);
+      c.restore();
+    }
+
+    // Subtle sensor scanlines across the exterior veil (single batched path)
+    c.strokeStyle = COL_ICE;
+    c.globalAlpha = enterEase * (isExit ? 0.03 : 0.055);
+    c.lineWidth = 1;
+    c.beginPath();
+    for (let y = 0; y < h; y += 4) {
+      c.moveTo(0, y + 0.5);
+      c.lineTo(w, y + 0.5);
+    }
+    c.stroke();
+
+    // Drifting horizontal RF distortion / chromatic shear bands outside the aperture
+    const bandAlpha = enterEase * (isExit ? 0.07 : 0.14);
+    for (let b = 0; b < 6; b++) {
+      const phase = tSec * (0.35 + (b % 3) * 0.22) + b * 1.73;
+      const yNorm = (0.1 + b * 0.15 + Math.sin(phase) * 0.08 + 1) % 1;
+      const by = yNorm * h;
+      const bh = 1.5 + (b % 3) * 1.2;
+      const shimmer = 0.55 + 0.45 * Math.sin(tSec * (2.6 + b * 0.7) + b);
+      c.fillStyle = b % 2 === 0 ? COL_CYAN : COL_AMBER;
+      c.globalAlpha = bandAlpha * shimmer;
+      c.fillRect(0, by, w, bh);
+    }
+    c.restore();
+
+    // Subtle refractive meniscus fringe hugging the exterior edge of the clear center circle
+    c.save();
+    c.strokeStyle = COL_CYAN;
+    c.globalAlpha = enterEase * 0.18;
+    c.lineWidth = 1.1;
+    c.beginPath();
+    c.arc(cx, cy, curR + 2.2, 0, TAU);
+    c.stroke();
+
+    c.strokeStyle = COL_AMBER;
+    c.globalAlpha = enterEase * 0.11;
+    c.lineWidth = 1;
+    c.beginPath();
+    c.arc(cx, cy, curR + 5.2, 0, TAU);
+    c.stroke();
     c.restore();
   }
 
@@ -917,7 +1021,7 @@ export class OpticalIrisStageView {
     }
   }
 
-  // 2. LNS-04: Gravitational Lens Focus (Flagship — matches optics_brief_audition.html Proposal C)
+  // 2. LNS-04: Gravitational Lens Focus (Flagship — 4 concentric adaptive-optics shells)
   private drawLensFocus(
     c: CanvasRenderingContext2D,
     cx: number,
@@ -929,10 +1033,10 @@ export class OpticalIrisStageView {
   ): void {
     if (completed) {
       const pulse = 0.76 + 0.24 * Math.sin(tSec * 2.0);
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 4; i++) {
         c.strokeStyle = sealCol;
-        c.globalAlpha = 0.82 - i * 0.12;
-        c.lineWidth = 1.3;
+        c.globalAlpha = 0.86 - i * 0.1;
+        c.lineWidth = 1.25;
         c.beginPath();
         c.arc(cx, cy, LNS04_RADII[i] * r, 0, TAU);
         c.stroke();
@@ -943,7 +1047,7 @@ export class OpticalIrisStageView {
       c.beginPath();
       for (let m = 0; m < 3; m++) {
         const a = LNS04_MARKS[m];
-        c.moveTo(cx + Math.cos(a) * r * 0.3, cy + Math.sin(a) * r * 0.3);
+        c.moveTo(cx + Math.cos(a) * r * 0.26, cy + Math.sin(a) * r * 0.26);
         c.lineTo(cx + Math.cos(a) * r * 0.9, cy + Math.sin(a) * r * 0.9);
       }
       c.stroke();
@@ -951,7 +1055,7 @@ export class OpticalIrisStageView {
       c.strokeStyle = COL_MINT_BRIGHT;
       c.globalAlpha = 0.9;
       c.lineWidth = 1.2;
-      this.drawHexCore(c, cx, cy, r * 0.18);
+      this.drawHexCore(c, cx, cy, r * 0.15);
       return;
     }
 
@@ -970,12 +1074,12 @@ export class OpticalIrisStageView {
       c.globalAlpha = 0.9;
       c.lineWidth = 1.8;
       c.beginPath();
-      c.moveTo(cx + Math.cos(a) * r * 0.84, cy + Math.sin(a) * r * 0.84);
-      c.lineTo(cx + Math.cos(a) * r * 0.96, cy + Math.sin(a) * r * 0.96);
+      c.moveTo(cx + Math.cos(a) * r * 0.87, cy + Math.sin(a) * r * 0.87);
+      c.lineTo(cx + Math.cos(a) * r * 0.98, cy + Math.sin(a) * r * 0.98);
       c.stroke();
     }
 
-    for (let idx = 0; idx < 3; idx++) {
+    for (let idx = 0; idx < 4; idx++) {
       const rr = LNS04_RADII[idx] * r;
       const err = LNS04_ERRS[idx] * (1 - align01);
       c.strokeStyle = locked ? COL_MINT : idx === 0 ? COL_AMBER : COL_CYAN;
@@ -985,15 +1089,15 @@ export class OpticalIrisStageView {
       c.arc(cx, cy, rr, 0, TAU);
       c.stroke();
 
-      const rPrev = idx < 2 ? LNS04_RADII[idx + 1] * r : r * 0.15;
+      const rPrev = idx < 3 ? LNS04_RADII[idx + 1] * r : r * 0.14;
       for (let m = 0; m < 3; m++) {
         const ang = LNS04_MARKS[m] + err;
         c.strokeStyle = locked ? COL_MINT : LNS04_COLS[m];
         c.globalAlpha = idx === 0 ? 0.9 : 0.62;
         c.lineWidth = 1.45;
         c.beginPath();
-        c.moveTo(cx + Math.cos(ang) * (rPrev + 2), cy + Math.sin(ang) * (rPrev + 2));
-        c.lineTo(cx + Math.cos(ang) * (rr - 2), cy + Math.sin(ang) * (rr - 2));
+        c.moveTo(cx + Math.cos(ang) * (rPrev + 1.5), cy + Math.sin(ang) * (rPrev + 1.5));
+        c.lineTo(cx + Math.cos(ang) * (rr - 1.5), cy + Math.sin(ang) * (rr - 1.5));
         c.stroke();
       }
     }
@@ -1001,7 +1105,7 @@ export class OpticalIrisStageView {
     c.strokeStyle = COL_MINT;
     c.globalAlpha = 0.2 + 0.7 * align01;
     c.lineWidth = 1.05;
-    this.drawHexCore(c, cx, cy, r * 0.14);
+    this.drawHexCore(c, cx, cy, r * 0.12);
   }
 
   // 3. PRM-09: Spectral Prism (Flagship — dual emission line comparator + Doppler shift lock)

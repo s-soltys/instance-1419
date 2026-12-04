@@ -25,6 +25,7 @@ function buildOverlayDom(): HTMLElement {
             <span class="mg-pip" data-stage="1"></span>
             <span class="mg-pip" data-stage="2"></span>
             <span class="mg-pip" data-stage="3"></span>
+            <span class="mg-pip hidden" data-stage="4"></span>
           </div>
           <span id="mg-stage-label"></span>
           <i id="mg-stage-fill" style="width:0%"></i>
@@ -280,7 +281,7 @@ describe('MinigameHostView lifecycle & crash regressions', () => {
     }
   });
 
-  it('supports 2-stage baseline completion (hiding pip 3) and 3-stage anomaly completion cleanly', async () => {
+  it('supports 3-stage baseline completion (hiding pip 4) and 4-stage LNS-04 completion (all 4 pips visible)', async () => {
     vi.useFakeTimers();
     try {
       const mockAudio = createMockAudioEngine();
@@ -297,12 +298,14 @@ describe('MinigameHostView lifecycle & crash regressions', () => {
       );
 
       await host.launch(spec, spec.minigameId);
-      const pips = root.querySelectorAll('#mg-stage-pips .mg-pip');
-      expect(pips[2]?.classList.contains('hidden')).toBe(true);
-      const mg = (host as unknown as { activeMinigame: { getSolvabilityHarness: () => { solveStage: (s: 1 | 2 | 3) => void } } }).activeMinigame;
-      const harness = mg.getSolvabilityHarness();
+      let pips = root.querySelectorAll('#mg-stage-pips .mg-pip');
+      expect(pips[2]?.classList.contains('hidden')).toBe(false);
+      expect(pips[3]?.classList.contains('hidden')).toBe(true);
+      let mg = (host as unknown as { activeMinigame: { getSolvabilityHarness: () => { solveStage: (s: 1 | 2 | 3 | 4) => void } } }).activeMinigame;
+      let harness = mg.getSolvabilityHarness();
       harness.solveStage(1);
       harness.solveStage(2);
+      harness.solveStage(3);
 
       expect(store.getState().decodedGrades.sol_centauri_bearing).toBe('clean');
       expect(root.querySelector('#mg-finale-outcome')?.getAttribute('data-grade')).toBe('clean');
@@ -310,6 +313,19 @@ describe('MinigameHostView lifecycle & crash regressions', () => {
 
       vi.advanceTimersByTime(1400);
       expect(root.querySelector('#mg-capture-finale')?.classList.contains('hidden')).toBe(false);
+
+      // LNS-04 displays all 4 stage pips and completes after Stage 4
+      const lensSpec = anomaliesData.anomalies.find((a) => a.id === 'cluster_j1419_a') as AnomalySpec;
+      await host.launch(lensSpec, 'lens_focus');
+      pips = root.querySelectorAll('#mg-stage-pips .mg-pip');
+      expect(pips[3]?.classList.contains('hidden')).toBe(false);
+      mg = (host as unknown as { activeMinigame: { getSolvabilityHarness: () => { solveStage: (s: 1 | 2 | 3 | 4) => void } } }).activeMinigame;
+      harness = mg.getSolvabilityHarness();
+      harness.solveStage(1);
+      harness.solveStage(2);
+      harness.solveStage(3);
+      harness.solveStage(4);
+      expect(store.getState().decodedGrades.cluster_j1419_a).toBe('clean');
     } finally {
       vi.useRealTimers();
     }
@@ -323,8 +339,8 @@ describe('MinigameHostView lifecycle & crash regressions', () => {
     document.body.appendChild(hostEl);
 
     const view = new OpticalIrisStageView(hostEl, mountEl);
-    expect(OpticalIrisStageView.computeRadius(1920, 1080)).toBeGreaterThanOrEqual(260);
-    expect(OpticalIrisStageView.computeRadius(1280, 720)).toBeGreaterThanOrEqual(190);
+    expect(OpticalIrisStageView.computeRadius(1920, 1080)).toBeGreaterThanOrEqual(320);
+    expect(OpticalIrisStageView.computeRadius(1280, 720)).toBeGreaterThanOrEqual(220);
     expect(OpticalIrisStageView.computeRadius(844, 390)).toBeLessThanOrEqual(168);
 
     const catalog = reg.listCatalog();

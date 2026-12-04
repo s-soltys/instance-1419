@@ -181,7 +181,8 @@ export interface HudActionButtonSpec {
 }
 
 export interface HudHeartbeatSnapshot {
-  stageIndex: 1 | 2 | 3;
+  stageIndex: 1 | 2 | 3 | 4;
+  stageCount?: 2 | 3 | 4;
   stageLabel: string;
   stageProgress: number; // 0..1 within stage or overall completion feel
   promptText: string;
@@ -234,7 +235,7 @@ export interface SolvabilityDiagnostics {
 }
 
 export interface SolvabilityHarness {
-  solveStage(stage: 1 | 2 | 3): void;
+  solveStage(stage: 1 | 2 | 3 | 4): void;
   getDiagnostics(): SolvabilityDiagnostics;
 }
 

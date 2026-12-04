@@ -136,7 +136,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
   private accCount = 0;
 
   protected override onMount(): void {
-    this.lockHoldTargetSec = 0.88;
+    this.lockHoldTargetSec = 0.95;
     this.variantCfg = VARIANT_PROFILES[this.iterationIndex % VARIANT_PROFILES.length];
     this.accSum = 0;
     this.accCount = 0;
@@ -145,7 +145,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
     this.selectedStripIdx = -1;
   }
 
-  protected override onSetupStage(stage: 1 | 2 | 3, rng: () => number): void {
+  protected override onSetupStage(stage: 1 | 2 | 3 | 4, rng: () => number): void {
     this.activeDrag = null;
     this.selectedStripIdx = -1;
     this.shimmerCooldown = 0;
@@ -424,7 +424,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
     });
 
     this.ctx.showcase?.applyInstrumentPatch({
-      progress: (this.stage - 1 + match) / 3,
+      progress: (this.stage - 1 + match) / this.maxStages,
       dustPeel: match,
       jetResonance: match,
       humanity: this.ctx.state.humanity,
@@ -453,8 +453,8 @@ export class WaveShaperGame extends BaseCosmicMinigame {
         const waveCy = this.compact ? this.height * 0.38 : this.height * 0.44;
         this.particles.emitPhotonSparks(this.width * 0.5, waveCy, 5, 52, this.palette.lockHex);
         this.triggerStageClear(
-          this.stage === 3 ? 'HARMONIC SPECTRUM LOCKED' : `STAGE ${this.stage}/${this.maxStages} HARMONIC LOCKED`,
-          this.stage === 3 ? 0 : 0.42,
+          this.stage === this.maxStages ? 'HARMONIC SPECTRUM LOCKED' : `STAGE ${this.stage}/${this.maxStages} HARMONIC LOCKED`,
+          this.stage === this.maxStages ? 0 : 0.42,
           this.width * 0.5,
           waveCy
         );
@@ -706,7 +706,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
   }
 
   protected override getStageProgress01(): number {
-    return clamp((this.stage - 1 + this.currentMatch) / 3, 0, 1);
+    return clamp((this.stage - 1 + this.currentMatch) / this.maxStages, 0, 1);
   }
 
   protected override getPromptText(): string {
@@ -719,7 +719,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
     return `Dial in the ${this.variantCfg.harmOrder}× Fourier overtone with Phase, Wavenumber & Flux to lock resonance.`;
   }
 
-  protected override solveCurrentStage(_stage: 1 | 2 | 3): void {
+  protected override solveCurrentStage(_stage: 1 | 2 | 3 | 4): void {
     this.userPhase = this.targetPhase;
     this.userFreq = this.targetFreq;
     this.userAmp = this.targetAmp;

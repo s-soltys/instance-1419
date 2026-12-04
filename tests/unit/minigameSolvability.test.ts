@@ -101,8 +101,10 @@ describe('Minigame solvability matrix (all 21 cosmic games x 4 curated iteration
   const catalog = reg.listCatalog();
 
   for (const meta of catalog) {
+    const expectedStages: 3 | 4 = meta.id === 'lens_focus' ? 4 : 3;
+
     for (const regime of REGIMES) {
-      it(`completes ${meta.instrumentCode} (${meta.id}) across Stage 1 -> 2 -> 3 in "${regime.name}"`, async () => {
+      it(`completes ${meta.instrumentCode} (${meta.id}) across all ${expectedStages} stages in "${regime.name}"`, async () => {
         const mountEl = document.createElement('div');
         document.body.appendChild(mountEl);
 
@@ -130,16 +132,14 @@ describe('Minigame solvability matrix (all 21 cosmic games x 4 curated iteration
         const harness = inst.getSolvabilityHarness?.();
         expect(harness).toBeDefined();
 
-        expect(harness!.getDiagnostics().stage).toBe(1);
-        harness!.solveStage(1);
-        expect(harness!.getDiagnostics().stage).toBe(2);
-        harness!.solveStage(2);
-        expect(harness!.getDiagnostics().stage).toBe(3);
-        harness!.solveStage(3);
+        for (let st = 1 as 1 | 2 | 3 | 4; st <= expectedStages; st = (st + 1) as 1 | 2 | 3 | 4) {
+          expect(harness!.getDiagnostics().stage).toBe(st);
+          harness!.solveStage(st);
+        }
 
         const diag = harness!.getDiagnostics();
         expect(diag.completed).toBe(true);
-        expect(diag.stageCount).toBe(3);
+        expect(diag.stageCount).toBe(expectedStages);
         expect(Number.isNaN(diag.stageProgress)).toBe(false);
         expect(completed).not.toBeNull();
         expect(completed!.success).toBe(true);
@@ -191,11 +191,10 @@ describe('Minigame solvability matrix (all 21 cosmic games x 4 curated iteration
           expect(d0.variantId).toBe(meta.variants[iter].id);
           seenVariantIds.add(d0.variantId!);
 
-          harness!.solveStage(1);
-          expect(harness!.getDiagnostics().stage).toBe(2);
-          harness!.solveStage(2);
-          expect(harness!.getDiagnostics().stage).toBe(3);
-          harness!.solveStage(3);
+          for (let st = 1 as 1 | 2 | 3 | 4; st <= expectedStages; st = (st + 1) as 1 | 2 | 3 | 4) {
+            expect(harness!.getDiagnostics().stage).toBe(st);
+            harness!.solveStage(st);
+          }
 
           const dEnd = harness!.getDiagnostics();
           expect(dEnd.completed).toBe(true);

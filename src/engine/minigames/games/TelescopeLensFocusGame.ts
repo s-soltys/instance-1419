@@ -4,7 +4,7 @@ import { getPlateCanvasPair } from '../render/BackdropCachePipeline';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
 import { drawOpticalStar } from '../render/StarPSFAtlas';
 import { angleDiffRad, clamp, lerp, wrapAngleRad } from '../tactilePhysics';
-import type { CosmicPlateId, InstrumentFieldGuide, MinigameVariantSpec, SpectralClass } from '../types';
+import type { CosmicPlateId, InstrumentFieldGuide, MinigameStateVector, MinigameVariantSpec, SpectralClass } from '../types';
 
 const TAU = Math.PI * 2;
 const COLLAR_START_ANG = Math.PI * 0.68; // lower-left (~122°)
@@ -140,6 +140,10 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
   private readonly bokehAngle = new Float32Array(12);
   private readonly bokehRadiusFrac = new Float32Array(12);
 
+  protected override getStageCount(_state: MinigameStateVector): 2 | 3 | 4 {
+    return 4;
+  }
+
   protected override onMount(): void {
     this.lockHoldTargetSec = 0.9;
     this.variantCfg = VARIANT_PROFILES[this.iterationIndex % VARIANT_PROFILES.length];
@@ -148,9 +152,10 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
 
     const rng = this.stageRng(1, 'rings');
     const bands: ReadonlyArray<readonly [number, number]> = [
-      [0.7, 0.98], // Outer (Stage 1)
-      [0.44, 0.68], // Middle (Stage 2)
-      [0.2, 0.42], // Inner (Stage 3)
+      [0.79, 0.98], // Outermost (Stage 1)
+      [0.58, 0.77], // Outer-Mid (Stage 2)
+      [0.38, 0.56], // Inner-Mid (Stage 3)
+      [0.19, 0.36], // Core Inner (Stage 4)
     ];
 
     this.rings = bands.map(([rIn, rOut], idx) => {
@@ -167,11 +172,11 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
 
     for (let i = 0; i < this.bokehAngle.length; i++) {
       this.bokehAngle[i] = rng() * TAU;
-      this.bokehRadiusFrac[i] = 0.26 + rng() * 0.68;
+      this.bokehRadiusFrac[i] = 0.23 + rng() * 0.72;
     }
   }
 
-  protected override onSetupStage(stage: 1 | 2 | 3, rng: () => number): void {
+  protected override onSetupStage(stage: 1 | 2 | 3 | 4, rng: () => number): void {
     this.dragMode = null;
     this.hoverZone = null;
     this.collarFlash = 0;
@@ -476,9 +481,12 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     });
 
     this.ctx.showcase?.applyInstrumentPatch({
-      progress: clamp((this.stage - 1 + match) / 3, 0, 1),
+      progress: clamp((this.stage - 1 + match) / this.maxStages, 0, 1),
       unwarpProgress: match,
-      seamReveal: this.stage === 3 ? match : (this.stage - 1) * 0.3,
+      seamReveal:
+        this.stage === this.maxStages
+          ? match
+          : ((this.stage - 1) / Math.max(1, this.maxStages - 1)) * 0.6,
       humanity: this.ctx.state.humanity,
     });
 
@@ -490,8 +498,10 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
         const { cx, cy } = this.getLensLayout(this.width, this.height);
         this.particles.emitPhotonSparks(cx, cy, 5, 48, this.palette.lockHex);
         this.triggerStageClear(
-          this.stage === 3 ? 'GRAVITATIONAL LENS DE-WARPED' : `LENS SHELL ${this.stage}/${this.maxStages} LOCKED`,
-          this.stage === 3 ? 0 : 0.45,
+          this.stage === this.maxStages
+            ? 'GRAVITATIONAL LENS DE-WARPED'
+            : `LENS SHELL ${this.stage}/${this.maxStages} LOCKED`,
+          this.stage === this.maxStages ? 0 : 0.45,
           cx,
           cy
         );
@@ -597,8 +607,8 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
         c2d.lineTo(cx + Math.cos(lm.angleRad) * rOut, cy + Math.sin(lm.angleRad) * rOut);
         c2d.stroke();
 
-        // Stage 3 chromatic aberration split that converges cleanly as error -> 0
-        if (isActive && this.stage === 3 && Math.abs(err) > 0.08) {
+        // Final core stage chromatic aberration split that converges cleanly as error -> 0
+        if (isActive && this.stage === this.maxStages && Math.abs(err) > 0.08) {
           c2d.globalAlpha = clamp(Math.abs(err) * 0.35, 0, 0.38);
           c2d.strokeStyle = '#ff7b66';
           c2d.lineWidth = 1.2;
@@ -701,8 +711,8 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     }
     c2d.restore();
 
-    // Inner aperture core: reveals crisp 93-BLY hexagonal enclosure seam on Stage 3 (or calibrated reticle)
-    const coreR = (this.rings[2]?.rInnerFrac ?? 0.2) * maxR - 2;
+    // Inner aperture core: reveals crisp 93-BLY hexagonal enclosure seam on final core stage
+    const coreR = (this.rings[this.rings.length - 1]?.rInnerFrac ?? 0.19) * maxR - 2;
     c2d.save();
     c2d.beginPath();
     c2d.arc(cx, cy, coreR, 0, TAU);
@@ -715,7 +725,7 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     c2d.globalAlpha = 0.24 + match * 0.65;
     c2d.lineWidth = 1;
 
-    if (this.variantCfg.hexSeamCore && this.stage === 3) {
+    if (this.variantCfg.hexSeamCore && this.stage === this.maxStages) {
       // 93-BLY hexagonal enclosure lattice emerging inside core
       const hexR = Math.max(8, coreR * 0.56);
       c2d.beginPath();
@@ -992,29 +1002,34 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
   }
 
   protected override getStageProgress01(): number {
-    return clamp((this.stage - 1 + this.currentMatch) / 3, 0, 1);
+    return clamp((this.stage - 1 + this.currentMatch) / this.maxStages, 0, 1);
   }
 
   protected override getPromptText(): string {
     if (this.stage === 1) {
-      return 'DRAG INNER RING TO ALIGN COLORED ARCS WITH RIM TICKS';
+      return 'DRAG OUTERMOST RING TO ALIGN COLORED ARCS WITH RIM TICKS';
     }
     if (this.stage === 2) {
       return this.compact
-        ? 'DRAG INNER RINGS TO ALIGN · TWIST OUTER FOCUS RING'
-        : 'DRAG INNER RINGS TO ALIGN · TWIST OUTER FOCUS RING OR SCROLL';
+        ? 'DRAG OUTER-MID RING TO ALIGN · TWIST OUTER FOCUS RING'
+        : 'DRAG OUTER-MID RING TO ALIGN · TWIST OUTER FOCUS RING OR SCROLL';
+    }
+    if (this.stage === 3) {
+      return this.compact
+        ? 'DRAG INNER-MID RING TO ALIGN · TWIST OUTER FOCUS RING'
+        : 'DRAG INNER-MID RING TO ALIGN · TWIST OUTER FOCUS RING OR SCROLL';
     }
     if (this.variantCfg.hexSeamCore) {
       return this.compact
-        ? 'ALIGN INNER RING · TWIST OUTER FOCUS RING FOR 93-BLY HEX LATTICE'
-        : 'ALIGN INNER RING · TWIST OUTER FOCUS RING OR SCROLL FOR 93-BLY HEX LATTICE';
+        ? 'ALIGN CORE RING · TWIST OUTER FOCUS RING FOR 93-BLY HEX LATTICE'
+        : 'ALIGN CORE RING · TWIST OUTER FOCUS RING OR SCROLL FOR 93-BLY HEX LATTICE';
     }
     return this.compact
-      ? 'ALIGN INNER RING · TWIST OUTER FOCUS RING TO SHARPEN CORE'
-      : 'ALIGN INNER RING · TWIST OUTER FOCUS RING OR SCROLL TO SHARPEN CORE';
+      ? 'ALIGN CORE RING · TWIST OUTER FOCUS RING TO SHARPEN CORE'
+      : 'ALIGN CORE RING · TWIST OUTER FOCUS RING OR SCROLL TO SHARPEN CORE';
   }
 
-  protected override solveCurrentStage(stage: 1 | 2 | 3): void {
+  protected override solveCurrentStage(stage: 1 | 2 | 3 | 4): void {
     const ring = this.rings[stage - 1];
     if (ring) {
       ring.angle = ring.targetAngle;
@@ -1023,7 +1038,7 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     this.currentMatch = this.computeMatch01();
   }
 
-  protected override verifySolved(_stage: 1 | 2 | 3): boolean {
+  protected override verifySolved(_stage: 1 | 2 | 3 | 4): boolean {
     return this.isStageAligned();
   }
 
@@ -1033,7 +1048,7 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     this.finishSuccess({
       accuracy: avgAcc,
       proofFragmentSuffix: 'lens',
-      dossierSnippet: `All 3 concentric gravitational lens shells & secondary-mirror piston calibrated (${this.variantCfg.shearTag}) on ${this.ctx.targetName}.`,
+      dossierSnippet: `All 4 concentric gravitational lens shells & secondary-mirror piston calibrated (${this.variantCfg.shearTag}) on ${this.ctx.targetName}.`,
       telemetrySummary: `${this.activeVariant?.label ?? 'Lens'} · Clarity ${(avgAcc * 100).toFixed(0)}% · ${totalSec.toFixed(1)}s`,
       physicalPrinciple: 'Gravitational Lensing Tangential Shear & Adaptive-Optics Focal Piston Calibration',
     });
@@ -1045,11 +1060,11 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
       physicalPrinciple:
         'Foreground galaxy clusters warp distant starlight along asymmetric Einstein arcs; adaptive-optics phase plates correct tangential shear while secondary-mirror piston (Δz μm) removes defocus.',
       goalSummary:
-        'Unlock Outer → Middle (+ Outer Focus Ring) → Inner (+ Outer Focus Ring) by bridging the color-distinct lensed arcs to their outer bezel markers.',
+        'Unlock Outer → Outer-Mid (+ Outer Focus Ring) → Inner-Mid (+ Outer Focus Ring) → Core (+ Outer Focus Ring) by bridging the color-distinct lensed arcs to their outer bezel markers.',
       controlsDesktop:
         'Drag inner rings to align the active shell; twist the outer focus collar, scroll wheel, or press Arrow / WASD keys.',
       controlsTouch:
-        'Drag inner rings to rotate the active shell; twist the outer diopter focus collar on Stages 2–3.',
+        'Drag inner rings to rotate the active shell; twist the outer diopter focus collar on Stages 2–4.',
       warmthEffect: 'Warm H% gives forgiving amber bezel detents; Cold H% tightens tolerances and shows exact Δθ° / Δz μm readouts.',
     };
   }
