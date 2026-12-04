@@ -84,13 +84,13 @@ function segmentsIntersect(
 
 /**
  * CON-02 — Stellar Constellation
- * Distance-layered parallax asterism memory with comet arrival blooms, 2-opt untangled shapes,
- * telescope-locked PSF diffraction spikes (zero spinning ninja stars), and keyboard access.
+ * Fixed-mount sidereal asterism memory with comet arrival blooms, 2-opt untangled shapes,
+ * telescope-locked PSF diffraction spikes (zero cursor parallax, zero spinning stars), and keyboard access.
  */
 export class ConstellationRecallGame extends BaseCosmicMinigame {
   readonly id = 'constellation_recall';
   readonly title = 'STELLAR CONSTELLATION';
-  readonly subtitle = 'Parallax Spatial Memory';
+  readonly subtitle = 'Sidereal Spatial Memory';
   readonly instrumentCode = 'CON-02';
 
   readonly platePool: readonly CosmicPlateId[] = ['tarantula', 'smacs', 'hudf'];
@@ -289,13 +289,11 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
 
   private computeNodePositions(w: number, h: number): void {
     const compactShift = this.compact ? 0.88 : 1.0;
-    const swayScale = this.stage === 3 && this.compact ? 0.72 : 1.0;
-    const parallaxOn = this.stage >= 2;
+    const pointerScaleX = 0;
+    const pointerScaleY = 0;
     for (let i = 0; i < this.nodes.length; i++) {
       const n = this.nodes[i];
-      // Locked sidereal mount: zero autonomous star drift; subtle pointer parallax in Stages 2-3 only
-      const pointerScaleX = (parallaxOn ? 0.009 : 0) * n.parallaxWeight * swayScale;
-      const pointerScaleY = (parallaxOn ? 0.006 : 0) * n.parallaxWeight * swayScale;
+      // Locked sidereal mount: zero autonomous star drift and zero cursor-driven parallax across all stages
       const ox = this.smoothPx * pointerScaleX;
       const oy = this.smoothPy * pointerScaleY;
       this.posCacheX[i] = clamp(n.bx + ox, 0.07, 0.93) * w;
@@ -444,7 +442,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
         this.particles.emitLockCausticRing(ex, ey, 18, this.palette.accentHex);
       }
       this.overridePrompt = node.isDecoy
-        ? 'High-parallax foreground star — ignore drifting decoys or tap REPLAY PATTERN.'
+        ? 'Foreground spectral decoy — ignore flare interlopers or tap REPLAY PATTERN.'
         : 'Soft amber pulse — continue from your last linked star, or tap REPLAY PATTERN.';
       this.emitHud(true);
     }
@@ -525,7 +523,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
 
   protected override onRender(c2d: CanvasRenderingContext2D, w: number, h: number): void {
     const overall = this.getStageProgress01();
-    const bgParallax = this.stage === 1 ? 0 : 0.25;
+    const bgParallax = 0;
     this.drawBackdropAndAmbient(c2d, w, h, {
       blurPx: lerp(2.0, 0, overall),
       alpha: lerp(0.76, 0.96, overall),
@@ -685,7 +683,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
     c2d.fillStyle = `rgba(${this.palette.secondaryRgb}, 0.65)`;
     c2d.textAlign = 'left';
     c2d.fillText(
-      `${this.variantCfg.sectorTag} · ${this.stage >= 2 ? 'PARALLAX ACTIVE' : 'EPOCH 0'}`,
+      `${this.variantCfg.sectorTag} · ${this.stage === 1 ? 'EPOCH 0' : this.stage === 2 ? 'SIDEREAL LOCK' : 'DECOY FILTER'}`,
       w * 0.08,
       this.compact ? 58 : 76
     );
@@ -830,9 +828,9 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
     this.finishSuccess({
       accuracy: acc,
       proofFragmentSuffix: 'constellation',
-      dossierSnippet: `Astrometric parallax baseline recalled across 3 stages (${this.variantCfg.sectorTag}) on ${this.ctx.targetName}.`,
+      dossierSnippet: `Astrometric star-field baseline recalled across 3 stages (${this.variantCfg.sectorTag}) on ${this.ctx.targetName}.`,
       telemetrySummary: `${this.activeVariant?.label ?? 'Asterism'} · Precision ${(acc * 100).toFixed(0)}% · ${totalSec.toFixed(1)}s`,
-      physicalPrinciple: 'Trigonometric Stellar Parallax (π = 1/d) & Sidereal Baseline Astrometry',
+      physicalPrinciple: 'Sidereal Baseline Astrometry & Spectral Field Discrimination',
     });
   }
 
@@ -840,12 +838,12 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
     return {
       title: this.title,
       physicalPrinciple:
-        'Astrometric parallax measures true distances (π = 1/d in arcseconds, or 1000/d in milliarcseconds): nearby foreground stars shift markedly against deep background fields.',
+        'Sidereal astrometry anchors fixed reference asterisms across deep-sky plates while distinguishing true field stars from foreground spectral flare interlopers.',
       goalSummary:
-        'Watch the comet link stars in order, then trace them across 3 stages (3 → 4 parallax → 5 with high-parallax foreground decoys).',
-      controlsDesktop: 'Click stars in order (or Tab/Arrows + Enter); move cursor to inspect parallax depth; press R to replay.',
+        'Watch the comet link stars in order, then trace them across 3 stages (3 → 4 → 5 stars, filtering out foreground flare decoys in Stage 3).',
+      controlsDesktop: 'Click stars in order (or Tab/Arrows + Enter); press R to replay.',
       controlsTouch: 'Tap stars in order; double-taps are ignored and wrong taps keep your chain intact.',
-      warmthEffect: 'Warm H% gives unhurried musical playback; Cold H% speeds cadence and overlays live parallax (mas) readouts.',
+      warmthEffect: 'Warm H% gives unhurried musical playback; Cold H% speeds cadence and overlays catalog astrometry readouts.',
     };
   }
 }

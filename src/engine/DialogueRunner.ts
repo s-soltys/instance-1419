@@ -23,6 +23,7 @@ export interface DialogueEntry {
   whisper?: boolean;
   pauseBeforeMs?: number;
   auditState?: 'active' | 'inactive';
+  enterDream?: boolean;
   isPlayerChoice?: boolean;
 }
 
@@ -46,24 +47,29 @@ export interface DialogueSnapshot {
   ended: boolean;
   autoInterruptKnot?: string;
   resumeDreamKnot?: string;
+  enterDream?: boolean;
 }
 
 interface ParsedTags extends Omit<DialogueEntry, 'text' | 'isPlayerChoice'> {
   autoInterruptKnot?: string;
   resumeDreamKnot?: string;
   codexUnlocks: string[];
+  storyFlags: Array<{ name: string; value: boolean }>;
 }
 
 function parseTags(rawTags: string[] | null): ParsedTags {
-  const meta: ParsedTags = { speaker: 'narrator', codexUnlocks: [] };
+  const meta: ParsedTags = { speaker: 'narrator', codexUnlocks: [], storyFlags: [] };
   if (!rawTags) return meta;
   for (const tag of rawTags) {
     const trimmed = tag.trim();
     if (!trimmed) continue;
     const colon = trimmed.indexOf(':');
     if (colon === -1) {
-      if (trimmed.toLowerCase() === 'whisper') {
+      const bare = trimmed.toLowerCase();
+      if (bare === 'whisper') {
         meta.whisper = true;
+      } else if (bare === 'enter_dream') {
+        meta.enterDream = true;
       }
       continue;
     }
@@ -88,7 +94,24 @@ function parseTags(rawTags: string[] | null): ParsedTags {
       if (b === 'long') meta.pauseBeforeMs = pacing.dialogue.beatLongMs;
       else if (b === 'short') meta.pauseBeforeMs = pacing.dialogue.beatShortMs;
     } else if (key === 'codex' && val) meta.codexUnlocks.push(val);
-    else if (key === 'audit' && (val === 'active' || val === 'inactive')) {
+    else if (key === 'flag' && val) {
+      const sepIdx = val.search(/[:=]/);
+      if (sepIdx === -1) {
+        meta.storyFlags.push({ name: val, value: true });
+      } else {
+        const flagName = val.slice(0, sepIdx).trim();
+        const flagRaw = val.slice(sepIdx + 1).trim().toLowerCase();
+        if (flagName) {
+          meta.storyFlags.push({
+            name: flagName,
+            value: flagRaw !== 'false' && flagRaw !== '0' && flagRaw !== 'no',
+          });
+        }
+      }
+    } else if (key === 'enter_dream') {
+      const v = val.toLowerCase();
+      meta.enterDream = v === '1' || v === 'true' || v === 'yes';
+    } else if (key === 'audit' && (val === 'active' || val === 'inactive')) {
       meta.auditState = val;
     } else if (key === 'auto_interrupt' && val) {
       meta.autoInterruptKnot = val;
@@ -439,6 +462,7 @@ export class DialogueRunner {
     let lastEmotion: string | undefined;
     let autoInterruptKnot: string | undefined;
     let resumeDreamKnot: string | undefined;
+    let enterDream = false;
     const newlyAdded: DialogueEntry[] = [];
 
     while (story.canContinue) {
@@ -448,6 +472,7 @@ export class DialogueRunner {
 
       if (meta.autoInterruptKnot) autoInterruptKnot = meta.autoInterruptKnot;
       if (meta.resumeDreamKnot) resumeDreamKnot = meta.resumeDreamKnot;
+      if (meta.enterDream) enterDream = true;
 
       if (meta.speaker !== 'narrator') {
         lastSpeaker = meta.speaker;
@@ -477,6 +502,13 @@ export class DialogueRunner {
         this.store.unlockCodexKey(codexKey);
       }
 
+      if (meta.storyFlags.length > 0) {
+        for (const f of meta.storyFlags) {
+          this.store.setStoryFlag(f.name, f.value);
+        }
+        this.syncVarsToInk(story);
+      }
+
       if (text.length > 0) {
         const entry: DialogueEntry = {
           text,
@@ -493,9 +525,12 @@ export class DialogueRunner {
           whisper: meta.whisper,
           pauseBeforeMs: meta.pauseBeforeMs,
           auditState: meta.auditState,
+          ...(meta.enterDream ? { enterDream: true } : {}),
         };
         this.entries.push(entry);
         newlyAdded.push(entry);
+      } else if (meta.enterDream && newlyAdded.length > 0) {
+        newlyAdded[newlyAdded.length - 1].enterDream = true;
       }
     }
 
@@ -525,6 +560,7 @@ export class DialogueRunner {
       ended: choices.length === 0 && !story.canContinue,
       autoInterruptKnot,
       resumeDreamKnot,
+      ...(enterDream ? { enterDream: true } : {}),
     };
   }
 }
