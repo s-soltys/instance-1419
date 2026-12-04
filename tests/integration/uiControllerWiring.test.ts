@@ -365,7 +365,8 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(store.getState().introStage).toBe('scan_target_calib2');
     expect(optics.setMagneticDetentTarget).toHaveBeenCalledWith(INTRO_TARGET_CALIB2_ID);
 
-    // Completed system must show COMPLETED on reticle and keep #reticle-brief & scan CTA hidden (no rescan!)
+    // Completed system must show COMPLETED on reticle, set dotted completed state, silence probe audio, and keep #reticle-brief & scan CTA hidden (no rescan!)
+    audio.updateProbeSignal.mockClear();
     ui.onOpticsTelemetry({
       raDeg: target1Spec.raDeg,
       decDeg: target1Spec.decDeg,
@@ -383,6 +384,9 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(calibrateBtn.classList.contains('hidden')).toBe(true);
     expect(appRoot.querySelector('#reticle-target')?.textContent).toContain('COMPLETED');
     expect(appRoot.querySelector('#reticle-target')?.classList.contains('is-completed')).toBe(true);
+    expect(appRoot.querySelector('.reticle')?.getAttribute('data-target-state')).toBe('completed');
+    expect(Number(appRoot.querySelector('#reticle-lock-ring')?.getAttribute('stroke-dashoffset'))).toBeCloseTo(477.5, 1);
+    expect(audio.updateProbeSignal).toHaveBeenLastCalledWith(0, 0, 0);
 
     const whisperLink = appRoot.querySelector<HTMLButtonElement>(
       `#sky-psyche-whisper [data-target-link="${INTRO_TARGET_CALIB2_ID}"]`
@@ -550,6 +554,166 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
       expect(store.getState().mode).toBe('waking_3d');
       expect(shiftStatusEvents.length).toBe(0);
     }
+    store.dispose();
+  });
+
+  it('enforces streamlined dialogue chrome (#1/#10), Feedback mute (#4a), 15s prologue ramp (#3), Shift 2+ Codex archive hint (#12), Shift 1 sleep gate (#13), and New Run reticle reset (#9)', async () => {
+    const appRoot = document.getElementById('app')!;
+    const store = new StateStore();
+    const audio = Object.assign(createMockAudioEngine(), {
+      setModalAudioSuppression: vi.fn(),
+    });
+    const voice = Object.assign(createMockVoiceEngine(), {
+      setSuppressed: vi.fn(),
+    });
+    const dialogue = new DialogueRunner(store, audio.playCue);
+    const scheduler = new StoryletScheduler();
+    const minigames = new MinigameRegistry();
+
+    const ui = new UIController(
+      appRoot,
+      store,
+      audio as never,
+      voice as never,
+      dialogue,
+      scheduler,
+      minigames
+    );
+
+    const optics = Object.assign(createMockOpticsScene(), {
+      setDecodedTargetIds: vi.fn(),
+    });
+    const showcase = createMockShowcaseScene();
+    const dream = Object.assign(createMockDreamCanvas(), {
+      setAnomalyState: vi.fn(),
+    });
+    ui.attachRenderers(optics as never, showcase as never, dream as never);
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-intro-jump="complete"]')).not.toBeNull();
+    });
+
+    // #1 & #10: Top-right speaker/avatar bays are dropped across every dialogue surface
+    expect(appRoot.querySelector('#prologue-speaker-bay')).toBeNull();
+    expect(appRoot.querySelector('#comms-avatar-bay')).toBeNull();
+    expect(appRoot.querySelector('#dream-speaker-bay')).toBeNull();
+    expect(appRoot.querySelector('#overseer-avatar-bay')).toBeNull();
+    expect(appRoot.querySelector('#future-avatar-bay')).toBeNull();
+    expect(appRoot.querySelector('#comms-header-title')?.textContent).toBe('14 LIGHT-MIN · 14m LAG');
+
+    // #4a: Opening Feedback via F8 immediately suppresses VoiceEngine & mutes AudioEngine, and restores on close
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F8' }));
+    expect(voice.setSuppressed).toHaveBeenCalledWith(true);
+    expect(audio.setModalAudioSuppression).toHaveBeenCalledWith('muted');
+    await vi.waitFor(() => {
+      expect(document.querySelector('#fb-dialog')?.hasAttribute('open')).toBe(true);
+    });
+    // Spacebar inside open Feedback dialog must not advance BootView prologue
+    const visualBeforeSpace = appRoot.querySelector<HTMLElement>('#boot-screen')?.dataset.bootVisual;
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+    expect(appRoot.querySelector<HTMLElement>('#boot-screen')?.dataset.bootVisual).toBe(visualBeforeSpace);
+
+    document.querySelector<HTMLButtonElement>('#fb-close-btn')!.click();
+    expect(voice.setSuppressed).toHaveBeenLastCalledWith(false);
+    expect(audio.setModalAudioSuppression).toHaveBeenLastCalledWith('none');
+
+    // #3: Prologue assistant -> wakeup transition keeps ribbon hidden during 15s signal ramp and plays transfer_acquire
+    appRoot.querySelector<HTMLElement>('#boot-screen')!.click();
+    await vi.advanceTimersByTimeAsync(1300);
+    // Advance assistant lines/choices until the handoff starts
+    for (let step = 0; step < 40; step++) {
+      const bootEl = appRoot.querySelector<HTMLElement>('#boot-screen')!;
+      if (bootEl.dataset.bootVisual === 'prologue_handoff') break;
+      const continueBtn = appRoot.querySelector<HTMLButtonElement>('#prologue-choices .prologue-continue-bar');
+      const choiceBtn =
+        appRoot.querySelector<HTMLButtonElement>('#prologue-choices .choice-line:not([data-choice-kind="ask"])') ??
+        appRoot.querySelector<HTMLButtonElement>('#prologue-choices .choice-line');
+      if (choiceBtn) choiceBtn.click();
+      else if (continueBtn) continueBtn.click();
+      await vi.advanceTimersByTimeAsync(400);
+    }
+    // Advance past 5.2s handoff static + 300ms slice midpoint -> enters 15s anim_transfer ramp
+    await vi.advanceTimersByTimeAsync(5600);
+    expect(audio.playCue).toHaveBeenCalledWith('transfer_acquire');
+    // Midway through the 15s ramp (8s in): right-hand Overseer ribbon MUST stay hidden
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(appRoot.querySelector('#prologue-convo-ribbon')?.classList.contains('hidden')).toBe(true);
+    // Near the end of the 15s ramp (14.4s in): ribbon glides in, then Overseer wakeup begins at 15s
+    await vi.advanceTimersByTimeAsync(6400);
+    expect(appRoot.querySelector('#prologue-convo-ribbon')?.classList.contains('hidden')).toBe(false);
+    await vi.advanceTimersByTimeAsync(800);
+    expect(appRoot.querySelector<HTMLElement>('#boot-screen')?.dataset.bootVisual).toBe('prologue_wakeup');
+
+    // #13: Shift 1 mg_2_done hides Sleep CTA until shift1_sleep_explained is true
+    store.patch({
+      mode: 'waking_3d',
+      shift: 1,
+      introStage: 'mg_2_done',
+      scannedAnomalyIds: [INTRO_TARGET_1_ID, INTRO_TARGET_CALIB2_ID, INTRO_TARGET_2_ID],
+      decodedMinigameTargets: [INTRO_TARGET_1_ID, INTRO_TARGET_CALIB2_ID, INTRO_TARGET_2_ID],
+    });
+    expect(appRoot.querySelector<HTMLElement>('.stage')?.dataset.sleepExplained).toBe('0');
+    appRoot.querySelector<HTMLButtonElement>('#btn-enter-dream')!.click();
+    // Clicking gated Sleep CTA does NOT launch dream_submerge
+    expect(appRoot.querySelector<HTMLElement>('#transition-stage')?.dataset.kind).not.toBe('dream_submerge');
+
+    // Once shift1_sleep_explained is recorded, Sleep CTA unlocks cleanly
+    store.setStoryFlag('shift1_sleep_explained', true);
+    expect(appRoot.querySelector<HTMLElement>('.stage')?.dataset.sleepExplained).toBe('1');
+
+    // #12: Quiet Codex-only archive indicator stays hidden in Shift 1, appears in Shift 2+ when archive unlocks, and opens inst_prior_copies
+    store.patch({ codexUnlocks: ['archive_1406_echo'] });
+    expect(appRoot.querySelector('#btn-archive-codex-hint')?.classList.contains('hidden')).toBe(true);
+
+    store.patch({ shift: 2, introStage: 'complete' });
+    const archiveHintBtn = appRoot.querySelector<HTMLButtonElement>('#btn-archive-codex-hint')!;
+    expect(archiveHintBtn.classList.contains('hidden')).toBe(false);
+    archiveHintBtn.click();
+    expect(appRoot.querySelector('#codex-overlay')?.classList.contains('hidden')).toBe(false);
+    // Flush queueMicrotask in CodexView that marks inst_prior_copies seen
+    await Promise.resolve();
+    expect(archiveHintBtn.classList.contains('hidden')).toBe(true);
+    appRoot.querySelector<HTMLButtonElement>('#btn-codex-close')!.click();
+
+    // #13 Guided comms -> Dream handoff when dialogue emits enterDream: true
+    const commsCtrl = ui as unknown as {
+      activeCommsSnapshot: {
+        knot: string;
+        entries: Array<{ speaker: string; text: string; enterDream?: boolean }>;
+        lastAddedEntries: Array<{ speaker: string; text: string; enterDream?: boolean }>;
+        choices: [];
+        ended: boolean;
+      } | null;
+      renderCommsDialogue: () => void;
+    };
+    appRoot.querySelector('#comms-panel')?.classList.remove('hidden');
+    commsCtrl.activeCommsSnapshot = {
+      knot: 'intro_sibling_second_call',
+      entries: [{ speaker: 'sibling_primary', text: 'Get some rest.', enterDream: true }],
+      lastAddedEntries: [{ speaker: 'sibling_primary', text: 'Get some rest.', enterDream: true }],
+      choices: [],
+      ended: true,
+    };
+    commsCtrl.renderCommsDialogue();
+    const enterDreamFromCommsBtn = appRoot.querySelector<HTMLButtonElement>('#btn-comms-enter-dream');
+    expect(enterDreamFromCommsBtn).not.toBeNull();
+    enterDreamFromCommsBtn!.click();
+    expect(appRoot.querySelector('#comms-panel')?.classList.contains('hidden')).toBe(true);
+    expect(appRoot.querySelector<HTMLElement>('#transition-stage')?.dataset.kind).toBe('dream_submerge');
+    await vi.advanceTimersByTimeAsync(3200);
+
+    // #1 Overseer header glyph preserves crude_smiley SVG morph inside compact .overseer-header
+    document.querySelector<HTMLButtonElement>('[data-overseer-h="84"]')!.click();
+    await vi.advanceTimersByTimeAsync(1400);
+    expect(appRoot.querySelector('#overseer-header-glyph svg')).not.toBeNull();
+    store.patch({ crudeSmileyForced: true });
+    expect(appRoot.querySelector<HTMLElement>('#overseer-header-glyph')?.dataset.overseerVariant).toBe('crude_smiley');
+
+    // #9 Bonus Bug A: New Run / reset clears OpticsScene decodedTargetIds explicitly
+    optics.setDecodedTargetIds.mockClear();
+    document.querySelector<HTMLButtonElement>('#qa-reset-btn')!.click();
+    expect(optics.setDecodedTargetIds).toHaveBeenCalledWith(new Set());
+    expect(appRoot.querySelector('.reticle')?.getAttribute('data-target-state')).toBeNull();
+
     store.dispose();
   });
 });

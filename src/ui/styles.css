@@ -996,12 +996,6 @@ body,
   );
 }
 
-.prologue-speaker-bay {
-  margin-bottom: 12px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
-}
-
 .boot-screen[data-boot-visual='prologue_wakeup'] .prologue-scroll .dialogue-text {
   color: rgba(224, 238, 250, 0.94);
 }
@@ -1330,6 +1324,23 @@ body,
   letter-spacing: 0.2em;
   fill: rgba(198, 224, 244, 0.72);
   text-transform: uppercase;
+}
+
+.reticle[data-target-state='completed'] #reticle-lock-ring {
+  opacity: 0;
+  stroke-dashoffset: 477.52;
+  animation: none;
+}
+
+.reticle[data-target-state='completed'] .reticle-base-ring {
+  stroke: rgba(122, 212, 182, 0.55);
+  stroke-width: 1.15;
+  stroke-dasharray: 2 6;
+  animation: none;
+}
+
+.reticle[data-target-state='completed'] .reticle-center-dot {
+  fill: rgba(122, 212, 182, 0.72);
 }
 
 .reticle-readout {
@@ -2375,6 +2386,21 @@ body,
   color: #edf6ff;
 }
 
+.overseer-header-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.overseer-header-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+}
+
 .rec-indicator {
   font-size: 9.5px;
   color: #ff8c94;
@@ -2716,65 +2742,6 @@ body,
 
 .speaker-avatar.is-speaking {
   filter: drop-shadow(0 0 8px color-mix(in srgb, var(--speaker-color, #ebb062) 55%, transparent));
-}
-
-.comms-avatar-bay,
-.overseer-avatar-bay {
-  padding: 6px 0 8px;
-  margin-bottom: 8px;
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.14);
-}
-
-.dream-speaker-bay {
-  padding: 2px 0 6px;
-  margin-bottom: 4px;
-  border-bottom: none;
-}
-
-.dual-avatar-pair {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.avatar-chip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.avatar-chip.right {
-  text-align: right;
-}
-
-.pair-link {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  color: var(--mint);
-  text-align: center;
-}
-
-.avatar-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.avatar-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
-  color: var(--text-dim);
-}
-
-.avatar-meta strong {
-  color: var(--text-main);
-  font-weight: 500;
 }
 
 /* ==================== DIRECT MINIGAME LAYER (NO TARGET_INSPECT) ==================== */
@@ -4578,6 +4545,34 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
   display: none;
 }
 
+.archive-codex-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: rgba(196, 184, 166, 0.76);
+  border-bottom-color: rgba(168, 159, 145, 0.28);
+  transition: color 0.2s ease, border-bottom-color 0.2s ease, opacity 0.25s ease;
+}
+
+.archive-codex-hint:hover {
+  color: rgba(236, 226, 210, 0.96);
+  border-bottom-color: rgba(212, 198, 176, 0.65);
+}
+
+.archive-codex-hint.hidden {
+  display: none;
+}
+
+.archive-hint-dot {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #a89f91;
+}
+
 /* ==================== SHARED ZEISS-GLASS MODAL SYSTEM ==================== */
 .modal-veil {
   position: fixed;
@@ -5454,6 +5449,7 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
 .optics-layer .vernier-dock,
 .optics-layer .bearing-index,
 .optics-layer .zoom-ladder,
+.optics-layer #btn-archive-codex-hint,
 .optics-layer #btn-codex,
 .optics-layer #btn-open-comms,
 .optics-layer #btn-enter-dream {
@@ -5521,6 +5517,7 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
 .stage[data-intro-stage='scan_target_1'] .top-telemetry .telemetry-readout,
 .stage[data-intro-stage='scan_target_1'] .vernier-dock,
 .stage[data-intro-stage='scan_target_1'] .bearing-index,
+.stage[data-intro-stage='scan_target_1'] #btn-archive-codex-hint,
 .stage[data-intro-stage='scan_target_1'] #btn-codex,
 .stage[data-intro-stage='scan_target_1'] #btn-open-comms,
 .stage[data-intro-stage='scan_target_1'] #btn-enter-dream {
@@ -5545,6 +5542,7 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
 /* Scan Target #2 Baseline (M57 Prism): keep codex, vernier, bearings, comms, dream tucked away */
 .stage[data-intro-stage='scan_target_calib2'] .vernier-dock,
 .stage[data-intro-stage='scan_target_calib2'] .bearing-index,
+.stage[data-intro-stage='scan_target_calib2'] #btn-archive-codex-hint,
 .stage[data-intro-stage='scan_target_calib2'] #btn-codex,
 .stage[data-intro-stage='scan_target_calib2'] #btn-open-comms,
 .stage[data-intro-stage='scan_target_calib2'] #btn-enter-dream {
@@ -5557,6 +5555,7 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
 /* Post-MG #1/#2: Warmth filament + unlocked dots + Talk to Other Me revealed */
 .stage[data-intro-stage='mg_1_done'] .vernier-dock,
 .stage[data-intro-stage='mg_1_done'] .bearing-index,
+.stage[data-intro-stage='mg_1_done'] #btn-archive-codex-hint,
 .stage[data-intro-stage='mg_1_done'] #btn-codex,
 .stage[data-intro-stage='mg_1_done'] #btn-enter-dream {
   opacity: 0;
@@ -5567,6 +5566,7 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
 
 /* Scan Target #2: Spectral Vernier slides up; keep codex, bearings, dream tucked away */
 .stage[data-intro-stage='scan_target_2'] .bearing-index,
+.stage[data-intro-stage='scan_target_2'] #btn-archive-codex-hint,
 .stage[data-intro-stage='scan_target_2'] #btn-codex,
 .stage[data-intro-stage='scan_target_2'] #btn-enter-dream {
   opacity: 0;
@@ -5585,8 +5585,15 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
   font-weight: 600;
 }
 
-/* Post-MG #2: Dream button glows warm amber; Shift 1 optional targets & codex remain available */
-.stage[data-intro-stage='mg_2_done'] #btn-enter-dream {
+/* Post-MG #2: Hide Sleep CTA until Sibling 1420 explains sleep; once explained, glow warm amber */
+.stage[data-intro-stage='mg_2_done'][data-sleep-explained='0'] #btn-enter-dream {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(10px);
+}
+
+.stage[data-intro-stage='mg_2_done'][data-sleep-explained='1'] #btn-enter-dream {
   color: #ffe2b3;
   border-bottom-color: rgba(235, 176, 98, 0.72);
   text-shadow: 0 0 18px rgba(235, 176, 98, 0.55), 0 1px 10px rgba(0, 0, 0, 0.96);
