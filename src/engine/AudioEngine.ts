@@ -13,6 +13,31 @@ export interface AudioMixSettings {
   voiceDuckingEnabled?: boolean;
 }
 
+export type ModalAudioSuppressionMode = 'none' | 'muted';
+
+export type AudioCueName =
+  | 'overseer_chime'
+  | 'prune_cut'
+  | 'petition_warm'
+  | 'comms_ping'
+  | 'scan_lock'
+  | 'boot_click'
+  | 'dream_enter'
+  | 'hibernation_drift'
+  | 'wake_up'
+  | 'handoff_static'
+  | 'transfer_acquire'
+  | 'aperture_unseal'
+  | 'iris_dive'
+  | 'iris_pullback'
+  | 'dream_wake'
+  | 'overseer_slice'
+  | 'zoom_in'
+  | 'zoom_out'
+  | 'slew'
+  | 'choice'
+  | 'tick';
+
 /**
  * Procedural Web Audio Engine for Instance-1419.
  * Synthesizes algorithmic stereo reverb, generative scene music (Boot, 3D Cosmos,
@@ -31,7 +56,14 @@ export class AudioEngine {
   private readonly music = new MusicDirector();
   private prebakedMusicActive = false;
   private voiceDucking = false;
+  private modalSuppression: ModalAudioSuppressionMode = 'none';
   private visibilityListenerBound = false;
+  private activeTransferCue: {
+    gain: GainNode;
+    sources: AudioScheduledSourceNode[];
+    nodes: AudioNode[];
+    cleanupTimerId: number | null;
+  } | null = null;
 
   // Continuous bed oscillators & filters
   private subOsc: OscillatorNode | null = null;
@@ -81,7 +113,7 @@ export class AudioEngine {
 
   unlock(): void {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') {
+      if (this.ctx.state === 'suspended' && this.modalSuppression !== 'muted') {
         void this.ctx.resume();
       }
       return;
@@ -103,7 +135,7 @@ export class AudioEngine {
       comp.release.value = 0.25;
 
       this.masterGain = ctx.createGain();
-      this.masterGain.gain.value = this.settings.muted ? 0 : this.settings.master;
+      this.masterGain.gain.value = this.effectiveMasterGain();
 
       this.ambienceGain = ctx.createGain();
       this.ambienceGain.gain.value = this.effectiveAmbienceGain();
@@ -158,7 +190,11 @@ export class AudioEngine {
         if (this.ctx.state === 'running') {
           void this.ctx.suspend();
         }
-      } else if (!this.settings.muted && this.ctx.state === 'suspended') {
+      } else if (
+        !this.settings.muted &&
+        this.modalSuppression !== 'muted' &&
+        this.ctx.state === 'suspended'
+      ) {
         void this.ctx.resume();
       }
     });
@@ -180,6 +216,14 @@ export class AudioEngine {
     this.music.syncContext(musicCtx);
   }
 
+  private effectiveMasterGain(): number {
+    return this.settings.muted || this.modalSuppression === 'muted' ? 0 : this.settings.master;
+  }
+
+  private isOutputMuted(): boolean {
+    return this.settings.muted || this.modalSuppression === 'muted';
+  }
+
   private effectiveAmbienceGain(): number {
     if (this.settings.musicEnabled === false) return 0;
     const duckMult =
@@ -190,6 +234,34 @@ export class AudioEngine {
   private effectiveSfxGain(): number {
     if (this.settings.sfxEnabled === false) return 0;
     return this.settings.sfx;
+  }
+
+  public setModalAudioSuppression(mode: ModalAudioSuppressionMode): void {
+    if (this.modalSuppression === mode) return;
+    this.modalSuppression = mode;
+    if (!this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+    if (mode === 'muted') {
+      this.masterGain.gain.cancelScheduledValues(now);
+      this.masterGain.gain.setTargetAtTime(0, now, 0.02);
+      this.probeGain?.gain.setTargetAtTime(0.0001, now, 0.02);
+      this.beatGain?.gain.setTargetAtTime(0.0001, now, 0.02);
+    } else {
+      this.masterGain.gain.cancelScheduledValues(now);
+      this.masterGain.gain.setTargetAtTime(this.effectiveMasterGain(), now, 0.06);
+      if (
+        typeof document !== 'undefined' &&
+        !document.hidden &&
+        !this.settings.muted &&
+        this.ctx.state === 'suspended'
+      ) {
+        void this.ctx.resume();
+      }
+    }
+  }
+
+  public getModalAudioSuppression(): ModalAudioSuppressionMode {
+    return this.modalSuppression;
   }
 
   setVoiceDucking(ducking: boolean): void {
@@ -391,7 +463,7 @@ export class AudioEngine {
   }
 
   private triggerGenerativePhrase(): void {
-    if (!this.ctx || !this.ambienceGain || this.settings.muted || this.settings.musicEnabled === false) return;
+    if (!this.ctx || !this.ambienceGain || this.isOutputMuted() || this.settings.musicEnabled === false) return;
     if (this.ctx.state !== 'running') return;
     if (this.prebakedMusicActive) return;
     const now = this.ctx.currentTime;
@@ -509,7 +581,7 @@ export class AudioEngine {
   setMuted(muted: boolean): void {
     this.settings.muted = muted;
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(muted ? 0 : this.settings.master, this.ctx.currentTime, 0.06);
+      this.masterGain.gain.setTargetAtTime(this.effectiveMasterGain(), this.ctx.currentTime, 0.06);
     }
   }
 
@@ -522,11 +594,7 @@ export class AudioEngine {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     if (this.masterGain) {
-      this.masterGain.gain.setTargetAtTime(
-        this.settings.muted ? 0 : this.settings.master,
-        now,
-        0.05
-      );
+      this.masterGain.gain.setTargetAtTime(this.effectiveMasterGain(), now, 0.05);
     }
     const ambVal = this.effectiveAmbienceGain();
     if (this.ambienceGain) {
@@ -616,7 +684,7 @@ export class AudioEngine {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
 
-    if (this.mode !== 'waking_3d' || this.settings.muted) {
+    if (this.mode !== 'waking_3d' || this.isOutputMuted()) {
       this.probeGain?.gain.setTargetAtTime(0.0001, now, 0.12);
       return;
     }
@@ -643,7 +711,7 @@ export class AudioEngine {
 
   playVernierDetent(wavelengthNm: number): void {
     this.unlock();
-    if (!this.ctx || !this.sfxGain || this.settings.muted) return;
+    if (!this.ctx || !this.sfxGain || this.isOutputMuted()) return;
     const nowMs = performance.now();
     if (nowMs - this.lastVernierTickTime < 45) return;
     this.lastVernierTickTime = nowMs;
@@ -656,7 +724,7 @@ export class AudioEngine {
 
   playSonarPing(proximity01: number): void {
     this.unlock();
-    if (!this.ctx || !this.sfxGain || this.settings.muted) return;
+    if (!this.ctx || !this.sfxGain || this.isOutputMuted()) return;
     const now = this.ctx.currentTime;
     const p = Math.max(0, Math.min(1, proximity01));
     const freq = 280 + p * 460;
@@ -668,7 +736,7 @@ export class AudioEngine {
 
   playHarmonicTone(match01: number): void {
     this.unlock();
-    if (!this.ctx || !this.sfxGain || this.settings.muted) return;
+    if (!this.ctx || !this.sfxGain || this.isOutputMuted()) return;
     const now = this.ctx.currentTime;
     const m = Math.max(0, Math.min(1, match01));
     const base = 293.66;
@@ -678,7 +746,7 @@ export class AudioEngine {
 
   playRingSnap(): void {
     this.unlock();
-    if (!this.ctx || !this.sfxGain || this.settings.muted) return;
+    if (!this.ctx || !this.sfxGain || this.isOutputMuted()) return;
     const now = this.ctx.currentTime;
     this.shortClick(660, 0.05, 0.07, now, 'triangle');
     this.playGlassNote(880, 0.045, 0.02, 0.5, now + 0.03, 'sine', this.sfxGain);
@@ -686,7 +754,7 @@ export class AudioEngine {
 
   playStatusShift(tone: 'warm' | 'cold' | 'discovery'): void {
     this.unlock();
-    if (!this.ctx || !this.sfxGain || this.settings.muted) return;
+    if (!this.ctx || !this.sfxGain || this.isOutputMuted()) return;
     const now = this.ctx.currentTime;
     if (tone === 'warm') {
       this.playGlassNote(261.63, 0.06, 0.08, 1.4, now, 'triangle', this.sfxGain);
@@ -704,19 +772,241 @@ export class AudioEngine {
   }
 
   playHoverTick(): void {
-    if (!this.ctx || !this.sfxGain || this.settings.muted || this.ctx.state !== 'running') return;
+    if (!this.ctx || !this.sfxGain || this.isOutputMuted() || this.ctx.state !== 'running') return;
     const nowMs = performance.now();
     if (nowMs - this.lastHoverTickTime < 55) return;
     this.lastHoverTickTime = nowMs;
     this.shortClick(980, 0.012, 0.02, this.ctx.currentTime, 'sine');
   }
 
-  playCue(cue: string): void {
+  private stopTransferAcquireCue(fadeSec = 0.08): void {
+    const handle = this.activeTransferCue;
+    if (!handle) return;
+    this.activeTransferCue = null;
+    if (handle.cleanupTimerId !== null) {
+      window.clearTimeout(handle.cleanupTimerId);
+      handle.cleanupTimerId = null;
+    }
+    const ctx = this.ctx;
+    if (ctx) {
+      const now = ctx.currentTime;
+      try {
+        handle.gain.gain.cancelScheduledValues(now);
+        handle.gain.gain.setValueAtTime(Math.max(0.0001, handle.gain.gain.value), now);
+        handle.gain.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.02, fadeSec));
+      } catch {
+        // Ignore mock AudioParam limitations
+      }
+      const stopAt = now + Math.max(0.025, fadeSec + 0.02);
+      for (const src of handle.sources) {
+        try {
+          src.stop(stopAt);
+        } catch {
+          // Ignore already stopped source
+        }
+      }
+      window.setTimeout(() => {
+        for (const node of handle.nodes) {
+          try {
+            node.disconnect();
+          } catch {
+            // Ignore already disconnected node
+          }
+        }
+      }, Math.round((fadeSec + 0.06) * 1000));
+    } else {
+      for (const src of handle.sources) {
+        try {
+          src.stop();
+        } catch {
+          // Ignore
+        }
+      }
+      for (const node of handle.nodes) {
+        try {
+          node.disconnect();
+        } catch {
+          // Ignore
+        }
+      }
+    }
+  }
+
+  private startTransferAcquireCue(now: number): void {
+    if (!this.ctx || !this.sfxGain) return;
+    this.stopTransferAcquireCue(0.06);
+
+    const ctx = this.ctx;
+    const durationSec = 15.2;
+    const cueGain = ctx.createGain();
+    cueGain.gain.setValueAtTime(0.0001, now);
+    cueGain.gain.linearRampToValueAtTime(1.0, now + 0.45);
+    cueGain.gain.setValueAtTime(1.0, now + 13.8);
+    cueGain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+    cueGain.connect(this.sfxGain);
+
+    const sources: AudioScheduledSourceNode[] = [];
+    const nodes: AudioNode[] = [cueGain];
+
+    // Layer 1 (0–15s): Quiet flatline carrier hum (D2 + D3) -> gradual lowpass opening & warmth swell
+    const carrierFilter = ctx.createBiquadFilter();
+    carrierFilter.type = 'lowpass';
+    carrierFilter.Q.value = 1.4;
+    carrierFilter.frequency.setValueAtTime(175, now);
+    carrierFilter.frequency.setValueAtTime(190, now + 3.5);
+    carrierFilter.frequency.exponentialRampToValueAtTime(860, now + 12.5);
+    carrierFilter.frequency.exponentialRampToValueAtTime(420, now + 14.9);
+
+    const carrierGain = ctx.createGain();
+    carrierGain.gain.setValueAtTime(0.0001, now);
+    carrierGain.gain.linearRampToValueAtTime(0.022, now + 1.2);
+    carrierGain.gain.setValueAtTime(0.024, now + 3.5);
+    carrierGain.gain.linearRampToValueAtTime(0.056, now + 12.2);
+    carrierGain.gain.linearRampToValueAtTime(0.036, now + 14.2);
+    carrierGain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+    const subOsc = ctx.createOscillator();
+    subOsc.type = 'sine';
+    subOsc.frequency.setValueAtTime(73.42, now); // D2
+
+    const midOsc = ctx.createOscillator();
+    midOsc.type = 'sine';
+    midOsc.frequency.setValueAtTime(146.83, now); // D3
+
+    const subMix = ctx.createGain();
+    subMix.gain.value = 0.55;
+    const midMix = ctx.createGain();
+    midMix.gain.value = 0.45;
+
+    subOsc.connect(subMix);
+    midOsc.connect(midMix);
+    subMix.connect(carrierFilter);
+    midMix.connect(carrierFilter);
+    carrierFilter.connect(carrierGain);
+    carrierGain.connect(cueGain);
+    subOsc.start(now);
+    midOsc.start(now);
+    subOsc.stop(now + durationSec + 0.05);
+    midOsc.stop(now + durationSec + 0.05);
+    sources.push(subOsc, midOsc);
+    nodes.push(carrierFilter, carrierGain, subOsc, midOsc, subMix, midMix);
+
+    // Layer 2 (3.5–15s): Harmonic fifth pulse & LFO swell locking into coherent resonance
+    const harmFilter = ctx.createBiquadFilter();
+    harmFilter.type = 'lowpass';
+    harmFilter.Q.value = 1.8;
+    harmFilter.frequency.setValueAtTime(360, now + 3.5);
+    harmFilter.frequency.exponentialRampToValueAtTime(1450, now + 12.5);
+    harmFilter.frequency.exponentialRampToValueAtTime(780, now + 14.9);
+
+    const harmGain = ctx.createGain();
+    harmGain.gain.setValueAtTime(0.0001, now);
+    harmGain.gain.setValueAtTime(0.0001, now + 3.4);
+    harmGain.gain.linearRampToValueAtTime(0.034, now + 12.2);
+    harmGain.gain.linearRampToValueAtTime(0.022, now + 14.1);
+    harmGain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+    const fifthOsc = ctx.createOscillator();
+    fifthOsc.type = 'triangle';
+    fifthOsc.frequency.setValueAtTime(220.0, now + 3.4); // A3
+
+    const octOsc = ctx.createOscillator();
+    octOsc.type = 'sine';
+    octOsc.frequency.setValueAtTime(293.66, now + 6.2); // D4 harmonic echo
+
+    const octGain = ctx.createGain();
+    octGain.gain.setValueAtTime(0.0001, now);
+    octGain.gain.setValueAtTime(0.0001, now + 6.2);
+    octGain.gain.linearRampToValueAtTime(0.55, now + 12.2);
+
+    const pulseLfo = ctx.createOscillator();
+    pulseLfo.type = 'sine';
+    pulseLfo.frequency.setValueAtTime(0.55, now + 3.4);
+    pulseLfo.frequency.linearRampToValueAtTime(1.25, now + 12.5);
+    pulseLfo.frequency.linearRampToValueAtTime(0.65, now + 14.8);
+
+    const pulseDepth = ctx.createGain();
+    pulseDepth.gain.value = 210;
+    pulseLfo.connect(pulseDepth);
+    pulseDepth.connect(harmFilter.frequency);
+
+    fifthOsc.connect(harmFilter);
+    octOsc.connect(octGain);
+    octGain.connect(harmFilter);
+    harmFilter.connect(harmGain);
+    harmGain.connect(cueGain);
+
+    fifthOsc.start(now + 3.4);
+    octOsc.start(now + 6.2);
+    pulseLfo.start(now + 3.4);
+    fifthOsc.stop(now + durationSec + 0.05);
+    octOsc.stop(now + durationSec + 0.05);
+    pulseLfo.stop(now + durationSec + 0.05);
+    sources.push(fifthOsc, octOsc, pulseLfo);
+    nodes.push(harmFilter, harmGain, fifthOsc, octOsc, octGain, pulseLfo, pulseDepth);
+
+    // Layer 3 (6.0–13.6s): Subtle cyan-echo filtered carrier breath
+    const noiseLen = Math.max(1, Math.floor(ctx.sampleRate * 7.8));
+    const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+    const ch = noiseBuf.getChannelData(0);
+    let lp = 0;
+    for (let i = 0; i < noiseLen; i++) {
+      lp = lp * 0.9 + (Math.random() * 2 - 1) * 0.1;
+      ch[i] = lp * 1.1;
+    }
+    const noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = noiseBuf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 2.4;
+    bp.frequency.setValueAtTime(420, now + 6.0);
+    bp.frequency.exponentialRampToValueAtTime(1060, now + 12.2);
+    bp.frequency.exponentialRampToValueAtTime(640, now + 13.6);
+    const noiseG = ctx.createGain();
+    noiseG.gain.setValueAtTime(0.0001, now + 6.0);
+    noiseG.gain.linearRampToValueAtTime(0.016, now + 10.6);
+    noiseG.gain.exponentialRampToValueAtTime(0.0001, now + 13.6);
+    noiseSrc.connect(bp);
+    bp.connect(noiseG);
+    noiseG.connect(cueGain);
+    noiseSrc.start(now + 6.0);
+    noiseSrc.stop(now + 13.7);
+    sources.push(noiseSrc);
+    nodes.push(noiseSrc, bp, noiseG);
+
+    // Layer 4 (12.4s): Soft coherent lock chord resolving gently before Overseer speaks at 15.0s
+    this.playGlassNote(293.66, 0.026, 0.55, 2.2, now + 12.4, 'sine', cueGain);
+    this.playGlassNote(440.0, 0.02, 0.72, 2.1, now + 12.75, 'triangle', cueGain);
+
+    const handle = {
+      gain: cueGain,
+      sources,
+      nodes,
+      cleanupTimerId: null as number | null,
+    };
+    handle.cleanupTimerId = window.setTimeout(() => {
+      if (this.activeTransferCue === handle) {
+        this.activeTransferCue = null;
+      }
+      for (const node of handle.nodes) {
+        try {
+          node.disconnect();
+        } catch {
+          // Ignore already disconnected node
+        }
+      }
+    }, Math.round((durationSec + 0.35) * 1000));
+    this.activeTransferCue = handle;
+  }
+
+  playCue(cue: AudioCueName | (string & {})): void {
     this.unlock();
-    if (!this.ctx || !this.sfxGain || this.settings.muted) return;
+    if (!this.ctx || !this.sfxGain || this.isOutputMuted()) return;
     const now = this.ctx.currentTime;
 
     if (cue === 'overseer_chime') {
+      // Gently clear any lingering transfer acquisition drone if Overseer enters early
+      this.stopTransferAcquireCue(0.32);
       // Polite, sterile two-tone clinical paging chime
       this.shortClick(880, 0.16, 0.13, now, 'sine');
       this.shortClick(659.25, 0.34, 0.13, now + 0.15, 'sine');
@@ -788,6 +1078,7 @@ export class AudioEngine {
       this.playGlassNote(220.0, 0.052, 0.32, 2.0, now + 0.12, 'sine', this.sfxGain);
       this.playGlassNote(329.63, 0.042, 0.45, 2.1, now + 0.36, 'triangle', this.sfxGain);
     } else if (cue === 'handoff_static') {
+      this.stopTransferAcquireCue(0.06);
       // ~4.6s shutdown hum -> textured analog white-noise sweep -> relay clicks -> cold carrier lock
       this.sweepTone(220, 58, 1.15, 0.075, now);
       if (this.ctx) {
@@ -824,7 +1115,11 @@ export class AudioEngine {
       this.shortClick(640, 0.04, 0.065, now + 2.95, 'triangle');
       this.playGlassNote(587.33, 0.055, 0.06, 1.2, now + 3.55, 'sine', this.sfxGain);
       this.playGlassNote(880.0, 0.045, 0.08, 1.3, now + 3.72, 'sine', this.sfxGain);
+    } else if (cue === 'transfer_acquire') {
+      // ~15s evolving signal acquisition: quiet carrier hum -> harmonic pulse swell -> soft coherent resonance
+      this.startTransferAcquireCue(now);
     } else if (cue === 'aperture_unseal') {
+      this.stopTransferAcquireCue(0.1);
       // Ceremonial optical shutter unlatch + 2.6s warm-to-clear air swell + starlight triad
       this.shortClick(92, 0.16, 0.12, now, 'sine');
       if (this.ctx) {
@@ -959,7 +1254,7 @@ export class AudioEngine {
   }
 
   playProximityTick(closeness01: number, pan = 0): void {
-    if (!this.ctx || !this.sfxGain || this.settings.muted) return;
+    if (!this.ctx || !this.sfxGain || this.isOutputMuted()) return;
     const now = this.ctx.currentTime;
     const c = Math.max(0, Math.min(1, closeness01));
     const panner = this.ctx.createStereoPanner();
@@ -969,7 +1264,7 @@ export class AudioEngine {
   }
 
   playPhaseLock(stageIndex: number): void {
-    if (!this.ctx || !this.sfxGain || this.settings.muted) return;
+    if (!this.ctx || !this.sfxGain || this.isOutputMuted()) return;
     const now = this.ctx.currentTime;
     const notes = [330, 440, 587.33];
     const root = notes[Math.max(0, Math.min(2, stageIndex - 1))];
@@ -979,7 +1274,7 @@ export class AudioEngine {
   }
 
   playHapticThump(intensity01: number): void {
-    if (!this.ctx || !this.sfxGain || this.settings.muted) return;
+    if (!this.ctx || !this.sfxGain || this.isOutputMuted()) return;
     const now = this.ctx.currentTime;
     const amp = Math.max(0.02, Math.min(0.18, 0.04 + intensity01 * 0.12));
     const osc = this.ctx.createOscillator();
@@ -999,7 +1294,7 @@ export class AudioEngine {
   updateBeatSynth(params: BeatSynthParams): void {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    if (this.settings.muted || this.ctx.state !== 'running') {
+    if (this.isOutputMuted() || this.ctx.state !== 'running') {
       this.beatGain?.gain.setTargetAtTime(0.0001, now, 0.08);
       return;
     }
@@ -1034,7 +1329,7 @@ export class AudioEngine {
   }
 
   playTumblerClick(tension: number, hitSweetSpot: boolean): void {
-    if (!this.ctx || !this.sfxGain || this.settings.muted) return;
+    if (!this.ctx || !this.sfxGain || this.isOutputMuted()) return;
     const now = this.ctx.currentTime;
     const f = hitSweetSpot ? 940 + tension * 220 : 310 + tension * 180;
     this.shortClick(f, hitSweetSpot ? 0.065 : 0.022, hitSweetSpot ? 0.085 : 0.04, now, hitSweetSpot ? 'triangle' : 'square');
@@ -1044,7 +1339,7 @@ export class AudioEngine {
   }
 
   playStereoSonarEcho(pan: number, distanceNorm: number, pitchHz = 620): void {
-    if (!this.ctx || !this.sfxGain || this.settings.muted) return;
+    if (!this.ctx || !this.sfxGain || this.isOutputMuted()) return;
     const now = this.ctx.currentTime;
     const delay = 0.06 + Math.max(0, Math.min(1, distanceNorm)) * 0.28;
     const panner = this.ctx.createStereoPanner();
@@ -1057,14 +1352,14 @@ export class AudioEngine {
   }
 
   playSolenoidClack(heavy = false): void {
-    if (!this.ctx || !this.sfxGain || this.settings.muted) return;
+    if (!this.ctx || !this.sfxGain || this.isOutputMuted()) return;
     const now = this.ctx.currentTime;
     this.shortClick(heavy ? 150 : 260, heavy ? 0.048 : 0.024, heavy ? 0.13 : 0.075, now, 'square');
     this.shortClick(heavy ? 680 : 880, 0.018, 0.04, now + 0.01, 'triangle');
   }
 
   playCaptureShutter(grade: MinigameGrade): void {
-    if (!this.ctx || !this.sfxGain || this.settings.muted) return;
+    if (!this.ctx || !this.sfxGain || this.isOutputMuted()) return;
     const now = this.ctx.currentTime;
     this.stopInstrumentAudio();
     this.playSolenoidClack(true);

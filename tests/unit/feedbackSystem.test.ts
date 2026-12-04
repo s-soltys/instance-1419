@@ -8,6 +8,7 @@ import { FeedbackStore } from '../../src/engine/feedback/FeedbackStore';
 import type { FeedbackNoteRecord } from '../../src/engine/feedback/types';
 import { buildZipBlob, crc32 } from '../../src/engine/feedback/zipBuilder';
 import { SettingsStore } from '../../src/engine/SettingsStore';
+import { FeedbackOverlay } from '../../src/ui/FeedbackOverlay';
 
 function makeSampleNote(overrides?: Partial<FeedbackNoteRecord>): FeedbackNoteRecord {
   const shotBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -269,5 +270,87 @@ describe('SettingsStore feedbackMode preference', () => {
     s1.patch({ feedbackMode: true });
     const s2 = new SettingsStore();
     expect(s2.getSettings().feedbackMode).toBe(true);
+  });
+});
+
+describe('FeedbackOverlay audio suppression lifecycle (#4a)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    document.body.innerHTML = '';
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('calls getContext before onBeforeOpen, silences before screenshot resolves, and restores on close', async () => {
+    const order: string[] = [];
+    let resolveShot!: (val: null) => void;
+    const shotPromise = new Promise<null>((resolve) => {
+      resolveShot = resolve;
+    });
+
+    const settingsStore = new SettingsStore();
+    const overlay = new FeedbackOverlay({
+      settingsStore,
+      getContext: () => {
+        order.push('getContext');
+        return makeSampleNote().context;
+      },
+      onBeforeOpen: () => {
+        order.push('onBeforeOpen');
+      },
+      captureScreenshot: () => {
+        order.push('captureScreenshot:start');
+        return shotPromise;
+      },
+      getTelemetrySummary: () => ({}),
+      onOpenChange: (open) => {
+        order.push(`onOpenChange:${open}`);
+      },
+    });
+
+    const opening = overlay.openCapture('capture');
+    // Immediately (before screenshot resolves): getContext captured active VO, then onBeforeOpen silenced it
+    expect(order).toEqual(['getContext', 'onBeforeOpen', 'captureScreenshot:start']);
+
+    resolveShot(null);
+    await opening;
+    expect(overlay.isOpen()).toBe(true);
+    expect(order).toEqual([
+      'getContext',
+      'onBeforeOpen',
+      'captureScreenshot:start',
+      'onOpenChange:true',
+    ]);
+
+    document.querySelector<HTMLButtonElement>('#fb-close-btn')!.click();
+    expect(overlay.isOpen()).toBe(false);
+    expect(order).toEqual([
+      'getContext',
+      'onBeforeOpen',
+      'captureScreenshot:start',
+      'onOpenChange:true',
+      'onOpenChange:false',
+    ]);
+  });
+
+  it('restores audio via onOpenChange(false) if screenshot capture throws before opening', async () => {
+    const onBeforeOpen = vi.fn();
+    const onOpenChange = vi.fn();
+    const overlay = new FeedbackOverlay({
+      settingsStore: new SettingsStore(),
+      getContext: () => makeSampleNote().context,
+      onBeforeOpen,
+      captureScreenshot: () => Promise.reject(new Error('capture failed')),
+      getTelemetrySummary: () => ({}),
+      onOpenChange,
+    });
+
+    await expect(overlay.openCapture('capture')).rejects.toThrow('capture failed');
+    expect(onBeforeOpen).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(overlay.isOpen()).toBe(false);
   });
 });

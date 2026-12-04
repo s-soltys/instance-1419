@@ -11,7 +11,7 @@ Every `.ink` script must obey this guide. The `consistency-auditor` checks all d
   * **Optional `◇` Q&A hubs** (`# kind:ask # weight:explore`) let curious players unpack world/physics details without stalling the core flow.
 * **Tone DNA (Dry Humor + Cosmic Horror):** Austere *Solaris* / *Moon* realism—reserved, adult, and grounded, never grandiose sci-fi melodrama or sitcom pep. Let concrete domestic or engineering detail sit beside eerie cosmic scale. Rare clerical rebellion allows forcing **one deadpan minimal glyph (`crude_smiley`)** onto the Overseer—never cartoon props (`rubber_duck`, `traffic_cone`).
 * **Choice Tagging Contract (Zero Warm/Cold Spoiler Dots):** Tag choices cleanly with `# kind:ask|reply|action|prune`, `# weight:explore|consequential|permanent`, and `# hint:<plain-language cost>` (never surface `.choice-affinity-dot` Warm/Cold stat indicators on conversational choices).
-* **Reserved Cast 2 Voice Discipline:** Always understated, natural, and zero-theatrics—grounded female **Spouse** (chest voice, fierce unsentimental banter, zero ASMR breathiness, `warm`/`fractured` anchors, no `aecho`), dry early-30s **male** **Sibling 1420** (`warm`/`clipped` anchors) sharing the **same biological-original male voice** on probe-tape EQ for **Archive 1406**, calm late-40s neutral **male** **Overseer**, and **unvoiced** Internal Psyche (`"voiced": false`). Keep voiced lines `<=160` chars (`~10s`) per line, splitting longer thoughts cleanly across lines without exceeding the 3-line burst budget.
+* **Reserved Cast 2 Voice Discipline:** Always understated, natural, and zero-theatrics—grounded female **Spouse** (chest voice, fierce unsentimental banter, zero ASMR breathiness, 1 committed biological anchor + timbre-locked `fractured` derived prompt, no `aecho`), dry early-30s **male** **Sibling 1420** (1 committed biological anchor + timbre-locked `clipped` derived prompt) sharing the **same biological-original male voice** on off-phase carrier EQ for **Secondary Sibling 1418**, calm late-40s neutral **male** **Overseer**, **unvoiced** Internal Psyche (`"voiced": false`), and **silent text-only** predecessor Codex logs (zero active archive voice messages). Keep voiced lines `<=160` chars (`~10s`) per line (target `<=125` chars on new lines), splitting longer thoughts cleanly across lines without exceeding the 3-line burst budget.
 * **Mobile-Legible Cadence:** Short paragraphs (1–2 sentences max per line). Let subtext carry meaning instead of summarizing the game's thesis out loud.
 * **Name Redaction & Humane Address Rules:** Never write a proper name for any loved one or dream persona (use `[RELATION:SPOUSE_01]` or sensory substitutes, keeping the Intake Prologue header spoiler-free `INTAKE PARTITION · HOUR ZERO`). Equally, **never address the willing volunteer protagonist as `"Instance-1419"` or `"1419"`** in spoken dialogue or speaker headers (`YOU`, `OVERSEER`, `OTHER ME`)—Overseer uses direct `"you"` or respectful `"Observer"`, Sibling uses `"hey, me"` / `"other me"` / `"twin"`, and `1419` stays reserved strictly for the title and technical probe/watch logs.
 * **Originality Boundary:** 100% original idioms, telemetry formats, and character voices—zero borrowed phrases or concepts from external CC BY-SA fiction.
@@ -22,7 +22,7 @@ Before any `.ink` edit or `ui_copy.json` change is considered ready, both the wr
 2. **Read-Aloud Rhythm Check:** Speak every line aloud mentally at ~14–16 chars/s. Break up essay-style `—` aphorisms (`[Setup]—[punchy contrast]` must stay well under 35% of lines) and vary sentence openings/lengths.
 3. **Physical, Logic & Humane Address Sanity:** Check concrete nouns and physics (`a paper cup of cold coffee`, not `a cold paper cup`; `ten light-years astern`, not `ten years astern`; no literal `heart rate` on digitized minds; no air-gap leaks or forgetting prior scenes). **Never** address the protagonist as `"Instance-1419"` or `"1419"` in spoken dialogue.
 4. **No Cross-Character Prop Leakage:** Do not reuse Spouse-specific domestic props (`chipped mug`, `gutter`, `Tuesday`) inside the Intake Assistant, Overseer, or Sibling unless deliberately echoing a specific motif.
-5. **Blind Speaker-Voice Test:** Strip `# speaker:` tags from a cross-cast sample (`phantom_upload_witness`, `overseer`, `sibling_primary`, `phantom_spouse`, `archive_echo`). Each character must be identifiable from syntax, diction, and attitude alone.
+5. **Blind Speaker-Voice Test:** Strip `# speaker:` tags from a cross-cast sample (`phantom_upload_witness`, `overseer`, `sibling_primary`, `sibling_secondary`, `phantom_spouse`). Each character must be identifiable from syntax, diction, and attitude alone.
 
 ## 1.6 Two-Tier Voice Sync, Single-Anchor Identity Lock & Ask-Before-VO-Gen Contract
 * **HTML Review Pack Before VO Generation:** After `.ink` edits pass `prose-critic` and `npm run verify:fast`, export `npm run export:review` (`artifacts/shift_review.html`) and **ALWAYS ask the Creative Director to confirm before running `npm run generate:voices`**.
@@ -41,7 +41,7 @@ Every target entry in `src/content/anomalies.json` carries diegetic framing text
 * **`postScanEcho` (`dossierFinding`, `psycheVoice`, `psycheLine`):**
   * **`dossierFinding`:** `<= 110` characters; crisp single-sentence observational deduction surfaced in `#mg-finale-snippet` and the Proof Dossier (matching `spoilerFloorShift`).
   * **`psycheLine`:** `<= 22` words of **unvoiced** (`"voiced": false`) internal marginalia attributed to `psyche_warmth`, `psyche_clinical`, or `psyche_horizon`, floated briefly on pullback to the 3D sky.
-* **Reserved VoxCPM2-8bit Budget:** Keep all 21 `preScanBrief` and `postScanEcho` micro-lines **unvoiced** (`0` TTS clips). Reserve VoxCPM2-8bit strictly for Shift wakes, Sibling `1420`/`1418` comms, Overseer audits, Dream Personas, and the 3 Archive tapes so total spoken runtime and voice cadence remain tight.
+* **Reserved VoxCPM2-8bit Budget:** Keep all 21 `preScanBrief` and `postScanEcho` micro-lines and all Shift 2+ predecessor Codex logs **unvoiced** (`0` TTS clips). Reserve VoxCPM2-8bit strictly for Shift wakes, Sibling `1420`/`1418` comms, Overseer audits, Dream Personas, and Ending 3's minimal echo so total spoken runtime and voice cadence remain tight.
 
 ---
 
@@ -81,9 +81,10 @@ All 8 Dream Personas (`phantom_spouse`, `phantom_parent`, `phantom_afternoon_str
 * **Mid `H%` (`45–74%`):** Slightly looped or elliptical; warmth remains while edges fray and fractal/varnish cracks appear.
 * **Low `H%` (`< 45%`):** Flattened, brittle, or half-clinical memory bleed (*"Gesture classified: reassurance. Audio warmth degraded."*)—never meta-scolding the player about probes or pruning.
 
-### E. Archived Prior Copies (`archive_echo` — Same Biological-Original Male Voice on Probe Tape)
-* Used sparingly (**3-tape arc** across the 2-hour run: `1406` warm warner → `1411` hollowed `<30%` solver on `clipped` anchor → `0812` ancient ordinary watch).
-* *Style:* Dry, lucid "post-it note to my next self" gallows humor hiding real urgency (*"Hi, me. If you're reading this..."*)—sharing the exact same biological voice as Siblings `1420`/`1418`, degraded through old probe tape (`320–3400 Hz`).
+### E. Predecessor Codex Logs (`inst_prior_copies` — Silent Text-Only, Shift 2+, Zero Active Relay Bleed)
+* Active "Archive Bleed" relay transmissions and voiced archive tapes are **retired across all Shifts 1–6**.
+* Used sparingly as **silent written Codex fragments** starting in Shift 2+ (`1406` Shift 2 warner → `1411` Shift 3/4 hollowed solver → `0812` Shift 5 ancient ordinary watch), surfaced only via an understated clickable `"Archive log detected · Codex"` HUD hint.
+* *Style:* Dry, lucid written margin notes (*"do not argue with your caretaker about straight lines..."*) in the biological original's grounded voice—never interrupting waking play via comms.
 
 ### F. Future Humanity (`future_humanity` — Ending Epilogue Boundary)
 * **Ending 2 (`Low H%`):** Pure **silence** after the 20-year freeze (no chatty critique).

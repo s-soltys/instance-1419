@@ -34,7 +34,7 @@ export interface DevHarnessBridge {
   openDreamWithWarmth(playerH: number, pruned: boolean): void;
   openOverseerWithWarmth(playerH: number): void;
   openFutureEchoWithWarmth(playerH: number): void;
-  openArchiveEchoTest(): void;
+  openSiblingSecondCall(): void;
   triggerToast(tone: 'warm' | 'mid' | 'cold'): void;
   dismissToast(): void;
   triggerStatusAlert(kind: 'prune' | 'unseal' | 'locked' | 'decoded'): void;
@@ -89,13 +89,6 @@ const VOICE_AUDITIONS = [
     label: 'Future Humanity',
     emotion: 'distant',
     text: '"We felt the human warmth inside your coordinates. Forty-one thousand years on, we still recognized one of our own reaching back."',
-  },
-  {
-    lineId: 'arch_1406_log',
-    speaker: 'archive_echo',
-    label: 'Prior Copy · 1406',
-    emotion: 'echo',
-    text: '(ARCHIVE · 1406): "...saw the curve past the dust... please, don\'t let them cut everything away before you send word home..."',
   },
 ];
 
@@ -212,7 +205,7 @@ export class DevHarness {
                   <button class="qa-btn primary" data-intro-jump="scan_target_calib2" type="button">Scan Target #2 (Prism)</button>
                   <button class="qa-btn primary" data-intro-jump="mg_1_done" type="button">Post-MG #2 (1420)</button>
                   <button class="qa-btn primary" data-intro-jump="scan_target_2" type="button">Scan Target #3 (IR)</button>
-                  <button class="qa-btn primary" data-intro-jump="mg_2_done" type="button">Post-MG #3 (Dream)</button>
+                  <button class="qa-btn primary" data-intro-jump="mg_2_done" type="button">Post-MG #3 (1420 Call #2)</button>
                   <button class="qa-btn" data-intro-jump="complete" type="button">Full Sandbox</button>
                 </div>
                 <div class="qa-card-title" style="margin-top:12px;">SHIFT QUICK-JUMP (1–6 SKY &amp; FRACTAL)</div>
@@ -323,11 +316,11 @@ export class DevHarness {
                 </div>
 
                 <div class="qa-subblock">
-                  <div class="qa-subblock-label">LATE-GAME DEMO PREVIEW (FUTURE HUMANITY &amp; ARCHIVE 1406)</div>
+                  <div class="qa-subblock-label">SHIFT 1 SLEEP BRIEFING &amp; LATE-GAME PREVIEW</div>
                   <div class="qa-btn-row">
+                    <button class="qa-btn" id="qa-sibling-second-call" type="button">Other Me · Call #2 (Sleep Guide)</button>
                     <button class="qa-btn" data-future-h="80" type="button">Future Humanity · Warm (80%)</button>
                     <button class="qa-btn" data-future-h="24" type="button">Future Humanity · Cold (24%)</button>
-                    <button class="qa-btn" id="qa-archive-echo" type="button">Prior Copy · 1406 Fragment</button>
                   </div>
                 </div>
               </div>
@@ -763,8 +756,8 @@ export class DevHarness {
         this.maybeAutoHide();
       });
     });
-    this.host.querySelector('#qa-archive-echo')?.addEventListener('click', () => {
-      this.bridge.openArchiveEchoTest();
+    this.host.querySelector('#qa-sibling-second-call')?.addEventListener('click', () => {
+      this.bridge.openSiblingSecondCall();
       this.maybeAutoHide();
     });
 

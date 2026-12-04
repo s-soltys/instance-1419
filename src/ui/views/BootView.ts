@@ -1,23 +1,12 @@
-import charactersData from '../../content/characters.json';
 import uiCopy from '../../content/ui_copy.json';
 import type { DialogueChoice } from '../../engine/DialogueRunner';
 import type { GameState } from '../../engine/StateStore';
-import { renderSpeakerAvatar } from '../SpeakerAvatar';
 import {
   bindChoicePlates,
   escapeHtml,
   handleChoiceKeyboardNav,
   renderChoicePlatesHtml,
 } from './DialogueFeedView';
-
-interface CharacterInfo {
-  displayName: string;
-  role: string;
-  accentColor: string;
-  roomTitle?: string;
-}
-
-const CHAR_MAP = charactersData.characters as Record<string, CharacterInfo>;
 
 export type BootVisualMode =
   | 'breath'
@@ -136,6 +125,7 @@ export class BootView {
       if (this.inputLocked) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (this.root.querySelector('#settings-overlay:not(.hidden)')) return;
+      if (document.querySelector('#fb-dialog[open]')) return;
 
       if (this.hasActiveChoices) {
         handleChoiceKeyboardNav(e, this.root.querySelector('#prologue-choices'));
@@ -181,14 +171,7 @@ export class BootView {
     this.root.querySelector('#wakeup-canvas-mount')?.classList.remove('hidden');
   }
 
-  showPrologueConversation(
-    mode: 'prologue_assistant' | 'prologue_wakeup',
-    headerSpeakerId: string,
-    headerSubtitle: string,
-    humanity: number,
-    displayNameOverride?: string,
-    hideAvatar = false
-  ): void {
+  showPrologueConversation(mode: 'prologue_assistant' | 'prologue_wakeup'): void {
     this.setVisualMode(mode);
     this.root.querySelector('#prologue-breath-panel')?.classList.add('hidden');
     this.root.querySelector('#title-overlay')?.classList.add('hidden');
@@ -196,22 +179,6 @@ export class BootView {
 
     const ribbon = this.root.querySelector<HTMLElement>('#prologue-convo-ribbon');
     ribbon?.classList.remove('hidden', 'is-dissolving');
-
-    const bayEl = this.root.querySelector<HTMLElement>('#prologue-speaker-bay');
-    if (bayEl) {
-      const ch = CHAR_MAP[headerSpeakerId] ?? CHAR_MAP.narrator;
-      const titleText = displayNameOverride ?? ch.displayName;
-      const avatarHtml = hideAvatar ? '' : renderSpeakerAvatar(headerSpeakerId, humanity, 42);
-      bayEl.innerHTML = `
-        <div class="avatar-card compact ${hideAvatar ? 'no-avatar' : ''}">
-          ${avatarHtml}
-          <div class="avatar-meta">
-            <strong>${escapeHtml(titleText)}</strong>
-            <span>${escapeHtml(headerSubtitle)}</span>
-          </div>
-        </div>
-      `;
-    }
   }
 
   renderPrologueControls(opts: {

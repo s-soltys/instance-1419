@@ -726,6 +726,8 @@ export class DialogueFeedView {
       onWakeToSky?: () => void;
       onCloseComms?: () => void;
       closeCommsLabel?: string;
+      onEnterDream?: () => void;
+      enterDreamLabel?: string;
       onEntryRevealed?: (entry: DialogueEntry) => void;
     }
   ): void {
@@ -789,6 +791,19 @@ export class DialogueFeedView {
         this.audio.playCue('boot_click');
         this.voice.stop();
         handlers.onWakeToSky!();
+      });
+    } else if (scrollSel === '#comms-scroll' && handlers.onEnterDream) {
+      const label = handlers.enterDreamLabel ?? 'Close relay · Drift into sleep';
+      choicesEl.innerHTML = `
+        <button class="choice-line choice-enter is-tier-action is-tier-consequential" id="btn-comms-enter-dream" style="--choice-idx:0" type="button">
+          <span class="choice-num">▸</span>
+          <span class="choice-body">${escapeHtml(label)}</span>
+        </button>
+      `;
+      choicesEl.querySelector('#btn-comms-enter-dream')?.addEventListener('click', () => {
+        this.audio.playCue('dream_enter');
+        this.voice.stop();
+        handlers.onEnterDream!();
       });
     } else if (scrollSel === '#comms-scroll' && handlers.onCloseComms) {
       const label = handlers.closeCommsLabel ?? 'Close relay';

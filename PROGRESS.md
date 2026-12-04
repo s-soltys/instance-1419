@@ -1,22 +1,7 @@
 # PROGRESS.md — Cross-Session Handoff Log
 
 Each agent session reads the latest entries here before starting work and appends a concise summary + next action before committing.
-> **Archive:** Sessions 0–33 (Phases 0–3 Prep) are archived in [`docs/archive/PROGRESS_PHASE0_3.md`](docs/archive/PROGRESS_PHASE0_3.md).
-
----
-
-## Session 34 (Prep Sprint 4) — 2026-11-27 — Production Tooling, Voice/Music Pipeline & Release Gates
-* **Modular Ink `INCLUDE` Pipeline (`main.ink`, `shared/vars.ink`, `spike_shift1.ink`, `scripts/compile-ink.mjs`, `DialogueRunner.ts`):**
-  * Centralized all shared `VAR`s, `EXTERNAL`s, and fallback Ink functions inside `src/content/dialogue/shared/vars.ink` and added `src/content/dialogue/main.ink` entrypoint compiling via custom `fileHandler` into `src/content/dialogue/compiled/story.ink.json` (removing obsolete single-file `spike_shift1.ink.json`).
-  * Moved dev Cast Studio audition MP3s/manifests out of `public/auditions/` into `.dev-auditions/` (gitignored) served solely via `vite.config.ts` dev middleware (`apply: 'serve'`), keeping `dist/` free of dev audition audio.
-* **Pronunciation, Lean `voice_runtime.json`, `64k`/24kHz Delivery & Ending Music (`pronunciation.json`, `voice_profiles.json`, `scripts/voice-extract.mjs`, `scripts/generate-voices.mjs`, `scripts/generate-voices-voxcpm2.py`, `VoiceEngine.ts`, `music_catalog.json`, `MusicDirector.ts`):**
-  * Moved all 9 `[RELATION:*]` tags and astronomical/Instance number pronunciations into `src/content/pronunciation.json` shared by `voice-extract.mjs` and `VoiceEngine.ts`; configured VoxCPM2 delivery defaults (`deliveryBitrate: "64k"`, `deliverySampleRate: 24000`) while keeping existing Shift 1 `synthHash` parity.
-  * Upgraded `scripts/generate-voices.mjs` with recursive `.ink` walk (`walkInkFiles`), `--extract-only`, `--shift`, `--file`, `--speaker`, and `--knot` filters, incremental checkpoints, slim `voice_runtime.json`, SHA `?v=` cache-busting, and 1-line lookahead prefetch in `VoiceEngine.ts`.
-  * Synthesized the 8 updated/new Shift 1 voice lines via local VoxCPM2-8bit + Parakeet STT QA (`avg_wer=0.006`, 0 above threshold), cleaned `music_catalog.json` to the 9 canonical `phantom_*` keys, and routed `mode === 'ending'` cleanly (`ending_cold_complete` -> pure silence `null`, warm/incomplete -> `dream_epilogue_dawn`).
-* **Hardened Tooling, Playscript Export, Credits & DevHarness (`lint-narrative.mjs`, `sim-playthroughs.mjs`, `export-playscript.mjs`, `SettingsView.ts`, `DevHarness.ts`, `UIController.ts`, `verify.mjs`):**
-  * Upgraded `lint-narrative.mjs` with recursive `.ink` discovery, per-module `150..8000` word bounds (`45,000` project budget ceiling), `# codex:` tag + spoiler checks, `--release` strict voice-sync + `voice_runtime.json` verification, and `--release` hook in `scripts/verify.mjs`.
-  * Bound all 9 multi-shift `EXTERNAL`s & v8 variables in `scripts/sim-playthroughs.mjs`, added `scripts/export-playscript.mjs` (`npm run export:playscript` -> `artifacts/playscript.md`), filtered `internal_prototype_only` entries from `SettingsView` Credits, and upgraded `DevHarness` with Shift 1–6 quick-jump, Signal Composer & Ending previews, 9-persona selector, independent `Max_H` slider, arbitrary Ink knot launcher, `"VOXCPM2-8BIT"` voice badge, and flex-safe drawer CSS.
-* **Verified:** `node scripts/export-playscript.mjs` PASS (170 lines, 2,956 words); `node scripts/verify.mjs --release --fast` PASS (all 8 gates, 13 test files / 183 tests, `--release` strict voice-sync); `node scripts/e2e-visual.mjs --flows=prologue,sky,dream,mobile` PASS (0 errors).
+> **Archive:** Sessions 0–34 (Phases 0–3 Prep) are archived in [`docs/archive/PROGRESS_PHASE0_3.md`](docs/archive/PROGRESS_PHASE0_3.md).
 
 ---
 
@@ -111,4 +96,18 @@ Each agent session reads the latest entries here before starting work and append
 * **Debug / Feedback UI & Settings (`FeedbackOverlay.ts`, `SettingsStore.ts`, `SettingsView.ts`, `DevHarness.ts`, `UIController.ts`, `styles.css`, `docs/ARCHITECTURE.md`):**
   * Added `feedbackMode` toggle in Settings -> Preferences, `?feedback=1` query trigger, `F8` / `Alt+Shift+F` shortcut, `DevHarness` `FEEDBACK [F8]` button, floating corner pill with live note badge, and native `<dialog>` composer with click-to-pin crosshair, category tags, unsaved-draft guard, Session Log edit/delete/clear, `Download .zip`, `Copy Markdown`, and 1-click `Save to Workspace` + agent prompt copy.
 * **Verified:** `npm run verify:fast` PASS (17 test files / 198 tests including `tests/unit/feedbackSystem.test.ts`), `npm run test:visual:smoke` PASS (0 errors), and live Chromium Playwright E2E (`/?feedback=1`) verifying 1280×720 composite WebGL+DOM PNG capture, IndexedDB reload persistence, workspace save, `.zip` download, and clear.
-* **Next Recommended Action:** Complete `P3-01` human blind playtesting for Shift 1 (using Feedback Mode to collect notes), then begin Shifts 2–6 via `scripts/workflows/shift_factory.py`.
+
+---
+
+## Session 43 — 2026-12-04 — Shift 1 Playtest Feedback Pass (`#1–#13`): Wiped Portraits, Proposal C Zeiss Iris Stage, LNS-04 Focus Collar & Narrative Flow
+* **Wave 1 — Dialogue Chrome, Wiped Portraits, Prologue Ramp, Audio Mute, Probe Net, CON-02, Completed Reticle & Shift 1 Flow (`#1–#5`, `#7`, `#9`, `#10`, `#12`, `#13`):**
+  * Dropped redundant top-right speaker headers/avatar bays across Prologue, Dream, Comms (`14 LIGHT-MIN · 14m LAG` slim header), and Overseer (`24px` inline glyph); added immediate `VoiceEngine.setSuppressed()` + `AudioEngine.setModalAudioSuppression('muted')` when Feedback modal opens (`#1`, `#4a`, `#10`).
+  * Locked **Wiped Facial Abstraction** across art SSOT (`ART_DIRECTION.md`, `CHARACTER_BIBLE.md`, `HARNESS.md`) and regenerated all 25 room-registered posture `.webp` portraits (`12` Batch-1 + `13` Batch-2) with palette-knife shadow hollows over eyes/mouth (`#2`).
+  * Extended prologue handoff (`5.2s` static + `15.0s` `transfer_acquire` signal ramp), upgraded `WakeupBriefingCanvas` to a 32-node spherical survey net around Sol–Centauri (`PROBE 1419 ↔ PROBE 1420`) and smooth off-edge `drawBlindClock` sweep, zeroed `CON-02` cursor parallax + copy, and added calm static dotted mint completed reticles with silent probe audio and high-zoom `decRing` fade (`#3`, `#4b`, `#5`, `#7`, `#9`).
+  * Retired active `ARCHIVE BLEED` transmissions across Shifts 1–6 in favor of silent Shift 2+ Codex hull logs (`#btn-archive-codex-hint`), and routed Shift 1 post-`cluster_j1419_a` flow into Sibling 1420's second call (`intro_sibling_second_call` + `# enter_dream:1` sleep handoff, prose-critic `PASS`); refreshed `artifacts/playscript.md` & `artifacts/shift_review.html` (`#12`, `#13`).
+* **Wave 2 — Proposal C Zeiss Iris Stage (`#6`, `#8`) & LNS-04 Outer Diopter Focus Collar (`#11`):**
+  * Added `OpticalIrisStageView.ts` (DPR-capped, 0-`shadowBlur`, 0-alloc canvas with bespoke Zeiss vector motifs for all 21 instruments) unifying centered unboxed Pre-Game Entry (`#reticle-brief.iris-stage` + integrated lower-chord `#btn-enter-inspect`) and symmetric Post-Game Exit Mirror (`#mg-capture-finale`, zero `%` progress ring, curved top-meridian Shift progress pips, amber→mint lock seal, `dossierFinding`, `[Space]` return).
+  * Replaced LNS-04's detached focal slider/mobile rack with a centered concentric Zeiss outer diopter focus collar (`TelescopeLensFocusGame.ts` + `lns04FocusCollar.test.ts`: 295° micrometer arc, inline `Δz`, scroll wheel + Arrow/WASD, zero inner-ring cross-coupling).
+* **Deferred / Out of Scope:** `#14` (dedicated sleep / subconsciousness transition refactor) deferred to its own pass; VoxCPM2 VO generation (`npm run generate:voices`) intentionally deferred outside this chat pending Director review of `artifacts/shift_review.html`.
+* **Verified:** `node scripts/verify.mjs --fast` PASS (Gates 1–8; `19/19` test files / `213/213` tests, `78` TS modules, `0` zombies), `node scripts/e2e-visual.mjs --flows=prologue,sky,dream,mobile` PASS (`0` errors), and live Chromium visual QA across desktop (`1280×720`) & mobile (`844×390`) for wiped portraits, 32-node wakeup net, slim Call #2 comms, completed dotted reticle, Proposal C Entry/Exit Iris stages, and LNS-04 Stage 2 Focus Collar.
+* **Next Recommended Action:** Director reviews `artifacts/shift_review.html` & runs `npm run generate:voices`, then tackle `#14` sleep transition refactor or begin Shifts 2–6 via `scripts/workflows/shift_factory.py`.

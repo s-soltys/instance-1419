@@ -79,18 +79,24 @@ export class ShiftDirector {
     const def = this.getShiftDef(state.shift);
     const quota = store.getShiftQuotaStatus(state.shift);
     const isCapstoneReady = state.shift >= 6 && quota.mandateMet;
+    const needsShift1SleepBrief =
+      state.shift === 1 &&
+      state.introStage === 'mg_2_done' &&
+      !state.storyFlags?.shift1_sleep_explained;
     const isIntroLocked =
       state.shift === 1 &&
       state.introStage !== 'complete' &&
       state.introStage !== 'mg_2_done';
-    const canEnterDream = !isIntroLocked && quota.mandateMet && state.shift < 6;
+    const canEnterDream = !isIntroLocked && !needsShift1SleepBrief && quota.mandateMet && state.shift < 6;
     const reason = isIntroLocked
       ? 'Finish the baseline calibrations and Cluster J1419-A check before sleep.'
-      : !quota.mandateMet
-        ? `Decode ${quota.requiredIds.length - quota.requiredDone} more required target${
-            quota.requiredIds.length - quota.requiredDone === 1 ? '' : 's'
-          } to satisfy Shift ${state.shift} mandate.`
-        : undefined;
+      : needsShift1SleepBrief
+        ? 'Answer Other Me (1420) on the relay before entering sleep.'
+        : !quota.mandateMet
+          ? `Decode ${quota.requiredIds.length - quota.requiredDone} more required target${
+              quota.requiredIds.length - quota.requiredDone === 1 ? '' : 's'
+            } to satisfy Shift ${state.shift} mandate.`
+          : undefined;
 
     return {
       shift: state.shift,

@@ -4,7 +4,7 @@ import shiftsData from '../content/shifts.json';
 import uiCopy from '../content/ui_copy.json';
 import type { AudioEngine } from '../engine/AudioEngine';
 import { CodexEngine } from '../engine/CodexEngine';
-import { DialogueRunner, type DialogueSnapshot } from '../engine/DialogueRunner';
+import { DialogueRunner, type DialogueEntry, type DialogueSnapshot } from '../engine/DialogueRunner';
 import type { DreamCanvas } from '../engine/DreamCanvas';
 import { ConsoleRingBuffer } from '../engine/feedback/consoleCapture';
 import { captureStageScreenshot } from '../engine/feedback/screenshotCapture';
@@ -48,6 +48,7 @@ import {
 } from './views/DialogueFeedView';
 import { EndingView } from './views/EndingView';
 import { MinigameHostView } from './views/MinigameHostView';
+import { OpticalIrisStageView } from './views/OpticalIrisStageView';
 import { SettingsView } from './views/SettingsView';
 import { SignalComposerView } from './views/SignalComposerView';
 import { WakeupBriefingCanvas } from './views/WakeupBriefingCanvas';
@@ -81,6 +82,15 @@ function getScaleLabel(scaleClass: ScaleClass | undefined): string {
 
 function getScaleMicroEtch(scaleClass: ScaleClass): string {
   return `${SCALE_ETCH_PREFIX[scaleClass]} · ${getScaleLabel(scaleClass)}`;
+}
+
+function snapshotRequestsDream(snap: DialogueSnapshot | null): boolean {
+  if (!snap) return false;
+  const snapWithFlag = snap as DialogueSnapshot & { enterDream?: boolean };
+  if (snapWithFlag.enterDream) return true;
+  return snap.entries.some(
+    (entry) => Boolean((entry as DialogueEntry & { enterDream?: boolean }).enterDream)
+  );
 }
 
 function renderScaleGlyphSvg(scaleClass: ScaleClass): string {
@@ -132,6 +142,7 @@ interface CachedShellRefs {
   surveyDots: HTMLElement | null;
   driftFlag: HTMLElement | null;
   codexUnreadDot: HTMLElement | null;
+  archiveCodexHint: HTMLButtonElement | null;
   skyPsycheWhisper: HTMLElement | null;
   skyPsycheVoice: HTMLElement | null;
   skyPsycheLine: HTMLElement | null;
@@ -143,11 +154,9 @@ interface CachedShellRefs {
   humanityReg: HTMLElement | null;
   regBandLabel: HTMLElement | null;
   regFill: HTMLElement | null;
-  dreamSpeakerBay: HTMLElement | null;
   commsPanel: HTMLElement | null;
-  commsAvatarBay: HTMLElement | null;
   overseerPanel: HTMLElement | null;
-  overseerAvatarBay: HTMLElement | null;
+  overseerHeaderGlyph: HTMLElement | null;
   bootScreen: HTMLElement | null;
   opticsLayer: HTMLElement | null;
   minigameLayer: HTMLElement | null;
@@ -158,13 +167,12 @@ interface CachedOpticsHudRefs {
   target: HTMLElement | null;
   reticleBrief: HTMLElement | null;
   reticleBriefMeta: HTMLElement | null;
+  reticleBriefTitle: HTMLElement | null;
   reticleBriefWhy: HTMLElement | null;
   reticleBriefSchematic: HTMLElement | null;
   reticleBriefGoal: HTMLElement | null;
   reticleBriefHow: HTMLElement | null;
-  reticleBriefControls: HTMLElement | null;
   reticleBriefCountdown: HTMLElement | null;
-  reticleAutoFill: HTMLElement | null;
   reticleAutoLabel: HTMLElement | null;
   holdAutoDiveBtn: HTMLButtonElement | null;
   zoomLabel: HTMLElement | null;
@@ -212,6 +220,7 @@ export class UIController {
   private readonly statusShift: StatusShiftOverlay;
   private readonly bootView: BootView;
   private readonly wakeupCanvas: WakeupBriefingCanvas;
+  private readonly entryIrisStage: OpticalIrisStageView;
   private readonly dialogueFeed: DialogueFeedView;
   private readonly minigameHost: MinigameHostView;
   private readonly settingsView: SettingsView;
@@ -243,7 +252,6 @@ export class UIController {
   private lastInspectHidden: boolean | null = null;
 
   private activeCommsSnapshot: DialogueSnapshot | null = null;
-  private activeCommsMode: 'sibling' | 'post_target2' = 'sibling';
   private activeDreamSnapshot: DialogueSnapshot | null = null;
   private activeOverseerSnapshot: DialogueSnapshot | null = null;
   private focusedSpec: AnomalySpec | null = null;
@@ -277,7 +285,6 @@ export class UIController {
   private lastMode: GameMode = 'boot';
   private lastVisSig = '';
   private lastDreamRegSig = '';
-  private lastCommsBaySig = '';
   private lastOverseerBaySig = '';
   private lastMgProfileSig = '';
   private lastDreamCaptionSig = '';
@@ -288,6 +295,7 @@ export class UIController {
   private lastDreamAnomalySig = '';
   private lastHorizonArcPct = -1;
   private lastReticleScaleClass = '';
+  private lastReticleTargetState = '';
   private lastReticleBriefSig = '';
   private lastInspectLabel = '';
   private lastAudioMoodSig = '';
@@ -296,7 +304,8 @@ export class UIController {
   private unbindVoiceSub: (() => void) | null = null;
 
   private pendingCommsStorylet: StoryletSpec | null = null;
-  private pendingPostTarget2 = false;
+  private pendingShift1SecondCall = false;
+  private pendingOverseerInterruptKnot: string | null = null;
   private isWakingFromDream = false;
   private totalRealYearsElapsed = 0;
   private readonly hibernationInterlude: HibernationInterludeView;
@@ -386,6 +395,10 @@ export class UIController {
     this.bootView.populate();
     this.wakeupCanvas = new WakeupBriefingCanvas(this.root.querySelector<HTMLElement>('#wakeup-canvas-mount')!);
     this.wakeupCanvas.setCaptions(uiCopy.wakeupAnim);
+    this.entryIrisStage = new OpticalIrisStageView(
+      this.root.querySelector<HTMLElement>('#reticle-brief')!,
+      this.root.querySelector<HTMLElement>('#reticle-brief-canvas-mount')!
+    );
     this.dialogueFeed = new DialogueFeedView(this.root, store, audio, voice, this.telemetry);
     this.dialogueFeed.setTargetLinkHandler((targetId) => this.focusTargetFromDialogue(targetId));
     this.minigameHost = new MinigameHostView(
@@ -470,6 +483,9 @@ export class UIController {
     this.feedbackOverlay = new FeedbackOverlay({
       settingsStore: this.settingsStore,
       getContext: () => this.buildFeedbackContextSnapshot(),
+      onBeforeOpen: () => {
+        this.setFeedbackAudioSuppressed(true);
+      },
       captureScreenshot: () => {
         const stageEl = this.shellRefs?.stage;
         if (!stageEl) return Promise.resolve(null);
@@ -480,7 +496,15 @@ export class UIController {
         ]);
       },
       getTelemetrySummary: () => this.telemetry.exportSummary(this.store.getState()),
-      onOpenChange: () => this.syncModalPauseState(),
+      onOpenChange: (open) => {
+        this.setFeedbackAudioSuppressed(open);
+        this.syncModalPauseState();
+        if (!open && this.pendingOverseerInterruptKnot) {
+          const deferredKnot = this.pendingOverseerInterruptKnot;
+          this.pendingOverseerInterruptKnot = null;
+          this.triggerOverseerInterrogation(deferredKnot);
+        }
+      },
     });
     this.applyUserSettings(this.settingsStore.getSettings());
     this.settingsStore.subscribe((settings) => this.applyUserSettings(settings));
@@ -563,12 +587,30 @@ export class UIController {
     this.feedbackOverlay?.setFloatingPillVisible(s.feedbackMode || this.feedbackUrlEnabled);
   }
 
+  private setFeedbackAudioSuppressed(suppressed: boolean): void {
+    const voiceWithSuppression = this.voice as VoiceEngine & {
+      setSuppressed?: (flag: boolean) => void;
+    };
+    if (typeof voiceWithSuppression.setSuppressed === 'function') {
+      voiceWithSuppression.setSuppressed(suppressed);
+    } else if (suppressed) {
+      this.voice.stop();
+    }
+    const audioWithSuppression = this.audio as AudioEngine & {
+      setModalAudioSuppression?: (mode: 'none' | 'muted') => void;
+    };
+    audioWithSuppression.setModalAudioSuppression?.(suppressed ? 'muted' : 'none');
+  }
+
   private syncModalPauseState(): void {
-    this.minigameHost.setPaused(
+    const paused =
       this.settingsView.isOpen() ||
-        this.codexView.isOpen() ||
-        Boolean(this.feedbackOverlay?.isOpen())
-    );
+      this.codexView.isOpen() ||
+      Boolean(this.feedbackOverlay?.isOpen());
+    if (paused && this.briefPhase === 'locked') {
+      this.hideInstrumentBrief();
+    }
+    this.minigameHost.setPaused(paused);
   }
 
   getOpticsMount(): HTMLElement {
@@ -585,7 +627,7 @@ export class UIController {
 
   private renderShell(): void {
     this.root.innerHTML = `
-      <div class="stage" data-mode="boot" data-intro-stage="prologue" data-minigame="0">
+      <div class="stage" data-mode="boot" data-intro-stage="prologue" data-minigame="0" data-sleep-explained="0">
         <div class="film-grain" aria-hidden="true"></div>
 
         <div class="transition-stage" id="transition-stage" aria-hidden="true">
@@ -613,22 +655,23 @@ export class UIController {
           <span class="transition-label sr-only" id="transition-label">ENTERING DREAM CACHE…</span>
         </div>
 
-        <aside class="reticle-brief hidden" id="reticle-brief" data-brief-phase="locked" aria-live="polite">
-          <div class="reticle-brief-head">
-            <div class="reticle-brief-meta" id="reticle-brief-meta"></div>
-            <div class="reticle-brief-why" id="reticle-brief-why"></div>
-          </div>
-          <div class="reticle-brief-schematic" id="reticle-brief-schematic"></div>
-          <div class="reticle-brief-howto">
-            <div class="reticle-brief-goal" id="reticle-brief-goal"></div>
-            <div class="reticle-brief-how" id="reticle-brief-how"></div>
-            <div class="reticle-brief-controls" id="reticle-brief-controls"></div>
-          </div>
-          <div class="reticle-brief-countdown hidden" id="reticle-brief-countdown">
-            <div class="reticle-auto-bar"><span id="reticle-auto-fill"></span></div>
-            <div class="reticle-auto-row">
-              <span class="reticle-auto-label" id="reticle-auto-label">ENTERING IN 7s…</span>
-              <button class="reticle-auto-hold" id="btn-hold-auto-dive" type="button">HOLD</button>
+        <aside class="reticle-brief iris-stage hidden" id="reticle-brief" data-brief-phase="locked" aria-live="polite">
+          <div class="iris-stage-canvas-mount" id="reticle-brief-canvas-mount" aria-hidden="true"></div>
+          <div class="iris-stage-content">
+            <div class="iris-meridian-top">
+              <div class="reticle-brief-meta" id="reticle-brief-meta"></div>
+              <div class="reticle-brief-title" id="reticle-brief-title"></div>
+              <div class="reticle-brief-why" id="reticle-brief-why"></div>
+            </div>
+            <div class="iris-lens-window" id="reticle-brief-schematic" aria-hidden="true"></div>
+            <div class="iris-meridian-bottom">
+              <div class="reticle-brief-goal sr-only" id="reticle-brief-goal"></div>
+              <div class="reticle-brief-how" id="reticle-brief-how"></div>
+              <button class="iris-shutter-cta hidden" id="btn-enter-inspect" type="button">${uiCopy.sky.calibrateCtaFallback}</button>
+              <div class="reticle-brief-countdown hidden" id="reticle-brief-countdown">
+                <span class="reticle-auto-label" id="reticle-auto-label">ENTERING IN 7s…</span>
+                <button class="reticle-auto-hold" id="btn-hold-auto-dive" type="button">HOLD</button>
+              </div>
             </div>
           </div>
         </aside>
@@ -666,7 +709,6 @@ export class UIController {
           </div>
 
           <aside class="prologue-convo-ribbon hidden" id="prologue-convo-ribbon" aria-label="Prologue Conversation">
-            <div class="prologue-speaker-bay" id="prologue-speaker-bay"></div>
             <div class="dialogue-scroll prologue-scroll" id="prologue-scroll"></div>
             <div class="dialogue-choices prologue-choices" id="prologue-choices"></div>
           </aside>
@@ -692,7 +734,7 @@ export class UIController {
           <svg class="reticle" viewBox="0 0 260 260" aria-hidden="true">
             <path d="M 52 52 A 110 110 0 0 1 208 52" fill="none" stroke="rgba(195,220,242,0.20)" stroke-width="0.9" />
             <path d="M 208 208 A 110 110 0 0 1 52 208" fill="none" stroke="rgba(195,220,242,0.20)" stroke-width="0.9" />
-            <circle cx="130" cy="130" r="76" fill="none" stroke="rgba(195,220,242,0.14)" stroke-width="0.8" stroke-dasharray="2 6" />
+            <circle class="reticle-base-ring" cx="130" cy="130" r="76" fill="none" stroke="rgba(195,220,242,0.14)" stroke-width="0.8" stroke-dasharray="2 6" />
             <g class="reticle-scale-ticks reticle-scale-planet" fill="none">
               <ellipse cx="130" cy="130" rx="90" ry="30" transform="rotate(-18 130 130)" />
             </g>
@@ -717,12 +759,11 @@ export class UIController {
             <text class="reticle-scale-etch" id="reticle-scale-etch" x="130" y="34" text-anchor="middle"></text>
             <circle id="reticle-lock-ring" cx="130" cy="130" r="76" fill="none" stroke="#7ec8e8" stroke-width="1.7"
               stroke-dasharray="477.52" stroke-dashoffset="477.52" transform="rotate(-90 130 130)" />
-            <circle cx="130" cy="130" r="1.8" fill="#ebb062" />
+            <circle class="reticle-center-dot" cx="130" cy="130" r="1.8" fill="#ebb062" />
           </svg>
 
           <div class="reticle-readout">
             <div class="reticle-main" id="reticle-target"></div>
-            <button class="inspect-cta hidden" id="btn-enter-inspect" type="button">${uiCopy.sky.calibrateCtaFallback}</button>
           </div>
 
           <div class="sky-psyche-whisper hidden" id="sky-psyche-whisper" aria-live="polite">
@@ -767,6 +808,10 @@ export class UIController {
                 <button class="etched-action" id="btn-zoom-in" type="button">+</button>
               </div>
             </div>
+            <button class="etched-action archive-codex-hint hidden" id="btn-archive-codex-hint" type="button" aria-haspopup="dialog">
+              <span class="archive-hint-dot" aria-hidden="true"></span>
+              <span>${(uiCopy as unknown as { hud?: { archiveCodexHint?: string } }).hud?.archiveCodexHint ?? 'ARCHIVE LOG DETECTED · CODEX'} ▸</span>
+            </button>
             <button class="etched-action codex-trigger" id="btn-codex" type="button" aria-haspopup="dialog">
               <span>CODEX</span>
               <span class="codex-unread-dot hidden" id="codex-unread-dot" aria-hidden="true"></span>
@@ -779,11 +824,10 @@ export class UIController {
             <div class="comms-header">
               <div class="comms-title-group">
                 <span class="signal-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-                <span id="comms-header-title">CLUSTER RELAY · 14m LAG</span>
+                <span id="comms-header-title">14 LIGHT-MIN · 14m LAG</span>
               </div>
               <button class="etched-action mint" id="btn-comms-close" type="button">CLOSE</button>
             </div>
-            <div class="comms-avatar-bay" id="comms-avatar-bay"></div>
             <div class="dialogue-scroll comms-scroll" id="comms-scroll"></div>
             <div class="dialogue-choices comms-choices" id="comms-choices"></div>
           </aside>
@@ -836,17 +880,24 @@ export class UIController {
               <p><strong>CONTROLS:</strong> <span id="mg-guide-controls"></span></p>
             </aside>
             <div id="minigame-mount"></div>
-            <div class="mg-capture-finale hidden" id="mg-capture-finale">
-              <div class="mg-finale-grade" id="mg-finale-grade">SHIFT 1</div>
-              <div class="mg-finale-gain" id="mg-finale-gain">TARGET CALIBRATED</div>
-              <div class="mg-finale-outcome" id="mg-finale-outcome"></div>
-              <div class="mg-finale-visual" id="mg-finale-visual" aria-hidden="true"></div>
-              <div class="mg-finale-mandate" id="mg-finale-mandate"></div>
-              <div class="mg-finale-snippet hidden" id="mg-finale-snippet"></div>
-              <div class="mg-finale-principle hidden" id="mg-finale-principle"></div>
-              <div class="mg-finale-timer" aria-hidden="true"><span class="mg-finale-timer-fill" id="mg-finale-timer-fill"></span></div>
-              <div class="mg-finale-actions">
-                <button class="etched-action amber" id="mg-btn-log-dossier" type="button">RETURN TO SKY</button>
+            <div class="mg-capture-finale iris-stage hidden" id="mg-capture-finale" aria-live="polite">
+              <div class="iris-stage-canvas-mount" id="mg-finale-canvas-mount" aria-hidden="true"></div>
+              <div class="iris-stage-content">
+                <div class="iris-meridian-top iris-meridian-top-exit">
+                  <div class="mg-finale-pips sr-only" id="mg-finale-visual"></div>
+                  <div class="mg-finale-status-row">
+                    <span class="mg-finale-grade" id="mg-finale-grade">SHIFT 1</span>
+                    <span class="mg-finale-sep" aria-hidden="true">·</span>
+                    <span class="mg-finale-outcome" id="mg-finale-outcome"></span>
+                  </div>
+                  <div class="mg-finale-gain" id="mg-finale-gain">TARGET CALIBRATED</div>
+                </div>
+                <div class="iris-lens-window" aria-hidden="true"></div>
+                <div class="iris-meridian-bottom iris-meridian-bottom-exit">
+                  <div class="mg-finale-snippet hidden" id="mg-finale-snippet"></div>
+                  <div class="mg-finale-timer hidden" aria-hidden="true"><span class="mg-finale-timer-fill" id="mg-finale-timer-fill"></span></div>
+                  <button class="iris-shutter-cta is-mint" id="mg-btn-log-dossier" type="button">RETURN TO SKY · [SPACE] ▸</button>
+                </div>
               </div>
             </div>
             <div class="mg-bottom-console">
@@ -863,7 +914,6 @@ export class UIController {
           <div class="dream-caption" id="dream-caption">${uiCopy.dreamFallbackCaption}</div>
 
           <aside class="dream-ribbon" id="dream-ribbon">
-            <div class="dream-speaker-bay" id="dream-speaker-bay"></div>
             <div class="humanity-register" id="humanity-register">
               <div class="register-head">
                 <span id="register-band-label">WARM MEMORY</span>
@@ -876,10 +926,12 @@ export class UIController {
 
           <aside class="overseer-panel hidden" id="overseer-panel" aria-label="Overseer Interrogation">
             <div class="overseer-header">
-              <span>OVERSEER // DIRECT INTERROGATION</span>
+              <span class="overseer-header-title">
+                <span class="overseer-header-glyph" id="overseer-header-glyph" aria-hidden="true"></span>
+                <span>OVERSEER // DIRECT INTERROGATION</span>
+              </span>
               <span class="rec-indicator">● LIVE AUDIT</span>
             </div>
-            <div class="overseer-avatar-bay" id="overseer-avatar-bay"></div>
             <div class="dialogue-scroll overseer-scroll" id="overseer-scroll"></div>
             <div class="dialogue-choices overseer-choices" id="overseer-choices"></div>
           </aside>
@@ -890,7 +942,6 @@ export class UIController {
             <span>LATE-GAME DEMO PREVIEW // SOL–CENTAURI CARRIER</span>
             <button class="etched-action amber" id="btn-future-close" type="button">CLOSE</button>
           </div>
-          <div class="overseer-avatar-bay" id="future-avatar-bay"></div>
           <div class="dialogue-scroll" id="future-scroll"></div>
         </aside>
       </div>
@@ -911,6 +962,7 @@ export class UIController {
       surveyDots: q('#hud-survey-dots'),
       driftFlag: q('#hud-drift-flag'),
       codexUnreadDot: q('#codex-unread-dot'),
+      archiveCodexHint: q<HTMLButtonElement>('#btn-archive-codex-hint'),
       skyPsycheWhisper: q('#sky-psyche-whisper'),
       skyPsycheVoice: q('#sky-psyche-voice'),
       skyPsycheLine: q('#sky-psyche-line'),
@@ -922,11 +974,9 @@ export class UIController {
       humanityReg: q('#humanity-register'),
       regBandLabel: q('#register-band-label'),
       regFill: q('#register-fill'),
-      dreamSpeakerBay: q('#dream-speaker-bay'),
       commsPanel: q('#comms-panel'),
-      commsAvatarBay: q('#comms-avatar-bay'),
       overseerPanel: q('#overseer-panel'),
-      overseerAvatarBay: q('#overseer-avatar-bay'),
+      overseerHeaderGlyph: q('#overseer-header-glyph'),
       bootScreen: q('#boot-screen'),
       opticsLayer: q('#optics-layer'),
       minigameLayer: q('#minigame-layer'),
@@ -936,13 +986,12 @@ export class UIController {
       target: q('#reticle-target'),
       reticleBrief: q('#reticle-brief'),
       reticleBriefMeta: q('#reticle-brief-meta'),
+      reticleBriefTitle: q('#reticle-brief-title'),
       reticleBriefWhy: q('#reticle-brief-why'),
       reticleBriefSchematic: q('#reticle-brief-schematic'),
       reticleBriefGoal: q('#reticle-brief-goal'),
       reticleBriefHow: q('#reticle-brief-how'),
-      reticleBriefControls: q('#reticle-brief-controls'),
       reticleBriefCountdown: q('#reticle-brief-countdown'),
-      reticleAutoFill: q('#reticle-auto-fill'),
       reticleAutoLabel: q('#reticle-auto-label'),
       holdAutoDiveBtn: q<HTMLButtonElement>('#btn-hold-auto-dive'),
       zoomLabel: q('#zoom-label'),
@@ -1034,6 +1083,7 @@ export class UIController {
       this.overseerInterruptTimer = null;
     }
     this.overseerInterruptToken++;
+    this.pendingOverseerInterruptKnot = null;
     if (this.overseerSliceTimer !== null) {
       window.clearTimeout(this.overseerSliceTimer);
       this.overseerSliceTimer = null;
@@ -1067,13 +1117,16 @@ export class UIController {
     this.clearBriefTransitionTimers();
     this.briefPhase = 'idle';
     this.lastReticleBriefSig = '';
+    this.lastInspectHidden = true;
+    this.entryIrisStage.hide();
     const refs = this.opticsRefs;
     if (refs?.reticleBrief) {
       refs.reticleBrief.classList.add('hidden');
       delete refs.reticleBrief.dataset.briefPhase;
+      delete refs.reticleBrief.dataset.minigameId;
     }
-    if (refs?.reticleAutoFill) {
-      refs.reticleAutoFill.style.transform = '';
+    if (refs?.inspectBtn) {
+      refs.inspectBtn.classList.add('hidden');
     }
   }
 
@@ -1083,12 +1136,27 @@ export class UIController {
     const scaleLabel = getScaleLabel(spec.scaleClass);
     const distLabel = spec.distanceLabel ?? spec.bandName;
     const sch = getInstrumentSchematic(chosenMgId);
-    if (refs.reticleBriefMeta) refs.reticleBriefMeta.textContent = `${scaleLabel} · ${distLabel} — ${spec.label}`;
+    const entry = this.minigames.getEntry(chosenMgId);
+    const code = entry?.instrumentCode ?? chosenMgId.toUpperCase();
+    const verb = spec.actionVerb ?? 'CALIBRATE';
+    const ctaText = `${verb} · ${code} [SPACE] ▸`;
+    if (refs.reticleBriefMeta) refs.reticleBriefMeta.textContent = `${scaleLabel} · ${distLabel} · ${code}`;
+    if (refs.reticleBriefTitle) refs.reticleBriefTitle.textContent = spec.label;
     if (refs.reticleBriefWhy) refs.reticleBriefWhy.textContent = spec.preScanBrief?.whyNow ?? spec.subtitle;
-    if (refs.reticleBriefSchematic) refs.reticleBriefSchematic.innerHTML = sch.svg;
     if (refs.reticleBriefGoal) refs.reticleBriefGoal.textContent = `GOAL · ${sch.goalWord}`;
     if (refs.reticleBriefHow) refs.reticleBriefHow.textContent = sch.howToPlay;
-    if (refs.reticleBriefControls) refs.reticleBriefControls.textContent = sch.controlsHint;
+    if (refs.inspectBtn && ctaText !== this.lastInspectLabel) {
+      this.lastInspectLabel = ctaText;
+      refs.inspectBtn.textContent = ctaText;
+    }
+    refs.reticleBrief.dataset.minigameId = chosenMgId;
+    this.entryIrisStage.show({
+      mode: 'entry',
+      minigameId: chosenMgId,
+      phase: 'locked',
+      accentTone: this.store.getState().humanity >= 45 ? 'warm' : 'cold',
+      autoDiveProgress: 0,
+    });
   }
 
   private isSkyOverlayOpen(): boolean {
@@ -1137,10 +1205,10 @@ export class UIController {
     const refs = this.opticsRefs;
     if (!refs?.reticleBriefCountdown) return;
     if (!this.autoDiveTargetId) {
+      this.entryIrisStage.setAutoDiveProgress(0);
       if (this.autoDiveHeldTargetId && this.focusedSpec?.id === this.autoDiveHeldTargetId) {
         refs.reticleBriefCountdown.classList.remove('hidden');
-        if (refs.reticleAutoFill) refs.reticleAutoFill.style.transform = 'scaleX(0)';
-        if (refs.reticleAutoLabel) refs.reticleAutoLabel.textContent = 'HELD · CLICK ENTER OR PRESS SPACE';
+        if (refs.reticleAutoLabel) refs.reticleAutoLabel.textContent = 'AUTO-DIVE HELD';
         if (refs.holdAutoDiveBtn) refs.holdAutoDiveBtn.classList.add('hidden');
       } else {
         refs.reticleBriefCountdown.classList.add('hidden');
@@ -1151,10 +1219,10 @@ export class UIController {
     const rem = Math.max(0, this.autoDiveDeadlineMs - Date.now());
     const frac = Math.min(1, Math.max(0, 1 - rem / DURATION_MS));
     const secs = Math.max(1, Math.ceil(rem / 1000));
+    this.entryIrisStage.setAutoDiveProgress(frac);
     refs.reticleBriefCountdown.classList.remove('hidden');
     if (refs.holdAutoDiveBtn) refs.holdAutoDiveBtn.classList.remove('hidden');
-    if (refs.reticleAutoFill) refs.reticleAutoFill.style.transform = `scaleX(${frac.toFixed(3)})`;
-    if (refs.reticleAutoLabel) refs.reticleAutoLabel.textContent = `ENTERING IN ${secs}s…`;
+    if (refs.reticleAutoLabel) refs.reticleAutoLabel.textContent = `ENTERING IN ${secs}s`;
   }
 
   private startIdleDragHintTimer(): void {
@@ -1252,14 +1320,7 @@ export class UIController {
     this.dream.setState(100, false, false, 'phantom_upload_witness', 'base');
     this.dream.setActive(true);
 
-    this.bootView.showPrologueConversation(
-      'prologue_assistant',
-      'phantom_upload_witness',
-      uiCopy.prologue.assistantSubtitle ?? 'CALIBRATION SUITE · INITIAL WAKE',
-      100,
-      uiCopy.prologue.assistantSpeakerLabel ?? 'INTAKE ASSISTANT',
-      true
-    );
+    this.bootView.showPrologueConversation('prologue_assistant');
 
     // Sync warm Rhodes/cello dream music bed softly under intake calibration
     this.syncAudioMusic({ ...s, mode: 'dream_2d', humanity: 100, activeDreamPersonaId: 'phantom_upload_witness' });
@@ -1281,6 +1342,12 @@ export class UIController {
     this.bootView.dissolvePrologueRibbon();
     this.audio.playCue('handoff_static');
 
+    const prologuePacing = (pacing as unknown as {
+      prologue?: { handoffStaticMs?: number; transferRampMs?: number };
+    }).prologue;
+    const handoffStaticMs = prologuePacing?.handoffStaticMs ?? 5200;
+    const transferRampMs = prologuePacing?.transferRampMs ?? 15000;
+
     // Stage 1 (1.25s): Eyelids drift shut and intake room powers down into white-noise standby
     const tStandby = window.setTimeout(() => {
       this.dream.setActive(false);
@@ -1300,52 +1367,53 @@ export class UIController {
       this.syncAudioMusic({ ...s, mode: 'boot' });
     }, 1250);
 
-    // Stage 2 (after 3.3s of standby static calibration): crisp Overseer slice wakes Watch #1419
+    // Stage 2 (after full standby static readout completes): crisp Overseer slice enters 15s signal ramp
     const tWake = window.setTimeout(() => {
       this.audio.playCue('overseer_slice');
       this.transitions.playOverlayPulse(
         'overseer_slice',
         uiCopy.prologue.fractureCaption,
         () => {
+          const canvasWithDuration = this.wakeupCanvas as WakeupBriefingCanvas & {
+            setTransferDurationSec?: (seconds: number) => void;
+          };
+          canvasWithDuration.setTransferDurationSec?.(transferRampMs / 1000);
           this.wakeupCanvas.setPhase('anim_transfer');
           this.wakeupCanvas.setActive(true);
+          // Keep right-hand Overseer ribbon hidden throughout the signal ramp so the canvas breathes
+          this.audio.playCue('transfer_acquire');
           const s = this.store.getState();
-          this.bootView.showPrologueConversation(
-            'prologue_wakeup',
-            'overseer',
-            uiCopy.prologue.wakeupSubtitle ?? 'WATCH CARETAKER · FIRST BRIEFING',
-            s.humanity
-          );
           this.syncAudioMusic({ ...s, mode: 'boot' });
+
+          const ribbonDelayMs = Math.max(0, transferRampMs - 800);
+          const tRibbon = window.setTimeout(() => {
+            if (this.prologuePhase !== 'transitioning') return;
+            this.bootView.showPrologueConversation('prologue_wakeup');
+          }, ribbonDelayMs);
+          this.prologueTimers.push(tRibbon);
+
+          this.prologueStepTimer = window.setTimeout(() => {
+            this.prologueStepTimer = null;
+            if (this.prologuePhase !== 'transitioning') return;
+            this.startPrologueWakeup();
+          }, transferRampMs);
         },
         {
           midpointMs: 300,
           durationMs: 1200,
-          onComplete: () => {
-            this.prologueStepTimer = window.setTimeout(() => {
-              this.prologueStepTimer = null;
-              this.startPrologueWakeup();
-            }, 300);
-          },
         }
       );
-    }, 4550);
+    }, 1250 + handoffStaticMs);
 
     this.prologueTimers.push(tStandby, tWake);
   }
 
   private startPrologueWakeup(): void {
-    const s = this.store.getState();
     this.prologuePhase = 'wakeup';
     this.bootView.setInputLocked(false);
     this.wakeupCanvas.setPhase('anim_transfer');
     this.wakeupCanvas.setActive(true);
-    this.bootView.showPrologueConversation(
-      'prologue_wakeup',
-      'overseer',
-      uiCopy.prologue.wakeupSubtitle ?? 'WATCH CARETAKER · FIRST BRIEFING',
-      s.humanity
-    );
+    this.bootView.showPrologueConversation('prologue_wakeup');
 
     const snap = this.prologueDialogue.startKnot('intro_overseer_wakeup');
     this.activePrologueSnap = snap;
@@ -1795,6 +1863,13 @@ export class UIController {
       this.cancelAutoDive(true);
     });
 
+    this.root.querySelector('#btn-archive-codex-hint')?.addEventListener('click', () => {
+      this.audio.playCue('choice');
+      this.settingsView.close();
+      this.closeSiblingComms();
+      this.codexView.open('instances', 'inst_prior_copies');
+    });
+
     this.root.querySelector('#btn-codex')?.addEventListener('click', () => {
       this.audio.playCue('choice');
       this.settingsView.close();
@@ -1839,7 +1914,7 @@ export class UIController {
         this.signalComposerView.open();
         return;
       }
-      if (!mandate.canEnterDream && st.introStage === 'complete') {
+      if (!mandate.canEnterDream && (st.introStage === 'complete' || st.introStage === 'mg_2_done')) {
         this.audio.playCue('tick');
         this.statusShift.show({
           tone: 'discovery',
@@ -1983,12 +2058,20 @@ export class UIController {
       this.isDivingToMinigame ||
       this.isEnteringDream
     ) {
+      this.audio.updateProbeSignal(0, 0, 0);
       return;
     }
 
     const refs = this.opticsRefs;
     this.lastOpticsTelemetry = t;
-    this.audio.updateProbeSignal(t.alignmentScore, t.wavelengthMatch, t.lockProgress);
+    const focusedId = t.focusedAnomaly?.id ?? null;
+    const isFocusedDecoded = Boolean(focusedId && state.decodedMinigameTargets.includes(focusedId));
+    const isFocusedScanned = Boolean(focusedId && state.scannedAnomalyIds.includes(focusedId));
+    if (isFocusedDecoded || isFocusedScanned || this.isSkyOverlayOpen()) {
+      this.audio.updateProbeSignal(0, 0, 0);
+    } else {
+      this.audio.updateProbeSignal(t.alignmentScore, t.wavelengthMatch, t.lockProgress);
+    }
     this.focusedSpec = t.focusedAnomaly;
 
     if (refs.raTicks) {
@@ -2106,9 +2189,25 @@ export class UIController {
       refs.zoomNeedle.style.transform = needleTr;
     }
 
+    const nextTargetState = isFocusedDecoded
+      ? 'completed'
+      : isFocusedScanned
+        ? 'locked'
+        : t.focusedAnomaly
+          ? 'scanning'
+          : '';
+    if (nextTargetState !== this.lastReticleTargetState) {
+      this.lastReticleTargetState = nextTargetState;
+      if (refs.reticleEl) {
+        if (nextTargetState) refs.reticleEl.dataset.targetState = nextTargetState;
+        else delete refs.reticleEl.dataset.targetState;
+      }
+    }
+
     if (refs.lockRing) {
       const circ = 477.52;
-      const nextOffset = Math.round(circ * (1 - t.lockProgress) * 10) / 10;
+      const effectiveLock = isFocusedDecoded ? 0 : t.lockProgress;
+      const nextOffset = Math.round(circ * (1 - effectiveLock) * 10) / 10;
       if (nextOffset !== this.lastLockOffset) {
         this.lastLockOffset = nextOffset;
         refs.lockRing.setAttribute('stroke-dashoffset', String(nextOffset));
@@ -2170,13 +2269,14 @@ export class UIController {
         } else if (scanned) {
           const scaleLabel = getScaleLabel(spec.scaleClass);
           const distLabel = spec.distanceLabel ?? spec.bandName;
-          briefMeta = `${scaleLabel} · ${distLabel} — ${spec.label}`;
+          briefMeta = `${scaleLabel} · ${distLabel} · ${code}`;
           briefMgId = chosenMgId;
-          nextPrompt = `${spec.label} · LOCKED`;
-          stateKey = `ready:${spec.id}`;
+          const suppressed = spec.id === this.suppressedBriefTargetId;
+          nextPrompt = suppressed ? `${spec.label} · LOCKED · [SPACE]` : `${spec.label} · LOCKED`;
+          stateKey = suppressed ? `ready_suppressed:${spec.id}` : `ready:${spec.id}`;
           if (
             this.settingsStore.getSettings().autoEngageInstrument &&
-            this.suppressedBriefTargetId !== spec.id &&
+            !suppressed &&
             this.autoDiveTargetId !== spec.id &&
             this.autoDiveHeldTargetId !== spec.id &&
             !this.isSkyOverlayOpen()
@@ -2209,8 +2309,16 @@ export class UIController {
           nextPrompt = `${uiCopy.sky.irCue.toUpperCase()} · CLUSTER J1419-A`;
           stateKey = 'idle_t2';
         } else if (state.introStage === 'mg_2_done') {
-          nextPrompt = 'SLEEP WHEN READY · OR SWEEP OPTIONAL TARGETS';
-          stateKey = 'idle_m2_done';
+          if (!state.storyFlags?.shift1_sleep_explained) {
+            nextPrompt = 'OTHER ME CALLING · OPEN RELAY';
+            stateKey = 'idle_m2_call2';
+          } else if (!state.decodedMinigameTargets.includes('carina_rift_nebula')) {
+            nextPrompt = 'SWEEP CARINA RIFT NURSERY · OR SLEEP WHEN READY';
+            stateKey = 'idle_m2_carina';
+          } else {
+            nextPrompt = 'READY FOR SLEEP · ENTER DREAM';
+            stateKey = 'idle_m2_sleep';
+          }
         } else if (state.introStage === 'complete') {
           nextPrompt = 'DRAG TO LOOK AROUND · SWEEP LIGHT SPECTRUM BELOW';
           stateKey = 'idle_open';
@@ -2235,15 +2343,18 @@ export class UIController {
             this.updateAutoDiveUi();
           } else {
             this.briefPhase = 'idle';
+            this.entryIrisStage.hide();
             refs.reticleBrief.classList.add('hidden');
             delete refs.reticleBrief.dataset.briefPhase;
+            delete refs.reticleBrief.dataset.minigameId;
           }
         }
-      }
 
-      if (refs.inspectBtn && hideInspect !== this.lastInspectHidden) {
-        this.lastInspectHidden = hideInspect;
-        refs.inspectBtn.classList.toggle('hidden', hideInspect);
+        const nextInspectHidden = !showLockedBrief;
+        if (refs.inspectBtn && nextInspectHidden !== this.lastInspectHidden) {
+          this.lastInspectHidden = nextInspectHidden;
+          refs.inspectBtn.classList.toggle('hidden', nextInspectHidden);
+        }
       }
       refs.target.classList.toggle('is-completed', isCompletedTarget);
       this.morphPromptText(refs.target, nextPrompt, stateKey);
@@ -2291,6 +2402,7 @@ export class UIController {
       window.clearTimeout(this.proactiveCommsTimer);
       this.proactiveCommsTimer = null;
     }
+    this.audio.updateProbeSignal(0, 0, 0);
     this.voice.stop();
 
     this.suppressMinigamePullback = true;
@@ -2302,7 +2414,7 @@ export class UIController {
     const resolvedIter = iterationIndex ?? spec.preferredVariantIndex;
     const refs = this.opticsRefs;
 
-    // Show brief schematic confirmation pulse (520ms) on click, then immediately fade it away (320ms) before the minigame opens
+    // Snap Zeiss iris shutter arcs cleanly inward (520ms) then fade (320ms) right before optical_dive midpoint (850ms)
     this.populateInstrumentBrief(spec, chosenId);
     if (refs?.reticleBrief) {
       this.briefPhase = 'diving';
@@ -2312,22 +2424,18 @@ export class UIController {
       void refs.reticleBrief.offsetWidth;
       refs.reticleBrief.dataset.briefPhase = 'diving';
     }
+    this.entryIrisStage.triggerDive(chosenId);
     if (refs?.reticleBriefCountdown) {
-      refs.reticleBriefCountdown.classList.remove('hidden');
+      refs.reticleBriefCountdown.classList.add('hidden');
     }
     if (refs?.holdAutoDiveBtn) {
       refs.holdAutoDiveBtn.classList.add('hidden');
-    }
-    if (refs?.reticleAutoFill) {
-      refs.reticleAutoFill.style.transform = '';
-    }
-    if (refs?.reticleAutoLabel) {
-      refs.reticleAutoLabel.textContent = `ENGAGING INSTRUMENT · ${entry?.instrumentCode ?? chosenId.toUpperCase()}…`;
     }
     this.briefHandoverTimer = window.setTimeout(() => {
       this.briefHandoverTimer = null;
       if (this.briefPhase !== 'diving') return;
       this.briefPhase = 'fading';
+      this.entryIrisStage.setPhase('fading');
       if (refs?.reticleBrief) {
         refs.reticleBrief.dataset.briefPhase = 'fading';
       }
@@ -2466,10 +2574,12 @@ export class UIController {
               this.store.getState().introStage === 'mg_2_done' &&
               !this.minigameHost.isActive()
             ) {
-              this.pendingPostTarget2 = true;
+              this.pendingShift1SecondCall = true;
+              const rawCopy = (uiCopy.commsToast as { postTarget2?: string }).postTarget2;
               const label =
-                (uiCopy.commsToast as { postTarget2?: string }).postTarget2 ??
-                'ARCHIVE BLEED · INCOMING OVERSEER CHECK — OPEN RELAY';
+                rawCopy && !/archive bleed/i.test(rawCopy)
+                  ? rawCopy
+                  : '"You saw the exact same straight edge behind J1419-A. Pick up before we turn in for sleep."';
               this.showProactiveCommsToast(label);
             }
           }, pacing.postScan.postRequiredToastDelayAfterPullbackMs);
@@ -2534,6 +2644,13 @@ export class UIController {
     this.audio.playCue('slew');
     const commsOpen = !this.root.querySelector('#comms-panel')?.classList.contains('hidden');
     if (commsOpen) {
+      if (
+        this.activeCommsSnapshot?.knot === this.getShift1SecondCallKnot() &&
+        targetId === 'carina_rift_nebula' &&
+        !this.store.getState().storyFlags?.shift1_sleep_explained
+      ) {
+        this.store.setStoryFlag('shift1_sleep_explained', true);
+      }
       this.closeSiblingComms();
     }
     if (this.activeMinigameTargetId !== null || this.minigameHost.isActive() || this.isDivingToMinigame) {
@@ -2559,19 +2676,7 @@ export class UIController {
 
   private openFutureHumanityEcho(): void {
     const panel = this.root.querySelector<HTMLElement>('#future-panel')!;
-    const avatarBay = this.root.querySelector<HTMLElement>('#future-avatar-bay')!;
     const scroll = this.root.querySelector<HTMLElement>('#future-scroll')!;
-    const s = this.store.getState();
-
-    avatarBay.innerHTML = `
-      <div class="avatar-card">
-        ${renderSpeakerAvatar('future_humanity', s.humanity, 58)}
-        <div class="avatar-meta">
-          <strong>SOL–CENTAURI · FUTURE HUMANITY</strong>
-          <span>LATE-GAME DEMO PREVIEW · 10 LY ECHO</span>
-        </div>
-      </div>
-    `;
 
     const snap = this.futureDialogue.startKnot('future_humanity_echo');
     this.dialogueFeed.renderEntriesOnly(scroll, snap.entries, { animateFromIndex: 0, deferScroll: true });
@@ -2642,21 +2747,22 @@ export class UIController {
     this.root.querySelector('#comms-toast')?.classList.add('hidden');
   }
 
-  private openSiblingComms(): void {
-    if (this.pendingPostTarget2) {
-      this.pendingPostTarget2 = false;
-      this.openPostTarget2Transmission();
-      return;
+  private getShift1SecondCallKnot(): string {
+    const configured = this.shiftDirector.getShiftDef(1).narrativeHooks?.postRequiredKnot;
+    if (configured && configured !== 'intro_post_target2_overseer') {
+      return configured;
     }
+    return 'intro_sibling_second_call';
+  }
+
+  private openSiblingComms(): void {
     this.hideCommsToast();
     this.hideSkyPsycheWhisper();
     this.hideInstrumentBrief();
+    this.audio.updateProbeSignal(0, 0, 0);
     this.proactiveCommsSent = true;
-    this.activeCommsMode = 'sibling';
 
     const panel = this.root.querySelector<HTMLElement>('#comms-panel')!;
-    const headerTitle = this.root.querySelector<HTMLElement>('#comms-header-title');
-    if (headerTitle) headerTitle.textContent = 'CLUSTER RELAY · 14m LAG';
     panel.classList.remove('hidden');
     this.root.querySelector('.stage')?.classList.add('is-comms-open');
 
@@ -2666,42 +2772,34 @@ export class UIController {
       !state.completedStorylets.includes(this.pendingCommsStorylet.id)
         ? this.pendingCommsStorylet
         : null;
-    const desiredKnot =
-      state.introStage === 'mg_1_done'
-        ? 'intro_sibling_first_call'
-        : pending?.knot ?? 'sibling_comms_hub';
+    const secondCallKnot = this.getShift1SecondCallKnot();
+    const wantsSecondCall =
+      this.pendingShift1SecondCall ||
+      (state.shift === 1 &&
+        state.introStage === 'mg_2_done' &&
+        !state.storyFlags?.shift1_sleep_explained);
+
+    let desiredKnot: string;
+    if (state.introStage === 'mg_1_done') {
+      desiredKnot = 'intro_sibling_first_call';
+    } else if (wantsSecondCall && this.commsDialogue.hasKnot(secondCallKnot)) {
+      desiredKnot = secondCallKnot;
+      this.pendingShift1SecondCall = false;
+    } else {
+      desiredKnot = pending?.knot ?? 'sibling_comms_hub';
+    }
 
     if (
       !this.activeCommsSnapshot ||
       this.activeCommsSnapshot.ended ||
-      this.activeCommsSnapshot.knot === 'intro_post_target2_overseer' ||
       (pending && this.activeCommsSnapshot.knot !== pending.knot) ||
-      (desiredKnot === 'intro_sibling_first_call' && this.activeCommsSnapshot.knot !== 'intro_sibling_first_call')
+      (desiredKnot === 'intro_sibling_first_call' && this.activeCommsSnapshot.knot !== 'intro_sibling_first_call') ||
+      (desiredKnot === secondCallKnot && this.activeCommsSnapshot.knot !== secondCallKnot)
     ) {
       this.activeCommsSnapshot = this.commsDialogue.startKnot(desiredKnot);
       this.dialogueFeed.speakEntriesIfImmediate(this.activeCommsSnapshot.lastAddedEntries);
     }
-    this.updateCommsAvatarBay(state);
-    this.renderCommsDialogue();
-  }
-
-  private openPostTarget2Transmission(): void {
-    this.pendingPostTarget2 = false;
-    this.hideCommsToast();
-    this.hideSkyPsycheWhisper();
-    this.hideInstrumentBrief();
-    this.activeCommsMode = 'post_target2';
-
-    const panel = this.root.querySelector<HTMLElement>('#comms-panel')!;
-    const headerTitle = this.root.querySelector<HTMLElement>('#comms-header-title');
-    if (headerTitle) headerTitle.textContent = 'INCOMING TRANSMISSION // ARCHIVE & OVERSEER';
-    panel.classList.remove('hidden');
-    this.root.querySelector('.stage')?.classList.add('is-comms-open');
-
-    const state = this.store.getState();
-    this.activeCommsSnapshot = this.commsDialogue.startKnot('intro_post_target2_overseer');
-    this.updateCommsAvatarBay(state);
-    this.dialogueFeed.speakEntriesIfImmediate(this.activeCommsSnapshot.lastAddedEntries);
+    this.updateCommsHeader();
     this.renderCommsDialogue();
   }
 
@@ -2713,10 +2811,15 @@ export class UIController {
     panel?.classList.add('hidden');
     this.root.querySelector('.stage')?.classList.remove('is-comms-open');
 
-    if (wasOpen && this.activeCommsMode === 'post_target2') {
-      this.activeCommsMode = 'sibling';
-      this.activeCommsSnapshot = null;
-      return;
+    const secondCallKnot = this.getShift1SecondCallKnot();
+    if (wasOpen && this.activeCommsSnapshot?.knot === secondCallKnot) {
+      if (this.activeCommsSnapshot.ended || this.store.getState().storyFlags?.shift1_sleep_explained) {
+        if (!this.store.getState().storyFlags?.shift1_sleep_explained) {
+          this.store.setStoryFlag('shift1_sleep_explained', true);
+        }
+        this.pendingShift1SecondCall = false;
+        this.activeCommsSnapshot = null;
+      }
     }
 
     if (wasOpen && this.pendingCommsStorylet) {
@@ -2736,36 +2839,53 @@ export class UIController {
 
   private renderCommsDialogue(): void {
     if (!this.activeCommsSnapshot) return;
+    const secondCallKnot = this.getShift1SecondCallKnot();
+    const wantsDream = Boolean(
+      this.activeCommsSnapshot.ended && snapshotRequestsDream(this.activeCommsSnapshot)
+    );
     this.dialogueFeed.renderInto('#comms-scroll', '#comms-choices', this.activeCommsSnapshot, {
       onChoose: (idx) => {
         this.dialogueFeed.handleChoice('#comms-scroll', '#comms-choices', this.commsDialogue, idx, (snap) => {
           this.activeCommsSnapshot = snap;
           if (snap.ended) {
+            if (snap.knot === secondCallKnot) {
+              if (!this.store.getState().storyFlags?.shift1_sleep_explained) {
+                this.store.setStoryFlag('shift1_sleep_explained', true);
+              }
+              this.pendingShift1SecondCall = false;
+            }
             if (this.pendingCommsStorylet) {
               this.store.markStoryletDone(this.pendingCommsStorylet.id);
               this.pendingCommsStorylet = null;
-            } else {
+            } else if (snap.knot === 'intro_sibling_first_call') {
               this.store.markStoryletDone('sibling_first_contact');
             }
           }
           this.renderCommsDialogue();
         });
       },
+      onEnterDream: wantsDream
+        ? () => {
+            if (
+              this.activeCommsSnapshot?.knot === secondCallKnot &&
+              !this.store.getState().storyFlags?.shift1_sleep_explained
+            ) {
+              this.store.setStoryFlag('shift1_sleep_explained', true);
+            }
+            this.pendingShift1SecondCall = false;
+            this.activeCommsSnapshot = null;
+            this.closeSiblingComms();
+            this.enterDreamVariant('current');
+          }
+        : undefined,
+      enterDreamLabel: 'Close relay · Drift into sleep',
       onCloseComms: () => this.closeSiblingComms(),
-      closeCommsLabel:
-        this.commsDirector.resolveChannelMode(
-          this.activeCommsMode,
-          this.activeCommsSnapshot,
-          this.pendingCommsStorylet
-        ) === 'post_target2'
-          ? 'Acknowledge · Prepare for Sleep'
-          : 'Close relay',
+      closeCommsLabel: 'Close relay',
     });
   }
 
-  private updateCommsAvatarBay(s: GameState): void {
+  private updateCommsHeader(): void {
     const mode = this.commsDirector.resolveChannelMode(
-      this.activeCommsMode,
       this.activeCommsSnapshot,
       this.pendingCommsStorylet
     );
@@ -2773,16 +2893,12 @@ export class UIController {
     if (headerTitle) {
       headerTitle.textContent = this.commsDirector.getHeaderTitle(mode);
     }
-    this.commsDirector.renderAvatarBay(
-      this.root.querySelector<HTMLElement>('#comms-avatar-bay'),
-      s,
-      mode
-    );
   }
 
   private enterDreamVariant(variant: 'current' | 'high' | 'low', afterStart?: () => void): void {
     this.clearTimers();
     this.isWakingFromDream = false;
+    this.audio.updateProbeSignal(0, 0, 0);
     this.voice.stop();
     this.closeSiblingComms();
     this.hideCommsToast();
@@ -3012,6 +3128,10 @@ export class UIController {
       this.overseerInterruptTimer = window.setTimeout(() => {
         this.overseerInterruptTimer = null;
         if (token === this.overseerInterruptToken) {
+          if (this.feedbackOverlay?.isOpen()) {
+            this.pendingOverseerInterruptKnot = knot;
+            return;
+          }
           this.triggerOverseerInterrogation(knot);
         }
       }, 1600);
@@ -3020,6 +3140,7 @@ export class UIController {
 
   private triggerOverseerInterrogation(knot = 'overseer_interrogation'): void {
     this.overseerInterruptToken++;
+    this.pendingOverseerInterruptKnot = null;
     if (this.overseerInterruptTimer !== null) {
       window.clearTimeout(this.overseerInterruptTimer);
       this.overseerInterruptTimer = null;
@@ -3060,7 +3181,7 @@ export class UIController {
       if (revealToken !== this.overseerInterruptToken) return;
       this.root.querySelector('#overseer-panel')?.classList.remove('hidden');
       this.activeOverseerSnapshot = this.overseerDialogue.startKnot(knot);
-      this.updateOverseerAvatarBay(this.store.getState());
+      this.updateOverseerHeaderGlyph(this.store.getState());
       this.renderOverseerDialogue();
       const entriesToSpeak = this.activeOverseerSnapshot.lastAddedEntries;
       if (!this.dialogueFeed.isContemplative()) {
@@ -3076,6 +3197,7 @@ export class UIController {
 
   private hideOverseerPanel(): void {
     this.overseerInterruptToken++;
+    this.pendingOverseerInterruptKnot = null;
     if (this.overseerRevealTimer !== null) {
       window.clearTimeout(this.overseerRevealTimer);
       this.overseerRevealTimer = null;
@@ -3091,7 +3213,7 @@ export class UIController {
 
   private renderOverseerDialogue(): void {
     if (!this.activeOverseerSnapshot) return;
-    this.updateOverseerAvatarBay(this.store.getState());
+    this.updateOverseerHeaderGlyph(this.store.getState());
 
     this.dialogueFeed.renderInto('#overseer-scroll', '#overseer-choices', this.activeOverseerSnapshot, {
       onChoose: (idx) => {
@@ -3104,9 +3226,9 @@ export class UIController {
     });
   }
 
-  private updateOverseerAvatarBay(s: GameState): void {
-    this.dreamDirector.renderOverseerAvatarBay(
-      this.root.querySelector<HTMLElement>('#overseer-avatar-bay'),
+  private updateOverseerHeaderGlyph(s: GameState): void {
+    this.dreamDirector.renderOverseerHeaderGlyph(
+      this.shellRefs?.overseerHeaderGlyph ?? this.root.querySelector<HTMLElement>('#overseer-header-glyph'),
       s
     );
   }
@@ -3132,7 +3254,6 @@ export class UIController {
         humanityReg: this.shellRefs.humanityReg,
         regBandLabel: this.shellRefs.regBandLabel,
         regFill: this.shellRefs.regFill,
-        dreamSpeakerBay: this.shellRefs.dreamSpeakerBay,
         dreamRibbon: this.shellRefs.dreamRibbon,
       },
       s,
@@ -3181,6 +3302,14 @@ export class UIController {
     if (refs.stage) {
       if (refs.stage.dataset.mode !== state.mode) refs.stage.dataset.mode = state.mode;
       if (refs.stage.dataset.introStage !== state.introStage) refs.stage.dataset.introStage = state.introStage;
+      const sleepExplained =
+        state.shift > 1 ||
+        state.introStage === 'complete' ||
+        Boolean(state.storyFlags?.shift1_sleep_explained);
+      const nextSleepFlag = sleepExplained ? '1' : '0';
+      if (refs.stage.dataset.sleepExplained !== nextSleepFlag) {
+        refs.stage.dataset.sleepExplained = nextSleepFlag;
+      }
     }
 
     // Subtle ambient warmth filament (zero numeric %)
@@ -3260,6 +3389,16 @@ export class UIController {
         refs.codexUnreadDot.textContent = '';
         refs.codexUnreadDot.classList.toggle('hidden', codexSnap.totalUnread <= 0);
       }
+      if (refs.archiveCodexHint) {
+        const priorEntry = codexSnap.entries.find((e) => e.spec.id === 'inst_prior_copies');
+        const hasArchiveUnlock = state.codexUnlocks.some((id) => /^archive_/i.test(id));
+        const hasUnreadPriorArchive =
+          state.shift >= 2 &&
+          Boolean(priorEntry?.hasUnread) &&
+          (hasArchiveUnlock ||
+            Boolean(priorEntry?.unlockedStages.some((st) => st.isNew && st.id !== 'boot_baseline')));
+        refs.archiveCodexHint.classList.toggle('hidden', !hasUnreadPriorArchive);
+      }
     }
 
     if (state.wavelengthNm !== this.lastWavelengthNm) {
@@ -3296,6 +3435,9 @@ export class UIController {
       }
       this.dream.setActive(state.mode === 'dream_2d' || bootUsesDream);
       this.wakeupCanvas.setActive(bootUsesWakeup);
+      if (state.mode !== 'waking_3d') {
+        this.hideInstrumentBrief();
+      }
     }
 
     if (state.introStage !== this.lastIntroStageSig || state.shift !== this.lastShiftGateSig) {
@@ -3334,19 +3476,11 @@ export class UIController {
       }
     }
 
-    if (refs.commsPanel && !refs.commsPanel.classList.contains('hidden')) {
-      const commsSig = `${state.humanity}|${state.primarySiblingH}`;
-      if (commsSig !== this.lastCommsBaySig) {
-        this.lastCommsBaySig = commsSig;
-        this.updateCommsAvatarBay(state);
-      }
-    }
-
     if (refs.overseerPanel && !refs.overseerPanel.classList.contains('hidden')) {
       const ovSig = `${state.humanity}|${state.maxHumanity}|${state.overseerDesynced ? 1 : 0}|${state.crudeSmileyForced ? 1 : 0}`;
       if (ovSig !== this.lastOverseerBaySig) {
         this.lastOverseerBaySig = ovSig;
-        this.updateOverseerAvatarBay(state);
+        this.updateOverseerHeaderGlyph(state);
       }
     }
 
@@ -3565,9 +3699,25 @@ export class UIController {
           this.root.querySelector('#vernier-dock')?.classList.add('is-ir-nudge');
           this.store.patch({ mode: 'waking_3d', introStage: 'scan_target_2', activeTargetId: null });
         } else if (stage === 'mg_2_done') {
+          const baseScanned = new Set(this.store.getState().scannedAnomalyIds);
+          baseScanned.add(INTRO_TARGET_1_ID);
+          baseScanned.add(INTRO_TARGET_CALIB2_ID);
+          baseScanned.add(INTRO_TARGET_2_ID);
+          const baseDecoded = new Set(this.store.getState().decodedMinigameTargets);
+          baseDecoded.add(INTRO_TARGET_1_ID);
+          baseDecoded.add(INTRO_TARGET_CALIB2_ID);
+          baseDecoded.add(INTRO_TARGET_2_ID);
           this.optics.setAmbientDrift(false);
-          this.store.patch({ mode: 'waking_3d', introStage: 'mg_2_done', activeTargetId: null });
-          this.openPostTarget2Transmission();
+          this.store.patch({
+            mode: 'waking_3d',
+            introStage: 'mg_2_done',
+            scannedAnomalyIds: [...baseScanned],
+            decodedMinigameTargets: [...baseDecoded],
+            activeTargetId: null,
+          });
+          this.pendingShift1SecondCall = true;
+          this.activeCommsSnapshot = null;
+          this.openSiblingComms();
         } else {
           this.optics.setAmbientDrift(false);
           this.store.patch({ mode: 'waking_3d', introStage: 'complete', activeTargetId: null });
@@ -3625,7 +3775,7 @@ export class UIController {
           this.root.querySelector('.stage')?.classList.add('is-comms-open');
           this.activeCommsSnapshot = this.commsDialogue.startKnot(knotName);
           this.dialogueFeed.speakEntries(this.activeCommsSnapshot.lastAddedEntries);
-          this.updateCommsAvatarBay(this.store.getState());
+          this.updateCommsHeader();
           this.renderCommsDialogue();
         } else {
           this.closeSiblingComms();
@@ -3790,16 +3940,12 @@ export class UIController {
         this.store.patch({ maxHumanity: Math.max(curr.maxHumanity, playerH), humanity: playerH });
         this.openFutureHumanityEcho();
       },
-      openArchiveEchoTest: () => {
+      openSiblingSecondCall: () => {
         this.optics.setAmbientDrift(false);
-        this.store.patch({ mode: 'waking_3d', introStage: 'complete' });
-        this.hideCommsToast();
-        this.root.querySelector('#comms-panel')?.classList.remove('hidden');
-        this.root.querySelector('.stage')?.classList.add('is-comms-open');
-        this.activeCommsSnapshot = this.commsDialogue.startKnot('sibling_topic_archive');
-        this.dialogueFeed.speakEntries(this.activeCommsSnapshot.lastAddedEntries);
-        this.updateCommsAvatarBay(this.store.getState());
-        this.renderCommsDialogue();
+        this.store.patch({ mode: 'waking_3d', introStage: 'mg_2_done' });
+        this.pendingShift1SecondCall = true;
+        this.activeCommsSnapshot = null;
+        this.openSiblingComms();
       },
       triggerToast: (tone) => {
         this.closeSiblingComms();
@@ -4055,6 +4201,7 @@ export class UIController {
 
   private resetRunState(): void {
     this.clearTimers();
+    this.audio.updateProbeSignal(0, 0, 0);
     this.voice.stop();
     this.suppressMinigamePullback = true;
     this.minigameHost.destroy();
@@ -4077,10 +4224,11 @@ export class UIController {
     this.root.querySelector('#vernier-dock')?.classList.remove('is-ir-nudge');
     this.root.querySelector('.stage')?.classList.remove('is-zoom-hint-ready');
     this.activeCommsSnapshot = null;
-    this.activeCommsMode = 'sibling';
     this.activeDreamSnapshot = null;
     this.activeOverseerSnapshot = null;
     this.pendingCommsStorylet = null;
+    this.pendingShift1SecondCall = false;
+    this.pendingOverseerInterruptKnot = null;
     this.isWakingFromDream = false;
     this.proactiveCommsSent = false;
     this.hasDraggedSkyInIntro = false;
@@ -4091,9 +4239,14 @@ export class UIController {
     this.lastDreamAnomalySig = '';
     this.lastHorizonArcPct = -1;
     this.lastReticleScaleClass = '';
+    this.lastReticleTargetState = '';
+    if (this.opticsRefs?.reticleEl) {
+      delete this.opticsRefs.reticleEl.dataset.targetState;
+    }
     this.lastReticleBriefSig = '';
     this.lastInspectLabel = '';
     this.resumeModeAfterTitle = 'waking_3d';
+    this.optics.setDecodedTargetIds?.(new Set());
     this.store.reset();
     this.renderBearingIndex();
     this.enterPrologueBreath();
