@@ -172,7 +172,6 @@ export interface GameState {
   proofDossier: ProofDossierEntry[];
   prunedPersonas: string[];
   completedStorylets: string[];
-  inkStateJson: string | null;
   overseerAuditActive: boolean;
   wavelengthNm: number;
   lastAuditOutcome: AuditOutcome;
@@ -244,7 +243,6 @@ export function createInitialState(seed?: number): GameState {
     proofDossier: [],
     prunedPersonas: [],
     completedStorylets: [],
-    inkStateJson: null,
     overseerAuditActive: false,
     wavelengthNm: 560,
     lastAuditOutcome: 'none',
@@ -272,6 +270,9 @@ export function migrateSavedState(raw: Partial<GameState> | null): GameState {
     ...raw,
     saveSchemaVersion: SAVE_SCHEMA_VERSION,
   };
+
+  // Drop the retired Ink runtime snapshot (never resumed; restarting the scene is intended)
+  delete (merged as GameState & { inkStateJson?: unknown }).inkStateJson;
 
   // Migrate removed 'target_inspect' or unknown modes cleanly to 'waking_3d'
   if (rawMode === 'target_inspect' || !VALID_GAME_MODES.has(merged.mode)) {
@@ -975,10 +976,6 @@ export class StateStore {
 
   setComposedSignal(signal: ComposedSignalState | null): void {
     this.patch({ composedSignal: signal });
-  }
-
-  setInkStateJson(json: string | null): void {
-    this.patch({ inkStateJson: json });
   }
 
   getMetaProfile(): MetaProfile {

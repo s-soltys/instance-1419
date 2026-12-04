@@ -8,6 +8,7 @@ import {
   migrateSavedState,
   StateStore,
 } from '../../src/engine/StateStore';
+import { DialogueRunner } from '../../src/engine/DialogueRunner';
 
 describe('StateStore invariants & economy', () => {
   beforeEach(() => {
@@ -236,6 +237,23 @@ describe('StateStore invariants & economy', () => {
     expect(store.getState().shift).toBe(3);
     expect(store.getState().introStage).toBe('complete');
     expect(store.getMetaProfile().unlockedShiftSelect).toBe(true);
+    store.dispose();
+  });
+
+  it('drops the retired Ink runtime snapshot from legacy saves and never writes a new one', () => {
+    const legacy = migrateSavedState({
+      saveSchemaVersion: 8,
+      shift: 1,
+      ...({ inkStateJson: '{"inkVersion":21,"flows":{}}' } as Record<string, unknown>),
+    });
+    expect('inkStateJson' in legacy).toBe(false);
+
+    const store = new StateStore();
+    const runner = new DialogueRunner(store, () => {});
+    runner.startKnot('intro_prologue_assistant');
+    store.flushSave();
+    const saved = JSON.parse(localStorage.getItem('instance_1419_state_v8') ?? '{}') as Record<string, unknown>;
+    expect('inkStateJson' in saved).toBe(false);
     store.dispose();
   });
 });

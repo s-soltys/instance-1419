@@ -378,11 +378,9 @@ export class UIController {
     };
     this.commsDialogue = dialogue;
     this.dreamDialogue = new DialogueRunner(store, (cue) => audio.playCue(cue), undefined, {
-      persistSession: true,
       onEnding: onEndingTriggered,
     });
     this.overseerDialogue = new DialogueRunner(store, (cue) => audio.playCue(cue), undefined, {
-      persistSession: true,
       onEnding: onEndingTriggered,
     });
     this.futureDialogue = new DialogueRunner(store, (cue) => audio.playCue(cue));
@@ -4451,7 +4449,6 @@ export class UIController {
       screenSummary = `Ending · ${s.endingId ?? 'epilogue'}`;
     }
 
-    const { inkStateJson, ...restState } = s;
     const opticsTelemetry = this.lastOpticsTelemetry;
 
     return {
@@ -4463,10 +4460,7 @@ export class UIController {
         dpr: typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
       },
       screenSummary,
-      gameState: {
-        ...restState,
-        hasInkStateSnapshot: Boolean(inkStateJson),
-      },
+      gameState: { ...s },
       activeSurfaces: {
         settingsOpen: this.settingsView.isOpen(),
         codexOpen: this.codexView.isOpen(),

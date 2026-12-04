@@ -173,35 +173,28 @@ export class DialogueRunner {
   private readonly store: StateStore;
   private readonly onAudioCue: (cue: string) => void;
   private readonly storyJson: Record<string, unknown>;
-  private readonly persistSession: boolean;
   private readonly onEndingCallback?: (endingId: string, variant: string) => void;
 
+  /**
+   * Ink runtime state is intentionally NOT persisted: every conversation entry point
+   * (`startKnot` / `appendKnot`) resets the story, so a reload restarts the current scene.
+   * Durable progress lives in `StateStore` (flags, completed storylets, codex unlocks).
+   */
   constructor(
     store: StateStore,
     onAudioCue: (cue: string) => void,
     storyJson: Record<string, unknown> = compiledSpikeStory as Record<string, unknown>,
-    options?: { persistSession?: boolean; onEnding?: (endingId: string, variant: string) => void } | boolean
+    options?: { onEnding?: (endingId: string, variant: string) => void }
   ) {
     this.store = store;
     this.onAudioCue = onAudioCue;
     this.storyJson = storyJson;
-    this.persistSession = typeof options === 'boolean' ? options : Boolean(options?.persistSession);
-    this.onEndingCallback = typeof options === 'object' ? options?.onEnding : undefined;
+    this.onEndingCallback = options?.onEnding;
   }
 
   private ensureStory(): Story {
     if (!this.story) {
       this.story = this.createStory();
-      if (this.persistSession) {
-        const savedJson = this.store.getState().inkStateJson;
-        if (savedJson) {
-          try {
-            this.story.state.LoadJson(savedJson);
-          } catch {
-            // Ignore malformed or schema-mismatched saved Ink snapshot
-          }
-        }
-      }
     }
     return this.story;
   }
@@ -378,18 +371,6 @@ export class DialogueRunner {
     }
   }
 
-  exportStateJson(): string {
-    return this.ensureStory().state.ToJson();
-  }
-
-  importStateJson(json: string): void {
-    try {
-      this.ensureStory().state.LoadJson(json);
-    } catch {
-      this.story = this.createStory();
-    }
-  }
-
   hasKnot(knotName: string): boolean {
     if (!knotName) return false;
     try {
@@ -547,10 +528,6 @@ export class DialogueRunner {
         ...(rawTags && rawTags.length > 0 ? { tags: [...rawTags] } : {}),
       };
     });
-
-    if (this.persistSession) {
-      this.store.setInkStateJson(story.state.ToJson());
-    }
 
     return {
       knot: this.currentKnot,
