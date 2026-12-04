@@ -58,6 +58,20 @@
       ]
     },
     {
+      "id": "H0-05",
+      "phase": "Harness",
+      "title": "Architecture review fixes: engine/content isolation gate, release-build tooling strip, UIController split & dead Ink save removal",
+      "owner": "game-systems-engineer",
+      "status": "passing",
+      "acceptance_criteria": [
+        "Unused Ink runtime snapshot no longer saved (reload restarts the scene, Director-confirmed); legacy inkStateJson dropped on load with a regression test",
+        "Minigame catalog copy lives in src/content/minigames.json (byte-identical output) and is validated by lint-narrative; petition/HUD strings moved to ui_copy.json verbatim; independent prose-critic verbatim check PASS",
+        "Warmth bands read balance.json via src/engine/warmthBand.ts (no hardcoded 65/45); check-hygiene fails on new sentence-like literals in src/engine (116 legacy minigame lines capped by baseline)",
+        "npm run build:release (dist-release/, VITE_DEV_TOOLS=0) strips ?dev=1 overlay, dev bridge and studios; check-release-bundle.mjs runs in verify:release; playtest/Pages builds unchanged",
+        "UIController 4,562 -> 3,738 lines (dev bridge -> src/ui/dev/devBridge.ts via typed DevBridgeHost, stage template -> src/ui/shellTemplate.ts, byte-identical HTML); verify:smoke + verify:release PASS"
+      ]
+    },
+    {
       "id": "P0-01",
       "phase": "Phase 0",
       "title": "Pure HTML Vite + TypeScript + Three.js + inkjs scaffold & PlatformAdapter stub",
