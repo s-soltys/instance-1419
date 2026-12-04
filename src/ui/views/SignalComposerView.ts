@@ -1,6 +1,7 @@
 import charactersData from '../../content/characters.json';
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type { ComposedSignalState, GameState, StateStore } from '../../engine/StateStore';
+import { resolveWarmthBand } from '../../engine/warmthBand';
 
 interface CharacterMeta {
   displayName: string;
@@ -71,11 +72,9 @@ export class SignalComposerView {
     );
     this.selectedMotifIds = new Set(surviving.slice(0, 2));
     this.carrierTone =
-      state.humanity >= 65
-        ? 'warm_harmonic'
-        : state.humanity >= 45
-          ? 'mixed_ledger'
-          : 'sparse_geometric';
+      ({ warm: 'warm_harmonic', mid: 'mixed_ledger', cold: 'sparse_geometric' } as const)[
+        resolveWarmthBand(state.humanity)
+      ];
   }
 
   private render(state: GameState): void {
@@ -127,7 +126,7 @@ export class SignalComposerView {
 
         <div class="sig-metrics">
           <span>HORIZON PROOF: <strong>${state.anomalyProgress}%</strong></span>
-          <span>WARMTH BAND: <strong>${state.humanity >= 65 ? 'WARM' : state.humanity >= 45 ? 'STEADY' : 'COOL'}</strong></span>
+          <span>WARMTH BAND: <strong>${{ warm: 'WARM', mid: 'STEADY', cold: 'COOL' }[resolveWarmthBand(state.humanity)]}</strong></span>
           <span>SURVIVING ROOMS: <strong>${surviving.length}</strong></span>
         </div>
 

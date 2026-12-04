@@ -55,6 +55,7 @@ import { OpticalIrisStageView } from './views/OpticalIrisStageView';
 import { SettingsView } from './views/SettingsView';
 import { SignalComposerView } from './views/SignalComposerView';
 import { WakeupBriefingCanvas } from './views/WakeupBriefingCanvas';
+import { isColdBand, isWarmBand, resolveWarmthBand } from '../engine/warmthBand';
 
 interface CharacterInfo {
   displayName: string;
@@ -689,8 +690,8 @@ export class UIController {
               <div class="reticle-brief-how" id="reticle-brief-how"></div>
               <button class="iris-shutter-cta hidden" id="btn-enter-inspect" type="button">${uiCopy.sky.calibrateCtaFallback}</button>
               <div class="reticle-brief-countdown hidden" id="reticle-brief-countdown">
-                <span class="reticle-auto-label" id="reticle-auto-label">ENTERING IN 7s…</span>
-                <button class="reticle-auto-hold" id="btn-hold-auto-dive" type="button">HOLD</button>
+                <span class="reticle-auto-label" id="reticle-auto-label">${uiCopy.sky.autoDiveCountdown.replace('{secs}', '7')}…</span>
+                <button class="reticle-auto-hold" id="btn-hold-auto-dive" type="button">${uiCopy.sky.autoDiveHold}</button>
               </div>
             </div>
           </div>
@@ -703,7 +704,7 @@ export class UIController {
               <span class="warmth-track"><i id="hud-warmth-fill" style="width:70%"></i></span>
               <span class="warmth-qual" id="hud-warmth-qual">STEADY</span>
             </div>
-            <div class="horizon-arc-hud" id="hud-horizon-arc" title="Horizon Proof · 0%">
+            <div class="horizon-arc-hud" id="hud-horizon-arc" title="${uiCopy.hud.horizonProofTitle.replace('{pct}', '0')}">
               <svg viewBox="0 0 22 22" width="18" height="18" aria-hidden="true">
                 <circle class="hud-arc-track" cx="11" cy="11" r="8.5" fill="none" />
                 <circle class="hud-arc-fill" id="hud-horizon-arc-fill" cx="11" cy="11" r="8.5" fill="none"
@@ -1190,7 +1191,7 @@ export class UIController {
       mode: 'entry',
       minigameId: chosenMgId,
       phase: 'locked',
-      accentTone: this.store.getState().humanity >= 45 ? 'warm' : 'cold',
+      accentTone: isColdBand(this.store.getState().humanity) ? 'cold' : 'warm',
       autoDiveProgress: 0,
     });
   }
@@ -1258,7 +1259,7 @@ export class UIController {
     this.entryIrisStage.setAutoDiveProgress(frac);
     refs.reticleBriefCountdown.classList.remove('hidden');
     if (refs.holdAutoDiveBtn) refs.holdAutoDiveBtn.classList.remove('hidden');
-    if (refs.reticleAutoLabel) refs.reticleAutoLabel.textContent = `ENTERING IN ${secs}s`;
+    if (refs.reticleAutoLabel) refs.reticleAutoLabel.textContent = uiCopy.sky.autoDiveCountdown.replace('{secs}', String(secs));
   }
 
   private startIdleDragHintTimer(): void {
@@ -2497,7 +2498,7 @@ export class UIController {
       kind: 'optical_dive',
       label: `${entry?.instrumentCode ?? chosenId.toUpperCase()} · ${entry?.title ?? spec.label}`,
       skippable: false,
-      tone: state.humanity >= 45 ? 'warm' : 'cold',
+      tone: isColdBand(state.humanity) ? 'cold' : 'warm',
       fromSelector: '#optics-layer',
       toSelector: '#minigame-layer',
       onMidpoint: () => {
@@ -2548,7 +2549,7 @@ export class UIController {
     this.transitions.play({
       kind: 'optical_pullback',
       label: 'RETURNING TO SKY APERTURE…',
-      tone: currState.humanity >= 45 ? 'warm' : 'cold',
+      tone: isColdBand(currState.humanity) ? 'cold' : 'warm',
       fromSelector: '#minigame-layer',
       toSelector: '#optics-layer',
       onMidpoint: () => {
@@ -2762,9 +2763,9 @@ export class UIController {
     const s = this.store.getState();
     const preview =
       customText ??
-      (s.humanity >= 65 && s.primarySiblingH >= 65
+      (isWarmBand(s.humanity) && isWarmBand(s.primarySiblingH)
         ? uiCopy.commsToast.warm
-        : s.humanity < 45 && s.primarySiblingH < 45
+        : isColdBand(s.humanity) && isColdBand(s.primarySiblingH)
           ? uiCopy.commsToast.cold
           : uiCopy.commsToast.mid);
 
@@ -3525,7 +3526,8 @@ export class UIController {
     // Subtle ambient warmth filament (zero numeric %)
     if (state.humanity !== this.lastHumanityPct) {
       this.lastHumanityPct = state.humanity;
-      const band = state.humanity >= 65 ? 'high' : state.humanity >= 45 ? 'mid' : 'low';
+      const warmthBand = resolveWarmthBand(state.humanity);
+      const band = warmthBand === 'warm' ? 'high' : warmthBand === 'mid' ? 'mid' : 'low';
       if (refs.warmthPill) {
         refs.warmthPill.dataset.band = band;
         refs.warmthPill.title =
@@ -3541,7 +3543,12 @@ export class UIController {
           band === 'high' ? '#ebb062' : band === 'mid' ? '#a8b7c6' : '#7ec8e8';
       }
       if (refs.warmthQual) {
-        refs.warmthQual.textContent = band === 'high' ? 'STEADY' : band === 'mid' ? 'THINNING' : 'COOL';
+        refs.warmthQual.textContent =
+          band === 'high'
+            ? uiCopy.warmth.qualifierWarm
+            : band === 'mid'
+              ? uiCopy.warmth.qualifierMid
+              : uiCopy.warmth.qualifierCold;
       }
     }
 
@@ -3554,7 +3561,7 @@ export class UIController {
         refs.horizonArcFill.setAttribute('stroke-dashoffset', dash);
       }
       if (refs.horizonArcHud) {
-        refs.horizonArcHud.title = `Horizon Proof · ${state.anomalyProgress}%`;
+        refs.horizonArcHud.title = uiCopy.hud.horizonProofTitle.replace('{pct}', String(state.anomalyProgress));
       }
     }
 

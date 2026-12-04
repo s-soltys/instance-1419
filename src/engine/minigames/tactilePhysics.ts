@@ -7,6 +7,7 @@ import {
   UnifiedVibeTheme,
   VibeMode,
 } from './types';
+import { resolveWarmthBand } from '../warmthBand';
 
 export function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
@@ -44,10 +45,8 @@ export function createSeededRng(seedStr: string): () => number {
 }
 
 export function resolveVibeMode(humanity: number): VibeMode {
-  const th = balance.minigames.vibeThresholds;
-  if (humanity >= th.warmMinH) return 'warm';
-  if (humanity <= th.coldMaxH) return 'cold';
-  return 'balanced';
+  const band = resolveWarmthBand(humanity);
+  return band === 'mid' ? 'balanced' : band;
 }
 
 export function getUnifiedVibeTheme(humanity: number): UnifiedVibeTheme {
@@ -278,16 +277,7 @@ export function resolveInstrumentPayout(
       telemetrySummary,
     };
   }
-  const payouts = balance.minigames?.payouts as
-    | Record<string, { anomalyGain: number; chaosDelta: number; suspicionDelta: number }>
-    | undefined;
-  const table =
-    payouts?.[grade] ??
-    payouts?.clean ?? {
-      anomalyGain: 7,
-      chaosDelta: 2,
-      suspicionDelta: 0,
-    };
+  const table = balance.minigames.payouts[grade];
   return {
     success: true,
     grade,

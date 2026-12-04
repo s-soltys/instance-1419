@@ -18,7 +18,8 @@
     "anim_aperture": "OPTICAL ARRAY CLEAR · APERTURE READY"
   },
   "hud": {
-    "archiveCodexHint": "ARCHIVE LOG DETECTED · CODEX"
+    "archiveCodexHint": "ARCHIVE LOG DETECTED · CODEX",
+    "horizonProofTitle": "Horizon Proof · {pct}%"
   },
   "title": {
     "eyebrow": "TEN LIGHT-YEARS PAST HOME",
@@ -36,6 +37,8 @@
     "calibrateCtaFallback": "CALIBRATE INSTRUMENT ▸",
     "diveEntering": "SLEWING APERTURE · {label}",
     "briefReady": "OBJECTIVE LOCKED · ENTER INSTRUMENT",
+    "autoDiveCountdown": "ENTERING IN {secs}s",
+    "autoDiveHold": "HOLD",
     "scaleLabels": {
       "planet": "EXOPLANET",
       "star_system": "STAR SYSTEM",
@@ -49,7 +52,10 @@
     "label": "WARMTH",
     "tooltipWarm": "Memory warmth holding steady",
     "tooltipMid": "Memory warmth thinning",
-    "tooltipCold": "Mind running cool and sharp"
+    "tooltipCold": "Mind running cool and sharp",
+    "qualifierWarm": "STEADY",
+    "qualifierMid": "THINNING",
+    "qualifierCold": "COOL"
   },
   "boot": {
     "eyebrow": "TEN LIGHT-YEARS PAST HOME",
@@ -109,6 +115,12 @@
     "shiftAdvance": {
       "titlePrefix": "Shift",
       "detail": "Hibernation cycle complete. New survey sector online."
+    },
+    "petitionDenied": {
+      "atCeiling": "Warmth is already at your current ceiling.",
+      "chaosTooHigh": "Chaos drift is too high to unseal older blocks safely.",
+      "suspicionTooHigh": "Overseer suspicion blocks memory unsealing.",
+      "clockTooLow": "Insufficient subjective clock margin to unseal."
     }
   },
   "commsToast": {

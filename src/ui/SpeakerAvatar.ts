@@ -1,4 +1,5 @@
 import charactersData from '../content/characters.json';
+import { isColdBand } from '../engine/warmthBand';
 
 export type OverseerAvatarVariant =
   | 'reticle_default'
@@ -19,7 +20,7 @@ function getCharColor(speakerId: string, fallback: string): string {
 
 function getDreamColor(speakerId: string, humanity: number): string {
   const base = getCharColor(speakerId, '#e6b37e');
-  if (humanity < 45) {
+  if (isColdBand(humanity)) {
     return `color-mix(in srgb, ${base} 42%, #8fb8cc 58%)`;
   }
   if (humanity < 70) {
@@ -141,7 +142,7 @@ export function renderSpeakerAvatar(
   compact = false,
   overseerVariant: OverseerAvatarVariant = 'reticle_default'
 ): string {
-  const isLow = humanity < 45;
+  const isLow = isColdBand(humanity);
   const ampClass = compact ? 'speaker-avatar compact' : 'speaker-avatar';
 
   if (speakerId === 'overseer') {

@@ -1,0 +1,26 @@
+{
+  "description": "Legacy sentence-like player-facing strings still hardcoded in src/engine (per-minigame guides & result lines). check-hygiene fails if any file exceeds its count or a new file appears. Lower these as copy moves to src/content/.",
+  "files": {
+    "src/engine/minigames/games/BinaryMassScaleGame.ts": 5,
+    "src/engine/minigames/games/CepheidLadderGame.ts": 7,
+    "src/engine/minigames/games/ChromaticDispersionGame.ts": 4,
+    "src/engine/minigames/games/ConstellationRecallGame.ts": 6,
+    "src/engine/minigames/games/CoronagraphMaskGame.ts": 6,
+    "src/engine/minigames/games/EinsteinCrossGame.ts": 4,
+    "src/engine/minigames/games/ExoplanetTransitGame.ts": 5,
+    "src/engine/minigames/games/ExposureStackerGame.ts": 5,
+    "src/engine/minigames/games/GravitySlingshotGame.ts": 15,
+    "src/engine/minigames/games/HorizonSeamStitcherGame.ts": 7,
+    "src/engine/minigames/games/MichelsonFringeGame.ts": 10,
+    "src/engine/minigames/games/MultiBandLoupeGame.ts": 2,
+    "src/engine/minigames/games/ParallaxDepthGame.ts": 3,
+    "src/engine/minigames/games/PolarizationFilterGame.ts": 3,
+    "src/engine/minigames/games/PulsarEchoGame.ts": 2,
+    "src/engine/minigames/games/RadioTriangulationGame.ts": 8,
+    "src/engine/minigames/games/SpectralPrismMixerGame.ts": 5,
+    "src/engine/minigames/games/StarfieldBlinkSpotterGame.ts": 8,
+    "src/engine/minigames/games/SupernovaEchoesGame.ts": 2,
+    "src/engine/minigames/games/TelescopeLensFocusGame.ts": 2,
+    "src/engine/minigames/games/WaveShaperGame.ts": 7
+  }
+}

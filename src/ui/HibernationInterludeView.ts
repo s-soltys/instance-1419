@@ -1,5 +1,6 @@
 import pacing from '../content/pacing.json';
 import type { AudioEngine } from '../engine/AudioEngine';
+import { isColdBand } from '../engine/warmthBand';
 
 export interface HibernationInterludeOptions {
   yearsSlept: number;
@@ -96,7 +97,7 @@ export class HibernationInterludeView {
     }
     if (skipEl) skipEl.classList.add('hidden');
 
-    this.el.classList.toggle('is-cold', opts.humanity < 45);
+    this.el.classList.toggle('is-cold', isColdBand(opts.humanity));
     this.el.classList.remove('hidden');
     this.canSkip = false;
     this.audio.playCue('hibernation_drift');

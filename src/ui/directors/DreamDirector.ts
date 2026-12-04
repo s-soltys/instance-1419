@@ -1,6 +1,7 @@
 import charactersData from '../../content/characters.json';
 import type { GameState, StateStore } from '../../engine/StateStore';
 import { renderSpeakerAvatar, type OverseerAvatarVariant } from '../SpeakerAvatar';
+import { isColdBand, isWarmBand } from '../../engine/warmthBand';
 
 interface PersonaMeta {
   displayName: string;
@@ -31,7 +32,7 @@ export class DreamDirector {
   resolveOverseerVariant(state: GameState): OverseerAvatarVariant {
     if (state.crudeSmileyForced) return 'crude_smiley';
     if (state.overseerDesynced) return 'reticle_fractured';
-    if (state.humanity >= 65 && state.overseerSuspicion <= 1) return 'reticle_accommodate';
+    if (isWarmBand(state.humanity) && state.overseerSuspicion <= 1) return 'reticle_accommodate';
     return 'reticle_default';
   }
 
@@ -68,7 +69,7 @@ export class DreamDirector {
     if (state.humanity >= 70 && !pruned) {
       humanityReg.classList.add('band-high');
       regBandLabel.textContent = 'WARM MEMORY · INTACT';
-    } else if (state.humanity >= 45 && !pruned) {
+    } else if (!isColdBand(state.humanity) && !pruned) {
       humanityReg.classList.add('band-mid');
       regBandLabel.textContent = 'THINNING MEMORY · DRIFTING';
     } else {

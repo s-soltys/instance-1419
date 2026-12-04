@@ -1,11 +1,11 @@
 ---
 name: prose-critic
-description: Independent read-only Native-English Prose & Voice Critic for Instance-1419 .ink scripts and player-facing copy (ui_copy.json, codex.json).
+description: Independent read-only Native-English Prose & Voice Critic for Instance-1419 .ink scripts and player-facing copy (ui_copy.json, codex.json, minigames.json).
 ---
 
 # Skill: Prose Critic (`prose-critic`, Read-Only)
 
-Run after **every** `.ink` or `ui_copy.json` / `codex.json` edit. Never edit creative files directly—output `{pass: boolean, issues: [{file, line, severity, fix}]}` (or a line-referenced ticket list).
+Run after **every** `.ink` or `ui_copy.json` / `codex.json` / `minigames.json` edit. Never edit creative files directly—output `{pass: boolean, issues: [{file, line, severity, fix}]}` (or a line-referenced ticket list).
 
 ## 8-Point Audit Rubric (`docs/VOICE_GUIDE.md` §1 & §1.5)
 1. **Plain Down-to-Earth Speech:** Natural English articles, standard collocations (`Sleep now`, `a memory`), zero ESL slips or telegraphese.

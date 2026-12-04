@@ -1,5 +1,6 @@
 import codexJson from '../content/codex.json';
 import type { AuditOutcome, GameState } from './StateStore';
+import { resolveWarmthBand, type WarmthBand } from './warmthBand';
 
 export type CodexCategoryId = 'evidence' | 'celestial' | 'systems' | 'instances';
 
@@ -124,8 +125,7 @@ export class CodexEngine {
   }
 
   resolve(state: GameState): CodexSnapshot {
-    const annotationBand: 'warm' | 'mid' | 'cold' =
-      state.humanity >= 65 ? 'warm' : state.humanity >= 45 ? 'mid' : 'cold';
+    const annotationBand: WarmthBand = resolveWarmthBand(state.humanity);
 
     let totalUnread = 0;
     let totalUnlockedStages = 0;

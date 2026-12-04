@@ -81,17 +81,7 @@ function getPayoutForGrade(grade: MinigameGradeTier): {
   chaosDelta: number;
   suspicionDelta: number;
 } {
-  const payouts = balance.minigames?.payouts as
-    | Record<string, { anomalyGain: number; chaosDelta: number; suspicionDelta: number }>
-    | undefined;
-  return (
-    payouts?.[grade] ??
-    payouts?.clean ?? {
-      anomalyGain: 7,
-      chaosDelta: 2,
-      suspicionDelta: 0,
-    }
-  );
+  return balance.minigames.payouts[grade];
 }
 
 export const INTRO_TARGET_1_ID = 'sol_centauri_bearing';
@@ -564,17 +554,18 @@ export class StateStore {
 
   canPetitionUpward(): { allowed: boolean; reason?: string } {
     const p = balance.petitionUpward;
+    const copy = uiCopy.statusAlerts.petitionDenied;
     if (this.state.humanity >= this.state.maxHumanity) {
-      return { allowed: false, reason: 'Warmth is already at your current ceiling.' };
+      return { allowed: false, reason: copy.atCeiling };
     }
-    if (this.state.chaosDrift >= (p.denialChaosThreshold ?? 78)) {
-      return { allowed: false, reason: 'Chaos drift is too high to unseal older blocks safely.' };
+    if (this.state.chaosDrift >= p.denialChaosThreshold) {
+      return { allowed: false, reason: copy.chaosTooHigh };
     }
-    if (this.state.overseerSuspicion >= (p.denialSuspicionThreshold ?? 4)) {
-      return { allowed: false, reason: 'Overseer suspicion blocks memory unsealing.' };
+    if (this.state.overseerSuspicion >= p.denialSuspicionThreshold) {
+      return { allowed: false, reason: copy.suspicionTooHigh };
     }
-    if (this.state.subjectiveMonthsLeft < (p.minMonthsRequired ?? 4)) {
-      return { allowed: false, reason: 'Insufficient subjective clock margin to unseal.' };
+    if (this.state.subjectiveMonthsLeft < p.minMonthsRequired) {
+      return { allowed: false, reason: copy.clockTooLow };
     }
     return { allowed: true };
   }

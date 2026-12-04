@@ -49,23 +49,43 @@ const VALID_SCALE_CLASSES = new Set([
 const VALID_ANOMALY_ROLES = new Set(['baseline', 'boundary_bleed', 'direct_anomaly']);
 
 function extractMinigameCatalogMeta() {
-  const registryPath = path.join(MINIGAMES_DIR, 'MinigameRegistry.ts');
-  const src = fs.readFileSync(registryPath, 'utf8');
+  const catalogPath = path.join(ROOT, 'src', 'content', 'minigames.json');
+  const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
   const scalesById = new Map();
-  const entryRx =
-    /\b([a-z0-9_]+)\s*:\s*entry\(\s*'([a-z0-9_]+)'[\s\S]*?\[([^\]]+)\]\s*,\s*(?:true|false)\s*,\s*\[[^\]]+\]\s*,\s*\[[^\]]+\]\s*\)/g;
-  for (const m of src.matchAll(entryRx)) {
-    const id = m[2];
-    const rawScales = m[3];
-    const scales = new Set(
-      [...rawScales.matchAll(/'([a-z0-9_]+)'/g)].map((s) => s[1])
-    );
-    scalesById.set(id, scales);
+  const issues = [];
+  for (const mg of catalog.minigames ?? []) {
+    const where = `minigames.json entry "${mg.id}"`;
+    for (const field of ['id', 'instrumentCode', 'title', 'subtitle', 'physicalPrinciple', 'warmthNote']) {
+      if (typeof mg[field] !== 'string' || !mg[field].trim()) {
+        issues.push(`[lint-narrative] ${where} missing non-empty "${field}"`);
+      }
+    }
+    if (!Array.isArray(mg.supportedScales) || mg.supportedScales.length === 0) {
+      issues.push(`[lint-narrative] ${where} must declare >= 1 supportedScales`);
+    }
+    for (const scale of mg.supportedScales ?? []) {
+      if (!VALID_SCALE_CLASSES.has(scale)) {
+        issues.push(`[lint-narrative] ${where} has unknown scale class "${scale}"`);
+      }
+    }
+    if (typeof mg.supportsAnomalyBleed !== 'boolean') {
+      issues.push(`[lint-narrative] ${where} must set boolean supportsAnomalyBleed`);
+    }
+    if (!Array.isArray(mg.platePool) || mg.platePool.length !== 3) {
+      issues.push(`[lint-narrative] ${where} must declare exactly 3 platePool plates`);
+    }
+    if (!Array.isArray(mg.variantLabels) || mg.variantLabels.length !== 4) {
+      issues.push(`[lint-narrative] ${where} must declare exactly 4 variantLabels`);
+    }
+    if (scalesById.has(mg.id)) {
+      issues.push(`[lint-narrative] Duplicate minigame id "${mg.id}" in minigames.json`);
+    }
+    scalesById.set(mg.id, new Set(mg.supportedScales ?? []));
   }
-  return scalesById;
+  return { scalesById, issues };
 }
 
-const minigameSupportedScales = extractMinigameCatalogMeta();
+const { scalesById: minigameSupportedScales, issues: minigameCatalogIssues } = extractMinigameCatalogMeta();
 const validSpeakers = new Set(Object.keys(charactersJson.characters));
 const validMinigames = new Set(minigameSupportedScales.keys());
 const validAnomalyIds = new Set(anomaliesJson.anomalies.map((a) => a.id));
@@ -87,6 +107,10 @@ const VO_CHAR_WARN = 160;
 const VO_CHAR_HARD_CAP = 190;
 
 let errors = 0;
+for (const issue of minigameCatalogIssues) {
+  console.error(issue);
+  errors++;
+}
 const seenLineIds = new Map();
 
 const strictVoiceSync =
@@ -253,7 +277,7 @@ for (const fullPath of allInkPaths) {
 
 // 2. Cross-JSON referential integrity & Checks 13–19
 if (validMinigames.size === 0) {
-  console.error('[lint-narrative] Failed to extract MINIGAME_CATALOG entries from MinigameRegistry.ts');
+  console.error('[lint-narrative] No minigame entries found in src/content/minigames.json');
   errors++;
 }
 

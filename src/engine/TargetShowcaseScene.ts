@@ -6,6 +6,7 @@ import type {
   ShowcaseInstrumentBridge,
 } from './minigames/types';
 import type { AnomalySpec, RendererPerfInfo } from './OpticsScene';
+import { resolveWarmthBand } from './warmthBand';
 
 /**
  * Lightweight Single-Pass 3D Backdrop Renderer for spatial/orbital cosmic minigames.
@@ -62,8 +63,9 @@ export class TargetShowcaseScene {
   }
 
   private resolveAccentHex(humanity = this.humanity): string {
-    if (humanity >= 65) return '#ffb86c';
-    if (humanity <= 44) return '#9ee8ff';
+    const band = resolveWarmthBand(humanity);
+    if (band === 'warm') return '#ffb86c';
+    if (band === 'cold') return '#9ee8ff';
     return '#d9cc9e';
   }
 

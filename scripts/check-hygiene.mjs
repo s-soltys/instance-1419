@@ -142,11 +142,58 @@ for (const catAbs of catalogCandidates) {
   }
 }
 
+// 5. Engine Prose Ratchet (docs/ARCHITECTURE.md §1.2: zero hardcoded prose in src/engine/)
+// Flags sentence-like string literals (>= 4 words, >= 2 lowercase words, no code punctuation).
+// Legacy per-minigame copy is capped by scripts/hygiene-prose-baseline.json until moved to src/content/.
+const PROSE_LITERAL_RE = /(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g;
+const PROSE_CODE_HINT_RE = /(rgba?\(|\dpx|serif|monospace|ease|translate|vec[234]|uniform|gl_)/;
+
+function isSentenceLikeLiteral(raw) {
+  const text = raw.replace(/\$\{[^}]*\}/g, 'X');
+  if (/[_/{};=<>]/.test(text) || PROSE_CODE_HINT_RE.test(text)) return false;
+  const tokens = text.trim().split(/\s+/).filter((w) => /^[A-Za-z][A-Za-z'’.,:;!?()·-]*$/.test(w));
+  const lowerWords = tokens.filter((w) => /^[a-z]/.test(w));
+  return tokens.length >= 4 && lowerWords.length >= 2;
+}
+
+function findEngineProse(relFile) {
+  const hits = [];
+  const lines = fs.readFileSync(path.join(ROOT, relFile), 'utf8').split('\n');
+  lines.forEach((line, idx) => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) return;
+    if (/console\.|new Error\(|throw /.test(line)) return;
+    for (const m of line.matchAll(PROSE_LITERAL_RE)) {
+      if (isSentenceLikeLiteral(m[2])) hits.push(`${relFile}:${idx + 1}: ${m[2].slice(0, 90)}`);
+    }
+  });
+  return hits;
+}
+
+const proseBaseline = JSON.parse(fs.readFileSync(path.join(SCRIPTS_DIR, 'hygiene-prose-baseline.json'), 'utf8')).files ?? {};
+let engineProseTotal = 0;
+for (const relFile of srcTsFiles.filter((f) => f.startsWith('src/engine/'))) {
+  const hits = findEngineProse(relFile);
+  engineProseTotal += hits.length;
+  const allowed = proseBaseline[relFile] ?? 0;
+  if (hits.length > allowed) {
+    console.error(
+      `[check-hygiene] Hardcoded prose in ${relFile}: ${hits.length} sentence-like literal(s), baseline allows ${allowed}. Move player-facing copy to src/content/ (ui_copy.json, minigames.json, ...):`
+    );
+    for (const hit of hits) console.error(`    ${hit}`);
+    errors++;
+  } else if (hits.length < allowed) {
+    console.log(
+      `[check-hygiene] Note: ${relFile} now has ${hits.length} prose literal(s) (baseline ${allowed}); lower scripts/hygiene-prose-baseline.json.`
+    );
+  }
+}
+
 if (errors > 0) {
   console.error(`[check-hygiene] FAILED with ${errors} hygiene issue(s).`);
   process.exit(1);
 }
 
 console.log(
-  `[check-hygiene] PASS (${srcTsFiles.length} TS modules imported, ${jsonFiles.length} content JSONs active, ${catalogCandidates.length} catalog file(s) active, 0 dangling storylet unlocks, 0 retired zombie symbols).`
+  `[check-hygiene] PASS (${srcTsFiles.length} TS modules imported, ${jsonFiles.length} content JSONs active, ${catalogCandidates.length} catalog file(s) active, 0 dangling storylet unlocks, 0 retired zombie symbols, ${engineProseTotal} legacy engine prose literal(s) within baseline).`
 );

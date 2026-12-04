@@ -4,6 +4,7 @@ import type { EndingId, GameMode, GameState, IntroStage, StateStore } from '../e
 import type { VoiceEngine } from '../engine/voice/VoiceEngine';
 import { renderSpeakerAvatar } from './SpeakerAvatar';
 import type { TransitionKind } from './TransitionDirector';
+import { isColdBand } from '../engine/warmthBand';
 
 export interface DevPerfSnapshot {
   mode: GameMode;
@@ -766,7 +767,7 @@ export class DevHarness {
           clampedH < 45
         );
       } else {
-        this.bridge.openDreamWithWarmth(this.customPlayerH, this.customPlayerH < 45);
+        this.bridge.openDreamWithWarmth(this.customPlayerH, isColdBand(this.customPlayerH));
       }
       this.maybeAutoHide();
     });
