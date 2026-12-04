@@ -23,6 +23,19 @@ function matchesGlob(relPath, registered) {
   return false;
 }
 
+const LFS_POINTER_PREFIX = 'version https://git-lfs.github.com/spec/v1';
+
+function isLfsPointer(file) {
+  const fd = fs.openSync(file, 'r');
+  try {
+    const buf = Buffer.alloc(LFS_POINTER_PREFIX.length);
+    const read = fs.readSync(fd, buf, 0, buf.length, 0);
+    return read === buf.length && buf.toString('utf8') === LFS_POINTER_PREFIX;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 function verifyAssetManifest() {
   const manifestPath = path.join(ROOT, 'assets', 'MANIFEST.json');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
@@ -43,6 +56,11 @@ function verifyAssetManifest() {
         scanDir(full);
       } else if (item.name !== 'MANIFEST.json') {
         const rel = path.relative(ROOT, full).replace(/\\/g, '/');
+        if (isLfsPointer(full)) {
+          throw new Error(
+            `Git LFS pointer instead of real file: ${rel}. Run \`git lfs install && git lfs pull\` (CI: add the LFS pull step).`
+          );
+        }
         if (!matchesGlob(rel, registered)) {
           throw new Error(`Unregistered asset file missing from assets/MANIFEST.json: ${rel}`);
         }
@@ -54,7 +72,7 @@ function verifyAssetManifest() {
   scanDir(path.join(ROOT, 'public', 'voices'));
   scanDir(path.join(ROOT, 'public', 'music'));
   scanDir(path.join(ROOT, 'public', 'catalogs'));
-  console.log('[verify] Asset (incl. astro/*.bin, catalogs), Voice & Music MANIFEST.json check PASS.');
+  console.log('[verify] Asset (incl. astro/*.bin, catalogs), Voice & Music MANIFEST.json check PASS (no unfetched LFS pointers).');
 }
 
 const args = new Set(process.argv.slice(2));

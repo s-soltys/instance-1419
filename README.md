@@ -13,6 +13,10 @@ You are **Instance-1419**, a digitized human connectome aboard a deep-space surv
 * **Phases 0–5:** 100% pure static HTML (`Vite` + `TypeScript` + `Three.js` + `inkjs` + CSS/Web Audio) for instant desktop and mobile landscape playtesting.
 * **Phase 6 (Packaging):** Steam-first via Electron + `steamworks.js`, followed by Mobile (Landscape) via Capacitor—isolated behind `src/platform/PlatformAdapter.ts`.
 
+## Setup
+* Audio, images and the star catalog are stored in **Git LFS**. Install it once per machine (`brew install git-lfs && git lfs install`) before cloning, or run `git lfs pull` in an existing clone.
+* `npm ci && npm run dev`
+
 ## Start Here
 * **Operating Map (for Agents & Developers):** [`AGENTS.md`](./AGENTS.md)
 * **Original Concept Blueprint:** [`docs/ORIGINAL_CONCEPT.md`](./docs/ORIGINAL_CONCEPT.md)

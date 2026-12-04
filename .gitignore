@@ -22,4 +22,5 @@ Thumbs.db
 .dev-auditions/
 .feedback-sessions/
 __pycache__/
+.lfs-assets-id
 

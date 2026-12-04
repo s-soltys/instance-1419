@@ -23,6 +23,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Audio/images live in Git LFS. Cache .git/lfs keyed on the pointer list so each run only
+      # downloads objects that changed (keeps GitHub LFS bandwidth usage low).
+      - name: List LFS objects for cache key
+        run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-assets-id
+
+      - name: Restore Git LFS cache
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+          restore-keys: lfs-
+
+      - name: Pull Git LFS objects
+        run: git lfs pull
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:

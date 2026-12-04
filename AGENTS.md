@@ -36,6 +36,7 @@ Read this first every session. Keep this file `<80` lines; deeper specs live in 
 
 ## 6. Session Protocol & CLI Commands
 * **Protocol:** Read `PROGRESS.md`, `features.json`, and `git log -n 5`; pick **one** pending item; verify with `npm run verify:fast` (+ targeted `--smoke`/`--flows=` for UI/shader changes); update `features.json` + `PROGRESS.md` in the same atomic commit.
+* **Git LFS:** audio/images (`*.mp3|wav|webp|bin|...`) live in LFS — run `git lfs install` once per machine; `verify` fails on unfetched pointers.
 * `npm run dev` — Local Vite dev server (`?dev=1` Director Overlay).
 * `npm run build` — Static pure-HTML playtest bundle (`dist/`, keeps `?dev=1` & studios). `npm run build:release` strips them into `dist-release/`.
 * `npm run export:review` — Export `artifacts/playscript.md` + 1-file HTML `artifacts/shift_review.html` (with anchor players & Voice QA badges).
