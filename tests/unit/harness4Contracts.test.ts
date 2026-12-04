@@ -310,9 +310,10 @@ describe('Harness 4.0 Contracts (H0-04)', () => {
       }
     }
 
-    // Biological-original copy parity across Sibling Primary, Secondary, and Archive Echo
+    // Biological-original copy parity across Sibling Primary, Secondary, and retired Archive Echo (unvoiced Codex-only)
     expect(vp.profiles.sibling_primary.voxcpm2?.anchorFile).toBe(vp.profiles.archive_echo.voxcpm2?.anchorFile);
     expect(vp.profiles.sibling_primary.voxcpm2?.anchorFile).toBe(vp.profiles.sibling_secondary.voxcpm2?.anchorFile);
+    expect(vp.profiles.archive_echo.voiced).toBe(false);
 
     const voiceCriticSkill = path.join(ROOT, '.agents', 'skills', 'voice-critic', 'SKILL.md');
     expect(fs.existsSync(voiceCriticSkill), 'Missing .agents/skills/voice-critic/SKILL.md').toBe(true);
@@ -374,6 +375,13 @@ describe('Harness 4.0 Contracts (H0-04)', () => {
       'Hold steady? On the margin.'
     );
     expect(eq.issues.some((i: { code: string; severity: string }) => i.code === 'EXTRA_QUESTION' && i.severity === 'error')).toBe(
+      true
+    );
+    const mq = analyzePunctuationAlignment(
+      'Honestly? Having another me one radio hop away makes this shift bearable.',
+      'Honestly, having another me one radio hop away makes this shift bearable?'
+    );
+    expect(mq.issues.some((i: { code: string; severity: string }) => i.code === 'MIGRATED_QUESTION' && i.severity === 'error')).toBe(
       true
     );
 

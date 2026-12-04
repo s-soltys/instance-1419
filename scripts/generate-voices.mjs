@@ -47,7 +47,12 @@ const forcePrompts = args.includes('--force-prompts');
 const skipSttQa = args.includes('--skip-stt-qa');
 const noContinuation = args.includes('--no-continuation');
 const multiTakeArg = args.find((a) => a.startsWith('--multi-take='))?.split('=')[1];
-const multiTake = multiTakeArg ? Math.max(1, Math.min(5, Number.parseInt(multiTakeArg, 10) || 1)) : 1;
+const defaultMultiTake = Number(profilesJson.voxcpm2?.multiTakeCount ?? 3);
+const multiTake = multiTakeArg
+  ? Math.max(1, Math.min(5, Number.parseInt(multiTakeArg, 10) || defaultMultiTake))
+  : Math.max(1, Math.min(5, defaultMultiTake));
+const seedOffsetArg = args.find((a) => a.startsWith('--seed-offset='))?.split('=')[1];
+const seedOffset = seedOffsetArg ? Math.max(0, Number.parseInt(seedOffsetArg, 10) || 0) : 0;
 const idsArg = args.find((a) => a.startsWith('--ids='))?.split('=')[1];
 const shiftArg = args.find((a) => a.startsWith('--shift='))?.split('=')[1];
 const fileArg = args.find((a) => a.startsWith('--file='))?.split('=')[1];
@@ -352,6 +357,7 @@ function synthesizeVoxcpm2(entries, prevById) {
 
   try {
     const workerArgs = [VOXCPM2_WORKER, '--jobs', jobPath, '--multi-take', String(multiTake)];
+    if (seedOffset > 0) workerArgs.push('--seed-offset', String(seedOffset));
     if (forceAnchors) workerArgs.push('--force-anchors');
     if (forcePrompts) workerArgs.push('--force-prompts');
     if (skipSttQa) workerArgs.push('--skip-stt-qa');

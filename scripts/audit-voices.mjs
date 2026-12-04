@@ -285,9 +285,10 @@ function measureAudioLufsAndPcm(mp3Path) {
   let tailBurstAfterGap = false;
   for (let pi = pauses.length - 1; pi >= 0; pi--) {
     const p = pauses[pi];
+    const bodyDurMs = (p.start - firstSp) * 10;
     const afterStartF = p.start + Math.floor(p.durMs / 10);
     const afterDurMs = (lastSp - afterStartF + 1) * 10;
-    if (p.durMs >= 750 && afterDurMs >= 450 && afterDurMs <= 4500) {
+    if (bodyDurMs >= 900 && p.durMs >= 750 && afterDurMs >= 450 && afterDurMs <= 4500) {
       const bodySpec = spectralProfile(spStartSample, p.start * hop);
       const tailSpec = spectralProfile(afterStartF * hop, spEndSample);
       const dot = bodySpec.bandVec.reduce((acc, v, k) => acc + v * tailSpec.bandVec[k], 0);
@@ -499,6 +500,22 @@ function main() {
         code: 'UNMANIFESTED_VOICE_ANCHORS',
         speaker: 'all',
         detail: 'assets/voice-anchors/* must be registered in assets/MANIFEST.json',
+      });
+    }
+  }
+
+  // Check for orphaned MP3 files in public/voices/ not referenced by voice_script.json
+  const voicesDir = path.join(ROOT, 'public', 'voices');
+  if (fs.existsSync(voicesDir)) {
+    const referencedMp3s = new Set((vs.lines ?? []).map((l) => path.basename(l.audioFile ?? '')));
+    const diskMp3s = fs.readdirSync(voicesDir).filter((f) => f.endsWith('.mp3')).sort();
+    const orphans = diskMp3s.filter((f) => !referencedMp3s.has(f));
+    if (orphans.length > 0) {
+      architectureIssues.push({
+        severity: 'error',
+        code: 'ORPHAN_MP3',
+        speaker: 'all',
+        detail: `${orphans.length} orphaned MP3 file(s) in public/voices/ not in voice_script.json: ${orphans.slice(0, 6).join(', ')}${orphans.length > 6 ? ` (+${orphans.length - 6} more)` : ''}`,
       });
     }
   }

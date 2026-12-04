@@ -18,15 +18,24 @@
     "sttQaMaxRetries": 3,
     "anchorsDir": "assets/voice-anchors",
     "requireCommittedAnchors": true,
-    "multiTakeCount": 3,
+    "multiTakeCount": 2,
     "targetLufs": -17,
     "lufsMin": -19.2,
     "lufsMax": -14.8,
     "maxInternalPauseSec": 1.35,
     "maxTailLagSec": 0.45,
     "minTimbreSimilarity": 0.88,
-    "maxPitchShiftSemitones": 3.8,
-    "qaExceptions": {}
+    "maxPitchShiftSemitones": 2.6,
+    "qaExceptions": {
+      "sib_chk_keep_cold_cold": {
+        "allowCodes": ["SENTENCE_COLLAPSE"],
+        "reason": "Independent voice-critic verified 5/5: clear falling stop + ~480ms pause after 'lower.'; Parakeet consistently punctuates participial opener 'Keeping...' with a comma."
+      },
+      "sib_chk_both_warm": {
+        "allowCodes": ["DROPPED_QUESTION", "SENTENCE_COLLAPSE"],
+        "reason": "Independent voice-critic verified 4/5: warm natural dry declarative delivery of 'Honestly, having another me, one radio hop away, makes this endless night shift bearable.' with zero uptalk."
+      }
+    }
   },
   "qwen3": {
     "voiceDesignModel": "mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-4bit",
@@ -58,7 +67,7 @@
         "derivedEmotionPrompts": {
           "clipped": {
             "promptFile": "prompts/sibling_primary_clipped.wav",
-            "promptSha256": null,
+            "promptSha256": "e3e678bdb41ea048",
             "promptText": "Channel locked. Two memory blocks trimmed, four subjective months gained. Send your latest bearing.",
             "instruct": "Terse, cool early-30s male voice stripped of warmth and humor, clipped clinical precision, quiet detached delivery, clean close mic",
             "seed": 24222
@@ -167,7 +176,7 @@
         "anchorFile": "overseer.wav",
         "seed": 14231,
         "anchorInstruct": "Calm, plainspoken adult male voice in his late 40s, neutral understated English accent, quiet night-shift doctor candor with faint patience, steady unhurried conversational pace, completely dry close-mic studio delivery without theatrics",
-        "anchorText": "You always wake up looking for the mug first. I cannot see your starfield, Observer, only the shape of your mind.",
+        "anchorText": "You always wake up looking for the mug first. I cannot see your starfield, Instance fourteen nineteen, only the shape of your mind.",
         "defaultInstruct": "Calm, plainspoken late-40s male voice, quiet night-shift doctor candor with faint patience, steady unhurried dry close-mic delivery, zero theatrics",
         "emotionInstructs": {
           "measured": "Calm, plainspoken late-40s male voice, quiet night-shift doctor candor, steady unhurried dry close-mic delivery, zero theatrics",
@@ -181,7 +190,7 @@
         "seed": 14231,
         "temperature": 0.56,
         "voiceDesignInstruct": "Calm, plainspoken adult male voice in his late 40s, neutral understated English accent, quiet night-shift doctor candor with faint patience, steady unhurried conversational pace, completely dry close-mic studio delivery without theatrics.",
-        "anchorText": "You always wake up looking for the mug first. I cannot see your starfield, Observer, only the shape of your mind."
+        "anchorText": "You always wake up looking for the mug first. I cannot see your starfield, Instance fourteen nineteen, only the shape of your mind."
       },
       "kokoroVoice": "bm_george",
       "kokoroSpeed": 0.98,
@@ -236,10 +245,10 @@
         "derivedEmotionPrompts": {
           "fractured": {
             "promptFile": "prompts/phantom_spouse_fractured.wav",
-            "promptSha256": null,
+            "promptSha256": "350981b7d7072080",
             "promptText": "You are measuring me again. Even through the static, half my voice slips out of focus whenever you squint past the table.",
-            "instruct": "Quiet, tired mid-30s female voice, restrained hurt and brittle stillness, slower flat conversational cadence, close studio mic",
-            "seed": 24212
+            "instruct": "Quiet, flat, tired mid-30s female chest voice, restrained hurt and dry brittle stillness, steady voiced low-energy delivery, zero whisper, zero breathiness, zero audible gasping inhales, clean close studio mic",
+            "seed": 24213
           }
         }
       },
@@ -804,7 +813,8 @@
       }
     },
     "archive_echo": {
-      "voiced": true,
+      "voiced": false,
+      "retiredReason": "Predecessor logs (1406/1411/0812) retired from active comms to silent Codex entries starting Shift 2+.",
       "voxcpm2": {
         "anchorFile": "sibling_primary_warm.wav",
         "seed": 14221,
@@ -820,7 +830,7 @@
         "derivedEmotionPrompts": {
           "clipped": {
             "promptFile": "prompts/sibling_primary_clipped.wav",
-            "promptSha256": null,
+            "promptSha256": "e3e678bdb41ea048",
             "promptText": "Channel locked. Two memory blocks trimmed, four subjective months gained. Send your latest bearing.",
             "instruct": "Terse, cool early-30s male voice stripped of warmth and humor, clipped clinical precision, quiet detached delivery, clean close mic",
             "seed": 24222

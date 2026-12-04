@@ -21,9 +21,15 @@
     ["\\bProbe\\s+1419\\b", "Probe fourteen nineteen"],
     ["\\bProbe\\s+1420\\b", "Probe fourteen twenty"],
     ["\\bProbe\\s+1418\\b", "Probe fourteen eighteen"],
+    ["\\bCluster\\s+J1419-A,\\s+all\\s+right\\.", "Cluster J fourteen nineteen A all right."],
     ["\\bCluster\\s+J1419-A\\s+too\\b", "Cluster J fourteen nineteen A, too"],
     ["\\bCluster\\s+J1419-A\\b", "Cluster J fourteen nineteen A"],
     ["\\bJ1419-A\\b", "J fourteen nineteen A"],
+    ["\\bsmooth curves,\\s+other me\\.", "smooth curves other me."],
+    ["\\bvolunteers do,\\s+honestly\\.", "volunteers do honestly."],
+    ["\\bquiet and sharp;\\s+would you like\\b", "quiet and sharp. Would you like"],
+    ["\\bHonestly\\?\\s+Having another me one radio hop away makes\\b", "Honestly? Having another me, one radio hop away, makes"],
+    ["\\bacross-table\\b", "across table"],
     ["\\bHD\\s+209458\\s*b\\b", "H D two zero nine four five eight b"],
     ["\\bSMACS\\s+0723\\b", "Smacks oh seven twenty three"],
     ["\\bNGC\\s+1300\\b", "N G C thirteen hundred"],
@@ -58,7 +64,7 @@
       "cutAfterWord": "dead"
     },
     "dream_t3_mid_a": {
-      "spokenFull": "Hey, look at me. Someone just stepped into the hallway.",
+      "spokenFull": "Hey, look at me, someone just stepped into the hallway.",
       "cutAfterWord": "the"
     },
     "dream_t3_mid_b": {
