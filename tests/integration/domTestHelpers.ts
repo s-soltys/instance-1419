@@ -31,6 +31,8 @@ export function installJsdomCanvasAndObservers(): void {
     closePath: noop,
     moveTo: noop,
     lineTo: noop,
+    quadraticCurveTo: noop,
+    bezierCurveTo: noop,
     arc: noop,
     ellipse: noop,
     rect: noop,
@@ -60,6 +62,7 @@ export function installJsdomCanvasAndObservers(): void {
     textBaseline: 'alphabetic',
     globalAlpha: 1,
     globalCompositeOperation: 'source-over',
+    filter: 'none',
     shadowColor: '',
     shadowBlur: 0,
   };
@@ -111,6 +114,7 @@ export function createMockAudioEngine() {
       setAuditionOverride: vi.fn(),
     })),
     updateProbeSignal: vi.fn(),
+    setDreamRitualEnvelope: vi.fn(),
     getInstrumentHandle: vi.fn(() => instrumentHandle),
     _instrumentHandle: instrumentHandle,
   };

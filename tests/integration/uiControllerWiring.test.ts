@@ -469,7 +469,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
       'carina_rift_nebula',
     ]);
 
-    // 5. Entering 2D Dream hides any locked #reticle-brief, prewarms DreamCanvas, uses dream_submerge (3100ms) + reveal
+    // 5. Entering 2D Dream hides any locked #reticle-brief, prewarms DreamCanvas, and runs seamless 34s R2-A Sleep Entry -> Dream Cloud -> D2 Frosted Melt -> Dialogue
     document.querySelector<HTMLButtonElement>('[data-intro-jump="complete"]')!.click();
     await vi.advanceTimersByTimeAsync(400);
     // Lock an incomplete optional target so #reticle-brief is visible right before entering dream
@@ -491,10 +491,12 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(appRoot.querySelector('#reticle-brief')?.classList.contains('hidden')).toBe(false);
 
     appRoot.querySelector<HTMLButtonElement>('#btn-enter-dream')!.click();
+    const ritualOverlay = appRoot.querySelector<HTMLElement>('#dream-ritual-overlay')!;
     expect(appRoot.querySelector('#reticle-brief')?.classList.contains('hidden')).toBe(true);
     expect(dream.prewarm).toHaveBeenCalled();
-    expect(stageEl.dataset.kind).toBe('dream_submerge');
-    // Late optics telemetry during the 650ms dream_submerge lead-in must NOT re-open #reticle-brief
+    expect(ritualOverlay.classList.contains('is-active')).toBe(true);
+    expect(ritualOverlay.dataset.ritualKind).toBe('sleep_entry');
+    // Late optics telemetry during sleep entry lead-in must NOT re-open #reticle-brief
     await vi.advanceTimersByTimeAsync(200);
     ui.onOpticsTelemetry({
       raDeg: carinaSpec.raDeg,
@@ -510,11 +512,24 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
       markers: [],
     });
     expect(appRoot.querySelector('#reticle-brief')?.classList.contains('hidden')).toBe(true);
-    await vi.advanceTimersByTimeAsync(3100);
+    // Hold Space fast-pass (6x) through closed-lid swap into live Dream Cloud
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }));
+    await vi.advanceTimersByTimeAsync(7500);
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space' }));
+    expect(ritualOverlay.classList.contains('is-active')).toBe(false);
     expect(appRoot.querySelector('#reticle-brief')?.classList.contains('hidden')).toBe(true);
-    expect(dream.triggerEntranceReveal).toHaveBeenCalled();
-    expect(dream.setAnomalyState).toHaveBeenCalled();
     expect(appRoot.querySelector('#optics-layer')?.classList.contains('hidden')).toBe(true);
+    expect(appRoot.querySelector('#dream-layer')?.classList.contains('hidden')).toBe(false);
+    expect(appRoot.querySelector<HTMLElement>('#dream-layer')?.dataset.dreamSubmode).toBe('cloud');
+
+    // Trigger D2 Frosted Surface Melt (6.5s) from Dream Cloud -> Layout-A Persona Dialogue
+    document.querySelector<HTMLButtonElement>('[data-qa-action="dream-room-melt"]')!.click();
+    expect(ritualOverlay.classList.contains('is-active')).toBe(true);
+    expect(ritualOverlay.dataset.ritualKind).toBe('room_melt');
+    await vi.advanceTimersByTimeAsync(7200);
+    expect(ritualOverlay.classList.contains('is-active')).toBe(false);
+    expect(appRoot.querySelector<HTMLElement>('#dream-layer')?.dataset.dreamSubmode).toBe('dialogue');
+    expect(dream.setAnomalyState).toHaveBeenCalled();
     expect(appRoot.querySelector('#dream-scroll .dialogue-entry')?.getAttribute('data-channel')).toBe('dream');
 
     // Choice click triggers selection pulse during reply beat and settles cleanly
@@ -525,7 +540,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     await vi.advanceTimersByTimeAsync(650);
     expect(appRoot.querySelector('#dream-choices')?.classList.contains('is-locked')).toBe(false);
 
-    // 6. Overseer interrogation triggers overseer_slice pulse + overseer channel
+    // 6. Overseer interrogation preserves exact overseer_slice pulse + overseer channel
     document.querySelector<HTMLButtonElement>('[data-overseer-h="84"]')!.click();
     expect(stageEl.dataset.kind).toBe('overseer_slice');
     expect(appRoot.querySelector('#reticle-brief')?.classList.contains('hidden')).toBe(true);
@@ -533,12 +548,11 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(appRoot.querySelector('#overseer-panel')?.classList.contains('hidden')).toBe(false);
     expect(appRoot.querySelector('#overseer-scroll .dialogue-entry')?.getAttribute('data-channel')).toBe('overseer');
 
-    // 7. Waking from Dream 1 runs HibernationInterlude BEFORE dream_wake shutter and suppresses duplicate StatusShiftOverlay
+    // 7. Waking from Dream 1 runs seamless 34s R2-A Sleep Exit (cryo closed-lid swap) and suppresses duplicate StatusShiftOverlay
     const shiftStatusEvents: unknown[] = [];
     store.subscribeStatusShift((ev) => shiftStatusEvents.push(ev));
     appRoot.querySelector<HTMLButtonElement>('#btn-return-3d')?.click();
     if (!appRoot.querySelector('#btn-return-3d')) {
-      // Finish dream dialogue if return button not yet rendered; force-complete audit to expose #btn-return-3d
       const wakeBtn = appRoot.querySelector<HTMLButtonElement>('#overseer-choices .choice-line');
       if (wakeBtn) {
         wakeBtn.click();
@@ -548,15 +562,15 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     const returnBtn = appRoot.querySelector<HTMLButtonElement>('#btn-return-3d');
     if (returnBtn) {
       returnBtn.click();
-      // Immediately after click: HibernationInterlude is visible, still in Shift 1, dream_wake not started yet
-      expect(appRoot.querySelector('#hibernation-interlude')?.classList.contains('hidden')).toBe(false);
+      // Immediately after click: R2-A Sleep Exit overlay is active over live Dream layer, still in Shift 1
+      expect(ritualOverlay.classList.contains('is-active')).toBe(true);
+      expect(ritualOverlay.dataset.ritualKind).toBe('sleep_exit');
       expect(store.getState().shift).toBe(1);
-      // Advance through HibernationInterlude (4200ms) -> dream_wake shutter begins
-      await vi.advanceTimersByTimeAsync(4300);
-      expect(appRoot.querySelector('#hibernation-interlude')?.classList.contains('hidden')).toBe(true);
-      expect(stageEl.dataset.kind).toBe('dream_wake');
-      // Advance through dream_wake shutter (2850ms) -> Shift 2 active in waking_3d, zero duplicate StatusShiftOverlay
-      await vi.advanceTimersByTimeAsync(3000);
+      // Fast-pass through closed-lid cryo drift & unseal onto live 3D sky
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }));
+      await vi.advanceTimersByTimeAsync(7500);
+      window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space' }));
+      expect(ritualOverlay.classList.contains('is-active')).toBe(false);
       expect(store.getState().shift).toBe(2);
       expect(store.getState().mode).toBe('waking_3d');
       expect(shiftStatusEvents.length).toBe(0);
@@ -660,8 +674,8 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     });
     expect(appRoot.querySelector<HTMLElement>('.stage')?.dataset.sleepExplained).toBe('0');
     appRoot.querySelector<HTMLButtonElement>('#btn-enter-dream')!.click();
-    // Clicking gated Sleep CTA does NOT launch dream_submerge
-    expect(appRoot.querySelector<HTMLElement>('#transition-stage')?.dataset.kind).not.toBe('dream_submerge');
+    // Clicking gated Sleep CTA does NOT launch sleep_entry ritual
+    expect(appRoot.querySelector<HTMLElement>('#dream-ritual-overlay')?.dataset.ritualKind || '').not.toBe('sleep_entry');
 
     // Once shift1_sleep_explained is recorded, Sleep CTA unlocks cleanly
     store.setStoryFlag('shift1_sleep_explained', true);
@@ -705,8 +719,11 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(enterDreamFromCommsBtn).not.toBeNull();
     enterDreamFromCommsBtn!.click();
     expect(appRoot.querySelector('#comms-panel')?.classList.contains('hidden')).toBe(true);
-    expect(appRoot.querySelector<HTMLElement>('#transition-stage')?.dataset.kind).toBe('dream_submerge');
-    await vi.advanceTimersByTimeAsync(3200);
+    expect(appRoot.querySelector<HTMLElement>('#dream-ritual-overlay')?.dataset.ritualKind).toBe('sleep_entry');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }));
+    await vi.advanceTimersByTimeAsync(7500);
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space' }));
+    expect(appRoot.querySelector<HTMLElement>('#dream-layer')?.dataset.dreamSubmode).toBe('cloud');
 
     // #1 Overseer header glyph preserves crude_smiley SVG morph inside compact .overseer-header
     document.querySelector<HTMLButtonElement>('[data-overseer-h="84"]')!.click();

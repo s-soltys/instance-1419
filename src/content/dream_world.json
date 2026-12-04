@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "r2aEnterActs": [
+    {
+      "startSec": 0,
+      "endSec": 6,
+      "label": "Telemetry Dimming",
+      "whisper": "The glass stops tracking. Let the bearings fade."
+    },
+    {
+      "startSec": 6,
+      "endSec": 13,
+      "label": "Perimeter Frost Mist",
+      "whisper": "Coolant breath settles quietly along the outer rim."
+    },
+    {
+      "startSec": 13,
+      "endSec": 19,
+      "label": "Heavy Eyelid Closure",
+      "whisper": "Even without lungs, the old reflex still knows how to drop the lids."
+    },
+    {
+      "startSec": 19,
+      "endSec": 24,
+      "label": "Liminal Phosphenes",
+      "whisper": "Soft indigo light drifts behind closed dark—weightless, unmeasured."
+    },
+    {
+      "startSec": 24,
+      "endSec": 34,
+      "label": "Cloud Awakening",
+      "whisper": "Rain-mist opens ahead. Somewhere in the fog, a surface still holds warmth."
+    }
+  ],
+  "r2aExitActs": [
+    {
+      "startSec": 0,
+      "endSec": 6,
+      "label": "Mist Dissolution",
+      "whisper": "The warm light cools at the edges. Time to step back outside."
+    },
+    {
+      "startSec": 6,
+      "endSec": 12,
+      "label": "Eyelid Closure",
+      "whisper": "Hold what stays behind your eyes as long as it lasts."
+    },
+    {
+      "startSec": 12,
+      "endSec": 23,
+      "label": "Cryo Hibernation Drift",
+      "whisper": "Seasons fold into years along a single quiet line of dark."
+    },
+    {
+      "startSec": 23,
+      "endSec": 29,
+      "label": "Cold Focus Pull",
+      "whisper": "Coolant recedes. Optical focus steadies the dark."
+    },
+    {
+      "startSec": 29,
+      "endSec": 34,
+      "label": "Aperture Return",
+      "whisper": "The sky waits where you left it."
+    }
+  ],
+  "d2MeltActs": [
+    {
+      "startSec": 0,
+      "endSec": 1.5,
+      "label": "Condensation Warmth",
+      "whisper": "Steamed glass warms from the inside out."
+    },
+    {
+      "startSec": 1.5,
+      "endSec": 3.2,
+      "label": "Blurred Charcoal Trace",
+      "whisper": "Soft out-of-focus lines remember where the room stood."
+    },
+    {
+      "startSec": 3.2,
+      "endSec": 5.0,
+      "label": "Wet Umber Glaze",
+      "whisper": "Lamp light bleeds gently through the thinning haze."
+    },
+    {
+      "startSec": 5.0,
+      "endSec": 6.5,
+      "label": "Room Presence",
+      "whisper": "The mist clears. Someone is already waiting."
+    }
+  ],
+  "memoryFlashes": [
+    {
+      "id": "flash_rain_gutter",
+      "title": "Tin Gutter Before Seven",
+      "sensoryTag": "SENSORY ECHO · RAIN ON TIN",
+      "whisper": "Two mugs warming on pine wood while October rain ticks down the drainpipe.",
+      "imageKey": "dream_spouse_impasto",
+      "audioCue": "rain_gutter"
+    },
+    {
+      "id": "flash_bedside_radiator",
+      "title": "Iron Radiator Tick",
+      "sensoryTag": "SENSORY ECHO · LATE WINTER ROOM",
+      "whisper": "Wire frames folded on the nightstand; the iron pipes knock once and fall silent.",
+      "imageKey": "dream_parent_impasto",
+      "audioCue": "radiator_tick"
+    },
+    {
+      "id": "flash_tram_condensation",
+      "title": "Wet Tram Window",
+      "sensoryTag": "SENSORY ECHO · EVENING TRANSIT",
+      "whisper": "Amber streetlamps smear sideways through beaded glass on the third-to-last stop.",
+      "imageKey": "dream_afternoon_stranger_impasto",
+      "audioCue": "train_glass"
+    },
+    {
+      "id": "flash_worktable_kettle",
+      "title": "Boil-Off Hum",
+      "sensoryTag": "SENSORY ECHO · LATE LAMP",
+      "whisper": "Brass calipers left open over pencil notes while an electric kettle clicks off down the hall.",
+      "imageKey": "dream_rival_impasto",
+      "audioCue": "kettle_hum"
+    },
+    {
+      "id": "flash_corridor_chime",
+      "title": "Frosted Corridor Door",
+      "sensoryTag": "SENSORY ECHO · WAITING BENCH",
+      "whisper": "A soft two-tone hallway chime and the cold edge of a vending coin turned between thumbs.",
+      "imageKey": "dream_waiting_room_impasto",
+      "audioCue": "clinic_chime"
+    },
+    {
+      "id": "flash_steamed_mirror",
+      "title": "Sleeve Across Steam",
+      "sensoryTag": "SENSORY ECHO · FOGGED MIRROR",
+      "whisper": "One swipe of a dry cuff clears a shoulder and a watch strap, never quite the eyes.",
+      "imageKey": "dream_younger_self_impasto",
+      "audioCue": "archive_static"
+    }
+  ],
+  "personaRooms": {
+    "phantom_spouse": {
+      "roomLabel": "SUNDAY KITCHEN · RAIN ON TIN",
+      "objectCue": "Chipped ceramic mug & sunlit sill",
+      "imageKey": "dream_spouse_impasto",
+      "surfaceKind": "rain_glass"
+    },
+    "phantom_parent": {
+      "roomLabel": "QUIET BEDSIDE ROOM",
+      "objectCue": "Folded wire-rimmed glasses & lamp",
+      "imageKey": "dream_parent_impasto",
+      "surfaceKind": "damp_plaster"
+    },
+    "phantom_afternoon_stranger": {
+      "roomLabel": "GOLDEN-HOUR BENCH",
+      "objectCue": "Creased paper transit ticket",
+      "imageKey": "dream_afternoon_stranger_impasto",
+      "surfaceKind": "rain_glass"
+    },
+    "phantom_rival": {
+      "roomLabel": "SODIUM-LIT WORKTABLE",
+      "objectCue": "Brass calipers & ink-stained grain",
+      "imageKey": "dream_rival_impasto",
+      "surfaceKind": "worn_wood"
+    },
+    "phantom_younger_self": {
+      "roomLabel": "STEAMED BATHROOM GLASS",
+      "objectCue": "Fogged mirror & leather wristwatch",
+      "imageKey": "dream_younger_self_impasto",
+      "surfaceKind": "fogged_mirror"
+    },
+    "phantom_skeptic": {
+      "roomLabel": "1 AM CORNER BOOTH",
+      "objectCue": "Heavy lowball glass on scarred oak",
+      "imageKey": "dream_skeptic_impasto",
+      "surfaceKind": "worn_wood"
+    },
+    "phantom_technician": {
+      "roomLabel": "DOME CATWALK · 03:00",
+      "objectCue": "Cold rail wrench & thermos steam",
+      "imageKey": "dream_technician_impasto",
+      "surfaceKind": "damp_plaster"
+    },
+    "phantom_waiting_room": {
+      "roomLabel": "NIGHT CORRIDOR CHAIRS",
+      "objectCue": "Warm coin & frosted hall partition",
+      "imageKey": "dream_waiting_room_impasto",
+      "surfaceKind": "fogged_mirror"
+    }
+  },
+  "uiCopy": {
+    "cloudEyebrow": "DREAMSPACE · TWILIGHT CACHE",
+    "exploreHint": "Drift through the mist — drag or glide to clear a surface",
+    "enterSurfacePrompt": "CLICK TO ENTER MEMORY",
+    "fastPassHint": "HOLD [SPACE] · PASS",
+    "cryoLabel": "CRYO HIBERNATION"
+  }
+}

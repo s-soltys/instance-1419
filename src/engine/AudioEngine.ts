@@ -31,6 +31,10 @@ export type AudioCueName =
   | 'iris_dive'
   | 'iris_pullback'
   | 'dream_wake'
+  | 'dream_flash'
+  | 'dream_wipe'
+  | 'dream_hover'
+  | 'dream_melt'
   | 'overseer_slice'
   | 'zoom_in'
   | 'zoom_out'
@@ -90,6 +94,18 @@ export class AudioEngine {
   // Subtle noise bed for analog warmth / space floor
   private noiseGain: GainNode | null = null;
   private noiseFilter: BiquadFilterNode | null = null;
+  private pinkNoiseBuffer: AudioBuffer | null = null;
+
+  // Restrained Dream Ritual ambient envelope (coolant breath + warm sub-fifth)
+  private ritualOscA: OscillatorNode | null = null;
+  private ritualOscB: OscillatorNode | null = null;
+  private ritualFilter: BiquadFilterNode | null = null;
+  private ritualGain: GainNode | null = null;
+  private ritualBreathFilter: BiquadFilterNode | null = null;
+  private ritualBreathGain: GainNode | null = null;
+  private ritualTensionOsc: OscillatorNode | null = null;
+  private ritualTensionGain: GainNode | null = null;
+  private lastDreamCueTimes: Record<string, number> = {};
 
   // Generative music scheduler state
   private musicTimerId: number | null = null;
@@ -246,6 +262,9 @@ export class AudioEngine {
       this.masterGain.gain.setTargetAtTime(0, now, 0.02);
       this.probeGain?.gain.setTargetAtTime(0.0001, now, 0.02);
       this.beatGain?.gain.setTargetAtTime(0.0001, now, 0.02);
+      this.ritualGain?.gain.setTargetAtTime(0.0001, now, 0.03);
+      this.ritualBreathGain?.gain.setTargetAtTime(0.0001, now, 0.03);
+      this.ritualTensionGain?.gain.setTargetAtTime(0.0001, now, 0.03);
     } else {
       this.masterGain.gain.cancelScheduledValues(now);
       this.masterGain.gain.setTargetAtTime(this.effectiveMasterGain(), now, 0.06);
@@ -349,6 +368,7 @@ export class AudioEngine {
       ch[i] = (b0 + b1 + b2) * 0.35;
     }
     const noiseSrc = ctx.createBufferSource();
+    this.pinkNoiseBuffer = noiseBuf;
     noiseSrc.buffer = noiseBuf;
     noiseSrc.loop = true;
 
@@ -448,6 +468,104 @@ export class AudioEngine {
     this.beatOscA.start();
     this.beatOscB.start();
     this.beatHarmOsc.start();
+  }
+
+  private ensureDreamRitualNodes(): void {
+    if (!this.ctx || !this.ambienceGain || this.ritualOscA) return;
+    const ctx = this.ctx;
+
+    this.ritualFilter = ctx.createBiquadFilter();
+    this.ritualFilter.type = 'lowpass';
+    this.ritualFilter.frequency.value = 260;
+    this.ritualFilter.Q.value = 0.85;
+
+    this.ritualGain = ctx.createGain();
+    this.ritualGain.gain.value = 0.0001;
+
+    this.ritualOscA = ctx.createOscillator();
+    this.ritualOscA.type = 'sine';
+    this.ritualOscA.frequency.value = 110.0; // A2
+
+    this.ritualOscB = ctx.createOscillator();
+    this.ritualOscB.type = 'triangle';
+    this.ritualOscB.frequency.value = 164.81; // E3
+
+    const gA = ctx.createGain();
+    gA.gain.value = 0.58;
+    const gB = ctx.createGain();
+    gB.gain.value = 0.28;
+
+    this.ritualOscA.connect(gA);
+    this.ritualOscB.connect(gB);
+    gA.connect(this.ritualFilter);
+    gB.connect(this.ritualFilter);
+    this.ritualFilter.connect(this.ritualGain);
+    this.ritualGain.connect(this.ambienceGain);
+
+    this.ritualOscA.start();
+    this.ritualOscB.start();
+
+    if (this.pinkNoiseBuffer) {
+      const breathSrc = ctx.createBufferSource();
+      breathSrc.buffer = this.pinkNoiseBuffer;
+      breathSrc.loop = true;
+
+      this.ritualBreathFilter = ctx.createBiquadFilter();
+      this.ritualBreathFilter.type = 'lowpass';
+      this.ritualBreathFilter.frequency.value = 320;
+      this.ritualBreathFilter.Q.value = 0.7;
+
+      this.ritualBreathGain = ctx.createGain();
+      this.ritualBreathGain.gain.value = 0.0001;
+
+      breathSrc.connect(this.ritualBreathFilter);
+      this.ritualBreathFilter.connect(this.ritualBreathGain);
+      this.ritualBreathGain.connect(this.ambienceGain);
+      breathSrc.start();
+    }
+
+    this.ritualTensionOsc = ctx.createOscillator();
+    this.ritualTensionOsc.type = 'sine';
+    this.ritualTensionOsc.frequency.value = 329.63; // E4 subtle cryo crystal
+    this.ritualTensionGain = ctx.createGain();
+    this.ritualTensionGain.gain.value = 0.0001;
+    this.ritualTensionOsc.connect(this.ritualTensionGain);
+    this.ritualTensionGain.connect(this.ambienceGain);
+    this.ritualTensionOsc.start();
+  }
+
+  public setDreamRitualEnvelope(
+    active: boolean,
+    warmth: number,
+    tension: number,
+    submersion: number
+  ): void {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (!active || this.isOutputMuted() || this.settings.musicEnabled === false || this.ctx.state !== 'running') {
+      this.ritualGain?.gain.setTargetAtTime(0.0001, now, 0.22);
+      this.ritualBreathGain?.gain.setTargetAtTime(0.0001, now, 0.22);
+      this.ritualTensionGain?.gain.setTargetAtTime(0.0001, now, 0.22);
+      return;
+    }
+
+    this.ensureDreamRitualNodes();
+    const w = Math.max(0, Math.min(1, warmth));
+    const t = Math.max(0, Math.min(1, tension));
+    const sub = Math.max(0, Math.min(1, submersion));
+
+    if (this.ritualFilter && this.ritualGain) {
+      const cutoff = Math.max(130, (190 + w * 320) * (1 - sub * 0.45));
+      this.ritualFilter.frequency.setTargetAtTime(cutoff, now, 0.2);
+      this.ritualGain.gain.setTargetAtTime(0.018 + w * 0.044 + sub * 0.018, now, 0.22);
+    }
+    if (this.ritualBreathFilter && this.ritualBreathGain) {
+      this.ritualBreathFilter.frequency.setTargetAtTime(220 + (1 - sub) * 380, now, 0.2);
+      this.ritualBreathGain.gain.setTargetAtTime(0.008 + sub * 0.022, now, 0.22);
+    }
+    if (this.ritualTensionGain) {
+      this.ritualTensionGain.gain.setTargetAtTime(Math.max(0.0001, t * 0.016), now, 0.2);
+    }
   }
 
   private startGenerativeScheduler(): void {
@@ -1169,6 +1287,44 @@ export class AudioEngine {
       this.shortClick(980, 0.035, 0.058, now + 0.74, 'triangle');
       this.playGlassNote(880.0, 0.048, 0.08, 1.65, now + 0.76, 'sine', this.sfxGain);
       this.playGlassNote(440.0, 0.036, 0.25, 1.85, now + 0.92, 'triangle', this.sfxGain);
+    } else if (cue === 'dream_flash') {
+      const nowMs = performance.now();
+      if (nowMs - (this.lastDreamCueTimes.dream_flash ?? 0) < 320) return;
+      this.lastDreamCueTimes.dream_flash = nowMs;
+      // Restrained nostalgic mist chime + subtle air shimmer
+      this.playGlassNote(220.0, 0.042, 0.14, 1.35, now, 'triangle', this.sfxGain);
+      this.playGlassNote(329.63, 0.032, 0.2, 1.45, now + 0.06, 'sine', this.sfxGain);
+      this.playGlassNote(493.88, 0.018, 0.26, 1.55, now + 0.14, 'sine', this.sfxGain);
+    } else if (cue === 'dream_wipe') {
+      const nowMs = performance.now();
+      if (nowMs - (this.lastDreamCueTimes.dream_wipe ?? 0) < 120) return;
+      this.lastDreamCueTimes.dream_wipe = nowMs;
+      if (this.pinkNoiseBuffer) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.pinkNoiseBuffer;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(840 + Math.random() * 260, now);
+        bp.Q.value = 1.6;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.034, now + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(this.sfxGain);
+        src.start(now, Math.random() * 1.4, 0.16);
+      }
+    } else if (cue === 'dream_hover') {
+      const nowMs = performance.now();
+      if (nowMs - (this.lastDreamCueTimes.dream_hover ?? 0) < 160) return;
+      this.lastDreamCueTimes.dream_hover = nowMs;
+      this.playGlassNote(392.0 + Math.random() * 24, 0.016, 0.02, 0.18, now, 'sine', this.sfxGain);
+    } else if (cue === 'dream_melt') {
+      // Unhurried warm wet-glaze swell matched to D2 Frosted Surface Melt
+      this.playGlassNote(146.83, 0.048, 0.52, 2.2, now, 'triangle', this.sfxGain);
+      this.playGlassNote(220.0, 0.038, 0.65, 2.4, now + 0.16, 'sine', this.sfxGain);
+      this.playGlassNote(329.63, 0.024, 0.85, 2.5, now + 0.38, 'sine', this.sfxGain);
     } else if (cue === 'overseer_slice') {
       // Sharp sterile clinical signal slice
       this.shortClick(1420, 0.11, 0.12, now, 'triangle');

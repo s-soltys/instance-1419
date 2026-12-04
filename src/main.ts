@@ -18,6 +18,10 @@ function bootstrap(): void {
   }
 
   const params = new URLSearchParams(window.location.search);
+  if (params.get('dreamstudio') === '1' || params.get('studio') === 'dream') {
+    void import('./studio/dream/DreamStudioApp').then((m) => m.mountDreamStudio(appRoot));
+    return;
+  }
   if (params.get('studio') === '1' || params.get('cast') === '1') {
     void import('./studio/CastStudioApp').then((m) => m.mountCastStudio(appRoot));
     return;

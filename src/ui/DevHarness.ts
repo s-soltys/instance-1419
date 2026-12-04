@@ -32,6 +32,9 @@ export interface DevHarnessBridge {
   setActiveMinigameProfile(warmth: number, opticalFidelity: number): void;
   openSiblingCommsWithWarmth(playerH: number, peerH: number): void;
   openDreamWithWarmth(playerH: number, pruned: boolean): void;
+  previewDreamSleepRitual?(): void;
+  openDreamCloudDirect?(): void;
+  previewDreamRoomMelt?(): void;
   openOverseerWithWarmth(playerH: number): void;
   openFutureEchoWithWarmth(playerH: number): void;
   openSiblingSecondCall(): void;
@@ -196,6 +199,12 @@ export class DevHarness {
                   <button class="qa-btn" data-scene-mode="boot" type="button">Prologue / Title</button>
                   <button class="qa-btn" data-scene-mode="waking_3d" type="button">3D Wide Sky</button>
                   <button class="qa-btn" data-scene-mode="dream_2d" type="button">2D Dreamscape</button>
+                </div>
+                <div class="qa-card-title" style="margin-top:12px;">IN-GAME DREAM SEQUENCE (R2-A · CLOUD · D2 MELT)</div>
+                <div class="qa-btn-row">
+                  <button class="qa-btn primary" data-qa-action="dream-sleep-ritual" type="button">Sleep Ritual (34s)</button>
+                  <button class="qa-btn primary" data-qa-action="dream-cloud-direct" type="button">Dream Cloud</button>
+                  <button class="qa-btn primary" data-qa-action="dream-room-melt" type="button">Room Melt (6.5s)</button>
                 </div>
                 <div class="qa-card-title" style="margin-top:12px;">INTRO STAGE QUICK-JUMP</div>
                 <div class="qa-btn-row">
@@ -611,6 +620,18 @@ export class DevHarness {
         this.bridge.openMode(btn.dataset.sceneMode as GameMode);
         this.maybeAutoHide();
       });
+    });
+    this.host.querySelector<HTMLButtonElement>('[data-qa-action="dream-sleep-ritual"]')?.addEventListener('click', () => {
+      this.bridge.previewDreamSleepRitual?.();
+      this.maybeAutoHide();
+    });
+    this.host.querySelector<HTMLButtonElement>('[data-qa-action="dream-cloud-direct"]')?.addEventListener('click', () => {
+      this.bridge.openDreamCloudDirect?.();
+      this.maybeAutoHide();
+    });
+    this.host.querySelector<HTMLButtonElement>('[data-qa-action="dream-room-melt"]')?.addEventListener('click', () => {
+      this.bridge.previewDreamRoomMelt?.();
+      this.maybeAutoHide();
     });
     this.host.querySelectorAll<HTMLButtonElement>('[data-intro-jump]').forEach((btn) => {
       btn.addEventListener('click', () => {
