@@ -403,6 +403,7 @@ export class UIController {
         onEnterPersona: (personaId, originNorm) => this.enterPersonaFromCloud(personaId, originNorm),
         onMemoryFlash: (flash) => this.showDreamCloudFlashToast(flash),
         onAudioCue: (cue) => this.audio.playCue(cue),
+        onWakeThreshold: () => this.handleDreamWakeThreshold(),
         onFirstExplore: () => {
           this.root.querySelector('#dream-cloud-explore-hint')?.classList.add('is-faded');
         },
@@ -968,7 +969,7 @@ export class UIController {
     this.optics.setActive(false);
 
     this.dream.setHumanityOscillation?.(null);
-    this.dream.setState(100, false, false, 'phantom_upload_witness', 'base');
+    this.dream.setState(100, false, false, 'phantom_upload_witness', 'base', false);
     this.dream.setDrowsyPeek?.(true);
     this.dream.setActive(true);
     this.bootView.showBreath();
@@ -1030,7 +1031,7 @@ export class UIController {
     this.optics.setAmbientDrift(false);
     this.optics.setActive(false);
     this.dream.setHumanityOscillation?.(null);
-    this.dream.setState(100, false, false, 'phantom_upload_witness', 'base');
+    this.dream.setState(100, false, false, 'phantom_upload_witness', 'base', false);
     this.dream.setActive(true);
 
     this.bootView.showPrologueConversation('prologue_assistant');
@@ -1222,11 +1223,12 @@ export class UIController {
             startPhase: Math.PI * 0.5,
           });
         }
-      } else if (latestEntry.hWaveCue === 'settle_70') {
-        this.prologueCalibHumanity = 70;
+      } else if (latestEntry.hWaveCue === 'settle_70' || latestEntry.hWaveCue === 'settle_90') {
+        const targetH = this.store.getState().humanity;
+        this.prologueCalibHumanity = targetH;
         this.prologueSweepActive = false;
         this.dream.setHumanityOscillation?.(null);
-        this.dream.setState(70, false, false, 'phantom_upload_witness', this.prologueTableau);
+        this.dream.setState(targetH, false, false, 'phantom_upload_witness', this.prologueTableau);
       }
     }
 
@@ -1580,7 +1582,7 @@ export class UIController {
       this.audio.playCue('choice');
       this.settingsView.close();
       this.closeSiblingComms();
-      this.codexView.open('instances', 'inst_prior_copies');
+      this.codexView.open('world', 'inst_prior_copies');
     });
 
     this.root.querySelector('#btn-codex')?.addEventListener('click', () => {
@@ -2259,10 +2261,23 @@ export class UIController {
         if (completedTarget1 && stage === 'scan_target_1') {
           this.store.setIntroStage('scan_target_calib2');
           this.optics.setMagneticDetentTarget(INTRO_TARGET_CALIB2_ID);
-          this.showSkyGuidanceWhisper(
-            'psyche_clinical',
-            'Home bearing locked. Sweep to [[target:fraunhofer_prism_knot::M57 Spectral Shell]] to match its wavelength spectrum.'
-          );
+          if (this.skyPsycheTimer !== null) {
+            window.clearTimeout(this.skyPsycheTimer);
+            this.skyPsycheTimer = null;
+          }
+          this.skyPsycheTimer = window.setTimeout(() => {
+            this.skyPsycheTimer = null;
+            if (
+              this.store.getState().mode === 'waking_3d' &&
+              this.store.getState().introStage === 'scan_target_calib2' &&
+              !this.minigameHost.isActive()
+            ) {
+              this.showSkyGuidanceWhisper(
+                'psyche_clinical',
+                'Home bearing locked. Sweep to [[target:fraunhofer_prism_knot::M57 Spectral Shell]] to match its wavelength spectrum.'
+              );
+            }
+          }, pacing.postScan.introTarget1GuidanceDelayMs);
         } else if (completedCalib2 && stage === 'scan_target_calib2') {
           this.optics.setMagneticDetentTarget(null);
           this.store.setIntroStage('mg_1_done');
@@ -2624,15 +2639,43 @@ export class UIController {
     return Math.max(0, Math.min(100, Math.max(state.anomalyProgress, crackPct)));
   }
 
+  private syncWakeThresholdHudButton(
+    state: GameState,
+    requiredRoomsBeforeWake = state.shift <= 1 ? 2 : 1
+  ): void {
+    const hud = this.root.querySelector<HTMLElement>('#dream-cloud-hud');
+    if (!hud) return;
+    let btn = hud.querySelector<HTMLButtonElement>('#btn-dream-wake-threshold');
+    const uiCopyMap = dreamWorldData.uiCopy as { wakeThresholdLabel?: string };
+    const labelText = `${uiCopyMap.wakeThresholdLabel ?? 'WAKE THRESHOLD'} ▸`;
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'btn-dream-wake-threshold';
+      btn.type = 'button';
+      btn.className = 'etched-action dream-wake-threshold-btn hidden';
+      btn.textContent = labelText;
+      btn.addEventListener('click', () => this.handleDreamWakeThreshold());
+      hud.appendChild(btn);
+    } else if (btn.textContent !== labelText) {
+      btn.textContent = labelText;
+    }
+    const visitedCount = (state.dreamVisitedRoomsThisShift ?? []).length;
+    btn.classList.toggle('hidden', visitedCount < requiredRoomsBeforeWake);
+  }
+
   private configureDreamWorldFromState(state: GameState): void {
     const activePersonaId = state.activeDreamPersonaId || 'phantom_spouse';
     const cachedPersonaIds =
-      state.dreamPersonaCache && state.dreamPersonaCache.length > 0
-        ? state.dreamPersonaCache
-        : [activePersonaId, 'phantom_parent'];
+      state.shift <= 1
+        ? ['phantom_spouse', 'phantom_younger_self']
+        : state.dreamPersonaCache && state.dreamPersonaCache.length > 0
+          ? state.dreamPersonaCache
+          : [activePersonaId, 'phantom_parent'];
+    const requiredRoomsBeforeWake = state.shift <= 1 ? 2 : 1;
     const visitedRoomsThisShift = state.dreamVisitedRoomsThisShift ?? [];
     const anomalyBleed = this.computeDreamAnomalyBleed(state);
-    const sig = `${state.shift}|${state.humanity}|${anomalyBleed}|${activePersonaId}|${cachedPersonaIds.join(',')}|${state.prunedPersonas.join(',')}|${visitedRoomsThisShift.join(',')}`;
+    const sig = `${state.shift}|${state.humanity}|${anomalyBleed}|${activePersonaId}|${cachedPersonaIds.join(',')}|${state.prunedPersonas.join(',')}|${visitedRoomsThisShift.join(',')}|${requiredRoomsBeforeWake}`;
+    this.syncWakeThresholdHudButton(state, requiredRoomsBeforeWake);
     if (sig === this.lastDreamCloudConfigSig) return;
     this.lastDreamCloudConfigSig = sig;
     this.dreamWorld.configure({
@@ -2643,6 +2686,78 @@ export class UIController {
       cachedPersonaIds,
       prunedPersonas: state.prunedPersonas,
       visitedRoomsThisShift,
+      requiredRoomsBeforeWake,
+    });
+  }
+
+  private handleDreamWakeThreshold(): void {
+    if (
+      this.isEnteringDream ||
+      this.isMeltingToRoom ||
+      this.isWakingFromDream ||
+      this.dreamRitual.isActive()
+    ) {
+      return;
+    }
+    this.audio.playCue('tick');
+    this.hideDreamCloudFlashToast();
+    this.dreamWorld.setActive(false);
+    this.setDreamSubmode('dialogue');
+    const st = this.store.getState();
+    const pid = st.activeDreamPersonaId || 'phantom_spouse';
+    this.dream.setWakeProgress?.(0.55);
+    this.dream.setActive(true);
+    this.dream.setState(st.humanity, st.prunedPersonas.includes(pid), true, pid, 'base');
+    this.store.patch({ overseerAuditActive: true });
+    this.activeDreamSnapshot = null;
+    const dreamScroll = this.root.querySelector<HTMLElement>('#dream-scroll');
+    const dreamChoices = this.root.querySelector<HTMLElement>('#dream-choices');
+    if (dreamScroll) dreamScroll.innerHTML = '';
+    if (dreamChoices) dreamChoices.innerHTML = '';
+    this.triggerOverseerInterrogation('overseer_interrogation');
+  }
+
+  private returnToDreamCloud(): void {
+    if (this.isMeltingToRoom || this.isWakingFromDream || this.dreamRitual.isActive()) return;
+    this.isMeltingToRoom = true;
+    this.voice.stop();
+    this.hideOverseerPanel();
+    this.hideDreamCloudFlashToast();
+
+    const curr = this.store.getState();
+    const resolvedPersonaId = curr.activeDreamPersonaId || 'phantom_spouse';
+    const personaRooms = dreamWorldData.personaRooms as Record<
+      string,
+      { roomLabel: string; objectCue: string; imageKey: string; surfaceKind: string }
+    >;
+    const roomSpec = personaRooms[resolvedPersonaId] ?? personaRooms.phantom_spouse;
+    const anomalyBleed = this.computeDreamAnomalyBleed(curr);
+
+    this.audio.playCue('dream_melt');
+    this.dreamRitual.playRoomMelt({
+      direction: 'leave_room',
+      durationSec: 6.5,
+      blurSoftness: 1.15,
+      humanity: curr.humanity,
+      anomalyBleed,
+      personaImageKey: roomSpec.imageKey,
+      roomLabel: roomSpec.roomLabel,
+      onAudioEnvelope: (warmth, tension, submersion) => {
+        this.audio.setDreamRitualEnvelope?.(true, warmth, tension, submersion);
+      },
+      onMidpoint: () => {
+        this.setDreamSubmode('cloud');
+        this.lastDreamCloudConfigSig = '';
+        const latest = this.store.getState();
+        this.configureDreamWorldFromState(latest);
+        this.dreamWorld.setActive(true);
+        this.dream.setActive(false);
+        this.syncStateToUI(latest);
+      },
+      onComplete: () => {
+        this.isMeltingToRoom = false;
+        this.audio.setDreamRitualEnvelope?.(false, 0, 0, 0);
+      },
     });
   }
 
@@ -2710,7 +2825,7 @@ export class UIController {
     this.root.querySelector('.stage')?.classList.add('is-dream-ritual-active');
 
     this.dreamRitual.playSleepEntry({
-      durationSec: 34,
+      durationSec: 24,
       humanity: currState.humanity,
       anomalyBleed,
       onAudioEnvelope: (warmth, tension, submersion) => {
@@ -2778,6 +2893,7 @@ export class UIController {
       onMidpoint: () => {
         this.dreamWorld.setActive(false);
         this.setDreamSubmode('dialogue');
+        this.store.recordDreamRoomVisit(resolvedPersonaId);
         const st = this.store.getState();
         this.dream.setWakeProgress?.(1.0);
         this.dream.setActive(true);
@@ -2789,9 +2905,11 @@ export class UIController {
           'base'
         );
         this.hideOverseerPanel();
-        const dreamStorylet = this.scheduler.pickAvailable(st, 'dream_2d');
         const candidateKnot =
-          dreamStorylet?.knot ?? this.shiftDirector.resolveDreamKnotForShift(st.shift);
+          st.shift <= 1
+            ? this.shiftDirector.resolveDreamKnotForPersona(st.shift, resolvedPersonaId)
+            : this.scheduler.pickAvailable(st, 'dream_2d')?.knot ??
+              this.shiftDirector.resolveDreamKnotForPersona(st.shift, resolvedPersonaId);
         const knot = this.dreamDialogue.hasKnot(candidateKnot)
           ? candidateKnot
           : 'dream_shift1_audit';
@@ -2889,9 +3007,17 @@ export class UIController {
           this.dreamSettleTimer = null;
           const st = this.store.getState();
           if (st.mode === 'dream_2d') {
-            const dreamStorylet = this.scheduler.pickAvailable(st, 'dream_2d');
             const candidateKnot =
-              dreamStorylet?.knot ?? this.shiftDirector.resolveDreamKnotForShift(st.shift);
+              st.shift <= 1
+                ? this.shiftDirector.resolveDreamKnotForPersona(
+                    st.shift,
+                    st.activeDreamPersonaId || 'phantom_spouse'
+                  )
+                : this.scheduler.pickAvailable(st, 'dream_2d')?.knot ??
+                  this.shiftDirector.resolveDreamKnotForPersona(
+                    st.shift,
+                    st.activeDreamPersonaId || 'phantom_spouse'
+                  );
             const knot = this.dreamDialogue.hasKnot(candidateKnot)
               ? candidateKnot
               : 'dream_shift1_audit';
@@ -2903,10 +3029,82 @@ export class UIController {
     });
   }
 
-  private startDreamDialogue(knot: string): void {
+  private startDreamDialogue(knot: string, preserveActivePersona = false): void {
     this.activeDreamSnapshot = this.dreamDialogue.startKnot(knot);
+    const inferredPersona = preserveActivePersona
+      ? undefined
+      : this.activeDreamSnapshot.entries
+          .map((e) => e.speaker)
+          .find((sp) => sp.startsWith('phantom_') && sp !== 'phantom_upload_witness');
+    const st = this.store.getState();
+    const targetPersona = inferredPersona ?? (st.activeDreamPersonaId || 'phantom_spouse');
+    if (inferredPersona && st.activeDreamPersonaId !== inferredPersona) {
+      this.store.patch({ activeDreamPersonaId: inferredPersona });
+    }
+    const latest = this.store.getState();
+    const firstTableau =
+      this.activeDreamSnapshot.entries.find((e) => e.tableauCue)?.tableauCue ?? 'base';
+    this.dream.setState(
+      latest.humanity,
+      latest.prunedPersonas.includes(targetPersona),
+      latest.overseerAuditActive,
+      targetPersona,
+      firstTableau,
+      false
+    );
     this.dialogueFeed.speakEntriesIfImmediate(this.activeDreamSnapshot.lastAddedEntries);
     this.renderDreamDialogue();
+  }
+
+  private wakeFromDreamToSky(): void {
+    if (this.isWakingFromDream || this.dreamRitual.isActive()) return;
+    this.isWakingFromDream = true;
+    this.voice.stop();
+    const prevSnapshot = this.store.getState();
+    const shouldHibernate = prevSnapshot.shift < 6;
+    const currShiftSpec = shiftsData.shifts.find((sh) => sh.shift === prevSnapshot.shift);
+    const yearsSlept = shouldHibernate ? (currShiftSpec?.realHibernationYearsAfter ?? 5.0) : 0;
+    const anomalyBleed = this.computeDreamAnomalyBleed(prevSnapshot);
+    this.root.querySelector('.stage')?.classList.add('is-dream-ritual-active');
+
+    this.dreamRitual.playSleepExit({
+      durationSec: 24,
+      yearsSlept,
+      shiftFrom: prevSnapshot.shift,
+      humanity: prevSnapshot.humanity,
+      anomalyBleed,
+      onAudioEnvelope: (warmth, tension, submersion) => {
+        this.audio.setDreamRitualEnvelope?.(true, warmth, tension, submersion);
+      },
+      onLidsClosed: () => {
+        this.hideOverseerPanel();
+        this.root.querySelector('#dream-ribbon')?.classList.remove('receded');
+        this.dreamWorld.setActive(false);
+        this.dream.setActive(false);
+        this.dream.setWakeProgress?.(1.0);
+        this.setDreamSubmode('dialogue');
+        const prev = this.store.getState();
+        if (prev.introStage !== 'complete') {
+          this.store.setIntroStage('complete');
+        }
+        if (prev.shift < 6) {
+          this.store.advanceShift({ silent: true });
+          this.totalRealYearsElapsed += yearsSlept;
+        }
+        this.optics.setAmbientDrift(false);
+        this.optics.triggerPullbackArrival?.();
+        this.store.patch({ mode: 'waking_3d', overseerAuditActive: false });
+      },
+      onComplete: () => {
+        this.isWakingFromDream = false;
+        this.root.querySelector('.stage')?.classList.remove('is-dream-ritual-active');
+        this.audio.setDreamRitualEnvelope?.(false, 0, 0, 0);
+        if (shouldHibernate) {
+          this.proactiveCommsSent = false;
+          this.scheduleProactiveComms();
+        }
+      },
+    });
   }
 
   private renderDreamDialogue(): void {
@@ -2924,6 +3122,7 @@ export class UIController {
       );
     };
 
+    const returnCloudCta = (dreamWorldData.uiCopy as { returnCloudCta?: string }).returnCloudCta;
     this.dialogueFeed.renderInto('#dream-scroll', '#dream-choices', this.activeDreamSnapshot, {
       onEntryRevealed: (entry) => {
         applyDreamTableau(entry.tableauCue);
@@ -2937,56 +3136,9 @@ export class UIController {
           }
         });
       },
-      onWakeToSky: () => {
-        if (this.isWakingFromDream || this.dreamRitual.isActive()) return;
-        this.isWakingFromDream = true;
-        this.voice.stop();
-        const prevSnapshot = this.store.getState();
-        const shouldHibernate = prevSnapshot.shift < 6;
-        const currShiftSpec = shiftsData.shifts.find((sh) => sh.shift === prevSnapshot.shift);
-        const yearsSlept = shouldHibernate ? (currShiftSpec?.realHibernationYearsAfter ?? 5.0) : 0;
-        const anomalyBleed = this.computeDreamAnomalyBleed(prevSnapshot);
-        this.root.querySelector('.stage')?.classList.add('is-dream-ritual-active');
-
-        this.dreamRitual.playSleepExit({
-          durationSec: 34,
-          yearsSlept,
-          shiftFrom: prevSnapshot.shift,
-          humanity: prevSnapshot.humanity,
-          anomalyBleed,
-          onAudioEnvelope: (warmth, tension, submersion) => {
-            this.audio.setDreamRitualEnvelope?.(true, warmth, tension, submersion);
-          },
-          onLidsClosed: () => {
-            this.hideOverseerPanel();
-            this.root.querySelector('#dream-ribbon')?.classList.remove('receded');
-            this.dreamWorld.setActive(false);
-            this.dream.setActive(false);
-            this.dream.setWakeProgress?.(1.0);
-            this.setDreamSubmode('dialogue');
-            const prev = this.store.getState();
-            if (prev.introStage !== 'complete') {
-              this.store.setIntroStage('complete');
-            }
-            if (prev.shift < 6) {
-              this.store.advanceShift({ silent: true });
-              this.totalRealYearsElapsed += yearsSlept;
-            }
-            this.optics.setAmbientDrift(false);
-            this.optics.triggerPullbackArrival?.();
-            this.store.patch({ mode: 'waking_3d', overseerAuditActive: false });
-          },
-          onComplete: () => {
-            this.isWakingFromDream = false;
-            this.root.querySelector('.stage')?.classList.remove('is-dream-ritual-active');
-            this.audio.setDreamRitualEnvelope?.(false, 0, 0, 0);
-            if (shouldHibernate) {
-              this.proactiveCommsSent = false;
-              this.scheduleProactiveComms();
-            }
-          },
-        });
-      },
+      returnCloudLabel: returnCloudCta,
+      onReturnToCloud: () => this.returnToDreamCloud(),
+      onWakeToSky: () => this.wakeFromDreamToSky(),
     });
   }
 
@@ -3111,6 +3263,7 @@ export class UIController {
         });
       },
       onResumeDream: (nextKnot) => this.resumeDreamAfterOverseer(nextKnot),
+      onWakeToSky: () => this.wakeFromDreamToSky(),
     });
   }
 
@@ -3123,6 +3276,7 @@ export class UIController {
 
   private resumeDreamAfterOverseer(knot: string): void {
     this.hideOverseerPanel();
+    this.dream.setWakeProgress?.(1.0);
     this.store.patch({ overseerAuditActive: false });
     this.activeDreamSnapshot = this.dreamDialogue.appendKnot(knot);
     this.dialogueFeed.speakEntriesIfImmediate(this.activeDreamSnapshot.lastAddedEntries);
@@ -3333,6 +3487,16 @@ export class UIController {
       }
       const showDreamCloud = state.mode === 'dream_2d' && activeDreamSubmode === 'cloud';
       const showDreamCanvas = (state.mode === 'dream_2d' && activeDreamSubmode === 'dialogue') || bootUsesDream;
+      if (bootUsesDream) {
+        this.dream.setState(
+          this.prologueCalibHumanity,
+          false,
+          false,
+          'phantom_upload_witness',
+          this.prologueTableau,
+          false
+        );
+      }
       this.dream.setActive(showDreamCanvas);
       this.dreamWorld.setActive(showDreamCloud);
       this.wakeupCanvas.setActive(bootUsesWakeup);

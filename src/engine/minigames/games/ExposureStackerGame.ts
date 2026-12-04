@@ -1,13 +1,5 @@
 import { platform } from '../../../platform/PlatformAdapter';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
-import {
-  drawVernierStrip,
-  hitVernierStrip,
-  layoutVernierRowInto,
-  valueFromStripX,
-  type VernierItemInput,
-  type VernierStripSpec,
-} from '../core/vernierWidgets';
 import { getPlateCanvasPair } from '../render/BackdropCachePipeline';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
 import { drawOpticalStar } from '../render/StarPSFAtlas';
@@ -59,6 +51,19 @@ interface ExposureScenarioConfig {
   centralFlareBias: number;
   speedMul: number;
   labelTag: string;
+}
+
+const TAU = Math.PI * 2;
+const BEZEL_START_ANG = Math.PI * 0.72;
+const BEZEL_SPAN_RAD = Math.PI * 1.56;
+const IRIS_MIN = 0.14;
+const IRIS_MAX = 1.0;
+
+function angleDeltaRad(a: number, b: number): number {
+  let d = (a - b) % TAU;
+  if (d > Math.PI) d -= TAU;
+  if (d < -Math.PI) d += TAU;
+  return d;
 }
 
 const EXP_PLATES: readonly [CosmicPlateId, CosmicPlateId, CosmicPlateId] = [
@@ -126,7 +131,12 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
   private shutterBlade01 = 0; // 0 = closed, 1 = open
   private exposure01 = 0;
   private iris01 = 0.72;
-  private dragMode: 'iris' | 'rim' | null = null;
+  private dragMode: 'bezel' | 'rim' | null = null;
+  private rimGrabOffsetPx = 0;
+  private rimStartDist = 0;
+  private rimStartAng = 0;
+  private rimLastAng = 0;
+  private rimGesture: 'radial' | 'ang' | null = null;
 
   private hazards: HazardTrack[] = [];
   private hazardCooldown = 1.5;
@@ -139,11 +149,6 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
   private noiseSpecks: Float32Array = new Float32Array(0);
   private stageHazardRng: () => number = () => 0.5;
   private lastSparkAt = -10;
-
-  private readonly irisStripBuf: VernierStripSpec[] = [];
-  private readonly irisItemInput: VernierItemInput[] = [
-    { key: 'iris', label: 'APERTURE IRIS', val01: 0.72, rightText: 'f/2.8' },
-  ];
 
   protected override onMount(): void {
     this.scenario = SCENARIOS[this.iterationIndex % SCENARIOS.length];
@@ -223,19 +228,36 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     const compact = h < 450;
     const scale = Math.min(w, h);
     const minMul = 0.095;
-    const maxMul = compact ? 0.195 : 0.245;
+    const maxMul = compact ? 0.22 : 0.255;
     const minR = scale * minMul;
     const maxR = scale * maxMul;
     const apR = lerp(minR, maxR, clamp(this.iris01, 0, 1));
+    const barrelR = maxR + (compact ? 14 : 18);
     return {
       cx: w * 0.5,
-      cy: compact ? h * 0.365 : h * 0.425,
+      cy: compact ? h * 0.45 : h * 0.46,
       scale,
       minR,
       maxR,
       apR,
+      barrelR,
       compact,
     };
+  }
+
+  private irisToBezelAngle(val01: number): number {
+    const t = clamp((val01 - IRIS_MIN) / (IRIS_MAX - IRIS_MIN), 0, 1);
+    return BEZEL_START_ANG + t * BEZEL_SPAN_RAD;
+  }
+
+  private bezelAngleToIris(angRad: number): number {
+    let rel = (angRad - BEZEL_START_ANG) % TAU;
+    if (rel < 0) rel += TAU;
+    if (rel > BEZEL_SPAN_RAD) {
+      const gapHalf = (TAU - BEZEL_SPAN_RAD) * 0.5;
+      return rel - BEZEL_SPAN_RAD < gapHalf ? IRIS_MAX : IRIS_MIN;
+    }
+    return clamp(lerp(IRIS_MIN, IRIS_MAX, rel / BEZEL_SPAN_RAD), IRIS_MIN, IRIS_MAX);
   }
 
   private getTelegraphLeadSec(): number {
@@ -350,49 +372,74 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
       return;
     }
 
-    // 1. Aperture Iris Vernier Strip
-    const strip = this.irisStripBuf[0];
-    if (strip && hitVernierStrip(strip, px, py)) {
-      this.dragMode = 'iris';
-      this.iris01 = clamp(valueFromStripX(strip, px), 0.14, 1);
+    const { cx, cy, apR, maxR, barrelR } = this.getApertureGeometry(this.width, this.height);
+    const dist = Math.hypot(px - cx, py - cy);
+    const rimInner = Math.max(16, apR - 10);
+
+    // 1. Concentric outer Zeiss f-stop bezel ring (circumferential f-stop dial)
+    if (dist >= maxR + 2 && dist <= barrelR + 24) {
+      this.dragMode = 'bezel';
+      this.iris01 = this.bezelAngleToIris(Math.atan2(py - cy, px - cx));
       platform.triggerHaptic('vernierTick', 0.4);
       return;
     }
 
-    const { cx, cy, apR } = this.getApertureGeometry(this.width, this.height);
-    // 2. Dedicated rim resize handle tab on right edge of aperture
-    const tabX = cx + apR;
-    const tabY = cy;
-    if (Math.hypot(px - tabX, py - tabY) <= 24) {
+    // 2. Moving iris rim ring (supports both radial pull & circumferential twist!)
+    if (dist > rimInner && dist < maxR + 2) {
       this.dragMode = 'rim';
+      this.rimGrabOffsetPx = dist - apR;
+      this.rimStartDist = dist;
+      this.rimStartAng = Math.atan2(py - cy, px - cx);
+      this.rimLastAng = this.rimStartAng;
+      this.rimGesture = null;
       platform.triggerHaptic('vernierTick', 0.4);
       return;
     }
 
     // 3. Tapping inside circular aperture cleanly latches/toggles shutter!
-    if (Math.hypot(px - cx, py - cy) <= apR + 10) {
+    if (dist <= rimInner) {
       this.setShutter(!this.shutterOpen);
     }
   }
 
   protected override onPointerMove(ev: PointerLocalEvent): void {
     if (!this.dragMode || this.stageClearTimer > 0 || this.phase !== 'expose') return;
-    if (this.dragMode === 'iris' && this.irisStripBuf[0]) {
-      this.iris01 = clamp(valueFromStripX(this.irisStripBuf[0], ev.x), 0.14, 1);
-    } else if (this.dragMode === 'rim') {
-      const { cx, cy, minR, maxR } = this.getApertureGeometry(this.width, this.height);
-      const r = Math.hypot(ev.x - cx, ev.y - cy);
-      this.iris01 = clamp((r - minR) / Math.max(1, maxR - minR), 0.14, 1);
+    const { cx, cy, minR, maxR } = this.getApertureGeometry(this.width, this.height);
+    const ang = Math.atan2(ev.y - cy, ev.x - cx);
+    if (this.dragMode === 'bezel') {
+      this.iris01 = this.bezelAngleToIris(ang);
+      return;
+    }
+
+    const r = Math.hypot(ev.x - cx, ev.y - cy);
+    if (!this.rimGesture) {
+      const radialMove = Math.abs(r - this.rimStartDist);
+      const tangMove = Math.abs(angleDeltaRad(ang, this.rimStartAng)) * Math.max(24, r);
+      if (radialMove > 5 && radialMove >= tangMove) {
+        this.rimGesture = 'radial';
+      } else if (tangMove > 6 && tangMove > radialMove) {
+        this.rimGesture = 'ang';
+      }
+    }
+
+    if (this.rimGesture === 'ang') {
+      const dA = angleDeltaRad(ang, this.rimLastAng);
+      this.rimLastAng = ang;
+      this.iris01 = clamp(this.iris01 + dA / (Math.PI * 1.15), IRIS_MIN, IRIS_MAX);
+    } else {
+      const effR = r - this.rimGrabOffsetPx;
+      this.iris01 = clamp((effR - minR) / Math.max(1, maxR - minR), IRIS_MIN, IRIS_MAX);
     }
   }
 
   protected override onPointerUp(): void {
     this.dragMode = null;
+    this.rimGesture = null;
   }
 
   protected override onWheel(deltaY: number): boolean {
     if (this.phase !== 'expose' || this.stageClearTimer > 0) return false;
-    this.iris01 = clamp(this.iris01 - deltaY * 0.0008, 0.14, 1);
+    this.iris01 = clamp(this.iris01 - deltaY * 0.0008, IRIS_MIN, IRIS_MAX);
     return true;
   }
 
@@ -408,12 +455,15 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     if (e.code === 'Space' && !e.repeat) {
       e.preventDefault();
       this.setShutter(true);
-    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+    } else if (e.key === 'Enter') {
       e.preventDefault();
-      this.iris01 = clamp(this.iris01 - 0.06, 0.14, 1);
-    } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      this.setShutter(!this.shutterOpen);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.key === 'q' || e.key === 'Q') {
       e.preventDefault();
-      this.iris01 = clamp(this.iris01 + 0.06, 0.14, 1);
+      this.iris01 = clamp(this.iris01 - 0.06, IRIS_MIN, IRIS_MAX);
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'e' || e.key === 'E') {
+      e.preventDefault();
+      this.iris01 = clamp(this.iris01 + 0.06, IRIS_MIN, IRIS_MAX);
     }
   }
 
@@ -683,7 +733,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
       return;
     }
 
-    const { cx, cy, scale, apR, compact } = this.getApertureGeometry(w, h);
+    const { cx, cy, scale, apR, barrelR, compact } = this.getApertureGeometry(w, h);
     const pair = getPlateCanvasPair(this.activePlateId, w, h);
 
     // Clipped Circular Sensor Developing Plate (0ms cached blurred->sharp crossfade, ZERO ctx.filter!)
@@ -821,22 +871,128 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
       c2d.restore();
     }
 
-    // Aperture Iris Ring + Dedicated Right-Rim Resize Tab + Centered Compact Label (NEVER overflows rim!)
+    // Aperture Iris Ring + Concentric Zeiss f-stop Bezel Collar (replaces detached bottom slider!)
+    const fStop = lerp(5.6, 2.0, this.iris01);
+    const snrSigma = Math.sqrt(this.exposure01) * 18.0;
+    const isAdjusting = this.dragMode !== null;
+    const fastZone = this.iris01 >= 0.65;
+    const irisCol =
+      this.spoilFlash > 0.1
+        ? '#ff6b6b'
+        : this.shutterOpen
+        ? this.palette.lockHex
+        : fastZone
+        ? this.palette.lockHex
+        : this.palette.accentHex;
+
     c2d.save();
+    // 1. Inner moving diaphragm rim + 4 subtle knurled rim ticks (N/S/E/W)
     c2d.strokeStyle = this.spoilFlash > 0.1 ? '#ff6b6b' : this.shutterOpen ? this.palette.lockHex : this.palette.accentHex;
-    c2d.lineWidth = this.shutterOpen ? 2.8 : 1.9;
+    c2d.lineWidth = this.shutterOpen ? 2.6 : 1.9;
     c2d.beginPath();
     c2d.arc(cx, cy, apR, 0, Math.PI * 2);
     c2d.stroke();
 
-    // Dedicated knurled iris rim tab on right edge
-    c2d.fillStyle = '#07101c';
     c2d.strokeStyle = this.palette.accentHex;
+    c2d.globalAlpha = 0.72;
+    c2d.lineWidth = 1.6;
+    c2d.beginPath();
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 2;
+      c2d.moveTo(cx + Math.cos(a) * (apR - 3.5), cy + Math.sin(a) * (apR - 3.5));
+      c2d.lineTo(cx + Math.cos(a) * (apR + 4.5), cy + Math.sin(a) * (apR + 4.5));
+    }
+    c2d.stroke();
+    c2d.globalAlpha = 1;
+
+    // 2. Concentric outer Zeiss f-stop bezel ring at barrelR
+    const bezelEndAng = BEZEL_START_ANG + BEZEL_SPAN_RAD;
+    const channelW = compact ? 10 : 12;
+    c2d.strokeStyle = isAdjusting ? `rgba(${this.palette.accentRgb}, 0.14)` : 'rgba(180, 212, 238, 0.06)';
+    c2d.lineWidth = channelW;
+    c2d.lineCap = 'round';
+    c2d.beginPath();
+    c2d.arc(cx, cy, barrelR, BEZEL_START_ANG, bezelEndAng);
+    c2d.stroke();
+
+    c2d.lineCap = 'butt';
+    c2d.strokeStyle = 'rgba(196, 224, 248, 0.24)';
+    c2d.lineWidth = 1.1;
+    c2d.beginPath();
+    c2d.arc(cx, cy, barrelR, BEZEL_START_ANG, bezelEndAng);
+    c2d.stroke();
+
+    // Optimal fast-gathering zone arc (f/2.0..f/2.8, iris01 >= 0.65)
+    const optStartAng = this.irisToBezelAngle(0.65);
+    c2d.strokeStyle = `rgba(${this.palette.lockRgb}, ${fastZone ? 0.55 : 0.26})`;
+    c2d.lineWidth = 2.2;
+    c2d.beginPath();
+    c2d.arc(cx, cy, barrelR, optStartAng, bezelEndAng);
+    c2d.stroke();
+
+    // Calibrated f-stop ticks & labels along lens barrel (f/5.6, f/4.0, f/2.8, f/2.0)
+    c2d.strokeStyle = 'rgba(200, 224, 248, 0.36)';
+    c2d.lineWidth = 1;
+    c2d.beginPath();
+    for (let t = 0; t <= 24; t++) {
+      const a = BEZEL_START_ANG + (t / 24) * BEZEL_SPAN_RAD;
+      const len = t % 6 === 0 ? 5.5 : 2.8;
+      c2d.moveTo(cx + Math.cos(a) * (barrelR - len), cy + Math.sin(a) * (barrelR - len));
+      c2d.lineTo(cx + Math.cos(a) * (barrelR + len * 0.6), cy + Math.sin(a) * (barrelR + len * 0.6));
+    }
+    c2d.stroke();
+
+    const fStops: readonly [number, string][] = [
+      [0.14, 'f/5.6'],
+      [0.44, 'f/4.0'],
+      [0.78, 'f/2.8'],
+      [1.0, 'f/2.0'],
+    ];
+    c2d.font = `600 ${compact ? 7.5 : 8.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.textAlign = 'center';
+    for (let i = 0; i < fStops.length; i++) {
+      const [val, lbl] = fStops[i];
+      const a = this.irisToBezelAngle(val);
+      const lr = barrelR + (compact ? 11 : 14);
+      c2d.fillStyle = val >= 0.65 ? `rgba(${this.palette.lockRgb}, 0.72)` : 'rgba(196, 220, 244, 0.52)';
+      c2d.fillText(lbl, cx + Math.cos(a) * lr, cy + Math.sin(a) * lr + 3);
+    }
+
+    // Active illuminated bezel arc + rotating f-stop pip
+    const knobAng = this.irisToBezelAngle(this.iris01);
+    if (knobAng > BEZEL_START_ANG + 0.005) {
+      drawGlowStroke(
+        c2d,
+        (ctx) => {
+          ctx.arc(cx, cy, barrelR, BEZEL_START_ANG, knobAng);
+        },
+        irisCol,
+        isAdjusting ? 2.4 : 1.9,
+        { outerWidthMul: 2.6, outerAlpha: isAdjusting ? 0.3 : 0.18, coreAlpha: 0.94, lineCap: 'round' }
+      );
+    }
+
+    const kx = cx + Math.cos(knobAng) * barrelR;
+    const ky = cy + Math.sin(knobAng) * barrelR;
+    const pipR = compact ? 5.8 : 6.8;
+    c2d.fillStyle = '#050b14';
+    c2d.strokeStyle = irisCol;
     c2d.lineWidth = 1.8;
     c2d.beginPath();
-    c2d.arc(cx + apR, cy, 5.8, 0, Math.PI * 2);
+    c2d.arc(kx, ky, pipR, 0, Math.PI * 2);
     c2d.fill();
     c2d.stroke();
+    c2d.fillStyle = '#ffffff';
+    c2d.beginPath();
+    c2d.arc(kx, ky, 1.8, 0, Math.PI * 2);
+    c2d.fill();
+
+    // Inline bottom-gap f-stop etch on lens barrel
+    const modeTag = this.iris01 > 0.65 ? 'FAST' : this.iris01 < 0.42 ? 'DODGE' : 'MID';
+    c2d.font = `600 ${compact ? 8.5 : 9.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.fillStyle = irisCol;
+    c2d.textAlign = 'center';
+    c2d.fillText(`f/${fStop.toFixed(1)} · ${modeTag}`, cx, cy + barrelR * 0.94);
 
     if (!this.shutterOpen && this.stageClearTimer <= 0) {
       const fontSize = apR < 52 ? 8 : 9.5;
@@ -848,24 +1004,15 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     }
 
     // Live f-stop & SNR readout neatly above aperture
-    const fStop = lerp(5.6, 2.0, this.iris01);
-    const snrSigma = Math.sqrt(this.exposure01) * 18.0;
     c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
     c2d.fillStyle = 'rgba(204, 224, 244, 0.68)';
     c2d.textAlign = 'center';
     c2d.fillText(
       `${this.scenario.labelTag} · f/${fStop.toFixed(1)} · SNR ${snrSigma.toFixed(1)}σ`,
       cx,
-      compact ? 54 : 68
+      compact ? 50 : 66
     );
     c2d.restore();
-
-    // Bottom Aperture Iris Vernier (safely above #mg-helper-btn + prompt on 844x390!)
-    this.irisItemInput[0].label = 'APERTURE IRIS';
-    this.irisItemInput[0].val01 = this.iris01;
-    this.irisItemInput[0].rightText = `f/${fStop.toFixed(1)} · ${this.iris01 > 0.65 ? 'FAST' : this.iris01 < 0.42 ? 'DODGE' : 'MID'}`;
-    layoutVernierRowInto(this.irisStripBuf, w, h, this.irisItemInput, compact ? h - 114 : h - 134);
-    drawVernierStrip(c2d, this.irisStripBuf[0], this.palette.accentHex, this.palette.lockHex);
 
     this.drawSharedOverlays(
       c2d,
@@ -875,7 +1022,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
         ? {
             cx,
             cy,
-            radius: apR + 10,
+            radius: apR + 6,
             progress01: this.exposure01,
             colorHex: this.spoilFlash > 0.1 ? '#ff6b6b' : this.palette.lockHex,
             label: `${Math.round(this.exposure01 * 100)}%`,
@@ -950,9 +1097,9 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
       goalSummary:
         'Latch shutter open to reach 100% exposure, narrow iris around amber edge tracks, shut for crimson core flares, and reject the scarred Stage 3 sub-frame.',
       controlsDesktop:
-        'Click lens/button (or hold Space) for shutter; drag APERTURE IRIS, rim tab, wheel, or Arrows; keys 1–4 in Stage 3.',
+        'Click lens/button (or hold Space/Enter) for shutter; drag f-stop bezel ring, rim, wheel, Q/E, or Arrows; keys 1–4 in Stage 3.',
       controlsTouch:
-        'Tap lens/OPEN SHUTTER, slide APERTURE IRIS around edge streaks, and tap the scarred Stage 3 frame.',
+        'Tap lens/OPEN SHUTTER, drag the circular f-stop bezel ring around edge streaks, and tap the scarred Stage 3 frame.',
       warmthEffect:
         'Warm H% grants longer hazard telegraph warning lead; Cold H% switches to sharp CCD readout noise and faster peak gathering.',
     };

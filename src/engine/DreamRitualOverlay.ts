@@ -383,7 +383,7 @@ export class DreamRitualOverlay {
   playSleepEntry(opts: DreamSleepEntryOptions): void {
     if (this.disposed) return;
     this.cancel();
-    const durationSec = Math.max(4, opts.durationSec ?? 34);
+    const durationSec = Math.max(4, opts.durationSec ?? 24);
     this.active = {
       kind: 'sleep_entry',
       opts,
@@ -397,7 +397,7 @@ export class DreamRitualOverlay {
   playSleepExit(opts: DreamSleepExitOptions): void {
     if (this.disposed) return;
     this.cancel();
-    const durationSec = Math.max(4, opts.durationSec ?? 34);
+    const durationSec = Math.max(4, opts.durationSec ?? 24);
     this.active = {
       kind: 'sleep_exit',
       opts,
@@ -668,7 +668,7 @@ export class DreamRitualOverlay {
     // Fire guaranteed opaque-midpoint swaps cleanly ONCE!
     if (!cur.midpointFired) {
       if (cur.kind === 'sleep_entry') {
-        const swapTime = (16.5 / 34) * cur.durationSec;
+        const swapTime = (15.2 / 34) * cur.durationSec;
         if (cur.tSec >= swapTime) {
           cur.midpointFired = true;
           cur.opts.onLidsClosed();
@@ -737,74 +737,74 @@ export class DreamRitualOverlay {
     const canonT = u * 34;
 
     // Eyelid openness:
-    // 0..6.5s: 1.0 (completely transparent over live 3D sky)
-    // 6.5..15.5s: droops smoothly shut with gentle half-blink hesitation around 11.8s -> 0.0 at 15.5s!
-    // 15.5..20.5s: 0.0 (100% OPAQUE CLOSED — onLidsClosed fires at 16.5s!)
-    // 20.5..34.0s: flutters and lifts smoothly open onto LIVE DreamWorldScene -> 1.0 by 33.4s!
+    // 0..1.8s: 1.0 (dimming & defocus start immediately over live 3D sky)
+    // 1.8..14.2s: droops smoothly shut with gentle half-blink hesitation around 8.5s -> 0.0 at 14.2s!
+    // 14.2..19.5s: 0.0 (100% OPAQUE CLOSED — onLidsClosed fires at 15.2s!)
+    // 19.5..32.0s: flutters and lifts smoothly open onto LIVE DreamWorldScene -> 1.0 by 32.0s!
     let eyelidOpen: number;
-    if (canonT < 6.5) {
+    if (canonT < 1.8) {
       eyelidOpen = 1.0;
-    } else if (canonT < 15.5) {
-      const closeP = smootherstep(6.5, 15.5, canonT);
-      const flutter = pulseBell(canonT, 10.6, 11.8, 13.0) * 0.12;
+    } else if (canonT < 14.2) {
+      const closeP = smootherstep(1.8, 14.2, canonT);
+      const flutter = pulseBell(canonT, 7.2, 8.5, 9.8) * 0.12;
       eyelidOpen = clamp01(1 - closeP + flutter);
-    } else if (canonT < 20.5) {
+    } else if (canonT < 19.5) {
       eyelidOpen = 0.0;
     } else {
-      const openP = smootherstep(20.5, 33.4, canonT);
-      const wakeFlutter = -pulseBell(canonT, 22.0, 23.0, 24.2) * 0.05;
+      const openP = smootherstep(19.5, 32.0, canonT);
+      const wakeFlutter = -pulseBell(canonT, 21.0, 22.0, 23.2) * 0.05;
       eyelidOpen = clamp01(openP + wakeFlutter);
     }
 
     // Smooth CSS backdrop-filter blur over the LIVE scene visible through the transparent slit!
     // Skip backdrop-filter entirely while lids are 100% opaque closed to save GPU fillrate.
     let blurPx = 0;
-    if (canonT < 15.5) {
-      blurPx = smoothstep(5.5, 15.0, canonT) * 14;
-    } else if (canonT > 20.5) {
-      blurPx = (1 - smoothstep(20.5, 31.8, canonT)) * 12;
+    if (canonT < 14.2) {
+      blurPx = smoothstep(0.3, 13.0, canonT) * 14;
+    } else if (canonT > 19.5) {
+      blurPx = (1 - smoothstep(19.5, 31.2, canonT)) * 12;
     }
     this.setBackdropBlur(blurPx);
 
     // Subtle drowsy ~2.4 deg head-tilt angle on eyelids
-    const tiltEnv = pulseBell(canonT, 6.0, 17.5, 33.0);
+    const tiltEnv = pulseBell(canonT, 1.8, 16.5, 32.0);
     const headTiltRad = Math.sin(t * 0.42) * ((2.4 * Math.PI) / 180) * tiltEnv;
 
-    // 1. Subtle perimeter twilight-indigo dimming & coolant frost mist over LIVE 3D sky (0..16s)
-    const rimDim = pulseBell(canonT, 0.4, 14.0, 32.5);
+    // 1. Subtle perimeter twilight-indigo dimming & coolant frost mist over LIVE 3D sky (from 0.0s)
+    const rimDim = pulseBell(canonT, 0.0, 12.5, 31.5);
     if (rimDim > 0.01 && eyelidOpen > 0.01) {
       const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.24, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.62);
       vg.addColorStop(0, 'rgba(6, 8, 18, 0)');
-      vg.addColorStop(0.7, rgba(8, 11, 24, 0.24 * rimDim));
-      vg.addColorStop(1, rgba(5, 7, 16, 0.66 * rimDim));
+      vg.addColorStop(0.7, rgba(8, 11, 24, 0.28 * rimDim));
+      vg.addColorStop(1, rgba(5, 7, 16, 0.72 * rimDim));
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, w, h);
     }
 
-    const frostA = pulseBell(canonT, 5.5, 11.8, 17.2);
+    const frostA = pulseBell(canonT, 0.4, 9.5, 16.0);
     if (frostA > 0.01) {
-      this.drawPerimeterFrost(ctx, w, h, t, frostA);
+      this.drawPerimeterFrost(ctx, w, h, t, clamp01(frostA * 1.32));
     }
 
     // 2. Curved biological eyelids (TRUE ALPHA MASK — transparent slit in middle, opaque indigo-obsidian lids!)
-    this.drawBiologicalEyelids(ctx, w, h, eyelidOpen, headTiltRad, smoothstep(14.0, 26.0, canonT));
+    this.drawBiologicalEyelids(ctx, w, h, eyelidOpen, headTiltRad, smoothstep(13.0, 25.0, canonT));
 
-    // 3. Guaranteed 100% opaque closed-lid velvet dark veil during [15.5s..20.5s] so layer swap is 100% invisible!
+    // 3. Guaranteed 100% opaque closed-lid velvet dark veil during [14.2s..19.5s] so layer swap is 100% invisible!
     const opaqueSeal =
-      canonT >= 15.5 && canonT <= 20.5
+      canonT >= 14.2 && canonT <= 19.5
         ? 1.0
-        : canonT < 15.5
-        ? smoothstep(14.9, 15.5, canonT)
-        : 1 - smoothstep(20.5, 21.4, canonT);
+        : canonT < 14.2
+        ? smoothstep(13.6, 14.2, canonT)
+        : 1 - smoothstep(19.5, 20.4, canonT);
     if (opaqueSeal > 0.005) {
       ctx.fillStyle = rgba(6, 8, 17, opaqueSeal);
       ctx.fillRect(0, 0, w, h);
     }
 
-    // 4. Soft twilight_indigo + muted amber retinal phosphenes breathing inside closed dark (15.5..24.5s)
-    const phosA = pulseBell(canonT, 15.4, 19.6, 25.0);
+    // 4. Soft twilight_indigo + muted amber retinal phosphenes breathing inside closed dark (14.0..24.0s)
+    const phosA = pulseBell(canonT, 14.0, 18.2, 24.0);
     if (phosA > 0.01) {
-      this.drawTwilightPhosphenes(ctx, w, h, t, phosA, smoothstep(17.5, 23.0, canonT), cur.opts.humanity / 100);
+      this.drawTwilightPhosphenes(ctx, w, h, t, phosA, smoothstep(16.0, 22.0, canonT), cur.opts.humanity / 100);
     }
 
     // Subtle recursive hairline edge fissures in late Shifts 4-6 when anomalyBleed is elevated
@@ -812,16 +812,10 @@ export class DreamRitualOverlay {
       this.drawAnomalyEdgeFissures(ctx, w, h, t, (cur.opts.anomalyBleed / 100) * opaqueSeal * 0.55);
     }
 
-    // 5. Subtle poetic whispers from dream_world.json
-    const act = this.resolveAct(dreamWorldData.r2aEnterActs, canonT, 34);
-    if (act.whisper && act.alpha > 0.01) {
-      this.drawWhisper(ctx, w, h, act.whisper, act.alpha, smoothstep(16.0, 30.0, canonT));
-    }
-
     // Audio envelope synced cleanly with visual immersion
-    const warmth = clamp01(lerp(0.08, 0.88, smootherstep(15.5, 31.0, canonT)));
+    const warmth = clamp01(lerp(0.08, 0.88, smootherstep(14.2, 30.0, canonT)));
     const tension = clamp01(0.14 + frostA * 0.28 - phosA * 0.08);
-    const submersion = clamp01(smootherstep(7.0, 18.0, canonT) * 0.96 - smoothstep(28.0, 34.0, canonT) * 0.14);
+    const submersion = clamp01(smootherstep(3.5, 16.5, canonT) * 0.96 - smoothstep(27.0, 34.0, canonT) * 0.14);
     cur.opts.onAudioEnvelope?.(warmth, tension, submersion);
   }
 
@@ -844,10 +838,10 @@ export class DreamRitualOverlay {
     // 12.0..23.0s: 0.0 (100% OPAQUE CLOSED — cryo years tick, onLidsClosed fires at 14.0s!)
     // 23.0..34.0s: crisp optical focus pull opens directly onto LIVE 3D Starfield -> 1.0 by 33.2s
     let eyelidOpen: number;
-    if (canonT < 2.2) {
+    if (canonT < 0.3) {
       eyelidOpen = 1.0;
     } else if (canonT < 12.0) {
-      eyelidOpen = 1 - smootherstep(2.2, 12.0, canonT);
+      eyelidOpen = 1 - smootherstep(0.3, 12.0, canonT);
     } else if (canonT < 23.0) {
       eyelidOpen = 0.0;
     } else {
@@ -856,7 +850,7 @@ export class DreamRitualOverlay {
 
     let blurPx = 0;
     if (canonT < 12.0) {
-      blurPx = smoothstep(2.5, 11.8, canonT) * 13;
+      blurPx = smoothstep(0.3, 11.8, canonT) * 13;
     } else if (canonT > 23.0) {
       // Crisp cold optical focus snap onto live 3D stars
       blurPx = (1 - smoothstep(23.2, 29.2, canonT)) * 10;
@@ -866,7 +860,7 @@ export class DreamRitualOverlay {
     const headTiltRad = Math.sin(t * 0.34) * ((1.2 * Math.PI) / 180) * (1 - smoothstep(24.0, 31.0, canonT));
 
     // Subtle cooling slate mist around edges before closure
-    const coolMist = pulseBell(canonT, 0.5, 8.5, 13.0);
+    const coolMist = pulseBell(canonT, 0.3, 8.2, 13.0);
     if (coolMist > 0.01 && eyelidOpen > 0.01) {
       const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.24, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.62);
       vg.addColorStop(0, 'rgba(8, 12, 20, 0)');
@@ -901,12 +895,6 @@ export class DreamRitualOverlay {
     if (cryoA > 0.01) {
       const yrProg = smoothstep(13.0, 22.0, canonT);
       this.drawCryoHorizon(ctx, w, h, cryoA, yrProg, cur.opts.yearsSlept, cur.opts.shiftFrom);
-    }
-
-    // Poetic whispers from dream_world.json
-    const act = this.resolveAct(dreamWorldData.r2aExitActs, canonT, 34);
-    if (act.whisper && act.alpha > 0.01) {
-      this.drawWhisper(ctx, w, h, act.whisper, act.alpha, 1 - smoothstep(8.0, 24.0, canonT));
     }
 
     const warmth = clamp01(lerp(0.86, 0.05, smootherstep(3.0, 25.0, canonT)));

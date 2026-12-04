@@ -1,13 +1,6 @@
 import { platform } from '../../../platform/PlatformAdapter';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
-import {
-  drawVernierStrip,
-  hitVernierStrip,
-  layoutVernierRowInto,
-  valueFromStripX,
-  type VernierItemInput,
-  type VernierStripSpec,
-} from '../core/vernierWidgets';
+import { drawGlowStroke } from '../render/OpticalDrawUtils';
 import { drawOpticalStar } from '../render/StarPSFAtlas';
 import { clamp, lerp } from '../tactilePhysics';
 import type {
@@ -20,6 +13,9 @@ import type {
 
 const TRAIL_LEN = 8;
 const TRAIL_SAMPLE_INTERVAL = 0.036;
+const ARC_START_ANG = Math.PI * 0.84;
+const ARC_END_ANG = Math.PI * 0.16;
+const ARC_SPAN_RAD = ARC_START_ANG - ARC_END_ANG;
 
 interface ParallaxStar {
   id: number;
@@ -89,9 +85,8 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
   private baseline01 = 0.5;
   private autoRock = true;
   private autoPhase = 0;
-  private strips: VernierStripSpec[] = [];
-  private stripInputs: VernierItemInput[] = [];
-  private dragMode: 'strip' | 'sky' | null = null;
+  private dragMode: 'arc' | 'sky' | null = null;
+  private hoverArc = false;
   private dragStartBaseline = 0.5;
   private dragStartX = 0;
 
@@ -115,6 +110,8 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
     this.autoRock = true;
     this.autoPhase = 0;
     this.dragMode = null;
+    this.hoverArc = false;
+    if (this.canvas?.style) this.canvas.style.cursor = 'default';
     this.trailSampleAccum = 0;
     this.stars = [];
 
@@ -267,17 +264,38 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
     }
   }
 
+  private getApertureLayout(w = this.width, h = this.height) {
+    const compact = h < 450;
+    const cx = w * 0.5;
+    const cy = compact ? h * 0.41 : h * 0.43;
+    const apR = Math.min(w * 0.4, compact ? h * 0.34 : h * 0.34);
+    return { compact, cx, cy, apR };
+  }
+
+  private baselineToArcAngle(val01: number): number {
+    return ARC_START_ANG - clamp(val01, 0, 1) * ARC_SPAN_RAD;
+  }
+
+  private arcAngleToBaseline(px: number, py: number, cx: number, cy: number): number {
+    let ang = Math.atan2(py - cy, px - cx);
+    if (ang < 0) {
+      ang = px < cx ? Math.PI : 0;
+    }
+    return clamp((ARC_START_ANG - clamp(ang, ARC_END_ANG, ARC_START_ANG)) / ARC_SPAN_RAD, 0, 1);
+  }
+
+  private isOrbitalArcHit(px: number, py: number, lay: ReturnType<ParallaxDepthGame['getApertureLayout']>): boolean {
+    const pipAng = this.baselineToArcAngle(this.baseline01);
+    const pipX = lay.cx + Math.cos(pipAng) * lay.apR;
+    const pipY = lay.cy + Math.sin(pipAng) * lay.apR;
+    if (Math.hypot(px - pipX, py - pipY) <= 30) return true;
+    const dist = Math.hypot(px - lay.cx, py - lay.cy);
+    const ang = Math.atan2(py - lay.cy, px - lay.cx);
+    return Math.abs(dist - lay.apR) <= 26 && ang >= ARC_END_ANG - 0.14 && ang <= ARC_START_ANG + 0.14;
+  }
+
   protected onPointerDown(ev: PointerLocalEvent): void {
     if (this.stageClearTimer > 0) return;
-
-    if (this.strips.length > 0 && hitVernierStrip(this.strips[0], ev.x, ev.y)) {
-      this.autoRock = false;
-      this.dragMode = 'strip';
-      this.baseline01 = valueFromStripX(this.strips[0], ev.x, 0.5, 0);
-      platform.triggerHaptic('vernierTick', 0.4);
-      this.emitHud(true);
-      return;
-    }
 
     // Nearest-star hit test with generous touch radius (34px desktop / 42px touch)
     const pickR = ev.pointerType === 'touch' ? 42 : 34;
@@ -318,18 +336,39 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
       return;
     }
 
+    const lay = this.getApertureLayout(ev.w, ev.h);
+    if (this.isOrbitalArcHit(ev.x, ev.y, lay)) {
+      this.autoRock = false;
+      this.dragMode = 'arc';
+      this.hoverArc = true;
+      if (this.canvas?.style) this.canvas.style.cursor = 'grabbing';
+      this.baseline01 = this.arcAngleToBaseline(ev.x, ev.y, lay.cx, lay.cy);
+      platform.triggerHaptic('vernierTick', 0.4);
+      this.emitHud(true);
+      return;
+    }
+
     // Direct sky drag scrubs orbital baseline smoothly
     this.autoRock = false;
     this.dragMode = 'sky';
+    if (this.canvas?.style) this.canvas.style.cursor = 'grabbing';
     this.dragStartBaseline = this.baseline01;
     this.dragStartX = ev.x;
     this.emitHud(true);
   }
 
   protected onPointerMove(ev: PointerLocalEvent): void {
-    if (!this.dragMode || this.stageClearTimer > 0) return;
-    if (this.dragMode === 'strip' && this.strips.length > 0) {
-      this.baseline01 = valueFromStripX(this.strips[0], ev.x, 0.5, 0);
+    if (this.stageClearTimer > 0) return;
+
+    const lay = this.getApertureLayout(ev.w, ev.h);
+    if (!this.dragMode) {
+      this.hoverArc = this.isOrbitalArcHit(ev.x, ev.y, lay);
+      if (this.canvas?.style) this.canvas.style.cursor = this.hoverArc ? 'grab' : 'default';
+      return;
+    }
+
+    if (this.dragMode === 'arc') {
+      this.baseline01 = this.arcAngleToBaseline(ev.x, ev.y, lay.cx, lay.cy);
     } else if (this.dragMode === 'sky') {
       const delta = (ev.x - this.dragStartX) / Math.max(120, this.width * 0.48);
       if (this.variantProfile.elliptical2D) {
@@ -343,6 +382,23 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
 
   protected onPointerUp(): void {
     this.dragMode = null;
+    if (this.canvas?.style) {
+      this.canvas.style.cursor = this.hoverArc ? 'grab' : 'default';
+    }
+  }
+
+  protected override onWheel(deltaY: number): boolean {
+    if (this.stageClearTimer > 0) return false;
+    this.autoRock = false;
+    const step = deltaY > 0 ? -0.032 : 0.032;
+    if (this.variantProfile.elliptical2D) {
+      const wrapped = (this.baseline01 + step) % 1;
+      this.baseline01 = wrapped < 0 ? wrapped + 1 : wrapped;
+    } else {
+      this.baseline01 = clamp(this.baseline01 + step, 0, 1);
+    }
+    this.emitHud(true);
+    return true;
   }
 
   protected onKeyDown(e: KeyboardEvent): void {
@@ -481,9 +537,11 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
     return `Press PAUSE ORBIT ROCK [Space] to freeze parallax — tag the ${rCount} oblique-drifting ROGUE star${rCount > 1 ? 's' : ''} + ${mCount} MID star${mCount > 1 ? 's' : ''} (${done}/${total}).`;
   }
 
-  private drawDepthLegendAndOrbit(c2d: CanvasRenderingContext2D, w: number, h: number, stripY: number): void {
-    const compact = h < 450;
-    const { bx, by } = this.getBaselineVector();
+  private drawApertureAndOrbitalArc(c2d: CanvasRenderingContext2D, w: number, h: number): void {
+    const lay = this.getApertureLayout(w, h);
+    const { compact, cx, cy, apR } = lay;
+    const { bx } = this.getBaselineVector();
+    const isActive = this.dragMode === 'arc' || this.hoverArc;
 
     c2d.save();
     // Subtle schematic depth swing legend at top-center (zero color spoiler!)
@@ -494,35 +552,132 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
     const modeLabel = this.variantProfile.elliptical2D ? '2D ELLIPSE' : '±1.0 AU';
     c2d.fillText(`${modeLabel} · NEAR ↔↔  ·  MID ↔  ·  DEEP ·`, w * 0.5, legY);
 
-    // Miniature orbiting probe schematic right above the baseline vernier
-    const orbCx = w * 0.5;
-    const orbCy = stripY - (compact ? 22 : 26);
-    const orbRx = compact ? 38 : 48;
-    const orbRy = this.variantProfile.elliptical2D ? 11 : 6;
-    c2d.strokeStyle = 'rgba(200, 224, 248, 0.25)';
+    // Subtle circular starfield aperture reticle ring
+    c2d.strokeStyle = `rgba(${this.palette.secondaryRgb}, 0.14)`;
     c2d.lineWidth = 1;
-    if (typeof c2d.ellipse === 'function') {
-      c2d.beginPath();
-      c2d.ellipse(orbCx, orbCy, orbRx, orbRy, 0, 0, Math.PI * 2);
-      c2d.stroke();
+    c2d.beginPath();
+    c2d.arc(cx, cy, apR, 0, Math.PI * 2);
+    c2d.stroke();
+
+    // Sleek curved orbital-phase channel along bottom rim of circular starfield aperture
+    c2d.strokeStyle = isActive
+      ? `rgba(${this.palette.accentRgb}, 0.24)`
+      : 'rgba(180, 212, 238, 0.09)';
+    c2d.lineWidth = isActive ? 9 : 7;
+    c2d.lineCap = 'round';
+    c2d.beginPath();
+    c2d.arc(cx, cy, apR, ARC_START_ANG, ARC_END_ANG, true);
+    c2d.stroke();
+
+    // AU baseline / orbital phase ticks along the bottom rim
+    c2d.lineCap = 'butt';
+    c2d.strokeStyle = 'rgba(200, 224, 248, 0.34)';
+    c2d.lineWidth = 1;
+    c2d.beginPath();
+    for (let t = 0; t <= 8; t++) {
+      const a = this.baselineToArcAngle(t / 8);
+      const maj = t % 4 === 0;
+      const half = maj ? 5.5 : 2.8;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      c2d.moveTo(cx + ca * (apR - half), cy + sa * (apR - half));
+      c2d.lineTo(cx + ca * (apR + half), cy + sa * (apR + half));
     }
-    // Central star (Sol) + orbiting survey probe dot
+    c2d.stroke();
+
+    // Illuminated orbital baseline excursion sweep
+    const pipAng = this.baselineToArcAngle(this.baseline01);
+    const centerAng = Math.PI * 0.5;
+    if (this.variantProfile.elliptical2D) {
+      if (pipAng < ARC_START_ANG - 0.005) {
+        drawGlowStroke(
+          c2d,
+          (ctx) => {
+            ctx.arc(cx, cy, apR, ARC_START_ANG, pipAng, true);
+          },
+          this.palette.accentHex,
+          isActive ? 2.4 : 1.9,
+          { outerWidthMul: 2.6, outerAlpha: isActive ? 0.3 : 0.18, coreAlpha: 0.94, lineCap: 'round' }
+        );
+      }
+    } else if (Math.abs(pipAng - centerAng) > 0.005) {
+      drawGlowStroke(
+        c2d,
+        (ctx) => {
+          ctx.arc(cx, cy, apR, centerAng, pipAng, pipAng < centerAng);
+        },
+        this.palette.accentHex,
+        isActive ? 2.4 : 1.9,
+        { outerWidthMul: 2.6, outerAlpha: isActive ? 0.3 : 0.18, coreAlpha: 0.94, lineCap: 'round' }
+      );
+    }
+
+    // Miniature Sol reference dot centered just inside bottom rim
     c2d.fillStyle = '#ffe6bd';
     c2d.beginPath();
-    c2d.arc(orbCx, orbCy, 2.3, 0, Math.PI * 2);
+    c2d.arc(cx, cy + apR - (compact ? 11 : 14), 2.1, 0, Math.PI * 2);
     c2d.fill();
 
-    const probeX = orbCx + bx * orbRx;
-    const probeY = orbCy + (by / 0.52) * orbRy;
-    c2d.fillStyle = this.palette.accentHex;
+    // Glowing Earth-orbit pip on the curved bottom-rim arc
+    const pipX = cx + Math.cos(pipAng) * apR;
+    const pipY = cy + Math.sin(pipAng) * apR;
+    const pipR = compact ? (isActive ? 6.8 : 5.6) : isActive ? 7.8 : 6.4;
+    const earthCol = '#7ae4ff';
+
+    c2d.fillStyle = earthCol;
+    c2d.globalAlpha = isActive ? 0.28 : 0.18;
     c2d.beginPath();
-    c2d.arc(probeX, probeY, 3.2, 0, Math.PI * 2);
+    c2d.arc(pipX, pipY, pipR * 1.85, 0, Math.PI * 2);
     c2d.fill();
+
+    c2d.globalAlpha = 1;
+    c2d.fillStyle = 'rgba(5, 10, 18, 0.94)';
+    c2d.beginPath();
+    c2d.arc(pipX, pipY, pipR, 0, Math.PI * 2);
+    c2d.fill();
+
+    drawGlowStroke(
+      c2d,
+      (ctx) => {
+        ctx.arc(pipX, pipY, pipR, 0, Math.PI * 2);
+      },
+      earthCol,
+      1.9,
+      { outerWidthMul: 2.5, outerAlpha: isActive ? 0.34 : 0.22, coreAlpha: 0.98 }
+    );
+
+    c2d.fillStyle = '#ffffff';
+    c2d.beginPath();
+    c2d.arc(pipX, pipY, 1.9, 0, Math.PI * 2);
+    c2d.fill();
+
+    // Flanking AU / phase labels + inline live readout cleanly below bottom rim
+    c2d.font = `600 ${compact ? 7.5 : 8}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.fillStyle = 'rgba(186, 214, 240, 0.56)';
+    c2d.textAlign = 'right';
+    c2d.fillText(
+      this.variantProfile.elliptical2D ? '0°' : '-1.0 AU',
+      cx + Math.cos(ARC_START_ANG) * (apR + 8),
+      cy + Math.sin(ARC_START_ANG) * (apR + 8) + 4
+    );
+    c2d.textAlign = 'left';
+    c2d.fillText(
+      this.variantProfile.elliptical2D ? '360°' : '+1.0 AU',
+      cx + Math.cos(ARC_END_ANG) * (apR + 8),
+      cy + Math.sin(ARC_END_ANG) * (apR + 8) + 4
+    );
+
+    const readoutText = this.variantProfile.elliptical2D
+      ? `${Math.round(this.baseline01 * 360)}° ORBIT`
+      : `${bx >= 0 ? '+' : ''}${bx.toFixed(2)} AU`;
+    c2d.font = `600 ${compact ? 8.5 : 9.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.textAlign = 'center';
+    c2d.fillStyle = isActive ? '#ffffff' : this.palette.accentHex;
+    c2d.fillText(readoutText, cx, cy + apR + (compact ? 14 : 17));
     c2d.restore();
   }
 
   protected onRender(c2d: CanvasRenderingContext2D, w: number, h: number): void {
-    const compact = this.compact;
     const { bx, by } = this.getBaselineVector();
 
     // Layered 3D depth parallax across deep-space plate, 3-depth ambient stars & motes!
@@ -611,25 +766,8 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
       }
     }
 
-    // Bottom Baseline Vernier cleanly above #mg-helper-btn PAUSE ORBIT ROCK
-    const stripY = compact ? h - 108 : h - 134;
-    this.drawDepthLegendAndOrbit(c2d, w, h, stripY);
-
-    const rightText = this.variantProfile.elliptical2D
-      ? `${Math.round(this.baseline01 * 360)}° ORBIT`
-      : `${bx >= 0 ? '+' : ''}${bx.toFixed(2)} AU`;
-
-    this.stripInputs.length = 1;
-    this.stripInputs[0] = {
-      key: 'baseline',
-      label: this.variantProfile.elliptical2D
-        ? 'ORBITAL PHASE (0°–360°)'
-        : 'ORBITAL BASELINE (ROCK L/R)',
-      val01: this.baseline01,
-      rightText,
-    };
-    layoutVernierRowInto(this.strips, w, h, this.stripInputs, stripY);
-    drawVernierStrip(c2d, this.strips[0], this.palette.accentHex, this.palette.lockHex);
+    // Curved orbital-phase arc integrated along bottom rim of circular starfield aperture
+    this.drawApertureAndOrbitalArc(c2d, w, h);
 
     this.drawSharedOverlays(c2d, w, h);
   }
@@ -655,9 +793,9 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
       goalSummary:
         'Observe or scrub the Orbital Baseline to sort depth layers purely by angular swing amplitude, and pause to catch oblique-drifting rogue stars.',
       controlsDesktop:
-        'Watch AUTO-ROCK ORBIT or press Space / drag ORBITAL BASELINE (or ←/→); click target depth-layer stars.',
+        'Watch AUTO-ROCK ORBIT or press Space / drag the bottom-rim orbital arc or sky (or ←/→ / wheel); click target depth-layer stars.',
       controlsTouch:
-        'Tap PAUSE ORBIT ROCK to manually scrub ORBITAL BASELINE and tap matching depth stars.',
+        'Tap PAUSE ORBIT ROCK to manually scrub the bottom-rim orbital arc or sky and tap matching depth stars.',
       warmthEffect:
         'Warm H% slows orbit sway and lengthens soft parallax wakes; Cold H% sharpens sweep cadence and displays milliarcsecond/parsec telemetry.',
     };

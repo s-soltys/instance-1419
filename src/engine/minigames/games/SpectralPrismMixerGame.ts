@@ -1,13 +1,5 @@
 import { platform } from '../../../platform/PlatformAdapter';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
-import {
-  drawVernierStrip,
-  hitVernierStrip,
-  layoutVernierRowInto,
-  valueFromStripX,
-  type VernierItemInput,
-  type VernierStripSpec,
-} from '../core/vernierWidgets';
 import { clamp, lerp } from '../tactilePhysics';
 import type {
   CosmicPlateId,
@@ -232,7 +224,9 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
   private targetZ = 0;
   private userZ = 0;
 
-  private draggingShift = false;
+  private dragMode: 'rail' | 'bar' | null = null;
+  private dragStartX = 0;
+  private dragStartZ = 0;
   private cachedMatch = 0;
   private lastShimmerAt = -10;
 
@@ -242,10 +236,6 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
   private readonly userLineU = new Float32Array(32);
   private userLineCount = 0;
   private readonly tileRects: TileRect[] = [];
-  private readonly shiftStripBuf: VernierStripSpec[] = [];
-  private readonly shiftItemInput: VernierItemInput[] = [
-    { key: 'doppler', label: 'DOPPLER SHIFT', val01: 0.4, locked: false, rightText: 'z = 0.000' },
-  ];
 
   protected override onMount(): void {
     this.scenario = SCENARIOS[this.iterationIndex % SCENARIOS.length];
@@ -255,7 +245,7 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
   protected onSetupStage(stage: 1 | 2 | 3, rng: () => number): void {
     this.scenario = SCENARIOS[this.iterationIndex % SCENARIOS.length];
     this.selectedElements.clear();
-    this.draggingShift = false;
+    this.dragMode = null;
 
     this.availableElements =
       stage === 1
@@ -378,18 +368,38 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
     return compScore * 0.62 + shiftScore * 0.38;
   }
 
-  private applyDopplerFromX(px: number): void {
-    const strip = this.shiftStripBuf[0];
-    if (!strip) return;
-    const frac = valueFromStripX(strip, px);
-    let nextZ = lerp(DOPPLER_Z_MIN, DOPPLER_Z_MAX, frac);
+  private getSpectrumLayout(w: number, h: number) {
+    const compact = h < 450;
+    const barW = Math.min(w * 0.82, 860);
+    const barX = (w - barW) * 0.5;
+    const barH = compact ? 34 : 54;
+    const topY = compact ? 64 : 110;
+    const midY = topY + barH + (compact ? 22 : 38);
+    const railY = midY + barH + 6;
+    const tileY = midY + barH + (this.stage === 3 ? (compact ? 30 : 40) : compact ? 20 : 28);
+    const tileH = compact ? 52 : 70;
+    const lockCy = compact
+      ? Math.min(h - 54, tileY + tileH + 46)
+      : Math.min(h - 112, tileY + tileH + 104);
+    const lockRadius = compact ? 28 : 42;
+    return { compact, barW, barX, barH, topY, midY, railY, tileY, tileH, lockCy, lockRadius };
+  }
+
+  private applyDopplerDetent(rawZ: number): number {
+    let nextZ = rawZ;
     const magnetTol = this.getDopplerTol() * 0.9;
     if (Math.abs(nextZ - this.targetZ) < magnetTol) {
       nextZ = lerp(nextZ, this.targetZ, 0.42);
     } else if (Math.abs(nextZ) < 0.004) {
       nextZ = 0;
     }
-    this.userZ = clamp(nextZ, DOPPLER_Z_MIN, DOPPLER_Z_MAX);
+    return clamp(nextZ, DOPPLER_Z_MIN, DOPPLER_Z_MAX);
+  }
+
+  private applyDopplerFromX(px: number, barX: number, barW: number): void {
+    const frac = clamp((px - barX) / Math.max(1, barW), 0, 1);
+    const rawZ = lerp(DOPPLER_Z_MIN, DOPPLER_Z_MAX, frac);
+    this.userZ = this.applyDopplerDetent(rawZ);
     this.rebuildLineBuffers();
   }
 
@@ -416,12 +426,22 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
   protected override onPointerDown(ev: PointerLocalEvent): void {
     if (this.stageClearTimer > 0) return;
     const { x: px, y: py } = ev;
+    const layout = this.getSpectrumLayout(this.width, this.height);
 
-    if (this.stage === 3 && this.shiftStripBuf[0] && hitVernierStrip(this.shiftStripBuf[0], px, py)) {
-      this.draggingShift = true;
-      this.applyDopplerFromX(px);
-      platform.triggerHaptic('vernierTick', 0.45);
-      return;
+    if (this.stage === 3 && px >= layout.barX - 14 && px <= layout.barX + layout.barW + 14) {
+      if (py >= layout.midY + layout.barH - 2 && py <= layout.railY + 22) {
+        this.dragMode = 'rail';
+        this.applyDopplerFromX(px, layout.barX, layout.barW);
+        platform.triggerHaptic('vernierTick', 0.45);
+        return;
+      }
+      if (py >= layout.midY - 4 && py < layout.midY + layout.barH - 2) {
+        this.dragMode = 'bar';
+        this.dragStartX = px;
+        this.dragStartZ = this.userZ;
+        platform.triggerHaptic('vernierTick', 0.4);
+        return;
+      }
     }
 
     for (let i = 0; i < this.tileRects.length; i++) {
@@ -434,12 +454,27 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
   }
 
   protected override onPointerMove(ev: PointerLocalEvent): void {
-    if (!this.draggingShift || this.stageClearTimer > 0) return;
-    this.applyDopplerFromX(ev.x);
+    if (!this.dragMode || this.stageClearTimer > 0) return;
+    const layout = this.getSpectrumLayout(this.width, this.height);
+    if (this.dragMode === 'rail') {
+      this.applyDopplerFromX(ev.x, layout.barX, layout.barW);
+    } else if (this.dragMode === 'bar') {
+      const fracDelta = (ev.x - this.dragStartX) / Math.max(120, layout.barW);
+      const rawZ = this.dragStartZ + fracDelta * (DOPPLER_Z_MAX - DOPPLER_Z_MIN);
+      this.userZ = this.applyDopplerDetent(rawZ);
+      this.rebuildLineBuffers();
+    }
   }
 
   protected override onPointerUp(): void {
-    this.draggingShift = false;
+    this.dragMode = null;
+  }
+
+  protected override onWheel(deltaY: number): boolean {
+    if (this.stage !== 3 || this.stageClearTimer > 0) return false;
+    this.userZ = this.applyDopplerDetent(this.userZ - deltaY * 0.00025);
+    this.rebuildLineBuffers();
+    return true;
   }
 
   protected override onKeyDown(e: KeyboardEvent): void {
@@ -492,12 +527,13 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
     if (this.isSolvedNow()) {
       this.lockHoldSec += dt;
       if (this.lockHoldSec >= this.lockHoldTargetSec) {
-        this.triggerStageClear(
-          `SPECTRUM ${this.stage}/${this.maxStages} DECODED`,
-          this.stage < 3 ? 0.58 : 0.42,
-          this.width * 0.5,
-          this.compact ? this.height * 0.31 : this.height * 0.29
-        );
+        const layout = this.getSpectrumLayout(this.width, this.height);
+        this.triggerStageClear(`SPECTRUM ${this.stage}/${this.maxStages} DECODED`, {
+          delaySec: this.stage < 3 ? 0.58 : 0.42,
+          ringCx: this.width * 0.5,
+          ringCy: layout.lockCy,
+          bannerYFrac: layout.compact ? 0.8 : 0.72,
+        });
       }
     } else {
       this.lockHoldSec = Math.max(0, this.lockHoldSec - dt * 1.9);
@@ -562,8 +598,9 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
       c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
       c2d.fillStyle = 'rgba(200, 222, 244, 0.56)';
       c2d.textAlign = 'center';
+      const labelY = this.stage === 3 ? y + h - 7 : y + h + 11;
       for (let nm = 400; nm <= 700; nm += 100) {
-        c2d.fillText(`${nm}nm`, x + nmToNormU(nm) * w, y + h + 11);
+        c2d.fillText(`${nm}nm`, x + nmToNormU(nm) * w, labelY);
       }
     }
 
@@ -650,19 +687,14 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
   }
 
   protected onRender(c2d: CanvasRenderingContext2D, w: number, h: number): void {
-    const compact = this.compact;
+    const layout = this.getSpectrumLayout(w, h);
+    const { compact, barW, barX, barH, topY, midY, railY, tileY, tileH, lockCy, lockRadius } = layout;
     this.drawBackdropAndAmbient(c2d, w, h, {
       blurPx: 5,
       alpha: 0.42,
       brightness: 0.74,
       tintAlpha: 0.52,
     });
-
-    const barW = Math.min(w * 0.82, 860);
-    const barX = (w - barW) * 0.5;
-    const barH = compact ? 34 : 54;
-    const topY = compact ? 64 : 110;
-    const midY = topY + barH + (compact ? 22 : 38);
 
     // Subtle diegetic optical glass prism dispersion fan above Observed strip (desktop)
     if (!compact) {
@@ -741,10 +773,8 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
     const count = this.availableElements.length;
     const gap = compact ? 7 : 11;
     const tileW = Math.min(130, (barW - gap * (count - 1)) / count);
-    const tileH = compact ? 52 : 70;
     const totalTilesW = count * tileW + (count - 1) * gap;
     const tileStartX = (w - totalTilesW) * 0.5;
-    const tileY = midY + barH + (compact ? 20 : 28);
 
     this.tileRects.length = count;
     c2d.save();
@@ -821,36 +851,84 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
     }
     c2d.restore();
 
-    // Stage 3 Bidirectional Multiplicative Doppler Vernier (safely positioned above mobile console!)
+    // Stage 3 Flush Calibrated Wavelength / Doppler Micrometer Rail welded below YOUR PRISM MIX
     if (this.stage === 3) {
       const zFrac = clamp((this.userZ - DOPPLER_Z_MIN) / (DOPPLER_Z_MAX - DOPPLER_Z_MIN), 0, 1);
+      const zeroFrac = (0 - DOPPLER_Z_MIN) / (DOPPLER_Z_MAX - DOPPLER_Z_MIN);
+      const zeroX = barX + zeroFrac * barW;
+      const knobX = barX + zFrac * barW;
       const dopplerOk = this.isDopplerMatched();
+      const baseCol = dopplerOk
+        ? this.palette.lockHex
+        : this.userZ < -0.005
+        ? '#82c8ff'
+        : this.userZ > 0.005
+        ? '#ff8a7a'
+        : this.palette.accentHex;
+      const deltaNm = this.userZ * 550;
+      const dSign = deltaNm >= 0 ? '+' : '';
+      const zSign = this.userZ >= 0 ? '+' : '';
       const velKmS = Math.round(this.userZ * C_KM_S);
-      const signStr = this.userZ >= 0 ? '+' : '';
-      const rightLabel = this.profile.showNumericDeltas
-        ? `z=${signStr}${this.userZ.toFixed(3)} (${signStr}${(velKmS / 1000).toFixed(1)}k km/s)`
-        : `z = ${signStr}${this.userZ.toFixed(3)}`;
 
-      this.shiftItemInput[0].label = '← BLUESHIFT · DOPPLER · REDSHIFT →';
-      this.shiftItemInput[0].val01 = zFrac;
-      this.shiftItemInput[0].locked = dopplerOk;
-      this.shiftItemInput[0].rightText = rightLabel;
-
-      const sY = compact ? Math.min(h - 92, tileY + tileH + 22) : tileY + tileH + 34;
-      layoutVernierRowInto(this.shiftStripBuf, w, h, this.shiftItemInput, sY);
-      const strip = this.shiftStripBuf[0];
-      const baseCol =
-        this.userZ < -0.005 ? '#82c8ff' : this.userZ > 0.005 ? '#ff8a7a' : this.palette.accentHex;
-      drawVernierStrip(c2d, strip, baseCol, this.palette.lockHex);
-
-      // Zero-velocity rest-frame notch on Doppler bar
-      const zeroX = strip.x + ((0 - DOPPLER_Z_MIN) / (DOPPLER_Z_MAX - DOPPLER_Z_MIN)) * strip.w;
       c2d.save();
-      c2d.fillStyle = 'rgba(255, 255, 255, 0.48)';
-      c2d.fillRect(zeroX - 1, strip.y + 1, 2, 10);
+      // Rail groove welded flush to bottom edge of YOUR PRISM MIX bar
+      c2d.fillStyle = 'rgba(4, 9, 17, 0.9)';
+      c2d.strokeStyle = dopplerOk ? `rgba(${this.palette.lockRgb}, 0.68)` : 'rgba(186, 214, 240, 0.28)';
+      c2d.lineWidth = 1;
+      c2d.fillRect(barX, railY, barW, 5);
+      c2d.strokeRect(barX, railY, barW, 5);
+
+      // Calibrated micrometer ticks along rail
+      c2d.strokeStyle = 'rgba(200, 224, 248, 0.24)';
+      c2d.beginPath();
+      for (let t = 0; t <= 20; t++) {
+        const tx = barX + (t / 20) * barW;
+        const maj = t % 5 === 0;
+        c2d.moveTo(tx, railY - (maj ? 3 : 1));
+        c2d.lineTo(tx, railY + (maj ? 8 : 6));
+      }
+      c2d.stroke();
+
+      // Active shift excursion bar from z = 0 to knobX
+      const spanLeft = Math.min(zeroX, knobX);
+      const spanW = Math.abs(knobX - zeroX);
+      if (spanW > 1) {
+        c2d.fillStyle = baseCol;
+        c2d.globalAlpha = dopplerOk ? 0.85 : 0.72;
+        c2d.fillRect(spanLeft, railY + 1, spanW, 3);
+        c2d.globalAlpha = 1;
+      }
+
+      // Rest-frame z = 0 reference notch
+      c2d.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      c2d.fillRect(zeroX - 1, railY - 3, 2, 11);
+
+      // Sliding vernier thumb pip
+      c2d.fillStyle = '#050b14';
+      c2d.strokeStyle = baseCol;
+      c2d.lineWidth = 1.8;
+      c2d.beginPath();
+      c2d.arc(knobX, railY + 2.5, compact ? 5.2 : 6, 0, Math.PI * 2);
+      c2d.fill();
+      c2d.stroke();
+      c2d.fillStyle = '#ffffff';
+      c2d.beginPath();
+      c2d.arc(knobX, railY + 2.5, 1.8, 0, Math.PI * 2);
+      c2d.fill();
+
+      // Terse telemetry etch below rail
+      c2d.font = `600 ${compact ? 8 : 9}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      c2d.textAlign = 'left';
+      c2d.fillStyle = dopplerOk ? this.palette.lockHex : 'rgba(200, 224, 246, 0.72)';
+      c2d.fillText('← BLUE · DOPPLER RAIL · RED →', barX, railY + (compact ? 16 : 19));
+
+      const readout = this.profile.showNumericDeltas
+        ? `Δλ ${dSign}${deltaNm.toFixed(1)} nm · z=${zSign}${this.userZ.toFixed(3)} (${zSign}${(velKmS / 1000).toFixed(1)}k km/s)${dopplerOk ? ' ✓' : ''}`
+        : `Δλ ${dSign}${deltaNm.toFixed(1)} nm · z=${zSign}${this.userZ.toFixed(3)}${dopplerOk ? ' ✓' : ''}`;
+      c2d.textAlign = 'right';
+      c2d.fillStyle = dopplerOk ? this.palette.lockHex : baseCol;
+      c2d.fillText(readout, barX + barW, railY + (compact ? 16 : 19));
       c2d.restore();
-    } else {
-      this.shiftStripBuf.length = 0;
     }
 
     this.drawSharedOverlays(
@@ -860,8 +938,8 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
       this.lockHoldSec > 0.02
         ? {
             cx: w * 0.5,
-            cy: (topY + midY + barH) * 0.5,
-            radius: compact ? 32 : 44,
+            cy: lockCy,
+            radius: lockRadius,
             progress01: this.lockHoldSec / this.lockHoldTargetSec,
             label: `LOCKED ${Math.round((this.lockHoldSec / this.lockHoldTargetSec) * 100)}%`,
           }
@@ -881,7 +959,7 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
     if (this.stage === 2) {
       return `Decode the ${this.targetElements.size}-element chemical fingerprint — watch mint match dots above your mix.`;
     }
-    return `Select ${this.targetElements.size} elements & slide DOPPLER z until shifted wavelengths lock mint green.`;
+    return `Select ${this.targetElements.size} elements & slide your spectrum bar or Doppler rail until wavelengths lock mint green.`;
   }
 
   protected solveCurrentStage(stage: 1 | 2 | 3): void {
@@ -915,8 +993,8 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
       goalSummary:
         'Match the observed stellar spectrum using atomic barcode cards, then dial Doppler redshift/blueshift z in Stage 3.',
       controlsDesktop:
-        'Click element cards (or keys 1–6) to mix spectra; drag DOPPLER SHIFT or use ArrowLeft/Right on Stage 3.',
-      controlsTouch: 'Tap atomic cards and slide DOPPLER SHIFT on Stage 3.',
+        'Click element cards (or keys 1–6) to mix spectra; drag YOUR PRISM MIX, its Doppler rail, wheel, or Arrows on Stage 3.',
+      controlsTouch: 'Tap atomic cards and drag YOUR PRISM MIX or its attached Doppler rail on Stage 3.',
       warmthEffect:
         'Warm H% broadens Doppler resonance tolerances; Cold H% shows exact radial velocity (km/s) and tightens wavelength lock.',
     };

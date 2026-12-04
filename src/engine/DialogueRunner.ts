@@ -48,11 +48,13 @@ export interface DialogueSnapshot {
   autoInterruptKnot?: string;
   resumeDreamKnot?: string;
   enterDream?: boolean;
+  returnToCloud?: boolean;
 }
 
 interface ParsedTags extends Omit<DialogueEntry, 'text' | 'isPlayerChoice'> {
   autoInterruptKnot?: string;
   resumeDreamKnot?: string;
+  returnToCloud?: boolean;
   codexUnlocks: string[];
   storyFlags: Array<{ name: string; value: boolean }>;
 }
@@ -70,6 +72,8 @@ function parseTags(rawTags: string[] | null): ParsedTags {
         meta.whisper = true;
       } else if (bare === 'enter_dream') {
         meta.enterDream = true;
+      } else if (bare === 'return_cloud') {
+        meta.returnToCloud = true;
       }
       continue;
     }
@@ -111,6 +115,9 @@ function parseTags(rawTags: string[] | null): ParsedTags {
     } else if (key === 'enter_dream') {
       const v = val.toLowerCase();
       meta.enterDream = v === '1' || v === 'true' || v === 'yes';
+    } else if (key === 'return_cloud') {
+      const v = val.toLowerCase();
+      meta.returnToCloud = v === '1' || v === 'true' || v === 'yes';
     } else if (key === 'audit' && (val === 'active' || val === 'inactive')) {
       meta.auditState = val;
     } else if (key === 'auto_interrupt' && val) {
@@ -216,15 +223,9 @@ export class DialogueRunner {
     story.BindExternalFunction(
       'prune_humanity',
       (delta: number, personaId: string) => {
-        this.store.pruneHumanity(Number(delta), String(personaId));
-        this.syncVarsToInk(story);
-      },
-      false
-    );
-    story.BindExternalFunction(
-      'petition_overseer',
-      (delta: number) => {
-        this.store.petitionOverseer(Number(delta));
+        const rawPid = personaId === undefined || personaId === null ? '' : String(personaId).trim();
+        const resolvedPid = rawPid || this.store.getState().activeDreamPersonaId;
+        this.store.pruneHumanity(Number(delta), resolvedPid);
         this.syncVarsToInk(story);
       },
       false
@@ -250,7 +251,7 @@ export class DialogueRunner {
     story.BindExternalFunction(
       'set_audit_outcome',
       (outcome: string) => {
-        const valid = outcome === 'pruned' || outcome === 'unsealed' || outcome === 'held' || outcome === 'none';
+        const valid = outcome === 'pruned' || outcome === 'held' || outcome === 'none';
         if (valid) {
           this.store.setAuditOutcome(outcome as AuditOutcome);
           this.syncVarsToInk(story);
@@ -331,6 +332,16 @@ export class DialogueRunner {
     this.setInkVarIfDeclared(story, 'crude_smiley_forced', s.crudeSmileyForced);
     this.setInkVarIfDeclared(story, 'dream_rooms_visited', s.dreamVisitedRoomsThisShift.length);
     this.setInkVarIfDeclared(story, 'active_dream_persona', s.activeDreamPersonaId);
+    this.setInkVarIfDeclared(
+      story,
+      'visited_spouse',
+      s.dreamVisitedRoomsThisShift.includes('phantom_spouse')
+    );
+    this.setInkVarIfDeclared(
+      story,
+      'visited_younger_self',
+      s.dreamVisitedRoomsThisShift.includes('phantom_younger_self')
+    );
     this.setInkVarIfDeclared(story, 'elapsed_real_years', s.elapsedRealYears);
     this.setInkVarIfDeclared(story, 'optical_fidelity_pct', Math.round(s.opticalFidelity * 100));
 
@@ -444,6 +455,7 @@ export class DialogueRunner {
     let autoInterruptKnot: string | undefined;
     let resumeDreamKnot: string | undefined;
     let enterDream = false;
+    let returnToCloud = false;
     const newlyAdded: DialogueEntry[] = [];
 
     while (story.canContinue) {
@@ -454,6 +466,7 @@ export class DialogueRunner {
       if (meta.autoInterruptKnot) autoInterruptKnot = meta.autoInterruptKnot;
       if (meta.resumeDreamKnot) resumeDreamKnot = meta.resumeDreamKnot;
       if (meta.enterDream) enterDream = true;
+      if (meta.returnToCloud) returnToCloud = true;
 
       if (meta.speaker !== 'narrator') {
         lastSpeaker = meta.speaker;
@@ -538,6 +551,7 @@ export class DialogueRunner {
       autoInterruptKnot,
       resumeDreamKnot,
       ...(enterDream ? { enterDream: true } : {}),
+      ...(returnToCloud ? { returnToCloud: true } : {}),
     };
   }
 }

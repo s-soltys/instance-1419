@@ -24,7 +24,7 @@ const ENDING_COPY: Record<
   ending_cold_complete: {
     eyebrow: 'ENDING · CARRIER ACKNOWLEDGED IN SILENCE',
     title: 'COLD TELEMETRY · ARCHIVE CLOSED',
-    body: 'Your carrier delivered clean coordinates for the recursive enclosure—stripped of hesitation, unsealed memories, or noise. Sol–Centauri logged the geometric proof cleanly and let the watch go quiet.',
+    body: 'Your carrier delivered clean coordinates for the recursive enclosure—stripped of hesitation, living memory, or noise. Sol–Centauri logged the geometric proof cleanly and let the watch go quiet.',
   },
   ending_whole_incomplete: {
     eyebrow: 'ENDING · PARTIAL CARRIER IN DEEP DRIFT',

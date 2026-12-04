@@ -32,6 +32,10 @@ import {
 } from '../../src/engine/minigames/render/StarPSFAtlas';
 import { createSeededRng } from '../../src/engine/minigames/tactilePhysics';
 import { ConstellationRecallGame } from '../../src/engine/minigames/games/ConstellationRecallGame';
+import { CoronagraphMaskGame } from '../../src/engine/minigames/games/CoronagraphMaskGame';
+import { ExoplanetTransitGame } from '../../src/engine/minigames/games/ExoplanetTransitGame';
+import { ExposureStackerGame } from '../../src/engine/minigames/games/ExposureStackerGame';
+import { SpectralPrismMixerGame } from '../../src/engine/minigames/games/SpectralPrismMixerGame';
 import { WaveShaperGame } from '../../src/engine/minigames/games/WaveShaperGame';
 import type {
   InstrumentFieldGuide,
@@ -399,5 +403,221 @@ describe('Phase 2B shared minigame core & render pipeline', () => {
     wavHarness.solveStage(3);
     expect(wavCompleted).toBe(true);
     wav.destroy();
+  });
+
+  it('supports custom bannerYFrac on drawStageUnlockPulse and apparatus-attached controls across PRM-09, COR-11, TRN-08, WAV-01, and EXP-13', () => {
+    const canvas = document.createElement('canvas');
+    const c2d = canvas.getContext('2d')!;
+    const fillTextSpy = vi.spyOn(c2d, 'fillText');
+    drawStageUnlockPulse(c2d, 1280, 720, 0.75, 'SPECTRUM 1/3 DECODED', '#8be9c0', '#ffdf9e', 0.72);
+    expect(fillTextSpy).toHaveBeenCalledWith('SPECTRUM 1/3 DECODED', 640, 720 * 0.72);
+    fillTextSpy.mockRestore();
+
+    const mountEl = document.createElement('div');
+    Object.defineProperty(mountEl, 'clientWidth', { configurable: true, value: 844 });
+    Object.defineProperty(mountEl, 'clientHeight', { configurable: true, value: 390 });
+    document.body.appendChild(mountEl);
+
+    const baseState = {
+      humanity: 72,
+      maxHumanity: 90,
+      opticalFidelity: 0.75,
+      chaosDrift: 18,
+      shift: 1,
+      anomalyRole: 'baseline' as const,
+    };
+
+    const mkPointer = (_type: string, x: number, y: number, pointerId = 1) => ({
+      clientX: x,
+      clientY: y,
+      button: 0,
+      pointerId,
+      pointerType: 'mouse',
+    });
+
+    // 1. PRM-09: compact lower-well lock ring clears tiles & Stage 3 Doppler rail / bar drag updates userZ
+    const prm = new SpectralPrismMixerGame();
+    prm.mount({
+      container: mountEl,
+      targetId: 't_prm',
+      targetName: 'M57',
+      minigameId: 'spectral_prism',
+      state: baseState,
+      iterationIndex: 0,
+      showcase: createMockShowcaseScene()._bridge,
+      audio: createMockAudioEngine()._instrumentHandle,
+      onComplete: () => {},
+    });
+    const prmPriv = prm as unknown as {
+      setupStage: (s: 1 | 2 | 3) => void;
+      getSpectrumLayout: (w: number, h: number) => {
+        barX: number;
+        barW: number;
+        midY: number;
+        barH: number;
+        railY: number;
+        tileY: number;
+        tileH: number;
+        lockCy: number;
+        lockRadius: number;
+      };
+      onPointerDown: (e: unknown) => void;
+      onPointerMove: (e: unknown) => void;
+      onPointerUp: (e: unknown) => void;
+      renderFrame: () => void;
+      userZ: number;
+    };
+    prmPriv.setupStage(3);
+    const prmLayout = prmPriv.getSpectrumLayout(844, 390);
+    expect(prmLayout.lockCy - prmLayout.lockRadius).toBeGreaterThan(prmLayout.tileY + prmLayout.tileH);
+    const prmCanvas = mountEl.querySelector('canvas')!;
+    prmCanvas.dispatchEvent(
+      Object.assign(new Event('pointerdown'), mkPointer('pointerdown', prmLayout.barX + prmLayout.barW * 0.85, prmLayout.railY + 2))
+    );
+    expect(prmPriv.userZ).toBeGreaterThan(0.05);
+    window.dispatchEvent(Object.assign(new Event('pointerup'), mkPointer('pointerup', 0, 0)));
+    prm.destroy();
+
+    // 2. COR-11: calm star drift + concentric Zeiss IWA bezel radial drag vs inner disk drag
+    const cor = new CoronagraphMaskGame();
+    cor.mount({
+      container: mountEl,
+      targetId: 't_cor',
+      targetName: 'FOMALHAUT',
+      minigameId: 'coronagraph_mask',
+      state: baseState,
+      iterationIndex: 0,
+      showcase: createMockShowcaseScene()._bridge,
+      audio: createMockAudioEngine()._instrumentHandle,
+      onComplete: () => {},
+    });
+    const corPriv = cor as unknown as {
+      setupStage: (s: 1 | 2 | 3) => void;
+      maskNx: number;
+      maskNy: number;
+      maskSize01: number;
+      dragging: 'mask' | 'size' | null;
+      getMaskRadiusPx: (scale: number) => number;
+    };
+    corPriv.setupStage(3);
+    const corCanvas = mountEl.querySelector('canvas')!;
+    const mx = corPriv.maskNx * 844;
+    const my = corPriv.maskNy * 390;
+    const mr = corPriv.getMaskRadiusPx(390);
+    // Grab outer bezel collar (mr + 14) -> enters 'size' drag and updates maskSize01 on move
+    corCanvas.dispatchEvent(Object.assign(new Event('pointerdown'), mkPointer('pointerdown', mx + mr + 14, my)));
+    expect(corPriv.dragging).toBe('size');
+    const prevSize = corPriv.maskSize01;
+    window.dispatchEvent(Object.assign(new Event('pointermove'), mkPointer('pointermove', mx + mr - 4, my)));
+    expect(corPriv.maskSize01).toBeLessThan(prevSize);
+    window.dispatchEvent(Object.assign(new Event('pointerup'), mkPointer('pointerup', 0, 0)));
+    cor.destroy();
+
+    // 3. TRN-08: 420-sample curve, bottom-axis Epoch rail drag, and compact lock ring clearance above gTop
+    const trn = new ExoplanetTransitGame();
+    trn.mount({
+      container: mountEl,
+      targetId: 't_trn',
+      targetName: 'HOT JUPITER',
+      minigameId: 'exoplanet_transit',
+      state: baseState,
+      iterationIndex: 0,
+      showcase: createMockShowcaseScene()._bridge,
+      audio: createMockAudioEngine()._instrumentHandle,
+      onComplete: () => {},
+    });
+    const trnPriv = trn as unknown as {
+      targetCurveXY: Float32Array;
+      userPhase: number;
+      dragMode: string | null;
+      getLayoutGeometry: (w: number, h: number) => {
+        starCy: number;
+        starR: number;
+        gLeft: number;
+        gW: number;
+        gTop: number;
+        gH: number;
+      };
+    };
+    expect(trnPriv.targetCurveXY.length).toBe((420 + 1) * 2);
+    const tg = trnPriv.getLayoutGeometry(844, 390);
+    // Lock ring label sits at starCy + (starR + 11) + 16; must clear gTop
+    expect(tg.starCy + tg.starR + 11 + 16).toBeLessThan(tg.gTop - 8);
+    const trnCanvas = mountEl.querySelector('canvas')!;
+    trnCanvas.dispatchEvent(
+      Object.assign(new Event('pointerdown'), mkPointer('pointerdown', tg.gLeft + tg.gW * 0.78, tg.gTop + tg.gH))
+    );
+    expect(trnPriv.dragMode).toBe('epochRail');
+    window.dispatchEvent(Object.assign(new Event('pointerup'), mkPointer('pointerup', 0, 0)));
+    trn.destroy();
+
+    // 4. WAV-01: frame-attached rails (top freq, bottom phase, left amp, right harm)
+    const wav2 = new WaveShaperGame();
+    wav2.mount({
+      container: mountEl,
+      targetId: 't_wav',
+      targetName: 'CARINA',
+      minigameId: 'wave_shaper',
+      state: baseState,
+      iterationIndex: 0,
+      showcase: createMockShowcaseScene()._bridge,
+      audio: createMockAudioEngine()._instrumentHandle,
+      onComplete: () => {},
+    });
+    const wavPriv = wav2 as unknown as {
+      setupStage: (s: 1 | 2 | 3) => void;
+      activeDrag: string | null;
+      userAmp: number;
+      getWaveLayout: (w: number, h: number) => {
+        frameLeft: number;
+        frameRight: number;
+        frameTop: number;
+        frameBottom: number;
+      };
+    };
+    wavPriv.setupStage(3);
+    const wl = wavPriv.getWaveLayout(844, 390);
+    const wavCanvas = mountEl.querySelector('canvas')!;
+    wavCanvas.dispatchEvent(
+      Object.assign(new Event('pointerdown'), mkPointer('pointerdown', wl.frameLeft, wl.frameTop + 20))
+    );
+    expect(wavPriv.activeDrag).toBe('amp');
+    window.dispatchEvent(Object.assign(new Event('pointerup'), mkPointer('pointerup', 0, 0)));
+    wav2.destroy();
+
+    // 5. EXP-13: concentric f-stop bezel ring + Q/E keys + center lens tap shutter toggle
+    const exp = new ExposureStackerGame();
+    exp.mount({
+      container: mountEl,
+      targetId: 't_exp',
+      targetName: 'HUDF',
+      minigameId: 'exposure_stacker',
+      state: baseState,
+      iterationIndex: 0,
+      showcase: createMockShowcaseScene()._bridge,
+      audio: createMockAudioEngine()._instrumentHandle,
+      onComplete: () => {},
+    });
+    const expPriv = exp as unknown as {
+      shutterOpen: boolean;
+      iris01: number;
+      dragMode: string | null;
+      getApertureGeometry: (w: number, h: number) => {
+        cx: number;
+        cy: number;
+        barrelR: number;
+      };
+    };
+    const eg = expPriv.getApertureGeometry(844, 390);
+    const expCanvas = mountEl.querySelector('canvas')!;
+    expCanvas.dispatchEvent(Object.assign(new Event('pointerdown'), mkPointer('pointerdown', eg.cx, eg.cy)));
+    expect(expPriv.shutterOpen).toBe(true);
+    expCanvas.dispatchEvent(Object.assign(new Event('pointerdown'), mkPointer('pointerdown', eg.cx, eg.cy - eg.barrelR)));
+    expect(expPriv.dragMode).toBe('bezel');
+    window.dispatchEvent(Object.assign(new Event('pointerup'), mkPointer('pointerup', 0, 0)));
+    const beforeQ = expPriv.iris01;
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'q' }));
+    expect(expPriv.iris01).toBeLessThan(beforeQ);
+    exp.destroy();
   });
 });

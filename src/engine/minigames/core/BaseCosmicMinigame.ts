@@ -45,6 +45,13 @@ export interface FinishMinigameOptions {
   physicalPrinciple: string;
 }
 
+export interface StageClearOptions {
+  delaySec?: number;
+  ringCx?: number;
+  ringCy?: number;
+  bannerYFrac?: number;
+}
+
 export interface PointerLocalEvent {
   x: number;
   y: number;
@@ -118,6 +125,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   private stageVeilAlpha = 0;
   private stageFocusX = 0;
   private stageFocusY = 0;
+  private stageBannerYFrac: number | undefined = undefined;
 
   private lockRingAlpha = 0;
   private lockRingDisplayProgress = 0;
@@ -171,6 +179,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
     this.stageTransitionElapsed = 0;
     this.stageTransitionDuration = 0;
     this.stageVeilAlpha = 0;
+    this.stageBannerYFrac = undefined;
     this.lockRingAlpha = 0;
     this.lockRingDisplayProgress = 0;
     this.lockRingRequestedThisFrame = false;
@@ -700,7 +709,8 @@ export abstract class BaseCosmicMinigame implements IMinigame {
         this.stageFlash,
         this.stageFlashText,
         this.palette.lockHex,
-        this.palette.secondaryHex
+        this.palette.secondaryHex,
+        this.stageBannerYFrac
       );
     }
   }
@@ -714,6 +724,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
     this.stageTransitionElapsed = 0;
     this.stageTransitionDuration = 0;
     this.stageVeilAlpha = 0;
+    this.stageBannerYFrac = undefined;
     this.lockRingAlpha = 0;
     this.lockRingDisplayProgress = 0;
     this.lockRingRequestedThisFrame = false;
@@ -725,14 +736,26 @@ export abstract class BaseCosmicMinigame implements IMinigame {
    * Triggers a clean stage-clear pulse + caustic ring and advances to the next stage
    * (or completes the instrument after maxStages) once the calm optical hold & cross-dissolve finish.
    */
-  protected triggerStageClear(flashText: string, delaySec = 0.85, ringCx?: number, ringCy?: number): void {
+  protected triggerStageClear(
+    flashText: string,
+    delayOrOpts: number | StageClearOptions = 0.85,
+    ringCx?: number,
+    ringCy?: number,
+    bannerYFrac?: number
+  ): void {
     if (this.completed || this.stageClearTimer > 0) return;
+    const opts: StageClearOptions =
+      typeof delayOrOpts === 'number'
+        ? { delaySec: delayOrOpts, ringCx, ringCy, bannerYFrac }
+        : delayOrOpts;
+    const delaySec = opts.delaySec ?? 0.85;
     platform.triggerHaptic('phaseSnapLock', 0.95);
     this.ctx.audio?.playPhaseLock?.(this.stage);
     this.stageFlash = 1;
     this.stageFlashText = flashText;
-    this.stageFocusX = ringCx ?? this.width * 0.5;
-    this.stageFocusY = ringCy ?? this.height * 0.46;
+    this.stageFocusX = opts.ringCx ?? this.width * 0.5;
+    this.stageFocusY = opts.ringCy ?? this.height * 0.46;
+    this.stageBannerYFrac = opts.bannerYFrac;
     this.particles.emitLockCausticRing(
       this.stageFocusX,
       this.stageFocusY,

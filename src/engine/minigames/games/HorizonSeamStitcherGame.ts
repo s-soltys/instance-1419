@@ -1,13 +1,5 @@
 import { platform } from '../../../platform/PlatformAdapter';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
-import {
-  drawVernierStrip,
-  hitVernierStrip,
-  layoutVernierRowInto,
-  valueFromStripX,
-  type VernierItemInput,
-  type VernierStripSpec,
-} from '../core/vernierWidgets';
 import { getPlateCanvasPair } from '../render/BackdropCachePipeline';
 import { drawSoftGalaxyHalo } from '../render/InstrumentSprites';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
@@ -108,13 +100,14 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
   private targetFlipped = false;
   private patchFlipped = false;
 
-  private dragMode: 'patch' | 'bezel_rot' | 'rot' | 'scale' | null = null;
+  private dragMode: 'patch' | 'bezel_rot' | 'scale' | null = null;
+  private hoverZone: 'patch' | 'bezel_rot' | 'scale' | null = null;
   private dragOffsetX = 0;
   private dragOffsetY = 0;
   private rotDragStartAng = 0;
   private rotDragStartVal = 0;
-  private strips: VernierStripSpec[] = [];
-  private stripInputs: VernierItemInput[] = [];
+  private scaleDragStartDist = 0;
+  private scaleDragStartVal = 1.0;
   private lastShowcaseSig = '';
   private lastOverlapCount = 0;
   private flipAnimT = 1;
@@ -149,8 +142,10 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
 
   protected onSetupStage(stage: 1 | 2 | 3, rng: () => number): void {
     this.dragMode = null;
+    this.hoverZone = null;
     this.lastOverlapCount = 0;
     this.flipAnimT = 1;
+    if (this.canvas?.style) this.canvas.style.cursor = 'default';
 
     this.northNx = 0.54 + (rng() - 0.5) * 0.1;
     this.northNy = 0.41 + (rng() - 0.5) * 0.07;
@@ -305,68 +300,95 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
     return Math.min(this.width, this.height) * (this.compact ? 0.22 : 0.21);
   }
 
-  private applyStripInput(strip: VernierStripSpec, px: number): void {
-    const mag = 0.045 * this.profile.detentWellScale;
-    if (strip.key === 'rot') {
-      const targetVal01 = clamp((this.targetRot + Math.PI * 0.5) / Math.PI, 0, 1);
-      const val01 = valueFromStripX(strip, px, targetVal01, mag);
-      this.patchRot = lerp(-Math.PI * 0.5, Math.PI * 0.5, val01);
-    } else if (strip.key === 'scale') {
-      const targetVal01 = clamp((this.targetScale - 0.72) / 0.56, 0, 1);
-      const val01 = valueFromStripX(strip, px, targetVal01, mag);
-      this.patchScale = lerp(0.72, 1.28, val01);
+  private classifyPatchRingHit(px: number, py: number): 'scale' | 'bezel_rot' | 'patch' {
+    const pCx = this.patchNx * this.width;
+    const pCy = this.patchNy * this.height;
+    const patchR = this.getPatchRadiusPx();
+    const distFromPatch = Math.hypot(px - pCx, py - pCy);
+
+    if (this.isScaleActive() && distFromPatch >= patchR + 12 && distFromPatch <= patchR + 36) {
+      return 'scale';
     }
+    const rotBandHalf = this.isScaleActive() ? 12 : 16;
+    if (this.stage >= 2 && Math.abs(distFromPatch - patchR) <= rotBandHalf) {
+      return 'bezel_rot';
+    }
+    return 'patch';
   }
 
   protected onPointerDown(ev: PointerLocalEvent): void {
     if (this.stageClearTimer > 0) return;
 
-    for (let i = 0; i < this.strips.length; i++) {
-      const s = this.strips[i];
-      if (hitVernierStrip(s, ev.x, ev.y)) {
-        this.dragMode = s.key as 'rot' | 'scale';
-        this.applyStripInput(s, ev.x);
-        platform.triggerHaptic('vernierTick', 0.45);
-        return;
-      }
-    }
-
     const pCx = this.patchNx * this.width;
     const pCy = this.patchNy * this.height;
-    const patchR = this.getPatchRadiusPx();
     const distFromPatch = Math.hypot(ev.x - pCx, ev.y - pCy);
+    const zone = this.classifyPatchRingHit(ev.x, ev.y);
 
-    // Optional tactile bezel rotation handle grab on Stages 2-3
-    if (this.stage >= 2 && Math.abs(distFromPatch - patchR) <= 18) {
-      const handleAng = this.patchRot - Math.PI * 0.5;
-      const hx = pCx + Math.cos(handleAng) * patchR;
-      const hy = pCy + Math.sin(handleAng) * patchR;
-      if (Math.hypot(ev.x - hx, ev.y - hy) <= 28) {
-        this.dragMode = 'bezel_rot';
-        this.rotDragStartAng = Math.atan2(ev.y - pCy, ev.x - pCx);
-        this.rotDragStartVal = this.patchRot;
-        platform.triggerHaptic('vernierTick', 0.5);
-        return;
-      }
+    if (zone === 'scale') {
+      this.dragMode = 'scale';
+      this.hoverZone = 'scale';
+      this.scaleDragStartDist = distFromPatch;
+      this.scaleDragStartVal = this.patchScale;
+      if (this.canvas?.style) this.canvas.style.cursor = 'ew-resize';
+      platform.triggerHaptic('vernierTick', 0.48);
+      return;
+    }
+
+    if (zone === 'bezel_rot') {
+      this.dragMode = 'bezel_rot';
+      this.hoverZone = 'bezel_rot';
+      this.rotDragStartAng = Math.atan2(ev.y - pCy, ev.x - pCx);
+      this.rotDragStartVal = this.patchRot;
+      if (this.canvas?.style) this.canvas.style.cursor = 'grabbing';
+      platform.triggerHaptic('vernierTick', 0.5);
+      return;
     }
 
     this.dragMode = 'patch';
+    this.hoverZone = 'patch';
     this.dragOffsetX = ev.x / Math.max(1, this.width) - this.patchNx;
     this.dragOffsetY = ev.y / Math.max(1, this.height) - this.patchNy;
+    if (this.canvas?.style) this.canvas.style.cursor = 'grabbing';
   }
 
   protected onPointerMove(ev: PointerLocalEvent): void {
-    if (!this.dragMode || this.stageClearTimer > 0) return;
+    if (this.stageClearTimer > 0) return;
 
-    if (this.dragMode === 'rot' || this.dragMode === 'scale') {
-      const s = this.strips.find((item) => item.key === this.dragMode);
-      if (s) this.applyStripInput(s, ev.x);
+    const pCx = this.patchNx * this.width;
+    const pCy = this.patchNy * this.height;
+
+    if (!this.dragMode) {
+      const distFromPatch = Math.hypot(ev.x - pCx, ev.y - pCy);
+      const patchR = this.getPatchRadiusPx();
+      const zone = this.classifyPatchRingHit(ev.x, ev.y);
+      if (zone === 'scale') {
+        this.hoverZone = 'scale';
+        if (this.canvas?.style) this.canvas.style.cursor = 'ew-resize';
+      } else if (zone === 'bezel_rot') {
+        this.hoverZone = 'bezel_rot';
+        if (this.canvas?.style) this.canvas.style.cursor = 'grab';
+      } else if (distFromPatch < patchR) {
+        this.hoverZone = 'patch';
+        if (this.canvas?.style) this.canvas.style.cursor = 'grab';
+      } else {
+        this.hoverZone = null;
+        if (this.canvas?.style) this.canvas.style.cursor = 'default';
+      }
+      return;
+    }
+
+    if (this.dragMode === 'scale') {
+      const curDist = Math.hypot(ev.x - pCx, ev.y - pCy);
+      let nextScale = clamp(this.scaleDragStartVal + (curDist - this.scaleDragStartDist) / 68, 0.72, 1.28);
+      const snapTol = 0.025 * this.profile.detentWellScale;
+      if (Math.abs(nextScale - this.targetScale) < snapTol) {
+        nextScale = lerp(nextScale, this.targetScale, 0.42);
+      }
+      this.patchScale = nextScale;
       return;
     }
 
     if (this.dragMode === 'bezel_rot') {
-      const pCx = this.patchNx * this.width;
-      const pCy = this.patchNy * this.height;
       const curAng = Math.atan2(ev.y - pCy, ev.x - pCx);
       const delta = angleDiffRad(curAng, this.rotDragStartAng);
       let nextRot = clamp(this.rotDragStartVal + delta, -Math.PI * 0.5, Math.PI * 0.5);
@@ -397,10 +419,23 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
 
   protected onPointerUp(): void {
     this.dragMode = null;
+    if (this.canvas?.style) {
+      this.canvas.style.cursor =
+        this.hoverZone === 'scale'
+          ? 'ew-resize'
+          : this.hoverZone === 'bezel_rot' || this.hoverZone === 'patch'
+          ? 'grab'
+          : 'default';
+    }
   }
 
   protected onWheel(deltaY: number): boolean {
     if (this.stage < 2 || this.stageClearTimer > 0) return false;
+    if (this.isScaleActive() && this.hoverZone === 'scale') {
+      const dir = deltaY > 0 ? -1 : 1;
+      this.patchScale = clamp(this.patchScale + dir * 0.032, 0.72, 1.28);
+      return true;
+    }
     const dir = deltaY > 0 ? 1 : -1;
     this.patchRot = clamp(this.patchRot + dir * 0.06, -Math.PI * 0.5, Math.PI * 0.5);
     return true;
@@ -543,10 +578,10 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
       return 'Drag the translucent South-Sky comparison lens over the North Horizon until every distant galaxy overlaps 1:1.';
     }
     if (this.stage === 2) {
-      return 'Slide the South-Sky lens and rotate PATCH ROTATION (or Q/E / bezel notch) to fuse the antipodal galaxy cluster.';
+      return 'Slide the South-Sky lens and turn its machined Zeiss rotation bezel (or Q/E / wheel) to fuse the cluster.';
     }
     if (this.isScaleActive()) {
-      return 'Flip MIRROR [M], align rotation & 10-ly PATCH SCALE until all 6 antipodal galaxies lock onto the 93-BLY seam.';
+      return 'Flip MIRROR [M], turn the rotation bezel & drag the outer scale ring (Z/X) until all 6 galaxies lock.';
     }
     return this.variantProfile.hasForegroundDecoys
       ? 'Flip MIRROR [M], rotate & slide the patch to lock the 6 repeating high-z galaxies (ignore non-repeating foreground stars).'
@@ -819,16 +854,60 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
     }
     c2d.restore();
 
-    // Comparison Lens Bezel + Orientation Meridian Notch + Handle
-    const bezelCol = aligned ? this.palette.lockHex : this.palette.accentHex;
+    // Comparison Lens Machined Zeiss Rotation Bezel + Outer Concentric Scale Ring (V4 Stage 3)
+    const rotMatched = this.isRotMatched();
+    const rotActive = this.dragMode === 'bezel_rot' || this.hoverZone === 'bezel_rot';
+    const bezelCol = aligned
+      ? this.palette.lockHex
+      : this.stage >= 2 && rotMatched
+      ? this.palette.lockHex
+      : this.palette.accentHex;
+
+    if (this.stage >= 2) {
+      c2d.save();
+      c2d.strokeStyle = rotMatched
+        ? `rgba(${this.palette.lockRgb}, 0.22)`
+        : rotActive
+        ? `rgba(${this.palette.accentRgb}, 0.22)`
+        : 'rgba(186, 218, 244, 0.1)';
+      c2d.lineWidth = rotActive ? 9 : 6.5;
+      c2d.beginPath();
+      c2d.arc(pCx, pCy, patchR, 0, Math.PI * 2);
+      c2d.stroke();
+
+      // 24 degree ticks around Zeiss rotation bezel
+      c2d.strokeStyle = rotMatched ? `rgba(${this.palette.lockRgb}, 0.55)` : 'rgba(205, 228, 248, 0.34)';
+      c2d.lineWidth = 1;
+      c2d.beginPath();
+      for (let t = 0; t < 24; t++) {
+        const a = (t / 24) * Math.PI * 2;
+        const maj = t % 6 === 0;
+        const inner = patchR - (maj ? 5.5 : 3);
+        const outer = patchR + (maj ? 5.5 : 3);
+        c2d.moveTo(pCx + Math.cos(a) * inner, pCy + Math.sin(a) * inner);
+        c2d.lineTo(pCx + Math.cos(a) * outer, pCy + Math.sin(a) * outer);
+      }
+      c2d.stroke();
+
+      // Mint target alignment tick on bezel
+      const targetTickAng = this.targetRot - Math.PI * 0.5;
+      c2d.strokeStyle = rotMatched ? this.palette.lockHex : `rgba(${this.palette.lockRgb}, 0.58)`;
+      c2d.lineWidth = rotMatched ? 2.2 : 1.4;
+      c2d.beginPath();
+      c2d.moveTo(pCx + Math.cos(targetTickAng) * (patchR - 7), pCy + Math.sin(targetTickAng) * (patchR - 7));
+      c2d.lineTo(pCx + Math.cos(targetTickAng) * (patchR + 8.5), pCy + Math.sin(targetTickAng) * (patchR + 8.5));
+      c2d.stroke();
+      c2d.restore();
+    }
+
     drawGlowStroke(
       c2d,
       (ctx) => {
         ctx.arc(pCx, pCy, patchR, 0, Math.PI * 2);
       },
       bezelCol,
-      aligned ? 2.2 : 1.5,
-      { outerAlpha: aligned ? 0.26 : 0.15 }
+      aligned || (this.stage >= 2 && rotMatched) ? 2.2 : 1.5,
+      { outerAlpha: aligned || rotActive ? 0.28 : 0.15 }
     );
 
     c2d.save();
@@ -844,56 +923,90 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
     c2d.stroke();
 
     if (this.stage >= 2) {
+      const pipR = rotActive ? 6.8 : 5.8;
       c2d.fillStyle = '#07101c';
       c2d.beginPath();
-      c2d.arc(nxRim, nyRim, 5.5, 0, Math.PI * 2);
+      c2d.arc(nxRim, nyRim, pipR, 0, Math.PI * 2);
       c2d.fill();
       c2d.stroke();
+
+      c2d.fillStyle = '#ffffff';
+      c2d.beginPath();
+      c2d.arc(nxRim, nyRim, 1.7, 0, Math.PI * 2);
+      c2d.fill();
+
+      const degDisplay = Math.round((this.patchRot * 180) / Math.PI);
+      const degTxt = `${degDisplay >= 0 ? '+' : ''}${degDisplay}°`;
+      c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.fillStyle = rotMatched ? this.palette.lockHex : this.palette.accentHex;
+      c2d.textAlign = 'center';
+      c2d.fillText(degTxt, pCx + Math.cos(notchAng) * (patchR - 15), pCy + Math.sin(notchAng) * (patchR - 15) + 3);
+    }
+
+    // Distinct Outer Concentric Scale Ring Handle on V4 Stage 3 (patchR + 20px)
+    const scaleActive = this.isScaleActive();
+    if (scaleActive) {
+      const scaleRingR = patchR + 20;
+      const scaleMatched = this.isScaleMatched();
+      const scaleHovered = this.dragMode === 'scale' || this.hoverZone === 'scale';
+      const scaleCol = scaleMatched ? this.palette.lockHex : scaleHovered ? '#ffffff' : this.palette.secondaryHex;
+
+      c2d.strokeStyle = scaleMatched
+        ? `rgba(${this.palette.lockRgb}, 0.25)`
+        : scaleHovered
+        ? `rgba(${this.palette.accentRgb}, 0.24)`
+        : 'rgba(186, 218, 244, 0.14)';
+      c2d.lineWidth = scaleHovered ? 6 : 4;
+      c2d.beginPath();
+      c2d.arc(pCx, pCy, scaleRingR, 0, Math.PI * 2);
+      c2d.stroke();
+
+      drawGlowStroke(
+        c2d,
+        (ctx) => {
+          ctx.arc(pCx, pCy, scaleRingR, 0, Math.PI * 2);
+        },
+        scaleCol,
+        scaleMatched || scaleHovered ? 1.8 : 1.2,
+        { outerWidthMul: 2.4, outerAlpha: scaleMatched || scaleHovered ? 0.26 : 0.12, coreAlpha: 0.9 }
+      );
+
+      // Radial ± caliper chevrons on opposite flanks of the outer scale ring
+      c2d.strokeStyle = scaleCol;
+      c2d.lineWidth = 1.4;
+      c2d.beginPath();
+      for (const side of [-1, 1]) {
+        const cxS = pCx + side * scaleRingR;
+        c2d.moveTo(cxS - side * 4, pCy - 4);
+        c2d.lineTo(cxS + side * 2, pCy);
+        c2d.lineTo(cxS - side * 4, pCy + 4);
+        c2d.moveTo(cxS + side * 5, pCy - 4);
+        c2d.lineTo(cxS + side * 11, pCy);
+        c2d.lineTo(cxS + side * 5, pCy + 4);
+      }
+      c2d.stroke();
+
+      c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.fillStyle = scaleCol;
+      c2d.textAlign = 'right';
+      c2d.fillText('−', pCx - scaleRingR - 7, pCy + 3);
+      c2d.textAlign = 'left';
+      c2d.fillText(`+ ${this.patchScale.toFixed(2)}×`, pCx + scaleRingR + 14, pCy + 3);
     }
 
     // Small chirality parity badge below comparison lens
+    const badgeOffset = scaleActive ? patchR + 34 : patchR + 16;
     c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
     c2d.textAlign = 'center';
     c2d.fillStyle = aligned ? this.palette.lockHex : 'rgba(158, 232, 255, 0.82)';
     const parityStr = this.stage === 3 ? (this.patchFlipped ? ' · PARITY INV' : ' · PARITY STD') : '';
-    c2d.fillText(`${this.variantProfile.raLabelSouth}${parityStr}`, pCx, pCy + patchR + 14);
+    c2d.fillText(`${this.variantProfile.raLabelSouth}${parityStr}`, pCx, pCy + badgeOffset);
 
     if (this.profile.showNumericDeltas && !compact) {
       c2d.fillStyle = aligned ? this.palette.lockHex : 'rgba(186, 224, 248, 0.68)';
-      c2d.fillText(`CORR ${Math.round(corr * 100)}% · 93.0 Gly`, pCx, pCy + patchR + 25);
+      c2d.fillText(`CORR ${Math.round(corr * 100)}% · 93.0 Gly`, pCx, pCy + badgeOffset + 11);
     }
     c2d.restore();
-
-    // Bottom Verniers (CLEANLY ABOVE DOM #mg-helper-btn MIRROR FLIP on Stage 3 mobile 844x390!)
-    if (this.stage >= 2) {
-      const rotVal01 = clamp((this.patchRot + Math.PI * 0.5) / Math.PI, 0, 1);
-      const degDisplay = Math.round((this.patchRot * 180) / Math.PI);
-      this.stripInputs.length = this.isScaleActive() ? 2 : 1;
-      this.stripInputs[0] = {
-        key: 'rot',
-        label: 'PATCH ROTATION (Q/E)',
-        val01: rotVal01,
-        locked: this.isRotMatched(),
-        rightText: `${degDisplay >= 0 ? '+' : ''}${degDisplay}°`,
-      };
-      if (this.isScaleActive()) {
-        this.stripInputs[1] = {
-          key: 'scale',
-          label: '10-LY PATCH SCALE',
-          val01: clamp((this.patchScale - 0.72) / 0.56, 0, 1),
-          locked: this.isScaleMatched(),
-          rightText: `${this.patchScale.toFixed(2)}×`,
-        };
-      }
-      const stripY =
-        this.stage === 3 ? (compact ? h - 106 : h - 134) : compact ? h - 76 : h - 98;
-      layoutVernierRowInto(this.strips, w, h, this.stripInputs, stripY);
-      for (let i = 0; i < this.strips.length; i++) {
-        drawVernierStrip(c2d, this.strips[i], this.palette.accentHex, this.palette.lockHex);
-      }
-    } else {
-      this.strips.length = 0;
-    }
 
     this.drawSharedOverlays(
       c2d,
@@ -930,9 +1043,9 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
       goalSummary:
         'Slide, rotate, mirror-flip, and scale-match the translucent South-Sky lens until all repeating distant galaxies fuse 1:1.',
       controlsDesktop:
-        'Drag the lens patch (or Arrows/WASD); rotate via Q/E or wheel; scale via -/= on V4 Stage 3; press M / MIRROR FLIP on Stage 3.',
+        'Drag patch interior (or Arrows/WASD) to slide; turn rim bezel (Q/E or wheel); scale via outer ring (Z/X / [/]) on V4 Stage 3; press M to mirror.',
       controlsTouch:
-        'Touch-drag the comparison patch, slide PATCH ROTATION, and tap MIRROR FLIP on Stage 3.',
+        'Touch-drag patch interior to slide, drag the rim bezel to rotate, drag the outer scale ring on V4 Stage 3, and tap MIRROR FLIP.',
       warmthEffect:
         'Warm H% provides forgiving alignment capture and golden seam glow; Cold H% sharpens angular Δθ telemetry and wireframe enclosure facets.',
     };

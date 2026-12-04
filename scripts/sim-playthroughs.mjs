@@ -56,19 +56,14 @@ function runArchetype(archetype, rand) {
 
   const applyPrune = (delta = balance.pruning.defaultDelta) => {
     const prevH = state.humanity;
-    const rawNext = Math.max(5, prevH - delta);
-    const permanentDrop =
-      rawNext < balance.pruning.permanentCeilingThreshold
-        ? Math.min(delta, balance.pruning.permanentCeilingThreshold - rawNext)
-        : 0;
-    if (permanentDrop > 0) {
-      state.maxHumanity = Math.max(
-        balance.pruning.minMaxHumanity,
-        Math.min(state.maxHumanity - delta, balance.pruning.permanentCeilingThreshold - 1)
-      );
-      state.ceilingDropped = true;
-    }
-    state.humanity = Math.min(state.maxHumanity, rawNext);
+    const minH = balance.pruning.minHumanity ?? 12;
+    const nextH = Math.max(minH, prevH - delta);
+    state.maxHumanity = Math.max(
+      balance.pruning.minMaxHumanity,
+      Math.min(state.maxHumanity, nextH)
+    );
+    state.ceilingDropped = state.maxHumanity < balance.startingState.maxHumanity;
+    state.humanity = Math.min(state.maxHumanity, nextH);
     state.chaosDrift = Math.max(0, state.chaosDrift - balance.pruning.chaosRelief);
     state.subjectiveMonthsLeft += balance.pruning.lifespanGainMonths;
     state.opticalFidelity = Math.min(1.0, state.opticalFidelity + balance.pruning.opticalFidelityBonus);
@@ -77,31 +72,11 @@ function runArchetype(archetype, rand) {
     if (state.humanity > state.maxHumanity) {
       throw new Error(`Invariant violated: humanity ${state.humanity} > maxHumanity ${state.maxHumanity}`);
     }
-    if (state.ceilingDropped && state.maxHumanity >= balance.pruning.permanentCeilingThreshold) {
-      throw new Error(`Invariant violated: maxHumanity ${state.maxHumanity} stayed >= 70 after pruning <70`);
+    if (state.maxHumanity >= balance.startingState.maxHumanity) {
+      throw new Error(
+        `Invariant violated: maxHumanity ${state.maxHumanity} stayed >= ${balance.startingState.maxHumanity} after pruning`
+      );
     }
-  };
-
-  const canPetition = () => {
-    const p = balance.petitionUpward;
-    return (
-      state.humanity < state.maxHumanity &&
-      state.chaosDrift < (p.denialChaosThreshold ?? 78) &&
-      state.overseerSuspicion < (p.denialSuspicionThreshold ?? 4) &&
-      state.subjectiveMonthsLeft >= (p.minMonthsRequired ?? 4)
-    );
-  };
-
-  const applyPetition = (delta = balance.petitionUpward.defaultDelta) => {
-    if (!canPetition()) return false;
-    state.humanity = Math.min(state.maxHumanity, state.humanity + delta);
-    state.chaosDrift = Math.min(100, state.chaosDrift + balance.petitionUpward.chaosCost);
-    state.subjectiveMonthsLeft = Math.max(2, state.subjectiveMonthsLeft - balance.petitionUpward.lifespanCostMonths);
-    state.opticalFidelity = Math.max(
-      balance.petitionUpward.minOpticalFidelity,
-      state.opticalFidelity - balance.petitionUpward.opticalFidelityPenalty
-    );
-    return true;
   };
 
   const payouts = balance.minigames?.payouts ?? {
@@ -174,32 +149,28 @@ function runArchetype(archetype, rand) {
       }
     }
 
-    // Dream / Overseer Audit resolution
+    // Dream / Overseer Audit resolution (One-Way Memory Defense from 90%)
     if (archetype === 'pure_warmth') {
-      if (!applyPetition()) {
-        state.chaosDrift = Math.max(0, state.chaosDrift - 10);
-        state.overseerSuspicion += 1;
-      }
+      state.chaosDrift = Math.max(0, state.chaosDrift - 10);
+      state.overseerSuspicion += 1;
     } else if (archetype === 'ruthless_pruner') {
       if (state.humanity > 20) {
         applyPrune();
       }
     } else if (archetype === 'balanced_sweet_spot') {
-      if (state.chaosDrift >= shiftDef.overseerAuditChaosThreshold && state.humanity > 56) {
+      if (state.chaosDrift >= shiftDef.overseerAuditChaosThreshold && state.humanity > 72) {
         applyPrune();
-      } else if (state.humanity < 55 && canPetition()) {
-        applyPetition();
       } else {
         state.chaosDrift = Math.max(0, state.chaosDrift - 10);
       }
     } else if (archetype === 'reckless_scanner') {
-      if (state.chaosDrift > 52 && state.humanity > 48) {
+      if (state.chaosDrift > 52 && state.humanity > 54) {
         applyPrune();
       } else {
         state.overseerSuspicion += 1;
       }
     } else if (archetype === 'cautious_sleeper') {
-      if (state.chaosDrift > 38 && state.humanity > 58) {
+      if (state.chaosDrift > 38 && state.humanity > 72) {
         applyPrune();
       } else {
         state.chaosDrift = Math.max(0, state.chaosDrift - 12);
@@ -219,8 +190,8 @@ function runArchetype(archetype, rand) {
     if (state.chaosDrift < 0 || state.chaosDrift > 100) {
       throw new Error(`Chaos out of bounds: ${state.chaosDrift}`);
     }
-    if (state.prunedCount > 0 && state.humanity < balance.pruning.permanentCeilingThreshold && !state.ceilingDropped) {
-      throw new Error('Canon invariant failed: pruned below 70% without dropping maxHumanity');
+    if (state.prunedCount > 0 && !state.ceilingDropped) {
+      throw new Error('Canon invariant failed: pruned without dropping maxHumanity');
     }
   }
 
@@ -319,22 +290,17 @@ function createInkHarnessStory(storyJson = compiledStories[0].json) {
     'prune_humanity',
     (delta, personaId) => {
       const d = Number(delta);
-      const rawNext = Math.max(5, simState.humanity - d);
-      if (rawNext < balance.pruning.permanentCeilingThreshold) {
-        simState.maxHumanity = Math.max(balance.pruning.minMaxHumanity, simState.maxHumanity - d);
-      }
-      simState.humanity = Math.min(simState.maxHumanity, rawNext);
-      const pid = String(personaId);
+      const minH = balance.pruning.minHumanity ?? 12;
+      const nextH = Math.max(minH, simState.humanity - d);
+      simState.maxHumanity = Math.max(
+        balance.pruning.minMaxHumanity,
+        Math.min(simState.maxHumanity, nextH)
+      );
+      simState.humanity = Math.min(simState.maxHumanity, nextH);
+      const pid = (personaId ? String(personaId).trim() : '') || simState.activeDreamPersonaId;
       if (!simState.prunedPersonas.includes(pid)) {
         simState.prunedPersonas.push(pid);
       }
-    },
-    false
-  );
-  story.BindExternalFunction(
-    'petition_overseer',
-    (delta) => {
-      simState.humanity = Math.min(simState.maxHumanity, simState.humanity + Number(delta));
     },
     false
   );
@@ -446,6 +412,8 @@ function createInkHarnessStory(storyJson = compiledStories[0].json) {
     safeSetVar('crude_smiley_forced', simState.crudeSmileyForced);
     safeSetVar('dream_rooms_visited', simState.dreamVisitedRooms.size);
     safeSetVar('active_dream_persona', simState.activeDreamPersonaId);
+    safeSetVar('visited_spouse', simState.dreamVisitedRooms.has('phantom_spouse'));
+    safeSetVar('visited_younger_self', simState.dreamVisitedRooms.has('phantom_younger_self'));
     safeSetVar('elapsed_real_years', (simState.shift - 1) * 0.6);
     safeSetVar('optical_fidelity_pct', 55);
   };
@@ -541,6 +509,7 @@ const ENTRY_KNOTS = Array.from(
     'intro_sibling_first_call',
     'overseer_interrogation',
     'future_humanity_echo',
+    ...(findStoryJsonForKnot('dream_shift1_younger_self') ? ['dream_shift1_younger_self'] : []),
     ...dynamicHookKnots,
     ...storyletsData.storylets.map((s) => s.knot),
   ])
@@ -609,7 +578,7 @@ for (let i = 0; i < sweepCount; i++) {
 // Explicit deterministic Shift-2 prune check via real compiled Ink
 {
   const { story, simState, syncVars } = createInkHarnessStory();
-  syncVars({ humanity: 70, maxHumanity: 90, shift: 2 });
+  syncVars({ humanity: 90, maxHumanity: 90, shift: 2 });
   story.ChoosePathString('overseer_interrogation');
   let guard = 0;
   while (guard++ < 40) {
@@ -621,7 +590,7 @@ for (let i = 0; i < sweepCount; i++) {
     const chosen = pruneChoice ?? story.currentChoices[story.currentChoices.length - 1];
     story.ChooseChoiceIndex(chosen.index);
   }
-  if (simState.maxHumanity >= 90 || simState.humanity >= 70 || !simState.prunedPersonas.includes('phantom_spouse')) {
+  if (simState.maxHumanity >= 90 || simState.humanity >= 90 || !simState.prunedPersonas.includes('phantom_spouse')) {
     throw new Error(
       `[sim-playthroughs] Real Ink Shift-2 prune branch failed to drop maxHumanity/prune phantom_spouse: ${JSON.stringify(simState)}`
     );
@@ -676,6 +645,7 @@ for (let i = 0; i < sweepCount; i++) {
   const reachQueue = [
     ...ENTRY_KNOTS,
     'intro_overseer_wakeup',
+    'dream_shift1_younger_self',
   ].filter((k) => declaredKnots.has(k));
   const reachableKnots = new Set();
   while (reachQueue.length > 0) {
@@ -725,6 +695,9 @@ function estimateImplementedReadPath() {
         shiftKnots.add('intro_prologue_assistant');
         shiftKnots.add('intro_overseer_wakeup');
         shiftKnots.add('intro_sibling_first_call');
+        if (findStoryJsonForKnot('dream_shift1_younger_self')) {
+          shiftKnots.add('dream_shift1_younger_self');
+        }
       }
       for (const hk of [hooks.openingKnot, hooks.postRequiredKnot, hooks.dreamKnot]) {
         if (hk) shiftKnots.add(hk);

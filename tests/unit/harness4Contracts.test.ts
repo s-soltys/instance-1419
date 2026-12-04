@@ -111,7 +111,7 @@ describe('Harness 4.0 Contracts (H0-04)', () => {
     expect(summary.dialogueChoiceCount).toBe(2);
     expect(summary.humanityTrajectory).toEqual({
       min: 58,
-      max: 82,
+      max: 90,
       final: 61,
     });
   });
@@ -256,6 +256,25 @@ describe('Harness 4.0 Contracts (H0-04)', () => {
     expect(factorySrc).toContain('cutoffCompletions');
     expect(factorySrc).toContain('voice-critic');
     expect(factorySrc).toContain('audit:voices:strict');
+    expect(factorySrc).toContain('beat2*');
+
+    const lintSrc = fs.readFileSync(path.join(ROOT, 'scripts', 'lint-narrative.mjs'), 'utf8');
+    expect(lintSrc).toContain('Check 20b');
+    expect(lintSrc).toContain('CROSS_ENCOUNTER_TABLEAU_RX');
+
+    const spikeInk = fs.readFileSync(
+      path.join(ROOT, 'src', 'content', 'dialogue', 'spike_shift1.ink'),
+      'utf8'
+    );
+    const prologueEnd = spikeInk.indexOf('=== intro_overseer_wakeup ===');
+    expect(prologueEnd).toBeGreaterThan(0);
+    const prologueSection = spikeInk.slice(0, prologueEnd);
+    const prologueTableaus = [...prologueSection.matchAll(/# *tableau:([a-zA-Z0-9_-]+)/g)].map((m) => m[1]);
+    expect(prologueTableaus.length).toBeGreaterThan(0);
+    for (const tKey of prologueTableaus) {
+      expect(['base', 'lean', 'cup', 'listen']).toContain(tKey);
+      expect(tKey).not.toMatch(/^(beat2.*|beat3_.*|farewell)$/);
+    }
   });
 
   it('enforces the Single-Biological-Anchor Invariant, derived emotion prompts, and voice-critic skill wiring', () => {

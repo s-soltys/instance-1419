@@ -52,6 +52,7 @@ interface DevBridgeHost {
   resetRunState: UIController['resetRunState'];
   root: UIController['root'];
   setDreamSubmode: UIController['setDreamSubmode'];
+  shiftDirector: UIController['shiftDirector'];
   showProactiveCommsToast: UIController['showProactiveCommsToast'];
   showSkyGuidanceWhisper: UIController['showSkyGuidanceWhisper'];
   showcase: UIController['showcase'];
@@ -271,7 +272,12 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       });
       c.dream.triggerEntranceReveal?.(2.45);
       c.hideOverseerPanel();
-      c.startDreamDialogue('dream_shift1_audit');
+      const hasDedicatedShift1Knot =
+        personaId === 'phantom_spouse' || personaId === 'phantom_younger_self';
+      const targetKnot = hasDedicatedShift1Knot
+        ? c.shiftDirector.resolveDreamKnotForPersona(1, personaId)
+        : 'dream_shift1_audit';
+      c.startDreamDialogue(targetKnot, !hasDedicatedShift1Knot);
     },
     openSignalComposer: () => {
       c.clearTimers();
@@ -497,21 +503,10 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
           tone: 'cold',
           title: uiCopy.statusAlerts.prunePermanent.title,
           detail: uiCopy.statusAlerts.prunePermanent.detail,
-          prevValue: 70,
-          nextValue: 58,
+          prevValue: 90,
+          nextValue: 72,
           prevMax: 90,
-          nextMax: 78,
-          unit: '%',
-        });
-      } else if (kind === 'unseal') {
-        c.statusShift.show({
-          tone: 'warm',
-          title: uiCopy.statusAlerts.unseal.title,
-          detail: uiCopy.statusAlerts.unseal.detail,
-          prevValue: 58,
-          nextValue: 68,
-          prevMax: 78,
-          nextMax: 78,
+          nextMax: 72,
           unit: '%',
         });
       } else if (kind === 'locked') {

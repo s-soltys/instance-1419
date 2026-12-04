@@ -63,7 +63,7 @@
     "lines": [],
     "actions": {
       "enterSky": "OPEN APERTURE",
-      "enterDream": "ENTER DREAM CACHE",
+      "enterDream": "ENTER DREAM ROOM",
       "openSettings": "SETTINGS"
     }
   },
@@ -90,10 +90,6 @@
       "title": "A Memory Was Compressed",
       "detail": "More time and sharper starlight — part of that warmth will not return."
     },
-    "unseal": {
-      "title": "A Forgotten Memory Returned",
-      "detail": "Warmer memory, a shorter clock, and slightly softer starlight."
-    },
     "targetLocked": {
       "titleSuffix": "Locked",
       "fallbackTitle": "Deep-Sky Bearing Locked",
@@ -115,12 +111,6 @@
     "shiftAdvance": {
       "titlePrefix": "Shift",
       "detail": "Hibernation cycle complete. New survey sector online."
-    },
-    "petitionDenied": {
-      "atCeiling": "Warmth is already at your current ceiling.",
-      "chaosTooHigh": "Chaos drift is too high to unseal older blocks safely.",
-      "suspicionTooHigh": "Overseer suspicion blocks memory unsealing.",
-      "clockTooLow": "Insufficient subjective clock margin to unseal."
     }
   },
   "commsToast": {

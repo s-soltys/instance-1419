@@ -63,59 +63,108 @@ describe('SettingsStore persistence and sanitization', () => {
   });
 });
 
-describe('CodexEngine progressive unlocking, unread tracking, and H%-reactive annotations', () => {
+describe('CodexEngine 3-section editorial articles, cross-links, and progressive unlocks', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
-  it('gradually expands entries as anomalies are scanned, decoded, pruned, and discussed in dialogue', () => {
+  it('exposes systems, instruments, and world sections with 21 systems and 21 instruments', () => {
+    const store = new StateStore();
+    const codex = new CodexEngine();
+    const snap = codex.resolve(store.getState());
+
+    expect(snap.categories.map((c) => c.id)).toEqual(['systems', 'instruments', 'world']);
+    const systems = snap.entries.filter((e) => e.spec.category === 'systems');
+    const instruments = snap.entries.filter((e) => e.spec.category === 'instruments');
+    const world = snap.entries.filter((e) => e.spec.category === 'world');
+
+    expect(systems).toHaveLength(21);
+    expect(instruments).toHaveLength(21);
+    expect(world.some((e) => e.spec.id === 'inst_prior_copies')).toBe(true);
+    expect(world.some((e) => e.spec.id === 'horizon_enclosure')).toBe(true);
+
+    // Every system links to a valid instrument and maps a manifest astro plate
+    for (const sys of systems) {
+      expect(sys.spec.plateAsset).toMatch(/^assets\/astro\/.+\.webp$/);
+      expect(sys.linkedInstrument).not.toBeNull();
+    }
+    expect(snap.totalUnread).toBe(0);
+  });
+
+  it('gradually unlocks star systems, paired instruments, cross-links, and unread tracking', () => {
     const store = new StateStore();
     const codex = new CodexEngine();
 
-    const initial = codex.resolve(store.getState());
-    const j1419Initial = initial.entries.find((e) => e.spec.id === 'celestial_cluster_j1419')!;
-    expect(j1419Initial.unlockedStages).toHaveLength(1);
-    expect(j1419Initial.statusLabel).toBe('READ');
-    expect(j1419Initial.hasUnread).toBe(false);
-    expect(initial.totalUnread).toBe(0);
-    expect(j1419Initial.annotationBand).toBe('warm');
+    // During prologue, Shift 1 sky targets remain locked
+    const prologueSnap = codex.resolve(store.getState());
+    expect(prologueSnap.entries.find((e) => e.spec.id === 'sol_centauri_bearing')!.unlocked).toBe(false);
+    expect(prologueSnap.entries.find((e) => e.spec.id === 'constellation_recall')!.unlocked).toBe(false);
 
-    // Scanning the anomaly unlocks stage 2 and marks entry UPDATED
+    // Entering Shift 1 sky opens Sol-Centauri and CON-02 cleanly
+    store.patch({ introStage: 'complete', shift: 1 });
+    const skySnap = codex.resolve(store.getState());
+    const sol = skySnap.entries.find((e) => e.spec.id === 'sol_centauri_bearing')!;
+    const con = skySnap.entries.find((e) => e.spec.id === 'constellation_recall')!;
+    const j1419Init = skySnap.entries.find((e) => e.spec.id === 'cluster_j1419_a')!;
+    const lnsInit = skySnap.entries.find((e) => e.spec.id === 'lens_focus')!;
+
+    expect(sol.unlocked).toBe(true);
+    expect(con.unlocked).toBe(true);
+    expect(con.linkedSystems.map((s) => s.id)).toEqual(['sol_centauri_bearing']);
+    expect(j1419Init.unlocked).toBe(false);
+    expect(lnsInit.unlocked).toBe(false);
+
+    // Scanning Cluster J1419-A unlocks both the system (Stage 1) and LNS-04 instrument
     store.recordAnomalyScan('cluster_j1419_a', 3, 'CLUSTER J1419-A');
     const afterScan = codex.resolve(store.getState());
-    const j1419Scanned = afterScan.entries.find((e) => e.spec.id === 'celestial_cluster_j1419')!;
-    expect(j1419Scanned.unlockedStages).toHaveLength(2);
-    expect(j1419Scanned.statusLabel).toBe('UPDATED');
-    expect(j1419Scanned.hasUnread).toBe(true);
-    expect(j1419Scanned.unlockedStages[1].isNew).toBe(true);
+    const j1419Scanned = afterScan.entries.find((e) => e.spec.id === 'cluster_j1419_a')!;
+    const lnsScanned = afterScan.entries.find((e) => e.spec.id === 'lens_focus')!;
 
-    // Viewing the entry marks Stage 2 seen cleanly
-    store.markCodexEntrySeen('celestial_cluster_j1419', 2);
+    expect(j1419Scanned.unlocked).toBe(true);
+    expect(j1419Scanned.unlockedStages).toHaveLength(1);
+    expect(j1419Scanned.statusLabel).toBe('NEW');
+    expect(j1419Scanned.hasUnread).toBe(true);
+    expect(j1419Scanned.linkedInstrument?.id).toBe('lens_focus');
+
+    expect(lnsScanned.unlocked).toBe(true);
+    expect(lnsScanned.unlockedStages).toHaveLength(2);
+    expect(lnsScanned.linkedSystems.map((s) => s.id)).toEqual(['cluster_j1419_a']);
+
+    // Viewing marks Stage 1 seen cleanly
+    store.markCodexEntrySeen('cluster_j1419_a', 1);
     const afterRead = codex.resolve(store.getState());
-    const j1419Read = afterRead.entries.find((e) => e.spec.id === 'celestial_cluster_j1419')!;
+    const j1419Read = afterRead.entries.find((e) => e.spec.id === 'cluster_j1419_a')!;
     expect(j1419Read.statusLabel).toBe('READ');
     expect(j1419Read.hasUnread).toBe(false);
 
-    // Decoding the anomaly unlocks stage 3
+    // Decoding appends Stage 2 Survey Finding and flips status to UPDATED
     store.recordMinigameCompletion('cluster_j1419_a', 'CLUSTER J1419-A', {
       grade: 'clean',
       instrumentCode: 'LNS-04',
       physicalPrinciple: 'Thin-lens gravitational shear inversion.',
     });
     const afterDecode = codex.resolve(store.getState());
-    const j1419Decoded = afterDecode.entries.find((e) => e.spec.id === 'celestial_cluster_j1419')!;
-    expect(j1419Decoded.unlockedStages).toHaveLength(3);
+    const j1419Decoded = afterDecode.entries.find((e) => e.spec.id === 'cluster_j1419_a')!;
+    expect(j1419Decoded.unlockedStages).toHaveLength(2);
+    expect(j1419Decoded.statusLabel).toBe('UPDATED');
+    expect(j1419Decoded.hasUnread).toBe(true);
     expect(j1419Decoded.hasMoreStages).toBe(false);
 
-    // Pruning shifts annotation band from warm -> cold and expands chaos ceiling entry
-    store.pruneHumanity(30, 'phantom_spouse');
+    // Direct calibration unlocks an instrument even if no target is scanned yet
+    store.patch({ calibratedInstruments: ['wave_shaper'] });
+    const afterCalib = codex.resolve(store.getState());
+    const wav = afterCalib.entries.find((e) => e.spec.id === 'wave_shaper')!;
+    expect(wav.unlocked).toBe(true);
+    expect(wav.linkedSystems).toEqual([]);
+
+    // Pruning shifts annotation band from warm -> cold on world entries
+    store.pruneHumanity(55, 'phantom_spouse');
     const afterPrune = codex.resolve(store.getState());
-    const chaosEntry = afterPrune.entries.find((e) => e.spec.id === 'sys_chaos_ceiling')!;
-    expect(chaosEntry.annotationBand).toBe('cold');
-    expect(chaosEntry.unlockedStages.some((st) => st.id === 'permanent_cut')).toBe(true);
+    const probeNet = afterPrune.entries.find((e) => e.spec.id === 'world_probe_net')!;
+    expect(probeNet.annotationBand).toBe('cold');
   });
 
-  it('unlocks Ink-driven codex revisions via # codex:<key> tags and gates predecessor archive logs to Shift 2+', () => {
+  it('unlocks Ink-driven codex revisions via # codex:<key> and gates Shift 2+ predecessor archive logs', () => {
     const store = new StateStore();
     const runner = new DialogueRunner(store, () => {});
     const codex = new CodexEngine();
@@ -127,11 +176,19 @@ describe('CodexEngine progressive unlocking, unread tracking, and H%-reactive an
 
     const s1Snap = codex.resolve(store.getState());
     const horizon = s1Snap.entries.find((e) => e.spec.id === 'horizon_enclosure')!;
+    expect(horizon.spec.category).toBe('world');
     expect(horizon.unlockedStages.some((st) => st.id === 'boot_baseline')).toBe(true);
+
+    // One-Way Memory Defense copy never mentions unsealing/regaining memories
+    store.unlockCodexKey('dream_cache_visited');
+    const probeNet = codex.resolve(store.getState()).entries.find((e) => e.spec.id === 'world_probe_net')!;
+    const probeText = probeNet.unlockedStages.map((s) => s.body).join(' ');
+    expect(probeText).not.toMatch(/\bunseal|regain/i);
 
     // Predecessor archive logs remain locked during Shift 1 even if keyed, surfacing silently in Shift 2+
     store.unlockCodexKey('archive_1406_echo');
     const priorS1 = codex.resolve(store.getState()).entries.find((e) => e.spec.id === 'inst_prior_copies')!;
+    expect(priorS1.spec.category).toBe('world');
     expect(priorS1.unlockedStages.some((st) => st.id === 'echo_1406')).toBe(false);
 
     store.patch({ shift: 2 });

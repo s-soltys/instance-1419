@@ -723,6 +723,8 @@ export class DialogueFeedView {
     handlers: {
       onChoose: (idx: number) => void;
       onResumeDream?: (nextKnot: string) => void;
+      onReturnToCloud?: () => void;
+      returnCloudLabel?: string;
       onWakeToSky?: () => void;
       onCloseComms?: () => void;
       closeCommsLabel?: string;
@@ -779,6 +781,31 @@ export class DialogueFeedView {
       choicesEl.querySelector('#btn-overseer-return')?.addEventListener('click', () => {
         this.audio.playCue('tick');
         handlers.onResumeDream!(nextKnot);
+      });
+    } else if (scrollSel === '#overseer-scroll' && !snap.resumeDreamKnot && handlers.onWakeToSky) {
+      choicesEl.innerHTML = `
+        <button class="choice-line choice-enter is-tier-action is-tier-consequential" id="btn-return-3d" style="--choice-idx:0" type="button">
+          <span class="choice-num">▸</span>
+          <span class="choice-body">Wake up and return to the sky</span>
+        </button>
+      `;
+      choicesEl.querySelector('#btn-return-3d')?.addEventListener('click', () => {
+        this.audio.playCue('boot_click');
+        this.voice.stop();
+        handlers.onWakeToSky!();
+      });
+    } else if (scrollSel === '#dream-scroll' && !snap.autoInterruptKnot && snap.returnToCloud && handlers.onReturnToCloud) {
+      const label = handlers.returnCloudLabel ?? 'Step back into the mist';
+      choicesEl.innerHTML = `
+        <button class="choice-line choice-enter is-tier-action is-tier-consequential" id="btn-return-cloud" style="--choice-idx:0" type="button">
+          <span class="choice-num">▸</span>
+          <span class="choice-body">${escapeHtml(label)}</span>
+        </button>
+      `;
+      choicesEl.querySelector('#btn-return-cloud')?.addEventListener('click', () => {
+        this.audio.playCue('tick');
+        this.voice.stop();
+        handlers.onReturnToCloud!();
       });
     } else if (scrollSel === '#dream-scroll' && !snap.autoInterruptKnot && handlers.onWakeToSky) {
       choicesEl.innerHTML = `

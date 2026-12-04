@@ -32,6 +32,7 @@
     "finaleAutoCloseMs": 10000
   },
   "postScan": {
+    "introTarget1GuidanceDelayMs": 2000,
     "psycheWhisperDelayAfterPullbackMs": 450,
     "psycheWhisperDurationMs": 9000,
     "siblingToastDelayAfterPullbackMs": 4800,

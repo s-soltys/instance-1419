@@ -1,7 +1,9 @@
 // Shared global Ink state & external bindings for Instance-1419 (Shifts 1–6)
 
-VAR humanity = 70
+VAR humanity = 90
 VAR max_humanity = 90
+VAR visited_spouse = false
+VAR visited_younger_self = false
 VAR chaos_drift = 14
 VAR anomaly_progress = 0
 VAR primary_sibling_h = 68
@@ -34,7 +36,6 @@ VAR optical_fidelity_pct = 55
 
 // Core Shift-1 + Multi-shift EXTERNAL hooks
 EXTERNAL prune_humanity(delta, persona_id)
-EXTERNAL petition_overseer(delta)
 EXTERNAL shift_chaos(delta)
 EXTERNAL record_suspicion(delta)
 EXTERNAL set_audit_outcome(outcome)
@@ -52,11 +53,6 @@ EXTERNAL enter_ending(ending_id, variant)
 ~ humanity = humanity - delta
 ~ max_humanity = max_humanity - delta
 ~ spouse_pruned = true
-~ return
-
-=== function petition_overseer(delta) ===
-~ humanity = humanity + delta
-~ chaos_drift = chaos_drift + 16
 ~ return
 
 === function shift_chaos(delta) ===

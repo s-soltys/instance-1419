@@ -1,5 +1,9 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import charactersData from '../../src/content/characters.json';
+import dreamWorldData from '../../src/content/dream_world.json';
+import uiCopyData from '../../src/content/ui_copy.json';
 import { DialogueRunner, type DialogueSnapshot } from '../../src/engine/DialogueRunner';
 import { StateStore } from '../../src/engine/StateStore';
 import {
@@ -39,6 +43,7 @@ describe('DialogueRunner intro knots, tags, and Shift-1 soft Dream audit', () =>
     };
     collectMeta(snap.entries);
 
+    const allTexts: string[] = snap.entries.map((e) => e.text);
     while (!snap.ended && snap.choices.length > 0 && choiceTurns < 24) {
       choiceTurns++;
       for (const ch of snap.choices) {
@@ -55,6 +60,7 @@ describe('DialogueRunner intro knots, tags, and Shift-1 soft Dream audit', () =>
         snap.choices[0];
       snap = runner.choose(pick.index);
       collectMeta(snap.lastAddedEntries);
+      allTexts.push(...snap.lastAddedEntries.map((e) => e.text));
     }
 
     expect(snap.ended).toBe(true);
@@ -67,12 +73,16 @@ describe('DialogueRunner intro knots, tags, and Shift-1 soft Dream audit', () =>
     expect(seenWeights.has('consequential')).toBe(true);
     expect(seenHWaves.has('hold_100')).toBe(true);
     expect(seenHWaves.has('sweep')).toBe(true);
-    expect(seenHWaves.has('settle_70')).toBe(true);
+    expect(seenHWaves.has('settle_90')).toBe(true);
+    expect(seenHWaves.has('settle_70')).toBe(false);
+    expect(allTexts.join(' ').toLowerCase()).not.toContain('warmth check');
+    expect(allTexts.join(' ').toLowerCase()).not.toContain('settling you at seventy');
     expect(seenTableaus.has('base')).toBe(true);
-    expect(seenTableaus.has('beat2')).toBe(true);
-    // Warmth check keeps the intake assistant seated on beat2 rather than plunging behind dark glass bars
+    const allowedDeskPostures = new Set(['base', 'lean', 'cup', 'listen']);
+    expect([...seenTableaus].every((t) => allowedDeskPostures.has(t))).toBe(true);
+    expect(seenTableaus.has('beat2')).toBe(false);
     expect(seenTableaus.has('beat3_strained')).toBe(false);
-    expect(seenTableaus.has('beat3_warm')).toBe(true);
+    expect(seenTableaus.has('beat3_warm')).toBe(false);
     store.dispose();
   });
 
@@ -201,46 +211,171 @@ describe('DialogueRunner intro knots, tags, and Shift-1 soft Dream audit', () =>
     expect(optEcho.ended).toBe(true);
     expect(store.getState().storyFlags.shift1_sleep_explained).toBe(true);
 
+    // Shift 2+ sibling_comms_hub & sibling_topic_checkin avoid banned mechanic-naming across warmth/erosion states
+    store.patch({ shift: 2, humanity: 90, primarySiblingH: 38 });
+    let hub = runner.startKnot('sibling_comms_hub');
+    const hubTexts = hub.entries.map((e) => e.text);
+    const checkinAsk = hub.choices.find((c) => c.text.toLowerCase().includes('holding up'))!;
+    hub = runner.choose(checkinAsk.index);
+    hubTexts.push(...hub.lastAddedEntries.map((e) => e.text));
+    const joinedHub = hubTexts.join(' ').toLowerCase();
+    for (const banned of [
+      'you still sound warm',
+      'compressed two caches',
+      'four subjective months',
+      'cleared the infrared feed',
+      'optical noise',
+      'drift meter',
+      'buffer',
+    ]) {
+      expect(joinedHub).not.toContain(banned);
+    }
+
     store.dispose();
   });
 
-  it('keeps Shift 1 Dream (2 turns) & Audit soft, and unlocks permanent Prune on Shift 2+', () => {
+  it('runs Shift 1 Spouse (4 beats, # return_cloud:1, seated poses) and Younger Self (4 beats, # return_cloud:1, mirror poses)', () => {
     const store = new StateStore();
+    store.patch({ shift: 1, humanity: 90, maxHumanity: 90 });
+    const runner = new DialogueRunner(store, () => {});
+    const rawInk = fs.readFileSync(path.resolve(process.cwd(), 'src/content/dialogue/spike_shift1.ink'), 'utf8');
+
+    // 1. Shift 1 Spouse (Sunday Kitchen)
+    let spouseSnap = runner.startKnot('dream_shift1_audit');
+    const spouseTableaus = new Set<string>();
+    const collectTableaus = (entries: typeof spouseSnap.entries, set: Set<string>) => {
+      for (const e of entries) {
+        if (e.tableauCue) set.add(e.tableauCue);
+      }
+    };
+    collectTableaus(spouseSnap.entries, spouseTableaus);
+
+    let spouseTurns = 0;
+    let spouseAsks = 0;
+    while (!spouseSnap.ended && spouseSnap.choices.length > 0 && spouseTurns < 16) {
+      spouseTurns++;
+      const ask =
+        spouseAsks < 2
+          ? spouseSnap.choices.find((c) => c.kind === 'ask')
+          : undefined;
+      if (ask) spouseAsks++;
+      const pick = ask ?? spouseSnap.choices.find((c) => c.kind !== 'ask') ?? spouseSnap.choices[0];
+      spouseSnap = runner.choose(pick.index);
+      collectTableaus(spouseSnap.lastAddedEntries, spouseTableaus);
+    }
+
+    expect(spouseSnap.ended).toBe(true);
+    expect(spouseSnap.autoInterruptKnot).toBeUndefined();
+    expect(spouseTurns).toBeGreaterThanOrEqual(4);
+    expect(spouseAsks).toBeGreaterThanOrEqual(1);
+    const allowedSpousePoses = new Set(['base', 'lean', 'mug', 'window']);
+    expect([...spouseTableaus].length).toBeGreaterThan(0);
+    expect([...spouseTableaus].every((t) => allowedSpousePoses.has(t))).toBe(true);
+    expect(rawInk).toContain('# id:dream_s1_close_2');
+    expect(rawInk).toMatch(/# return_cloud:1 # id:dream_s1_close_2/);
+    if ('returnCloud' in spouseSnap) {
+      expect((spouseSnap as { returnCloud?: boolean }).returnCloud).toBe(true);
+    }
+
+    // Shift 2+ Spouse escalates into dream_turn_2/3 and auto_interrupts into overseer_interrogation
+    store.patch({ shift: 2, humanity: 90, maxHumanity: 90 });
+    let s2Spouse = runner.startKnot('dream_shift1_audit');
+    for (let i = 0; i < 4 && !s2Spouse.ended && s2Spouse.choices.length > 0; i++) {
+      const pick = s2Spouse.choices.find((c) => c.kind !== 'ask') ?? s2Spouse.choices[0];
+      s2Spouse = runner.choose(pick.index);
+    }
+    expect(s2Spouse.ended).toBe(true);
+    expect(s2Spouse.autoInterruptKnot).toBe('overseer_interrogation');
+
+    // 2. Shift 1 Younger Self (Steamed Bathroom Mirror)
+    store.patch({ shift: 1, humanity: 90, maxHumanity: 90 });
+    let ysSnap = runner.startKnot('dream_shift1_younger_self');
+    expect(ysSnap.entries.some((e) => e.visualCue === 'dream_younger_self')).toBe(true);
+    expect(ysSnap.entries.some((e) => e.speaker === 'phantom_younger_self')).toBe(true);
+    const ysTableaus = new Set<string>();
+    collectTableaus(ysSnap.entries, ysTableaus);
+
+    let ysTurns = 0;
+    let ysAsks = 0;
+    while (!ysSnap.ended && ysSnap.choices.length > 0 && ysTurns < 16) {
+      ysTurns++;
+      const ask =
+        ysAsks < 2
+          ? ysSnap.choices.find((c) => c.kind === 'ask')
+          : undefined;
+      if (ask) ysAsks++;
+      const pick = ask ?? ysSnap.choices.find((c) => c.kind !== 'ask') ?? ysSnap.choices[0];
+      ysSnap = runner.choose(pick.index);
+      collectTableaus(ysSnap.lastAddedEntries, ysTableaus);
+    }
+
+    expect(ysSnap.ended).toBe(true);
+    expect(ysSnap.autoInterruptKnot).toBeUndefined();
+    expect(ysTurns).toBeGreaterThanOrEqual(4);
+    expect(ysAsks).toBeGreaterThanOrEqual(1);
+    const allowedYsPoses = new Set(['base', 'wipe', 'sink', 'watch']);
+    expect([...ysTableaus].length).toBeGreaterThan(0);
+    expect([...ysTableaus].every((t) => allowedYsPoses.has(t))).toBe(true);
+    expect(rawInk).toMatch(/# return_cloud:1 # id:dream_ys_close_2/);
+    if ('returnCloud' in ysSnap) {
+      expect((ysSnap as { returnCloud?: boolean }).returnCloud).toBe(true);
+    }
+
+    store.dispose();
+  });
+
+  it('enforces One-Way Memory Defense on Shift 1 Wake Threshold (no upward unseal, no resume_dream) and Shift 2+ Audit', () => {
+    const store = new StateStore();
+    store.patch({ shift: 1, humanity: 90, maxHumanity: 90 });
     const runner = new DialogueRunner(store, () => {});
 
-    // Shift 1: 2-turn dream then soft baseline audit
-    expect(store.getState().shift).toBe(1);
-    const s1Dream = runner.startKnot('dream_shift1_audit');
-    expect(s1Dream.choices.length).toBeGreaterThan(0);
-    const s1Turn2 = runner.choose(s1Dream.choices[0].index);
-    expect(s1Turn2.autoInterruptKnot).toBeUndefined();
-    const s1Reply = s1Turn2.choices.find((c) => c.kind !== 'ask')!;
-    const s1Close = runner.choose(s1Reply.index);
-    expect(s1Close.autoInterruptKnot).toBe('overseer_interrogation');
-
+    // Shift 1 Wake Threshold Audit: no repeated starfield-blindness in opening, no upward unseal choice
     const s1Audit = runner.startKnot('overseer_interrogation');
-    expect(s1Audit.choices.length).toBe(3);
-    const maxBefore = store.getState().maxHumanity;
+    const openingText = s1Audit.entries.map((e) => e.text).join(' ').toLowerCase();
+    expect(openingText).not.toContain('cannot see your starfield');
+    expect(openingText).not.toContain('telemetry');
+    expect(s1Audit.choices.length).toBe(4);
     for (const choice of s1Audit.choices) {
-      expect(choice.text.toLowerCase()).not.toContain('prune');
+      expect(choice.text.toLowerCase()).not.toContain('unseal');
+      expect(choice.text.toLowerCase()).not.toContain('wider');
       expect(choice.text).not.toMatch(/\d+%/);
     }
-    expect(s1Audit.choices.some((c) => c.kind === 'ask' && c.weight === 'explore')).toBe(true);
-    expect(s1Audit.choices.some((c) => c.weight === 'consequential')).toBe(true);
+    expect(s1Audit.choices.filter((c) => c.kind === 'ask' && c.weight === 'explore').length).toBe(2);
+    expect(s1Audit.choices.some((c) => c.kind === 'reply' && c.weight === 'consequential')).toBe(true);
+    expect(s1Audit.choices.some((c) => c.kind === 'prune' && c.weight === 'permanent')).toBe(true);
 
-    const s1Hold = s1Audit.choices.find((c) => c.kind !== 'ask')!;
-    const s1Resolved = runner.choose(s1Hold.index);
-    expect(s1Resolved.resumeDreamKnot).toBe('dream_partner_aftermath');
-    expect(store.getState().maxHumanity).toBe(maxBefore);
+    // Path A: Hold both rooms intact -> guides awake (no resume_dream)
+    const maxBeforeHold = store.getState().maxHumanity;
+    const s1Hold = s1Audit.choices.find((c) => c.kind === 'reply')!;
+    const s1HeldSnap = runner.choose(s1Hold.index);
+    expect(s1HeldSnap.ended).toBe(true);
+    expect(s1HeldSnap.resumeDreamKnot).toBeUndefined();
+    expect(store.getState().maxHumanity).toBe(maxBeforeHold);
+    expect(store.getState().lastAuditOutcome).toBe('held');
 
-    // Shift 2+: full Overseer interrogation reaches 3-way decision with permanent Prune Hold-to-Commit plate
-    store.patch({ shift: 2 });
+    // Path B: First One-Way Prune -> permanently lowers humanity & maxHumanity, guides awake (no resume_dream)
+    const s1AuditB = runner.startKnot('overseer_interrogation');
+    const maxBeforeS1Prune = store.getState().maxHumanity;
+    const hBeforeS1Prune = store.getState().humanity;
+    const s1Prune = s1AuditB.choices.find((c) => c.kind === 'prune')!;
+    const s1PrunedSnap = runner.choose(s1Prune.index);
+    expect(s1PrunedSnap.ended).toBe(true);
+    expect(s1PrunedSnap.resumeDreamKnot).toBeUndefined();
+    expect(store.getState().humanity).toBeLessThan(hBeforeS1Prune);
+    expect(store.getState().maxHumanity).toBeLessThan(maxBeforeS1Prune);
+    expect(store.getState().lastAuditOutcome).toBe('pruned');
+
+    // Shift 2+: full Overseer interrogation reaches 2-way one-way decision (Prune vs Hold, zero unseal)
+    store.patch({ shift: 2, humanity: 90, maxHumanity: 90 });
     const s2Audit = runner.startKnot('overseer_interrogation');
     expect(s2Audit.choices.length).toBeGreaterThanOrEqual(1);
     const s2Follow = runner.choose(s2Audit.choices[0].index);
     expect(s2Follow.choices.length).toBeGreaterThanOrEqual(2);
     const s2Decision = runner.choose(s2Follow.choices[0].index);
-    expect(s2Decision.choices.length).toBe(3);
+    expect(s2Decision.choices.length).toBe(2);
+    for (const ch of s2Decision.choices) {
+      expect(ch.text.toLowerCase()).not.toContain('unseal');
+    }
 
     const pruneChoice = s2Decision.choices.find((c) => c.kind === 'prune');
     expect(pruneChoice).toBeDefined();
@@ -257,6 +392,17 @@ describe('DialogueRunner intro knots, tags, and Shift-1 soft Dream audit', () =>
     expect(afterPruneSnap.resumeDreamKnot).toBe('dream_partner_aftermath');
     expect(store.getState().maxHumanity).toBeLessThan(maxBeforePrune);
     expect(store.getState().lastAuditOutcome).toBe('pruned');
+
+    // Verify ui_copy.json & dream_world.json copy contracts
+    expect((uiCopyData.statusAlerts as Record<string, unknown>).unseal).toBeUndefined();
+    expect((uiCopyData.statusAlerts as Record<string, unknown>).petitionDenied).toBeUndefined();
+    expect(dreamWorldData.uiCopy).toMatchObject({
+      wakeThresholdLabel: 'WAKE THRESHOLD · RETURN TO SKY',
+      wakeThresholdCue: 'STEP THROUGH TO WAKE',
+      roomVisitedTag: 'VISITED',
+      returnCloudCta: 'Step back into the mist',
+    });
+
     store.dispose();
   });
 

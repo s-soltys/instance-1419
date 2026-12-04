@@ -19,12 +19,14 @@ export interface DreamWorldConfig {
   cachedPersonaIds: string[];
   prunedPersonas: string[];
   visitedRoomsThisShift: string[];
+  requiredRoomsBeforeWake?: number;
 }
 
 export interface DreamWorldCallbacks {
   onEnterPersona: (personaId: string, originNorm: { x: number; y: number }) => void;
   onMemoryFlash: (flash: DreamFlashEvent) => void;
   onAudioCue: (cue: 'dream_flash' | 'dream_wipe' | 'dream_hover', intensity?: number) => void;
+  onWakeThreshold?: () => void;
   onFirstExplore?: () => void;
 }
 
@@ -59,6 +61,10 @@ interface DreamWorldContent {
     enterSurfacePrompt: string;
     fastPassHint: string;
     cryoLabel: string;
+    wakeThresholdLabel?: string;
+    wakeThresholdCue?: string;
+    roomVisitedTag?: string;
+    returnCloudCta?: string;
   };
 }
 
@@ -102,6 +108,7 @@ const TWILIGHT = {
   warmCream: { r: 242, g: 226, b: 204 } as Rgb,
   ashCool: { r: 122, g: 130, b: 144 } as Rgb,
   ashDark: { r: 18, g: 22, b: 30 } as Rgb,
+  lunarIce: { r: 200, g: 226, b: 246 } as Rgb,
 };
 
 function clamp(v: number, min: number, max: number): number {
@@ -505,9 +512,11 @@ export class DreamWorldScene {
   private readonly imageCache = new Map<string, HTMLImageElement>();
   private readonly cracks = buildCrackBranches(9402, 14);
 
-  // Offscreen cloud-feathered vignette scratch buffer + condensation wipe buffer
+  // Offscreen cloud-feathered vignette scratch buffers + condensation wipe buffer
   private featherCanvas: HTMLCanvasElement | null = null;
   private featherCtx: CanvasRenderingContext2D | null = null;
+  private featherMaskCanvas: HTMLCanvasElement | null = null;
+  private featherMaskCtx: CanvasRenderingContext2D | null = null;
   private fogCanvas: HTMLCanvasElement | null = null;
   private fogCtx: CanvasRenderingContext2D | null = null;
   private fogW = 0;
@@ -519,6 +528,8 @@ export class DreamWorldScene {
   private readonly CLOUD_WRAP_H = 1520;
   private readonly CAM_BOUND_X = 1420;
   private readonly CAM_BOUND_Y = 890;
+  private readonly WAKE_THRESHOLD_WX = 0;
+  private readonly WAKE_THRESHOLD_WY = -430;
 
   private readonly clouds: CloudPuff[];
   private readonly rainBeads: RainBead[];
@@ -532,12 +543,13 @@ export class DreamWorldScene {
 
   private config: DreamWorldConfig = {
     shift: 1,
-    humanity: 70,
+    humanity: 90,
     anomalyBleed: 12,
     activePersonaId: 'phantom_spouse',
     cachedPersonaIds: ['phantom_spouse'],
     prunedPersonas: [],
     visitedRoomsThisShift: [],
+    requiredRoomsBeforeWake: 1,
   };
 
   // Camera & pointer physics
@@ -693,41 +705,49 @@ export class DreamWorldScene {
     const visitedSet = new Set(config.visitedRoomsThisShift);
     const roomCatalog = CONTENT.personaRooms ?? {};
 
-    // 1. Place Primary Active Persona Room at generous exploration distance (~750px from origin)
+    // 1. Place Primary Anchor Room at generous exploration distance (~750px from origin),
+    // keeping spatial positions stable even as activePersonaId shifts between cached rooms.
     const shiftIdx = wrapPos(Math.max(0, (config.shift || 1) - 1), PRIMARY_SHIFT_OFFSETS.length);
     const [primX, primY] = PRIMARY_SHIFT_OFFSETS[shiftIdx];
     const rand = mulberry32(9500 + (config.shift || 1) * 31);
 
+    const orderedIds = [...config.cachedPersonaIds];
+    if (config.activePersonaId && !orderedIds.includes(config.activePersonaId)) {
+      orderedIds.unshift(config.activePersonaId);
+    }
+    const anchorId = orderedIds[0] ?? config.activePersonaId;
+
     const newRooms: PersonaRoomNode[] = [];
-    const primaryMeta = roomCatalog[config.activePersonaId] ?? Object.values(roomCatalog)[0];
-    if (primaryMeta) {
-      this.preloadImage(primaryMeta.imageKey);
+    const anchorMeta = roomCatalog[anchorId] ?? Object.values(roomCatalog)[0];
+    if (anchorMeta) {
+      this.preloadImage(anchorMeta.imageKey);
       newRooms.push({
-        personaId: config.activePersonaId,
-        isPrimary: true,
-        isPruned: prunedSet.has(config.activePersonaId),
-        isVisited: visitedSet.has(config.activePersonaId),
-        roomLabel: primaryMeta.roomLabel,
-        objectCue: primaryMeta.objectCue,
-        imageKey: primaryMeta.imageKey,
-        surfaceKind: primaryMeta.surfaceKind,
+        personaId: anchorId,
+        isPrimary: anchorId === config.activePersonaId,
+        isPruned: prunedSet.has(anchorId),
+        isVisited: visitedSet.has(anchorId),
+        roomLabel: anchorMeta.roomLabel,
+        objectCue: anchorMeta.objectCue,
+        imageKey: anchorMeta.imageKey,
+        surfaceKind: anchorMeta.surfaceKind,
         wx: primX,
         wy: primY,
-        clarity: 0.18,
+        clarity: anchorId === config.activePersonaId ? 0.18 : 0.14,
         phase: rand() * Math.PI * 2,
       });
     }
 
-    // 2. Place any additional cached rooms >= 1200px apart from primary and each other
-    const others = config.cachedPersonaIds.filter((id) => id !== config.activePersonaId);
+    // 2. Place remaining cached rooms >= 1180px apart from other rooms and >= 520px from Wake Threshold
+    const others = orderedIds.filter((id) => id !== anchorId);
     for (const pid of others) {
       const meta = roomCatalog[pid];
       if (!meta) continue;
-      // Pick the first outer slot strictly >= 1180px from every already-placed room
       let chosen: [number, number] | null = null;
       for (const slot of SECONDARY_OUTER_SLOTS) {
-        const ok = newRooms.every((r) => Math.hypot(slot[0] - r.wx, slot[1] - r.wy) >= 1180);
-        if (ok) {
+        const farFromRooms = newRooms.every((r) => Math.hypot(slot[0] - r.wx, slot[1] - r.wy) >= 1180);
+        const farFromWake =
+          Math.hypot(slot[0] - this.WAKE_THRESHOLD_WX, slot[1] - this.WAKE_THRESHOLD_WY) >= 520;
+        if (farFromRooms && farFromWake) {
           chosen = slot;
           break;
         }
@@ -736,7 +756,7 @@ export class DreamWorldScene {
       this.preloadImage(meta.imageKey);
       newRooms.push({
         personaId: pid,
-        isPrimary: false,
+        isPrimary: pid === config.activePersonaId,
         isPruned: prunedSet.has(pid),
         isVisited: visitedSet.has(pid),
         roomLabel: meta.roomLabel,
@@ -745,7 +765,7 @@ export class DreamWorldScene {
         surfaceKind: meta.surfaceKind,
         wx: chosen[0],
         wy: chosen[1],
-        clarity: 0.12,
+        clarity: pid === config.activePersonaId ? 0.18 : 0.12,
         phase: rand() * Math.PI * 2,
       });
     }
@@ -829,6 +849,30 @@ export class DreamWorldScene {
     this.markFirstExplore();
   }
 
+  private isWakeThresholdUnlocked(): boolean {
+    const req = this.config.requiredRoomsBeforeWake ?? 1;
+    const visitedCount = this.config.visitedRoomsThisShift?.length ?? 0;
+    return visitedCount >= req;
+  }
+
+  getWakeThresholdScreenPoint(): { x: number; y: number } | null {
+    if (!this.isWakeThresholdUnlocked()) return null;
+    const sx = this.width * 0.5 + (this.WAKE_THRESHOLD_WX - this.camX);
+    const sy = this.height * 0.5 + (this.WAKE_THRESHOLD_WY - this.camY);
+    if (sx < 24 || sx > this.width - 24 || sy < 24 || sy > this.height - 24) {
+      return null;
+    }
+    return { x: sx, y: sy };
+  }
+
+  panToWakeThreshold(): void {
+    if (!this.isWakeThresholdUnlocked()) return;
+    this.glideTarget = { x: this.WAKE_THRESHOLD_WX, y: this.WAKE_THRESHOLD_WY };
+    this.velX = 0;
+    this.velY = 0;
+    this.markFirstExplore();
+  }
+
   renderForCapture(): HTMLCanvasElement | null {
     if (this.disposed) return null;
     this.resize();
@@ -856,6 +900,8 @@ export class DreamWorldScene {
 
     this.featherCanvas = null;
     this.featherCtx = null;
+    this.featherMaskCanvas = null;
+    this.featherMaskCtx = null;
     this.fogCanvas = null;
     this.fogCtx = null;
     this.imageCache.clear();
@@ -977,8 +1023,15 @@ export class DreamWorldScene {
       this.featherCanvas.height = bh;
       this.featherCtx = this.featherCanvas.getContext('2d');
     }
+    if (!this.featherMaskCanvas) {
+      this.featherMaskCanvas = document.createElement('canvas');
+      this.featherMaskCanvas.width = bw;
+      this.featherMaskCanvas.height = bh;
+      this.featherMaskCtx = this.featherMaskCanvas.getContext('2d');
+    }
     const g = this.featherCtx;
-    if (!g || !this.featherCanvas) return;
+    const mCtx = this.featherMaskCtx;
+    if (!g || !this.featherCanvas || !mCtx || !this.featherMaskCanvas) return;
 
     g.save();
     g.globalCompositeOperation = 'source-over';
@@ -1013,30 +1066,59 @@ export class DreamWorldScene {
       g.fillRect(0, 0, bw, bh);
     }
 
-    // Irregular multi-lobe cloud alpha mask (zero hard rectangular edges!)
-    g.globalCompositeOperation = 'destination-in';
-    const mask = g.createRadialGradient(bw * 0.5, bh * 0.5, bh * 0.14, bw * 0.5, bh * 0.5, bw * 0.49);
-    mask.addColorStop(0, 'rgba(255,255,255,1)');
-    mask.addColorStop(0.54, 'rgba(255,255,255,0.88)');
-    mask.addColorStop(0.82, 'rgba(255,255,255,0.26)');
-    mask.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = mask;
-    g.fillRect(0, 0, bw, bh);
+    // Irregular multi-lobe cloud alpha mask (zero hard edges on all 4 sides)
+    mCtx.save();
+    mCtx.globalCompositeOperation = 'source-over';
+    mCtx.clearRect(0, 0, bw, bh);
 
-    g.globalCompositeOperation = 'destination-out';
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2 + seed * 1.3 + Math.sin(phase * 0.38 + i) * 0.16;
-      const ex = bw * 0.5 + Math.cos(a) * bw * 0.48;
-      const ey = bh * 0.5 + Math.sin(a) * bh * 0.48;
-      const er = bh * (0.24 + (i % 2) * 0.08);
-      const cut = g.createRadialGradient(ex, ey, 2, ex, ey, er);
-      cut.addColorStop(0, 'rgba(0,0,0,0.68)');
-      cut.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = cut;
-      g.beginPath();
-      g.arc(ex, ey, er, 0, Math.PI * 2);
-      g.fill();
+    // 1) Central soft elliptical core puff + 8 organic perimeter puffs strictly within [0.06..0.94]
+    const drawMaskPuff = (px: number, py: number, rx: number, ry: number, peakAlpha: number) => {
+      const safeRx = Math.max(4, Math.min(rx, px - bw * 0.06, bw * 0.94 - px));
+      const safeRy = Math.max(4, Math.min(ry, py - bh * 0.06, bh * 0.94 - py));
+      mCtx.save();
+      mCtx.translate(px, py);
+      mCtx.scale(safeRx, safeRy);
+      const pg = mCtx.createRadialGradient(0, 0, 0.1, 0, 0, 1);
+      pg.addColorStop(0, `rgba(255,255,255,${peakAlpha.toFixed(3)})`);
+      pg.addColorStop(0.54, `rgba(255,255,255,${(peakAlpha * 0.56).toFixed(3)})`);
+      pg.addColorStop(1, 'rgba(255,255,255,0)');
+      mCtx.fillStyle = pg;
+      mCtx.beginPath();
+      mCtx.arc(0, 0, 1, 0, Math.PI * 2);
+      mCtx.fill();
+      mCtx.restore();
+    };
+
+    drawMaskPuff(bw * 0.5, bh * 0.5, bw * 0.34, bh * 0.34, 0.92);
+    const puffCount = 8;
+    for (let i = 0; i < puffCount; i++) {
+      const ang = (i / puffCount) * Math.PI * 2 + (seed % 17) * 0.37 + Math.sin(phase * 0.32 + i * 1.1) * 0.14;
+      const reach = 0.15 + ((i * 7 + Math.floor(seed)) % 5) * 0.018;
+      const rx = bw * (0.16 + ((i + Math.floor(seed)) % 3) * 0.022);
+      const ry = bh * (0.16 + ((i * 3 + Math.floor(seed)) % 3) * 0.022);
+      const px = clamp(bw * (0.5 + Math.cos(ang) * reach), bw * 0.06 + rx, bw * 0.94 - rx);
+      const py = clamp(bh * (0.5 + Math.sin(ang) * reach), bh * 0.06 + ry, bh * 0.94 - ry);
+      drawMaskPuff(px, py, rx, ry, 0.72);
     }
+
+    // 2) Final safety elliptical envelope so mathematically zero non-zero alpha touches the perimeter
+    mCtx.save();
+    mCtx.globalCompositeOperation = 'destination-in';
+    mCtx.translate(bw * 0.5, bh * 0.5);
+    mCtx.scale(1, bh / bw);
+    const envR = bw * 0.48;
+    const envGrad = mCtx.createRadialGradient(0, 0, envR * 0.1, 0, 0, envR);
+    envGrad.addColorStop(0, 'rgba(255,255,255,1)');
+    envGrad.addColorStop(0.55, 'rgba(255,255,255,0.92)');
+    envGrad.addColorStop(0.92, 'rgba(255,255,255,0.12)');
+    envGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    mCtx.fillStyle = envGrad;
+    mCtx.fillRect(-bw, -bw, bw * 2, bw * 2);
+    mCtx.restore();
+    mCtx.restore();
+
+    g.globalCompositeOperation = 'destination-in';
+    g.drawImage(this.featherMaskCanvas, 0, 0);
     g.restore();
 
     target.save();
@@ -1167,7 +1249,21 @@ export class DreamWorldScene {
       }
     }
 
-    // 2. Check Memory Flash pockets on click
+    // 2. Check Wake Threshold doorway when required rooms have been visited
+    if (this.isWakeThresholdUnlocked()) {
+      const wakeSx = this.width * 0.5 + (this.WAKE_THRESHOLD_WX - this.camX);
+      const wakeSy = this.height * 0.5 + (this.WAKE_THRESHOLD_WY - this.camY);
+      const slitH = clamp(this.height * 0.34, 150, 230);
+      if (Math.abs(px - wakeSx) <= 78 && Math.abs(py - wakeSy) <= slitH * 0.56) {
+        this.wipeFogAt(nx, ny, 0.24, 0.85);
+        this.spawnRipple(this.WAKE_THRESHOLD_WX, this.WAKE_THRESHOLD_WY, 230, 2.4, 0.78, false);
+        this.markFirstExplore();
+        this.callbacks.onWakeThreshold?.();
+        return;
+      }
+    }
+
+    // 3. Check Memory Flash pockets on click
     const pocketR = clamp(Math.min(this.width, this.height) * 0.095, 42, 68);
     for (const fp of this.flashes) {
       const sx = this.width * 0.5 + (fp.wx - this.camX);
@@ -1266,12 +1362,18 @@ export class DreamWorldScene {
       this.velY *= Math.exp(-4.2 * dt);
     }
 
-    // Gentle acoustic ripple breathing from primary room every ~3.4s
+    // Gentle acoustic ripple breathing from primary room (and Wake Threshold if unlocked) every ~3.4s
     if (elapsed - this.lastAmbientRippleAt > 3.4) {
       this.lastAmbientRippleAt = elapsed;
-      const primary = this.rooms.find((r) => r.isPrimary && !r.isPruned);
-      if (primary) {
-        this.spawnRipple(primary.wx, primary.wy, 290, 3.2, 0.45, true);
+      if (this.isWakeThresholdUnlocked()) {
+        this.spawnRipple(this.WAKE_THRESHOLD_WX, this.WAKE_THRESHOLD_WY, 240, 3.0, 0.42, false);
+      } else {
+        const primary =
+          this.rooms.find((r) => !r.isPruned && !r.isVisited) ??
+          this.rooms.find((r) => r.isPrimary && !r.isPruned);
+        if (primary) {
+          this.spawnRipple(primary.wx, primary.wy, 290, 3.2, 0.45, true);
+        }
       }
     }
 
@@ -1360,13 +1462,15 @@ export class DreamWorldScene {
       const cl = room.clarity;
       const accent = room.isPruned
         ? TWILIGHT.ashCool
-        : mixRgb(TWILIGHT.ashCool, TWILIGHT.warmOchre, (room.isVisited ? 0.55 : 0.92) * (0.28 + warmth * 0.72));
+        : mixRgb(TWILIGHT.ashCool, TWILIGHT.warmOchre, (room.isVisited ? 0.38 : 0.92) * (0.28 + warmth * 0.72));
 
-      // Warm twilight hearth-pool glowing deep inside the fog
-      const glowR = roomW * (0.72 + cl * 0.22);
+      // Warm twilight hearth-pool glowing deep inside the fog (softer, dimmer halo once visited)
+      const glowR = roomW * (room.isVisited ? 0.64 + cl * 0.16 : 0.72 + cl * 0.22);
       const gg = ctx.createRadialGradient(sx, sy, glowR * 0.08, sx, sy, glowR);
-      gg.addColorStop(0, rgba(accent, (room.isPruned ? 0.12 : 0.22 + cl * 0.28) * (0.4 + warmth * 0.6)));
-      gg.addColorStop(0.58, rgba(accent, (room.isPruned ? 0.04 : 0.08 + cl * 0.09) * (0.35 + warmth * 0.65)));
+      const peakHalo = room.isPruned ? 0.12 : room.isVisited ? 0.11 + cl * 0.13 : 0.22 + cl * 0.28;
+      const midHalo = room.isPruned ? 0.04 : room.isVisited ? 0.035 + cl * 0.045 : 0.08 + cl * 0.09;
+      gg.addColorStop(0, rgba(accent, peakHalo * (0.4 + warmth * 0.6)));
+      gg.addColorStop(0.58, rgba(accent, midHalo * (0.35 + warmth * 0.65)));
       gg.addColorStop(1, rgba(accent, 0));
       ctx.fillStyle = gg;
       ctx.beginPath();
@@ -1377,7 +1481,7 @@ export class DreamWorldScene {
       if (stamps) {
         const surf = stamps.surfaces[room.surfaceKind];
         ctx.save();
-        ctx.globalAlpha = 0.45 + cl * 0.35;
+        ctx.globalAlpha = (room.isVisited ? 0.32 : 0.45) + cl * 0.3;
         ctx.drawImage(surf, sx - roomW * 0.58, sy - roomH * 0.62, roomW * 1.16, roomH * 1.24);
         ctx.restore();
       }
@@ -1392,9 +1496,9 @@ export class DreamWorldScene {
           sy,
           roomW * (0.94 + cl * 0.08),
           roomH * (0.94 + cl * 0.08),
-          0.26 + cl * 0.72,
+          room.isVisited ? 0.19 + cl * 0.48 : 0.26 + cl * 0.72,
           warmth,
-          clamp(0.86 - cl * 0.76, 0.08, 0.88),
+          clamp((room.isVisited ? 0.92 : 0.86) - cl * 0.76, 0.08, 0.92),
           elapsed + room.phase,
           ri + 2.3
         );
@@ -1518,24 +1622,37 @@ export class DreamWorldScene {
     // 9. Foreground Silken Vapor Tendrils (1.05..2.0)
     this.drawCloudLayer(ctx, stamps, width, height, warmth, elapsed, px, py, 1.05, 2.0);
 
+    // 9.5 Wake Threshold Doorway / Cool Starlight Aperture Slit (unlocked once required rooms visited)
+    if (this.isWakeThresholdUnlocked()) {
+      const hoveredWake = this.drawWakeThresholdDoorway(ctx, width, height, minDim, elapsed, px, py);
+      if (hoveredWake) nextHoverKey = 'wake_threshold';
+    }
+
     // 10. Understated Floating Serif Room Captions (above mist for legibility, zero boxes!)
     const enterPrompt = CONTENT.uiCopy?.enterSurfacePrompt || '';
+    const visitedTag = (CONTENT.uiCopy?.roomVisitedTag || 'VISITED').toUpperCase();
     for (const room of this.rooms) {
       const sx = width * 0.5 + (room.wx - this.camX) + Math.sin(elapsed * 0.3 + room.phase) * 6;
       const sy = height * 0.5 + (room.wy - this.camY) + Math.cos(elapsed * 0.25 + room.phase) * 5;
       if (sx < -60 || sx > width + 60 || sy < -60 || sy > height + 60) continue;
-      if (room.clarity < 0.24 && !room.isPruned) continue;
+      if (room.clarity < 0.24 && !room.isPruned && !room.isVisited) continue;
 
-      const vis = room.isPruned ? 0.46 : clamp((room.clarity - 0.2) * 1.25, 0, 0.96);
+      const vis = room.isPruned
+        ? 0.46
+        : room.isVisited
+          ? clamp(0.42 + room.clarity * 0.45, 0.42, 0.82)
+          : clamp((room.clarity - 0.2) * 1.25, 0, 0.96);
       const labelY = clamp(sy + roomH * 0.43, 86, height - 68);
       const accent = room.isPruned
         ? TWILIGHT.ashCool
-        : mixRgb(TWILIGHT.ashCool, TWILIGHT.warmOchre, 0.3 + warmth * 0.7);
+        : room.isVisited
+          ? mixRgb(TWILIGHT.ashCool, TWILIGHT.warmOchre, 0.42)
+          : mixRgb(TWILIGHT.ashCool, TWILIGHT.warmOchre, 0.3 + warmth * 0.7);
       const isHover = hoveredKeyMatches(nextHoverKey, `room:${room.personaId}`);
 
       ctx.save();
       ctx.textAlign = 'center';
-      ctx.fillStyle = rgba(TWILIGHT.warmCream, vis);
+      ctx.fillStyle = rgba(TWILIGHT.warmCream, room.isVisited ? vis * 0.78 : vis);
       ctx.font = `${Math.round(clamp(minDim * 0.024, 13, 17))}px Georgia, "Times New Roman", serif`;
       ctx.fillText(room.roomLabel, sx, labelY);
 
@@ -1543,9 +1660,13 @@ export class DreamWorldScene {
       ctx.font = '500 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
       const subText = room.isPruned
         ? room.objectCue.toUpperCase()
-        : isHover && enterPrompt
-          ? enterPrompt.toUpperCase()
-          : `${room.objectCue.toUpperCase()}${enterPrompt ? `  ·  ${enterPrompt.toUpperCase()}` : ''}`;
+        : room.isVisited
+          ? isHover && enterPrompt
+            ? `${visitedTag}  ·  ${enterPrompt.toUpperCase()}`
+            : `${visitedTag}  ·  ${room.objectCue.toUpperCase()}`
+          : isHover && enterPrompt
+            ? enterPrompt.toUpperCase()
+            : `${room.objectCue.toUpperCase()}${enterPrompt ? `  ·  ${enterPrompt.toUpperCase()}` : ''}`;
       ctx.fillText(subText, sx, labelY + 16);
       ctx.restore();
     }
@@ -1666,9 +1787,99 @@ export class DreamWorldScene {
     }
   }
 
+  private drawWakeThresholdDoorway(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    minDim: number,
+    elapsed: number,
+    px: number,
+    py: number
+  ): boolean {
+    const sx = width * 0.5 + (this.WAKE_THRESHOLD_WX - this.camX);
+    const sy = height * 0.5 + (this.WAKE_THRESHOLD_WY - this.camY);
+    const slitH = clamp(height * 0.34, 150, 230);
+    const slitW = 38;
+    if (sx < -140 || sx > width + 140 || sy + slitH < -60 || sy - slitH > height + 60) {
+      return false;
+    }
+
+    const isHover =
+      this.pointerActive && Math.abs(px - sx) <= 78 && Math.abs(py - sy) <= slitH * 0.56;
+    const pulse = 0.8 + 0.2 * Math.sin(elapsed * 1.45);
+    const ice = TWILIGHT.lunarIce;
+
+    ctx.save();
+
+    // Soft lunar-ice frost halo surrounding the threshold aperture
+    const haloR = slitH * 0.85;
+    const halo = ctx.createRadialGradient(sx, sy, 6, sx, sy, haloR);
+    halo.addColorStop(0, rgba(ice, (isHover ? 0.34 : 0.22) * pulse));
+    halo.addColorStop(0.45, rgba(ice, (isHover ? 0.12 : 0.075) * pulse));
+    halo.addColorStop(1, rgba(ice, 0));
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, haloR * 0.64, haloR, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inward-contracting cool acoustic ripples around the doorway
+    for (let i = 0; i < 2; i++) {
+      const cycle = 1 - ((elapsed * 0.36 + i * 0.5) % 1);
+      const rx = 20 + cycle * 64;
+      const ry = slitH * 0.32 + cycle * (slitH * 0.42);
+      const alpha = Math.sin(cycle * Math.PI) * (isHover ? 0.42 : 0.26);
+      ctx.strokeStyle = rgba(ice, alpha);
+      ctx.lineWidth = 0.95;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Tall soft vertical frost-rimmed doorway slit
+    const slitGrad = ctx.createLinearGradient(sx, sy - slitH * 0.5, sx, sy + slitH * 0.5);
+    slitGrad.addColorStop(0, rgba(ice, 0));
+    slitGrad.addColorStop(0.2, rgba(ice, isHover ? 0.52 : 0.36));
+    slitGrad.addColorStop(0.5, rgba(ice, isHover ? 0.88 : 0.72));
+    slitGrad.addColorStop(0.8, rgba(ice, isHover ? 0.52 : 0.36));
+    slitGrad.addColorStop(1, rgba(ice, 0));
+
+    ctx.fillStyle = slitGrad;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, isHover ? 7.5 : 5.5, slitH * 0.46, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Frost-rimmed doorway meniscus arcs
+    ctx.strokeStyle = rgba(ice, (isHover ? 0.68 : 0.42) * pulse);
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, slitW * 0.55, slitH * 0.5, 0, -Math.PI * 0.42, Math.PI * 0.42);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, slitW * 0.55, slitH * 0.5, 0, Math.PI * 0.58, Math.PI * 1.42);
+    ctx.stroke();
+
+    // Understated floating label + optional cue
+    const label = CONTENT.uiCopy?.wakeThresholdLabel || 'WAKE THRESHOLD';
+    const cue = (CONTENT.uiCopy?.wakeThresholdCue || '').toUpperCase();
+    const labelY = clamp(sy + slitH * 0.56, 86, height - 68);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = rgba(ice, isHover ? 0.98 : 0.84);
+    ctx.font = `${Math.round(clamp(minDim * 0.023, 13, 16))}px Georgia, "Times New Roman", serif`;
+    ctx.fillText(label, sx, labelY);
+
+    if (cue) {
+      ctx.fillStyle = rgba(ice, isHover ? 0.88 : 0.64);
+      ctx.font = '500 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText(cue, sx, labelY + 16);
+    }
+
+    ctx.restore();
+    return isHover;
+  }
+
   /**
    * Ultra-delicate warm acoustic ripple arcs drifting inward from the viewport margin
-   * in the direction of the nearest unvisited Persona room when it is off-screen.
+   * in the direction of the nearest unvisited Persona room (or the Wake Threshold once unlocked).
    */
   private drawPoeticWayfinding(
     ctx: CanvasRenderingContext2D,
@@ -1677,14 +1888,18 @@ export class DreamWorldScene {
     warmth: number,
     elapsed: number
   ): void {
-    const target =
-      this.rooms.find((r) => r.isPrimary && !r.isPruned && !r.isVisited) ??
+    const wakeUnlocked = this.isWakeThresholdUnlocked();
+    const targetRoom =
+      this.rooms.find((r) => !r.isPruned && !r.isVisited && r.isPrimary) ??
       this.rooms.find((r) => !r.isPruned && !r.isVisited) ??
       this.rooms.find((r) => r.isPrimary && !r.isPruned);
-    if (!target) return;
+    const targetPos = wakeUnlocked
+      ? { wx: this.WAKE_THRESHOLD_WX, wy: this.WAKE_THRESHOLD_WY }
+      : targetRoom;
+    if (!targetPos) return;
 
-    const dx = target.wx - this.camX;
-    const dy = target.wy - this.camY;
+    const dx = targetPos.wx - this.camX;
+    const dy = targetPos.wy - this.camY;
     const dist = Math.hypot(dx, dy);
     const onScreenThreshold = Math.min(width, height) * 0.42;
     if (dist <= onScreenThreshold) return;
@@ -1695,7 +1910,9 @@ export class DreamWorldScene {
     const edgeRy = height * 0.43;
     const ex = width * 0.5 + Math.cos(ang) * edgeRx;
     const ey = height * 0.5 + Math.sin(ang) * edgeRy;
-    const col = mixRgb(TWILIGHT.ashCool, TWILIGHT.warmOchre, 0.35 + warmth * 0.65);
+    const col = wakeUnlocked
+      ? TWILIGHT.lunarIce
+      : mixRgb(TWILIGHT.ashCool, TWILIGHT.warmOchre, 0.35 + warmth * 0.65);
 
     ctx.save();
     // Soft warm glow breathing from beyond the edge of vision

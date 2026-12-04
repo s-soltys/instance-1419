@@ -208,10 +208,10 @@ export class OpticalIrisStageView {
   static computeRadius(w: number, h: number): number {
     const compact = h < 520 || w < 820;
     if (compact) {
-      return clamp(Math.min(h * 0.415, w * 0.28), 132, 168);
+      return clamp(Math.min(h * 0.435, w * 0.295), 140, 178);
     }
     // Generous central aperture on desktop while clearing top telemetry & bottom vernier dock
-    return clamp(Math.min(h * 0.315, w * 0.27), 224, 336);
+    return clamp(Math.min(h * 0.36, w * 0.295), 256, 374);
   }
 
   private initStaticNoisePattern(): void {

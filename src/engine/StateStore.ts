@@ -14,7 +14,7 @@ export type IntroStage =
   | 'scan_target_2'
   | 'mg_2_done'
   | 'complete';
-export type AuditOutcome = 'none' | 'pruned' | 'unsealed' | 'held';
+export type AuditOutcome = 'none' | 'pruned' | 'held';
 export type EndingId = 'ending_whole_incomplete' | 'ending_cold_complete' | 'ending_sweet_spot';
 export type EndingShortId = 'cold_complete' | 'warm_incomplete' | 'warm_complete';
 export type MinigameGradeTier = 'partial' | 'clean';
@@ -41,11 +41,14 @@ export interface ShiftQuotaStatus {
   allDone: boolean;
 }
 
-export const FIXED_DREAM_PERSONAS = ['phantom_spouse', 'phantom_parent'] as const;
+export const FIXED_DREAM_PERSONAS = [
+  'phantom_spouse',
+  'phantom_younger_self',
+  'phantom_parent',
+] as const;
 export const ROTATING_DREAM_PERSONAS = [
   'phantom_afternoon_stranger',
   'phantom_rival',
-  'phantom_younger_self',
   'phantom_skeptic',
   'phantom_technician',
   'phantom_waiting_room',
@@ -62,7 +65,7 @@ export function selectDreamPersonaCache(runSeed: number): string[] {
     const j = Math.floor(nextRand() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return [...FIXED_DREAM_PERSONAS, pool[0], pool[1]];
+  return [...FIXED_DREAM_PERSONAS, pool[0]];
 }
 
 export function normalizeEndingId(raw: string): EndingId {
@@ -300,13 +303,17 @@ export function migrateSavedState(raw: Partial<GameState> | null): GameState {
   const expectedCache = selectDreamPersonaCache(seed);
   if (
     !Array.isArray(merged.dreamPersonaCache) ||
-    merged.dreamPersonaCache.length < 2 ||
-    merged.dreamPersonaCache.includes('phantom_upload_witness')
+    merged.dreamPersonaCache.length < 4 ||
+    merged.dreamPersonaCache.includes('phantom_upload_witness') ||
+    !merged.dreamPersonaCache.includes('phantom_younger_self')
   ) {
     merged.dreamPersonaCache = expectedCache;
   }
   if (!merged.activeDreamPersonaId || merged.activeDreamPersonaId === 'phantom_upload_witness') {
     merged.activeDreamPersonaId = merged.dreamPersonaCache[0];
+  }
+  if ((merged.lastAuditOutcome as string) === 'unsealed') {
+    merged.lastAuditOutcome = 'held';
   }
   if (!Array.isArray(merged.proofFragments)) {
     merged.proofFragments = [];
@@ -468,7 +475,7 @@ export class StateStore {
     if (!VALID_INTRO_STAGES.has(merged.introStage)) {
       merged.introStage = this.state.introStage;
     }
-    const maxCap = balance.petitionUpward.maxHumanityCap;
+    const maxCap = balance.startingState.maxHumanity;
     const minCeil = balance.pruning.minMaxHumanity;
     merged.maxHumanity = Math.max(minCeil, Math.min(maxCap, Math.round(merged.maxHumanity)));
     merged.humanity = Math.max(0, Math.min(merged.maxHumanity, Math.round(merged.humanity)));
@@ -511,20 +518,21 @@ export class StateStore {
 
   pruneHumanity(delta: number, personaId: string): void {
     const step = delta > 0 ? delta : balance.pruning.defaultDelta;
-    const threshold = balance.pruning.permanentCeilingThreshold;
+    const minH = balance.pruning.minHumanity ?? 12;
     const minCeil = balance.pruning.minMaxHumanity;
 
     const prevH = this.state.humanity;
     const prevMax = this.state.maxHumanity;
-    const rawNextH = Math.max(5, prevH - step);
-    const permanentDrop = rawNextH < threshold ? Math.min(step, threshold - rawNextH) : 0;
-    const nextMax =
-      permanentDrop > 0 ? Math.max(minCeil, Math.min(prevMax - step, threshold - 1)) : prevMax;
-    const nextH = Math.min(nextMax, rawNextH);
+    const nextH = Math.max(minH, prevH - step);
+    const nextMax = Math.max(minCeil, Math.min(prevMax, nextH));
+    const resolvedPersonaId =
+      (typeof personaId === 'string' ? personaId.trim() : '') ||
+      this.state.activeDreamPersonaId ||
+      'phantom_spouse';
 
-    const pruned = this.state.prunedPersonas.includes(personaId)
+    const pruned = this.state.prunedPersonas.includes(resolvedPersonaId)
       ? this.state.prunedPersonas
-      : [...this.state.prunedPersonas, personaId];
+      : [...this.state.prunedPersonas, resolvedPersonaId];
 
     this.patch({
       humanity: nextH,
@@ -536,8 +544,7 @@ export class StateStore {
       lastAuditOutcome: 'pruned',
     });
 
-    const copy =
-      nextMax < prevMax ? uiCopy.statusAlerts.prunePermanent : uiCopy.statusAlerts.pruneAboveThreshold;
+    const copy = uiCopy.statusAlerts.prunePermanent;
 
     this.emitStatusShift({
       tone: 'cold',
@@ -550,53 +557,6 @@ export class StateStore {
       unit: '%',
     });
     platform.hapticPulse('medium');
-  }
-
-  canPetitionUpward(): { allowed: boolean; reason?: string } {
-    const p = balance.petitionUpward;
-    const copy = uiCopy.statusAlerts.petitionDenied;
-    if (this.state.humanity >= this.state.maxHumanity) {
-      return { allowed: false, reason: copy.atCeiling };
-    }
-    if (this.state.chaosDrift >= p.denialChaosThreshold) {
-      return { allowed: false, reason: copy.chaosTooHigh };
-    }
-    if (this.state.overseerSuspicion >= p.denialSuspicionThreshold) {
-      return { allowed: false, reason: copy.suspicionTooHigh };
-    }
-    if (this.state.subjectiveMonthsLeft < p.minMonthsRequired) {
-      return { allowed: false, reason: copy.clockTooLow };
-    }
-    return { allowed: true };
-  }
-
-  petitionOverseer(delta: number): void {
-    const step = delta > 0 ? delta : balance.petitionUpward.defaultDelta;
-    const prevH = this.state.humanity;
-    const nextH = Math.min(this.state.maxHumanity, prevH + step);
-
-    this.patch({
-      humanity: nextH,
-      chaosDrift: Math.min(100, this.state.chaosDrift + balance.petitionUpward.chaosCost),
-      subjectiveMonthsLeft: Math.max(2, this.state.subjectiveMonthsLeft - balance.petitionUpward.lifespanCostMonths),
-      opticalFidelity: Math.max(
-        balance.petitionUpward.minOpticalFidelity,
-        this.state.opticalFidelity - balance.petitionUpward.opticalFidelityPenalty
-      ),
-      lastAuditOutcome: 'unsealed',
-    });
-
-    this.emitStatusShift({
-      tone: 'warm',
-      title: uiCopy.statusAlerts.unseal.title,
-      detail: uiCopy.statusAlerts.unseal.detail,
-      prevValue: prevH,
-      nextValue: nextH,
-      prevMax: this.state.maxHumanity,
-      nextMax: this.state.maxHumanity,
-      unit: '%',
-    });
-    platform.hapticPulse('light');
   }
 
   setAuditOutcome(outcome: AuditOutcome): void {

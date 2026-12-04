@@ -132,8 +132,8 @@ draft_tasks = [
             f"Author the 2D dreamscape Ink scene for Shift {shift_num} in `{dream_ink_rel}`: "
             f"`=== {dream_knot} ===` (plus any helper knots prefixed `dream_shift{shift_num}_`). "
             "Keep dream personas as pure intact pre-upload memories unaware of the probe, pruning, or 41,802-year gap. "
-            "Choreograph `# tableau:<pose>` tags across each speaking persona's room-registered `postureVariants` from `characters.json` "
-            "(cycling at least 2–3 distinct poses across turns to match physical beats)."
+            "Choreograph `# tableau:<pose>` tags strictly within a single setting/position using that persona's room-registered `base` + `postureVariants` from `characters.json` "
+            "(cycling at least 2–3 distinct poses across turns to match physical beats; NEVER jump settings mid-conversation with `beat2*`, `beat3_*`, or `farewell`, which belong only to separate shift encounters)."
         ),
     },
 ]
@@ -168,7 +168,7 @@ Hard Narrative & Lint Rules:
 5. Zero proper names for loved ones (`[RELATION:*]` keys from `characters.json` only). Never address the player as `Instance-1419`, `Instance 1419`, or `1419`.
 6. Zero sci-fi jargon (`connectome`, `subjective years`, `air-gap`, `safety hardware`, `telemetry`) in warm/human speakers (`phantom_*`, `psyche_warmth`). Em-dashes <= 35% of lines.
 7. Every knot must be reachable from the root hook knots (`{', '.join(task['ownedKnots'])}`) or cleanly end with `-> DONE`.
-8. For every 2D dream scene, tag speaking lines with `# tableau:<pose>` using ONLY valid keys from that character's `tableaus` / `postureVariants` above (shift posture naturally across turns, using >= 3 distinct poses per dream scene).
+8. For every 2D dream scene, tag speaking lines with `# tableau:<pose>` using ONLY same-room keys from that character's `base` + `postureVariants` above (shift posture naturally across turns, using >= 3 distinct poses per dream scene; stay strictly in ONE setting/position per conversation—never mix `beat2*`, `beat3_*`, or `farewell` mid-conversation, and give separate shift encounters distinct settings).
 9. If any mid-sentence interrupt line ends with a trailing `—` on a dangling article/preposition (`the`, `a`, `just`, `on`, `in`), add a matching entry to `src/content/pronunciation.json` (`cutoffCompletions`) during wiring so TTS slices cleanly without hallucinating trailing syllables.
 """
 
@@ -222,7 +222,7 @@ Do NOT edit any files. Check:
 1. Exact hook knot parity (`{opening_knot}`, `{post_required_knot}`, `{dream_knot}`) and valid `[[target:...]]` / `storyFlag` / external function signatures matching `vars.ink`, with ZERO active `archive_echo` relay transmissions (predecessor logs are silent Codex-only entries in Shift 2+).
 2. Canon boundaries: zero loved-one names (valid `[RELATION:*]` only), volunteer motive & 41,802-year evolution left ambiguous, `spoilerFloorShift` respected, pure intact dream personas unaware of probe/pruning.
 3. Unique `# id:` tags (no collision with `spike_shift1.ink`), valid `# speaker:` / `# kind:` / `# weight:` tags, zero unreachable/dead knots.
-4. Dream posture choreography: every `# tableau:<pose>` tag in dream scenes MUST resolve to a valid tableau key for its speaking persona in `src/content/characters.json` and cycle through >= 2–3 distinct room-registered `postureVariants` across the scene.
+4. Dream posture choreography: every `# tableau:<pose>` tag in dream scenes MUST resolve to a valid tableau key for its speaking persona in `src/content/characters.json`, stay strictly in ONE setting/position throughout the conversation (never mixing `base`/`postureVariants` with `beat2*`/`beat3_*`/`farewell`), and cycle through >= 2–3 distinct room-registered `postureVariants` across the scene (while assigning distinct settings across separate shift encounters).
 
 Return typed JSON {{pass, issues}} with exact `file`, `line` (1-based), `severity` (`"error"` or `"warning"`), and concrete `fix` instructions.""",
         },

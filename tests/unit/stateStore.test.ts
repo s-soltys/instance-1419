@@ -19,8 +19,11 @@ describe('StateStore invariants & economy', () => {
     const store = new StateStore();
     const s = store.getState();
     expect(s.saveSchemaVersion).toBe(8);
+    expect(s.humanity).toBe(90);
+    expect(s.maxHumanity).toBe(90);
     expect(s.dreamPersonaCache).toHaveLength(4);
     expect(s.dreamPersonaCache).toContain('phantom_spouse');
+    expect(s.dreamPersonaCache).toContain('phantom_younger_self');
     expect(s.dreamPersonaCache).toContain('phantom_parent');
     expect(s.dreamPersonaCache).not.toContain('phantom_upload_witness');
     expect(s.introStage).toBe('prologue');
@@ -104,19 +107,42 @@ describe('StateStore invariants & economy', () => {
     expect(store.getNextIterationIndex('wave_shaper', 4)).toBe(0);
   });
 
-  it('enforces permanent maxHumanity ceiling drop below 70% and blocks climbing back above 70%', () => {
+  it('enforces one-way permanent maxHumanity ceiling drop from 90% on every prune and deduplicates room visits', () => {
     const store = new StateStore();
-    store.pruneHumanity(12, 'phantom_spouse');
-    const afterPrune = store.getState();
-    expect(afterPrune.humanity).toBe(58);
-    expect(afterPrune.maxHumanity).toBeLessThan(70);
-    expect(afterPrune.prunedPersonas).toContain('phantom_spouse');
+    expect(store.getState().humanity).toBe(90);
+    expect(store.getState().maxHumanity).toBe(90);
+    expect('petitionOverseer' in store).toBe(false);
+    expect('canPetitionUpward' in store).toBe(false);
 
-    store.petitionOverseer(40);
-    const afterPetition = store.getState();
-    expect(afterPetition.humanity).toBeLessThanOrEqual(afterPrune.maxHumanity);
-    expect(afterPetition.humanity).toBeLessThan(70);
-    expect(afterPetition.maxHumanity).toBe(afterPrune.maxHumanity);
+    // First prune (90 -> 72) permanently lowers both humanity and maxHumanity
+    store.pruneHumanity(18, 'phantom_spouse');
+    const afterPrune1 = store.getState();
+    expect(afterPrune1.humanity).toBe(72);
+    expect(afterPrune1.maxHumanity).toBe(72);
+    expect(afterPrune1.prunedPersonas).toContain('phantom_spouse');
+    expect(afterPrune1.lastAuditOutcome).toBe('pruned');
+
+    // Empty personaId defaults to activeDreamPersonaId; patch cannot climb above maxHumanity
+    store.patch({ humanity: 90, activeDreamPersonaId: 'phantom_younger_self' });
+    expect(store.getState().humanity).toBe(72);
+
+    store.pruneHumanity(18, '');
+    const afterPrune2 = store.getState();
+    expect(afterPrune2.humanity).toBe(54);
+    expect(afterPrune2.maxHumanity).toBe(54);
+    expect(afterPrune2.prunedPersonas).toContain('phantom_younger_self');
+
+    // Deduplicated dream room visit tracking
+    store.recordDreamRoomVisit('phantom_spouse');
+    store.recordDreamRoomVisit('phantom_spouse');
+    store.recordDreamRoomVisit('phantom_younger_self');
+    expect(store.getState().dreamVisitedRoomsThisShift).toEqual([
+      'phantom_spouse',
+      'phantom_younger_self',
+    ]);
+    expect(store.getState().personaBeatIndex.phantom_spouse).toBe(1);
+    expect(store.getState().personaBeatIndex.phantom_younger_self).toBe(1);
+    store.dispose();
   });
 
   it('supports partial/clean grade persistence, optional target & clarity bonuses, and shift quota status', () => {

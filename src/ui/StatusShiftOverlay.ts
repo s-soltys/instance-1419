@@ -57,7 +57,7 @@ export class StatusShiftOverlay {
       ev.tone === 'cold'
         ? 'MEMORY COMPRESSED'
         : ev.tone === 'warm'
-          ? 'WARMTH UNSEALED'
+          ? 'WARMTH PRESERVED'
           : 'SURVEY DISCOVERY';
     title.textContent = ev.title;
     detail.textContent = ev.detail;

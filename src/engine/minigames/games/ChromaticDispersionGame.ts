@@ -1,14 +1,6 @@
 import { platform } from '../../../platform/PlatformAdapter';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
-import {
-  drawVernierStrip,
-  getAspectFieldBox,
-  hitVernierStrip,
-  layoutVernierRowInto,
-  valueFromStripX,
-  type VernierItemInput,
-  type VernierStripSpec,
-} from '../core/vernierWidgets';
+import { getAspectFieldBox } from '../core/vernierWidgets';
 import { drawSpectralPrismFan } from '../render/InstrumentSprites';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
 import { drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
@@ -124,14 +116,13 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
   private bands: WavelengthBand[] = [];
   private dustClouds: DustCloud[] = [];
   private dragMode: 'prism' | 'spread' | null = null;
+  private hoverZone: 'prism' | 'spread' | null = null;
   private lastDragAngle = 0;
+  private spreadDragLastR = 0;
   private lastProximityTickAt = 0;
   private scatterSparkCooldown = 0;
   private accSum = 0;
   private accCount = 0;
-
-  private readonly spreadStrips: VernierStripSpec[] = [];
-  private readonly spreadInputs: VernierItemInput[] = [];
 
   protected override onMount(): void {
     this.lockHoldTargetSec = 0.92;
@@ -145,7 +136,9 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
 
   protected override onSetupStage(stage: 1 | 2 | 3, rng: () => number): void {
     this.dragMode = null;
+    this.hoverZone = null;
     this.scatterSparkCooldown = 0;
+    if (this.canvas?.style) this.canvas.style.cursor = 'default';
 
     // Keep all detector rings strictly within safe vertical bounds on 844x390
     // Offset Stage 3 slightly vs Stage 2 so Stage 3 always poses a distinct tactical aim
@@ -245,7 +238,26 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
   }
 
   private getFieldBox(w: number, h: number) {
-    return getAspectFieldBox(w, h, 1.75, 54, this.compact ? 94 : 104);
+    return getAspectFieldBox(w, h, 1.75, 54, this.compact ? 62 : 72);
+  }
+
+  private getCaliperGeometry(box: { left: number; top: number; scale: number }) {
+    const prX = box.left + this.prism.tx * box.scale;
+    const prY = box.top + this.prism.ty * box.scale;
+    const caliperR = this.detRadius * box.scale * 0.85;
+    const a0 = this.baseAngle - this.spread;
+    const a1 = this.baseAngle + this.spread;
+    return {
+      prX,
+      prY,
+      caliperR,
+      a0,
+      a1,
+      p0x: prX + Math.cos(a0) * caliperR,
+      p0y: prY + Math.sin(a0) * caliperR,
+      p1x: prX + Math.cos(a1) * caliperR,
+      p1y: prY + Math.sin(a1) * caliperR,
+    };
   }
 
   private getAngleTol(): number {
@@ -311,35 +323,70 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
     return clamp(sum / this.bands.length, 0, 1);
   }
 
-  private applySpreadFromX(px: number): void {
-    const strip = this.spreadStrips[0];
-    if (!strip) return;
-    const targetFrac = clamp((this.targetSpread - SPREAD_MIN) / (SPREAD_MAX - SPREAD_MIN), 0, 1);
-    const magnetTol = 0.065 * this.profile.detentWellScale;
-    const nextFrac = valueFromStripX(strip, px, targetFrac, magnetTol);
-    this.spread = lerp(SPREAD_MIN, SPREAD_MAX, nextFrac);
-    this.traceDispersion();
+  private isSpreadCaliperHit(
+    px: number,
+    py: number,
+    cal: { prX: number; prY: number; caliperR: number; p0x: number; p0y: number; p1x: number; p1y: number },
+    boxScale: number
+  ): { hit: boolean; nearPip: boolean } {
+    const pipR = 30;
+    const nearPip =
+      Math.hypot(px - cal.p0x, py - cal.p0y) <= pipR ||
+      Math.hypot(px - cal.p1x, py - cal.p1y) <= pipR;
+    if (nearPip) return { hit: true, nearPip: true };
+    const rPx = Math.hypot(px - cal.prX, py - cal.prY);
+    const clickAng = Math.atan2(py - cal.prY, px - cal.prX);
+    const outerLimit = this.detRadius * boxScale + 22;
+    const hitArc =
+      px > cal.prX + 12 &&
+      rPx >= cal.caliperR - 24 &&
+      rPx <= outerLimit &&
+      Math.abs(angleDiffRad(clickAng, this.baseAngle)) <= SPREAD_MAX + 0.28;
+    return { hit: hitArc, nearPip: false };
   }
 
   protected override onPointerDown(ev: PointerLocalEvent): void {
     if (this.stageClearTimer > 0) return;
 
-    if (this.stage >= 2 && this.spreadStrips.length > 0 && hitVernierStrip(this.spreadStrips[0], ev.x, ev.y)) {
-      this.dragMode = 'spread';
-      this.applySpreadFromX(ev.x);
-      platform.triggerHaptic('vernierTick', 0.45);
-      return;
+    const box = this.getFieldBox(ev.w, ev.h);
+    const cal = this.getCaliperGeometry(box);
+
+    if (this.stage >= 2) {
+      const { hit, nearPip } = this.isSpreadCaliperHit(ev.x, ev.y, cal, box.scale);
+      if (hit) {
+        this.dragMode = 'spread';
+        this.hoverZone = 'spread';
+        if (this.canvas?.style) this.canvas.style.cursor = 'grabbing';
+        const curAng = Math.atan2(ev.y - cal.prY, ev.x - cal.prX);
+        const curR = Math.hypot(ev.x - cal.prX, ev.y - cal.prY);
+        this.lastDragAngle = curAng;
+        this.spreadDragLastR = curR;
+        if (!nearPip) {
+          const absAng = Math.abs(angleDiffRad(curAng, this.baseAngle));
+          if (absAng >= SPREAD_MIN * 0.65) {
+            let nextSp = clamp(absAng, SPREAD_MIN, SPREAD_MAX);
+            if (Math.abs(nextSp - this.targetSpread) < 0.03 * this.profile.detentWellScale) {
+              nextSp = lerp(nextSp, this.targetSpread, 0.4);
+            }
+            this.spread = nextSp;
+            this.traceDispersion();
+          }
+        }
+        platform.triggerHaptic('vernierTick', 0.45);
+        return;
+      }
     }
 
-    const box = this.getFieldBox(ev.w, ev.h);
     const tx = (ev.x - box.left) / box.scale;
     const ty = (ev.y - box.top) / box.scale;
     const dx = tx - this.prism.tx;
     const dy = ty - this.prism.ty;
     this.dragMode = 'prism';
+    this.hoverZone = 'prism';
+    if (this.canvas?.style) this.canvas.style.cursor = 'grabbing';
     this.lastDragAngle = Math.atan2(dy, dx);
 
-    // If user clicks directly on the right refracted fan, gently snap toward click angle;
+    // If user clicks directly on the interior refracted fan, gently snap toward click angle;
     // clicking on or left of the prism enters pure smooth relative rotation (ZERO +/-0.75 flip!).
     if (dx > 0.14) {
       let directAng = clamp(Math.atan2(dy, dx), -0.68, 0.68);
@@ -354,14 +401,50 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
   }
 
   protected override onPointerMove(ev: PointerLocalEvent): void {
-    if (!this.dragMode || this.stageClearTimer > 0) return;
+    if (this.stageClearTimer > 0) return;
 
-    if (this.dragMode === 'spread') {
-      this.applySpreadFromX(ev.x);
+    const box = this.getFieldBox(ev.w, ev.h);
+    const cal = this.getCaliperGeometry(box);
+
+    if (!this.dragMode) {
+      if (this.stage >= 2 && this.isSpreadCaliperHit(ev.x, ev.y, cal, box.scale).hit) {
+        this.hoverZone = 'spread';
+        if (this.canvas?.style) this.canvas.style.cursor = 'grab';
+      } else {
+        this.hoverZone = null;
+        if (this.canvas?.style) this.canvas.style.cursor = 'default';
+      }
       return;
     }
 
-    const box = this.getFieldBox(ev.w, ev.h);
+    if (this.dragMode === 'spread') {
+      const curAng = Math.atan2(ev.y - cal.prY, ev.x - cal.prX);
+      const curR = Math.hypot(ev.x - cal.prX, ev.y - cal.prY);
+      const dAbsAng =
+        Math.abs(angleDiffRad(curAng, this.baseAngle)) -
+        Math.abs(angleDiffRad(this.lastDragAngle, this.baseAngle));
+      const dR = curR - this.spreadDragLastR;
+      this.lastDragAngle = curAng;
+      this.spreadDragLastR = curR;
+
+      let nextSp = clamp(
+        this.spread + dAbsAng + dR / Math.max(80, cal.caliperR * 1.15),
+        SPREAD_MIN,
+        SPREAD_MAX
+      );
+      if (Math.abs(nextSp - this.targetSpread) < 0.028 * this.profile.detentWellScale) {
+        nextSp = lerp(nextSp, this.targetSpread, 0.28);
+      }
+      this.spread = nextSp;
+      this.traceDispersion();
+      const align = this.computeAlignment01();
+      if (align > 0.65 && this.elapsedSec - this.lastProximityTickAt > 0.2) {
+        this.lastProximityTickAt = this.elapsedSec;
+        this.ctx.audio?.playProximityTick?.(align);
+      }
+      return;
+    }
+
     const tx = (ev.x - box.left) / box.scale;
     const ty = (ev.y - box.top) / box.scale;
     const dx = tx - this.prism.tx;
@@ -389,6 +472,9 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
 
   protected override onPointerUp(): void {
     this.dragMode = null;
+    if (this.canvas?.style) {
+      this.canvas.style.cursor = this.hoverZone === 'spread' ? 'grab' : 'default';
+    }
   }
 
   protected override onWheel(deltaY: number): boolean {
@@ -752,29 +838,9 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
     }
     c2d.restore();
 
-    // Dispersion Spread Hairline Vernier in Stages 2 & 3 (zero allocs, safe above mobile cue line)
+    // Curved concentric Zeiss dispersion-spread caliper arc across outer rim of spectrum fan (Stages 2–3)
     if (this.stage >= 2) {
-      const frac = clamp((this.spread - SPREAD_MIN) / (SPREAD_MAX - SPREAD_MIN), 0, 1);
-      const locked = Math.abs(this.spread - this.targetSpread) <= this.getSpreadTol();
-      const degText = `${((this.spread * 2 * 180) / Math.PI).toFixed(0)}°`;
-      if (this.spreadInputs[0]) {
-        this.spreadInputs[0].val01 = frac;
-        this.spreadInputs[0].locked = locked;
-        this.spreadInputs[0].rightText = degText;
-      } else {
-        this.spreadInputs[0] = {
-          key: 'spread',
-          label: 'DISPERSION Δθ',
-          val01: frac,
-          locked,
-          rightText: degText,
-        };
-      }
-      this.spreadInputs.length = 1;
-      layoutVernierRowInto(this.spreadStrips, w, h, this.spreadInputs, this.compact ? h - 88 : h - 98);
-      drawVernierStrip(c2d, this.spreadStrips[0], this.palette.accentHex, this.palette.lockHex);
-    } else {
-      this.spreadStrips.length = 0;
+      this.drawSpreadCaliperArc(c2d, box);
     }
 
     this.drawSharedOverlays(
@@ -793,6 +859,132 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
     );
   }
 
+  private drawSpreadCaliperArc(
+    c2d: CanvasRenderingContext2D,
+    box: { left: number; top: number; scale: number }
+  ): void {
+    const cal = this.getCaliperGeometry(box);
+    const { prX, prY, caliperR, a0, a1, p0x, p0y, p1x, p1y } = cal;
+    const spreadLocked = Math.abs(this.spread - this.targetSpread) <= this.getSpreadTol();
+    const isActive = this.dragMode === 'spread' || this.hoverZone === 'spread';
+    const arcCol = spreadLocked ? this.palette.lockHex : this.palette.accentHex;
+    const minTrackA = this.baseAngle - SPREAD_MAX;
+    const maxTrackA = this.baseAngle + SPREAD_MAX;
+
+    c2d.save();
+    // Outer caliper range track & calibrated degree ticks
+    c2d.strokeStyle = isActive
+      ? `rgba(${this.palette.accentRgb}, 0.34)`
+      : 'rgba(196, 224, 248, 0.2)';
+    c2d.lineWidth = isActive ? 8 : 6;
+    c2d.lineCap = 'round';
+    c2d.beginPath();
+    c2d.arc(prX, prY, caliperR, minTrackA, maxTrackA);
+    c2d.stroke();
+
+    c2d.lineCap = 'butt';
+    c2d.strokeStyle = spreadLocked
+      ? `rgba(${this.palette.lockRgb}, 0.55)`
+      : 'rgba(205, 228, 248, 0.32)';
+    c2d.lineWidth = 1;
+    c2d.beginPath();
+    for (let t = 0; t <= 16; t++) {
+      const ta = lerp(minTrackA, maxTrackA, t / 16);
+      const half = t % 4 === 0 ? 5.5 : 2.8;
+      c2d.moveTo(prX + Math.cos(ta) * (caliperR - half), prY + Math.sin(ta) * (caliperR - half));
+      c2d.lineTo(prX + Math.cos(ta) * (caliperR + half), prY + Math.sin(ta) * (caliperR + half));
+    }
+    c2d.stroke();
+
+    // Target spread mint witness ticks (subtle calibration notches at baseAngle ± targetSpread)
+    const ta0 = this.baseAngle - this.targetSpread;
+    const ta1 = this.baseAngle + this.targetSpread;
+    c2d.strokeStyle = spreadLocked ? this.palette.lockHex : `rgba(${this.palette.lockRgb}, 0.52)`;
+    c2d.lineWidth = spreadLocked ? 2 : 1.3;
+    c2d.beginPath();
+    const tickIn = caliperR - 6;
+    const tickOut = caliperR + 8;
+    c2d.moveTo(prX + Math.cos(ta0) * tickIn, prY + Math.sin(ta0) * tickIn);
+    c2d.lineTo(prX + Math.cos(ta0) * tickOut, prY + Math.sin(ta0) * tickOut);
+    c2d.moveTo(prX + Math.cos(ta1) * tickIn, prY + Math.sin(ta1) * tickIn);
+    c2d.lineTo(prX + Math.cos(ta1) * tickOut, prY + Math.sin(ta1) * tickOut);
+    c2d.stroke();
+
+    // Active illuminated caliper span between red/violet outer rays
+    drawGlowStroke(
+      c2d,
+      (ctx) => {
+        ctx.arc(prX, prY, caliperR, a0, a1);
+      },
+      arcCol,
+      isActive ? 2.4 : 1.9,
+      { outerWidthMul: 2.6, outerAlpha: isActive || spreadLocked ? 0.3 : 0.18, coreAlpha: 0.95 }
+    );
+
+    // Twin drag pips on the red/violet outer rays
+    const isGrating = this.variantCfg.opticMode === 'grating';
+    const pipColors: readonly [string, string] = spreadLocked
+      ? [this.palette.lockHex, this.palette.lockHex]
+      : isGrating
+      ? ['#b892ff', '#ff7070']
+      : ['#ff7070', '#b892ff'];
+    const pips: ReadonlyArray<readonly [number, number, string]> = [
+      [p0x, p0y, pipColors[0]],
+      [p1x, p1y, pipColors[1]],
+    ];
+    const pipR = this.compact ? (isActive ? 6.8 : 5.6) : isActive ? 7.6 : 6.4;
+
+    for (let i = 0; i < pips.length; i++) {
+      const [px, py, col] = pips[i];
+      c2d.fillStyle = col;
+      c2d.globalAlpha = isActive || spreadLocked ? 0.24 : 0.14;
+      c2d.beginPath();
+      c2d.arc(px, py, pipR * 1.75, 0, Math.PI * 2);
+      c2d.fill();
+
+      c2d.globalAlpha = 1;
+      c2d.fillStyle = 'rgba(5, 10, 18, 0.94)';
+      c2d.beginPath();
+      c2d.arc(px, py, pipR, 0, Math.PI * 2);
+      c2d.fill();
+
+      drawGlowStroke(
+        c2d,
+        (ctx) => {
+          ctx.arc(px, py, pipR, 0, Math.PI * 2);
+        },
+        col,
+        1.8,
+        { outerWidthMul: 2.4, outerAlpha: isActive || spreadLocked ? 0.3 : 0.18, coreAlpha: 0.96 }
+      );
+
+      c2d.fillStyle = '#ffffff';
+      c2d.beginPath();
+      c2d.arc(px, py, 1.9, 0, Math.PI * 2);
+      c2d.fill();
+    }
+
+    // Inline Δθ etch + mint lock tick on caliper rim
+    const dispDeg = ((this.spread * 2 * 180) / Math.PI).toFixed(1);
+    const labelText = spreadLocked ? `Δθ ${dispDeg}° ✓` : `Δθ ${dispDeg}°`;
+    const tagR = caliperR;
+    const tagX = prX + Math.cos(this.baseAngle) * tagR;
+    const tagY = prY + Math.sin(this.baseAngle) * tagR;
+    const pillW = spreadLocked ? 64 : 52;
+    const pillH = 16;
+    c2d.fillStyle = 'rgba(4, 9, 17, 0.88)';
+    c2d.strokeStyle = spreadLocked ? this.palette.lockHex : `rgba(${this.palette.accentRgb}, 0.55)`;
+    c2d.lineWidth = spreadLocked ? 1.4 : 1;
+    c2d.fillRect(tagX - pillW * 0.5, tagY - pillH * 0.5, pillW, pillH);
+    c2d.strokeRect(tagX - pillW * 0.5, tagY - pillH * 0.5, pillW, pillH);
+
+    c2d.font = `600 ${this.compact ? 8 : 8.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.fillStyle = spreadLocked ? this.palette.lockHex : this.palette.accentHex;
+    c2d.textAlign = 'center';
+    c2d.fillText(labelText, tagX, tagY + 3);
+    c2d.restore();
+  }
+
   protected override getStageProgress01(): number {
     return clamp((this.stage - 1 + this.computeAlignment01()) / 3, 0, 1);
   }
@@ -803,7 +995,7 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
       return `Rotate the ${opticWord} to aim both UV & Infrared rays into their wavelength collectors.`;
     }
     if (this.stage === 2) {
-      return `Aim the ${opticWord} AND tune DISPERSION Δθ below so UV, Visible, and Infrared collectors lock together.`;
+      return `Aim the ${opticWord} AND drag the outer fan caliper arc (or ↑↓ / wheel) so UV, Visible, and Infrared collectors lock.`;
     }
     return 'Infrared pierces dense Av dust while UV/Visible scatter — route short rays clear and punch IR through the cloud!';
   }
@@ -845,8 +1037,8 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
         'Crown-glass prisms bend shorter UV wavelengths more strongly than Infrared (Cauchy’s law, nUV > nIR), while interstellar extinction (Aλ ∝ λ⁻¹·⁷) scatters UV/Visible light yet lets Infrared pierce cold dust clouds.',
       goalSummary:
         'Tilt the optic and tune DISPERSION Δθ across 3 stages so every wavelength ray illuminates its detector ring simultaneously.',
-      controlsDesktop: 'Drag smoothly around the prism to rotate; drag DISPERSION Δθ, scroll wheel, or use Arrow keys.',
-      controlsTouch: 'Drag anywhere on the optical field to tilt the beams; slide DISPERSION Δθ below on Stages 2–3.',
+      controlsDesktop: 'Drag prism/interior to rotate; drag outer fan caliper arc, scroll wheel, or use Arrow keys.',
+      controlsTouch: 'Drag prism/interior to tilt beams; drag outer fan caliper pips on Stages 2–3.',
       warmthEffect: 'Warm H% widens detector capture arcs and magnetic wells; Cold H% sharpens spectral tolerance and displays θ/Δθ°.',
     };
   }

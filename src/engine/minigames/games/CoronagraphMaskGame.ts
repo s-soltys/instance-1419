@@ -1,14 +1,6 @@
 import { platform } from '../../../platform/PlatformAdapter';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
-import {
-  drawVernierStrip,
-  hitVernierStrip,
-  layoutVernierRowInto,
-  valueFromStripX,
-  type VernierItemInput,
-  type VernierStripSpec,
-} from '../core/vernierWidgets';
-import { drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
+import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import {
   drawCrescentPlanet,
   drawLimbDarkenedStar,
@@ -124,14 +116,12 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
   private servoMaxSec = 8.0;
 
   private dragging: 'mask' | 'size' | null = null;
+  private sizeGrabOffsetPx = 0;
+  private maskGrabDx = 0;
+  private maskGrabDy = 0;
   private planets: HiddenPlanet[] = [];
   private activeTouchPts = new Map<number, { x: number; y: number }>();
   private lastPinchDist = 0;
-
-  private readonly sizeStripBuf: VernierStripSpec[] = [];
-  private readonly sizeItemInput: VernierItemInput[] = [
-    { key: 'size', label: 'MASK IWA RADIUS', val01: 0.46, locked: true, rightText: '0.32"' },
-  ];
 
   protected override onMount(): void {
     this.scenario = SCENARIOS[this.iterationIndex % SCENARIOS.length];
@@ -156,7 +146,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
         id: 0,
         orbitR: 0.175,
         ang: rng() * Math.PI * 2,
-        speed: 0.24,
+        speed: 0.16,
         requiresTightMask: false,
         found: false,
         rimColor: '#9ee8ff',
@@ -167,7 +157,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
           id: 0,
           orbitR: 0.145,
           ang: rng() * Math.PI * 2,
-          speed: 0.28,
+          speed: 0.19,
           requiresTightMask: false,
           found: false,
           rimColor: '#ffd485',
@@ -176,7 +166,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
           id: 1,
           orbitR: 0.215,
           ang: rng() * Math.PI * 2 + 2.4,
-          speed: this.scenario.counterRotating ? -0.22 : 0.22,
+          speed: this.scenario.counterRotating ? -0.16 : 0.16,
           requiresTightMask: false,
           found: false,
           rimColor: '#9ee8ff',
@@ -190,7 +180,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
           id: 0,
           orbitR: 0.126,
           ang: rng() * Math.PI * 2,
-          speed: 0.31,
+          speed: 0.22,
           requiresTightMask: true,
           found: false,
           rimColor: '#ffd485',
@@ -199,7 +189,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
           id: 1,
           orbitR: 0.215,
           ang: rng() * Math.PI * 2 + 2.2,
-          speed: this.scenario.counterRotating ? -0.21 : 0.21,
+          speed: this.scenario.counterRotating ? -0.16 : 0.16,
           requiresTightMask: false,
           found: false,
           rimColor: '#9ee8ff',
@@ -210,7 +200,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
           id: 2,
           orbitR: 0.172,
           ang: rng() * Math.PI * 2 + 4.3,
-          speed: 0.25,
+          speed: 0.18,
           requiresTightMask: false,
           found: false,
           rimColor: '#b7c8ff',
@@ -225,14 +215,14 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
     let nx: number;
     let ny: number;
     if (this.stage === 1) {
-      nx = 0.5 + Math.sin(this.elapsedSec * 0.24) * 0.022;
-      ny = baseY + Math.cos(this.elapsedSec * 0.19) * 0.016;
+      nx = 0.5 + Math.sin(this.elapsedSec * 0.18) * 0.008;
+      ny = baseY + Math.cos(this.elapsedSec * 0.15) * 0.006;
+    } else if (this.stage === 2) {
+      nx = 0.5 + Math.sin(this.elapsedSec * 0.2) * 0.018;
+      ny = baseY + Math.cos(this.elapsedSec * 0.16) * 0.014;
     } else {
-      const speed = this.stage === 2 ? 0.31 : 0.39;
-      const ampX = this.stage === 2 ? 0.075 : 0.09;
-      const ampY = compact ? 0.036 : this.stage === 2 ? 0.05 : 0.058;
-      nx = 0.5 + Math.sin(this.elapsedSec * speed) * ampX;
-      ny = baseY + Math.cos(this.elapsedSec * speed * 0.72) * ampY;
+      nx = 0.5 + Math.sin(this.elapsedSec * 0.22) * 0.024;
+      ny = baseY + Math.cos(this.elapsedSec * 0.18) * 0.018;
     }
     return { sx: nx * w, sy: ny * h, scale: Math.min(w, h) };
   }
@@ -338,6 +328,18 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
     }
   }
 
+  private applyMaskSizeFromDist(distPx: number, scale: number): void {
+    const effDist = Math.max(0, distPx - this.sizeGrabOffsetPx);
+    const rawFrac =
+      (effDist / Math.max(1, scale) - MASK_R_MIN_FRAC) /
+      Math.max(0.001, MASK_R_MAX_FRAC - MASK_R_MIN_FRAC);
+    const targetSize = this.stage === 3 ? 0.44 : 0.5;
+    const magnetTol = 0.06 * this.profile.detentWellScale;
+    const nextSize =
+      Math.abs(rawFrac - targetSize) < magnetTol ? lerp(rawFrac, targetSize, 0.36) : rawFrac;
+    this.maskSize01 = clamp(nextSize, 0.1, 0.96);
+  }
+
   protected override onPointerDown(ev: PointerLocalEvent): void {
     if (this.stageClearTimer > 0) return;
     const { x: px, y: py } = ev;
@@ -351,22 +353,12 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
       }
     }
 
-    // 1. Mask IWA Vernier Strip
-    const strip = this.sizeStripBuf[0];
-    if (strip && hitVernierStrip(strip, px, py)) {
-      this.dragging = 'size';
-      const targetSize = this.stage === 3 ? 0.44 : 0.5;
-      this.maskSize01 = clamp(valueFromStripX(strip, px, targetSize, 0.06), 0.1, 0.96);
-      this.refreshServoOnSizing();
-      platform.triggerHaptic('vernierTick', 0.45);
-      return;
-    }
-
-    // 2. Check clicking revealed exoplanets (requires centered occultation AND valid IWA size!)
+    // 1. Check clicking revealed exoplanets (requires centered occultation AND valid IWA size!)
     const { visibility, centered } = this.getOccultationQuality();
     const sizeStatus = this.getMaskSizeStatus();
+    const scale = Math.min(this.width, this.height);
     if (centered && sizeStatus === 'ok' && visibility >= 0.46) {
-      const { sx, sy, scale } = this.getStarCenterPx(this.width, this.height);
+      const { sx, sy } = this.getStarCenterPx(this.width, this.height);
       const mr = this.getMaskRadiusPx(scale);
       for (let i = 0; i < this.planets.length; i++) {
         const p = this.planets[i];
@@ -382,16 +374,30 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
       }
     }
 
-    // 3. Dragging occulting Lyot mask (only unlock if clicking ON disk or not yet servo-locked)
     const mx = this.maskNx * this.width;
     const my = this.maskNy * this.height;
-    const mr = this.getMaskRadiusPx(Math.min(this.width, this.height));
-    const onDisk = Math.hypot(px - mx, py - my) <= mr + 20;
-    if (!this.servoLocked || onDisk) {
+    const mr = this.getMaskRadiusPx(scale);
+    const dist = Math.hypot(px - mx, py - my);
+
+    // 2. Concentric outer Zeiss IWA bezel band (Stages 2–3): radial resize without position cross-coupling
+    if (this.stage >= 2 && dist > mr * 0.8 && dist <= mr + 34) {
+      this.dragging = 'size';
+      this.sizeGrabOffsetPx = dist - mr;
+      this.applyMaskSizeFromDist(dist, scale);
+      this.refreshServoOnSizing();
+      platform.triggerHaptic('vernierTick', 0.45);
+      return;
+    }
+
+    // 3. Inner Lyot mask disk (or anywhere in field before servo lock) drags mask position
+    const onInnerDisk = dist <= mr * 0.8 || (this.stage === 1 && dist <= mr + 20);
+    if (!this.servoLocked || onInnerDisk) {
       this.dragging = 'mask';
       this.servoLocked = false;
-      this.maskNx = clamp(px / Math.max(1, this.width), 0.08, 0.92);
-      this.maskNy = clamp(py / Math.max(1, this.height), 0.14, 0.8);
+      this.maskGrabDx = onInnerDisk ? mx - px : 0;
+      this.maskGrabDy = onInnerDisk ? my - py : 0;
+      this.maskNx = clamp((px + this.maskGrabDx) / Math.max(1, this.width), 0.08, 0.92);
+      this.maskNy = clamp((py + this.maskGrabDy) / Math.max(1, this.height), 0.14, 0.8);
       this.engageServoIfClose();
     }
   }
@@ -415,13 +421,16 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
     }
 
     if (!this.dragging) return;
-    if (this.dragging === 'size' && this.sizeStripBuf[0]) {
-      const targetSize = this.stage === 3 ? 0.44 : 0.5;
-      this.maskSize01 = clamp(valueFromStripX(this.sizeStripBuf[0], ev.x, targetSize, 0.06), 0.1, 0.96);
+    if (this.dragging === 'size') {
+      const mx = this.maskNx * this.width;
+      const my = this.maskNy * this.height;
+      const scale = Math.min(this.width, this.height);
+      const dist = Math.hypot(ev.x - mx, ev.y - my);
+      this.applyMaskSizeFromDist(dist, scale);
       this.refreshServoOnSizing();
     } else if (this.dragging === 'mask') {
-      const nextNx = clamp(ev.x / Math.max(1, this.width), 0.08, 0.92);
-      const nextNy = clamp(ev.y / Math.max(1, this.height), 0.14, 0.8);
+      const nextNx = clamp((ev.x + this.maskGrabDx) / Math.max(1, this.width), 0.08, 0.92);
+      const nextNy = clamp((ev.y + this.maskGrabDy) / Math.max(1, this.height), 0.14, 0.8);
       const { sx, sy, scale } = this.getStarCenterPx(this.width, this.height);
       const distFrac = Math.hypot(nextNx * this.width - sx, nextNy * this.height - sy) / Math.max(1, scale);
       if (distFrac <= this.getSnapTolScaleFrac()) {
@@ -658,9 +667,21 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
       c2d.stroke();
     }
 
+    const iwaArcsec = lerp(0.14, 0.64, this.maskSize01);
+    const bezelStatusCol =
+      sizeStatus === 'ok'
+        ? this.palette.lockHex
+        : sizeStatus === 'too_small'
+        ? '#ffb366'
+        : '#ff7a6b';
+
     c2d.fillStyle = 'rgba(3, 6, 12, 0.97)';
     c2d.strokeStyle =
-      sizeStatus !== 'ok' ? '#ff9d5c' : this.servoLocked || masked ? this.palette.lockHex : this.palette.accentHex;
+      this.stage >= 2 && sizeStatus !== 'ok'
+        ? bezelStatusCol
+        : this.servoLocked || masked
+        ? this.palette.lockHex
+        : this.palette.accentHex;
     c2d.lineWidth = this.servoLocked ? 2.2 : 1.6;
     c2d.beginPath();
     c2d.arc(mx, my, mr, 0, Math.PI * 2);
@@ -677,26 +698,115 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
     c2d.lineTo(mx, my + 6);
     c2d.stroke();
 
+    // Concentric Zeiss IWA Caliper Collar on Stages 2–3 (replaces detached bottom slider!)
+    if (this.stage >= 2) {
+      const collarR = mr + 14;
+      const isSizing = this.dragging === 'size';
+      const maxAllowed = this.stage === 3 ? MASK_SIZE_MAX_STAGE3 : MASK_SIZE_MAX_STAGE2;
+      const minValidR = lerp(MASK_R_MIN_FRAC, MASK_R_MAX_FRAC, MASK_SIZE_MIN_VALID) * scale;
+      const maxValidR = lerp(MASK_R_MIN_FRAC, MASK_R_MAX_FRAC, maxAllowed) * scale;
+
+      // Subtle translucent caliper collar ring
+      c2d.strokeStyle = bezelStatusCol;
+      c2d.globalAlpha = isSizing ? 0.32 : sizeStatus === 'ok' ? 0.2 : 0.26;
+      c2d.lineWidth = isSizing ? 7 : 5.5;
+      c2d.beginPath();
+      c2d.arc(mx, my, collarR, 0, Math.PI * 2);
+      c2d.stroke();
+      c2d.globalAlpha = 1;
+
+      // Crisp 2-pass outer bezel hairline
+      drawGlowStroke(
+        c2d,
+        (ctx) => {
+          ctx.arc(mx, my, collarR, 0, Math.PI * 2);
+        },
+        bezelStatusCol,
+        isSizing ? 1.7 : 1.25,
+        { outerWidthMul: 2.4, outerAlpha: isSizing ? 0.26 : 0.16, coreAlpha: 0.85 }
+      );
+
+      // 24 subtle radial caliper graduations around the collar
+      c2d.strokeStyle = bezelStatusCol;
+      c2d.globalAlpha = 0.52;
+      c2d.lineWidth = 1;
+      c2d.beginPath();
+      for (let t = 0; t < 24; t++) {
+        const a = (t / 24) * Math.PI * 2;
+        const len = t % 6 === 0 ? 5.5 : 3;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        c2d.moveTo(mx + ca * (collarR - len), my + sa * (collarR - len));
+        c2d.lineTo(mx + ca * collarR, my + sa * collarR);
+      }
+      c2d.stroke();
+      c2d.globalAlpha = 1;
+
+      // Glowing valid-IWA tolerance bracket ticks (inner/outer allowed radius envelope)
+      c2d.strokeStyle = this.palette.lockHex;
+      c2d.globalAlpha = sizeStatus === 'ok' ? 0.55 : 0.72;
+      c2d.lineWidth = 1.2;
+      c2d.beginPath();
+      for (let k = 0; k < 4; k++) {
+        const a = Math.PI * 0.25 + (k * Math.PI) / 2;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        const tx = -sa * 3.5;
+        const ty = ca * 3.5;
+        // Min valid radius bracket tick
+        c2d.moveTo(mx + ca * minValidR - tx, my + sa * minValidR - ty);
+        c2d.lineTo(mx + ca * minValidR + tx, my + sa * minValidR + ty);
+        // Max valid radius bracket tick
+        c2d.moveTo(mx + ca * maxValidR - tx, my + sa * maxValidR - ty);
+        c2d.lineTo(mx + ca * maxValidR + tx, my + sa * maxValidR + ty);
+      }
+      c2d.stroke();
+      c2d.globalAlpha = 1;
+
+      // 4 tactile radial grip chevrons at N/S/E/W
+      c2d.strokeStyle = bezelStatusCol;
+      c2d.lineWidth = 1.6;
+      c2d.beginPath();
+      for (let k = 0; k < 4; k++) {
+        const a = (k * Math.PI) / 2;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        const px0 = mx + ca * (collarR + 4.5);
+        const py0 = my + sa * (collarR + 4.5);
+        const perpX = -sa;
+        const perpY = ca;
+        c2d.moveTo(px0 - ca * 3.2 - perpX * 3.6, py0 - sa * 3.2 - perpY * 3.6);
+        c2d.lineTo(px0 + ca * 1.4, py0 + sa * 1.4);
+        c2d.lineTo(px0 - ca * 3.2 + perpX * 3.6, py0 - sa * 3.2 + perpY * 3.6);
+      }
+      c2d.stroke();
+
+      // Inline arcsecond etch along bottom arc of the mask collar
+      c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.fillStyle = bezelStatusCol;
+      c2d.textAlign = 'center';
+      const statusSuffix =
+        sizeStatus === 'ok'
+          ? ' ✓'
+          : sizeStatus === 'too_small'
+          ? ' · AIRY LEAK'
+          : ' · ECLIPSING INNER ORBIT';
+      c2d.fillText(`${iwaArcsec.toFixed(2)}"${statusSuffix}`, mx, my + collarR + 15);
+    }
+
     if (this.servoLocked) {
       const frac = clamp(this.servoHoldSec / Math.max(0.1, this.servoMaxSec), 0, 1);
-      c2d.strokeStyle = sizeStatus === 'ok' ? this.palette.lockHex : '#ff9d5c';
+      c2d.strokeStyle = sizeStatus === 'ok' ? this.palette.lockHex : bezelStatusCol;
       c2d.lineWidth = 2.2;
       c2d.beginPath();
-      c2d.arc(mx, my, mr + 7, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac);
+      c2d.arc(mx, my, mr + 5.5, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac);
       c2d.stroke();
 
       c2d.font = '600 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-      c2d.fillStyle = sizeStatus === 'ok' ? this.palette.lockHex : '#ff9d5c';
+      c2d.fillStyle = sizeStatus === 'ok' ? this.palette.lockHex : bezelStatusCol;
       c2d.textAlign = 'center';
       if (mr >= 24) {
         c2d.fillText('LOCK', mx, my - 8);
-      }
-      if (sizeStatus !== 'ok') {
-        c2d.fillText(
-          sizeStatus === 'too_small' ? 'AIRY LEAK — WIDEN IWA' : 'IWA TOO WIDE — ECLIPSING INNER ORBIT',
-          mx,
-          my + mr + 20
-        );
       }
     } else if (this.stageClearTimer <= 0) {
       c2d.strokeStyle = 'rgba(255, 255, 255, 0.28)';
@@ -709,7 +819,6 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
 
     // Subtle contrast & target readout at top of optical field
     const contrastExp = lerp(3.4, 6.2, masked ? 1 : visibility * 0.65);
-    const iwaArcsec = lerp(0.14, 0.64, this.maskSize01);
     c2d.save();
     c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
     c2d.fillStyle = 'rgba(204, 224, 244, 0.66)';
@@ -719,18 +828,6 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
       : `${this.scenario.starLabel} · CONTRAST 10^-${contrastExp.toFixed(1)}`;
     c2d.fillText(readout, w * 0.5, this.compact ? 56 : 70);
     c2d.restore();
-
-    // Stage 2–3 Mask IWA Radius Vernier (safely above mobile bottom console!)
-    if (this.stage >= 2) {
-      this.sizeItemInput[0].label = 'LYOT MASK IWA';
-      this.sizeItemInput[0].val01 = this.maskSize01;
-      this.sizeItemInput[0].locked = sizeStatus === 'ok';
-      this.sizeItemInput[0].rightText = `${iwaArcsec.toFixed(2)}"`;
-      layoutVernierRowInto(this.sizeStripBuf, w, h, this.sizeItemInput, this.compact ? h - 82 : h - 102);
-      drawVernierStrip(c2d, this.sizeStripBuf[0], this.palette.accentHex, this.palette.lockHex);
-    } else {
-      this.sizeStripBuf.length = 0;
-    }
 
     this.drawSharedOverlays(c2d, w, h);
   }
@@ -748,10 +845,10 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
       return `SERVO LOCKED (${this.servoHoldSec.toFixed(1)}s) — Tap revealed exoplanets (${found}/${total}).`;
     }
     if (sizeStatus === 'too_small') {
-      return 'Airy glare leaking past mask! Widen LYOT MASK IWA (slider, scroll, or E).';
+      return 'Airy glare leaking past mask! Drag bezel collar outward (scroll or E).';
     }
     if (sizeStatus === 'too_wide') {
-      return 'Mask IWA too wide — eclipsing inner planet! Narrow LYOT MASK IWA (slider, scroll, or Q).';
+      return 'Mask IWA too wide — eclipsing inner planet! Drag bezel collar inward (scroll or Q).';
     }
     return `Drag the black Lyot mask onto the star to engage Auto-Track, then tap exoplanets (${found}/${total}).`;
   }
@@ -796,8 +893,8 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
       goalSummary:
         'Snap the Lyot mask onto the star to lock Auto-Track Servo, tune IWA so glare stops leaking without hiding inner orbits, and tap revealed worlds.',
       controlsDesktop:
-        'Drag mask onto star glare, adjust LYOT MASK IWA (slider / wheel / Q–E), and click planets (or Space).',
-      controlsTouch: 'Touch-drag the black mask onto the star, pinch or slide IWA, then tap revealed exoplanets.',
+        'Drag mask onto star glare, drag bezel collar radially (or wheel / Q–E), and click planets (or Space).',
+      controlsTouch: 'Touch-drag the black mask onto the star, pinch or drag bezel collar, then tap revealed exoplanets.',
       warmthEffect:
         'Warm H% widens servo lock capture; Cold H% tightens occultation alignment and reveals live contrast & IWA arcsec readouts.',
     };

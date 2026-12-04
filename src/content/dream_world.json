@@ -195,6 +195,10 @@
     "exploreHint": "Drift through the mist — drag or glide to clear a surface",
     "enterSurfacePrompt": "CLICK TO ENTER MEMORY",
     "fastPassHint": "HOLD [SPACE] · PASS",
-    "cryoLabel": "CRYO HIBERNATION"
+    "cryoLabel": "CRYO HIBERNATION",
+    "wakeThresholdLabel": "WAKE THRESHOLD · RETURN TO SKY",
+    "wakeThresholdCue": "STEP THROUGH TO WAKE",
+    "roomVisitedTag": "VISITED",
+    "returnCloudCta": "Step back into the mist"
   }
 }

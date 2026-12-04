@@ -1,13 +1,5 @@
 import { platform } from '../../../platform/PlatformAdapter';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
-import {
-  drawVernierStrip,
-  hitVernierStrip,
-  layoutVernierRowInto,
-  valueFromStripX,
-  type VernierItemInput,
-  type VernierStripSpec,
-} from '../core/vernierWidgets';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import { drawLimbDarkenedStar, drawOpticalStar } from '../render/StarPSFAtlas';
 import { clamp, lerp } from '../tactilePhysics';
@@ -110,9 +102,8 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
   private delayB = 0.8;
   private driftPhaseOffset = 0;
 
-  private strips: VernierStripSpec[] = [];
-  private stripInputs: VernierItemInput[] = [];
-  private dragMode: 'a' | 'b' | 'railA' | 'railB' | null = null;
+  private dragMode: 'railA' | 'railB' | null = null;
+  private hoverRail: 'railA' | 'railB' | null = null;
   private lastShowcaseSig = '';
 
   protected onMount(): void {
@@ -134,6 +125,8 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
 
   protected onSetupStage(stage: 1 | 2 | 3, rng: () => number): void {
     this.dragMode = null;
+    this.hoverRail = null;
+    if (this.canvas?.style) this.canvas.style.cursor = 'default';
     this.lockHoldTargetSec = stage === 2 ? 1.05 : 0.88;
     this.driftPhaseOffset = rng() * Math.PI * 2;
     this.targetA = 0.28 + rng() * 0.44; // Keeps ±0.12 drift cleanly inside [0.12, 0.88]
@@ -199,11 +192,11 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
   } {
     const compact = h < 450;
     const cx = w * 0.5;
-    const cy = compact ? h * 0.42 : h * 0.44;
-    const plateR = Math.min(w, h) * (compact ? 0.24 : 0.26);
-    const railTop = compact ? h * 0.2 : h * 0.22;
-    const railBot = compact ? h * 0.65 : h * 0.67;
-    const railOffset = compact ? 54 : 84;
+    const cy = compact ? h * 0.48 : h * 0.48;
+    const plateR = Math.min(w, h) * (compact ? 0.26 : 0.27);
+    const railTop = compact ? h * 0.22 : h * 0.24;
+    const railBot = compact ? h * 0.72 : h * 0.72;
+    const railOffset = compact ? 58 : 88;
     const bsOffset = compact ? 22 : 36;
     return {
       cx,
@@ -221,32 +214,26 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
   protected onPointerDown(ev: PointerLocalEvent): void {
     if (this.stageClearTimer > 0) return;
 
-    for (let i = 0; i < this.strips.length; i++) {
-      const s = this.strips[i];
-      if (hitVernierStrip(s, ev.x, ev.y)) {
-        this.dragMode = s.key as 'a' | 'b';
-        const targ = s.key === 'a' ? this.getEffectiveTargetA() : this.targetB;
-        const mag = 0.045 * this.profile.detentWellScale;
-        const v = valueFromStripX(s, ev.x, targ, mag);
-        if (s.key === 'a') this.delayA = v;
-        if (s.key === 'b') this.delayB = v;
-        platform.triggerHaptic('vernierTick', 0.45);
-        return;
-      }
-    }
-
-    // Restrict direct rail drag strictly to |px - rx| <= 48px so tapping center plate never teleports mirrors!
+    // Restrict direct rail drag strictly to |px - rx| <= 56px so tapping center plate never teleports mirrors!
     const g = this.getBenchGeometry(this.width, this.height);
-    if (ev.y >= g.railTop - 24 && ev.y <= g.railBot + 24) {
-      if (Math.abs(ev.x - g.rxLeft) <= 48) {
+    const mag = 0.045 * this.profile.detentWellScale;
+    if (ev.y >= g.railTop - 28 && ev.y <= g.railBot + 28) {
+      if (Math.abs(ev.x - g.rxLeft) <= 56) {
         this.dragMode = 'railA';
-        this.delayA = clamp((ev.y - g.railTop) / Math.max(1, g.railBot - g.railTop), 0, 1);
+        this.hoverRail = 'railA';
+        if (this.canvas?.style) this.canvas.style.cursor = 'ns-resize';
+        const raw = clamp((ev.y - g.railTop) / Math.max(1, g.railBot - g.railTop), 0, 1);
+        const tA = this.getEffectiveTargetA();
+        this.delayA = Math.abs(raw - tA) < mag ? lerp(raw, tA, 0.42) : raw;
         platform.triggerHaptic('vernierTick', 0.45);
         return;
       }
-      if (this.stage === 3 && Math.abs(ev.x - g.rxRight) <= 48) {
+      if (this.stage === 3 && Math.abs(ev.x - g.rxRight) <= 56) {
         this.dragMode = 'railB';
-        this.delayB = clamp((ev.y - g.railTop) / Math.max(1, g.railBot - g.railTop), 0, 1);
+        this.hoverRail = 'railB';
+        if (this.canvas?.style) this.canvas.style.cursor = 'ns-resize';
+        const raw = clamp((ev.y - g.railTop) / Math.max(1, g.railBot - g.railTop), 0, 1);
+        this.delayB = Math.abs(raw - this.targetB) < mag ? lerp(raw, this.targetB, 0.42) : raw;
         platform.triggerHaptic('vernierTick', 0.45);
         return;
       }
@@ -254,10 +241,21 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
   }
 
   protected onPointerMove(ev: PointerLocalEvent): void {
-    if (!this.dragMode || this.stageClearTimer > 0) return;
+    if (this.stageClearTimer > 0) return;
     const g = this.getBenchGeometry(this.width, this.height);
-    const mag = 0.045 * this.profile.detentWellScale;
 
+    if (!this.dragMode) {
+      let over: 'railA' | 'railB' | null = null;
+      if (ev.y >= g.railTop - 28 && ev.y <= g.railBot + 28) {
+        if (Math.abs(ev.x - g.rxLeft) <= 56) over = 'railA';
+        else if (this.stage === 3 && Math.abs(ev.x - g.rxRight) <= 56) over = 'railB';
+      }
+      this.hoverRail = over;
+      if (this.canvas?.style) this.canvas.style.cursor = over ? 'ns-resize' : 'default';
+      return;
+    }
+
+    const mag = 0.045 * this.profile.detentWellScale;
     if (this.dragMode === 'railA') {
       const raw = clamp((ev.y - g.railTop) / Math.max(1, g.railBot - g.railTop), 0, 1);
       const tA = this.getEffectiveTargetA();
@@ -265,18 +263,25 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
     } else if (this.dragMode === 'railB') {
       const raw = clamp((ev.y - g.railTop) / Math.max(1, g.railBot - g.railTop), 0, 1);
       this.delayB = Math.abs(raw - this.targetB) < mag ? lerp(raw, this.targetB, 0.42) : raw;
-    } else {
-      const s = this.strips.find((item) => item.key === this.dragMode);
-      if (!s) return;
-      const targ = s.key === 'a' ? this.getEffectiveTargetA() : this.targetB;
-      const v = valueFromStripX(s, ev.x, targ, mag);
-      if (s.key === 'a') this.delayA = v;
-      if (s.key === 'b') this.delayB = v;
     }
   }
 
   protected onPointerUp(): void {
     this.dragMode = null;
+    if (this.canvas?.style) {
+      this.canvas.style.cursor = this.hoverRail ? 'ns-resize' : 'default';
+    }
+  }
+
+  protected override onWheel(deltaY: number): boolean {
+    if (this.stageClearTimer > 0) return false;
+    const step = deltaY > 0 ? 0.025 : -0.025;
+    if (this.stage === 3 && (this.hoverRail === 'railB' || this.pointerNormX > 0.15)) {
+      this.delayB = clamp(this.delayB + step, 0, 1);
+    } else {
+      this.delayA = clamp(this.delayA + step, 0, 1);
+    }
+    return true;
   }
 
   protected onKeyDown(e: KeyboardEvent): void {
@@ -492,25 +497,45 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
     val01: number,
     locked: boolean,
     label: string,
-    driftDirSign: number
+    driftDirSign: number,
+    activeOrHover: boolean
   ): void {
     const py = lerp(railTop, railBot, val01);
-    const beamCol = locked ? this.palette.lockHex : this.palette.accentHex;
+    const beamCol = locked ? this.palette.lockHex : activeOrHover ? '#ffffff' : this.palette.accentHex;
     const inward = rx < plateEdgeX ? 1 : -1;
     // Folding mirror sits at top of rail so optical path makes a real 90° trombone loop!
     const foldY = cy;
     const railInnerX = rx + inward * 12;
 
     c2d.save();
-    // Graduated micrometer rail spine + ticks (batched)
-    c2d.strokeStyle = 'rgba(200, 224, 248, 0.26)';
-    c2d.lineWidth = 1.8;
+    // Mint lock glow along the graduated micrometer rail spine when locked!
+    if (locked) {
+      drawGlowStroke(
+        c2d,
+        (ctx) => {
+          ctx.moveTo(rx, railTop);
+          ctx.lineTo(rx, railBot);
+        },
+        this.palette.lockHex,
+        2.2,
+        { outerWidthMul: 3.4, outerAlpha: 0.3, coreAlpha: 0.9 }
+      );
+    } else {
+      c2d.strokeStyle = activeOrHover ? `rgba(${this.palette.accentRgb}, 0.44)` : 'rgba(200, 224, 248, 0.26)';
+      c2d.lineWidth = activeOrHover ? 2.2 : 1.8;
+      c2d.beginPath();
+      c2d.moveTo(rx, railTop);
+      c2d.lineTo(rx, railBot);
+      c2d.stroke();
+    }
+
+    // Graduated micrometer ticks (batched)
+    c2d.strokeStyle = locked ? `rgba(${this.palette.lockRgb}, 0.65)` : 'rgba(200, 224, 248, 0.34)';
+    c2d.lineWidth = 1.2;
     c2d.beginPath();
-    c2d.moveTo(rx, railTop);
-    c2d.lineTo(rx, railBot);
     for (let t = 0; t <= 8; t++) {
       const ty = lerp(railTop, railBot, t / 8);
-      const tickW = t % 4 === 0 ? 6 : 3;
+      const tickW = t % 4 === 0 ? 6.5 : 3.2;
       c2d.moveTo(rx - tickW, ty);
       c2d.lineTo(rx + tickW, ty);
     }
@@ -542,8 +567,8 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
 
     // True 90° Trombone Optical Delay Path (outbound + parallel return beam)
     c2d.strokeStyle = beamCol;
-    c2d.globalAlpha = locked ? 0.82 : 0.58;
-    c2d.lineWidth = 1.4;
+    c2d.globalAlpha = locked ? 0.85 : 0.6;
+    c2d.lineWidth = 1.45;
     if (typeof c2d.setLineDash === 'function') c2d.setLineDash([4, 4]);
     c2d.beginPath();
     c2d.moveTo(plateEdgeX, cy);
@@ -554,42 +579,69 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
     c2d.stroke();
     if (typeof c2d.setLineDash === 'function') c2d.setLineDash([]);
 
-    // Movable Corner-Cube Retroreflector Carriage
+    // Movable Corner-Cube Retroreflector Carriage + mint glow + tactile grab chevrons
     c2d.globalAlpha = 1;
     c2d.fillStyle = '#07101c';
-    c2d.strokeStyle = beamCol;
-    c2d.lineWidth = 2;
     c2d.beginPath();
-    c2d.moveTo(rx - 9, py - 8);
-    c2d.lineTo(rx + 9, py - 8);
-    c2d.lineTo(rx + 9, py + 8);
-    c2d.lineTo(rx - 9, py + 8);
+    c2d.moveTo(rx - 10, py - 9);
+    c2d.lineTo(rx + 10, py - 9);
+    c2d.lineTo(rx + 10, py + 9);
+    c2d.lineTo(rx - 10, py + 9);
     c2d.closePath();
     c2d.fill();
-    c2d.stroke();
-    // Inner V-prism chevron
-    c2d.lineWidth = 1.2;
+
+    drawGlowStroke(
+      c2d,
+      (ctx) => {
+        ctx.moveTo(rx - 10, py - 9);
+        ctx.lineTo(rx + 10, py - 9);
+        ctx.lineTo(rx + 10, py + 9);
+        ctx.lineTo(rx - 10, py + 9);
+        ctx.closePath();
+      },
+      locked ? this.palette.lockHex : beamCol,
+      locked ? 2.2 : 1.8,
+      { outerWidthMul: 2.8, outerAlpha: locked || activeOrHover ? 0.34 : 0.14, coreAlpha: 0.96 }
+    );
+
+    // Inner V-prism chevron + tactile top/bottom drag chevrons
+    c2d.strokeStyle = locked ? this.palette.lockHex : beamCol;
+    c2d.lineWidth = 1.25;
     c2d.beginPath();
     c2d.moveTo(rx - 5, py - 4);
     c2d.lineTo(rx, py + 3);
     c2d.lineTo(rx + 5, py - 4);
+    // Up grab chevron above carriage
+    c2d.moveTo(rx - 4, py - 13);
+    c2d.lineTo(rx, py - 17);
+    c2d.lineTo(rx + 4, py - 13);
+    // Down grab chevron below carriage
+    c2d.moveTo(rx - 4, py + 13);
+    c2d.lineTo(rx, py + 17);
+    c2d.lineTo(rx + 4, py + 17);
     c2d.stroke();
 
-    // Rail label + Stage 2 thermal drift direction indicator ONLY (NO answer tick!)
+    // Crisp inline micron OPD readout directly on each rail carriage!
+    const opd = this.opdMicrons(val01);
+    const opdStr = `ΔL ${opd >= 0 ? '+' : ''}${opd.toFixed(1)} μm`;
     c2d.font = '600 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+    c2d.fillStyle = locked ? this.palette.lockHex : activeOrHover ? '#ffffff' : this.palette.accentHex;
+    c2d.textAlign = inward > 0 ? 'right' : 'left';
+    c2d.fillText(opdStr, rx - inward * 15, py + 3);
+
+    // Rail label + Stage 2 thermal drift direction indicator ONLY (NO answer tick!)
     c2d.fillStyle = locked ? this.palette.lockHex : this.palette.secondaryHex;
     c2d.textAlign = 'center';
-    c2d.fillText(label, rx, railTop - 10);
+    c2d.fillText(locked ? `${label} · LOCK` : label, rx, railTop - 12);
     if (driftDirSign !== 0) {
       c2d.fillStyle = this.palette.accentHex;
       c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
-      c2d.fillText(driftDirSign > 0 ? '▼ DRIFT +μm' : '▲ DRIFT -μm', rx, railBot + 14);
+      c2d.fillText(driftDirSign > 0 ? '▼ DRIFT +μm' : '▲ DRIFT -μm', rx, railBot + 16);
     }
     c2d.restore();
   }
 
   protected onRender(c2d: CanvasRenderingContext2D, w: number, h: number): void {
-    const compact = this.compact;
     const g = this.getBenchGeometry(w, h);
     const { visA, visB, combined, errA, errB } = this.computeVisibilities();
     const locked = this.isLockedNow();
@@ -726,7 +778,8 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
       this.delayA,
       this.isAxisALocked(),
       'DELAY A',
-      this.getDriftVelocitySign()
+      this.getDriftVelocitySign(),
+      this.dragMode === 'railA' || this.hoverRail === 'railA'
     );
 
     if (this.stage === 3) {
@@ -741,33 +794,9 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
         this.delayB,
         this.isAxisBLocked(),
         'DELAY B',
-        0
+        0,
+        this.dragMode === 'railB' || this.hoverRail === 'railB'
       );
-    }
-
-    // Bottom Verniers with exact synced lock indicators & real μm OPD units
-    const opdA = this.opdMicrons(this.delayA);
-    this.stripInputs.length = this.stage === 3 ? 2 : 1;
-    this.stripInputs[0] = {
-      key: 'a',
-      label: 'MIRROR DELAY A',
-      val01: this.delayA,
-      locked: this.isAxisALocked(),
-      rightText: `${opdA >= 0 ? '+' : ''}${opdA.toFixed(1)} μm`,
-    };
-    if (this.stage === 3) {
-      const opdB = this.opdMicrons(this.delayB);
-      this.stripInputs[1] = {
-        key: 'b',
-        label: 'MIRROR DELAY B',
-        val01: this.delayB,
-        locked: this.isAxisBLocked(),
-        rightText: `${opdB >= 0 ? '+' : ''}${opdB.toFixed(1)} μm`,
-      };
-    }
-    layoutVernierRowInto(this.strips, w, h, this.stripInputs, compact ? h - 76 : h - 98);
-    for (let i = 0; i < this.strips.length; i++) {
-      drawVernierStrip(c2d, this.strips[i], this.palette.accentHex, this.palette.lockHex);
     }
 
     this.drawSharedOverlays(
@@ -802,9 +831,9 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
       goalSummary:
         'Slide the Delay Mirror carriages until noisy fringes coalesce into high-visibility interference rings and resolve the central target.',
       controlsDesktop:
-        'Drag the vertical Delay rails (or sliders below); use W/S (or ↑/↓) for Delay A and I/K (or ←/→) for Delay B.',
+        'Drag the vertical trombone delay carriages (or scroll wheel); use W/S (or ↑/↓) for Delay A and I/K (or ←/→) for Delay B.',
       controlsTouch:
-        'Touch-drag the vertical Delay carriages or slide MIRROR DELAY below.',
+        'Touch-drag the vertical trombone delay mirror carriages along the interferometer arms.',
       warmthEffect:
         'Warm H% broadens the white-light coherence envelope and harmonic unison synth; Cold H% narrows coherence length and displays μm OPD telemetry.',
     };

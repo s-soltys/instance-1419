@@ -1,13 +1,5 @@
 import { platform } from '../../../platform/PlatformAdapter';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
-import {
-  drawVernierStrip,
-  hitVernierStrip,
-  layoutVernierRowInto,
-  valueFromStripX,
-  type VernierItemInput,
-  type VernierStripSpec,
-} from '../core/vernierWidgets';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import { drawLimbDarkenedStar, drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
 import { clamp, lerp } from '../tactilePhysics';
@@ -17,6 +9,10 @@ import type {
   InstrumentFieldGuide,
   MinigameVariantSpec,
 } from '../types';
+
+const TAU = Math.PI * 2;
+const REWIND_COLLAR_START = Math.PI * 0.75; // 135° lower-left
+const REWIND_COLLAR_SPAN = Math.PI * 1.5; // 270° clockwise over top to 45° lower-right
 
 interface DustPatchArc {
   angle: number;
@@ -85,9 +81,8 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
   private normalStubFlash = 0;
   private rewindVal = 1.0;
   private rewindTargetVal = 0.28; // Randomized per stage in [0.18, 0.42]
-  private strips: VernierStripSpec[] = [];
-  private stripInputs: VernierItemInput[] = [];
   private dragMode: 'compass' | 'rewind' | null = null;
+  private hoverCollar = false;
   private lastShowcaseSig = '';
 
   protected onMount(): void {
@@ -144,6 +139,8 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
     this.pingProgress01 = 0;
     this.normalStubFlash = 0;
     this.dragMode = null;
+    this.hoverCollar = false;
+    if (this.canvas?.style) this.canvas.style.cursor = 'default';
 
     // Keep epicenter safely centered away from HUD chrome
     this.epicenterNx = 0.34 + rng() * 0.32;
@@ -263,14 +260,65 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
     this.compassNy = cy / Math.max(1, this.height);
   }
 
+  private getRewindCollarLayout(w = this.width, h = this.height) {
+    const bounds = this.getSafePlayBounds(w, h);
+    const ex = this.epicenterNx * w;
+    const ey = this.epicenterNy * h;
+    const topSafe = this.compact ? 52 : 68;
+    const botSafe = this.compact ? h - 52 : h - 68;
+    const maxSafeR = Math.min(
+      bounds.maxR * 0.96,
+      ex - 38,
+      w - ex - 38,
+      ey - topSafe,
+      botSafe - ey
+    );
+    const collarR = clamp(maxSafeR, 44, this.compact ? 98 : 138);
+    return {
+      ex,
+      ey,
+      collarR,
+      hitInnerR: Math.max(14, collarR - 30),
+      hitOuterR: collarR + 36,
+    };
+  }
+
+  private rewindToCollarAngle(val01: number): number {
+    return REWIND_COLLAR_START + clamp(val01, 0, 1) * REWIND_COLLAR_SPAN;
+  }
+
+  private collarAngleToRewind(angRad: number): number {
+    let rel = (angRad - REWIND_COLLAR_START) % TAU;
+    if (rel < 0) rel += TAU;
+    if (rel > REWIND_COLLAR_SPAN) {
+      const gapHalf = (TAU - REWIND_COLLAR_SPAN) * 0.5;
+      return rel - REWIND_COLLAR_SPAN < gapHalf ? 1 : 0;
+    }
+    return clamp(rel / REWIND_COLLAR_SPAN, 0, 1);
+  }
+
+  private applyRewindFromCollarAngle(angRad: number): void {
+    let nextR = this.collarAngleToRewind(angRad);
+    const mag = 0.045 * this.profile.detentWellScale;
+    if (Math.abs(nextR - this.rewindTargetVal) < mag) {
+      nextR = lerp(nextR, this.rewindTargetVal, 0.42);
+    }
+    this.rewindVal = clamp(nextR, 0, 1);
+  }
+
   protected onPointerDown(ev: PointerLocalEvent): void {
     if (this.stageClearTimer > 0) return;
 
-    if (this.phase === 'rewind' && this.strips.length > 0 && hitVernierStrip(this.strips[0], ev.x, ev.y)) {
-      this.dragMode = 'rewind';
-      const mag = 0.045 * this.profile.detentWellScale;
-      this.rewindVal = valueFromStripX(this.strips[0], ev.x, this.rewindTargetVal, mag);
-      platform.triggerHaptic('vernierTick', 0.45);
+    if (this.phase === 'rewind') {
+      const lay = this.getRewindCollarLayout(ev.w, ev.h);
+      const dist = Math.hypot(ev.x - lay.ex, ev.y - lay.ey);
+      if (dist >= 12) {
+        this.dragMode = 'rewind';
+        this.hoverCollar = true;
+        if (this.canvas?.style) this.canvas.style.cursor = 'grabbing';
+        this.applyRewindFromCollarAngle(Math.atan2(ev.y - lay.ey, ev.x - lay.ex));
+        platform.triggerHaptic('vernierTick', 0.45);
+      }
       return;
     }
 
@@ -282,10 +330,24 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
   }
 
   protected onPointerMove(ev: PointerLocalEvent): void {
-    if (!this.dragMode || this.stageClearTimer > 0) return;
-    if (this.dragMode === 'rewind' && this.strips.length > 0) {
-      const mag = 0.045 * this.profile.detentWellScale;
-      this.rewindVal = valueFromStripX(this.strips[0], ev.x, this.rewindTargetVal, mag);
+    if (this.stageClearTimer > 0) return;
+
+    if (!this.dragMode) {
+      if (this.phase === 'rewind') {
+        const lay = this.getRewindCollarLayout(ev.w, ev.h);
+        const dist = Math.hypot(ev.x - lay.ex, ev.y - lay.ey);
+        this.hoverCollar = dist >= lay.hitInnerR && dist <= lay.hitOuterR;
+        if (this.canvas?.style) this.canvas.style.cursor = this.hoverCollar ? 'grab' : 'default';
+      } else {
+        this.hoverCollar = false;
+        if (this.canvas?.style) this.canvas.style.cursor = 'default';
+      }
+      return;
+    }
+
+    if (this.dragMode === 'rewind') {
+      const lay = this.getRewindCollarLayout(ev.w, ev.h);
+      this.applyRewindFromCollarAngle(Math.atan2(ev.y - lay.ey, ev.x - lay.ex));
     } else if (this.dragMode === 'compass') {
       this.moveCompassTo(ev.x, ev.y);
     }
@@ -296,6 +358,15 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
       this.triggerPing();
     }
     this.dragMode = null;
+    if (this.canvas?.style) {
+      this.canvas.style.cursor = this.phase === 'rewind' && this.hoverCollar ? 'grab' : 'default';
+    }
+  }
+
+  protected override onWheel(deltaY: number): boolean {
+    if (this.phase !== 'rewind' || this.stageClearTimer > 0) return false;
+    this.rewindVal = clamp(this.rewindVal + (deltaY > 0 ? -0.026 : 0.026), 0, 1);
+    return true;
   }
 
   protected onKeyDown(e: KeyboardEvent): void {
@@ -491,9 +562,9 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
     if (this.phase === 'rewind') {
       const yr = this.epochYearsFromVal(this.rewindVal);
       if (yr < -1.5) {
-        return `OVER-COLLAPSED (${yr.toFixed(1)} yr) — ease right back onto the t = 0.0 yr core-collapse focus!`;
+        return `OVER-COLLAPSED (${yr.toFixed(1)} yr) — wind the collar right back onto t = 0.0 yr core focus!`;
       }
-      return 'Slide REWIND EPOCH until the light-echo shells focus cleanly onto t = 0.0 yr core collapse.';
+      return 'Turn the 270° chronological rewind collar (or ←/→ / wheel) to collapse echoes onto t = 0.0 yr.';
     }
     const decoyCount = this.arcs.length - this.realCount;
     if (decoyCount > 0) {
@@ -564,8 +635,10 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
       }
 
       if (this.phase === 'rewind' && !arc.isDecoy) {
+        const collarLay = this.getRewindCollarLayout(w, h);
         const normT = Math.abs(tYears) / 38.0;
-        const r = Math.max(3, Math.sqrt(clamp(normT, 0, 1.2)) * bounds.maxR * 0.9 * arc.sheetDepthMul);
+        const maxShellR = Math.min(bounds.maxR * 0.9, collarLay.collarR * 0.86);
+        const r = Math.max(3, Math.sqrt(clamp(normT, 0, 1.2)) * maxShellR * arc.sheetDepthMul);
         const arcAngle = overCollapsed ? arc.angle + Math.PI : arc.angle;
         const arcCol = overCollapsed ? '#ff7a6b' : this.isRewindFocused() ? this.palette.lockHex : this.palette.accentHex;
         drawGlowStroke(
@@ -696,24 +769,9 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
       });
     }
 
-    // Rewind Vernier Strip in real years
+    // Concentric 270° Zeiss chronological rewind collar directly around the expanding light-echo shell
     if (this.phase === 'rewind') {
-      const yrLabel =
-        Math.abs(tYears) < 0.8
-          ? '0.0 yr · CORE'
-          : `${tYears > 0 ? '+' : ''}${tYears.toFixed(1)} yr`;
-      this.stripInputs.length = 1;
-      this.stripInputs[0] = {
-        key: 'rewind',
-        label: 'REWIND EPOCH (FOCUS t = 0.0 yr)',
-        val01: this.rewindVal,
-        locked: this.isRewindFocused(),
-        rightText: yrLabel,
-      };
-      layoutVernierRowInto(this.strips, w, h, this.stripInputs, this.compact ? h - 76 : h - 98);
-      drawVernierStrip(c2d, this.strips[0], this.palette.accentHex, this.palette.lockHex);
-    } else {
-      this.strips.length = 0;
+      this.drawRewindCollar(c2d, w, h, tYears, overCollapsed);
     }
 
     this.drawSharedOverlays(
@@ -729,6 +787,178 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
           }
         : undefined
     );
+  }
+
+  private drawRewindCollar(
+    c2d: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    tYears: number,
+    overCollapsed: boolean
+  ): void {
+    const { ex, ey, collarR } = this.getRewindCollarLayout(w, h);
+    const collarEndAng = REWIND_COLLAR_START + REWIND_COLLAR_SPAN;
+    const focused = this.isRewindFocused();
+    const isActive = this.dragMode === 'rewind' || this.hoverCollar;
+    const colHex = overCollapsed ? '#ff7a6b' : focused ? this.palette.lockHex : this.palette.accentHex;
+    const colRgb = overCollapsed ? '255, 122, 107' : focused ? this.palette.lockRgb : this.palette.accentRgb;
+    const channelW = Math.max(9, collarR * 0.13);
+
+    c2d.save();
+
+    // 1. Zeiss barrel channel & flanking rims
+    c2d.strokeStyle = isActive
+      ? `rgba(${colRgb}, 0.15)`
+      : focused
+      ? `rgba(${this.palette.lockRgb}, 0.1)`
+      : 'rgba(180, 212, 238, 0.06)';
+    c2d.lineWidth = channelW;
+    c2d.lineCap = 'round';
+    c2d.beginPath();
+    c2d.arc(ex, ey, collarR, REWIND_COLLAR_START, collarEndAng);
+    c2d.stroke();
+
+    c2d.lineCap = 'butt';
+    c2d.strokeStyle = isActive ? `rgba(${colRgb}, 0.28)` : 'rgba(186, 218, 244, 0.14)';
+    c2d.lineWidth = 0.85;
+    c2d.beginPath();
+    c2d.arc(ex, ey, collarR - channelW * 0.48, REWIND_COLLAR_START, collarEndAng);
+    c2d.stroke();
+    c2d.beginPath();
+    c2d.arc(ex, ey, collarR + channelW * 0.48, REWIND_COLLAR_START, collarEndAng);
+    c2d.stroke();
+
+    // 2. Calibrated chronological ticks
+    c2d.strokeStyle = focused
+      ? `rgba(${this.palette.lockRgb}, 0.48)`
+      : 'rgba(190, 222, 246, 0.28)';
+    c2d.lineWidth = 1;
+    c2d.beginPath();
+    const numTicks = 24;
+    for (let t = 0; t <= numTicks; t++) {
+      const a = REWIND_COLLAR_START + (t / numTicks) * REWIND_COLLAR_SPAN;
+      const maj = t % 6 === 0;
+      const half = this.compact ? (maj ? 4.8 : 2.2) : maj ? 6.0 : 2.6;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      c2d.moveTo(ex + ca * (collarR - half), ey + sa * (collarR - half));
+      c2d.lineTo(ex + ca * (collarR + half), ey + sa * (collarR + half));
+    }
+    c2d.stroke();
+
+    // 3. Target core-collapse epoch witness bracket + mint lock tick
+    const targetAng = this.rewindToCollarAngle(this.rewindTargetVal);
+    const tolRad = this.getRewindTol() * REWIND_COLLAR_SPAN;
+    const zoneA0 = Math.max(REWIND_COLLAR_START, targetAng - tolRad);
+    const zoneA1 = Math.min(collarEndAng, targetAng + tolRad);
+    const witnessHalf = this.compact ? 5.0 : 6.4;
+
+    if (focused) {
+      drawGlowStroke(
+        c2d,
+        (ctx) => {
+          ctx.arc(ex, ey, collarR, zoneA0, zoneA1);
+        },
+        this.palette.lockHex,
+        2.3,
+        { outerWidthMul: 2.8, outerAlpha: 0.28, coreAlpha: 0.92, lineCap: 'round' }
+      );
+    } else {
+      c2d.strokeStyle = `rgba(${this.palette.lockRgb}, 0.34)`;
+      c2d.lineWidth = 1.8;
+      c2d.beginPath();
+      c2d.arc(ex, ey, collarR, zoneA0, zoneA1);
+      c2d.stroke();
+    }
+
+    c2d.strokeStyle = focused ? this.palette.lockHex : `rgba(${this.palette.lockRgb}, 0.56)`;
+    c2d.lineWidth = focused ? 1.6 : 1.15;
+    c2d.beginPath();
+    c2d.moveTo(ex + Math.cos(zoneA0) * (collarR - witnessHalf), ey + Math.sin(zoneA0) * (collarR - witnessHalf));
+    c2d.lineTo(ex + Math.cos(zoneA0) * (collarR + witnessHalf), ey + Math.sin(zoneA0) * (collarR + witnessHalf));
+    c2d.moveTo(ex + Math.cos(zoneA1) * (collarR - witnessHalf), ey + Math.sin(zoneA1) * (collarR - witnessHalf));
+    c2d.lineTo(ex + Math.cos(zoneA1) * (collarR + witnessHalf), ey + Math.sin(zoneA1) * (collarR + witnessHalf));
+    c2d.moveTo(ex + Math.cos(targetAng) * (collarR + witnessHalf * 0.4), ey + Math.sin(targetAng) * (collarR + witnessHalf * 0.4));
+    c2d.lineTo(ex + Math.cos(targetAng) * (collarR + witnessHalf + 4), ey + Math.sin(targetAng) * (collarR + witnessHalf + 4));
+    c2d.stroke();
+
+    // 4. Active illuminated collar sweep
+    const knobAng = this.rewindToCollarAngle(this.rewindVal);
+    if (knobAng > REWIND_COLLAR_START + 0.004) {
+      drawGlowStroke(
+        c2d,
+        (ctx) => {
+          ctx.arc(ex, ey, collarR, REWIND_COLLAR_START, knobAng);
+        },
+        colHex,
+        isActive ? 2.4 : 1.85,
+        { outerWidthMul: 2.6, outerAlpha: isActive ? 0.3 : 0.2, coreAlpha: 0.95, lineCap: 'round' }
+      );
+    }
+
+    // 5. Machined glowing drag pip
+    const kx = ex + Math.cos(knobAng) * collarR;
+    const ky = ey + Math.sin(knobAng) * collarR;
+    const pipR = this.compact ? (isActive ? 7.0 : 5.8) : isActive ? 8.2 : 6.8;
+
+    c2d.fillStyle = colHex;
+    c2d.globalAlpha = isActive || focused ? 0.24 : 0.14;
+    c2d.beginPath();
+    c2d.arc(kx, ky, pipR * 1.8, 0, TAU);
+    c2d.fill();
+
+    c2d.globalAlpha = 1;
+    c2d.fillStyle = 'rgba(5, 10, 18, 0.94)';
+    c2d.beginPath();
+    c2d.arc(kx, ky, pipR, 0, TAU);
+    c2d.fill();
+
+    drawGlowStroke(
+      c2d,
+      (ctx) => {
+        ctx.arc(kx, ky, pipR, 0, TAU);
+      },
+      colHex,
+      2.0,
+      { outerWidthMul: 2.6, outerAlpha: isActive || focused ? 0.32 : 0.2, coreAlpha: 0.98 }
+    );
+
+    c2d.fillStyle = '#ffffff';
+    c2d.beginPath();
+    c2d.arc(kx, ky, 2.0, 0, TAU);
+    c2d.fill();
+
+    if (focused) {
+      const brR = pipR + (this.compact ? 3.8 : 4.6);
+      c2d.strokeStyle = this.palette.lockHex;
+      c2d.lineWidth = 1.2;
+      c2d.globalAlpha = 0.8;
+      c2d.beginPath();
+      c2d.arc(kx, ky, brR, knobAng - 0.52, knobAng + 0.52);
+      c2d.stroke();
+      c2d.beginPath();
+      c2d.arc(kx, ky, brR, knobAng + Math.PI - 0.52, knobAng + Math.PI + 0.52);
+      c2d.stroke();
+      c2d.globalAlpha = 1;
+    }
+
+    // 6. Inline T -XX.X YR readout in the open bottom gap of the 270° collar
+    const minusAng = REWIND_COLLAR_START - 0.1;
+    const plusAng = collarEndAng + 0.1;
+    c2d.font = `600 ${this.compact ? 8.5 : 9.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.textAlign = 'center';
+    c2d.fillStyle = 'rgba(196, 222, 244, 0.48)';
+    c2d.fillText('−', ex + Math.cos(minusAng) * collarR, ey + Math.sin(minusAng) * collarR + 3);
+    c2d.fillText('+', ex + Math.cos(plusAng) * collarR, ey + Math.sin(plusAng) * collarR + 3);
+
+    const epochStr =
+      Math.abs(tYears) < 0.8 && focused
+        ? 'T 0.0 YR · LOCK'
+        : `T ${tYears > 0 ? '+' : ''}${tYears.toFixed(1)} YR`;
+    c2d.font = `600 ${this.compact ? 9 : 10}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.fillStyle = focused ? this.palette.lockHex : isActive ? '#ffffff' : colHex;
+    c2d.fillText(epochStr, ex, ey + collarR * 0.9);
+    c2d.restore();
   }
 
   protected solveCurrentStage(_stage: 1 | 2 | 3): void {
@@ -756,9 +986,9 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
       goalSummary:
         'Move the Wavefront Compass and fire TEST PING rings until curvature aligns tangentially with all true dust arcs, then rewind the echo shells to t = 0.0 yr.',
       controlsDesktop:
-        'Drag compass (or Arrow keys) onto epicenter; Space / TEST PING emits curvature ripples; slide REWIND EPOCH to t = 0.0 yr.',
+        'Drag compass (or Arrow keys) onto epicenter; Space / TEST PING emits curvature ripples; twist 270° rewind collar (or ←/→ / wheel) to t = 0.0 yr.',
       controlsTouch:
-        'Touch-drag the compass and tap TEST PING; focus the REWIND EPOCH strip cleanly onto t = 0.0 yr.',
+        'Touch-drag the compass and tap TEST PING; drag around the 270° rewind collar to focus shells onto t = 0.0 yr.',
       warmthEffect:
         'Warm H% widens geometric epicenter and rewind focus detents; Cold H% tightens tolerance and exposes angular ΔR residuals.',
     };

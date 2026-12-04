@@ -341,7 +341,7 @@ describe('MinigameHostView lifecycle & crash regressions', () => {
     const view = new OpticalIrisStageView(hostEl, mountEl);
     expect(OpticalIrisStageView.computeRadius(1920, 1080)).toBeGreaterThanOrEqual(320);
     expect(OpticalIrisStageView.computeRadius(1280, 720)).toBeGreaterThanOrEqual(220);
-    expect(OpticalIrisStageView.computeRadius(844, 390)).toBeLessThanOrEqual(168);
+    expect(OpticalIrisStageView.computeRadius(844, 390)).toBeLessThanOrEqual(178);
 
     const catalog = reg.listCatalog();
     expect(catalog.length).toBe(21);

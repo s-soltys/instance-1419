@@ -211,6 +211,15 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
       setAnomalyState: vi.fn(),
     });
     ui.attachRenderers(optics as never, showcase as never, dream as never);
+    const firstActiveIdx = dream.setActive.mock.calls.findIndex((c) => c[0] === true);
+    const firstWitnessIdx = dream.setState.mock.calls.findIndex(
+      (c) => c[3] === 'phantom_upload_witness' && c[5] === false
+    );
+    expect(firstActiveIdx).toBeGreaterThanOrEqual(0);
+    expect(firstWitnessIdx).toBeGreaterThanOrEqual(0);
+    expect(dream.setState.mock.invocationCallOrder[firstWitnessIdx]).toBeLessThan(
+      dream.setActive.mock.invocationCallOrder[firstActiveIdx]
+    );
     await vi.waitFor(() => {
       expect(document.querySelector('[data-intro-jump="complete"]')).not.toBeNull();
     });
@@ -218,6 +227,8 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     const stageEl = appRoot.querySelector<HTMLElement>('#transition-stage')!;
     const bootEl = appRoot.querySelector<HTMLElement>('#boot-screen')!;
     expect(stageEl).not.toBeNull();
+    expect(store.getState().humanity).toBe(90);
+    expect(store.getState().maxHumanity).toBe(90);
     expect(appRoot.querySelector('#psyche-whisper')).toBeNull();
     expect(store.getState().introStage).toBe('prologue');
     expect(bootEl.dataset.bootVisual).toBe('breath');
@@ -371,6 +382,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(store.getState().mode).toBe('waking_3d');
     expect(store.getState().introStage).toBe('scan_target_calib2');
     expect(optics.setMagneticDetentTarget).toHaveBeenCalledWith(INTRO_TARGET_CALIB2_ID);
+    expect(appRoot.querySelector('#sky-psyche-whisper')?.classList.contains('hidden')).toBe(true);
 
     // Completed system must show COMPLETED on reticle, set dotted completed state, silence probe audio, and keep #reticle-brief & scan CTA hidden (no rescan!)
     audio.updateProbeSignal.mockClear();
@@ -395,6 +407,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(Number(appRoot.querySelector('#reticle-lock-ring')?.getAttribute('stroke-dashoffset'))).toBeCloseTo(477.5, 1);
     expect(audio.updateProbeSignal).toHaveBeenLastCalledWith(0, 0, 0);
 
+    await vi.advanceTimersByTimeAsync(2000);
     const whisperLink = appRoot.querySelector<HTMLButtonElement>(
       `#sky-psyche-whisper [data-target-link="${INTRO_TARGET_CALIB2_ID}"]`
     );
@@ -521,8 +534,9 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(appRoot.querySelector('#optics-layer')?.classList.contains('hidden')).toBe(true);
     expect(appRoot.querySelector('#dream-layer')?.classList.contains('hidden')).toBe(false);
     expect(appRoot.querySelector<HTMLElement>('#dream-layer')?.dataset.dreamSubmode).toBe('cloud');
+    expect(appRoot.querySelector('#btn-dream-wake-threshold')?.classList.contains('hidden')).toBe(true);
 
-    // Trigger D2 Frosted Surface Melt (6.5s) from Dream Cloud -> Layout-A Persona Dialogue
+    // Trigger D2 Frosted Surface Melt (6.5s) from Dream Cloud -> Layout-A Persona Dialogue (Room 1: spouse)
     document.querySelector<HTMLButtonElement>('[data-qa-action="dream-room-melt"]')!.click();
     expect(ritualOverlay.classList.contains('is-active')).toBe(true);
     expect(ritualOverlay.dataset.ritualKind).toBe('room_melt');
@@ -530,6 +544,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(ritualOverlay.classList.contains('is-active')).toBe(false);
     expect(appRoot.querySelector<HTMLElement>('#dream-layer')?.dataset.dreamSubmode).toBe('dialogue');
     expect(dream.setAnomalyState).toHaveBeenCalled();
+    expect(store.getState().dreamVisitedRoomsThisShift).toContain('phantom_spouse');
     expect(appRoot.querySelector('#dream-scroll .dialogue-entry')?.getAttribute('data-channel')).toBe('dream');
 
     // Choice click triggers selection pulse during reply beat and settles cleanly
@@ -540,41 +555,102 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     await vi.advanceTimersByTimeAsync(650);
     expect(appRoot.querySelector('#dream-choices')?.classList.contains('is-locked')).toBe(false);
 
-    // 6. Overseer interrogation preserves exact overseer_slice pulse + overseer channel
-    document.querySelector<HTMLButtonElement>('[data-overseer-h="84"]')!.click();
+    // Return to Mist -> visit Room 2 (phantom_younger_self) -> Return to Mist -> Wake Threshold unlocks -> Overseer Audit
+    const uiPriv = ui as unknown as {
+      activeDreamSnapshot: {
+        knot: string;
+        entries: Array<{ speaker: string; text: string }>;
+        lastAddedEntries: Array<{ speaker: string; text: string }>;
+        choices: [];
+        ended: boolean;
+        returnToCloud?: boolean;
+      } | null;
+      renderDreamDialogue: () => void;
+      enterPersonaFromCloud: (personaId: string, originNorm?: { x: number; y: number }) => void;
+    };
+    uiPriv.activeDreamSnapshot = {
+      knot: 'dream_shift1_audit',
+      entries: [{ speaker: 'phantom_spouse', text: 'I will be right here by the sink.' }],
+      lastAddedEntries: [{ speaker: 'phantom_spouse', text: 'I will be right here by the sink.' }],
+      choices: [],
+      ended: true,
+      returnToCloud: true,
+    };
+    uiPriv.renderDreamDialogue();
+    const returnCloudBtn = appRoot.querySelector<HTMLButtonElement>('#btn-return-cloud');
+    expect(returnCloudBtn).not.toBeNull();
+    returnCloudBtn!.click();
+    expect(ritualOverlay.classList.contains('is-active')).toBe(true);
+    expect(ritualOverlay.dataset.ritualKind).toBe('room_melt');
+    await vi.advanceTimersByTimeAsync(7200);
+    expect(appRoot.querySelector<HTMLElement>('#dream-layer')?.dataset.dreamSubmode).toBe('cloud');
+    // Still only 1 of 2 required Shift 1 rooms visited -> Wake Threshold remains hidden
+    expect(appRoot.querySelector('#btn-dream-wake-threshold')?.classList.contains('hidden')).toBe(true);
+
+    // Enter Room 2 (phantom_younger_self), then return to cloud -> Wake Threshold unlocks
+    uiPriv.enterPersonaFromCloud('phantom_younger_self', { x: 0.35, y: 0.45 });
+    await vi.advanceTimersByTimeAsync(7200);
+    expect(store.getState().dreamVisitedRoomsThisShift).toEqual([
+      'phantom_spouse',
+      'phantom_younger_self',
+    ]);
+    uiPriv.activeDreamSnapshot = {
+      knot: 'dream_shift1_younger_self',
+      entries: [{ speaker: 'phantom_younger_self', text: 'Door is down the hall.' }],
+      lastAddedEntries: [{ speaker: 'phantom_younger_self', text: 'Door is down the hall.' }],
+      choices: [],
+      ended: true,
+      returnToCloud: true,
+    };
+    uiPriv.renderDreamDialogue();
+    appRoot.querySelector<HTMLButtonElement>('#btn-return-cloud')!.click();
+    await vi.advanceTimersByTimeAsync(7200);
+    const wakeThresholdBtn = appRoot.querySelector<HTMLButtonElement>('#btn-dream-wake-threshold');
+    expect(wakeThresholdBtn).not.toBeNull();
+    expect(wakeThresholdBtn!.classList.contains('hidden')).toBe(false);
+
+    // 6. Clicking Wake Threshold triggers overseer_slice + Overseer audit directly
+    wakeThresholdBtn!.click();
     expect(stageEl.dataset.kind).toBe('overseer_slice');
     expect(appRoot.querySelector('#reticle-brief')?.classList.contains('hidden')).toBe(true);
     await vi.advanceTimersByTimeAsync(1400);
     expect(appRoot.querySelector('#overseer-panel')?.classList.contains('hidden')).toBe(false);
     expect(appRoot.querySelector('#overseer-scroll .dialogue-entry')?.getAttribute('data-channel')).toBe('overseer');
 
-    // 7. Waking from Dream 1 runs seamless 34s R2-A Sleep Exit (cryo closed-lid swap) and suppresses duplicate StatusShiftOverlay
+    // 7. Waking from Dream 1 (including direct #btn-return-3d inside Overseer when no resumeDreamKnot) runs R2-A Sleep Exit
     const shiftStatusEvents: unknown[] = [];
     store.subscribeStatusShift((ev) => shiftStatusEvents.push(ev));
-    appRoot.querySelector<HTMLButtonElement>('#btn-return-3d')?.click();
-    if (!appRoot.querySelector('#btn-return-3d')) {
-      const wakeBtn = appRoot.querySelector<HTMLButtonElement>('#overseer-choices .choice-line');
-      if (wakeBtn) {
-        wakeBtn.click();
-        await vi.advanceTimersByTimeAsync(700);
-      }
-    }
-    const returnBtn = appRoot.querySelector<HTMLButtonElement>('#btn-return-3d');
-    if (returnBtn) {
-      returnBtn.click();
-      // Immediately after click: R2-A Sleep Exit overlay is active over live Dream layer, still in Shift 1
-      expect(ritualOverlay.classList.contains('is-active')).toBe(true);
-      expect(ritualOverlay.dataset.ritualKind).toBe('sleep_exit');
-      expect(store.getState().shift).toBe(1);
-      // Fast-pass through closed-lid cryo drift & unseal onto live 3D sky
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }));
-      await vi.advanceTimersByTimeAsync(7500);
-      window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space' }));
-      expect(ritualOverlay.classList.contains('is-active')).toBe(false);
-      expect(store.getState().shift).toBe(2);
-      expect(store.getState().mode).toBe('waking_3d');
-      expect(shiftStatusEvents.length).toBe(0);
-    }
+    const uiOvPriv = ui as unknown as {
+      activeOverseerSnapshot: {
+        knot: string;
+        entries: Array<{ speaker: string; text: string }>;
+        lastAddedEntries: Array<{ speaker: string; text: string }>;
+        choices: [];
+        ended: boolean;
+      } | null;
+      renderOverseerDialogue: () => void;
+    };
+    uiOvPriv.activeOverseerSnapshot = {
+      knot: 'overseer_interrogation',
+      entries: [{ speaker: 'overseer', text: 'Baseline held. Rest until next watch.' }],
+      lastAddedEntries: [{ speaker: 'overseer', text: 'Baseline held. Rest until next watch.' }],
+      choices: [],
+      ended: true,
+    };
+    uiOvPriv.renderOverseerDialogue();
+    const returnBtn = appRoot.querySelector<HTMLButtonElement>('#overseer-choices #btn-return-3d');
+    expect(returnBtn).not.toBeNull();
+    returnBtn!.click();
+    expect(ritualOverlay.classList.contains('is-active')).toBe(true);
+    expect(ritualOverlay.dataset.ritualKind).toBe('sleep_exit');
+    expect(store.getState().shift).toBe(1);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }));
+    await vi.advanceTimersByTimeAsync(7500);
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space' }));
+    expect(ritualOverlay.classList.contains('is-active')).toBe(false);
+    expect(store.getState().shift).toBe(2);
+    expect(store.getState().mode).toBe('waking_3d');
+    expect(shiftStatusEvents.length).toBe(0);
     store.dispose();
   });
 

@@ -667,13 +667,12 @@ describe('Engine, Canvas, Audio & Minigame core fixes (#3, #4a, #4b, #5, #7, #9,
     const store = new StateStore();
     const inkSrc = `
 EXTERNAL prune_humanity(delta, persona_id)
-EXTERNAL petition_overseer(delta)
 EXTERNAL shift_chaos(delta)
 EXTERNAL record_suspicion(delta)
 EXTERNAL set_audit_outcome(outcome)
 
-VAR humanity = 70
-VAR max_humanity = 100
+VAR humanity = 90
+VAR max_humanity = 90
 VAR chaos_drift = 0
 VAR anomaly_progress = 0
 VAR primary_sibling_h = 70
@@ -681,6 +680,10 @@ VAR overseer_suspicion = 0
 VAR subjective_months = 24
 VAR spouse_pruned = false
 VAR last_audit_outcome = "none"
+VAR dream_rooms_visited = 0
+VAR active_dream_persona = "phantom_spouse"
+VAR visited_spouse = false
+VAR visited_younger_self = false
 
 === sleep_test ===
 # speaker:sibling_primary # flag:shift1_sleep_explained # enter_dream:1
@@ -695,6 +698,15 @@ VAR last_audit_outcome = "none"
 === sleep_bare_test ===
 # speaker:sibling_primary # enter_dream
 "Rest now."
+-> DONE
+
+=== cloud_return_test ===
+~ prune_humanity(18, "")
+# speaker:phantom_younger_self # return_cloud:1
+"Step back outside when you're ready."
+{visited_spouse and visited_younger_self:
+  "Both rooms logged: {dream_rooms_visited} ({active_dream_persona})."
+}
 -> DONE
 `;
     const compiled = new Compiler(inkSrc).Compile();
@@ -713,6 +725,15 @@ VAR last_audit_outcome = "none"
     const snap3 = runner.startKnot('sleep_bare_test');
     expect(snap3.enterDream).toBe(true);
     expect(snap3.entries[0]?.enterDream).toBe(true);
+
+    store.recordDreamRoomVisit('phantom_spouse');
+    store.recordDreamRoomVisit('phantom_younger_self');
+    const snapCloud = runner.startKnot('cloud_return_test');
+    expect(snapCloud.returnToCloud).toBe(true);
+    expect(store.getState().humanity).toBe(72);
+    expect(store.getState().maxHumanity).toBe(72);
+    expect(store.getState().prunedPersonas).toContain('phantom_younger_self');
+    expect(snapCloud.entries.some((e) => e.text.includes('Both rooms logged: 2 (phantom_younger_self).'))).toBe(true);
     store.dispose();
   });
 });

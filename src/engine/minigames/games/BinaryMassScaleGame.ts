@@ -1,14 +1,6 @@
 import { platform } from '../../../platform/PlatformAdapter';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
-import {
-  drawVernierStrip,
-  hitVernierStrip,
-  layoutVernierRowInto,
-  valueFromStripX,
-  type VernierItemInput,
-  type VernierStripSpec,
-} from '../core/vernierWidgets';
-import { drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
+import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import { drawLimbDarkenedStar, drawOpticalStar } from '../render/StarPSFAtlas';
 import { angleDiffRad, clamp, lerp } from '../tactilePhysics';
 import type {
@@ -123,12 +115,14 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
 
   private phaseUser = 0;
   private phaseTarget = 0;
-  private dragMode: 'companion' | 'dist' | 'mass' | null = null;
+  private dragMode: 'companion' | 'mass' | null = null;
+  private hoverMassHalo = false;
+  private massDragFallback = false;
+  private dragStartX = 0;
+  private dragStartY = 0;
+  private dragStartMass = 0.5;
   private cachedMatch = 0;
   private lastSparkAt = -10;
-
-  private readonly vernierItems: VernierItemInput[] = [];
-  private readonly strips: VernierStripSpec[] = [];
 
   protected override onMount(): void {
     this.scenario = SCENARIOS[this.iterationIndex % SCENARIOS.length];
@@ -138,6 +132,9 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
   protected onSetupStage(stage: 1 | 2 | 3, rng: () => number): void {
     this.scenario = SCENARIOS[this.iterationIndex % SCENARIOS.length];
     this.dragMode = null;
+    this.hoverMassHalo = false;
+    this.massDragFallback = false;
+    if (this.canvas?.style) this.canvas.style.cursor = 'default';
 
     this.targetDist = stage === 1 ? 0.44 + rng() * 0.34 : 0.28 + rng() * 0.52;
     const stage1M01 = clamp(
@@ -179,17 +176,29 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
   private getDisplayScale(w: number, h: number) {
     const compact = h < 450;
     const scale = Math.min(w, h);
-    const maxDisplayFrac = compact ? 0.23 : 0.27;
+    const maxDisplayFrac = compact ? 0.25 : 0.285;
     const maxRatio = Math.max(1.0, this.scenario.massMaxSolar / this.scenario.primaryMassSolar);
     const maxPossibleAU = maxRatio * R2_AU_MAX;
     const pxPerAU = (maxDisplayFrac * scale) / maxPossibleAU;
     return {
       cx: w * 0.5,
-      cy: compact ? h * 0.43 : h * 0.445,
+      cy: compact ? h * 0.47 : h * 0.48,
       scale,
       pxPerAU,
       inclY: this.scenario.inclinationY,
       compact,
+    };
+  }
+
+  private getCompanionScreenPos(g: ReturnType<BinaryMassScaleGame['getDisplayScale']>) {
+    const r2UPx = this.getR2AU(this.userDist) * g.pxPerAU;
+    const ux = Math.cos(this.phaseUser);
+    const uy = Math.sin(this.phaseUser);
+    return {
+      compX: g.cx - ux * r2UPx,
+      compY: g.cy - uy * r2UPx * g.inclY,
+      haloMinR: g.compact ? 20 : 24,
+      haloMaxR: g.compact ? 42 : 52,
     };
   }
 
@@ -242,67 +251,121 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
     return nextD;
   }
 
+  private mass01FromRadius(dComp: number, haloMinR: number, haloMaxR: number): number {
+    let nextM = clamp((dComp - haloMinR) / Math.max(1, haloMaxR - haloMinR), 0, 1);
+    const magRad = 0.055 * this.profile.detentWellScale;
+    if (Math.abs(nextM - this.targetMass) < magRad) {
+      nextM = lerp(nextM, this.targetMass, 0.42);
+    }
+    return nextM;
+  }
+
   protected override onPointerDown(ev: PointerLocalEvent): void {
     if (this.stageClearTimer > 0) return;
     const { x: px, y: py } = ev;
+    const g = this.getDisplayScale(ev.w, ev.h);
+    const comp = this.getCompanionScreenPos(g);
+    const dComp = Math.hypot(px - comp.compX, py - comp.compY);
 
-    for (let i = 0; i < this.strips.length; i++) {
-      const s = this.strips[i];
-      if (hitVernierStrip(s, px, py)) {
-        this.dragMode = s.key as 'dist' | 'mass';
-        const targ = s.key === 'dist' ? this.targetDist : this.targetMass;
-        const v = valueFromStripX(s, px, targ, 0.055 * this.profile.detentWellScale);
-        if (s.key === 'dist') this.userDist = v;
-        if (s.key === 'mass') this.userMass = v;
-        platform.triggerHaptic('vernierTick', 0.45);
-        return;
+    if (this.stage >= 2 && (dComp <= comp.haloMaxR + 22 && dComp >= 14 || this.stage === 2)) {
+      this.dragMode = 'mass';
+      this.hoverMassHalo = true;
+      if (this.canvas?.style) this.canvas.style.cursor = 'grabbing';
+      if (dComp > comp.haloMaxR + 22) {
+        this.massDragFallback = true;
+        this.dragStartX = px;
+        this.dragStartY = py;
+        this.dragStartMass = this.userMass;
+      } else {
+        this.massDragFallback = false;
+        this.userMass = this.mass01FromRadius(dComp, comp.haloMinR, comp.haloMaxR);
       }
+      platform.triggerHaptic('vernierTick', 0.45);
+      return;
     }
 
     if (this.stage !== 2) {
       this.dragMode = 'companion';
+      if (this.canvas?.style) this.canvas.style.cursor = 'grabbing';
       this.userDist = this.dist01FromPointer(px, py);
       platform.triggerHaptic('vernierTick', 0.45);
     }
   }
 
   protected override onPointerMove(ev: PointerLocalEvent): void {
-    if (!this.dragMode || this.stageClearTimer > 0) return;
+    if (this.stageClearTimer > 0) return;
+    const g = this.getDisplayScale(ev.w, ev.h);
+    const comp = this.getCompanionScreenPos(g);
+
+    if (!this.dragMode) {
+      const dComp = Math.hypot(ev.x - comp.compX, ev.y - comp.compY);
+      const overHalo = this.stage >= 2 && dComp >= 14 && dComp <= comp.haloMaxR + 22;
+      this.hoverMassHalo = overHalo;
+      if (this.canvas?.style) {
+        this.canvas.style.cursor = overHalo ? 'grab' : 'default';
+      }
+      return;
+    }
+
     if (this.dragMode === 'companion') {
       this.userDist = this.dist01FromPointer(ev.x, ev.y);
-    } else {
-      for (let i = 0; i < this.strips.length; i++) {
-        const s = this.strips[i];
-        if (s.key === this.dragMode) {
-          const targ = s.key === 'dist' ? this.targetDist : this.targetMass;
-          const v = valueFromStripX(s, ev.x, targ, 0.055 * this.profile.detentWellScale);
-          if (s.key === 'dist') this.userDist = v;
-          if (s.key === 'mass') this.userMass = v;
-          break;
+    } else if (this.dragMode === 'mass') {
+      if (this.massDragFallback) {
+        const delta = ((ev.x - this.dragStartX) - (ev.y - this.dragStartY)) / 140;
+        let nextM = clamp(this.dragStartMass + delta, 0, 1);
+        const magRad = 0.055 * this.profile.detentWellScale;
+        if (Math.abs(nextM - this.targetMass) < magRad) {
+          nextM = lerp(nextM, this.targetMass, 0.42);
         }
+        this.userMass = nextM;
+      } else {
+        const dComp = Math.hypot(ev.x - comp.compX, ev.y - comp.compY);
+        this.userMass = this.mass01FromRadius(dComp, comp.haloMinR, comp.haloMaxR);
       }
     }
   }
 
   protected override onPointerUp(): void {
     this.dragMode = null;
+    if (this.canvas?.style) {
+      this.canvas.style.cursor = this.hoverMassHalo ? 'grab' : 'default';
+    }
+  }
+
+  protected override onWheel(deltaY: number): boolean {
+    if (this.stageClearTimer > 0) return false;
+    const step = deltaY > 0 ? -0.032 : 0.032;
+    if (this.stage >= 2) {
+      this.userMass = clamp(this.userMass + step, 0, 1);
+      return true;
+    }
+    this.userDist = clamp(this.userDist + step, 0, 1);
+    return true;
   }
 
   protected override onKeyDown(e: KeyboardEvent): void {
     if (this.stageClearTimer > 0) return;
     const step = e.shiftKey ? 0.055 : 0.025;
-    if (this.stage >= 2 && e.key === 'ArrowLeft') {
+    if (this.stage >= 2 && (e.key === 'ArrowLeft' || e.key === 'q' || e.key === 'Q')) {
       e.preventDefault();
       this.userMass = clamp(this.userMass - step, 0, 1);
-    } else if (this.stage >= 2 && e.key === 'ArrowRight') {
+    } else if (this.stage >= 2 && (e.key === 'ArrowRight' || e.key === 'e' || e.key === 'E')) {
       e.preventDefault();
       this.userMass = clamp(this.userMass + step, 0, 1);
-    } else if (this.stage !== 2 && e.key === 'ArrowUp') {
+    } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      this.userDist = clamp(this.userDist + step, 0, 1);
-    } else if (this.stage !== 2 && e.key === 'ArrowDown') {
+      if (this.stage === 2) {
+        this.userMass = clamp(this.userMass + step, 0, 1);
+      } else {
+        this.userDist = clamp(this.userDist + step, 0, 1);
+      }
+    } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      this.userDist = clamp(this.userDist - step, 0, 1);
+      if (this.stage === 2) {
+        this.userMass = clamp(this.userMass - step, 0, 1);
+      } else {
+        this.userDist = clamp(this.userDist - step, 0, 1);
+      }
     }
   }
 
@@ -401,13 +464,52 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
       { backAlpha: 0.06, frontAlpha: 0.14, ticks: 8 }
     );
 
-    // Stage 2–3 Observed Dark Companion Track (dashed violet lensing ring)
+    const paramTol = this.getParamTol();
+    const distOk = Math.abs(this.userDist - this.targetDist) <= paramTol;
+    const massOk = Math.abs(this.userMass - this.targetMass) <= paramTol;
+    const r2AU = this.getR2AU(this.userDist);
+
+    // Stage 2–3 Observed Dark Companion Track (dashed violet lensing ring -> mint lock cue)
     if (this.stage >= 2) {
       c2d.save();
-      c2d.strokeStyle = 'rgba(176, 152, 255, 0.36)';
+      c2d.strokeStyle = distOk ? `rgba(${this.palette.lockRgb}, 0.55)` : 'rgba(176, 152, 255, 0.36)';
       c2d.setLineDash?.([4, 6]);
-      c2d.lineWidth = 1.4;
+      c2d.lineWidth = distOk ? 1.8 : 1.4;
       this.drawOrbitEllipse(c2d, g.cx, g.cy, r2TPx, g.inclY);
+      c2d.restore();
+    }
+
+    // Companion Orbital Radius Track + Etched AU Scale Ticks along companion ray (Stages 1 & 3)
+    if (this.stage !== 2) {
+      const r2MinPx = R2_AU_MIN * g.pxPerAU;
+      const r2MaxPx = R2_AU_MAX * g.pxPerAU;
+      const ux0 = -Math.cos(this.phaseUser);
+      const uy0 = -Math.sin(this.phaseUser) * g.inclY;
+      const pX = -uy0;
+      const pY = ux0;
+      const pNorm = Math.max(0.001, Math.hypot(pX, pY));
+      const txU = pX / pNorm;
+      const tyU = pY / pNorm;
+
+      c2d.save();
+      c2d.strokeStyle = distOk ? `rgba(${this.palette.lockRgb}, 0.36)` : 'rgba(186, 218, 244, 0.16)';
+      c2d.lineWidth = distOk ? 1.4 : 1.0;
+      this.drawOrbitEllipse(c2d, g.cx, g.cy, r2UPx, g.inclY);
+
+      c2d.strokeStyle = distOk ? this.palette.lockHex : 'rgba(196, 224, 248, 0.42)';
+      c2d.lineWidth = 1.1;
+      c2d.beginPath();
+      c2d.moveTo(g.cx + ux0 * r2MinPx, g.cy + uy0 * r2MinPx);
+      c2d.lineTo(g.cx + ux0 * r2MaxPx, g.cy + uy0 * r2MaxPx);
+      for (let t = 0; t <= 4; t++) {
+        const tickR = lerp(r2MinPx, r2MaxPx, t / 4);
+        const tickHalf = t % 2 === 0 ? 4.5 : 2.5;
+        const bxT = g.cx + ux0 * tickR;
+        const byT = g.cy + uy0 * tickR;
+        c2d.moveTo(bxT - txU * tickHalf, byT - tyU * tickHalf);
+        c2d.lineTo(bxT + txU * tickHalf, byT + tyU * tickHalf);
+      }
+      c2d.stroke();
       c2d.restore();
     }
 
@@ -499,15 +601,22 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
       c2d.setLineDash?.([]);
     }
 
-    // Central Barycenter Fulcrum + Crosshair
-    c2d.globalAlpha = 0.92;
-    c2d.fillStyle = this.palette.secondaryHex;
+    // Central Barycenter Fulcrum + Crosshair (lights mint when balanced!)
+    c2d.globalAlpha = 0.94;
+    c2d.fillStyle = lockedNow ? this.palette.lockHex : this.palette.secondaryHex;
     c2d.beginPath();
     c2d.moveTo(g.cx, g.cy - 5.5);
     c2d.lineTo(g.cx - 4.5, g.cy + 4.5);
     c2d.lineTo(g.cx + 4.5, g.cy + 4.5);
     c2d.closePath();
     c2d.fill();
+    if (lockedNow) {
+      c2d.strokeStyle = this.palette.lockHex;
+      c2d.lineWidth = 1.2;
+      c2d.beginPath();
+      c2d.arc(g.cx, g.cy, 9.5, 0, Math.PI * 2);
+      c2d.stroke();
+    }
     c2d.restore();
 
     // Primary Star (Eddington limb-darkened photosphere + restrained PSF)
@@ -598,26 +707,83 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
       c2d.restore();
     }
 
-    // Crisp Mass Labels positioned safely away from star spikes & HUD edges!
+    // Interactive Concentric Mass-Halo Ring directly around companion star M₂ (Stages 2–3)
+    if (this.stage >= 2) {
+      const { haloMinR, haloMaxR } = this.getCompanionScreenPos(g);
+      const haloR = lerp(haloMinR, haloMaxR, this.userMass);
+      const isMassActive = this.dragMode === 'mass' || this.hoverMassHalo;
+      const haloCol = massOk ? this.palette.lockHex : isMassActive ? '#ffffff' : this.palette.accentHex;
+      const haloRgb = massOk ? this.palette.lockRgb : this.palette.accentRgb;
+
+      c2d.save();
+      // Subtle min/max envelope guides
+      c2d.strokeStyle = `rgba(${haloRgb}, 0.16)`;
+      c2d.lineWidth = 0.9;
+      c2d.setLineDash?.([2, 4]);
+      c2d.beginPath();
+      c2d.arc(compX, compY, haloMinR, 0, Math.PI * 2);
+      c2d.stroke();
+      c2d.beginPath();
+      c2d.arc(compX, compY, haloMaxR, 0, Math.PI * 2);
+      c2d.stroke();
+      c2d.setLineDash?.([]);
+
+      // Active scaled concentric mass-halo bezel
+      drawGlowStroke(
+        c2d,
+        (ctx) => {
+          ctx.arc(compX, compY, haloR, 0, Math.PI * 2);
+        },
+        haloCol,
+        isMassActive || massOk ? 2.1 : 1.5,
+        { outerWidthMul: 2.6, outerAlpha: isMassActive || massOk ? 0.3 : 0.16, coreAlpha: 0.94 }
+      );
+
+      // 4 cardinal radial grab chevrons on the outer mass-halo bezel
+      c2d.strokeStyle = haloCol;
+      c2d.lineWidth = 1.4;
+      c2d.beginPath();
+      for (let k = 0; k < 4; k++) {
+        const a = k * Math.PI * 0.5 + Math.PI * 0.25;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        const rx = compX + ca * (haloR + 3);
+        const ry = compY + sa * (haloR + 3);
+        const px = -sa;
+        const py = ca;
+        c2d.moveTo(rx - px * 3.5 - ca * 3, ry - py * 3.5 - sa * 3);
+        c2d.lineTo(rx, ry);
+        c2d.lineTo(rx + px * 3.5 - ca * 3, ry + py * 3.5 - sa * 3);
+      }
+      c2d.stroke();
+      c2d.restore();
+    }
+
+    // Crisp Mass & Radius Labels positioned safely away from star spikes & HUD edges!
     const labelOffStar = starCoreR + 16;
-    const labelOffComp = compCoreR + 18;
+    const labelOffComp = (this.stage >= 2 ? lerp(g.compact ? 20 : 24, g.compact ? 42 : 52, this.userMass) : compCoreR) + 16;
     const starLabX = clamp(starX + ux * labelOffStar, 44, w - 44);
-    const starLabY = clamp(starY + uy * labelOffStar * g.inclY, g.compact ? 56 : 70, g.compact ? h - 102 : h - 122);
-    const compLabX = clamp(compX - ux * labelOffComp, 48, w - 48);
-    const compLabY = clamp(compY - uy * labelOffComp * g.inclY, g.compact ? 56 : 70, g.compact ? h - 102 : h - 122);
+    const starLabY = clamp(starY + uy * labelOffStar * g.inclY, g.compact ? 56 : 70, g.compact ? h - 56 : h - 72);
+    const compLabX = clamp(compX - ux * labelOffComp, 56, w - 56);
+    const compLabY = clamp(compY - uy * labelOffComp * g.inclY, g.compact ? 56 : 70, g.compact ? h - 56 : h - 72);
 
     c2d.save();
     c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
     c2d.fillStyle = this.palette.secondaryHex;
     c2d.textAlign = 'center';
     c2d.fillText(`${m1Solar.toFixed(1)} M☉`, starLabX, starLabY);
-    c2d.fillStyle = this.stage === 1 ? '#9ee8ff' : '#d2c2ff';
-    c2d.fillText(`${m2Solar.toFixed(2)} M☉ ${this.stage === 1 ? '' : this.scenario.companionShortTag}`.trim(), compLabX, compLabY);
+    c2d.fillStyle = massOk && this.stage >= 2 ? this.palette.lockHex : this.stage === 1 ? '#9ee8ff' : '#d2c2ff';
+    const m2Prefix = this.stage === 1 ? '' : 'M₂ ';
+    const r2Suffix = this.stage !== 2 ? ` · ${r2AU.toFixed(2)} AU` : '';
+    c2d.fillText(
+      `${m2Prefix}${m2Solar.toFixed(2)} M☉ ${this.stage === 1 ? '' : this.scenario.companionShortTag}${r2Suffix}`.trim(),
+      compLabX,
+      compLabY
+    );
 
     // Top telemetry readout: true Keplerian period & Cold H% torque balance equation (m₁r₁ = m₂r₂)
     const pDays = this.computeOrbitalPeriodDays(this.userDist, this.userMass);
     const r1AU = this.getR1AU(this.userDist, this.userMass);
-    const r2AU = this.getR2AU(this.userDist);
     const omegaUser = this.computeKeplerOmega(this.userDist, this.userMass);
     const omegaTarget = this.computeKeplerOmega(this.targetDist, this.targetMass);
     const cadenceHint =
@@ -627,43 +793,12 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
           : ' · CADENCE FAST'
         : '';
 
-    c2d.fillStyle = 'rgba(204, 224, 244, 0.68)';
+    c2d.fillStyle = lockedNow ? this.palette.lockHex : 'rgba(204, 224, 244, 0.68)';
     const topReadout = this.profile.showNumericDeltas
       ? `${this.scenario.companionTitle} · P=${pDays.toFixed(0)}d · m₁r₁=${(m1Solar * r1AU).toFixed(2)} = m₂r₂=${(m2Solar * r2AU).toFixed(2)}${cadenceHint}`
       : `${this.scenario.companionTitle} · ORBITAL PERIOD ${pDays.toFixed(0)} d${cadenceHint}`;
     c2d.fillText(topReadout, g.cx, g.compact ? 54 : 68);
     c2d.restore();
-
-    // Bottom Zeiss Verniers (pre-allocated zero-GC, synced to exact H% lock tolerance!)
-    const paramTol = this.getParamTol();
-    this.vernierItems.length = 0;
-    if (this.stage === 3) {
-      this.vernierItems.push({
-        key: 'dist',
-        label: 'DISTANCE (r₂)',
-        val01: this.userDist,
-        locked: Math.abs(this.userDist - this.targetDist) <= paramTol,
-        rightText: `${r2AU.toFixed(2)} AU`,
-      });
-    }
-    if (this.stage >= 2) {
-      this.vernierItems.push({
-        key: 'mass',
-        label: `${this.scenario.companionTitle} MASS (M₂)`,
-        val01: this.userMass,
-        locked: Math.abs(this.userMass - this.targetMass) <= paramTol,
-        rightText: `${m2Solar.toFixed(2)} M☉`,
-      });
-    }
-
-    if (this.vernierItems.length > 0) {
-      layoutVernierRowInto(this.strips, w, h, this.vernierItems, g.compact ? h - 82 : h - 102);
-      for (let i = 0; i < this.strips.length; i++) {
-        drawVernierStrip(c2d, this.strips[i], this.palette.accentHex, this.palette.lockHex);
-      }
-    } else {
-      this.strips.length = 0;
-    }
 
     this.drawSharedOverlays(
       c2d,
@@ -691,9 +826,9 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
       return `Drag the companion star radially (or Up/Down) so the ${m1Str} M☉ star’s wobble hugs the dashed ring.`;
     }
     if (this.stage === 2) {
-      return `Tune ${this.scenario.companionTitle} MASS (M₂) until the wobble ring AND ghost star cadence lock together.`;
+      return `Scale the ${this.scenario.companionTitle} mass-halo ring (or Q/E / wheel) until wobble & cadence lock.`;
     }
-    return `Drag companion DISTANCE onto the dashed violet track & weigh ${this.scenario.companionTitle} MASS (M₂).`;
+    return `Drag companion radially onto the dashed track & scale the ${this.scenario.companionTitle} mass-halo ring (Q/E / wheel).`;
   }
 
   private getParamTol(): number {
@@ -732,8 +867,8 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
       goalSummary:
         'Match companion distance and compact-object mass so your primary star’s wobble orbit and Keplerian cadence sync with the observed dashed ring.',
       controlsDesktop:
-        'Drag companion orbit radially (or Up/Down) on Stages 1 & 3; tune M₂ slider (or Left/Right) on Stages 2–3.',
-      controlsTouch: 'Touch-drag the companion orbit radius and slide the bottom vernier bars.',
+        'Drag companion orbit radially (or ↑/↓) on Stages 1 & 3; drag M₂ mass-halo bezel (or Q/E / wheel) on Stages 2–3.',
+      controlsTouch: 'Touch-drag the companion orbit radius and scale the concentric M₂ mass-halo bezel around it.',
       warmthEffect:
         'Warm H% gives generous barycentric snap detents; Cold H% sharpens Keplerian cadence lock and reveals live m₁r₁ = m₂r₂ torque math.',
     };

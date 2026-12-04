@@ -46,7 +46,7 @@ describe('Performance optimization regressions', () => {
     store.patch({ humanity: 30 });
     store.reset();
     vi.advanceTimersByTime(300);
-    expect(JSON.parse(localStorage.getItem('instance_1419_state_v8')!).humanity).toBe(70);
+    expect(JSON.parse(localStorage.getItem('instance_1419_state_v8')!).humanity).toBe(90);
     store.dispose();
   });
 
@@ -67,9 +67,9 @@ describe('Performance optimization regressions', () => {
     for (let step = 0; step < 3 && snap.choices.length > 0; step++) {
       snap = runner.choose(0);
     }
-    expect(snap.entries.some((e) => e.text.includes('warmth ceiling is permanently lower'))).toBe(true);
+    expect(snap.entries.some((e) => e.text.includes('that room will not come back'))).toBe(true);
     expect(store.getState().prunedPersonas).toContain('phantom_spouse');
-    expect(store.getState().humanity).toBeLessThan(70);
+    expect(store.getState().humanity).toBeLessThan(90);
     store.dispose();
   });
 

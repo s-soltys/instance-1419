@@ -41,7 +41,7 @@ export interface DevHarnessBridge {
   openSiblingSecondCall(): void;
   triggerToast(tone: 'warm' | 'mid' | 'cold'): void;
   dismissToast(): void;
-  triggerStatusAlert(kind: 'prune' | 'unseal' | 'locked' | 'decoded'): void;
+  triggerStatusAlert(kind: 'prune' | 'locked' | 'decoded'): void;
   previewTransition(kind: TransitionKind): void;
   exportTelemetry(): void;
   openFeedback?(tab?: 'capture' | 'log'): void;
@@ -112,11 +112,11 @@ export class DevHarness {
   private readonly devUrlEnabled: boolean;
   private isOpen: boolean;
   private autoHide = true;
-  private customPlayerH = 70;
+  private customPlayerH = 90;
   private customMaxH = 90;
   private customPeerH = 68;
   private customPersonaId = 'phantom_spouse';
-  private minigameWarmth = 70;
+  private minigameWarmth = 90;
   private minigameFidelity = 0.55;
   private minigameVariantOverride: number | undefined = undefined;
   private perfRafId = 0;
@@ -167,7 +167,7 @@ export class DevHarness {
         <header class="qa-header">
           <div class="qa-brand">
             <span class="qa-badge">DEV HARNESS · NOT PART OF GAME UI</span>
-            <span class="qa-stats" id="qa-live-stats">H 70/90 · DRIFT 14% · ANOM 0% · CLOCK 24 MO · SUSP 0</span>
+            <span class="qa-stats" id="qa-live-stats">H 90/90 · DRIFT 14% · ANOM 0% · CLOCK 24 MO · SUSP 0</span>
             <span class="qa-stats" id="qa-perf-stats">PERF -- FPS</span>
           </div>
           <div class="qa-header-controls">
@@ -251,8 +251,8 @@ export class DevHarness {
                   <button class="qa-btn" data-wave="1580" type="button">Mid-IR (1580nm)</button>
                 </div>
                 <div class="qa-slider-row">
-                  <label>Your Warmth (H%): <strong id="qa-global-h-val">70%</strong></label>
-                  <input id="qa-global-h" type="range" min="10" max="90" value="70" />
+                  <label>Your Warmth (H%): <strong id="qa-global-h-val">90%</strong></label>
+                  <input id="qa-global-h" type="range" min="10" max="90" value="90" />
                 </div>
                 <div class="qa-slider-row">
                   <label>Other Me (1420) Warmth: <strong id="qa-global-sib-val">68%</strong></label>
@@ -270,8 +270,8 @@ export class DevHarness {
           <div class="qa-pane hidden" data-qa-pane="npcs">
             <div class="qa-warmth-bar">
               <div class="qa-slider-inline">
-                <span>Your Warmth: <strong id="qa-npc-player-val">70%</strong></span>
-                <input id="qa-npc-player-slider" type="range" min="15" max="88" value="70" />
+                <span>Your Warmth: <strong id="qa-npc-player-val">90%</strong></span>
+                <input id="qa-npc-player-slider" type="range" min="15" max="90" value="90" />
                 <span>Max_H Ceiling: <strong id="qa-npc-maxh-val">90%</strong></span>
                 <input id="qa-npc-maxh-slider" type="range" min="10" max="90" value="90" />
                 <button class="qa-chip" data-set-npc-h="84" type="button">84% Warm</button>
@@ -356,8 +356,8 @@ export class DevHarness {
               <div class="qa-slider-inline">
                 <span>Shift: <strong id="qa-mg-shift-val">1</strong></span>
                 <input id="qa-mg-shift-slider" type="range" min="1" max="6" value="1" />
-                <span>Humanity (H%): <strong id="qa-mg-warmth-val">70%</strong></span>
-                <input id="qa-mg-warmth-slider" type="range" min="10" max="90" value="70" />
+                <span>Humanity (H%): <strong id="qa-mg-warmth-val">90%</strong></span>
+                <input id="qa-mg-warmth-slider" type="range" min="10" max="90" value="90" />
                 <button class="qa-chip" data-mg-warmth="82,45" type="button">82% Warm · Amber Detents</button>
                 <button class="qa-chip" data-mg-warmth="55,62" type="button">55% Balanced · Dual-Lattice</button>
                 <button class="qa-chip" data-mg-warmth="28,88" type="button">28% Cold · Surgical Cyan</button>
@@ -403,7 +403,6 @@ export class DevHarness {
                 <p class="qa-note">Triggers the full-screen status transition animation over whatever screen you are on.</p>
                 <div class="qa-btn-col">
                   <button class="qa-btn" data-alert="prune" type="button">Warmth Compressed (Prune)</button>
-                  <button class="qa-btn" data-alert="unseal" type="button">Warmth Unsealed (Bloom)</button>
                   <button class="qa-btn" data-alert="locked" type="button">Sky Target Locked</button>
                   <button class="qa-btn" data-alert="decoded" type="button">Minigame Target Decoded</button>
                 </div>
@@ -463,7 +462,6 @@ export class DevHarness {
                   <button class="qa-btn" data-sfx="comms_ping" type="button">▸ 1420 Ping</button>
                   <button class="qa-btn" data-sfx="overseer_chime" type="button">▸ Overseer Chime</button>
                   <button class="qa-btn" data-sfx="prune_cut" type="button">▸ Prune Shear</button>
-                  <button class="qa-btn" data-sfx="petition_warm" type="button">▸ Unseal Bloom</button>
                   <button class="qa-btn" data-sfx="choice" type="button">▸ UI Click</button>
                 </div>
 
@@ -877,7 +875,7 @@ export class DevHarness {
     // Tab 4: Alerts & Toasts
     this.host.querySelectorAll<HTMLButtonElement>('[data-alert]').forEach((b) => {
       b.addEventListener('click', () => {
-        this.bridge.triggerStatusAlert(b.dataset.alert as 'prune' | 'unseal' | 'locked' | 'decoded');
+        this.bridge.triggerStatusAlert(b.dataset.alert as 'prune' | 'locked' | 'decoded');
         this.maybeAutoHide();
       });
     });

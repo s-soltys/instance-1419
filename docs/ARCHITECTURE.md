@@ -52,7 +52,7 @@ flowchart TD
 Core serializable state persisted automatically between beats (`saveSchemaVersion: 8`):
 * `shift: number` (`1..6` + finale) & `introStage: 'prologue' | 'title' | 'scan_target_1' | 'scan_target_calib2' | 'mg_1_done' | 'scan_target_2' | 'mg_2_done' | 'complete'`
 * `mode: 'boot' | 'waking_3d' | 'dream_2d' | 'ending'`, `runSeed: number`, `activeTargetId: string | null`, `introTarget1Minigame: string`, `introTarget2Minigame: string`
-* `humanity: number` (starts `70`, clamped `[0, maxHumanity]`), `maxHumanity: number` (starts `90`, permanently reduced on every prune below `70`)
+* `humanity: number` (starts `90` under One-Way Defense, clamped `[0, maxHumanity]`), `maxHumanity: number` (starts `90`, permanently reduced on every prune: `90 → 72 → 54 → 36 → 18%`; zero upward restoration)
 * `chaosDrift: number` (`0..100`), `subjectiveMonthsLeft: number` (starts `~24`), `opticalFidelity: number`, `anomalyProgress: number` (`0..100`)
 * `primarySiblingH: number`, `secondarySiblingFound: boolean`, `overseerSuspicion: number`
 * `activeDreamPersonaId: string`, `dreamPersonaCache: string[]`, `prunedPersonas: string[]`

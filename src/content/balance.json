@@ -1,8 +1,8 @@
 {
-  "version": "0.4.0-rebalanced",
+  "version": "0.5.0-one-way",
   "startingState": {
     "shift": 1,
-    "humanity": 70,
+    "humanity": 90,
     "maxHumanity": 90,
     "chaosDrift": 14,
     "subjectiveMonthsLeft": 24,
@@ -12,24 +12,14 @@
     "overseerSuspicion": 0
   },
   "pruning": {
-    "defaultDelta": 12,
+    "defaultDelta": 18,
     "chaosRelief": 16,
     "lifespanGainMonths": 4,
     "opticalFidelityBonus": 0.14,
     "permanentCeilingDrop": true,
-    "permanentCeilingThreshold": 70,
-    "minMaxHumanity": 15
-  },
-  "petitionUpward": {
-    "defaultDelta": 10,
-    "chaosCost": 16,
-    "lifespanCostMonths": 2,
-    "maxHumanityCap": 90,
-    "opticalFidelityPenalty": 0.08,
-    "minOpticalFidelity": 0.32,
-    "denialChaosThreshold": 78,
-    "denialSuspicionThreshold": 4,
-    "minMonthsRequired": 4
+    "thresholdPercent": 90,
+    "minHumanity": 12,
+    "minMaxHumanity": 18
   },
   "deeperScanPush": {
     "anomalyGain": 18,

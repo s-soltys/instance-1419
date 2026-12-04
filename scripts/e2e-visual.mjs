@@ -443,11 +443,10 @@ async function run() {
       }
 
       if (activeFlows.has('codex')) {
-        // Flow 2c: Wake-World Survey Codex (Evidence + Celestial JWST plate + H%-reactive notes)
+        // Flow 2c: Wake-World Survey Codex (3-section editorial reader: Star Systems -> Instrument jump -> World)
         await page.click('#btn-codex');
         await page.waitForSelector('#codex-overlay:not(.hidden)', { timeout: 3000 });
-        await page.click('[data-codex-cat="celestial"]');
-        await page.click('[data-codex-entry="celestial_carina_rift"]');
+        await page.click('[data-codex-cat="systems"]');
         await page.waitForFunction(
           () => {
             const img = document.querySelector('#codex-overlay .codex-plate-img');
@@ -462,7 +461,24 @@ async function run() {
           }
         });
         await page.waitForTimeout(120);
-        await saveCheckedScreenshot(page, '02d_codex_celestial.png');
+        await saveCheckedScreenshot(page, '02d_codex_systems.png');
+
+        // Jump directly to paired Instrument article via cross-link & verify SVG schematic
+        await page.click('#codex-overlay [data-codex-jump-cat="instruments"]');
+        await page.waitForSelector('#codex-overlay .codex-hero-schematic svg.schematic-svg', { timeout: 3000 });
+        const schematicBox = await page.locator('#codex-overlay .codex-hero-schematic svg.schematic-svg').boundingBox();
+        if (!schematicBox || schematicBox.width < 120 || schematicBox.height < 40) {
+          throw new Error(`Expected Instrument SVG schematic in Codex, got ${JSON.stringify(schematicBox)}`);
+        }
+        await saveCheckedScreenshot(page, '02d_codex_instruments.png');
+
+        // Verify World & Program tab renders editorial article cleanly
+        await page.click('[data-codex-cat="world"]');
+        await page.waitForSelector('#codex-overlay .codex-article-title', { timeout: 3000 });
+        const worldTitle = (await page.textContent('#codex-overlay .codex-article-title'))?.trim() ?? '';
+        if (!worldTitle) {
+          throw new Error('Expected non-empty World & Program article title in Codex');
+        }
         await page.click('#btn-codex-close');
         await page.waitForSelector('#codex-overlay', { state: 'hidden', timeout: 3000 });
       }
@@ -592,7 +608,26 @@ async function run() {
       }
 
       if (activeFlows.has('dream')) {
-        // Flow 4: 2D Dream Cache & Contemplative Reveal Progression
+        // Flow 4: Shift 1 2D Dream Cloud + Spouse Kitchen + Younger Self Mirror
+        await ensureQaOpen(page);
+        await page.click('[data-qa-tab="scenes"]');
+        await page.click('[data-qa-action="dream-cloud-direct"]');
+        await page.waitForSelector('#dream-layer[data-dream-submode="cloud"]:not(.hidden)', { timeout: 8000 });
+        await ensureQaClosed(page);
+        await page.waitForTimeout(250);
+        const wakeThresholdVisibleInitially = await page.locator('#btn-dream-wake-threshold').isVisible();
+        if (wakeThresholdVisibleInitially) {
+          throw new Error('Expected #btn-dream-wake-threshold to be hidden when 0/2 Shift 1 rooms visited');
+        }
+        // Drag cloud canvas toward Shift 1 primary room ([735, -175]) so organic feathered cloud edges surface
+        await page.mouse.move(960, 260);
+        await page.mouse.down();
+        await page.mouse.move(220, 440, { steps: 18 });
+        await page.mouse.up();
+        await page.mouse.move(640, 360);
+        await page.waitForTimeout(900);
+        await saveCheckedScreenshot(page, '05_dream_cloud.png');
+
         await ensureQaOpen(page);
         await page.click('[data-qa-tab="scenes"]');
         await page.click('[data-scene-mode="dream_2d"]');
@@ -624,6 +659,24 @@ async function run() {
           }
         }
         await saveCheckedScreenshot(page, '05_dream_cache.png');
+
+        // Also capture Younger Self Steamed Bathroom Mirror room
+        await ensureQaOpen(page);
+        await page.click('[data-qa-tab="scenes"]');
+        await page.fill('#qa-knot-input', 'dream_shift1_younger_self');
+        await page.click('[data-launch-knot-surface="dream"]');
+        await page.waitForSelector('#dream-layer[data-dream-submode="dialogue"]:not(.hidden)', { timeout: 8000 });
+        await ensureQaClosed(page);
+        await page.waitForSelector('#dream-layer .choice-line', { state: 'attached', timeout: 6000 });
+        for (let step = 0; step < 12; step++) {
+          const ready = await page.locator('#dream-choices:not(.is-awaiting-reveal) .choice-line').first().isVisible().catch(() => false);
+          if (ready) break;
+          await page.keyboard.press('Space');
+          await page.waitForTimeout(140);
+        }
+        await page.waitForSelector('#dream-choices:not(.is-awaiting-reveal) .choice-line', { timeout: 4000 });
+        await page.waitForTimeout(450);
+        await saveCheckedScreenshot(page, '05_dream_younger_self.png');
       }
 
       await context.close();
@@ -659,8 +712,7 @@ async function run() {
 
       await mPage.click('#btn-codex');
       await mPage.waitForSelector('#codex-overlay:not(.hidden)', { timeout: 3000 });
-      await mPage.click('[data-codex-cat="celestial"]');
-      await mPage.click('[data-codex-entry="celestial_carina_rift"]');
+      await mPage.click('[data-codex-cat="systems"]');
       await mPage.waitForFunction(
         () => {
           const img = document.querySelector('#codex-overlay .codex-plate-img');
@@ -670,6 +722,10 @@ async function run() {
       );
       await mPage.waitForTimeout(140);
       await saveCheckedScreenshot(mPage, '06_mobile_844x390_codex.png');
+      await mPage.click('#codex-overlay [data-codex-jump-cat="instruments"]');
+      await mPage.waitForSelector('#codex-overlay .codex-hero-schematic svg.schematic-svg', { timeout: 3000 });
+      await mPage.click('[data-codex-cat="world"]');
+      await mPage.waitForSelector('#codex-overlay .codex-article-title', { timeout: 3000 });
       await mPage.click('#btn-codex-close');
       await mPage.waitForSelector('#codex-overlay', { state: 'hidden', timeout: 3000 });
       const mobileTargets = [

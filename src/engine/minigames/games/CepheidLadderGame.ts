@@ -1,13 +1,5 @@
 import { platform } from '../../../platform/PlatformAdapter';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
-import {
-  drawVernierStrip,
-  hitVernierStrip,
-  layoutVernierRowInto,
-  valueFromStripX,
-  type VernierItemInput,
-  type VernierStripSpec,
-} from '../core/vernierWidgets';
 import { drawSoftGalaxyHalo } from '../render/InstrumentSprites';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import { drawLimbDarkenedStar, drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
@@ -146,9 +138,10 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
   private pulsePool: PulseRingSlot[] = [];
   private pulseCursor = 0;
 
-  private strips: VernierStripSpec[] = [];
-  private stripInputs: VernierItemInput[] = [];
-  private activeStripKey: string | null = null;
+  private activeControl: 'dist_rail' | 'dust_rail' | 'curve_drag' | null = null;
+  private hoverControl: 'dist_rail' | 'dust_rail' | 'curve_drag' | null = null;
+  private curveDragStartY = 0;
+  private curveDragStartDist = 0;
   private keyboardFocusStrip: 'dist' | 'dust' = 'dist';
   private lastShowcaseSig = '';
   private phaseBOpenT = 1;
@@ -194,8 +187,10 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
   protected onSetupStage(stage: 1 | 2 | 3, rng: () => number): void {
     this.selectedRefIdx = null;
     this.hoveredRefIdx = null;
-    this.activeStripKey = null;
+    this.activeControl = null;
+    this.hoverControl = null;
     this.keyboardFocusStrip = 'dist';
+    if (this.canvas?.style) this.canvas.style.cursor = 'default';
     this.targetLastCycle = -1;
     this.phaseBOpenT = 1;
     for (let i = 0; i < this.pulsePool.length; i++) {
@@ -291,29 +286,81 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
     this.emitHud(true);
   }
 
-  private applyStripValue(strip: VernierStripSpec, px: number): void {
-    const targ = strip.key === 'dist' ? this.targetDist : this.targetRedden;
+  private getPhaseBLayout(w: number, h: number) {
+    const compact = h < 450;
+    const bandTop = compact ? 132 : 228;
+    const bandBot = compact ? h - 58 : h - 76;
+    const bandCy = (bandTop + bandBot) * 0.5;
+    const lensCx = w * (compact ? 0.23 : 0.25);
+    const lensCy = bandCy - (compact ? 6 : 10);
+    const lensR = compact ? 42 : 66;
+    const plotLeft = w * (compact ? 0.43 : 0.44);
+    const plotW = w * (compact ? 0.43 : 0.43);
+    const plotRight = plotLeft + plotW;
+    const plotH = Math.min(compact ? 132 : 230, Math.max(96, (bandBot - bandTop) * 0.78));
+    const plotTop = bandCy - plotH * 0.5;
+    const plotBot = plotTop + plotH;
+    return { compact, lensCx, lensCy, lensR, plotLeft, plotRight, plotTop, plotBot, plotW, plotH };
+  }
+
+  private valueFromVerticalAxisY(
+    py: number,
+    plotTop: number,
+    plotBot: number,
+    target01: number
+  ): number {
+    const raw = clamp((plotBot - py) / Math.max(1, plotBot - plotTop), 0, 1);
     const magnetTol = 0.055 * this.profile.detentWellScale;
-    const v = valueFromStripX(strip, px, targ, magnetTol);
-    if (strip.key === 'dist') {
-      this.userDist = v;
-      this.keyboardFocusStrip = 'dist';
-    } else if (strip.key === 'dust') {
-      this.userRedden = v;
-      this.keyboardFocusStrip = 'dust';
+    if (Math.abs(raw - target01) < magnetTol) {
+      return lerp(raw, target01, 0.42);
     }
-    this.syncShowcaseCoupling(false);
+    return raw;
   }
 
   protected onPointerDown(ev: PointerLocalEvent): void {
     if (this.stageClearTimer > 0) return;
 
-    for (let i = 0; i < this.strips.length; i++) {
-      const s = this.strips[i];
-      if (hitVernierStrip(s, ev.x, ev.y)) {
-        this.activeStripKey = s.key;
-        this.applyStripValue(s, ev.x);
+    if (this.selectedRefIdx === this.targetRefIdx) {
+      const lay = this.getPhaseBLayout(ev.w, ev.h);
+      if (
+        Math.abs(ev.x - lay.plotLeft) <= 28 &&
+        ev.y >= lay.plotTop - 16 &&
+        ev.y <= lay.plotBot + 16
+      ) {
+        this.activeControl = 'dist_rail';
+        this.keyboardFocusStrip = 'dist';
+        this.userDist = this.valueFromVerticalAxisY(ev.y, lay.plotTop, lay.plotBot, this.targetDist);
+        if (this.canvas?.style) this.canvas.style.cursor = 'ns-resize';
+        this.syncShowcaseCoupling(false);
         platform.triggerHaptic('vernierTick', 0.45);
+        return;
+      }
+      if (
+        this.stage === 3 &&
+        Math.abs(ev.x - lay.plotRight) <= 28 &&
+        ev.y >= lay.plotTop - 16 &&
+        ev.y <= lay.plotBot + 16
+      ) {
+        this.activeControl = 'dust_rail';
+        this.keyboardFocusStrip = 'dust';
+        this.userRedden = this.valueFromVerticalAxisY(ev.y, lay.plotTop, lay.plotBot, this.targetRedden);
+        if (this.canvas?.style) this.canvas.style.cursor = 'ns-resize';
+        this.syncShowcaseCoupling(false);
+        platform.triggerHaptic('vernierTick', 0.45);
+        return;
+      }
+      if (
+        ev.x > lay.plotLeft + 16 &&
+        ev.x < (this.stage === 3 ? lay.plotRight - 16 : lay.plotRight + 12) &&
+        ev.y >= lay.plotTop - 12 &&
+        ev.y <= lay.plotBot + 12
+      ) {
+        this.activeControl = 'curve_drag';
+        this.keyboardFocusStrip = 'dist';
+        this.curveDragStartY = ev.y;
+        this.curveDragStartDist = this.userDist;
+        if (this.canvas?.style) this.canvas.style.cursor = 'grabbing';
+        platform.triggerHaptic('vernierTick', 0.4);
         return;
       }
     }
@@ -335,11 +382,56 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
 
   protected onPointerMove(ev: PointerLocalEvent): void {
     if (this.stageClearTimer > 0) return;
-    if (this.activeStripKey) {
-      const s = this.strips.find((item) => item.key === this.activeStripKey);
-      if (s) this.applyStripValue(s, ev.x);
+
+    if (this.activeControl) {
+      const lay = this.getPhaseBLayout(ev.w, ev.h);
+      if (this.activeControl === 'dist_rail') {
+        this.userDist = this.valueFromVerticalAxisY(ev.y, lay.plotTop, lay.plotBot, this.targetDist);
+      } else if (this.activeControl === 'dust_rail') {
+        this.userRedden = this.valueFromVerticalAxisY(ev.y, lay.plotTop, lay.plotBot, this.targetRedden);
+      } else if (this.activeControl === 'curve_drag') {
+        const delta = -(ev.y - this.curveDragStartY) / Math.max(40, lay.plotH * 0.58);
+        let nextD = clamp(this.curveDragStartDist + delta, 0, 1);
+        const magnetTol = 0.05 * this.profile.detentWellScale;
+        if (Math.abs(nextD - this.targetDist) < magnetTol) {
+          nextD = lerp(nextD, this.targetDist, 0.4);
+        }
+        this.userDist = nextD;
+      }
+      this.syncShowcaseCoupling(false);
       return;
     }
+
+    if (this.selectedRefIdx === this.targetRefIdx) {
+      const lay = this.getPhaseBLayout(ev.w, ev.h);
+      if (Math.abs(ev.x - lay.plotLeft) <= 28 && ev.y >= lay.plotTop - 16 && ev.y <= lay.plotBot + 16) {
+        this.hoverControl = 'dist_rail';
+        if (this.canvas?.style) this.canvas.style.cursor = 'ns-resize';
+      } else if (
+        this.stage === 3 &&
+        Math.abs(ev.x - lay.plotRight) <= 28 &&
+        ev.y >= lay.plotTop - 16 &&
+        ev.y <= lay.plotBot + 16
+      ) {
+        this.hoverControl = 'dust_rail';
+        if (this.canvas?.style) this.canvas.style.cursor = 'ns-resize';
+      } else if (
+        ev.x > lay.plotLeft + 16 &&
+        ev.x < (this.stage === 3 ? lay.plotRight - 16 : lay.plotRight + 12) &&
+        ev.y >= lay.plotTop - 12 &&
+        ev.y <= lay.plotBot + 12
+      ) {
+        this.hoverControl = 'curve_drag';
+        if (this.canvas?.style) this.canvas.style.cursor = 'grab';
+      } else {
+        this.hoverControl = null;
+        if (this.canvas?.style) this.canvas.style.cursor = 'default';
+      }
+    } else {
+      this.hoverControl = null;
+      if (this.canvas?.style) this.canvas.style.cursor = 'default';
+    }
+
     // Track subtle hover reticle on reference Cepheids
     let hovered: number | null = null;
     let best = 46;
@@ -354,7 +446,28 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
   }
 
   protected onPointerUp(): void {
-    this.activeStripKey = null;
+    this.activeControl = null;
+    if (this.canvas?.style) {
+      this.canvas.style.cursor =
+        this.hoverControl === 'dist_rail' || this.hoverControl === 'dust_rail'
+          ? 'ns-resize'
+          : this.hoverControl === 'curve_drag'
+          ? 'grab'
+          : 'default';
+    }
+  }
+
+  protected override onWheel(deltaY: number): boolean {
+    if (this.stageClearTimer > 0 || this.selectedRefIdx !== this.targetRefIdx) return false;
+    const dir = deltaY > 0 ? -1 : 1;
+    const step = 0.028;
+    if (this.stage === 3 && (this.hoverControl === 'dust_rail' || this.keyboardFocusStrip === 'dust')) {
+      this.userRedden = clamp(this.userRedden + dir * step, 0, 1);
+    } else {
+      this.userDist = clamp(this.userDist + dir * step, 0, 1);
+    }
+    this.syncShowcaseCoupling(false);
+    return true;
   }
 
   protected onKeyDown(e: KeyboardEvent): void {
@@ -394,11 +507,16 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
         this.userDist = clamp(this.userDist + step, 0, 1);
       }
       this.syncShowcaseCoupling(false);
-    } else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && this.stage === 3) {
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
       const dir = e.key === 'ArrowUp' ? 1 : -1;
-      this.userRedden = clamp(this.userRedden + dir * step, 0, 1);
-      this.keyboardFocusStrip = 'dust';
+      if (this.stage === 3) {
+        this.userRedden = clamp(this.userRedden + dir * step, 0, 1);
+        this.keyboardFocusStrip = 'dust';
+      } else {
+        this.userDist = clamp(this.userDist + dir * step, 0, 1);
+        this.keyboardFocusStrip = 'dist';
+      }
       this.syncShowcaseCoupling(false);
     }
   }
@@ -508,9 +626,9 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
         : 'Compare the asymmetric Cepheid light-curve sparklines & beat cadence to select the matching Standard Candle above.';
     }
     if (this.stage === 3) {
-      return 'Split-Mirror active! Tune DISTANCE (Mpc) & IR DE-REDDENING until Target matches Reference flush in brightness & hue.';
+      return 'Split-Mirror active! Slide the light curve or left Y-axis Mpc rail & right Y-axis IR rail until curves & disks match.';
     }
-    return 'Split-Mirror active! Slide DISTANCE (Mpc) until the Target half-disk matches the Reference Standard Candle flush.';
+    return 'Split-Mirror active! Drag the candidate light curve or left Y-axis Mpc rail flush onto the Reference template.';
   }
 
   private drawSparkline(
@@ -573,50 +691,223 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
     c2d.restore();
   }
 
-  private drawDistanceLadderRail(c2d: CanvasRenderingContext2D, w: number, h: number): void {
-    if (w < 600) return;
-    const x = this.compact ? 26 : 38;
-    const topY = this.compact ? h * 0.34 : h * 0.32;
-    const botY = this.compact ? h * 0.68 : h * 0.68;
-    const span = botY - topY;
-    const curY = lerp(botY, topY, this.userDist);
+  private drawPhotometricLightCurvePlot(
+    c2d: CanvasRenderingContext2D,
+    lay: ReturnType<CepheidLadderGame['getPhaseBLayout']>,
+    freqHz: number,
+    deltaEbv: number,
+    openEase: number
+  ): void {
+    const { plotLeft, plotRight, plotTop, plotBot, plotW, plotH, compact } = lay;
+    const distMatched = this.isDistMatched();
+    const reddenMatched = this.isReddenMatched();
+    const allSynced = this.isMatchNow();
+    const distCol = distMatched ? this.palette.lockHex : this.palette.accentHex;
+    const dustCol = reddenMatched ? this.palette.lockHex : deltaEbv > 0.04 ? '#ff9875' : '#8ad4ff';
 
     c2d.save();
-    c2d.strokeStyle = 'rgba(200, 224, 248, 0.22)';
-    c2d.lineWidth = 1;
+    c2d.globalAlpha = openEase;
+
+    // 1. Recessed Zeiss photometric light-curve enclosure
+    c2d.fillStyle = 'rgba(4, 9, 17, 0.84)';
+    c2d.strokeStyle = allSynced
+      ? this.palette.lockHex
+      : this.activeControl === 'curve_drag' || this.hoverControl === 'curve_drag'
+      ? `rgba(${this.palette.accentRgb}, 0.56)`
+      : 'rgba(188, 220, 248, 0.24)';
+    c2d.lineWidth = allSynced ? 1.5 : 1;
+    c2d.fillRect(plotLeft, plotTop, plotW, plotH);
+    c2d.strokeRect(plotLeft, plotTop, plotW, plotH);
+
+    // Subtle internal magnitude & phase gridlines
+    c2d.strokeStyle = 'rgba(192, 220, 248, 0.1)';
+    c2d.lineWidth = 0.8;
     c2d.beginPath();
-    c2d.moveTo(x, topY);
-    c2d.lineTo(x, botY);
-    for (let i = 0; i <= 4; i++) {
-      const ty = lerp(botY, topY, i / 4);
-      c2d.moveTo(x - 4, ty);
-      c2d.lineTo(x + 4, ty);
+    for (let r = 1; r <= 3; r++) {
+      const gy = lerp(plotTop, plotBot, r / 4);
+      c2d.moveTo(plotLeft, gy);
+      c2d.lineTo(plotRight, gy);
+    }
+    for (let col = 1; col <= 3; col++) {
+      const gx = lerp(plotLeft, plotRight, col / 4);
+      c2d.moveTo(gx, plotTop);
+      c2d.lineTo(gx, plotBot);
     }
     c2d.stroke();
 
-    // Live distance marker bead
-    const col = this.isDistMatched() ? this.palette.lockHex : this.palette.accentHex;
-    c2d.fillStyle = col;
+    // 2. Clipped light curves inside plot
+    c2d.save();
     c2d.beginPath();
-    c2d.arc(x, curY, 3.4, 0, Math.PI * 2);
+    c2d.rect(plotLeft + 1, plotTop + 1, Math.max(2, plotW - 2), Math.max(2, plotH - 2));
+    c2d.clip?.();
+
+    const midY = (plotTop + plotBot) * 0.5;
+    const ampPx = plotH * 0.22;
+    const yShift = (this.targetDist - this.userDist) * (plotH * 0.56);
+    const extAmp =
+      this.stage === 3 ? lerp(1, 0.72, clamp(Math.abs(deltaEbv) / 0.55, 0, 1)) : 1;
+    const steps = 64;
+    const cyclesSpan = 2.15;
+    const basePhase = this.elapsedSec * freqHz;
+
+    // Reference template light curve (dashed white-ice)
+    c2d.strokeStyle = allSynced ? `rgba(${this.palette.lockRgb}, 0.6)` : 'rgba(226, 242, 255, 0.62)';
+    c2d.lineWidth = 1.6;
+    c2d.setLineDash?.([5, 4]);
+    c2d.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const val = evalCepheidWave(basePhase + u * cyclesSpan, false);
+      const px = plotLeft + u * plotW;
+      const py = midY + (0.5 - val) * ampPx * 2;
+      if (i === 0) c2d.moveTo(px, py);
+      else c2d.lineTo(px, py);
+    }
+    c2d.stroke();
+    c2d.setLineDash?.([]);
+
+    // Candidate light curve (slides vertically with userDist & shifts hue/ext with userRedden)
+    const candCol = allSynced
+      ? this.palette.lockHex
+      : this.stage === 3 && !reddenMatched
+      ? dustCol
+      : this.palette.accentHex;
+    drawGlowStroke(
+      c2d,
+      (ctx) => {
+        for (let i = 0; i <= steps; i++) {
+          const u = i / steps;
+          const val = evalCepheidWave(basePhase + u * cyclesSpan, false);
+          const px = plotLeft + u * plotW;
+          const py = midY + yShift + (0.5 - val) * ampPx * 2 * extAmp;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+      },
+      candCol,
+      allSynced ? 2.2 : 1.85,
+      { outerWidthMul: 2.6, outerAlpha: allSynced ? 0.3 : 0.2, coreAlpha: 0.96 }
+    );
+    c2d.restore();
+
+    // 3. Left Y-Axis: Welded DISTANCE (Mpc) Vertical Photometric Magnitude Rail
+    const distThumbY = lerp(plotBot, plotTop, this.userDist);
+    const distActive = this.activeControl === 'dist_rail' || this.hoverControl === 'dist_rail';
+    c2d.strokeStyle = distCol;
+    c2d.lineWidth = distActive ? 2.6 : 2.0;
+    c2d.beginPath();
+    c2d.moveTo(plotLeft, plotBot);
+    c2d.lineTo(plotLeft, distThumbY);
+    c2d.stroke();
+
+    c2d.strokeStyle = distMatched ? `rgba(${this.palette.lockRgb}, 0.65)` : 'rgba(200, 224, 248, 0.36)';
+    c2d.lineWidth = 1;
+    c2d.beginPath();
+    for (let t = 0; t <= 8; t++) {
+      const ty = lerp(plotBot, plotTop, t / 8);
+      const tw = t % 4 === 0 ? 6 : 3;
+      c2d.moveTo(plotLeft - tw, ty);
+      c2d.lineTo(plotLeft, ty);
+    }
+    c2d.stroke();
+
+    // Draggable Distance pip on left Y-axis
+    const pipR = compact ? 5.6 : 6.4;
+    c2d.fillStyle = 'rgba(5, 10, 18, 0.94)';
+    c2d.strokeStyle = distCol;
+    c2d.lineWidth = 1.9;
+    c2d.beginPath();
+    c2d.arc(plotLeft, distThumbY, pipR, 0, Math.PI * 2);
+    c2d.fill();
+    c2d.stroke();
+    c2d.fillStyle = '#ffffff';
+    c2d.beginPath();
+    c2d.arc(plotLeft, distThumbY, 1.8, 0, Math.PI * 2);
     c2d.fill();
 
-    c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
+    // Left axis telemetry labels
+    const dUser = this.distMpcFrom01(this.userDist);
+    c2d.font = `600 ${compact ? 8 : 8.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
     c2d.textAlign = 'left';
-    c2d.fillStyle = 'rgba(200, 224, 248, 0.56)';
-    c2d.fillText(`${this.variantProfile.maxMpc.toFixed(0)} Mpc`, x + 8, topY + 3);
-    c2d.fillText(`${this.variantProfile.minMpc.toFixed(1)} Mpc`, x + 8, botY + 3);
-    c2d.fillStyle = col;
-    c2d.fillText(`${this.distMpcFrom01(this.userDist).toFixed(1)}`, x + 8, clamp(curY + 3, topY + 13, botY - 10));
-    void span;
+    c2d.fillStyle = distMatched ? this.palette.lockHex : this.palette.secondaryHex;
+    c2d.fillText(distMatched ? 'DISTANCE · LOCK' : 'DISTANCE (MPC)', plotLeft, plotTop - 7);
+
+    c2d.textAlign = 'right';
+    c2d.fillStyle = 'rgba(186, 214, 240, 0.5)';
+    c2d.fillText(`${this.variantProfile.maxMpc.toFixed(0)}`, plotLeft - 9, plotTop + 4);
+    c2d.fillText(`${this.variantProfile.minMpc.toFixed(1)}`, plotLeft - 9, plotBot + 2);
+    c2d.fillStyle = distCol;
+    c2d.fillText(
+      `${dUser.toFixed(dUser < 10 ? 2 : 1)} MPC`,
+      plotLeft - 10,
+      clamp(distThumbY + 3, plotTop + 13, plotBot - 11)
+    );
+
+    // 4. Right Y-Axis (Stage 3): Welded IR DE-REDDENING Dust-Extinction Rail
+    if (this.stage === 3) {
+      const dustThumbY = lerp(plotBot, plotTop, this.userRedden);
+      const dustActive = this.activeControl === 'dust_rail' || this.hoverControl === 'dust_rail';
+      c2d.strokeStyle = dustCol;
+      c2d.lineWidth = dustActive ? 2.6 : 2.0;
+      c2d.beginPath();
+      c2d.moveTo(plotRight, plotBot);
+      c2d.lineTo(plotRight, dustThumbY);
+      c2d.stroke();
+
+      for (let t = 0; t <= 8; t++) {
+        const ty = lerp(plotBot, plotTop, t / 8);
+        const tw = t % 4 === 0 ? 6 : 3;
+        c2d.strokeStyle =
+          reddenMatched
+            ? `rgba(${this.palette.lockRgb}, 0.65)`
+            : t >= 6
+            ? 'rgba(138, 212, 255, 0.52)'
+            : t <= 2
+            ? 'rgba(255, 152, 117, 0.52)'
+            : 'rgba(200, 224, 248, 0.34)';
+        c2d.lineWidth = 1;
+        c2d.beginPath();
+        c2d.moveTo(plotRight, ty);
+        c2d.lineTo(plotRight + tw, ty);
+        c2d.stroke();
+      }
+
+      c2d.fillStyle = 'rgba(5, 10, 18, 0.94)';
+      c2d.strokeStyle = dustCol;
+      c2d.lineWidth = 1.9;
+      c2d.beginPath();
+      c2d.arc(plotRight, dustThumbY, pipR, 0, Math.PI * 2);
+      c2d.fill();
+      c2d.stroke();
+      c2d.fillStyle = '#ffffff';
+      c2d.beginPath();
+      c2d.arc(plotRight, dustThumbY, 1.8, 0, Math.PI * 2);
+      c2d.fill();
+
+      const ebv = this.ebvFrom01(this.userRedden);
+      c2d.textAlign = 'right';
+      c2d.fillStyle = reddenMatched ? this.palette.lockHex : this.palette.secondaryHex;
+      c2d.fillText(reddenMatched ? 'IR DE-RED · LOCK' : 'IR DE-REDDENING', plotRight, plotTop - 7);
+
+      c2d.textAlign = 'left';
+      c2d.fillStyle = dustCol;
+      c2d.fillText(
+        `E(B-V) ${ebv.toFixed(2)}`,
+        plotRight + 10,
+        clamp(dustThumbY + 3, plotTop + 10, plotBot - 4)
+      );
+    }
+
     c2d.restore();
   }
 
   protected onRender(c2d: CanvasRenderingContext2D, w: number, h: number): void {
     const compact = this.compact;
-    const cx = w * 0.5;
-    const cy = compact ? h * 0.51 : h * 0.52;
-    const lensR = compact ? 40 : 62;
+    const tempoMatched = this.selectedRefIdx === this.targetRefIdx;
+    const lay = this.getPhaseBLayout(w, h);
+    const cx = tempoMatched ? lay.lensCx : w * 0.5;
+    const cy = tempoMatched ? lay.lensCy : compact ? h * 0.52 : h * 0.53;
+    const lensR = lay.lensR;
 
     this.drawBackdropAndAmbient(c2d, w, h, {
       blurPx: 4,
@@ -641,7 +932,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
     c2d.restore();
 
     // Top Row: Reference Standard-Candle Cepheids + ALWAYS-VISIBLE Sparklines (including 844x390!)
-    const refY = compact ? Math.max(72, h * 0.19) : h * 0.2;
+    const refY = compact ? Math.max(70, h * 0.18) : h * 0.2;
     const spanW = Math.min(w * 0.78, this.refs.length * (compact ? 156 : 184));
     const startX = (w - spanW) * 0.5 + spanW / (this.refs.length * 2);
     const stepX = spanW / this.refs.length;
@@ -700,21 +991,16 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
       this.drawSparkline(c2d, r.x, sparkTop, r.freqHz, r.phaseOffset, r.isOvertone, col, sparkW, sparkH);
     }
 
-    // Center: Unknown Distant Cepheid -> Split-Mirror Photometer Comparator
+    // Center: Unknown Distant Cepheid -> Split-Mirror Photometer Comparator + Light-Curve Plot
     const targ = this.refs[this.targetRefIdx];
     const tWave = evalCepheidWave(this.elapsedSec * targ.freqHz, false);
     const tPulse = 0.72 + 0.34 * tWave;
-    const tempoMatched = this.selectedRefIdx === this.targetRefIdx;
 
     if (tempoMatched) {
-      this.drawDistanceLadderRail(c2d, w, h);
-
       const openEase = 1 - Math.pow(1 - clamp(this.phaseBOpenT, 0, 1), 3);
       const drawLensR = lensR * lerp(0.68, 1.0, openEase);
 
       // True inverse-square distance luminosity scaling + signed R_V=3.1 IR de-reddening!
-      // Derived luminosity L_derived / L_true = (d_user / d_target)^2 * 10^(-0.4 * R_V * deltaEbv)
-      // Visual photosphere radius scales as flux^0.24 -> EXACTLY 1.000 at exact match!
       const dUser = this.distMpcFrom01(this.userDist);
       const dTarg = this.distMpcFrom01(this.targetDist);
       const distFluxRatio = Math.pow(dUser / Math.max(0.05, dTarg), 2);
@@ -767,7 +1053,6 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
       c2d.closePath();
       c2d.clip?.();
 
-      // Multi-layer photographic host galaxy spiral silhouette scaling inversely with dUser
       const galScale = clamp(lerp(1.05, 0.34, this.userDist), 0.32, 1.1);
       const galCx = cx + 14 * galScale;
       drawSoftGalaxyHalo(c2d, galCx, cy, drawLensR * 0.86 * galScale, drawLensR * 0.42 * galScale, 0.35, '#9ecbff', 0.38 * openEase);
@@ -832,7 +1117,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
       c2d.textAlign = 'left';
       c2d.fillText(this.variantProfile.galaxyLabel, cx + 10, cy - drawLensR - 8);
 
-      // Diegetic center-zero Photometric Balance Needle (zero directional slider spoilers!)
+      // Diegetic center-zero Photometric Balance Needle
       const tol = this.getActiveTol();
       const dustBad = this.stage === 3 && Math.abs(this.userRedden - this.targetRedden) > tol;
       const distBad = Math.abs(this.userDist - this.targetDist) > tol;
@@ -880,6 +1165,9 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
         c2d.fillText(read, cx, needleY + 26);
       }
       c2d.restore();
+
+      // Welded Cepheid Light-Curve Photometry Plot with left Y-axis Distance rail & right Y-axis IR rail
+      this.drawPhotometricLightCurvePlot(c2d, lay, targ.freqHz, deltaEbv, openEase);
     } else {
       // Phase A: Unknown Distant Cepheid pulsing at center + sparkline safely below PSF spikes
       const targetR = clamp(targ.baseRadius * (compact ? 0.56 : 0.72) * tPulse, 5, compact ? 11 : 14);
@@ -898,35 +1186,6 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
       c2d.fillText(`UNKNOWN CEPHEID · ${this.variantProfile.galaxyLabel}`, cx, labelY);
       c2d.restore();
       this.drawSparkline(c2d, cx, labelY + 6, targ.freqHz, 0, false, this.palette.accentHex, compact ? 52 : 76, compact ? 12 : 16);
-    }
-
-    // Bottom Verniers (zero-alloc layoutVernierRowInto, synced exact tolerance!)
-    if (tempoMatched) {
-      const distMpc = this.distMpcFrom01(this.userDist);
-      this.stripInputs.length = this.stage === 3 ? 2 : 1;
-      this.stripInputs[0] = {
-        key: 'dist',
-        label: 'DISTANCE (Mpc)',
-        val01: this.userDist,
-        locked: this.isDistMatched(),
-        rightText: `${distMpc.toFixed(distMpc < 10 ? 2 : 1)} Mpc`,
-      };
-      if (this.stage === 3) {
-        const ebv = this.ebvFrom01(this.userRedden);
-        this.stripInputs[1] = {
-          key: 'dust',
-          label: 'IR DE-REDDENING',
-          val01: this.userRedden,
-          locked: this.isReddenMatched(),
-          rightText: `E(B-V) ${ebv.toFixed(2)}`,
-        };
-      }
-      layoutVernierRowInto(this.strips, w, h, this.stripInputs, compact ? h - 76 : h - 98);
-      for (let i = 0; i < this.strips.length; i++) {
-        drawVernierStrip(c2d, this.strips[i], this.palette.accentHex, this.palette.lockHex);
-      }
-    } else {
-      this.strips.length = 0;
     }
 
     this.drawSharedOverlays(
@@ -962,9 +1221,9 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
       goalSummary:
         'Select the Reference Cepheid sharing the target’s asymmetric heartbeat cadence, then flush-match the Split-Mirror Comparator using Distance (Mpc) and IR De-Reddening.',
       controlsDesktop:
-        'Click (or press 1–4) the matching Reference Cepheid above, then drag DISTANCE / IR DE-REDDENING or use Arrow keys.',
+        'Click (or press 1–4) the matching Reference Cepheid above, then drag the light curve or left/right Y-axis rails (or Tab/Arrows/wheel).',
       controlsTouch:
-        'Tap the matching Cepheid above, then slide DISTANCE (Mpc) and IR DE-REDDENING below.',
+        'Tap the matching Cepheid above, then slide the candidate light curve or Y-axis rails onto the Reference template.',
       warmthEffect:
         'Warm H% provides wider photometric lock margins and softer pulsation cues; Cold H% tightens megaparsec precision and reveals distance modulus μ.',
     };

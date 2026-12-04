@@ -41,9 +41,7 @@ uniform vec2 uFaceAnchor;       // per-persona normalized face center (0..1)
 uniform float uAnomalyProgress; // 0.0..1.0 global anomaly discovery progress
 uniform float uFractalStage;    // 1.0..6.0 current fractal shell stage
 uniform float uDreamCrackBleed; // 0.0..1.0 shifts.json anomalyPhase.dreamCrackBleed
-uniform vec2 uPointerUv;        // normalized pointer position in texture UV space
-uniform float uPointerHeat;     // 0.0..1.0 tactile Warmth-Wipe melt halo intensity
-uniform float uMaxHumanity;     // 0.0..1.0 permanent Max_H ceiling (blocks face wipe when pruned low)
+uniform float uMaxHumanity;     // 0.0..1.0 permanent Max_H ceiling
 
 float luma(vec3 c) {
   return dot(c, vec3(0.299, 0.587, 0.114));
@@ -188,14 +186,10 @@ void main() {
     orig = orig * mix(vec3(1.0), vec3(1.045, 1.008, 0.95), pureWarm) + vec3(0.012, 0.006, 0.0) * pureWarm;
   }
 
-  // Tactile Warmth-Wipe cursor melt halo (resisted over face core when Max_H ceiling is permanently pruned low)
+  // Face mask for Candidate K facial contrast veiling
   float rawFaceDist = length((uv - uFaceAnchor) * vec2(1.08, 0.82));
   float rawFaceMask = smoothstep(0.30, 0.06, rawFaceDist);
-  float wipeDist = length((uv - uPointerUv) * vec2(uViewAspect * 0.66, 1.0));
-  float rawWipeHalo = smoothstep(0.24, 0.03, wipeDist) * clamp(uPointerHeat, 0.0, 1.0) * smoothstep(0.95, 0.55, hRaw);
-  float faceWipeResist = rawFaceMask * smoothstep(0.48, 0.34, clamp(uMaxHumanity, 0.0, 1.0));
-  float effectiveWipe = rawWipeHalo * (1.0 - faceWipeResist * 0.94);
-  float eLocal = e * (1.0 - effectiveWipe * 0.88);
+  float eLocal = e;
 
   vec3 col = orig;
 
@@ -260,11 +254,6 @@ void main() {
 
     // Full-frame subtle living isotropic ash grain
     col += vec3(ashFine - 0.5) * (0.055 + 0.135 * eLocal);
-  }
-
-  if (effectiveWipe > 0.01) {
-    float wipeRing = exp(-pow((wipeDist - 0.15) * 26.0, 2.0)) * effectiveWipe;
-    col += vec3(0.14, 0.08, 0.025) * effectiveWipe * 0.52 + vec3(0.95, 0.74, 0.42) * wipeRing * 0.16;
   }
 
   // Soft peripheral vignette anchoring the painting inside the frame

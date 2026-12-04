@@ -357,7 +357,7 @@
     "phantom_younger_self": {
       "displayName": "[RELATION:SELF_PRE_TRANSFER]",
       "role": "dream_persona",
-      "tier": "rotating",
+      "tier": "fixed_anchor",
       "accentColor": "#dfd2b5",
       "avatarKind": "dream_object",
       "objectGlyph": "wristwatch",

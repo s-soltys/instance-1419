@@ -115,6 +115,14 @@ export class ShiftDirector {
     return this.getShiftDef(shift).narrativeHooks?.dreamKnot ?? 'dream_shift1_audit';
   }
 
+  resolveDreamKnotForPersona(shift: number, personaId: string): string {
+    if (shift <= 1) {
+      if (personaId === 'phantom_younger_self') return 'dream_shift1_younger_self';
+      return 'dream_shift1_audit';
+    }
+    return this.getShiftDef(shift).narrativeHooks?.dreamKnot ?? 'dream_shift1_audit';
+  }
+
   renderBearingIndex(
     nav: HTMLElement,
     specs: AnomalySpec[],

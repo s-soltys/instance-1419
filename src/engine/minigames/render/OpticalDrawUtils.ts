@@ -260,7 +260,8 @@ export function drawStageUnlockPulse(
   flash01: number,
   bannerText: string,
   accentHex: string,
-  echoHex = '#ffdf9e'
+  echoHex = '#ffdf9e',
+  bannerYFrac?: number
 ): void {
   if (flash01 <= 0.01) return;
   const clamped = clamp(flash01, 0, 1);
@@ -287,11 +288,12 @@ export function drawStageUnlockPulse(
   c2d.stroke();
 
   if (bannerText) {
+    const yFrac = bannerYFrac ?? (h < 450 ? 0.22 : 0.19);
     c2d.globalAlpha = Math.min(1, softAlpha * 1.25);
     c2d.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
     c2d.fillStyle = '#e8fff5';
     c2d.textAlign = 'center';
-    c2d.fillText(bannerText, w * 0.5, h < 450 ? h * 0.22 : h * 0.19);
+    c2d.fillText(bannerText, w * 0.5, h * yFrac);
   }
   c2d.restore();
 }

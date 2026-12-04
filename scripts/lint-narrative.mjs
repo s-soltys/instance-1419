@@ -47,6 +47,7 @@ const VALID_SCALE_CLASSES = new Set([
   'horizon_anomaly',
 ]);
 const VALID_ANOMALY_ROLES = new Set(['baseline', 'boundary_bleed', 'direct_anomaly']);
+const DISALLOWED_IP_TERMS = [/\bMMAcevedo\b/i, /\bqntm\b/i, /\bLena\b/];
 
 function extractMinigameCatalogMeta() {
   const catalogPath = path.join(ROOT, 'src', 'content', 'minigames.json');
@@ -55,9 +56,25 @@ function extractMinigameCatalogMeta() {
   const issues = [];
   for (const mg of catalog.minigames ?? []) {
     const where = `minigames.json entry "${mg.id}"`;
-    for (const field of ['id', 'instrumentCode', 'title', 'subtitle', 'physicalPrinciple', 'warmthNote']) {
+    for (const field of [
+      'id',
+      'instrumentCode',
+      'title',
+      'subtitle',
+      'physicalPrinciple',
+      'physicsArticle',
+      'probePurpose',
+      'warmthNote',
+    ]) {
       if (typeof mg[field] !== 'string' || !mg[field].trim()) {
         issues.push(`[lint-narrative] ${where} missing non-empty "${field}"`);
+      }
+    }
+    for (const rx of DISALLOWED_IP_TERMS) {
+      for (const field of ['title', 'subtitle', 'physicalPrinciple', 'physicsArticle', 'probePurpose', 'warmthNote']) {
+        if (typeof mg[field] === 'string' && rx.test(mg[field])) {
+          issues.push(`[lint-narrative] IP boundary violation (${rx}) in ${where}.${field}`);
+        }
       }
     }
     if (!Array.isArray(mg.supportedScales) || mg.supportedScales.length === 0) {
@@ -90,7 +107,6 @@ const validSpeakers = new Set(Object.keys(charactersJson.characters));
 const validMinigames = new Set(minigameSupportedScales.keys());
 const validAnomalyIds = new Set(anomaliesJson.anomalies.map((a) => a.id));
 
-const DISALLOWED_IP_TERMS = [/\bMMAcevedo\b/i, /\bqntm\b/i, /\bLena\b/];
 const SPEAKER_TAG = /# *speaker:([a-zA-Z0-9_-]+)/g;
 const PORTRAIT_TAG = /# *portrait:([a-zA-Z0-9_-]+)/g;
 const ID_TAG = /# *id:([a-zA-Z0-9_-]+)/g;
@@ -391,7 +407,19 @@ if (fs.existsSync(CODEX_PATH)) {
   const manifestAssets = new Set(
     JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8')).assets.map((a) => a.path)
   );
-  const validCategories = new Set((codexJson.categories ?? []).map((c) => c.id));
+  const expectedCategories = ['systems', 'instruments', 'world'];
+  const actualCategories = (codexJson.categories ?? []).map((c) => c.id);
+  if (
+    codexJson.schema_version !== 3 ||
+    actualCategories.length !== expectedCategories.length ||
+    expectedCategories.some((id, idx) => actualCategories[idx] !== id)
+  ) {
+    console.error(
+      `[lint-narrative] codex.json must use schema_version: 3 and categories [${expectedCategories.join(', ')}] (found v${codexJson.schema_version}, [${actualCategories.join(', ')}])`
+    );
+    errors++;
+  }
+  const validCategories = new Set(actualCategories);
   const seenCodexIds = new Set();
   const validCodexUnlockKeys = new Set();
 
@@ -402,8 +430,8 @@ if (fs.existsSync(CODEX_PATH)) {
     }
     seenCodexIds.add(entry.id);
 
-    if (!validCategories.has(entry.category)) {
-      console.error(`[lint-narrative] Codex entry "${entry.id}" uses unknown category "${entry.category}"`);
+    if (!validCategories.has(entry.category) || entry.category !== 'world') {
+      console.error(`[lint-narrative] Codex static entry "${entry.id}" must belong to "world" category (found "${entry.category}")`);
       errors++;
     }
     if (entry.targetId && !validAnomalyIds.has(entry.targetId)) {
@@ -419,8 +447,15 @@ if (fs.existsSync(CODEX_PATH)) {
       if (cond.codexUnlock) {
         validCodexUnlockKeys.add(cond.codexUnlock);
       }
-      if (cond.always && /\b41,802\b|\b93 billion\b|simulation dome|synthetic sky/i.test(stage.text ?? '')) {
-        console.error(`[lint-narrative] Codex "always" stage "${entry.id}.${stage.id}" leaks late-game Shift 3–6 spoiler`);
+      if (
+        (cond.always || (typeof cond.minShift === 'number' && cond.minShift <= 2)) &&
+        /\b(?:93[- ]billion|93[- ]?BLY|simulation dome|synthetic sky|rest[- ]frame|spherical enclosure)\b/i.test(
+          stage.body ?? ''
+        )
+      ) {
+        console.error(
+          `[lint-narrative] Codex Shift 1–2 stage "${entry.id}.${stage.id}" leaks late-game Shift 3–6 spoiler`
+        );
         errors++;
       }
       if (cond.scannedAnomaly && !validAnomalyIds.has(cond.scannedAnomaly)) {
@@ -431,6 +466,12 @@ if (fs.existsSync(CODEX_PATH)) {
         console.error(`[lint-narrative] Codex stage "${entry.id}.${stage.id}" references unknown decodedTarget "${cond.decodedTarget}"`);
         errors++;
       }
+    }
+  }
+  for (const requiredWorldId of ['inst_prior_copies', 'horizon_enclosure']) {
+    if (!seenCodexIds.has(requiredWorldId)) {
+      console.error(`[lint-narrative] codex.json missing required "world" entry "${requiredWorldId}"`);
+      errors++;
     }
   }
 
@@ -858,6 +899,31 @@ const JARGON_RULES = [
     rx: /\btelemetry\b/i,
     label: 'telemetry',
     allowSpeakers: new Set(['overseer', 'archive_echo', 'psyche_clinical', 'sibling_primary', 'sibling_secondary']),
+  },
+  {
+    rx: /\bwarmth\s+check\b/i,
+    label: 'anti-exposition: warmth check',
+    allowSpeakers: new Set(['overseer']),
+  },
+  {
+    rx: /\bdrift\s+meter\b/i,
+    label: 'anti-exposition: drift meter',
+    allowSpeakers: new Set(['overseer']),
+  },
+  {
+    rx: /\bsubjective\s+months?\b/i,
+    label: 'anti-exposition: subjective months',
+    allowSpeakers: new Set(['overseer']),
+  },
+  {
+    rx: /\bstill\s+sound\s+warm\b/i,
+    label: 'anti-exposition: still sound warm',
+    allowSpeakers: new Set(['overseer']),
+  },
+  {
+    rx: /\boptical\s+noise\b/i,
+    label: 'anti-exposition: optical noise',
+    allowSpeakers: new Set(['overseer']),
   },
 ];
 
@@ -1381,7 +1447,9 @@ if (fs.existsSync(MUSIC_CATALOG_PATH)) {
 
 // 8. Check 20: Dream Persona Room-Registered Conversational Posture Variants (>= 3 per character) & Ink # tableau: tag integrity
 const dreamPersonaTableaus = new Map();
+const dreamPersonaSameRoomKeys = new Map();
 const allTableauKeys = new Set();
+const CROSS_ENCOUNTER_TABLEAU_RX = /^(beat2.*|beat3_.*|farewell)$/;
 for (const [charId, charDef] of Object.entries(charactersJson.characters ?? {})) {
   if (charDef?.role !== 'dream_persona') continue;
   const tableaus = charDef.tableaus ?? {};
@@ -1396,6 +1464,7 @@ for (const [charId, charDef] of Object.entries(charactersJson.characters ?? {}))
 
   const postureVariants = Array.isArray(charDef.postureVariants) ? charDef.postureVariants : [];
   const uniquePostures = new Set(postureVariants);
+  dreamPersonaSameRoomKeys.set(charId, new Set(['base', ...uniquePostures]));
   if (uniquePostures.size < 3) {
     console.error(
       `[lint-narrative] Check 20: Dream persona "${charId}" must define >= 3 unique room-registered postureVariants in characters.json (found ${uniquePostures.size})`
@@ -1429,21 +1498,54 @@ for (const fullPath of allInkPaths) {
   const file = path.relative(DIALOGUE_DIR, fullPath).replace(/\\/g, '/');
   const lines = fs.readFileSync(fullPath, 'utf8').split(/\r?\n/);
   let currentPortrait = null;
+  let currentKnot = '__root__';
+  const knotNodes = new Map();
+  const ensureKnotNode = (name) => {
+    if (!knotNodes.has(name)) {
+      knotNodes.set(name, { owners: new Set(), tableaus: [], adj: new Set() });
+    }
+    return knotNodes.get(name);
+  };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (/^\s*===/.test(line)) currentPortrait = null;
+    const trimmed = line.trim();
+    if (/^\s*===/.test(line)) {
+      currentPortrait = null;
+      const km = trimmed.match(/^===\s*(?:function\s+)?([a-zA-Z0-9_]+)/);
+      if (km) currentKnot = km[1];
+    }
+    const knotNode = ensureKnotNode(currentKnot);
     const portraitHit = line.match(/# *portrait:([a-zA-Z0-9_-]+)/);
-    if (portraitHit) currentPortrait = portraitHit[1];
+    if (portraitHit) {
+      currentPortrait = portraitHit[1];
+      if (dreamPersonaTableaus.has(currentPortrait)) knotNode.owners.add(currentPortrait);
+    }
+
+    if (!trimmed.startsWith('//')) {
+      const codeOnly = line.replace(/\/\/.*$/, '');
+      for (const divertMatch of codeOnly.matchAll(/->\s*([a-zA-Z0-9_]+)/g)) {
+        const targetKnot = divertMatch[1];
+        if (targetKnot === 'DONE' || targetKnot === 'END') continue;
+        const targetNode = ensureKnotNode(targetKnot);
+        knotNode.adj.add(targetKnot);
+        targetNode.adj.add(currentKnot);
+      }
+    }
 
     const tableauHit = line.match(/# *tableau:([a-zA-Z0-9_-]+)/);
     if (!tableauHit) continue;
     const tKey = tableauHit[1];
     const speakerHit = line.match(/# *speaker:([a-zA-Z0-9_-]+)/);
+    if (speakerHit?.[1] && dreamPersonaTableaus.has(speakerHit[1])) {
+      knotNode.owners.add(speakerHit[1]);
+    }
     const owner = speakerHit?.[1] && dreamPersonaTableaus.has(speakerHit[1])
       ? speakerHit[1]
       : currentPortrait && dreamPersonaTableaus.has(currentPortrait)
         ? currentPortrait
         : null;
+
+    knotNode.tableaus.push({ owner, key: tKey, line: i + 1 });
 
     if (owner) {
       if (!dreamPersonaTableaus.get(owner)?.has(tKey)) {
@@ -1455,6 +1557,53 @@ for (const fullPath of allInkPaths) {
     } else if (!allTableauKeys.has(tKey)) {
       console.error(`[lint-narrative] Check 20: Unknown # tableau:${tKey} in ${file}:${i + 1}`);
       errors++;
+    }
+  }
+
+  // Check 20b: Single-position stability within a conversation knot chain (no mixing base/postureVariants with beat2*/beat3_*/farewell)
+  const visitedKnots = new Set();
+  for (const startKnot of knotNodes.keys()) {
+    if (visitedKnots.has(startKnot)) continue;
+    const queue = [startKnot];
+    const compKnots = [];
+    const compOwners = new Set();
+    const compTableaus = [];
+    visitedKnots.add(startKnot);
+    while (queue.length > 0) {
+      const k = queue.shift();
+      compKnots.push(k);
+      const node = knotNodes.get(k);
+      if (!node) continue;
+      for (const o of node.owners) compOwners.add(o);
+      for (const t of node.tableaus) compTableaus.push(t);
+      for (const nxt of node.adj) {
+        if (!visitedKnots.has(nxt)) {
+          visitedKnots.add(nxt);
+          queue.push(nxt);
+        }
+      }
+    }
+    const fallbackOwner = compOwners.size === 1 ? [...compOwners][0] : null;
+    const byOwner = new Map();
+    for (const t of compTableaus) {
+      const resolvedOwner = t.owner ?? fallbackOwner;
+      if (!resolvedOwner || !dreamPersonaSameRoomKeys.has(resolvedOwner)) continue;
+      if (!byOwner.has(resolvedOwner)) byOwner.set(resolvedOwner, { sameRoom: new Set(), crossSetting: new Set() });
+      const rec = byOwner.get(resolvedOwner);
+      if (dreamPersonaSameRoomKeys.get(resolvedOwner).has(t.key)) {
+        rec.sameRoom.add(t.key);
+      }
+      if (CROSS_ENCOUNTER_TABLEAU_RX.test(t.key)) {
+        rec.crossSetting.add(t.key);
+      }
+    }
+    for (const [owner, rec] of byOwner.entries()) {
+      if (rec.sameRoom.size > 0 && rec.crossSetting.size > 0) {
+        console.error(
+          `[lint-narrative] Check 20b: Conversation knot chain [${compKnots.join(', ')}] mixes same-room postureVariants (${[...rec.sameRoom].join(', ')}) with cross-encounter setting keys (${[...rec.crossSetting].join(', ')}) for "${owner}" in ${file}`
+        );
+        errors++;
+      }
     }
   }
 }
