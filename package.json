@@ -9,6 +9,8 @@
     "build:single": "node scripts/compile-ink.mjs && tsc --noEmit && SINGLEFILE=1 vite build",
     "compile:ink": "node scripts/compile-ink.mjs",
     "generate:voices": "node scripts/generate-voices.mjs",
+    "audit:voices": "node scripts/audit-voices.mjs",
+    "audit:voices:strict": "node scripts/audit-voices.mjs --strict",
     "generate:music": "node scripts/generate-music.mjs",
     "lint:narrative": "node scripts/lint-narrative.mjs",
     "export:playscript": "node scripts/export-playscript.mjs",

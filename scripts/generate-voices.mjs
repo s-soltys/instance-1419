@@ -7,6 +7,7 @@ import {
   extractLinesFromInk,
   normalizeMatchKey,
   prepareSpokenText,
+  resolveAnchorsDir,
   sha256File,
   stripInlineMarkup,
   walkInkFiles,
@@ -23,7 +24,6 @@ const PROFILES_PATH = path.join(ROOT, 'src', 'content', 'voice_profiles.json');
 const SHIFTS_PATH = path.join(ROOT, 'src', 'content', 'shifts.json');
 const STORYLETS_PATH = path.join(ROOT, 'src', 'content', 'storylets.json');
 const VOICES_OUT_DIR = path.join(ROOT, 'public', 'voices');
-const ANCHORS_DIR = path.join(ROOT, '.voice-anchors');
 const VOXCPM2_WORKER = path.join(ROOT, 'scripts', 'generate-voices-voxcpm2.py');
 
 fs.mkdirSync(COMPILED_DIR, { recursive: true });
@@ -31,9 +31,11 @@ fs.mkdirSync(VOICES_OUT_DIR, { recursive: true });
 
 const profilesJson = JSON.parse(fs.readFileSync(PROFILES_PATH, 'utf8'));
 const profiles = profilesJson.profiles ?? {};
+const ANCHORS_DIR = resolveAnchorsDir(profilesJson, ROOT);
 
 const args = process.argv.slice(2);
 const extractOnly = args.includes('--extract-only');
+const rehashVerified = args.includes('--rehash-verified');
 const providerArg = extractOnly
   ? 'manifest'
   : args.find((a) => a.startsWith('--provider='))?.split('=')[1] ??
@@ -41,8 +43,16 @@ const providerArg = extractOnly
     'voxcpm2';
 const forceRegen = args.includes('--force');
 const forceAnchors = args.includes('--force-anchors');
+const forcePrompts = args.includes('--force-prompts');
 const skipSttQa = args.includes('--skip-stt-qa');
 const noContinuation = args.includes('--no-continuation');
+const multiTakeArg = args.find((a) => a.startsWith('--multi-take='))?.split('=')[1];
+const defaultMultiTake = Number(profilesJson.voxcpm2?.multiTakeCount ?? 3);
+const multiTake = multiTakeArg
+  ? Math.max(1, Math.min(5, Number.parseInt(multiTakeArg, 10) || defaultMultiTake))
+  : Math.max(1, Math.min(5, defaultMultiTake));
+const seedOffsetArg = args.find((a) => a.startsWith('--seed-offset='))?.split('=')[1];
+const seedOffset = seedOffsetArg ? Math.max(0, Number.parseInt(seedOffsetArg, 10) || 0) : 0;
 const idsArg = args.find((a) => a.startsWith('--ids='))?.split('=')[1];
 const shiftArg = args.find((a) => a.startsWith('--shift='))?.split('=')[1];
 const fileArg = args.find((a) => a.startsWith('--file='))?.split('=')[1];
@@ -87,7 +97,6 @@ function buildShiftFilterMeta(shiftNum) {
     if (exactOrScoped && st.knot) seeds.add(st.knot);
   }
 
-  // Expand reachable knots inside matching shift files or from shift seeds (without crossing into shared hubs)
   const SHARED_HUBS = new Set(['overseer_interrogation', 'dream_partner_aftermath', 'future_humanity_echo']);
   const edges = new Map();
   for (const abs of walkInkFiles(DIALOGUE_DIR, { includeStructural: false })) {
@@ -163,7 +172,7 @@ function loadPreviousEntries(targetProvider = profilesJson.defaultProvider ?? 'v
   if (!fs.existsSync(VOICE_SCRIPT_PATH)) return map;
   try {
     const prev = JSON.parse(fs.readFileSync(VOICE_SCRIPT_PATH, 'utf8'));
-    if (extractOnly || prev.provider === targetProvider) {
+    if (extractOnly || rehashVerified || prev.provider === targetProvider) {
       for (const l of prev.lines ?? []) {
         if (l.lineId) {
           map.set(l.lineId, l);
@@ -176,56 +185,71 @@ function loadPreviousEntries(targetProvider = profilesJson.defaultProvider ?? 'v
   return map;
 }
 
+const QA_PERSIST_KEYS = [
+  'sttWer',
+  'sttTranscript',
+  'qaScore',
+  'qaFlags',
+  'lufs',
+  'f0Med',
+  'timbreSim',
+  'maxPauseMs',
+  'durSec',
+  'takeUsed',
+];
+
 function writeScriptArtifacts(entries, prevById, synthesizedIds) {
-  const activeProvider = extractOnly
+  const activeProvider = extractOnly || rehashVerified
     ? profilesJson.defaultProvider ?? 'voxcpm2'
     : providerArg;
-  const engineName =
-    activeProvider === 'voxcpm2'
-      ? 'voxcpm2-8bit'
-      : activeProvider === 'kokoro'
-        ? 'kokoro-82m-q8'
-        : activeProvider;
-  const serializedLines = entries.map(({ turnPrevSpokenText: _omit, _sourceFile: _omitSrc, ...rest }) => {
-    const prev = prevById.get(rest.lineId);
-    const outPath = path.join(ROOT, 'public', rest.audioFile);
-    const hasFile = fs.existsSync(outPath) && fs.statSync(outPath).size > 512;
+  const engineName = activeProvider === 'voxcpm2' ? 'voxcpm2-8bit' : activeProvider;
 
-    // When filtering or --extract-only is used, avoid overwriting synthHash/metadata for unrequested lines so stale clips are not marked current
-    if ((extractOnly || hasFilter) && !synthesizedIds.has(rest.lineId) && prev) {
+  const serializedLines = entries.map(
+    ({ turnPrevSpokenText: _omit, _sourceFile: _omitSrc, cutoffFullText: _omitFull, cutoffAfterWord: _omitCut, ...rest }) => {
+      const prev = prevById.get(rest.lineId);
+      const outPath = path.join(ROOT, 'public', rest.audioFile);
+      const hasFile = fs.existsSync(outPath) && fs.statSync(outPath).size > 512;
+
+      // When filtering or --extract-only is used (unless --rehash-verified), avoid overwriting synthHash on untouched lines
+      if ((extractOnly || hasFilter) && !rehashVerified && !synthesizedIds.has(rest.lineId) && prev) {
+        const preservedQa = {};
+        for (const k of QA_PERSIST_KEYS) {
+          if (prev[k] !== undefined) preservedQa[k] = prev[k];
+        }
+        return {
+          ...rest,
+          synthHash: prev.synthHash ?? rest.synthHash,
+          audioSha256: hasFile ? (prev.audioSha256 ?? sha256File(outPath)) : null,
+          ...preservedQa,
+        };
+      }
+
+      const audioSha256 = hasFile ? sha256File(outPath) : null;
+      const qaOut = {};
+      const reusePrevQa =
+        !synthesizedIds.has(rest.lineId) &&
+        prev &&
+        (rehashVerified || prev.synthHash === rest.synthHash);
+
+      for (const k of QA_PERSIST_KEYS) {
+        if (rest[k] !== undefined) {
+          qaOut[k] = rest[k];
+        } else if (reusePrevQa && prev[k] !== undefined) {
+          qaOut[k] = prev[k];
+        }
+      }
+
       return {
         ...rest,
-        synthHash: prev.synthHash ?? rest.synthHash,
-        audioSha256: hasFile ? (prev.audioSha256 ?? sha256File(outPath)) : null,
-        ...(typeof prev.sttWer === 'number' ? { sttWer: prev.sttWer } : {}),
-        ...(typeof prev.sttTranscript === 'string' ? { sttTranscript: prev.sttTranscript } : {}),
+        audioSha256,
+        ...qaOut,
       };
     }
+  );
 
-    const audioSha256 = hasFile ? sha256File(outPath) : null;
-    const sttWer =
-      typeof rest.sttWer === 'number'
-        ? rest.sttWer
-        : prev?.synthHash === rest.synthHash && typeof prev?.sttWer === 'number'
-          ? prev.sttWer
-          : undefined;
-    const sttTranscript =
-      typeof rest.sttTranscript === 'string'
-        ? rest.sttTranscript
-        : prev?.synthHash === rest.synthHash && typeof prev?.sttTranscript === 'string'
-          ? prev.sttTranscript
-          : undefined;
-
-    return {
-      ...rest,
-      audioSha256,
-      ...(typeof sttWer === 'number' ? { sttWer } : {}),
-      ...(typeof sttTranscript === 'string' ? { sttTranscript } : {}),
-    };
-  });
   const generatedAt = new Date().toISOString();
   const jsonOut = {
-    schema_version: 3,
+    schema_version: 4,
     generated_at: generatedAt,
     provider: activeProvider,
     engine: engineName,
@@ -285,6 +309,8 @@ function getPendingEntries(entries, prevById) {
     const outPath = path.join(ROOT, 'public', entry.audioFile);
     const missingOrTiny = !fs.existsSync(outPath) || fs.statSync(outPath).size <= 512;
     if (forceRegen || missingOrTiny) return true;
+    // Explicit --ids=... always regenerates the requested line IDs even if synthHash matches
+    if (onlyIds && onlyIds.has(entry.lineId)) return true;
     const prev = prevById.get(entry.lineId);
     if (!prev || prev.synthHash !== entry.synthHash) return true;
     if (prev.audioSha256 && sha256File(outPath) !== prev.audioSha256) return true;
@@ -315,6 +341,9 @@ function synthesizeVoxcpm2(entries, prevById) {
       speaker: entry.speaker,
       emotion: entry.emotion,
       spokenText: entry.spokenText,
+      isCutoff: Boolean(entry.isCutoff),
+      cutoffFullText: entry.cutoffFullText ?? null,
+      cutoffAfterWord: entry.cutoffAfterWord ?? null,
       turnPrevLineId: entry.turnPrevLineId,
       turnPrevSpokenText: entry.turnPrevSpokenText,
       outPath: path.join(ROOT, 'public', entry.audioFile),
@@ -323,12 +352,14 @@ function synthesizeVoxcpm2(entries, prevById) {
 
   fs.writeFileSync(jobPath, JSON.stringify(jobPayload, null, 2));
   console.log(
-    `[generate-voices] Launching VoxCPM2 worker (${pythonBin}) for ${pending.length} pending line(s)...`
+    `[generate-voices] Launching VoxCPM2 worker (${pythonBin}) for ${pending.length} pending line(s) (multi-take=${multiTake})...`
   );
 
   try {
-    const workerArgs = [VOXCPM2_WORKER, '--jobs', jobPath];
+    const workerArgs = [VOXCPM2_WORKER, '--jobs', jobPath, '--multi-take', String(multiTake)];
+    if (seedOffset > 0) workerArgs.push('--seed-offset', String(seedOffset));
     if (forceAnchors) workerArgs.push('--force-anchors');
+    if (forcePrompts) workerArgs.push('--force-prompts');
     if (skipSttQa) workerArgs.push('--skip-stt-qa');
     if (noContinuation) workerArgs.push('--no-continuation');
     execFileSync(pythonBin, workerArgs, { stdio: 'inherit', cwd: ROOT });
@@ -342,6 +373,14 @@ function synthesizeVoxcpm2(entries, prevById) {
           synthesizedIds.add(entry.lineId);
           if (typeof rec.wer === 'number') entry.sttWer = rec.wer;
           if (typeof rec.transcript === 'string') entry.sttTranscript = rec.transcript;
+          if (typeof rec.qaScore === 'number') entry.qaScore = rec.qaScore;
+          if (Array.isArray(rec.qaFlags)) entry.qaFlags = rec.qaFlags;
+          if (typeof rec.lufs === 'number') entry.lufs = rec.lufs;
+          if (typeof rec.f0Med === 'number') entry.f0Med = rec.f0Med;
+          if (typeof rec.timbreSim === 'number') entry.timbreSim = rec.timbreSim;
+          if (typeof rec.maxPauseMs === 'number') entry.maxPauseMs = rec.maxPauseMs;
+          if (typeof rec.duration_s === 'number') entry.durSec = rec.duration_s;
+          if (typeof rec.takeUsed === 'number') entry.takeUsed = rec.takeUsed;
         }
       }
       fs.unlinkSync(reportPath);
@@ -353,63 +392,15 @@ function synthesizeVoxcpm2(entries, prevById) {
     if (fs.existsSync(reportPath)) fs.unlinkSync(reportPath);
   }
 
+  // Recompute synthHash post-synthesis in case derived prompts were generated during this run
+  for (const entry of entries) {
+    entry.synthHash = computeSynthHash(entry, profilesJson, 'voxcpm2', { noContinuation, rootDir: ROOT });
+  }
+
   const cached = filtered.length - pending.length;
   console.log(
     `[generate-voices] VoxCPM2-8bit complete: ${pending.length} generated, ${cached} cached.`
   );
-  return synthesizedIds;
-}
-
-async function synthesizeKokoro(entries, prevById) {
-  const { filtered, pending } = getPendingEntries(entries, prevById);
-  const synthesizedIds = new Set();
-  if (pending.length === 0) {
-    console.log(`[generate-voices] Kokoro-82M: 0 generated, ${filtered.length} cached.`);
-    return synthesizedIds;
-  }
-
-  console.log(`[generate-voices] Loading Kokoro-82M neural TTS (q8, cpu) for ${pending.length} lines...`);
-  const { KokoroTTS } = await import('kokoro-js');
-  const tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {
-    dtype: 'q8',
-    device: 'cpu',
-  });
-
-  let generated = 0;
-  for (const entry of pending) {
-    const outPath = path.join(ROOT, 'public', entry.audioFile);
-    const profile = profiles[entry.speaker] ?? profiles.narrator;
-    const voice = profile?.kokoroVoice ?? 'am_michael';
-    const speed = profile?.emotionSpeed?.[entry.emotion] ?? profile?.kokoroSpeed ?? 1.0;
-    const filter = profile?.ffmpegFilter ?? 'highpass=f=95,lowpass=f=9500';
-    const tmpWav = `/tmp/i1419_${entry.lineId}.wav`;
-
-    try {
-      const audio = await tts.generate(entry.spokenText, { voice, speed });
-      await audio.save(tmpWav);
-      execFileSync(
-        'ffmpeg',
-        ['-y', '-loglevel', 'error', '-i', tmpWav, '-af', filter, '-codec:a', 'libmp3lame', '-b:a', '96k', outPath],
-        { stdio: 'ignore' }
-      );
-      if (fs.existsSync(tmpWav)) fs.unlinkSync(tmpWav);
-      synthesizedIds.add(entry.lineId);
-      generated++;
-      if (generated % 25 === 0) {
-        writeScriptArtifacts(entries, prevById, synthesizedIds);
-      }
-      if (generated % 10 === 0 || generated === pending.length) {
-        console.log(`[generate-voices] Kokoro-82M progress: ${generated}/${pending.length}`);
-      }
-    } catch (err) {
-      if (fs.existsSync(tmpWav)) fs.unlinkSync(tmpWav);
-      console.error(`[generate-voices] Kokoro-82M failed for ${entry.lineId} (${voice}): ${err.message}`);
-      throw err;
-    }
-  }
-
-  const cached = filtered.length - pending.length;
-  console.log(`[generate-voices] Kokoro-82M complete: ${generated} generated, ${cached} cached.`);
   return synthesizedIds;
 }
 
@@ -438,7 +429,7 @@ function synthesizeSay(entries, prevById) {
       });
       execFileSync(
         'ffmpeg',
-        ['-y', '-loglevel', 'error', '-i', tmpAiff, '-af', filter, '-codec:a', 'libmp3lame', '-b:a', '64k', outPath],
+        ['-y', '-loglevel', 'error', '-i', tmpAiff, '-af', filter, '-ac', '1', '-ar', '24000', '-codec:a', 'libmp3lame', '-b:a', '64k', outPath],
         { stdio: 'ignore' }
       );
       if (fs.existsSync(tmpAiff)) fs.unlinkSync(tmpAiff);
@@ -458,7 +449,7 @@ function synthesizeSay(entries, prevById) {
 }
 
 async function main() {
-  const effectiveProvider = extractOnly
+  const effectiveProvider = extractOnly || rehashVerified
     ? profilesJson.defaultProvider ?? 'voxcpm2'
     : providerArg;
   const prevById = loadPreviousEntries(effectiveProvider);
@@ -466,7 +457,10 @@ async function main() {
 
   const rawEntries = inkFiles.flatMap((filePath) => {
     const relPath = path.relative(DIALOGUE_DIR, filePath).replace(/\\/g, '/');
-    return extractLinesFromInk(filePath, profilesJson, effectiveProvider, { noContinuation }).map((e) => ({
+    return extractLinesFromInk(filePath, profilesJson, effectiveProvider, {
+      noContinuation,
+      rootDir: ROOT,
+    }).map((e) => ({
       ...e,
       _sourceFile: relPath,
     }));
@@ -474,13 +468,13 @@ async function main() {
   const entries = dedupeEntries(rawEntries);
 
   let synthesizedIds = new Set();
-  if (extractOnly) {
+  if (rehashVerified) {
+    console.log(`[generate-voices] Rehash-verified mode: syncing synthHash + audioSha256 for ${entries.length} existing clip(s).`);
+  } else if (extractOnly) {
     const filteredCount = hasFilter ? entries.filter(matchesFilter).length : entries.length;
     console.log(`[generate-voices] Extract-only mode: ${entries.length} total line(s) (${filteredCount} matching filter).`);
   } else if (providerArg === 'voxcpm2') {
     synthesizedIds = synthesizeVoxcpm2(entries, prevById);
-  } else if (providerArg === 'kokoro') {
-    synthesizedIds = await synthesizeKokoro(entries, prevById);
   } else if (providerArg === 'say') {
     synthesizedIds = synthesizeSay(entries, prevById);
   } else if (providerArg === 'remote') {
@@ -496,16 +490,9 @@ async function main() {
     console.log(`[generate-voices] Manifest-only mode: exported ${entries.length} lines.`);
   }
 
-  // Write manifest only after synthesis succeeds so interrupted runs don't mark stale lines current
   writeScriptArtifacts(entries, prevById, synthesizedIds);
 
-  if (
-    !extractOnly &&
-    !hasFilter &&
-    (providerArg === 'voxcpm2' ||
-      providerArg === 'kokoro' ||
-      providerArg === 'say')
-  ) {
+  if (!extractOnly && !rehashVerified && !hasFilter && (providerArg === 'voxcpm2' || providerArg === 'say')) {
     const activeFiles = new Set(entries.map((e) => path.basename(e.audioFile)));
     let pruned = 0;
     for (const file of fs.readdirSync(VOICES_OUT_DIR)) {
@@ -528,4 +515,3 @@ main().catch((err) => {
   console.error('[generate-voices] Fatal error:', err);
   process.exit(1);
 });
-

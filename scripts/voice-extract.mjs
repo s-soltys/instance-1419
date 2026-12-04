@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { endsWithCutoffDash } from './voice-qa-rules.mjs';
 
 const PRONUNCIATION_PATH = new URL('../src/content/pronunciation.json', import.meta.url);
 const PRONUNCIATION = JSON.parse(fs.readFileSync(PRONUNCIATION_PATH, 'utf8'));
@@ -8,6 +9,7 @@ const COMPILED_REPLACEMENTS = (PRONUNCIATION.replacements ?? []).map(([pattern, 
   new RegExp(pattern, 'g'),
   replacement,
 ]);
+const CUTOFF_COMPLETIONS = PRONUNCIATION.cutoffCompletions ?? {};
 const STRUCTURAL_INK_FILES = new Set(['main.ink', 'shared/vars.ink']);
 
 export function walkInkFiles(dialogueDir, { includeStructural = false } = {}) {
@@ -58,6 +60,62 @@ export function makeLineId(speaker, text) {
 export function sha256File(filePath) {
   const buf = fs.readFileSync(filePath);
   return crypto.createHash('sha256').update(buf).digest('hex').slice(0, 16);
+}
+
+export function resolveAnchorsDir(profilesJson, rootDir = process.cwd()) {
+  const rel = profilesJson?.voxcpm2?.anchorsDir ?? 'assets/voice-anchors';
+  return path.isAbsolute(rel) ? rel : path.join(rootDir, rel);
+}
+
+/**
+ * Resolves the canonical single biological anchor + optional timbre-locked derived
+ * emotion prompt for a (speaker, emotion) pair.
+ * Never routes a speaker to a different VoiceDesign biological anchor.
+ */
+export function resolveVoiceAnchorSpec(speaker, emotion, profilesJson, rootDir = process.cwd()) {
+  const profiles = profilesJson?.profiles ?? {};
+  const prof = profiles[speaker] ?? profiles.narrator ?? {};
+  const v = prof.voxcpm2 ?? {};
+  const q = prof.qwen3 ?? {};
+  const anchorsDir = resolveAnchorsDir(profilesJson, rootDir);
+
+  const anchorFile = v.anchorFile ?? q.anchorFile ?? `${speaker}.wav`;
+  const anchorPath = path.join(anchorsDir, anchorFile);
+  const anchorDiskSha = fs.existsSync(anchorPath) ? sha256File(anchorPath) : null;
+  const anchorSha256 = anchorDiskSha ?? v.anchorSha256 ?? '';
+
+  const derivedDef = v.derivedEmotionPrompts?.[emotion] ?? null;
+  let derivedPrompt = null;
+  if (derivedDef && derivedDef.promptFile) {
+    const promptPath = path.join(anchorsDir, derivedDef.promptFile);
+    const promptDiskSha = fs.existsSync(promptPath) ? sha256File(promptPath) : null;
+    derivedPrompt = {
+      emotion,
+      promptFile: derivedDef.promptFile,
+      promptPath,
+      promptSha256: promptDiskSha ?? derivedDef.promptSha256 ?? '',
+      promptText: derivedDef.promptText ?? v.anchorText ?? '',
+      instruct: derivedDef.instruct ?? v.emotionInstructs?.[emotion] ?? v.defaultInstruct ?? '',
+      seed: Number(derivedDef.seed ?? v.seed ?? 14190),
+    };
+  }
+
+  return {
+    anchorsDir,
+    anchorFile,
+    anchorPath,
+    anchorSha256,
+    anchorText: v.anchorText ?? q.anchorText ?? '',
+    anchorInstruct: v.anchorInstruct ?? q.voiceDesignInstruct ?? v.defaultInstruct ?? '',
+    anchorSeed: Number(v.seed ?? q.seed ?? 14190),
+    derivedPrompt,
+    promptFile: derivedPrompt?.promptFile ?? anchorFile,
+    promptPath: derivedPrompt?.promptPath ?? anchorPath,
+    promptSha256: derivedPrompt?.promptSha256 ?? anchorSha256,
+    promptText: derivedPrompt?.promptText ?? (v.anchorText ?? q.anchorText ?? ''),
+    instruct: v.emotionInstructs?.[emotion] ?? v.defaultInstruct ?? q.voiceDesignInstruct ?? '',
+    ffmpegFilter: prof.ffmpegFilter ?? 'highpass=f=80,lowpass=f=12000',
+  };
 }
 
 export function prepareSpokenText(rawText, lineId = '') {
@@ -124,28 +182,49 @@ export function prepareSpokenText(rawText, lineId = '') {
   return out.replace(/\s+/g, ' ').trim();
 }
 
-export function computeSynthHash(entry, profilesJson, providerArg = 'voxcpm2', { noContinuation = false } = {}) {
+export function resolveCutoffSpec(rawText, spokenText, lineId = '') {
+  const isCutoff = endsWithCutoffDash(rawText);
+  const explicit = lineId ? CUTOFF_COMPLETIONS[lineId] ?? null : null;
+  if (!isCutoff && !explicit) {
+    return { isCutoff: false, spokenFull: null, cutAfterWord: null, hasExplicitCompletion: false };
+  }
+  if (explicit && typeof explicit.spokenFull === 'string' && typeof explicit.cutAfterWord === 'string') {
+    return {
+      isCutoff: true,
+      spokenFull: explicit.spokenFull.trim(),
+      cutAfterWord: explicit.cutAfterWord.trim(),
+      hasExplicitCompletion: true,
+    };
+  }
+  const words = spokenText.replace(/[^a-zA-Z0-9'\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  const lastWord = words[words.length - 1] ?? null;
+  return {
+    isCutoff: true,
+    spokenFull: lastWord ? `${spokenText} room.` : spokenText,
+    cutAfterWord: lastWord,
+    hasExplicitCompletion: false,
+  };
+}
+
+export function computeSynthHash(
+  entry,
+  profilesJson,
+  providerArg = 'voxcpm2',
+  { noContinuation = false, rootDir = process.cwd() } = {}
+) {
   const profiles = profilesJson.profiles ?? {};
   const prof = profiles[entry.speaker] ?? profiles.narrator ?? {};
   const voxCfg = profilesJson.voxcpm2 ?? {};
   const qwenCfg = profilesJson.qwen3 ?? {};
-  const v = prof.voxcpm2 ?? {};
   const q = prof.qwen3 ?? {};
 
   let payload;
   if (providerArg === 'voxcpm2') {
     const anchorLockMode = Boolean(voxCfg.anchorLockMode ?? true);
-    let resolvedAnchor = v.anchorFile ?? q.anchorFile ?? '';
-    if (entry.speaker === 'phantom_spouse' && entry.emotion === 'fractured' && q.emotionAnchors?.fractured?.anchorFile) {
-      resolvedAnchor = q.emotionAnchors.fractured.anchorFile;
-    } else if (entry.speaker === 'sibling_primary' && entry.emotion === 'clipped' && q.emotionAnchors?.clipped?.anchorFile) {
-      resolvedAnchor = q.emotionAnchors.clipped.anchorFile;
-    }
-    const instruct = anchorLockMode
-      ? ''
-      : v.emotionInstructs?.[entry.emotion] ?? v.defaultInstruct ?? q.voiceDesignInstruct ?? '';
+    const spec = resolveVoiceAnchorSpec(entry.speaker, entry.emotion, profilesJson, rootDir);
+    const instruct = anchorLockMode ? '' : spec.instruct;
     payload = [
-      'voxcpm2',
+      'voxcpm2-v2',
       voxCfg.model ?? 'mlx-community/VoxCPM2-8bit',
       String(voxCfg.inferenceTimesteps ?? 10),
       String(voxCfg.cfgValue ?? 2.0),
@@ -153,17 +232,20 @@ export function computeSynthHash(entry, profilesJson, providerArg = 'voxcpm2', {
       String(voxCfg.deliverySampleRate ?? voxCfg.sampleRate ?? 24000),
       String(anchorLockMode),
       String(Boolean(voxCfg.enableContinuation) && !noContinuation && !anchorLockMode),
-      resolvedAnchor,
+      spec.anchorFile,
+      spec.anchorSha256,
+      spec.promptFile,
+      spec.promptSha256,
       anchorLockMode ? '' : entry.emotion,
       instruct,
       entry.spokenText,
+      entry.cutoffFullText ?? '',
+      entry.cutoffAfterWord ?? '',
       prof.ffmpegFilter ?? '',
       anchorLockMode ? '' : (entry.turnPrevLineId ?? ''),
     ].join('|');
   } else if (providerArg === 'qwen3') {
-    const emoSpec = q.emotionAnchors?.[entry.emotion];
-    const resolvedSpec = typeof emoSpec === 'string' ? q.emotionAnchors?.[emoSpec] : emoSpec;
-    const anchorFile = resolvedSpec?.anchorFile ?? q.anchorFile ?? '';
+    const anchorFile = q.anchorFile ?? '';
     payload = [
       'qwen3',
       qwenCfg.baseModel ?? '',
@@ -183,7 +265,7 @@ export function extractLinesFromInk(
   filePath,
   profilesJson,
   providerArg = profilesJson.defaultProvider ?? 'voxcpm2',
-  { noContinuation = false, includeMeta = false } = {}
+  { noContinuation = false, includeMeta = false, rootDir = process.cwd() } = {}
 ) {
   const profiles = profilesJson.profiles ?? {};
   const raw = fs.readFileSync(filePath, 'utf8');
@@ -303,6 +385,7 @@ export function extractLinesFromInk(
     }
 
     const spokenText = prepareSpokenText(text, lineId);
+    const cutoffSpec = resolveCutoffSpec(text, spokenText, lineId);
     const matchKey = normalizeMatchKey(currentSpeaker, text);
 
     let turnPrevLineId = null;
@@ -327,18 +410,22 @@ export function extractLinesFromInk(
       emotion: currentEmotion,
       text: stripInlineMarkup(text),
       spokenText,
+      isCutoff: cutoffSpec.isCutoff,
+      cutoffFullText: cutoffSpec.spokenFull,
+      cutoffAfterWord: cutoffSpec.cutAfterWord,
       audioFile: `voices/${lineId}.mp3`,
       turnPrevLineId,
       turnPrevSpokenText,
       remoteConfig: profile?.remoteConfig ?? null,
     };
-    entry.synthHash = computeSynthHash(entry, profilesJson, providerArg, { noContinuation });
+    entry.synthHash = computeSynthHash(entry, profilesJson, providerArg, { noContinuation, rootDir });
     if (includeMeta) {
       entry._meta = {
         lineNum,
         hasExplicitId,
         hasDynamicInterpolation,
         rawText: text,
+        hasExplicitCutoffCompletion: cutoffSpec.hasExplicitCompletion,
       };
     }
 

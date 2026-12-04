@@ -169,6 +169,7 @@ Hard Narrative & Lint Rules:
 6. Zero sci-fi jargon (`connectome`, `subjective years`, `air-gap`, `safety hardware`, `telemetry`) in warm/human speakers (`phantom_*`, `psyche_warmth`). Em-dashes <= 35% of lines.
 7. Every knot must be reachable from the root hook knots (`{', '.join(task['ownedKnots'])}`) or cleanly end with `-> DONE`.
 8. For every 2D dream scene, tag speaking lines with `# tableau:<pose>` using ONLY valid keys from that character's `tableaus` / `postureVariants` above (shift posture naturally across turns, using >= 3 distinct poses per dream scene).
+9. If any mid-sentence interrupt line ends with a trailing `—` on a dangling article/preposition (`the`, `a`, `just`, `on`, `in`), add a matching entry to `src/content/pronunciation.json` (`cutoffCompletions`) during wiring so TTS slices cleanly without hallucinating trailing syllables.
 """
 
 
@@ -296,7 +297,8 @@ handoff = {
         "2. Run `npm run verify:fast` (compile-ink, tsc, vitest, sim-playthroughs, lint-narrative, check-hygiene, MANIFEST, vite build).",
         "3. Run `npm run export:playscript` to refresh artifacts/playscript.md and artifacts/shift_review.html.",
         "4. Present artifacts/shift_review.html to the Creative Director for 1-by-1 editorial review.",
-        f"5. ASK THE CREATIVE DIRECTOR TO CONFIRM before running `npm run generate:voices -- --shift={shift_num}` (never run paid/heavy TTS generation without explicit confirmation).",
+        f"5. ASK THE CREATIVE DIRECTOR TO CONFIRM before running `npm run generate:voices -- --shift={shift_num}` (never run heavy TTS generation without explicit confirmation).",
+        "6. After VO synthesis, run `npm run audit:voices:strict` and invoke the independent read-only `voice-critic` skill (`.agents/skills/voice-critic/SKILL.md`) to verify single-anchor identity lock, natural inflection, and zero tail hallucinations before opening a PR.",
     ],
 }
 log("Shift Factory complete. Next steps for coordinator:")

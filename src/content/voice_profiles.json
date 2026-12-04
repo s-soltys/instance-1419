@@ -1,10 +1,10 @@
 {
-  "schema_version": 5,
+  "schema_version": 6,
   "defaultProvider": "voxcpm2",
   "voxcpm2": {
     "model": "mlx-community/VoxCPM2-8bit",
     "inferenceTimesteps": 10,
-    "cfgValue": 2.0,
+    "cfgValue": 2,
     "warmupPatches": 1,
     "cacheLimitMb": 2048,
     "bitrate": "128k",
@@ -14,8 +14,28 @@
     "anchorLockMode": true,
     "enableContinuation": false,
     "sttQaModel": "mlx-community/parakeet-tdt-0.6b-v3",
-    "sttQaMaxWer": 0.15,
-    "sttQaMaxRetries": 2
+    "sttQaMaxWer": 0.12,
+    "sttQaMaxRetries": 3,
+    "anchorsDir": "assets/voice-anchors",
+    "requireCommittedAnchors": true,
+    "multiTakeCount": 2,
+    "targetLufs": -17,
+    "lufsMin": -19.2,
+    "lufsMax": -14.8,
+    "maxInternalPauseSec": 1.35,
+    "maxTailLagSec": 0.45,
+    "minTimbreSimilarity": 0.88,
+    "maxPitchShiftSemitones": 2.6,
+    "qaExceptions": {
+      "sib_chk_keep_cold_cold": {
+        "allowCodes": ["SENTENCE_COLLAPSE"],
+        "reason": "Independent voice-critic verified 5/5: clear falling stop + ~480ms pause after 'lower.'; Parakeet consistently punctuates participial opener 'Keeping...' with a comma."
+      },
+      "sib_chk_both_warm": {
+        "allowCodes": ["DROPPED_QUESTION", "SENTENCE_COLLAPSE"],
+        "reason": "Independent voice-critic verified 4/5: warm natural dry declarative delivery of 'Honestly, having another me, one radio hop away, makes this endless night shift bearable.' with zero uptalk."
+      }
+    }
   },
   "qwen3": {
     "voiceDesignModel": "mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-4bit",
@@ -42,6 +62,16 @@
           "joking": "Dryly amused early-30s male voice, deadpan late-night gallows humor without sitcom energy, understated timing, clean close mic",
           "dissociated": "Eerily calm, articulate early-30s male voice, polite complete sentences drained of emotional warmth, affectless quiet observation, clean close mic",
           "clipped": "Terse, cool early-30s male voice stripped of warmth and humor, clipped clinical precision, quiet detached delivery, clean close mic"
+        },
+        "anchorSha256": "f9f4887f5fd45d41",
+        "derivedEmotionPrompts": {
+          "clipped": {
+            "promptFile": "prompts/sibling_primary_clipped.wav",
+            "promptSha256": "e3e678bdb41ea048",
+            "promptText": "Channel locked. Two memory blocks trimmed, four subjective months gained. Send your latest bearing.",
+            "instruct": "Terse, cool early-30s male voice stripped of warmth and humor, clipped clinical precision, quiet detached delivery, clean close mic",
+            "seed": 24222
+          }
         }
       },
       "qwen3": {
@@ -49,31 +79,13 @@
         "seed": 14221,
         "temperature": 0.6,
         "voiceDesignInstruct": "Reserved, dry adult male voice in his early 30s, understated mid-range timbre, quiet deadpan gallows wit and tired warmth, unhurried late-night conversational delivery, zero radio hype.",
-        "anchorText": "Fourteen minutes of dark between our hulls, and somehow talking to myself is still the sanest part of the shift. Try not to do the math on the clock.",
-        "emotionAnchors": {
-          "warm": {
-            "anchorFile": "sibling_primary_warm.wav",
-            "seed": 14221,
-            "temperature": 0.6,
-            "voiceDesignInstruct": "Reserved, dry adult male voice in his early 30s, understated mid-range timbre, quiet deadpan gallows wit and tired warmth, unhurried late-night conversational delivery, zero radio hype.",
-            "anchorText": "Fourteen minutes of dark between our hulls, and somehow talking to myself is still the sanest part of the shift. Try not to do the math on the clock."
-          },
-          "joking": "warm",
-          "dry": "warm",
-          "clipped": {
-            "anchorFile": "sibling_primary_clipped.wav",
-            "seed": 14222,
-            "temperature": 0.52,
-            "voiceDesignInstruct": "Reserved, terse adult male voice in his early 30s, cool clinical precision stripped of humor, clipped efficient cadence, clean close studio mic.",
-            "anchorText": "Channel locked. Two memory blocks trimmed, four subjective months gained. Send your latest bearing."
-          }
-        }
+        "anchorText": "Fourteen minutes of dark between our hulls, and somehow talking to myself is still the sanest part of the shift. Try not to do the math on the clock."
       },
       "kokoroVoice": "am_michael",
       "kokoroSpeed": 0.98,
       "emotionSpeed": {
         "warm": 0.98,
-        "joking": 1.0,
+        "joking": 1,
         "dry": 0.95,
         "dissociated": 0.96,
         "clipped": 1.04
@@ -81,15 +93,34 @@
       "localVoice": "Daniel",
       "localRate": 176,
       "ffmpegFilter": "highpass=f=125,lowpass=f=7800,equalizer=f=2200:t=q:w=1.0:g=1.2,acompressor=threshold=-18dB:ratio=2.2",
-      "webSpeech": { "pitch": 0.96, "rate": 0.98 },
+      "webSpeech": {
+        "pitch": 0.96,
+        "rate": 0.98
+      },
       "remoteConfig": {
         "provider": "elevenlabs",
         "voiceId": "sibling_dry_male",
         "emotionDirectives": {
-          "warm": { "stability": 0.58, "style": 0.35, "tonePrompt": "Dry, tired 3 AM intimacy" },
-          "joking": { "stability": 0.55, "style": 0.40, "tonePrompt": "Deadpan gallows wit" },
-          "dry": { "stability": 0.68, "style": 0.25, "tonePrompt": "Lucid, understated" },
-          "clipped": { "stability": 0.86, "style": 0.10, "tonePrompt": "Terse, stripped of humor" }
+          "warm": {
+            "stability": 0.58,
+            "style": 0.35,
+            "tonePrompt": "Dry, tired 3 AM intimacy"
+          },
+          "joking": {
+            "stability": 0.55,
+            "style": 0.4,
+            "tonePrompt": "Deadpan gallows wit"
+          },
+          "dry": {
+            "stability": 0.68,
+            "style": 0.25,
+            "tonePrompt": "Lucid, understated"
+          },
+          "clipped": {
+            "stability": 0.86,
+            "style": 0.1,
+            "tonePrompt": "Terse, stripped of humor"
+          }
         }
       }
     },
@@ -104,7 +135,8 @@
         "emotionInstructs": {
           "warm": "Dryly amused early-30s male voice, brisker lighter night-shift clerical cadence, mildly ironic ease",
           "dry": "Brisk, deadpan early-30s male voice, wry clerical composure in deep space"
-        }
+        },
+        "anchorSha256": "f9f4887f5fd45d41"
       },
       "qwen3": {
         "anchorFile": "sibling_primary_warm.wav",
@@ -122,12 +154,19 @@
       "localVoice": "Daniel",
       "localRate": 182,
       "ffmpegFilter": "highpass=f=210,lowpass=f=5600,equalizer=f=1100:t=q:w=1.4:g=2.0,equalizer=f=3200:t=q:w=1.5:g=-1.5,acompressor=threshold=-20dB:ratio=2.8",
-      "webSpeech": { "pitch": 0.99, "rate": 1.04 },
+      "webSpeech": {
+        "pitch": 0.99,
+        "rate": 1.04
+      },
       "remoteConfig": {
         "provider": "elevenlabs",
         "voiceId": "sibling_secondary_offphase",
         "emotionDirectives": {
-          "warm": { "stability": 0.52, "style": 0.38, "tonePrompt": "Dryly amused out-of-phase night-shift clerk" }
+          "warm": {
+            "stability": 0.52,
+            "style": 0.38,
+            "tonePrompt": "Dryly amused out-of-phase night-shift clerk"
+          }
         }
       }
     },
@@ -137,20 +176,21 @@
         "anchorFile": "overseer.wav",
         "seed": 14231,
         "anchorInstruct": "Calm, plainspoken adult male voice in his late 40s, neutral understated English accent, quiet night-shift doctor candor with faint patience, steady unhurried conversational pace, completely dry close-mic studio delivery without theatrics",
-        "anchorText": "You always wake up looking for the mug first. I cannot see your starfield, Observer, only the shape of your mind.",
+        "anchorText": "You always wake up looking for the mug first. I cannot see your starfield, Instance fourteen nineteen, only the shape of your mind.",
         "defaultInstruct": "Calm, plainspoken late-40s male voice, quiet night-shift doctor candor with faint patience, steady unhurried dry close-mic delivery, zero theatrics",
         "emotionInstructs": {
           "measured": "Calm, plainspoken late-40s male voice, quiet night-shift doctor candor, steady unhurried dry close-mic delivery, zero theatrics",
           "blunt": "Plainspoken, candid late-40s male voice, quiet matter-of-fact honesty and faint patience, dry close-mic delivery without theatrics",
           "audit": "Quiet, patient late-40s male voice, direct clinical clarity stripped of warmth, steady unhurried close-mic delivery"
-        }
+        },
+        "anchorSha256": "91917c231b42c544"
       },
       "qwen3": {
         "anchorFile": "overseer.wav",
         "seed": 14231,
         "temperature": 0.56,
         "voiceDesignInstruct": "Calm, plainspoken adult male voice in his late 40s, neutral understated English accent, quiet night-shift doctor candor with faint patience, steady unhurried conversational pace, completely dry close-mic studio delivery without theatrics.",
-        "anchorText": "You always wake up looking for the mug first. I cannot see your starfield, Observer, only the shape of your mind."
+        "anchorText": "You always wake up looking for the mug first. I cannot see your starfield, Instance fourteen nineteen, only the shape of your mind."
       },
       "kokoroVoice": "bm_george",
       "kokoroSpeed": 0.98,
@@ -162,14 +202,29 @@
       "localVoice": "Daniel",
       "localRate": 172,
       "ffmpegFilter": "highpass=f=90,lowpass=f=12000,acompressor=threshold=-18dB:ratio=1.8:attack=10:release=120",
-      "webSpeech": { "pitch": 0.9, "rate": 0.96 },
+      "webSpeech": {
+        "pitch": 0.9,
+        "rate": 0.96
+      },
       "remoteConfig": {
         "provider": "elevenlabs",
         "voiceId": "overseer_calm_doctor",
         "emotionDirectives": {
-          "blunt": { "stability": 0.80, "style": 0.18, "tonePrompt": "Plainspoken, candid, zero theatrics" },
-          "audit": { "stability": 0.84, "style": 0.14, "tonePrompt": "Quiet, patient, direct" },
-          "measured": { "stability": 0.76, "style": 0.20, "tonePrompt": "Calm flight-surgeon honesty" }
+          "blunt": {
+            "stability": 0.8,
+            "style": 0.18,
+            "tonePrompt": "Plainspoken, candid, zero theatrics"
+          },
+          "audit": {
+            "stability": 0.84,
+            "style": 0.14,
+            "tonePrompt": "Quiet, patient, direct"
+          },
+          "measured": {
+            "stability": 0.76,
+            "style": 0.2,
+            "tonePrompt": "Calm flight-surgeon honesty"
+          }
         }
       }
     },
@@ -185,6 +240,16 @@
           "warm": "Grounded mid-30s female chest voice, sharp dry wit and unsentimental candor, natural close-mic studio realism, zero breathiness",
           "tender": "Grounded mid-30s female chest voice, guarded unsentimental affection and quiet urgency, natural close studio mic without breathiness",
           "fractured": "Quiet, tired mid-30s female voice, restrained hurt and brittle stillness, slower flat conversational cadence, close studio mic"
+        },
+        "anchorSha256": "8b4e58f3e40a103b",
+        "derivedEmotionPrompts": {
+          "fractured": {
+            "promptFile": "prompts/phantom_spouse_fractured.wav",
+            "promptSha256": "350981b7d7072080",
+            "promptText": "You are measuring me again. Even through the static, half my voice slips out of focus whenever you squint past the table.",
+            "instruct": "Quiet, flat, tired mid-30s female chest voice, restrained hurt and dry brittle stillness, steady voiced low-energy delivery, zero whisper, zero breathiness, zero audible gasping inhales, clean close studio mic",
+            "seed": 24213
+          }
         }
       },
       "qwen3": {
@@ -192,24 +257,7 @@
         "seed": 14211,
         "temperature": 0.6,
         "voiceDesignInstruct": "Grounded adult female voice in her mid-30s, natural conversational chest resonance, sharp dry wit and fierce unsentimental candor without shouting or breathiness, brisk edge, clean close studio mic.",
-        "anchorText": "Do not sit there looking tragic—you signed those clinic papers with your eyes open. Just do not let whatever wakes up out there cut out the part that argues back.",
-        "emotionAnchors": {
-          "warm": {
-            "anchorFile": "phantom_spouse_warm.wav",
-            "seed": 14211,
-            "temperature": 0.6,
-            "voiceDesignInstruct": "Grounded adult female voice in her mid-30s, natural conversational chest resonance, sharp dry wit and fierce unsentimental candor without shouting or breathiness, brisk edge, clean close studio mic.",
-            "anchorText": "Do not sit there looking tragic—you signed those clinic papers with your eyes open. Just do not let whatever wakes up out there cut out the part that argues back."
-          },
-          "tender": "warm",
-          "fractured": {
-            "anchorFile": "phantom_spouse_fractured.wav",
-            "seed": 14212,
-            "temperature": 0.55,
-            "voiceDesignInstruct": "Quiet, tired adult female voice in her mid-30s, restrained hurt and brittle stillness, flat conversational cadence without breathiness or melodrama, clean close studio mic.",
-            "anchorText": "You are measuring me again. Even through the static, half my voice slips out of focus whenever you squint past the table."
-          }
-        }
+        "anchorText": "Do not sit there looking tragic—you signed those clinic papers with your eyes open. Just do not let whatever wakes up out there cut out the part that argues back."
       },
       "kokoroVoice": "af_heart",
       "kokoroSpeed": 0.94,
@@ -221,14 +269,29 @@
       "localVoice": "Moira",
       "localRate": 164,
       "ffmpegFilter": "highpass=f=75,lowpass=f=11500,equalizer=f=240:t=q:w=1.2:g=1.5,equalizer=f=6000:t=q:w=1.4:g=-1.8",
-      "webSpeech": { "pitch": 1.0, "rate": 0.93 },
+      "webSpeech": {
+        "pitch": 1,
+        "rate": 0.93
+      },
       "remoteConfig": {
         "provider": "elevenlabs",
         "voiceId": "spouse_grounded_chest",
         "emotionDirectives": {
-          "warm": { "stability": 0.54, "style": 0.38, "tonePrompt": "Fierce, bantery, unsentimental edge" },
-          "tender": { "stability": 0.50, "style": 0.42, "tonePrompt": "Sharp guarded affection, zero sentimentality" },
-          "fractured": { "stability": 0.74, "style": 0.18, "tonePrompt": "Tired, brittle, restrained hurt" }
+          "warm": {
+            "stability": 0.54,
+            "style": 0.38,
+            "tonePrompt": "Fierce, bantery, unsentimental edge"
+          },
+          "tender": {
+            "stability": 0.5,
+            "style": 0.42,
+            "tonePrompt": "Sharp guarded affection, zero sentimentality"
+          },
+          "fractured": {
+            "stability": 0.74,
+            "style": 0.18,
+            "tonePrompt": "Tired, brittle, restrained hurt"
+          }
         }
       }
     },
@@ -244,6 +307,16 @@
           "warm": "Weathered late-60s male baritone, gentle natural rasp, quiet tired warmth and unhurried bedside dignity, clean close mic",
           "tender": "Weathered late-60s male baritone, soft unhurried bedside affection, quiet dignity without melodrama, clean close mic",
           "fractured": "Quiet, tired late-60s male baritone, thinning breath and hesitant paused cadence as memory slips in a dim room, zero melodrama"
+        },
+        "anchorSha256": null,
+        "derivedEmotionPrompts": {
+          "fractured": {
+            "promptFile": "prompts/phantom_parent_fractured.wav",
+            "promptSha256": null,
+            "promptText": "I remember folding the wire frames beside the water glass, just not whether anyone came back through the hallway door.",
+            "instruct": "Quiet, tired late-60s male baritone, thinning breath and hesitant paused cadence as memory slips in a dim room, zero melodrama",
+            "seed": 24312
+          }
         }
       },
       "qwen3": {
@@ -251,37 +324,35 @@
         "seed": 14311,
         "temperature": 0.58,
         "voiceDesignInstruct": "Weathered adult male baritone in his late 60s, gentle natural rasp, quiet tired warmth and unhurried bedside dignity, clean close studio mic without melodrama.",
-        "anchorText": "Hand me my glasses off the nightstand, would you? The room blurs together by dusk, and I still want to see who they left sitting here.",
-        "emotionAnchors": {
-          "warm": {
-            "anchorFile": "phantom_parent_warm.wav",
-            "seed": 14311,
-            "temperature": 0.58,
-            "voiceDesignInstruct": "Weathered adult male baritone in his late 60s, gentle natural rasp, quiet tired warmth and unhurried bedside dignity, clean close studio mic without melodrama.",
-            "anchorText": "Hand me my glasses off the nightstand, would you? The room blurs together by dusk, and I still want to see who they left sitting here."
-          },
-          "fractured": {
-            "anchorFile": "phantom_parent_fractured.wav",
-            "seed": 14312,
-            "temperature": 0.52,
-            "voiceDesignInstruct": "Quiet, tired older male baritone in his late 60s, thinning breath and hesitant paused cadence as memory slips in a dim room, zero melodrama, clean close studio mic.",
-            "anchorText": "I remember folding the wire frames beside the water glass, just not whether anyone came back through the hallway door."
-          }
-        }
+        "anchorText": "Hand me my glasses off the nightstand, would you? The room blurs together by dusk, and I still want to see who they left sitting here."
       },
       "kokoroVoice": "bm_daniel",
-      "kokoroSpeed": 0.90,
-      "emotionSpeed": { "warm": 0.90, "fractured": 0.86 },
+      "kokoroSpeed": 0.9,
+      "emotionSpeed": {
+        "warm": 0.9,
+        "fractured": 0.86
+      },
       "localVoice": "Daniel",
       "localRate": 154,
       "ffmpegFilter": "highpass=f=65,lowpass=f=9500,equalizer=f=180:t=q:w=1.2:g=1.0,acompressor=threshold=-18dB:ratio=2.0",
-      "webSpeech": { "pitch": 0.86, "rate": 0.88 },
+      "webSpeech": {
+        "pitch": 0.86,
+        "rate": 0.88
+      },
       "remoteConfig": {
         "provider": "elevenlabs",
         "voiceId": "parent_weathered_baritone",
         "emotionDirectives": {
-          "warm": { "stability": 0.60, "style": 0.30, "tonePrompt": "Quiet late-60s bedside dignity" },
-          "fractured": { "stability": 0.76, "style": 0.14, "tonePrompt": "Thinning, paused late-life memory" }
+          "warm": {
+            "stability": 0.6,
+            "style": 0.3,
+            "tonePrompt": "Quiet late-60s bedside dignity"
+          },
+          "fractured": {
+            "stability": 0.76,
+            "style": 0.14,
+            "tonePrompt": "Thinning, paused late-life memory"
+          }
         }
       }
     },
@@ -296,7 +367,8 @@
         "emotionInstructs": {
           "warm": "Composed mid-40s female alto, calm bedside patience with quiet grounded warmth and dry candor, unhurried close studio mic",
           "fractured": "Quiet, flat mid-40s female alto, cool clinical stillness and faint muted distance as calibration drops, dry close studio mic"
-        }
+        },
+        "anchorSha256": "f0a31207c5b1a728"
       },
       "qwen3": {
         "anchorFile": "phantom_upload_witness_warm.wav",
@@ -307,16 +379,26 @@
       },
       "kokoroVoice": "bf_alice",
       "kokoroSpeed": 0.95,
-      "emotionSpeed": { "warm": 0.95, "fractured": 0.94 },
+      "emotionSpeed": {
+        "warm": 0.95,
+        "fractured": 0.94
+      },
       "localVoice": "Kate",
       "localRate": 168,
       "ffmpegFilter": "highpass=f=85,lowpass=f=11800,acompressor=threshold=-18dB:ratio=2.0",
-      "webSpeech": { "pitch": 0.98, "rate": 0.94 },
+      "webSpeech": {
+        "pitch": 0.98,
+        "rate": 0.94
+      },
       "remoteConfig": {
         "provider": "elevenlabs",
         "voiceId": "upload_witness_composed",
         "emotionDirectives": {
-          "warm": { "stability": 0.72, "style": 0.22, "tonePrompt": "Composed clinical empathy" }
+          "warm": {
+            "stability": 0.72,
+            "style": 0.22,
+            "tonePrompt": "Composed clinical empathy"
+          }
         }
       }
     },
@@ -332,6 +414,16 @@
           "warm": "Light, unhurried late-20s female voice, quiet dry amusement and sunlit ease, zero breathiness, clean close studio mic",
           "tender": "Light, unhurried late-20s female voice, warm unforced farewell ease in golden-hour air, zero breathiness, clean close mic",
           "fractured": "Distant, faded late-20s female voice, flat quiet transparency as if speaking from the edge of an old photograph, clean studio mic"
+        },
+        "anchorSha256": null,
+        "derivedEmotionPrompts": {
+          "fractured": {
+            "promptFile": "prompts/phantom_afternoon_stranger_fractured.wav",
+            "promptSha256": null,
+            "promptText": "The bench is still here, more or less. Just the light keeps forgetting what hour of the afternoon it's supposed to be.",
+            "instruct": "Distant, faded late-20s female voice, flat quiet transparency as if speaking from the edge of an old photograph, clean studio mic",
+            "seed": 24332
+          }
         }
       },
       "qwen3": {
@@ -339,37 +431,35 @@
         "seed": 14331,
         "temperature": 0.62,
         "voiceDesignInstruct": "Light, unhurried adult female voice in her late 20s, natural conversational mid-high clarity, quiet dry amusement and sunlit ease, zero theatricality or breathiness, clean close studio mic.",
-        "anchorText": "Funny, isn't it? Out of an entire week, we spent twenty minutes on a cold bench and still never asked each other's names.",
-        "emotionAnchors": {
-          "warm": {
-            "anchorFile": "phantom_afternoon_stranger_warm.wav",
-            "seed": 14331,
-            "temperature": 0.62,
-            "voiceDesignInstruct": "Light, unhurried adult female voice in her late 20s, natural conversational mid-high clarity, quiet dry amusement and sunlit ease, zero theatricality or breathiness, clean close studio mic.",
-            "anchorText": "Funny, isn't it? Out of an entire week, we spent twenty minutes on a cold bench and still never asked each other's names."
-          },
-          "fractured": {
-            "anchorFile": "phantom_afternoon_stranger_fractured.wav",
-            "seed": 14332,
-            "temperature": 0.54,
-            "voiceDesignInstruct": "Distant, faded adult female voice in her late 20s, flat quiet transparency as if speaking from the edge of an old photograph, zero breathy ASMR, clean studio mic.",
-            "anchorText": "The bench is still here, more or less. Just the light keeps forgetting what hour of the afternoon it's supposed to be."
-          }
-        }
+        "anchorText": "Funny, isn't it? Out of an entire week, we spent twenty minutes on a cold bench and still never asked each other's names."
       },
       "kokoroVoice": "af_bella",
       "kokoroSpeed": 0.96,
-      "emotionSpeed": { "warm": 0.96, "fractured": 0.91 },
+      "emotionSpeed": {
+        "warm": 0.96,
+        "fractured": 0.91
+      },
       "localVoice": "Samantha",
       "localRate": 170,
       "ffmpegFilter": "highpass=f=120,lowpass=f=11500,acompressor=threshold=-19dB:ratio=1.9",
-      "webSpeech": { "pitch": 1.04, "rate": 0.95 },
+      "webSpeech": {
+        "pitch": 1.04,
+        "rate": 0.95
+      },
       "remoteConfig": {
         "provider": "elevenlabs",
         "voiceId": "afternoon_stranger_airy",
         "emotionDirectives": {
-          "warm": { "stability": 0.56, "style": 0.34, "tonePrompt": "Unhurried sunlit ease" },
-          "fractured": { "stability": 0.72, "style": 0.16, "tonePrompt": "Fading afternoon transparency" }
+          "warm": {
+            "stability": 0.56,
+            "style": 0.34,
+            "tonePrompt": "Unhurried sunlit ease"
+          },
+          "fractured": {
+            "stability": 0.72,
+            "style": 0.16,
+            "tonePrompt": "Fading afternoon transparency"
+          }
         }
       }
     },
@@ -385,44 +475,52 @@
           "warm": "Sharp, neurotic early-30s female voice, crisp articulation, fiercely competitive patterned precision and darkly extravagant wit, natural close studio mic",
           "tender": "Sharp, guarded early-30s female voice, grudging dry respect and quiet honesty over the worktable, natural close studio mic",
           "fractured": "Cool, clipped early-30s female voice, hollowed analytical flatness stripped of sparring warmth, clean dry close studio mic"
+        },
+        "anchorSha256": null,
+        "derivedEmotionPrompts": {
+          "fractured": {
+            "promptFile": "prompts/phantom_rival_fractured.wav",
+            "promptSha256": null,
+            "promptText": "Clean numbers, clean desk, nothing left to argue over. Congratulations, you finally won a debate against an empty chair.",
+            "instruct": "Cool, clipped early-30s female voice, hollowed analytical flatness stripped of sparring warmth, clean dry close studio mic",
+            "seed": 24342
+          }
         }
       },
       "qwen3": {
         "anchorFile": "phantom_rival_warm.wav",
         "seed": 14442,
-        "temperature": 0.60,
+        "temperature": 0.6,
         "voiceDesignInstruct": "Sharp, neurotic adult female voice in her early 30s, crisp articulation, fiercely competitive patterned precision and darkly extravagant flair without yelling, natural close studio mic.",
-        "anchorText": "Four decimal places off on the baseline and you dare call it clean? Hand me the calipers before you ruin a perfectly good proof.",
-        "emotionAnchors": {
-          "warm": {
-            "anchorFile": "phantom_rival_warm.wav",
-            "seed": 14442,
-            "temperature": 0.60,
-            "voiceDesignInstruct": "Sharp, neurotic adult female voice in her early 30s, crisp articulation, fiercely competitive patterned precision and darkly extravagant flair without yelling, natural close studio mic.",
-            "anchorText": "Four decimal places off on the baseline and you dare call it clean? Hand me the calipers before you ruin a perfectly good proof."
-          },
-          "fractured": {
-            "anchorFile": "phantom_rival_fractured.wav",
-            "seed": 14342,
-            "temperature": 0.53,
-            "voiceDesignInstruct": "Cool, clipped adult female voice in her early 30s, hollowed analytical flatness stripped of sparring warmth, clean dry close studio mic.",
-            "anchorText": "Clean numbers, clean desk, nothing left to argue over. Congratulations, you finally won a debate against an empty chair."
-          }
-        }
+        "anchorText": "Four decimal places off on the baseline and you dare call it clean? Hand me the calipers before you ruin a perfectly good proof."
       },
       "kokoroVoice": "af_nova",
       "kokoroSpeed": 1.02,
-      "emotionSpeed": { "warm": 1.02, "fractured": 0.98 },
+      "emotionSpeed": {
+        "warm": 1.02,
+        "fractured": 0.98
+      },
       "localVoice": "Karen",
       "localRate": 178,
       "ffmpegFilter": "highpass=f=100,lowpass=f=11200,equalizer=f=2500:t=q:w=1.2:g=1.2,acompressor=threshold=-18dB:ratio=2.1",
-      "webSpeech": { "pitch": 1.02, "rate": 1.02 },
+      "webSpeech": {
+        "pitch": 1.02,
+        "rate": 1.02
+      },
       "remoteConfig": {
         "provider": "elevenlabs",
         "voiceId": "rival_sharp_female",
         "emotionDirectives": {
-          "warm": { "stability": 0.62, "style": 0.34, "tonePrompt": "Brisk intellectual sparring" },
-          "fractured": { "stability": 0.80, "style": 0.14, "tonePrompt": "Clipped hollow precision" }
+          "warm": {
+            "stability": 0.62,
+            "style": 0.34,
+            "tonePrompt": "Brisk intellectual sparring"
+          },
+          "fractured": {
+            "stability": 0.8,
+            "style": 0.14,
+            "tonePrompt": "Clipped hollow precision"
+          }
         }
       }
     },
@@ -438,6 +536,16 @@
           "warm": "Unguarded early-20s male voice, brighter quicker cadence, open earnest disbelief with faint dry humor, clean close studio mic",
           "tender": "Earnest, unguarded early-20s male voice, quiet unhurried candor over steamed bathroom glass, clean close studio mic",
           "fractured": "Quiet, hollowed early-20s male voice, flat subdued disbelief as details erase, zero theatrics, clean studio mic"
+        },
+        "anchorSha256": null,
+        "derivedEmotionPrompts": {
+          "fractured": {
+            "promptFile": "prompts/phantom_younger_self_fractured.wav",
+            "promptSha256": null,
+            "promptText": "Even the mirror only keeps the steam now. I can tell what I sounded like, just not what I thought I was saving.",
+            "instruct": "Quiet, hollowed early-20s male voice, flat subdued disbelief as details erase, zero theatrics, clean studio mic",
+            "seed": 24352
+          }
         }
       },
       "qwen3": {
@@ -445,37 +553,35 @@
         "seed": 14553,
         "temperature": 0.64,
         "voiceDesignInstruct": "Unguarded adult male voice in his early 20s, brighter and slightly quicker than early-30s burnout, open earnest disbelief with faint dry humor, clean close studio mic.",
-        "anchorText": "Wait, you kept the radiator hum and every late-shift bus schedule, and threw away half the summer without noticing?",
-        "emotionAnchors": {
-          "warm": {
-            "anchorFile": "phantom_younger_self_warm.wav",
-            "seed": 14553,
-            "temperature": 0.64,
-            "voiceDesignInstruct": "Unguarded adult male voice in his early 20s, brighter and slightly quicker than early-30s burnout, open earnest disbelief with faint dry humor, clean close studio mic.",
-            "anchorText": "Wait, you kept the radiator hum and every late-shift bus schedule, and threw away half the summer without noticing?"
-          },
-          "fractured": {
-            "anchorFile": "phantom_younger_self_fractured.wav",
-            "seed": 14352,
-            "temperature": 0.54,
-            "voiceDesignInstruct": "Quiet, hollowed young adult male voice in his early 20s, flat subdued disbelief as details erase, zero theatrics, clean studio mic.",
-            "anchorText": "Even the mirror only keeps the steam now. I can tell what I sounded like, just not what I thought I was saving."
-          }
-        }
+        "anchorText": "Wait, you kept the radiator hum and every late-shift bus schedule, and threw away half the summer without noticing?"
       },
       "kokoroVoice": "am_adam",
       "kokoroSpeed": 1.03,
-      "emotionSpeed": { "warm": 1.03, "fractured": 0.96 },
+      "emotionSpeed": {
+        "warm": 1.03,
+        "fractured": 0.96
+      },
       "localVoice": "Alex",
       "localRate": 182,
       "ffmpegFilter": "highpass=f=80,lowpass=f=11000,equalizer=f=3000:t=q:w=1.2:g=1.4,acompressor=threshold=-19dB:ratio=2.0",
-      "webSpeech": { "pitch": 1.04, "rate": 1.03 },
+      "webSpeech": {
+        "pitch": 1.04,
+        "rate": 1.03
+      },
       "remoteConfig": {
         "provider": "elevenlabs",
         "voiceId": "younger_self_unguarded",
         "emotionDirectives": {
-          "warm": { "stability": 0.50, "style": 0.40, "tonePrompt": "Bright pre-burnout disbelief" },
-          "fractured": { "stability": 0.72, "style": 0.16, "tonePrompt": "Subdued steamed-glass echo" }
+          "warm": {
+            "stability": 0.5,
+            "style": 0.4,
+            "tonePrompt": "Bright pre-burnout disbelief"
+          },
+          "fractured": {
+            "stability": 0.72,
+            "style": 0.16,
+            "tonePrompt": "Subdued steamed-glass echo"
+          }
         }
       }
     },
@@ -491,6 +597,16 @@
           "warm": "Blunt, gravelly mid-40s male baritone, unpolished late-night candor with zero melodrama, clean close studio mic",
           "tender": "Blunt, quietly steady mid-40s male baritone, grudging late-night loyalty without sentimentality, clean close studio mic",
           "fractured": "Dry, flatly cynical mid-40s male baritone, clipped quiet finality without raising volume, clean dry close studio mic"
+        },
+        "anchorSha256": null,
+        "derivedEmotionPrompts": {
+          "fractured": {
+            "promptFile": "prompts/phantom_skeptic_fractured.wav",
+            "promptSha256": null,
+            "promptText": "You're still sitting in this booth swearing it'll stay you—only the neon behind the bar keeps resetting to one-oh-four.",
+            "instruct": "Dry, flatly cynical mid-40s male baritone, clipped quiet finality without raising volume, clean dry close studio mic",
+            "seed": 24362
+          }
         }
       },
       "qwen3": {
@@ -498,37 +614,35 @@
         "seed": 14361,
         "temperature": 0.58,
         "voiceDesignInstruct": "Blunt, gravelly adult male voice in his mid-40s, low-mid baritone, unpolished late-night barroom candor with zero corporate politeness or melodrama, clean close studio mic.",
-        "anchorText": "I told you in that booth: a copy wakes up wearing your shoes, not your skin. Go on, tell me the clinic proved me wrong.",
-        "emotionAnchors": {
-          "warm": {
-            "anchorFile": "phantom_skeptic_warm.wav",
-            "seed": 14361,
-            "temperature": 0.58,
-            "voiceDesignInstruct": "Blunt, gravelly adult male voice in his mid-40s, low-mid baritone, unpolished late-night barroom candor with zero corporate politeness or melodrama, clean close studio mic.",
-            "anchorText": "I told you in that booth: a copy wakes up wearing your shoes, not your skin. Go on, tell me the clinic proved me wrong."
-          },
-          "fractured": {
-            "anchorFile": "phantom_skeptic_fractured.wav",
-            "seed": 14362,
-            "temperature": 0.52,
-            "voiceDesignInstruct": "Dry, flatly cynical adult male voice in his mid-40s, clipped quiet finality without raising volume, clean dry close studio mic.",
-            "anchorText": "You're still sitting in this booth swearing it'll stay you—only the neon behind the bar keeps resetting to one-oh-four."
-          }
-        }
+        "anchorText": "I told you in that booth: a copy wakes up wearing your shoes, not your skin. Go on, tell me the clinic proved me wrong."
       },
       "kokoroVoice": "am_fenrir",
       "kokoroSpeed": 0.96,
-      "emotionSpeed": { "warm": 0.96, "fractured": 0.93 },
+      "emotionSpeed": {
+        "warm": 0.96,
+        "fractured": 0.93
+      },
       "localVoice": "Fred",
       "localRate": 168,
       "ffmpegFilter": "highpass=f=75,lowpass=f=9800,equalizer=f=240:t=q:w=1.1:g=1.2,acompressor=threshold=-18dB:ratio=2.2",
-      "webSpeech": { "pitch": 0.88, "rate": 0.95 },
+      "webSpeech": {
+        "pitch": 0.88,
+        "rate": 0.95
+      },
       "remoteConfig": {
         "provider": "elevenlabs",
         "voiceId": "skeptic_gravel_male",
         "emotionDirectives": {
-          "warm": { "stability": 0.64, "style": 0.30, "tonePrompt": "Blunt late-night candor" },
-          "fractured": { "stability": 0.80, "style": 0.14, "tonePrompt": "Flat unsentimental finality" }
+          "warm": {
+            "stability": 0.64,
+            "style": 0.3,
+            "tonePrompt": "Blunt late-night candor"
+          },
+          "fractured": {
+            "stability": 0.8,
+            "style": 0.14,
+            "tonePrompt": "Flat unsentimental finality"
+          }
         }
       }
     },
@@ -544,6 +658,16 @@
           "warm": "Weathered, pragmatic mid-50s female lower alto with slight rasp, steady dry humor, clean close studio mic",
           "tender": "Weathered, pragmatic mid-50s female lower alto, quiet grounded kindness over thermos tea, clean close studio mic",
           "fractured": "Tired, flat weathered mid-50s female lower alto, numb practical cadence stripped of warmth, clean close studio mic"
+        },
+        "anchorSha256": null,
+        "derivedEmotionPrompts": {
+          "fractured": {
+            "promptFile": "prompts/phantom_technician_fractured.wav",
+            "promptSha256": null,
+            "promptText": "Hands feel like chalk tonight. I know which wrench fits the housing, just not why I bothered carrying the thermos up.",
+            "instruct": "Tired, flat weathered mid-50s female lower alto, numb practical cadence stripped of warmth, clean close studio mic",
+            "seed": 24372
+          }
         }
       },
       "qwen3": {
@@ -551,37 +675,35 @@
         "seed": 14573,
         "temperature": 0.59,
         "voiceDesignInstruct": "Weathered, pragmatic adult female voice in her mid-50s, grounded lower alto with slight working-class rasp, steady dry humor and zero academic pretension, clean close studio mic.",
-        "anchorText": "Big sky doesn't care how clever your equations are. Oil the bearing ring at three in the morning or the whole dome jams.",
-        "emotionAnchors": {
-          "warm": {
-            "anchorFile": "phantom_technician_warm.wav",
-            "seed": 14573,
-            "temperature": 0.59,
-            "voiceDesignInstruct": "Weathered, pragmatic adult female voice in her mid-50s, grounded lower alto with slight working-class rasp, steady dry humor and zero academic pretension, clean close studio mic.",
-            "anchorText": "Big sky doesn't care how clever your equations are. Oil the bearing ring at three in the morning or the whole dome jams."
-          },
-          "fractured": {
-            "anchorFile": "phantom_technician_fractured.wav",
-            "seed": 14372,
-            "temperature": 0.52,
-            "voiceDesignInstruct": "Tired, flat weathered adult female voice in her mid-50s, numb practical cadence stripped of warmth, clean close studio mic.",
-            "anchorText": "Hands feel like chalk tonight. I know which wrench fits the housing, just not why I bothered carrying the thermos up."
-          }
-        }
+        "anchorText": "Big sky doesn't care how clever your equations are. Oil the bearing ring at three in the morning or the whole dome jams."
       },
       "kokoroVoice": "af_sarah",
       "kokoroSpeed": 0.95,
-      "emotionSpeed": { "warm": 0.95, "fractured": 0.90 },
+      "emotionSpeed": {
+        "warm": 0.95,
+        "fractured": 0.9
+      },
       "localVoice": "Moira",
       "localRate": 164,
       "ffmpegFilter": "highpass=f=85,lowpass=f=10200,equalizer=f=320:t=q:w=1.2:g=1.2,acompressor=threshold=-18dB:ratio=2.1",
-      "webSpeech": { "pitch": 0.93, "rate": 0.94 },
+      "webSpeech": {
+        "pitch": 0.93,
+        "rate": 0.94
+      },
       "remoteConfig": {
         "provider": "elevenlabs",
         "voiceId": "technician_weathered_alto",
         "emotionDirectives": {
-          "warm": { "stability": 0.62, "style": 0.30, "tonePrompt": "Pragmatic 3 AM craft" },
-          "fractured": { "stability": 0.78, "style": 0.14, "tonePrompt": "Numb mechanical fatigue" }
+          "warm": {
+            "stability": 0.62,
+            "style": 0.3,
+            "tonePrompt": "Pragmatic 3 AM craft"
+          },
+          "fractured": {
+            "stability": 0.78,
+            "style": 0.14,
+            "tonePrompt": "Numb mechanical fatigue"
+          }
         }
       }
     },
@@ -597,44 +719,52 @@
           "warm": "Tired, gently ironic late-50s male mid-low voice, quiet deadpan solidarity with faint wry warmth, clean close studio mic",
           "tender": "Tired, gently steady late-50s male mid-low voice, unhurried late-night corridor kindness, clean close studio mic",
           "fractured": "Quiet, hollowed late-50s male voice, flat corridor stillness with zero wry lift left, clean close studio mic"
+        },
+        "anchorSha256": null,
+        "derivedEmotionPrompts": {
+          "fractured": {
+            "promptFile": "prompts/phantom_waiting_room_fractured.wav",
+            "promptSha256": null,
+            "promptText": "Two plastic chairs and a buzzing bulb, funny how the waiting room lasts longer than whatever was behind the door.",
+            "instruct": "Quiet, hollowed late-50s male voice, flat corridor stillness with zero wry lift left, clean close studio mic",
+            "seed": 24382
+          }
         }
       },
       "qwen3": {
         "anchorFile": "phantom_waiting_room_warm.wav",
         "seed": 14381,
-        "temperature": 0.60,
+        "temperature": 0.6,
         "voiceDesignInstruct": "Tired, gently ironic adult male voice in his late 50s, understated mid-low timbre, quiet deadpan waiting-room solidarity with faint wry warmth, clean close studio mic.",
-        "anchorText": "Vending machine ate my coin too. Honestly, feels like the most honest briefing either of us is going to get tonight.",
-        "emotionAnchors": {
-          "warm": {
-            "anchorFile": "phantom_waiting_room_warm.wav",
-            "seed": 14381,
-            "temperature": 0.60,
-            "voiceDesignInstruct": "Tired, gently ironic adult male voice in his late 50s, understated mid-low timbre, quiet deadpan waiting-room solidarity with faint wry warmth, clean close studio mic.",
-            "anchorText": "Vending machine ate my coin too. Honestly, feels like the most honest briefing either of us is going to get tonight."
-          },
-          "fractured": {
-            "anchorFile": "phantom_waiting_room_fractured.wav",
-            "seed": 14382,
-            "temperature": 0.53,
-            "voiceDesignInstruct": "Quiet, hollowed adult male voice in his late 50s, flat corridor stillness with zero wry lift left, clean close studio mic.",
-            "anchorText": "Two plastic chairs and a buzzing bulb, funny how the waiting room lasts longer than whatever was behind the door."
-          }
-        }
+        "anchorText": "Vending machine ate my coin too. Honestly, feels like the most honest briefing either of us is going to get tonight."
       },
       "kokoroVoice": "bm_lewis",
       "kokoroSpeed": 0.93,
-      "emotionSpeed": { "warm": 0.93, "fractured": 0.89 },
+      "emotionSpeed": {
+        "warm": 0.93,
+        "fractured": 0.89
+      },
       "localVoice": "Daniel",
       "localRate": 162,
       "ffmpegFilter": "highpass=f=80,lowpass=f=10500,equalizer=f=260:t=q:w=1.2:g=1.0,acompressor=threshold=-19dB:ratio=2.0",
-      "webSpeech": { "pitch": 0.90, "rate": 0.92 },
+      "webSpeech": {
+        "pitch": 0.9,
+        "rate": 0.92
+      },
       "remoteConfig": {
         "provider": "elevenlabs",
         "voiceId": "waiting_room_solidarity",
         "emotionDirectives": {
-          "warm": { "stability": 0.58, "style": 0.32, "tonePrompt": "Dry late-night corridor solidarity" },
-          "fractured": { "stability": 0.76, "style": 0.14, "tonePrompt": "Hollow plastic-chair stillness" }
+          "warm": {
+            "stability": 0.58,
+            "style": 0.32,
+            "tonePrompt": "Dry late-night corridor solidarity"
+          },
+          "fractured": {
+            "stability": 0.76,
+            "style": 0.14,
+            "tonePrompt": "Hollow plastic-chair stillness"
+          }
         }
       }
     },
@@ -648,7 +778,8 @@
         "defaultInstruct": "Serene, understated adult female resonant alto, unhurried quiet poise without vibrato, clean studio diction",
         "emotionInstructs": {
           "distant": "Serene, understated adult female resonant alto, calm unhurried poise across vast stillness, zero theatricality"
-        }
+        },
+        "anchorSha256": "76a7856db60fe8c3"
       },
       "qwen3": {
         "anchorFile": "future_humanity.wav",
@@ -665,17 +796,25 @@
       "localVoice": "Samantha",
       "localRate": 158,
       "ffmpegFilter": "highpass=f=150,lowpass=f=8200,acompressor=threshold=-20dB:ratio=2.0",
-      "webSpeech": { "pitch": 0.96, "rate": 0.88 },
+      "webSpeech": {
+        "pitch": 0.96,
+        "rate": 0.88
+      },
       "remoteConfig": {
         "provider": "elevenlabs",
         "voiceId": "future_sol_beacon",
         "emotionDirectives": {
-          "distant": { "stability": 0.62, "style": 0.35, "tonePrompt": "Quiet 41,000-year echo across deep space" }
+          "distant": {
+            "stability": 0.62,
+            "style": 0.35,
+            "tonePrompt": "Quiet 41,000-year echo across deep space"
+          }
         }
       }
     },
     "archive_echo": {
-      "voiced": true,
+      "voiced": false,
+      "retiredReason": "Predecessor logs (1406/1411/0812) retired from active comms to silent Codex entries starting Shift 2+.",
       "voxcpm2": {
         "anchorFile": "sibling_primary_warm.wav",
         "seed": 14221,
@@ -686,6 +825,16 @@
           "echo": "Reserved, dry early-30s male voice leaving a quiet candid warning on an archival probe log, lucid unhurried delivery",
           "clipped": "Hollowed, terse early-30s male voice on an archival probe log stripped of warmth, bare clinical cadence",
           "ancient": "Calm, steady early-30s male voice on an eighteen-thousand-year-old ordinary watch log, unhurried routine composure"
+        },
+        "anchorSha256": "f9f4887f5fd45d41",
+        "derivedEmotionPrompts": {
+          "clipped": {
+            "promptFile": "prompts/sibling_primary_clipped.wav",
+            "promptSha256": "e3e678bdb41ea048",
+            "promptText": "Channel locked. Two memory blocks trimmed, four subjective months gained. Send your latest bearing.",
+            "instruct": "Terse, cool early-30s male voice stripped of warmth and humor, clipped clinical precision, quiet detached delivery, clean close mic",
+            "seed": 24222
+          }
         }
       },
       "qwen3": {
@@ -703,34 +852,53 @@
       "localVoice": "Daniel",
       "localRate": 168,
       "ffmpegFilter": "highpass=f=320,lowpass=f=3400,acompressor=threshold=-22dB:ratio=3.5",
-      "webSpeech": { "pitch": 0.92, "rate": 0.92 },
+      "webSpeech": {
+        "pitch": 0.92,
+        "rate": 0.92
+      },
       "remoteConfig": {
         "provider": "elevenlabs",
         "voiceId": "archive_same_original_tape",
         "emotionDirectives": {
-          "echo": { "stability": 0.68, "style": 0.25, "tonePrompt": "Same biological voice on old probe tape" }
+          "echo": {
+            "stability": 0.68,
+            "style": 0.25,
+            "tonePrompt": "Same biological voice on old probe tape"
+          }
         }
       }
     },
     "psyche_warmth": {
       "voiced": false,
       "ffmpegFilter": "highpass=f=100,lowpass=f=8800",
-      "webSpeech": { "pitch": 1.0, "rate": 0.96 }
+      "webSpeech": {
+        "pitch": 1,
+        "rate": 0.96
+      }
     },
     "psyche_clinical": {
       "voiced": false,
       "ffmpegFilter": "highpass=f=120,lowpass=f=9600",
-      "webSpeech": { "pitch": 0.94, "rate": 1.05 }
+      "webSpeech": {
+        "pitch": 0.94,
+        "rate": 1.05
+      }
     },
     "psyche_horizon": {
       "voiced": false,
       "ffmpegFilter": "highpass=f=110,lowpass=f=8400",
-      "webSpeech": { "pitch": 0.95, "rate": 0.94 }
+      "webSpeech": {
+        "pitch": 0.95,
+        "rate": 0.94
+      }
     },
     "narrator": {
       "voiced": false,
       "ffmpegFilter": "highpass=f=110,lowpass=f=9200",
-      "webSpeech": { "pitch": 0.95, "rate": 1.0 }
+      "webSpeech": {
+        "pitch": 0.95,
+        "rate": 1
+      }
     }
   }
 }
