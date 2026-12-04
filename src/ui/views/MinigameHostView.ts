@@ -18,6 +18,7 @@ import type { MinigameGradeTier, StateStore } from '../../engine/StateStore';
 import type { TargetShowcaseScene } from '../../engine/TargetShowcaseScene';
 import type { TelemetryLogger } from '../../engine/TelemetryLogger';
 import { platform } from '../../platform/PlatformAdapter';
+import { type IrisShiftPip, OpticalIrisStageView } from './OpticalIrisStageView';
 
 export interface MinigameLaunchOptions {
   iterationIndex?: number;
@@ -50,8 +51,9 @@ export class MinigameHostView {
   private activeLaunchOpts: MinigameLaunchOptions | undefined = undefined;
   private activeOnDecoded: ((spec: AnomalySpec) => void) | undefined = undefined;
   private activeBackdrop3D: Minigame3DConfig | null = null;
+  private exitIrisStage: OpticalIrisStageView | null = null;
+  private activeFinaleClose: (() => void) | null = null;
   private finaleRevealTimerId: number | null = null;
-  private finaleArcTimerId: number | null = null;
   private finaleTimerId: number | null = null;
   private unbindControls: (() => void) | null = null;
   private onActiveChangeCb: ((minigameId: string | null) => void) | null = null;
@@ -367,19 +369,26 @@ export class MinigameHostView {
     }
   }
 
+  private ensureExitIrisStage(): OpticalIrisStageView | null {
+    if (this.exitIrisStage) return this.exitIrisStage;
+    const finale = this.root.querySelector<HTMLElement>('#mg-capture-finale');
+    const mount = this.root.querySelector<HTMLElement>('#mg-finale-canvas-mount');
+    if (!finale || !mount) return null;
+    this.exitIrisStage = new OpticalIrisStageView(finale, mount);
+    return this.exitIrisStage;
+  }
+
   /**
    * Stops input & audio while keeping the live 2D canvas and 3D star dome rendered
    * so `optical_pullback` transitions out smoothly instead of animating an empty black box.
    */
   private freezeForExit(): void {
     this.isExiting = true;
+    this.activeFinaleClose = null;
+    this.exitIrisStage?.hide();
     if (this.finaleRevealTimerId !== null) {
       clearTimeout(this.finaleRevealTimerId);
       this.finaleRevealTimerId = null;
-    }
-    if (this.finaleArcTimerId !== null) {
-      clearTimeout(this.finaleArcTimerId);
-      this.finaleArcTimerId = null;
     }
     if (this.finaleTimerId !== null) {
       clearTimeout(this.finaleTimerId);
@@ -405,7 +414,6 @@ export class MinigameHostView {
     this.isFinishing = true;
 
     const prevState = this.store.getState();
-    const prevAnomaly = prevState.anomalyProgress;
     const wasAlreadyDecoded = prevState.decodedMinigameTargets.includes(spec.id);
     const resolvedGrade: MinigameGradeTier =
       result.grade === 'partial' ? 'partial' : 'clean';
@@ -427,8 +435,6 @@ export class MinigameHostView {
     this.store.recordMinigameRun(mg.id);
 
     const nextState = this.store.getState();
-    const nextAnomaly = nextState.anomalyProgress;
-    const gained = Math.max(0, nextAnomaly - prevAnomaly);
 
     this.telemetry.record('minigame_complete', nextState, {
       minigameId: mg.id,
@@ -444,8 +450,6 @@ export class MinigameHostView {
     const outcomeEl = this.root.querySelector<HTMLElement>('#mg-finale-outcome');
     const visualEl = this.root.querySelector<HTMLElement>('#mg-finale-visual');
     const snipEl = this.root.querySelector<HTMLElement>('#mg-finale-snippet');
-    const mandateEl = this.root.querySelector<HTMLElement>('#mg-finale-mandate');
-    const prinEl = this.root.querySelector<HTMLElement>('#mg-finale-principle');
     const logBtn = this.root.querySelector<HTMLButtonElement>('#mg-btn-log-dossier');
     const timerFill = this.root.querySelector<HTMLElement>('#mg-finale-timer-fill');
 
@@ -458,95 +462,63 @@ export class MinigameHostView {
       const quota = this.store.getShiftQuotaStatus(nextState.shift);
       const targetInShift = shiftTargets.includes(spec.id);
 
+      const shiftPips: IrisShiftPip[] = shiftTargets.map((id) => ({
+        required: requiredIds.includes(id),
+        done: nextState.decodedMinigameTargets.includes(id),
+        justEarned: id === spec.id && !wasAlreadyDecoded,
+        grade: nextState.decodedGrades[id],
+      }));
+
       gradeEl.textContent = targetInShift
-        ? `SHIFT ${nextState.shift} · ${quota.requiredDone} OF ${quota.requiredIds.length} REQUIRED`
+        ? `SHIFT ${nextState.shift} · ${quota.requiredDone} OF ${quota.requiredIds.length}`
         : `SHIFT ${nextState.shift} · SURVEY LOGGED`;
       gainEl.textContent = spec.label;
 
       if (outcomeEl) {
-        const badgeLabel = resolvedGrade === 'partial' ? 'PARTIAL' : 'CLEAN LOCK';
-        const consequence = resolvedGrade === 'partial' ? 'BASELINE TRACE' : '';
+        const badgeLabel = resolvedGrade === 'partial' ? 'PARTIAL LOCK' : 'CLEAN LOCK';
         outcomeEl.dataset.grade = resolvedGrade;
-        outcomeEl.innerHTML = `<span class="mg-outcome-badge">${badgeLabel}</span>${
-          consequence ? `<span class="mg-outcome-consequence">${consequence}</span>` : ''
-        }`;
+        outcomeEl.innerHTML = `<span class="mg-outcome-badge">${badgeLabel}</span>`;
       }
 
       snipEl.textContent = dossierFinding;
       snipEl.classList.toggle('hidden', !dossierFinding);
-      if (prinEl) {
-        prinEl.textContent = '';
-        prinEl.classList.add('hidden');
-      }
 
-      if (mandateEl) {
-        mandateEl.textContent = quota.allDone
-          ? `SHIFT ${nextState.shift} COMPLETE (${quota.requiredDone}/${quota.requiredIds.length} REQ · ${quota.optionalDone}/${quota.optionalIds.length} OPT) · SLEEP READY`
-          : quota.mandateMet
-            ? `SHIFT ${nextState.shift} MANDATE MET (${quota.requiredDone}/${quota.requiredIds.length}) · SLEEP READY OR PUSH OPTIONAL`
-            : `SHIFT ${nextState.shift} MANDATE (${quota.requiredDone}/${quota.requiredIds.length} REQUIRED · ${quota.optionalDone}/${quota.optionalIds.length} OPTIONAL)`;
-      }
-
-      const circ = 289.03;
-      const prevDash = (circ * (1 - Math.max(0, Math.min(100, prevAnomaly)) / 100)).toFixed(2);
-      const nextDash = (circ * (1 - Math.max(0, Math.min(100, nextAnomaly)) / 100)).toFixed(2);
-
+      // Accessible semantic shift progress nodes (zero % rings, zero raw anomalyProgress numbers)
       if (visualEl) {
         const nodesMarkup = shiftTargets
-          .map((id, idx) => {
+          .map((id) => {
             const done = nextState.decodedMinigameTargets.includes(id);
             const justEarned = id === spec.id && !wasAlreadyDecoded;
             const isReq = requiredIds.includes(id);
+            const targetGrade = nextState.decodedGrades[id] ?? '';
             const cls = [
               'mg-finale-node',
               isReq ? 'is-required' : 'is-optional',
               done ? 'is-done' : '',
               justEarned ? 'is-just-earned' : '',
+              targetGrade ? `is-${targetGrade}` : '',
             ]
               .filter(Boolean)
               .join(' ');
-            const link = idx > 0 ? '<span class="mg-finale-node-link"></span>' : '';
-            return `${link}<span class="${cls}" title="${isReq ? 'Required' : 'Optional'}"><i></i></span>`;
+            return `<span class="${cls}" data-grade="${targetGrade}" title="${isReq ? 'Required' : 'Optional'}"></span>`;
           })
           .join('');
-
-        const isShift1Baseline = spec.anomalyRole === 'baseline' && nextState.shift === 1;
-        const deltaLabel = isShift1Baseline
-          ? 'BASELINE LOCKED · 10.0 LY VECTOR SET'
-          : gained > 0
-            ? `+${gained}% HORIZON`
-            : 'CALIBRATED';
-        visualEl.innerHTML = `
-          <div class="mg-finale-ring-wrap">
-            <svg class="mg-finale-ring-svg" viewBox="0 0 120 120">
-              <circle class="mg-finale-ring-outer" cx="60" cy="60" r="54" />
-              <circle class="mg-finale-ring-track" cx="60" cy="60" r="46" />
-              <circle class="mg-finale-ring-arc-prev" cx="60" cy="60" r="46"
-                stroke-dasharray="${circ}" stroke-dashoffset="${prevDash}" transform="rotate(-90 60 60)" />
-              <circle class="mg-finale-ring-arc-next" id="mg-finale-arc-next" cx="60" cy="60" r="46"
-                stroke-dasharray="${circ}" stroke-dashoffset="${prevDash}" transform="rotate(-90 60 60)" />
-            </svg>
-            <div class="mg-finale-ring-center">
-              <strong class="mg-finale-ring-pct">${nextAnomaly}%</strong>
-              <span class="mg-finale-ring-delta">${deltaLabel}</span>
-            </div>
-          </div>
-          ${shiftTargets.length > 0 ? `<div class="mg-finale-nodes">${nodesMarkup}</div>` : ''}
-        `;
+        visualEl.innerHTML =
+          shiftTargets.length > 0 ? `<div class="mg-finale-nodes">${nodesMarkup}</div>` : '';
       }
+
+      finale.dataset.minigameId = mg.id;
+      finale.dataset.grade = resolvedGrade;
 
       if (timerFill) {
         timerFill.classList.remove('is-running');
       }
 
       const finishClose = () => {
+        this.activeFinaleClose = null;
         if (this.finaleRevealTimerId !== null) {
           clearTimeout(this.finaleRevealTimerId);
           this.finaleRevealTimerId = null;
-        }
-        if (this.finaleArcTimerId !== null) {
-          clearTimeout(this.finaleArcTimerId);
-          this.finaleArcTimerId = null;
         }
         if (this.finaleTimerId !== null) {
           clearTimeout(this.finaleTimerId);
@@ -558,6 +530,9 @@ export class MinigameHostView {
 
       if (logBtn) {
         logBtn.disabled = false;
+        logBtn.textContent = 'RETURN TO SKY · [SPACE] ▸';
+        logBtn.classList.toggle('is-mint', resolvedGrade !== 'partial');
+        logBtn.classList.toggle('is-slate', resolvedGrade === 'partial');
         logBtn.onclick = () => {
           this.audio.playCue('choice');
           finishClose();
@@ -575,14 +550,16 @@ export class MinigameHostView {
           void timerFill.offsetWidth;
           timerFill.classList.add('is-running');
         }
+        this.activeFinaleClose = finishClose;
         finale.classList.remove('hidden');
-        this.finaleArcTimerId = window.setTimeout(() => {
-          this.finaleArcTimerId = null;
-          const nextArc = this.root.querySelector<SVGCircleElement>('#mg-finale-arc-next');
-          if (nextArc) {
-            nextArc.style.strokeDashoffset = nextDash;
-          }
-        }, 80);
+        this.ensureExitIrisStage()?.show({
+          mode: 'exit',
+          minigameId: mg.id,
+          phase: 'exit',
+          accentTone: resolvedGrade === 'partial' ? 'cold' : 'warm',
+          grade: resolvedGrade,
+          shiftPips,
+        });
         if (pacing.minigames.finaleAutoCloseEnabled) {
           this.finaleTimerId = window.setTimeout(finishClose, pacing.minigames.finaleAutoCloseMs);
         }
@@ -670,11 +647,28 @@ export class MinigameHostView {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (!this.activeMinigame || this.isExiting) return;
+      if (
+        (e.key === ' ' || e.code === 'Space' || e.key === 'Enter') &&
+        this.isFinishing &&
+        this.activeFinaleClose
+      ) {
+        const finaleEl = this.root.querySelector('#mg-capture-finale');
+        if (finaleEl && !finaleEl.classList.contains('hidden')) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.audio.playCue('choice');
+          this.activeFinaleClose();
+          return;
+        }
+      }
       if (e.key === '?' || e.key === '/') {
         onToggleGuide();
       } else if (e.key === 'Escape') {
         if (guideCard && !guideCard.classList.contains('hidden')) {
           guideCard.classList.add('hidden');
+        } else if (this.isFinishing && this.activeFinaleClose) {
+          this.audio.playCue('choice');
+          this.activeFinaleClose();
         } else {
           this.requestExit(false, null);
         }
@@ -729,13 +723,11 @@ export class MinigameHostView {
     this.activeSpec = null;
     this.activeLaunchOpts = undefined;
     this.activeOnDecoded = undefined;
+    this.activeFinaleClose = null;
+    this.exitIrisStage?.hide();
     if (this.finaleRevealTimerId !== null) {
       clearTimeout(this.finaleRevealTimerId);
       this.finaleRevealTimerId = null;
-    }
-    if (this.finaleArcTimerId !== null) {
-      clearTimeout(this.finaleArcTimerId);
-      this.finaleArcTimerId = null;
     }
     if (this.finaleTimerId !== null) {
       clearTimeout(this.finaleTimerId);
@@ -743,7 +735,12 @@ export class MinigameHostView {
     }
     this.unbindControls?.();
     this.unbindControls = null;
-    this.root.querySelector('#mg-capture-finale')?.classList.add('hidden');
+    const finaleEl = this.root.querySelector<HTMLElement>('#mg-capture-finale');
+    if (finaleEl) {
+      finaleEl.classList.add('hidden');
+      delete finaleEl.dataset.minigameId;
+      delete finaleEl.dataset.grade;
+    }
     const visualEl = this.root.querySelector('#mg-finale-visual');
     if (visualEl) visualEl.innerHTML = '';
     this.root.querySelector('#mg-finale-timer-fill')?.classList.remove('is-running');

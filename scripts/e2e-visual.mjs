@@ -315,23 +315,35 @@ async function run() {
         await page.click('[data-bearing-id="cluster_j1419_a"]');
         await page.waitForSelector('#reticle-brief:not(.hidden)', { timeout: 25000 });
         await page.waitForSelector('#btn-enter-inspect:not(.hidden)', { timeout: 20000 });
-        const reticleState = await page.evaluate(() => ({
-          scaleClass: document.querySelector('.reticle')?.getAttribute('data-scale-class') ?? '',
-          etch: document.querySelector('#reticle-scale-etch')?.textContent?.trim() ?? '',
-          cta: document.querySelector('#btn-enter-inspect')?.textContent?.trim() ?? '',
-          hasSchematic: Boolean(document.querySelector('#reticle-brief-schematic svg.schematic-svg')),
-          goal: document.querySelector('#reticle-brief-goal')?.textContent?.trim() ?? '',
-          hasCountdown: !document.querySelector('#reticle-brief-countdown')?.classList.contains('hidden'),
-        }));
+        const reticleState = await page.evaluate(() => {
+          const brief = document.querySelector('#reticle-brief');
+          const ctaBtn = document.querySelector('#btn-enter-inspect');
+          const canvas = document.querySelector('#reticle-brief-canvas-mount canvas.iris-stage-canvas');
+          const cRect = canvas?.getBoundingClientRect();
+          return {
+            scaleClass: document.querySelector('.reticle')?.getAttribute('data-scale-class') ?? '',
+            etch: document.querySelector('#reticle-scale-etch')?.textContent?.trim() ?? '',
+            meta: document.querySelector('#reticle-brief-meta')?.textContent?.trim() ?? '',
+            title: document.querySelector('#reticle-brief-title')?.textContent?.trim() ?? '',
+            cta: ctaBtn?.textContent?.trim() ?? '',
+            ctaInsideIris: Boolean(brief && ctaBtn && brief.contains(ctaBtn)),
+            hasIrisCanvas: Boolean(cRect && cRect.width >= 300 && cRect.height >= 240),
+            goal: document.querySelector('#reticle-brief-goal')?.textContent?.trim() ?? '',
+            hasCountdown: !document.querySelector('#reticle-brief-countdown')?.classList.contains('hidden'),
+          };
+        });
         if (
           reticleState.scaleClass !== 'galaxy_cluster' ||
           !reticleState.etch.includes('GALAXY CLUSTER') ||
-          !reticleState.hasSchematic ||
+          !reticleState.meta.includes('LNS-04') ||
+          !reticleState.title.includes('J1419-A') ||
+          !reticleState.hasIrisCanvas ||
+          !reticleState.ctaInsideIris ||
           !reticleState.goal.includes('UNWARP') ||
           reticleState.hasCountdown ||
           !reticleState.cta.includes('SPACE')
         ) {
-          throw new Error(`Reticle schematic brief mismatch for J1419-A (autoEngage default false): ${JSON.stringify(reticleState)}`);
+          throw new Error(`Proposal C Zeiss Iris Stage mismatch for J1419-A: ${JSON.stringify(reticleState)}`);
         }
         if ((await page.locator('.status-shift-overlay:not(.hidden)').count()) > 0) {
           await page.click('.status-shift-overlay:not(.hidden)', { force: true });

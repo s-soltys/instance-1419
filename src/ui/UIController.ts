@@ -48,6 +48,7 @@ import {
 } from './views/DialogueFeedView';
 import { EndingView } from './views/EndingView';
 import { MinigameHostView } from './views/MinigameHostView';
+import { OpticalIrisStageView } from './views/OpticalIrisStageView';
 import { SettingsView } from './views/SettingsView';
 import { SignalComposerView } from './views/SignalComposerView';
 import { WakeupBriefingCanvas } from './views/WakeupBriefingCanvas';
@@ -166,13 +167,12 @@ interface CachedOpticsHudRefs {
   target: HTMLElement | null;
   reticleBrief: HTMLElement | null;
   reticleBriefMeta: HTMLElement | null;
+  reticleBriefTitle: HTMLElement | null;
   reticleBriefWhy: HTMLElement | null;
   reticleBriefSchematic: HTMLElement | null;
   reticleBriefGoal: HTMLElement | null;
   reticleBriefHow: HTMLElement | null;
-  reticleBriefControls: HTMLElement | null;
   reticleBriefCountdown: HTMLElement | null;
-  reticleAutoFill: HTMLElement | null;
   reticleAutoLabel: HTMLElement | null;
   holdAutoDiveBtn: HTMLButtonElement | null;
   zoomLabel: HTMLElement | null;
@@ -220,6 +220,7 @@ export class UIController {
   private readonly statusShift: StatusShiftOverlay;
   private readonly bootView: BootView;
   private readonly wakeupCanvas: WakeupBriefingCanvas;
+  private readonly entryIrisStage: OpticalIrisStageView;
   private readonly dialogueFeed: DialogueFeedView;
   private readonly minigameHost: MinigameHostView;
   private readonly settingsView: SettingsView;
@@ -394,6 +395,10 @@ export class UIController {
     this.bootView.populate();
     this.wakeupCanvas = new WakeupBriefingCanvas(this.root.querySelector<HTMLElement>('#wakeup-canvas-mount')!);
     this.wakeupCanvas.setCaptions(uiCopy.wakeupAnim);
+    this.entryIrisStage = new OpticalIrisStageView(
+      this.root.querySelector<HTMLElement>('#reticle-brief')!,
+      this.root.querySelector<HTMLElement>('#reticle-brief-canvas-mount')!
+    );
     this.dialogueFeed = new DialogueFeedView(this.root, store, audio, voice, this.telemetry);
     this.dialogueFeed.setTargetLinkHandler((targetId) => this.focusTargetFromDialogue(targetId));
     this.minigameHost = new MinigameHostView(
@@ -598,11 +603,14 @@ export class UIController {
   }
 
   private syncModalPauseState(): void {
-    this.minigameHost.setPaused(
+    const paused =
       this.settingsView.isOpen() ||
-        this.codexView.isOpen() ||
-        Boolean(this.feedbackOverlay?.isOpen())
-    );
+      this.codexView.isOpen() ||
+      Boolean(this.feedbackOverlay?.isOpen());
+    if (paused && this.briefPhase === 'locked') {
+      this.hideInstrumentBrief();
+    }
+    this.minigameHost.setPaused(paused);
   }
 
   getOpticsMount(): HTMLElement {
@@ -647,22 +655,23 @@ export class UIController {
           <span class="transition-label sr-only" id="transition-label">ENTERING DREAM CACHE…</span>
         </div>
 
-        <aside class="reticle-brief hidden" id="reticle-brief" data-brief-phase="locked" aria-live="polite">
-          <div class="reticle-brief-head">
-            <div class="reticle-brief-meta" id="reticle-brief-meta"></div>
-            <div class="reticle-brief-why" id="reticle-brief-why"></div>
-          </div>
-          <div class="reticle-brief-schematic" id="reticle-brief-schematic"></div>
-          <div class="reticle-brief-howto">
-            <div class="reticle-brief-goal" id="reticle-brief-goal"></div>
-            <div class="reticle-brief-how" id="reticle-brief-how"></div>
-            <div class="reticle-brief-controls" id="reticle-brief-controls"></div>
-          </div>
-          <div class="reticle-brief-countdown hidden" id="reticle-brief-countdown">
-            <div class="reticle-auto-bar"><span id="reticle-auto-fill"></span></div>
-            <div class="reticle-auto-row">
-              <span class="reticle-auto-label" id="reticle-auto-label">ENTERING IN 7s…</span>
-              <button class="reticle-auto-hold" id="btn-hold-auto-dive" type="button">HOLD</button>
+        <aside class="reticle-brief iris-stage hidden" id="reticle-brief" data-brief-phase="locked" aria-live="polite">
+          <div class="iris-stage-canvas-mount" id="reticle-brief-canvas-mount" aria-hidden="true"></div>
+          <div class="iris-stage-content">
+            <div class="iris-meridian-top">
+              <div class="reticle-brief-meta" id="reticle-brief-meta"></div>
+              <div class="reticle-brief-title" id="reticle-brief-title"></div>
+              <div class="reticle-brief-why" id="reticle-brief-why"></div>
+            </div>
+            <div class="iris-lens-window" id="reticle-brief-schematic" aria-hidden="true"></div>
+            <div class="iris-meridian-bottom">
+              <div class="reticle-brief-goal sr-only" id="reticle-brief-goal"></div>
+              <div class="reticle-brief-how" id="reticle-brief-how"></div>
+              <button class="iris-shutter-cta hidden" id="btn-enter-inspect" type="button">${uiCopy.sky.calibrateCtaFallback}</button>
+              <div class="reticle-brief-countdown hidden" id="reticle-brief-countdown">
+                <span class="reticle-auto-label" id="reticle-auto-label">ENTERING IN 7s…</span>
+                <button class="reticle-auto-hold" id="btn-hold-auto-dive" type="button">HOLD</button>
+              </div>
             </div>
           </div>
         </aside>
@@ -755,7 +764,6 @@ export class UIController {
 
           <div class="reticle-readout">
             <div class="reticle-main" id="reticle-target"></div>
-            <button class="inspect-cta hidden" id="btn-enter-inspect" type="button">${uiCopy.sky.calibrateCtaFallback}</button>
           </div>
 
           <div class="sky-psyche-whisper hidden" id="sky-psyche-whisper" aria-live="polite">
@@ -872,17 +880,24 @@ export class UIController {
               <p><strong>CONTROLS:</strong> <span id="mg-guide-controls"></span></p>
             </aside>
             <div id="minigame-mount"></div>
-            <div class="mg-capture-finale hidden" id="mg-capture-finale">
-              <div class="mg-finale-grade" id="mg-finale-grade">SHIFT 1</div>
-              <div class="mg-finale-gain" id="mg-finale-gain">TARGET CALIBRATED</div>
-              <div class="mg-finale-outcome" id="mg-finale-outcome"></div>
-              <div class="mg-finale-visual" id="mg-finale-visual" aria-hidden="true"></div>
-              <div class="mg-finale-mandate" id="mg-finale-mandate"></div>
-              <div class="mg-finale-snippet hidden" id="mg-finale-snippet"></div>
-              <div class="mg-finale-principle hidden" id="mg-finale-principle"></div>
-              <div class="mg-finale-timer" aria-hidden="true"><span class="mg-finale-timer-fill" id="mg-finale-timer-fill"></span></div>
-              <div class="mg-finale-actions">
-                <button class="etched-action amber" id="mg-btn-log-dossier" type="button">RETURN TO SKY</button>
+            <div class="mg-capture-finale iris-stage hidden" id="mg-capture-finale" aria-live="polite">
+              <div class="iris-stage-canvas-mount" id="mg-finale-canvas-mount" aria-hidden="true"></div>
+              <div class="iris-stage-content">
+                <div class="iris-meridian-top iris-meridian-top-exit">
+                  <div class="mg-finale-pips sr-only" id="mg-finale-visual"></div>
+                  <div class="mg-finale-status-row">
+                    <span class="mg-finale-grade" id="mg-finale-grade">SHIFT 1</span>
+                    <span class="mg-finale-sep" aria-hidden="true">·</span>
+                    <span class="mg-finale-outcome" id="mg-finale-outcome"></span>
+                  </div>
+                  <div class="mg-finale-gain" id="mg-finale-gain">TARGET CALIBRATED</div>
+                </div>
+                <div class="iris-lens-window" aria-hidden="true"></div>
+                <div class="iris-meridian-bottom iris-meridian-bottom-exit">
+                  <div class="mg-finale-snippet hidden" id="mg-finale-snippet"></div>
+                  <div class="mg-finale-timer hidden" aria-hidden="true"><span class="mg-finale-timer-fill" id="mg-finale-timer-fill"></span></div>
+                  <button class="iris-shutter-cta is-mint" id="mg-btn-log-dossier" type="button">RETURN TO SKY · [SPACE] ▸</button>
+                </div>
               </div>
             </div>
             <div class="mg-bottom-console">
@@ -971,13 +986,12 @@ export class UIController {
       target: q('#reticle-target'),
       reticleBrief: q('#reticle-brief'),
       reticleBriefMeta: q('#reticle-brief-meta'),
+      reticleBriefTitle: q('#reticle-brief-title'),
       reticleBriefWhy: q('#reticle-brief-why'),
       reticleBriefSchematic: q('#reticle-brief-schematic'),
       reticleBriefGoal: q('#reticle-brief-goal'),
       reticleBriefHow: q('#reticle-brief-how'),
-      reticleBriefControls: q('#reticle-brief-controls'),
       reticleBriefCountdown: q('#reticle-brief-countdown'),
-      reticleAutoFill: q('#reticle-auto-fill'),
       reticleAutoLabel: q('#reticle-auto-label'),
       holdAutoDiveBtn: q<HTMLButtonElement>('#btn-hold-auto-dive'),
       zoomLabel: q('#zoom-label'),
@@ -1103,13 +1117,16 @@ export class UIController {
     this.clearBriefTransitionTimers();
     this.briefPhase = 'idle';
     this.lastReticleBriefSig = '';
+    this.lastInspectHidden = true;
+    this.entryIrisStage.hide();
     const refs = this.opticsRefs;
     if (refs?.reticleBrief) {
       refs.reticleBrief.classList.add('hidden');
       delete refs.reticleBrief.dataset.briefPhase;
+      delete refs.reticleBrief.dataset.minigameId;
     }
-    if (refs?.reticleAutoFill) {
-      refs.reticleAutoFill.style.transform = '';
+    if (refs?.inspectBtn) {
+      refs.inspectBtn.classList.add('hidden');
     }
   }
 
@@ -1119,12 +1136,27 @@ export class UIController {
     const scaleLabel = getScaleLabel(spec.scaleClass);
     const distLabel = spec.distanceLabel ?? spec.bandName;
     const sch = getInstrumentSchematic(chosenMgId);
-    if (refs.reticleBriefMeta) refs.reticleBriefMeta.textContent = `${scaleLabel} · ${distLabel} — ${spec.label}`;
+    const entry = this.minigames.getEntry(chosenMgId);
+    const code = entry?.instrumentCode ?? chosenMgId.toUpperCase();
+    const verb = spec.actionVerb ?? 'CALIBRATE';
+    const ctaText = `${verb} · ${code} [SPACE] ▸`;
+    if (refs.reticleBriefMeta) refs.reticleBriefMeta.textContent = `${scaleLabel} · ${distLabel} · ${code}`;
+    if (refs.reticleBriefTitle) refs.reticleBriefTitle.textContent = spec.label;
     if (refs.reticleBriefWhy) refs.reticleBriefWhy.textContent = spec.preScanBrief?.whyNow ?? spec.subtitle;
-    if (refs.reticleBriefSchematic) refs.reticleBriefSchematic.innerHTML = sch.svg;
     if (refs.reticleBriefGoal) refs.reticleBriefGoal.textContent = `GOAL · ${sch.goalWord}`;
     if (refs.reticleBriefHow) refs.reticleBriefHow.textContent = sch.howToPlay;
-    if (refs.reticleBriefControls) refs.reticleBriefControls.textContent = sch.controlsHint;
+    if (refs.inspectBtn && ctaText !== this.lastInspectLabel) {
+      this.lastInspectLabel = ctaText;
+      refs.inspectBtn.textContent = ctaText;
+    }
+    refs.reticleBrief.dataset.minigameId = chosenMgId;
+    this.entryIrisStage.show({
+      mode: 'entry',
+      minigameId: chosenMgId,
+      phase: 'locked',
+      accentTone: this.store.getState().humanity >= 45 ? 'warm' : 'cold',
+      autoDiveProgress: 0,
+    });
   }
 
   private isSkyOverlayOpen(): boolean {
@@ -1173,10 +1205,10 @@ export class UIController {
     const refs = this.opticsRefs;
     if (!refs?.reticleBriefCountdown) return;
     if (!this.autoDiveTargetId) {
+      this.entryIrisStage.setAutoDiveProgress(0);
       if (this.autoDiveHeldTargetId && this.focusedSpec?.id === this.autoDiveHeldTargetId) {
         refs.reticleBriefCountdown.classList.remove('hidden');
-        if (refs.reticleAutoFill) refs.reticleAutoFill.style.transform = 'scaleX(0)';
-        if (refs.reticleAutoLabel) refs.reticleAutoLabel.textContent = 'HELD · CLICK ENTER OR PRESS SPACE';
+        if (refs.reticleAutoLabel) refs.reticleAutoLabel.textContent = 'AUTO-DIVE HELD';
         if (refs.holdAutoDiveBtn) refs.holdAutoDiveBtn.classList.add('hidden');
       } else {
         refs.reticleBriefCountdown.classList.add('hidden');
@@ -1187,10 +1219,10 @@ export class UIController {
     const rem = Math.max(0, this.autoDiveDeadlineMs - Date.now());
     const frac = Math.min(1, Math.max(0, 1 - rem / DURATION_MS));
     const secs = Math.max(1, Math.ceil(rem / 1000));
+    this.entryIrisStage.setAutoDiveProgress(frac);
     refs.reticleBriefCountdown.classList.remove('hidden');
     if (refs.holdAutoDiveBtn) refs.holdAutoDiveBtn.classList.remove('hidden');
-    if (refs.reticleAutoFill) refs.reticleAutoFill.style.transform = `scaleX(${frac.toFixed(3)})`;
-    if (refs.reticleAutoLabel) refs.reticleAutoLabel.textContent = `ENTERING IN ${secs}s…`;
+    if (refs.reticleAutoLabel) refs.reticleAutoLabel.textContent = `ENTERING IN ${secs}s`;
   }
 
   private startIdleDragHintTimer(): void {
@@ -2237,13 +2269,14 @@ export class UIController {
         } else if (scanned) {
           const scaleLabel = getScaleLabel(spec.scaleClass);
           const distLabel = spec.distanceLabel ?? spec.bandName;
-          briefMeta = `${scaleLabel} · ${distLabel} — ${spec.label}`;
+          briefMeta = `${scaleLabel} · ${distLabel} · ${code}`;
           briefMgId = chosenMgId;
-          nextPrompt = `${spec.label} · LOCKED`;
-          stateKey = `ready:${spec.id}`;
+          const suppressed = spec.id === this.suppressedBriefTargetId;
+          nextPrompt = suppressed ? `${spec.label} · LOCKED · [SPACE]` : `${spec.label} · LOCKED`;
+          stateKey = suppressed ? `ready_suppressed:${spec.id}` : `ready:${spec.id}`;
           if (
             this.settingsStore.getSettings().autoEngageInstrument &&
-            this.suppressedBriefTargetId !== spec.id &&
+            !suppressed &&
             this.autoDiveTargetId !== spec.id &&
             this.autoDiveHeldTargetId !== spec.id &&
             !this.isSkyOverlayOpen()
@@ -2310,15 +2343,18 @@ export class UIController {
             this.updateAutoDiveUi();
           } else {
             this.briefPhase = 'idle';
+            this.entryIrisStage.hide();
             refs.reticleBrief.classList.add('hidden');
             delete refs.reticleBrief.dataset.briefPhase;
+            delete refs.reticleBrief.dataset.minigameId;
           }
         }
-      }
 
-      if (refs.inspectBtn && hideInspect !== this.lastInspectHidden) {
-        this.lastInspectHidden = hideInspect;
-        refs.inspectBtn.classList.toggle('hidden', hideInspect);
+        const nextInspectHidden = !showLockedBrief;
+        if (refs.inspectBtn && nextInspectHidden !== this.lastInspectHidden) {
+          this.lastInspectHidden = nextInspectHidden;
+          refs.inspectBtn.classList.toggle('hidden', nextInspectHidden);
+        }
       }
       refs.target.classList.toggle('is-completed', isCompletedTarget);
       this.morphPromptText(refs.target, nextPrompt, stateKey);
@@ -2378,7 +2414,7 @@ export class UIController {
     const resolvedIter = iterationIndex ?? spec.preferredVariantIndex;
     const refs = this.opticsRefs;
 
-    // Show brief schematic confirmation pulse (520ms) on click, then immediately fade it away (320ms) before the minigame opens
+    // Snap Zeiss iris shutter arcs cleanly inward (520ms) then fade (320ms) right before optical_dive midpoint (850ms)
     this.populateInstrumentBrief(spec, chosenId);
     if (refs?.reticleBrief) {
       this.briefPhase = 'diving';
@@ -2388,22 +2424,18 @@ export class UIController {
       void refs.reticleBrief.offsetWidth;
       refs.reticleBrief.dataset.briefPhase = 'diving';
     }
+    this.entryIrisStage.triggerDive(chosenId);
     if (refs?.reticleBriefCountdown) {
-      refs.reticleBriefCountdown.classList.remove('hidden');
+      refs.reticleBriefCountdown.classList.add('hidden');
     }
     if (refs?.holdAutoDiveBtn) {
       refs.holdAutoDiveBtn.classList.add('hidden');
-    }
-    if (refs?.reticleAutoFill) {
-      refs.reticleAutoFill.style.transform = '';
-    }
-    if (refs?.reticleAutoLabel) {
-      refs.reticleAutoLabel.textContent = `ENGAGING INSTRUMENT · ${entry?.instrumentCode ?? chosenId.toUpperCase()}…`;
     }
     this.briefHandoverTimer = window.setTimeout(() => {
       this.briefHandoverTimer = null;
       if (this.briefPhase !== 'diving') return;
       this.briefPhase = 'fading';
+      this.entryIrisStage.setPhase('fading');
       if (refs?.reticleBrief) {
         refs.reticleBrief.dataset.briefPhase = 'fading';
       }
@@ -3403,6 +3435,9 @@ export class UIController {
       }
       this.dream.setActive(state.mode === 'dream_2d' || bootUsesDream);
       this.wakeupCanvas.setActive(bootUsesWakeup);
+      if (state.mode !== 'waking_3d') {
+        this.hideInstrumentBrief();
+      }
     }
 
     if (state.introStage !== this.lastIntroStageSig || state.shift !== this.lastShiftGateSig) {

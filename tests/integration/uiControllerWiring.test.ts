@@ -292,11 +292,18 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     });
 
     const calibrateBtn = appRoot.querySelector<HTMLButtonElement>('#btn-enter-inspect')!;
+    const briefEl = appRoot.querySelector<HTMLElement>('#reticle-brief')!;
     expect(calibrateBtn.classList.contains('hidden')).toBe(false);
     expect(calibrateBtn.textContent).toContain('CON-02');
-    expect(appRoot.querySelector('#reticle-brief')?.classList.contains('hidden')).toBe(false);
+    // Integrated lower-chord CTA lives inside Proposal C Zeiss Iris Stage (zero detached bottom button!)
+    expect(briefEl.contains(calibrateBtn)).toBe(true);
+    expect(appRoot.querySelector('.reticle-readout #btn-enter-inspect')).toBeNull();
+    expect(briefEl.classList.contains('hidden')).toBe(false);
+    expect(briefEl.dataset.minigameId).toBe('constellation_recall');
     expect(appRoot.querySelector('#reticle-brief-meta')?.textContent).toContain('STAR SYSTEM');
-    expect(appRoot.querySelector('#reticle-brief-schematic svg.schematic-svg')).not.toBeNull();
+    expect(appRoot.querySelector('#reticle-brief-meta')?.textContent).toContain('CON-02');
+    expect(appRoot.querySelector('#reticle-brief-title')?.textContent).toContain('SOL–CENTAURI');
+    expect(appRoot.querySelector('#reticle-brief-canvas-mount canvas.iris-stage-canvas')).not.toBeNull();
     expect(appRoot.querySelector('#reticle-brief-goal')?.textContent).toContain('GOAL');
     expect(appRoot.querySelector('#reticle-brief-countdown')?.classList.contains('hidden')).toBe(true);
     expect(appRoot.querySelector('#reticle-scale-etch')?.textContent).toContain('STAR SYSTEM');
