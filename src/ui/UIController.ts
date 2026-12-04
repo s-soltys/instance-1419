@@ -6,6 +6,9 @@ import type { AudioEngine } from '../engine/AudioEngine';
 import { CodexEngine } from '../engine/CodexEngine';
 import { DialogueRunner, type DialogueSnapshot } from '../engine/DialogueRunner';
 import type { DreamCanvas } from '../engine/DreamCanvas';
+import { ConsoleRingBuffer } from '../engine/feedback/consoleCapture';
+import { captureStageScreenshot } from '../engine/feedback/screenshotCapture';
+import type { FeedbackContextSnapshot, FeedbackDialogueContext } from '../engine/feedback/types';
 import type { MinigameRegistry } from '../engine/minigames/MinigameRegistry';
 import type { CosmicPlateId } from '../engine/minigames/types';
 import type { AnomalySpec, OpticsScene, OpticsTelemetry, ScaleClass } from '../engine/OpticsScene';
@@ -28,6 +31,7 @@ import type { DevHarnessBridge } from './DevHarness';
 import { CommsDirector } from './directors/CommsDirector';
 import { DreamDirector } from './directors/DreamDirector';
 import { ShiftDirector } from './directors/ShiftDirector';
+import { FeedbackOverlay } from './FeedbackOverlay';
 import { HibernationInterludeView } from './HibernationInterludeView';
 import { getInstrumentSchematic } from './InstrumentSchematics';
 import { renderSpeakerAvatar, updateAvatarVoiceAnimations } from './SpeakerAvatar';
@@ -326,6 +330,10 @@ export class UIController {
   private briefFadeTimer: number | null = null;
   private isEnteringDream = false;
   private suppressedBriefTargetId: string | null = null;
+  private readonly consoleCapture = new ConsoleRingBuffer();
+  private readonly feedbackUrlEnabled: boolean;
+  private feedbackOverlay: FeedbackOverlay | null = null;
+  private lastOpticsTelemetry: OpticsTelemetry | null = null;
 
   constructor(
     root: HTMLElement,
@@ -342,6 +350,9 @@ export class UIController {
     this.settingsStore = settingsStore ?? new SettingsStore();
     this.audio = audio;
     this.voice = voice;
+    this.consoleCapture.install();
+    this.feedbackUrlEnabled =
+      typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('feedback') === '1';
     const onEndingTriggered = (endingId: string) => {
       const normalized = this.store.evaluateEndingDetail().id;
       const st = this.store.getState();
@@ -384,13 +395,10 @@ export class UIController {
       minigames,
       this.telemetry
     );
-    const syncPause = () => {
-      this.minigameHost.setPaused(this.settingsView.isOpen() || this.codexView.isOpen());
-    };
     this.settingsView = new SettingsView(this.root, this.settingsStore, audio, {
       onRestartRun: () => this.resetRunState(),
       onExportTelemetry: () => this.telemetry.downloadSummary(this.store.getState()),
-      onOpenChange: () => syncPause(),
+      onOpenChange: () => this.syncModalPauseState(),
     });
     this.codexView = new CodexView(this.root, store, audio, this.codexEngine, {
       onFocusTarget: (targetId) => {
@@ -403,7 +411,7 @@ export class UIController {
       onLaunchCapstone: () => {
         this.signalComposerView.open();
       },
-      onOpenChange: () => syncPause(),
+      onOpenChange: () => this.syncModalPauseState(),
     });
     this.signalComposerView = new SignalComposerView(stageEl, store, audio, {
       onTransmit: () => {
@@ -459,6 +467,21 @@ export class UIController {
     this.bindUIEvents();
     window.addEventListener('resize', this.onResizeBound);
     this.updateZoomTrackHeights();
+    this.feedbackOverlay = new FeedbackOverlay({
+      settingsStore: this.settingsStore,
+      getContext: () => this.buildFeedbackContextSnapshot(),
+      captureScreenshot: () => {
+        const stageEl = this.shellRefs?.stage;
+        if (!stageEl) return Promise.resolve(null);
+        return captureStageScreenshot(stageEl, [
+          () => this.optics?.renderForCapture?.() ?? null,
+          () => this.dream?.renderForCapture?.() ?? null,
+          () => this.showcase?.renderForCapture?.() ?? null,
+        ]);
+      },
+      getTelemetrySummary: () => this.telemetry.exportSummary(this.store.getState()),
+      onOpenChange: () => this.syncModalPauseState(),
+    });
     this.applyUserSettings(this.settingsStore.getSettings());
     this.settingsStore.subscribe((settings) => this.applyUserSettings(settings));
     this.store.subscribe((state) => this.syncStateToUI(state));
@@ -537,6 +560,15 @@ export class UIController {
     if (stage) {
       stage.dataset.textSize = s.textSize;
     }
+    this.feedbackOverlay?.setFloatingPillVisible(s.feedbackMode || this.feedbackUrlEnabled);
+  }
+
+  private syncModalPauseState(): void {
+    this.minigameHost.setPaused(
+      this.settingsView.isOpen() ||
+        this.codexView.isOpen() ||
+        Boolean(this.feedbackOverlay?.isOpen())
+    );
   }
 
   getOpticsMount(): HTMLElement {
@@ -1853,7 +1885,22 @@ export class UIController {
     });
 
     window.addEventListener('keydown', (e) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (this.feedbackOverlay?.isOpen()) return;
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
+      if (e.key === 'F8' || (e.altKey && e.shiftKey && e.key.toLowerCase() === 'f')) {
+        e.preventDefault();
+        if (!this.settingsStore.getSettings().feedbackMode) {
+          this.settingsStore.patch({ feedbackMode: true });
+        }
+        void this.feedbackOverlay?.openCapture('capture');
+        return;
+      }
       if (this.hibernationInterlude.handleKeyDown(e)) return;
       if (e.key === 'Escape') {
         if (this.signalComposerView.isOpen()) {
@@ -1940,6 +1987,7 @@ export class UIController {
     }
 
     const refs = this.opticsRefs;
+    this.lastOpticsTelemetry = t;
     this.audio.updateProbeSignal(t.alignmentScore, t.wavelengthMatch, t.lockProgress);
     this.focusedSpec = t.focusedAnomaly;
 
@@ -3829,32 +3877,179 @@ export class UIController {
       exportTelemetry: () => {
         this.telemetry.downloadSummary(this.store.getState());
       },
-      resetAll: () => this.resetRunState(),
-      getPerfSnapshot: () => {
-        const mode = this.store.getState().mode;
-        const bootVisual = this.bootView.getVisualMode();
-        const isMinigame = mode === 'waking_3d' && this.activeMinigameTargetId !== null;
-        const info = isMinigame
-          ? this.showcase.getPerfInfo?.()
-          : mode === 'waking_3d'
-            ? this.optics.getPerfInfo?.()
-            : mode === 'dream_2d'
-              ? this.dream.getPerfInfo?.()
-              : mode === 'boot'
-                ? bootVisual === 'breath' || bootVisual === 'prologue_assistant'
-                  ? this.dream.getPerfInfo?.()
-                  : this.optics.getPerfInfo?.()
-                : undefined;
-        return {
-          mode,
-          active: info?.active ?? false,
-          calls: info?.calls ?? 0,
-          triangles: info?.triangles ?? 0,
-          geometries: info?.geometries ?? 0,
-          textures: info?.textures ?? 0,
-          dpr: info?.dpr ?? 1,
-        };
+      openFeedback: (tab) => {
+        void this.feedbackOverlay?.openCapture(tab ?? 'capture');
       },
+      resetAll: () => this.resetRunState(),
+      getPerfSnapshot: () => this.getPerfSnapshotData(),
+    };
+  }
+
+  private getPerfSnapshotData() {
+    const mode = this.store.getState().mode;
+    const bootVisual = this.bootView.getVisualMode();
+    const isMinigame = mode === 'waking_3d' && this.activeMinigameTargetId !== null;
+    const info = isMinigame
+      ? this.showcase.getPerfInfo?.()
+      : mode === 'waking_3d'
+        ? this.optics.getPerfInfo?.()
+        : mode === 'dream_2d'
+          ? this.dream.getPerfInfo?.()
+          : mode === 'boot'
+            ? bootVisual === 'breath' || bootVisual === 'prologue_assistant'
+              ? this.dream.getPerfInfo?.()
+              : this.optics.getPerfInfo?.()
+            : undefined;
+    return {
+      mode,
+      active: info?.active ?? false,
+      calls: info?.calls ?? 0,
+      triangles: info?.triangles ?? 0,
+      geometries: info?.geometries ?? 0,
+      textures: info?.textures ?? 0,
+      dpr: info?.dpr ?? 1,
+    };
+  }
+
+  private buildFeedbackContextSnapshot(): FeedbackContextSnapshot {
+    const s = this.store.getState();
+    const settings = this.settingsStore.getSettings();
+    const overseerOpen = !this.root.querySelector('#overseer-panel')?.classList.contains('hidden');
+    const commsOpen = !this.root.querySelector('#comms-panel')?.classList.contains('hidden');
+    const futureOpen = !this.root.querySelector('#future-panel')?.classList.contains('hidden');
+    const minigameInfo = this.minigameHost.getFeedbackInfo();
+
+    let dialogue: FeedbackDialogueContext | null = null;
+    let activeSnap: DialogueSnapshot | null = null;
+    let activeChannel: FeedbackDialogueContext['channel'] | null = null;
+
+    if (overseerOpen && this.activeOverseerSnapshot) {
+      activeSnap = this.activeOverseerSnapshot;
+      activeChannel = 'overseer';
+    } else if (commsOpen && this.activeCommsSnapshot) {
+      activeSnap = this.activeCommsSnapshot;
+      activeChannel = 'comms';
+    } else if (s.mode === 'boot' && this.prologuePhase === 'assistant' && this.activePrologueSnap) {
+      activeSnap = this.activePrologueSnap;
+      activeChannel = 'prologue';
+    } else if (s.mode === 'dream_2d' && this.activeDreamSnapshot) {
+      activeSnap = this.activeDreamSnapshot;
+      activeChannel = 'dream';
+    }
+
+    if (activeSnap && activeChannel) {
+      const visible = filterVisibleDialogueEntries(activeSnap.entries);
+      const recent = visible.slice(-6).map((e) => ({
+        ...(e.lineId ? { lineId: e.lineId } : {}),
+        speaker: e.speaker,
+        ...(e.emotion ? { emotion: e.emotion } : {}),
+        ...(e.tableauCue ? { tableauCue: e.tableauCue } : {}),
+        text: stripInlineHighlights(e.text),
+        ...(e.isPlayerChoice ? { isPlayerChoice: true } : {}),
+      }));
+      const lastTableau =
+        activeChannel === 'prologue'
+          ? this.prologueTableau
+          : [...visible].reverse().find((e) => e.tableauCue)?.tableauCue;
+
+      dialogue = {
+        channel: activeChannel,
+        knot: activeSnap.knot,
+        ...(lastTableau ? { tableau: lastTableau } : {}),
+        activeVoiceLineId: this.voice.getActiveLineId?.() ?? null,
+        activeVoiceSpeaker: this.voice.getActiveSpeaker?.() ?? null,
+        visibleEntryCount: visible.length,
+        recentEntries: recent,
+        currentChoices: activeSnap.choices.map((c) => ({
+          index: c.index,
+          ...(c.kind ? { kind: c.kind } : {}),
+          ...(c.weight ? { weight: c.weight } : {}),
+          text: stripInlineHighlights(c.text),
+          ...(c.costHint ? { costHint: c.costHint } : {}),
+        })),
+      };
+    } else if (futureOpen) {
+      dialogue = {
+        channel: 'future',
+        knot: 'future_preview',
+        activeVoiceLineId: this.voice.getActiveLineId?.() ?? null,
+        activeVoiceSpeaker: this.voice.getActiveSpeaker?.() ?? null,
+        visibleEntryCount: 0,
+        recentEntries: [],
+        currentChoices: [],
+      };
+    }
+
+    let screenSummary = `Shift ${s.shift} · ${s.mode}`;
+    if (s.mode === 'boot') {
+      screenSummary =
+        this.prologuePhase === 'title'
+          ? `Shift ${s.shift} · Title Screen`
+          : `Shift ${s.shift} · Prologue (${this.prologuePhase})`;
+    } else if (overseerOpen) {
+      screenSummary = `Shift ${s.shift} · Overseer Audit`;
+    } else if (commsOpen) {
+      screenSummary = `Shift ${s.shift} · Sibling Comms`;
+    } else if (minigameInfo) {
+      screenSummary = `Shift ${s.shift} · Minigame ${minigameInfo.instrumentCode || minigameInfo.id}`;
+    } else if (s.mode === 'waking_3d') {
+      screenSummary = `Shift ${s.shift} · 3D Sky`;
+    } else if (s.mode === 'dream_2d') {
+      screenSummary = `Shift ${s.shift} · Dream (${s.activeDreamPersonaId})`;
+    } else if (s.mode === 'ending') {
+      screenSummary = `Ending · ${s.endingId ?? 'epilogue'}`;
+    }
+
+    const { inkStateJson, ...restState } = s;
+    const opticsTelemetry = this.lastOpticsTelemetry;
+
+    return {
+      capturedAtIso: new Date().toISOString(),
+      url: typeof window !== 'undefined' ? window.location.href : '',
+      viewport: {
+        width: typeof window !== 'undefined' ? window.innerWidth : 1280,
+        height: typeof window !== 'undefined' ? window.innerHeight : 720,
+        dpr: typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
+      },
+      screenSummary,
+      gameState: {
+        ...restState,
+        hasInkStateSnapshot: Boolean(inkStateJson),
+      },
+      activeSurfaces: {
+        settingsOpen: this.settingsView.isOpen(),
+        codexOpen: this.codexView.isOpen(),
+        signalComposerOpen: this.signalComposerView.isOpen(),
+        commsOpen,
+        overseerOpen,
+        futureOpen,
+        minigameActive: Boolean(minigameInfo),
+      },
+      dialogue,
+      optics:
+        s.mode === 'waking_3d' && !minigameInfo && opticsTelemetry
+          ? {
+              raDeg: Number(opticsTelemetry.raDeg.toFixed(2)),
+              decDeg: Number(opticsTelemetry.decDeg.toFixed(2)),
+              fovDeg: Number(opticsTelemetry.fovDeg.toFixed(2)),
+              zoomStage: opticsTelemetry.zoomStage,
+              alignmentScore: Number(opticsTelemetry.alignmentScore.toFixed(3)),
+              wavelengthMatch: Number(opticsTelemetry.wavelengthMatch.toFixed(3)),
+              lockProgress: Number(opticsTelemetry.lockProgress.toFixed(3)),
+              focusedTargetId: opticsTelemetry.focusedAnomaly?.id ?? null,
+              focusedTargetLabel: opticsTelemetry.focusedAnomaly?.label ?? null,
+            }
+          : null,
+      minigame: minigameInfo,
+      audio: {
+        activeMusicCueLabel: this.audio.getMusicDirector().getActiveCueLabel(),
+        muted: this.audio.isMuted(),
+        voiceEnabled: settings.masterEnabled && settings.voiceEnabled,
+        dialoguePacing: settings.dialoguePacing,
+      },
+      perf: this.getPerfSnapshotData(),
+      recentConsole: this.consoleCapture.getRecent(25),
+      recentTelemetryEvents: this.telemetry.getEvents().slice(-20),
     };
   }
 

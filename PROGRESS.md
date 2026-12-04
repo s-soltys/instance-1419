@@ -1,20 +1,7 @@
 # PROGRESS.md — Cross-Session Handoff Log
 
 Each agent session reads the latest entries here before starting work and appends a concise summary + next action before committing.
-> **Archive:** Sessions 0–32 (Phases 0–3 Prep) are archived in [`docs/archive/PROGRESS_PHASE0_3.md`](docs/archive/PROGRESS_PHASE0_3.md).
-
----
-
-## Session 33 (Prep Sprint 3) — 2026-11-27 — Multi-Shift Engine, Observatory Polish & Shift 6 Capstone
-* **Schema v8, Persistent Ink Session & Meta-Profile (`StateStore.ts`, `DialogueRunner.ts`, `StoryletScheduler.ts`):**
-  * Upgraded `StateStore.ts` to schema v8 (`storyFlags`, `elapsedRealYears`, `overseerDesynced`, `crudeSmileyForced`, `dreamVisitedRoomsThisShift`, `personaBeatIndex`, `expiredOptionalTargets`, `composedSignal`, `endingId`, `endingVariant`, `inkStateJson`), added deterministic 2 Fixed + 2 of 6 Rotating `selectDreamPersonaCache`, Dynamic Counterweight `evolvePrimarySiblingH`, optional target expiration across `advanceShift()`, `startFromShift()`, and persistent `instance_1419_meta_v1` post-ending Shift Select unlock.
-  * Upgraded `DialogueRunner.ts` with optional `persistSession`, immediate `syncVarsToInk()` inside every `EXTERNAL`, 9 new multi-shift `EXTERNAL`s (`set_flag`, `unlock_codex`, `set_active_persona`, `record_room_visit`, `mark_secondary_found`, `adjust_sibling_h`, `set_overseer_desync`, `force_crude_smiley`, `enter_ending`), and `hasKnot()`.
-* **Modular Directors, Multi-Room Dreams, Signal Board & Endings (`src/ui/directors/*`, `SignalComposerView.ts`, `EndingView.ts`, `BootView.ts`, `CodexEngine.ts`, `CodexView.ts`, `UIController.ts`):**
-  * Extracted `ShiftDirector`, `DreamDirector`, and `CommsDirector`, enforcing the 2-required mandate gate, collapsible `PRIOR SHIFTS` archive group, Multi-Room Dream Hub with `# tableau:` painting swaps and visible `Max_H` ceiling marker, dynamic Overseer SVG variants, `1420`/`1418`/`archive_echo` relay routing, Shift 6 Zeiss Signal Board (`SignalComposerView`), `EndingView` + Credits roll, post-ending `SHIFT SELECT` + visible Title `SETTINGS`, extended `CodexEngine` conditions (`flag`, `ending`, `personaPruned`), shift-grouped `EVD` Dossier, and `SIG-06` Signal Board CTA.
-* **2-Stage Baselines, Retired Overclock & Observatory Shader Calibration (`BaseCosmicMinigame.ts`, `MinigameHostView.ts`, `OpticsScene.ts`, `opticsShaders.ts`, `DreamCanvas.ts`, `dreamShaders.ts`, `balance.json`):**
-  * Retired Stage-3 `[O]` Overclock / `deep_overclock`, added `maxStages: 2 | 3` (`baseline` = 2 stages, anomaly = 3 stages), subtle ambient `anomalyBleed` border hairline, and pause-safe `setPaused()` across Settings/Codex modals.
-  * Fixed `STAR_VERTEX` Shift 1→6 floor (`~913 -> 18,000`), added `uAnomalyRole` gating on target plates, plumbed `uShellCoverage`/`uConstellationGuideAlpha`/`uDreamCrackBleed`, and added Shift 5–6 Sol–Centauri Antipode meridian etch.
-* **Verified:** `node scripts/verify.mjs --fast` PASS (13 test files / 183 tests) + `node scripts/e2e-visual.mjs --flows=prologue,sky,dream,mobile` PASS (0 errors).
+> **Archive:** Sessions 0–33 (Phases 0–3 Prep) are archived in [`docs/archive/PROGRESS_PHASE0_3.md`](docs/archive/PROGRESS_PHASE0_3.md).
 
 ---
 
@@ -114,3 +101,14 @@ Each agent session reads the latest entries here before starting work and append
 * **Per-Line Dream Posture Transitions & Shift 1 Choreography (`DialogueFeedView.ts`, `UIController.ts`, `spike_shift1.ink`):** Added `onEntryRevealed` in `DialogueFeedView` and wired `UIController.renderDreamDialogue()` so `# tableau:<pose>` drives `DreamCanvas`'s `1.15s` wet oil-glaze `uBlend` cross-fade on each revealed line; choreographed `phantom_spouse` postures (`base`/`lean`/`mug`/`window`) across Shift 1 Dream (`0` spoken text / VO churn).
 * **Harness & SSOT Standardization (`ART_DIRECTION.md`, `HARNESS.md`, `.agents/{skills,personas}/*`, `shift_factory.py`, `lint-narrative.mjs`, `harness4Contracts.test.ts`):** Locked the `>= 3` room-registered `postureVariants` + `# tableau:` choreography contract (plus Candidate K shader & unified RPG dialogue spec) across SSOT docs, skills, personas, Shift 2–6 `shift_factory.py`, mechanical `lint-narrative.mjs` **Check 20**, and unit contract tests.
 * **Next Recommended Action:** Complete `P3-01` human blind playtesting for Shift 1, then begin Shifts 2–6 via `scripts/workflows/shift_factory.py`.
+
+---
+
+## Session 42 — 2026-12-03 — Playtest Feedback & Debug Capture System
+* **Zero-DB Feedback Capture & Storage (`src/engine/feedback/*`, `vite.config.ts`, `.gitignore`):**
+  * Added `FeedbackStore` (IndexedDB + `localStorage` fallback), `ConsoleRingBuffer` (last 30 `warn`/`error`/`uncaught` entries), `captureStageScreenshot` (`modern-screenshot` + parent-indexed WebGL `renderForCapture()` substitution across `OpticsScene`, `DreamCanvas`, and `TargetShowcaseScene`), zero-dependency PKZIP `zipBuilder`, and `feedbackExporter` (`FEEDBACK.md` + lean `feedback.json` + `screenshots/*.png`).
+  * Added `exportBlobFile` to `PlatformAdapter` and dev-only `devFeedbackSavePlugin` (`GET /__dev/feedback/status`, `POST /__dev/feedback/save` writing `.feedback-sessions/<id>/`, gitignored).
+* **Debug / Feedback UI & Settings (`FeedbackOverlay.ts`, `SettingsStore.ts`, `SettingsView.ts`, `DevHarness.ts`, `UIController.ts`, `styles.css`, `docs/ARCHITECTURE.md`):**
+  * Added `feedbackMode` toggle in Settings -> Preferences, `?feedback=1` query trigger, `F8` / `Alt+Shift+F` shortcut, `DevHarness` `FEEDBACK [F8]` button, floating corner pill with live note badge, and native `<dialog>` composer with click-to-pin crosshair, category tags, unsaved-draft guard, Session Log edit/delete/clear, `Download .zip`, `Copy Markdown`, and 1-click `Save to Workspace` + agent prompt copy.
+* **Verified:** `npm run verify:fast` PASS (17 test files / 198 tests including `tests/unit/feedbackSystem.test.ts`), `npm run test:visual:smoke` PASS (0 errors), and live Chromium Playwright E2E (`/?feedback=1`) verifying 1280×720 composite WebGL+DOM PNG capture, IndexedDB reload persistence, workspace save, `.zip` download, and clear.
+* **Next Recommended Action:** Complete `P3-01` human blind playtesting for Shift 1 (using Feedback Mode to collect notes), then begin Shifts 2–6 via `scripts/workflows/shift_factory.py`.

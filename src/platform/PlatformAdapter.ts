@@ -19,6 +19,7 @@ export interface PlatformAdapter {
   loadStateAsync<T>(key: string): Promise<T | null>;
   saveStateAsync<T>(key: string, value: T): Promise<void>;
   exportJsonFile(filename: string, data: unknown): void;
+  exportBlobFile(filename: string, blob: Blob): void;
   unlockAchievement(id: string): void;
   setHapticsEnabled(enabled: boolean): void;
   isHapticsEnabled(): boolean;
@@ -74,8 +75,12 @@ class WebPlatformAdapter implements PlatformAdapter {
   }
 
   exportJsonFile(filename: string, data: unknown): void {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    this.exportBlobFile(filename, blob);
+  }
+
+  exportBlobFile(filename: string, blob: Blob): void {
     try {
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -83,7 +88,7 @@ class WebPlatformAdapter implements PlatformAdapter {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
       // Ignore in headless/restricted contexts.
     }

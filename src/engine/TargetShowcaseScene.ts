@@ -530,6 +530,21 @@ export class TargetShowcaseScene {
     }
   };
 
+  renderForCapture(): HTMLCanvasElement | null {
+    if (
+      !this.initialized ||
+      !this.active ||
+      !this.renderer ||
+      !this.scene ||
+      !this.camera ||
+      !this.minigameBackdropCfg
+    ) {
+      return null;
+    }
+    this.renderer.render(this.scene, this.camera);
+    return this.renderer.domElement;
+  }
+
   dispose(): void {
     this.disposed = true;
     this.pauseLoop();

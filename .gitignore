@@ -19,5 +19,6 @@ Thumbs.db
 .venv-voice/
 .voice-anchors/
 .dev-auditions/
+.feedback-sessions/
 __pycache__/
 
