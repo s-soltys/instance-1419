@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-single/
+dist-release/
 build/
 .vite/
 playwright-report/

@@ -72,8 +72,8 @@ run('node scripts/check-hygiene.mjs');
 verifyAssetManifest();
 if (isRelease) {
   // Release bundles strip the Director Overlay & studios; assert nothing dev-only leaked in.
-  run('./node_modules/.bin/vite build', { VITE_DEV_TOOLS: '0' });
-  run('node scripts/check-release-bundle.mjs');
+  run('./node_modules/.bin/vite build --outDir dist-release', { VITE_DEV_TOOLS: '0' });
+  run('node scripts/check-release-bundle.mjs dist-release');
 } else {
   run('./node_modules/.bin/vite build');
 }

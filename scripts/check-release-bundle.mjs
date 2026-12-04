@@ -4,7 +4,7 @@ import path from 'node:path';
 // Asserts a release build (VITE_DEV_TOOLS=0) shipped no Director tooling:
 // no DevHarness / studio chunks and no studio entry points left in any JS file.
 const ROOT = path.resolve(process.cwd());
-const outDir = path.join(ROOT, process.argv[2] ?? 'dist');
+const outDir = path.join(ROOT, process.argv[2] ?? 'dist-release');
 const assetsDir = path.join(outDir, 'assets');
 
 if (!fs.existsSync(assetsDir)) {
