@@ -1,19 +1,38 @@
 import { platform } from '../../../platform/PlatformAdapter';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
-import {
-  drawVernierStrip,
-  hitVernierStrip,
-  layoutVernierRowInto,
-  layoutVerticalVernierRackInto,
-  valueFromStripPos,
-  type VernierItemInput,
-  type VernierStripSpec,
-} from '../core/vernierWidgets';
 import { getPlateCanvasPair } from '../render/BackdropCachePipeline';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
 import { drawOpticalStar } from '../render/StarPSFAtlas';
 import { angleDiffRad, clamp, lerp, wrapAngleRad } from '../tactilePhysics';
 import type { CosmicPlateId, InstrumentFieldGuide, MinigameVariantSpec, SpectralClass } from '../types';
+
+const TAU = Math.PI * 2;
+const COLLAR_START_ANG = Math.PI * 0.68; // lower-left (~122°)
+const COLLAR_SPAN_RAD = Math.PI * 1.64; // sweeps ~295° clockwise over top to lower-right (~58°), open gap at bottom for inline Δz etch
+const COLLAR_RADIUS_FRAC = 1.155; // tightly hugs the 3 shear rings (channel ~1.085..1.225 * maxR)
+const COLLAR_CHANNEL_WIDTH_FRAC = 0.138;
+const COLLAR_VISUAL_OUTER_FRAC = 1.28; // full outer visual extent incl. ticks & locked pip brackets
+const RING_HIT_INNER_PX = 18;
+const RING_HIT_OUTER_FRAC = 1.02;
+const COLLAR_HIT_INNER_FRAC = 1.02;
+const COLLAR_HIT_OUTER_FRAC = 1.38; // generous outer touch hit-band on mobile
+
+export interface LensFocusLayout {
+  cx: number;
+  cy: number;
+  maxR: number;
+  collarR: number;
+  visualOuterR: number;
+  ringHitInnerPx: number;
+  ringHitOuterR: number;
+  collarHitInnerR: number;
+  collarHitOuterR: number;
+  collarStartAng: number;
+  collarSpanRad: number;
+  topSafe: number;
+  bottomSafe: number;
+  compact: boolean;
+}
 
 interface LensRing {
   idx: number;
@@ -86,7 +105,8 @@ const VARIANT_PROFILES: readonly LensVariantProfile[] = [
  * LNS-04 — Gravitational Lens Focus
  * Concentric adaptive-optics de-lensing phase plates with 0ms pre-baked blur crossfade
  * (ZERO per-frame ctx.filter!), seamless 1:1 rotation (zero 72° wrap jump), asymmetric
- * spectral landmarks (zero symmetry trap), and mobile vertical right-side Zeiss rack vernier.
+ * spectral landmarks (zero symmetry trap), and an integrated Zeiss outer diopter focus collar
+ * (drag collar, scroll wheel, or ArrowUp/Down / W/S — zero detached focal sliders).
  */
 export class TelescopeLensFocusGame extends BaseCosmicMinigame {
   readonly id = 'lens_focus';
@@ -107,7 +127,9 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
   private focalDepth = 0.65;
   private targetFocalDepth = 0.65;
 
-  private dragMode: 'ring' | 'focal' | null = null;
+  private dragMode: 'ring' | 'collar' | null = null;
+  private hoverZone: 'ring' | 'collar' | null = null;
+  private collarFlash = 0;
   private lastPointerAngle = 0;
   private wasAngleLocked = false;
   private wasFocalLocked = false;
@@ -115,8 +137,6 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
   private accSum = 0;
   private accCount = 0;
 
-  private readonly focalStrips: VernierStripSpec[] = [];
-  private readonly focalInputs: VernierItemInput[] = [];
   private readonly bokehAngle = new Float32Array(12);
   private readonly bokehRadiusFrac = new Float32Array(12);
 
@@ -146,15 +166,18 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     });
 
     for (let i = 0; i < this.bokehAngle.length; i++) {
-      this.bokehAngle[i] = rng() * Math.PI * 2;
+      this.bokehAngle[i] = rng() * TAU;
       this.bokehRadiusFrac[i] = 0.26 + rng() * 0.68;
     }
   }
 
   protected override onSetupStage(stage: 1 | 2 | 3, rng: () => number): void {
     this.dragMode = null;
+    this.hoverZone = null;
+    this.collarFlash = 0;
     this.wasAngleLocked = false;
     this.wasFocalLocked = false;
+    this.setCanvasCursor('default');
 
     for (let i = 0; i < this.rings.length; i++) {
       if (i < stage - 1) {
@@ -171,6 +194,12 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
         this.targetFocalDepth > 0.5 ? 0.14 + rng() * 0.08 : 0.8 + rng() * 0.08;
     }
     this.currentMatch = this.computeMatch01();
+  }
+
+  private setCanvasCursor(cursor: 'default' | 'grab' | 'grabbing'): void {
+    if (this.canvas?.style) {
+      this.canvas.style.cursor = cursor;
+    }
   }
 
   private getAngleLockTol(): number {
@@ -216,51 +245,140 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     return angScore * 0.62 + focalScore * 0.38;
   }
 
-  private getGeometry(w: number, h: number) {
-    // On compact mobile Stages 2–3, offset lens gently left of the vertical right Zeiss focus rack
-    const cx = this.compact && this.stage >= 2 ? w * 0.44 : w * 0.5;
-    const cy = this.compact ? h * 0.49 : h * 0.44;
-    const maxR = Math.min(w * 0.28, this.compact ? h * 0.34 : h * 0.31);
-    return { cx, cy, maxR };
+  /**
+   * Computes concentric lens & outer diopter focus collar geometry centered cleanly
+   * between the top HUD breadcrumb and bottom hint console across desktop & mobile landscape.
+   */
+  public getLensLayout(w = this.width, h = this.height): LensFocusLayout {
+    const compact = h < 450;
+    const topSafe = compact ? 44 : 62;
+    const bottomSafe = compact ? 48 : 66;
+    const availH = Math.max(120, h - topSafe - bottomSafe);
+    const cx = w * 0.5;
+    const cy = topSafe + availH * 0.5;
+    // Leave comfortable margin so visualOuterR (~1.28 * maxR) stays well inside [topSafe, h - bottomSafe]
+    const maxR = Math.min(w * 0.26, (availH * 0.5) / 1.34);
+    const collarR = maxR * COLLAR_RADIUS_FRAC;
+    const visualOuterR = maxR * COLLAR_VISUAL_OUTER_FRAC;
+    return {
+      cx,
+      cy,
+      maxR,
+      collarR,
+      visualOuterR,
+      ringHitInnerPx: RING_HIT_INNER_PX,
+      ringHitOuterR: maxR * RING_HIT_OUTER_FRAC,
+      collarHitInnerR: maxR * COLLAR_HIT_INNER_FRAC,
+      collarHitOuterR: maxR * COLLAR_HIT_OUTER_FRAC,
+      collarStartAng: COLLAR_START_ANG,
+      collarSpanRad: COLLAR_SPAN_RAD,
+      topSafe,
+      bottomSafe,
+      compact,
+    };
   }
 
-  private applyFocalFromPointer(px: number, py: number): void {
-    const strip = this.focalStrips[0];
-    if (!strip) return;
-    const magnetTol = 0.065 * this.profile.detentWellScale;
-    this.focalDepth = valueFromStripPos(strip, px, py, this.targetFocalDepth, magnetTol);
+  public focalToCollarAngle(val01: number): number {
+    return COLLAR_START_ANG + clamp(val01, 0, 1) * COLLAR_SPAN_RAD;
+  }
+
+  public collarAngleToFocal(angRad: number): number {
+    let rel = (angRad - COLLAR_START_ANG) % TAU;
+    if (rel < 0) rel += TAU;
+    if (rel > COLLAR_SPAN_RAD) {
+      const gapHalf = (TAU - COLLAR_SPAN_RAD) * 0.5;
+      return rel - COLLAR_SPAN_RAD < gapHalf ? 1 : 0;
+    }
+    return clamp(rel / COLLAR_SPAN_RAD, 0, 1);
+  }
+
+  private applyFocalFromCollarAngle(angRad: number): void {
+    let nextF = this.collarAngleToFocal(angRad);
+    const magnetTol = 0.055 * this.profile.detentWellScale;
+    if (Math.abs(nextF - this.targetFocalDepth) < magnetTol) {
+      nextF = lerp(nextF, this.targetFocalDepth, 0.35);
+    }
+    this.focalDepth = clamp(nextF, 0, 1);
+  }
+
+  private syncDetentLocks(): void {
+    const angOk = this.isAngleAligned();
+    const focOk = this.isFocalAligned();
+    if (angOk && !this.wasAngleLocked) {
+      this.ctx.audio?.playTumblerClick(0.75, true);
+      platform.triggerHaptic('vernierTick', 0.65);
+    }
+    if (this.stage >= 2 && focOk && !this.wasFocalLocked) {
+      this.ctx.audio?.playTumblerClick(0.85, true);
+      platform.triggerHaptic('vernierTick', 0.65);
+      this.collarFlash = Math.max(this.collarFlash, 0.9);
+    }
+    this.wasAngleLocked = angOk;
+    this.wasFocalLocked = focOk;
   }
 
   protected override onPointerDown(ev: PointerLocalEvent): void {
     if (this.stageClearTimer > 0) return;
 
-    if (this.stage >= 2 && this.focalStrips.length > 0 && hitVernierStrip(this.focalStrips[0], ev.x, ev.y)) {
-      this.dragMode = 'focal';
-      this.applyFocalFromPointer(ev.x, ev.y);
+    const layout = this.getLensLayout(ev.w, ev.h);
+    const dist = Math.hypot(ev.x - layout.cx, ev.y - layout.cy);
+
+    // Outer concentric focus collar zone (Stages 2–3): zero ring rotation cross-coupling!
+    if (this.stage >= 2 && dist > layout.collarHitInnerR && dist <= layout.collarHitOuterR) {
+      this.dragMode = 'collar';
+      this.hoverZone = 'collar';
+      this.collarFlash = 0.9;
+      this.setCanvasCursor('grabbing');
+      this.applyFocalFromCollarAngle(Math.atan2(ev.y - layout.cy, ev.x - layout.cx));
+      this.currentMatch = this.computeMatch01();
+      this.syncDetentLocks();
       platform.triggerHaptic('vernierTick', 0.45);
       return;
     }
 
-    const { cx, cy } = this.getGeometry(ev.w, ev.h);
-    // Deadzone right at (cx, cy) prevents chaotic atan2 jumps
-    if (Math.hypot(ev.x - cx, ev.y - cy) < 18) return;
+    // Inner lens ring zone (18px..1.02 * maxR): zero focal depth cross-coupling!
+    if (dist < layout.ringHitInnerPx || dist > layout.ringHitOuterR) return;
 
     this.dragMode = 'ring';
-    this.lastPointerAngle = Math.atan2(ev.y - cy, ev.x - cx);
+    this.hoverZone = 'ring';
+    this.setCanvasCursor('grabbing');
+    this.lastPointerAngle = Math.atan2(ev.y - layout.cy, ev.x - layout.cx);
     platform.triggerHaptic('vernierTick', 0.45);
   }
 
   protected override onPointerMove(ev: PointerLocalEvent): void {
-    if (!this.dragMode || this.stageClearTimer > 0) return;
-    if (this.dragMode === 'focal') {
-      this.applyFocalFromPointer(ev.x, ev.y);
+    if (this.stageClearTimer > 0) return;
+
+    const layout = this.getLensLayout(ev.w, ev.h);
+    const dist = Math.hypot(ev.x - layout.cx, ev.y - layout.cy);
+
+    if (!this.dragMode) {
+      if (this.stage >= 2 && dist > layout.collarHitInnerR && dist <= layout.collarHitOuterR) {
+        this.hoverZone = 'collar';
+        this.setCanvasCursor('grab');
+      } else if (dist >= layout.ringHitInnerPx && dist <= layout.ringHitOuterR) {
+        this.hoverZone = 'ring';
+        this.setCanvasCursor('grab');
+      } else {
+        this.hoverZone = null;
+        this.setCanvasCursor('default');
+      }
       return;
     }
 
-    const { cx, cy } = this.getGeometry(ev.w, ev.h);
-    if (Math.hypot(ev.x - cx, ev.y - cy) < 12) return;
+    this.setCanvasCursor('grabbing');
 
-    const ang = Math.atan2(ev.y - cy, ev.x - cx);
+    if (this.dragMode === 'collar') {
+      this.applyFocalFromCollarAngle(Math.atan2(ev.y - layout.cy, ev.x - layout.cx));
+      this.collarFlash = 0.7;
+      this.currentMatch = this.computeMatch01();
+      this.syncDetentLocks();
+      return;
+    }
+
+    if (dist < 12) return;
+
+    const ang = Math.atan2(ev.y - layout.cy, ev.x - layout.cx);
     const delta = angleDiffRad(ang, this.lastPointerAngle);
     this.lastPointerAngle = ang;
 
@@ -273,36 +391,68 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     if (Math.abs(diff) < pullRadius) {
       active.angle = wrapAngleRad(active.angle + diff * 0.18);
     }
+    this.currentMatch = this.computeMatch01();
+    this.syncDetentLocks();
   }
 
   protected override onPointerUp(): void {
     this.dragMode = null;
+    this.setCanvasCursor(this.hoverZone ? 'grab' : 'default');
+  }
+
+  protected override onPointerCancel(): void {
+    this.dragMode = null;
+    this.hoverZone = null;
+    this.setCanvasCursor('default');
   }
 
   protected override onWheel(deltaY: number): boolean {
     if (this.stage < 2 || this.stageClearTimer > 0) return false;
+    if (deltaY === 0) return true;
     const step = deltaY > 0 ? -0.028 : 0.028;
-    this.focalDepth = clamp(this.focalDepth + step, 0, 1);
+    let nextF = clamp(this.focalDepth + step, 0, 1);
+    const magnetTol = 0.045 * this.profile.detentWellScale;
+    if (Math.abs(nextF - this.targetFocalDepth) < magnetTol) {
+      nextF = lerp(nextF, this.targetFocalDepth, 0.32);
+    }
+    this.focalDepth = clamp(nextF, 0, 1);
+    this.collarFlash = 1;
+    this.currentMatch = this.computeMatch01();
+    this.syncDetentLocks();
     return true;
   }
 
   protected override onKeyDown(e: KeyboardEvent): void {
-    if (this.stageClearTimer > 0) return;
+    if (this.stageClearTimer > 0 || e.metaKey || e.ctrlKey || e.altKey) return;
     const active = this.rings[this.stage - 1];
     if (!active) return;
     const angStep = e.shiftKey ? 0.03 : 0.075;
-    if (e.key === 'ArrowLeft') {
+    const focalStep = e.shiftKey ? 0.015 : 0.035;
+    const key = e.key;
+    const lower = key.length === 1 ? key.toLowerCase() : key;
+
+    if (key === 'ArrowLeft' || lower === 'a') {
       e.preventDefault();
       active.angle = wrapAngleRad(active.angle - angStep);
-    } else if (e.key === 'ArrowRight') {
+      this.currentMatch = this.computeMatch01();
+      this.syncDetentLocks();
+    } else if (key === 'ArrowRight' || lower === 'd') {
       e.preventDefault();
       active.angle = wrapAngleRad(active.angle + angStep);
-    } else if (this.stage >= 2 && e.key === 'ArrowUp') {
+      this.currentMatch = this.computeMatch01();
+      this.syncDetentLocks();
+    } else if (this.stage >= 2 && (key === 'ArrowUp' || lower === 'w')) {
       e.preventDefault();
-      this.focalDepth = clamp(this.focalDepth + 0.035, 0, 1);
-    } else if (this.stage >= 2 && e.key === 'ArrowDown') {
+      this.focalDepth = clamp(this.focalDepth + focalStep, 0, 1);
+      this.collarFlash = 0.85;
+      this.currentMatch = this.computeMatch01();
+      this.syncDetentLocks();
+    } else if (this.stage >= 2 && (key === 'ArrowDown' || lower === 's')) {
       e.preventDefault();
-      this.focalDepth = clamp(this.focalDepth - 0.035, 0, 1);
+      this.focalDepth = clamp(this.focalDepth - focalStep, 0, 1);
+      this.collarFlash = 0.85;
+      this.currentMatch = this.computeMatch01();
+      this.syncDetentLocks();
     }
   }
 
@@ -311,20 +461,12 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     this.currentMatch = match;
     this.accSum += match;
     this.accCount += 1;
+    this.collarFlash = Math.max(0, this.collarFlash - dt * 2.4);
 
     // Independent snap-chime when Angle OR Focal Depth enters alignment on Stages 2–3
+    this.syncDetentLocks();
     const angOk = this.isAngleAligned();
     const focOk = this.isFocalAligned();
-    if (angOk && !this.wasAngleLocked) {
-      this.ctx.audio?.playTumblerClick(0.75, true);
-      platform.triggerHaptic('vernierTick', 0.65);
-    }
-    if (this.stage >= 2 && focOk && !this.wasFocalLocked) {
-      this.ctx.audio?.playTumblerClick(0.85, true);
-      platform.triggerHaptic('vernierTick', 0.65);
-    }
-    this.wasAngleLocked = angOk;
-    this.wasFocalLocked = focOk;
 
     this.ctx.audio?.updateBeatSynth({
       beatHz: (1 - match) * 8.6,
@@ -345,7 +487,7 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     if (angOk && focOk) {
       this.lockHoldSec += dt;
       if (this.lockHoldSec >= this.lockHoldTargetSec) {
-        const { cx, cy } = this.getGeometry(this.width, this.height);
+        const { cx, cy } = this.getLensLayout(this.width, this.height);
         this.particles.emitPhotonSparks(cx, cy, 5, 48, this.palette.lockHex);
         this.triggerStageClear(
           this.stage === 3 ? 'GRAVITATIONAL LENS DE-WARPED' : `LENS SHELL ${this.stage}/${this.maxStages} LOCKED`,
@@ -361,7 +503,8 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
 
   protected override onRender(c2d: CanvasRenderingContext2D, w: number, h: number): void {
     const match = this.currentMatch;
-    const { cx, cy, maxR } = this.getGeometry(w, h);
+    const layout = this.getLensLayout(w, h);
+    const { cx, cy, maxR } = layout;
 
     this.drawBackdropAndAmbient(c2d, w, h, {
       blurPx: lerp(9, 2, match),
@@ -370,7 +513,7 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
       scale: 1.04,
       tintAlpha: 0.52,
       starOpacity: 0.7,
-      reticleDuck: { cx, cy, r: maxR * 1.05 },
+      reticleDuck: { cx, cy, r: maxR * (this.stage >= 2 ? 1.24 : 1.06) },
     });
 
     const pair = getPlateCanvasPair(this.activePlateId, w, h);
@@ -516,9 +659,15 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
         : 'rgba(186, 214, 240, 0.22)';
       c2d.save();
       c2d.strokeStyle = ringCol;
-      c2d.lineWidth = isActive ? 2.2 : isSolved ? 1.6 : 1;
+      c2d.lineWidth = isActive
+        ? this.dragMode === 'ring' || this.hoverZone === 'ring'
+          ? 2.6
+          : 2.2
+        : isSolved
+        ? 1.6
+        : 1;
       c2d.beginPath();
-      c2d.arc(cx, cy, rOut, 0, Math.PI * 2);
+      c2d.arc(cx, cy, rOut, 0, TAU);
       c2d.stroke();
 
       if (isActive) {
@@ -528,7 +677,7 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
         c2d.lineWidth = 1.1;
         c2d.beginPath();
         for (let t = 0; t < 24; t++) {
-          const ta = err + (t / 24) * Math.PI * 2;
+          const ta = err + (t / 24) * TAU;
           const len = t % 3 === 0 ? 5.5 : 3;
           c2d.moveTo(cx + Math.cos(ta) * (rOut - len), cy + Math.sin(ta) * (rOut - len));
           c2d.lineTo(cx + Math.cos(ta) * rOut, cy + Math.sin(ta) * rOut);
@@ -538,16 +687,16 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
       c2d.restore();
     }
 
-    // Matching asymmetric outer bezel index markers (color-coded to each lensed arc!)
+    // Matching asymmetric outer bezel index markers (color-coded to each lensed arc, tucked inside collar!)
     c2d.save();
     for (let l = 0; l < landmarks.length; l++) {
       const lm = landmarks[l];
       c2d.strokeStyle = lm.colorHex;
-      c2d.globalAlpha = 0.75;
+      c2d.globalAlpha = 0.78;
       c2d.lineWidth = 2.2;
       c2d.beginPath();
       c2d.moveTo(cx + Math.cos(lm.angleRad) * (maxR * 1.005), cy + Math.sin(lm.angleRad) * (maxR * 1.005));
-      c2d.lineTo(cx + Math.cos(lm.angleRad) * (maxR * 1.065), cy + Math.sin(lm.angleRad) * (maxR * 1.065));
+      c2d.lineTo(cx + Math.cos(lm.angleRad) * (maxR * 1.055), cy + Math.sin(lm.angleRad) * (maxR * 1.055));
       c2d.stroke();
     }
     c2d.restore();
@@ -556,7 +705,7 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     const coreR = (this.rings[2]?.rInnerFrac ?? 0.2) * maxR - 2;
     c2d.save();
     c2d.beginPath();
-    c2d.arc(cx, cy, coreR, 0, Math.PI * 2);
+    c2d.arc(cx, cy, coreR, 0, TAU);
     c2d.clip?.();
     c2d.fillStyle = 'rgba(4, 10, 18, 0.78)';
     c2d.fillRect(cx - coreR, cy - coreR, coreR * 2, coreR * 2);
@@ -589,6 +738,11 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     c2d.stroke();
     c2d.restore();
 
+    // Concentric Outer Diopter Focus Collar (Stages 2–3): replaces both bottom slider & mobile side rack!
+    if (this.stage >= 2) {
+      this.drawOuterFocusCollar(c2d, layout);
+    }
+
     // Lock progress rendered directly ON the active outer bezel rim (ZERO collision on 844x390!)
     if (this.lockHoldSec > 0.02) {
       const p = clamp(this.lockHoldSec / this.lockHoldTargetSec, 0, 1);
@@ -597,7 +751,7 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
       drawGlowStroke(
         c2d,
         (ctx) => {
-          ctx.arc(cx, cy, activeR + 3, startA, startA + Math.PI * 2 * p);
+          ctx.arc(cx, cy, activeR + 3, startA, startA + TAU * p);
         },
         this.palette.lockHex,
         2.8,
@@ -616,7 +770,7 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
     c2d.fillStyle = `rgba(${this.palette.secondaryRgb}, 0.72)`;
     c2d.textAlign = 'left';
-    c2d.fillText(this.variantCfg.shearTag, w * 0.06, this.compact ? 58 : 76);
+    c2d.fillText(this.variantCfg.shearTag, w * 0.06, layout.compact ? 58 : 76);
 
     if (this.profile.showNumericDeltas) {
       const active = this.rings[this.stage - 1];
@@ -626,45 +780,215 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
       c2d.fillText(
         this.stage >= 2 ? `Δθ ${deg}° · Δz ${Number(deltaUm) >= 0 ? '+' : ''}${deltaUm} μm` : `Δθ ${deg}°`,
         w * 0.06,
-        this.compact ? 72 : 92
+        layout.compact ? 72 : 92
       );
     }
     c2d.restore();
 
-    // Focal Depth Vernier in Stages 2 & 3:
-    // Compact mobile (844x390) = sleek vertical right-side Zeiss rack (ZERO HUD overlap!)
-    // Desktop = clean horizontal bottom hairline vernier
-    if (this.stage >= 2) {
-      const pistonUm = (this.focalDepth - 0.5) * 80;
-      const rightText = `${pistonUm >= 0 ? '+' : ''}${pistonUm.toFixed(0)} μm`;
-      const locked = this.isFocalAligned();
-      if (this.focalInputs[0]) {
-        this.focalInputs[0].val01 = this.focalDepth;
-        this.focalInputs[0].locked = locked;
-        this.focalInputs[0].rightText = rightText;
-        this.focalInputs[0].label = this.compact ? 'FOCUS' : 'FOCAL PISTON Δz';
-      } else {
-        this.focalInputs[0] = {
-          key: 'focal',
-          label: this.compact ? 'FOCUS' : 'FOCAL PISTON Δz',
-          val01: this.focalDepth,
-          locked,
-          rightText,
-        };
-      }
-      this.focalInputs.length = 1;
+    this.drawSharedOverlays(c2d, w, h);
+  }
 
-      if (this.compact) {
-        layoutVerticalVernierRackInto(this.focalStrips, w, h, this.focalInputs, 'right');
-      } else {
-        layoutVernierRowInto(this.focalStrips, w, h, this.focalInputs, h - 98);
-      }
-      drawVernierStrip(c2d, this.focalStrips[0], this.palette.accentHex, this.palette.lockHex);
+  /**
+   * Renders the Zeiss concentric outer diopter focus collar hugging the 3 shear rings
+   * (Stages 2–3), with calibrated micrometer ticks, optimal focus zone bracket, glowing
+   * amber->mint focus pip (0 shadowBlur!), and inline Δz numeric etch in the bottom gap.
+   */
+  private drawOuterFocusCollar(c2d: CanvasRenderingContext2D, layout: LensFocusLayout): void {
+    const { cx, cy, maxR, collarR, compact } = layout;
+    const collarEndAng = COLLAR_START_ANG + COLLAR_SPAN_RAD;
+    const focOk = this.isFocalAligned();
+    const focErr = Math.abs(this.focalDepth - this.targetFocalDepth);
+    const focProx = clamp(1 - focErr / 0.35, 0, 1);
+    const isCollarActive =
+      this.dragMode === 'collar' || this.hoverZone === 'collar' || this.collarFlash > 0.05;
+
+    // Glowing amber (or vibe accent) -> mint transition when optimal focal plane locks
+    const colHex = focOk ? this.palette.lockHex : this.palette.accentHex;
+    const colRgb = focOk ? this.palette.lockRgb : this.palette.accentRgb;
+    const channelW = Math.max(10, maxR * COLLAR_CHANNEL_WIDTH_FRAC);
+
+    c2d.save();
+
+    // 1. Subtle translucent Zeiss diopter barrel channel
+    c2d.strokeStyle = isCollarActive
+      ? `rgba(${colRgb}, 0.14)`
+      : focOk
+      ? `rgba(${this.palette.lockRgb}, 0.09)`
+      : 'rgba(180, 212, 238, 0.06)';
+    c2d.lineWidth = channelW;
+    c2d.lineCap = 'round';
+    c2d.beginPath();
+    c2d.arc(cx, cy, collarR, COLLAR_START_ANG, collarEndAng);
+    c2d.stroke();
+
+    // Inner & outer machined hairline rims flanking the collar barrel
+    c2d.lineCap = 'butt';
+    c2d.strokeStyle = isCollarActive
+      ? `rgba(${colRgb}, 0.28)`
+      : 'rgba(186, 218, 244, 0.13)';
+    c2d.lineWidth = 0.85;
+    c2d.beginPath();
+    c2d.arc(cx, cy, collarR - channelW * 0.48, COLLAR_START_ANG, collarEndAng);
+    c2d.stroke();
+    c2d.beginPath();
+    c2d.arc(cx, cy, collarR + channelW * 0.48, COLLAR_START_ANG, collarEndAng);
+    c2d.stroke();
+
+    // 2. Calibrated micrometer tick graduations (batched into 1 stroke call)
+    c2d.strokeStyle = focOk
+      ? `rgba(${this.palette.lockRgb}, 0.45)`
+      : isCollarActive
+      ? `rgba(${this.palette.secondaryRgb}, 0.44)`
+      : 'rgba(190, 222, 246, 0.28)';
+    c2d.lineWidth = 1;
+    c2d.beginPath();
+    const numTicks = 32;
+    for (let t = 0; t <= numTicks; t++) {
+      const a = COLLAR_START_ANG + (t / numTicks) * COLLAR_SPAN_RAD;
+      const maj = t % 8 === 0;
+      const med = t % 4 === 0;
+      const half = compact ? (maj ? 5.2 : med ? 3.2 : 1.8) : maj ? 6.5 : med ? 4.0 : 2.2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      c2d.moveTo(cx + ca * (collarR - half), cy + sa * (collarR - half));
+      c2d.lineTo(cx + ca * (collarR + half), cy + sa * (collarR + half));
+    }
+    c2d.stroke();
+
+    // 3. Hairline base track arc
+    c2d.strokeStyle = 'rgba(200, 226, 246, 0.24)';
+    c2d.lineWidth = 1.15;
+    c2d.beginPath();
+    c2d.arc(cx, cy, collarR, COLLAR_START_ANG, collarEndAng);
+    c2d.stroke();
+
+    // 4. Calibrated Zeiss optimal focus zone marker (depth-of-field bracket around targetFocalDepth)
+    const targetAng = this.focalToCollarAngle(this.targetFocalDepth);
+    const tolRad = this.getFocalLockTol() * COLLAR_SPAN_RAD;
+    const zoneA0 = Math.max(COLLAR_START_ANG, targetAng - tolRad);
+    const zoneA1 = Math.min(collarEndAng, targetAng + tolRad);
+    if (focOk) {
+      drawGlowStroke(
+        c2d,
+        (ctx) => {
+          ctx.arc(cx, cy, collarR, zoneA0, zoneA1);
+        },
+        this.palette.lockHex,
+        2.3,
+        { outerWidthMul: 2.8, outerAlpha: 0.26, coreAlpha: 0.9, lineCap: 'round' }
+      );
     } else {
-      this.focalStrips.length = 0;
+      c2d.strokeStyle = `rgba(${this.palette.lockRgb}, ${(0.24 + focProx * 0.34).toFixed(3)})`;
+      c2d.lineWidth = 2.0;
+      c2d.beginPath();
+      c2d.arc(cx, cy, collarR, zoneA0, zoneA1);
+      c2d.stroke();
     }
 
-    this.drawSharedOverlays(c2d, w, h);
+    const witnessHalf = compact ? 5.2 : 6.6;
+    c2d.strokeStyle = focOk
+      ? this.palette.lockHex
+      : `rgba(${this.palette.lockRgb}, ${(0.42 + focProx * 0.4).toFixed(3)})`;
+    c2d.lineWidth = focOk ? 1.5 : 1.15;
+    c2d.beginPath();
+    // Zone end brackets
+    c2d.moveTo(cx + Math.cos(zoneA0) * (collarR - witnessHalf), cy + Math.sin(zoneA0) * (collarR - witnessHalf));
+    c2d.lineTo(cx + Math.cos(zoneA0) * (collarR + witnessHalf), cy + Math.sin(zoneA0) * (collarR + witnessHalf));
+    c2d.moveTo(cx + Math.cos(zoneA1) * (collarR - witnessHalf), cy + Math.sin(zoneA1) * (collarR - witnessHalf));
+    c2d.lineTo(cx + Math.cos(zoneA1) * (collarR + witnessHalf), cy + Math.sin(zoneA1) * (collarR + witnessHalf));
+    // Center optimal focus witness notch on outer edge
+    const notchIn = collarR + witnessHalf * 0.55;
+    const notchOut = collarR + witnessHalf + (compact ? 3.2 : 4.2);
+    c2d.moveTo(cx + Math.cos(targetAng) * notchIn, cy + Math.sin(targetAng) * notchIn);
+    c2d.lineTo(cx + Math.cos(targetAng) * notchOut, cy + Math.sin(targetAng) * notchOut);
+    c2d.stroke();
+
+    // 5. Active illuminated collar arc up to current focus pip
+    const knobAng = this.focalToCollarAngle(this.focalDepth);
+    if (knobAng > COLLAR_START_ANG + 0.004) {
+      drawGlowStroke(
+        c2d,
+        (ctx) => {
+          ctx.arc(cx, cy, collarR, COLLAR_START_ANG, knobAng);
+        },
+        colHex,
+        isCollarActive ? 2.4 : 1.85,
+        {
+          outerWidthMul: 2.8,
+          outerAlpha: isCollarActive ? 0.3 : 0.2,
+          coreAlpha: 0.95,
+          lineCap: 'round',
+        }
+      );
+    }
+
+    // 6. Machined glowing amber->mint focus pip + white specular core (ZERO shadowBlur!)
+    const kx = cx + Math.cos(knobAng) * collarR;
+    const ky = cy + Math.sin(knobAng) * collarR;
+    const pipR = compact ? (isCollarActive ? 7.2 : 6.0) : isCollarActive ? 8.5 : 7.0;
+
+    c2d.fillStyle = colHex;
+    c2d.globalAlpha = isCollarActive || focOk ? 0.24 : 0.14;
+    c2d.beginPath();
+    c2d.arc(kx, ky, pipR * 1.85, 0, TAU);
+    c2d.fill();
+
+    c2d.globalAlpha = 1;
+    c2d.fillStyle = 'rgba(5, 10, 18, 0.94)';
+    c2d.beginPath();
+    c2d.arc(kx, ky, pipR, 0, TAU);
+    c2d.fill();
+
+    drawGlowStroke(
+      c2d,
+      (ctx) => {
+        ctx.arc(kx, ky, pipR, 0, TAU);
+      },
+      colHex,
+      2.0,
+      {
+        outerWidthMul: 2.6,
+        outerAlpha: isCollarActive || focOk ? 0.32 : 0.2,
+        coreAlpha: 0.98,
+      }
+    );
+
+    c2d.fillStyle = '#ffffff';
+    c2d.beginPath();
+    c2d.arc(kx, ky, 2.1, 0, TAU);
+    c2d.fill();
+
+    // Twin curved lock resonance brackets around pip when locked into optimal focus zone
+    if (focOk) {
+      const brR = pipR + (compact ? 4.0 : 4.8);
+      c2d.strokeStyle = this.palette.lockHex;
+      c2d.lineWidth = 1.2;
+      c2d.globalAlpha = 0.78;
+      c2d.beginPath();
+      c2d.arc(kx, ky, brR, knobAng - 0.52, knobAng + 0.52);
+      c2d.stroke();
+      c2d.beginPath();
+      c2d.arc(kx, ky, brR, knobAng + Math.PI - 0.52, knobAng + Math.PI + 0.52);
+      c2d.stroke();
+      c2d.globalAlpha = 1;
+    }
+
+    // 7. Inline Δz numeric etch nestled neatly in the open bottom gap of the bezel
+    const pistonUm = (this.focalDepth - 0.5) * 80;
+    const umText = `${pistonUm >= 0 ? '+' : ''}${pistonUm.toFixed(0)} μm`;
+    const minusAng = COLLAR_START_ANG - 0.09;
+    const plusAng = collarEndAng + 0.09;
+    c2d.font = `600 ${compact ? 8.5 : 9.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.textAlign = 'center';
+    c2d.fillStyle = 'rgba(196, 222, 244, 0.48)';
+    c2d.fillText('−', cx + Math.cos(minusAng) * collarR, cy + Math.sin(minusAng) * collarR + 3);
+    c2d.fillText('+', cx + Math.cos(plusAng) * collarR, cy + Math.sin(plusAng) * collarR + 3);
+
+    c2d.font = `600 ${compact ? 9 : 10}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.fillStyle = focOk ? this.palette.lockHex : isCollarActive ? '#ffffff' : colHex;
+    c2d.fillText(focOk ? `Δz ${umText} · LOCK` : `Δz ${umText}`, cx, cy + collarR * 0.96);
+
+    c2d.restore();
   }
 
   protected override getStageProgress01(): number {
@@ -673,16 +997,21 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
 
   protected override getPromptText(): string {
     if (this.stage === 1) {
-      return 'Twist the outer phase shell so each colored lensed arc bridges its matching rim tick.';
+      return 'DRAG INNER RING TO ALIGN COLORED ARCS WITH RIM TICKS';
     }
     if (this.stage === 2) {
       return this.compact
-        ? 'Rotate the middle shell AND slide the right FOCUS rack until bokeh specks snap sharp.'
-        : 'Rotate the middle shell AND tune FOCAL PISTON below until bokeh specks snap sharp.';
+        ? 'DRAG INNER RINGS TO ALIGN · TWIST OUTER FOCUS RING'
+        : 'DRAG INNER RINGS TO ALIGN · TWIST OUTER FOCUS RING OR SCROLL';
     }
-    return this.variantCfg.hexSeamCore
-      ? 'Align the inner shell & FOCAL PISTON to resolve the 93-BLY hexagonal horizon lattice.'
-      : 'Align the inner shell & FOCAL PISTON to sharpen the central Einstein caustic core.';
+    if (this.variantCfg.hexSeamCore) {
+      return this.compact
+        ? 'ALIGN INNER RING · TWIST OUTER FOCUS RING FOR 93-BLY HEX LATTICE'
+        : 'ALIGN INNER RING · TWIST OUTER FOCUS RING OR SCROLL FOR 93-BLY HEX LATTICE';
+    }
+    return this.compact
+      ? 'ALIGN INNER RING · TWIST OUTER FOCUS RING TO SHARPEN CORE'
+      : 'ALIGN INNER RING · TWIST OUTER FOCUS RING OR SCROLL TO SHARPEN CORE';
   }
 
   protected override solveCurrentStage(stage: 1 | 2 | 3): void {
@@ -716,9 +1045,11 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
       physicalPrinciple:
         'Foreground galaxy clusters warp distant starlight along asymmetric Einstein arcs; adaptive-optics phase plates correct tangential shear while secondary-mirror piston (Δz μm) removes defocus.',
       goalSummary:
-        'Unlock Outer → Middle (+ Focal Piston) → Inner (+ Focal Piston) by bridging the color-distinct lensed arcs to their outer bezel markers.',
-      controlsDesktop: 'Drag radially around the lens to twist the active shell; drag FOCAL PISTON, scroll wheel, or press Arrow keys.',
-      controlsTouch: 'Twist around the lens ring to rotate; slide the side FOCUS rack on Stages 2–3.',
+        'Unlock Outer → Middle (+ Outer Focus Ring) → Inner (+ Outer Focus Ring) by bridging the color-distinct lensed arcs to their outer bezel markers.',
+      controlsDesktop:
+        'Drag inner rings to align the active shell; twist the outer focus collar, scroll wheel, or press Arrow / WASD keys.',
+      controlsTouch:
+        'Drag inner rings to rotate the active shell; twist the outer diopter focus collar on Stages 2–3.',
       warmthEffect: 'Warm H% gives forgiving amber bezel detents; Cold H% tightens tolerances and shows exact Δθ° / Δz μm readouts.',
     };
   }
