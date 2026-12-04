@@ -14,7 +14,11 @@ function devAuditionsPlugin(): Plugin {
       server.middlewares.use('/auditions', (req, res, next) => {
         const cleanUrl = (req.url ?? '/').split('?')[0].replace(/^\/+/, '');
         const resolved = path.resolve(auditionsDir, cleanUrl);
-        if (!resolved.startsWith(auditionsDir) || !fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
+        if (
+          !resolved.startsWith(auditionsDir + path.sep) ||
+          !fs.existsSync(resolved) ||
+          fs.statSync(resolved).isDirectory()
+        ) {
           next();
           return;
         }
@@ -189,6 +193,8 @@ export default defineConfig({
         },
   },
   server: {
+    // Exposed on the LAN for phone/tablet playtesting. Note the dev-only /__dev/feedback/save
+    // endpoint is reachable by anyone on the same network while `npm run dev` runs.
     host: true,
     port: 5173,
   },

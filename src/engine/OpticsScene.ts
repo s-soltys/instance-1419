@@ -14,9 +14,12 @@ import {
   STAR_VERTEX,
 } from './shaders/opticsShaders';
 
-const ASTRO_PLATE_GLOB = import.meta.glob('../../assets/astro/*.webp', {
+// Eager: these URLs are already statically imported by BackdropCachePipeline/CodexView, so a lazy
+// glob could never split them into their own chunk (it only produced Vite build warnings).
+const ASTRO_PLATE_URLS = import.meta.glob('../../assets/astro/*.webp', {
   import: 'default',
-}) as Record<string, () => Promise<string>>;
+  eager: true,
+}) as Record<string, string>;
 
 const PLATE_FILE_MAP: Record<string, string> = {
   carina: 'jwst_carina_nebula.webp',
@@ -174,8 +177,8 @@ function resolvePlateImporter(plateId: string | undefined): (() => Promise<strin
   if (!plateId) return null;
   const filename = PLATE_FILE_MAP[plateId];
   if (!filename) return null;
-  for (const [globKey, importer] of Object.entries(ASTRO_PLATE_GLOB)) {
-    if (globKey.endsWith(filename)) return importer;
+  for (const [globKey, url] of Object.entries(ASTRO_PLATE_URLS)) {
+    if (globKey.endsWith(filename)) return async () => url;
   }
   return null;
 }
