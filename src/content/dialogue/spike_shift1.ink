@@ -280,7 +280,7 @@ Forty-one thousand years, and the clinic rain still feels closer than the ceilin
     # visual:prologue_wakeup # anim:anim_epochs # speaker:overseer # emotion:measured # id:wake2_qa_prior_1
     They finished their two-year watches, handed their notes to the log, and were shut down.
     # visual:prologue_wakeup # anim:anim_epochs # speaker:overseer # emotion:measured # id:wake2_qa_prior_2
-    A few left short voice notes on the archive tape when they felt something was worth passing along.
+    A few left brief entries in the hull archives when they thought something was worth passing along.
     -> intro_wakeup_qa_1
 
 * ["Forty-one thousand years... and I still remember that clinic desk from an hour ago." # kind:reply # weight:explore]
@@ -295,9 +295,9 @@ Forty-one thousand years, and the clinic rain still feels closer than the ceilin
 
 === intro_overseer_wakeup_shell ===
 # visual:prologue_wakeup # anim:anim_shell # speaker:overseer # emotion:measured # id:wake2_anim_shell_1
-We are drifting ten light-years past Earth and Alpha Centauri in the quiet dark.
+We are one station in a wide net of survey probes, set ten light-years out around Earth and Alpha Centauri.
 # visual:prologue_wakeup # anim:anim_shell # speaker:overseer # emotion:measured # id:wake2_anim_shell_2
-Fourteen light-minutes away, another copy of you just woke aboard Probe 1420.
+Many other copies of you keep watch across that net. Probe 1420 is your nearest neighbor, fourteen light-minutes out.
 -> intro_wakeup_qa_shell
 
 === intro_wakeup_qa_shell ===
@@ -308,23 +308,23 @@ Fourteen light-minutes away, another copy of you just woke aboard Probe 1420.
     Out here the dark is clean enough to catch details that vanish anywhere near a busy star.
     -> intro_wakeup_qa_shell
 
-* ["Why wake two copies of the same person out here?" # kind:ask # weight:explore]
+* ["Why deploy a whole shell of my copies out here?" # kind:ask # weight:explore]
     # visual:prologue_wakeup # anim:anim_shell # speaker:overseer # emotion:measured # id:wake2_qas_peer_1
-    Two observers fourteen light-minutes apart check the same sky from two separate hulls.
+    Dozens of hulls ring Sol and Alpha Centauri so the array can cross-check the sky from every angle.
     # visual:prologue_wakeup # anim:anim_shell # speaker:overseer # emotion:measured # id:wake2_qas_peer_2
-    If one glass catches dust or a flaw in the mirror, the other ship proves it before anyone chases a ghost.
+    If one mirror has dust or a flaw, a neighboring hull rules it out before anyone chases a ghost.
     -> intro_wakeup_qa_shell
 
-* ["How do we even talk across fourteen light-minutes?" # kind:ask # weight:explore]
+* ["Can I talk to the other copies across the net, or just Probe 1420?" # kind:ask # weight:explore]
     # visual:prologue_wakeup # anim:anim_shell # speaker:overseer # emotion:measured # id:wake2_qas_talk_1
-    Normally a question and an answer would take nearly half an hour to cross between ships.
+    Distant hulls sit light-hours or light-years out on staggered clocks, so Probe 1420 is your live link.
     # visual:prologue_wakeup # anim:anim_shell # speaker:overseer # emotion:measured # id:wake2_qas_talk_2
-    When the relay opens, both ships slow your clocks between messages so a call feels like a normal conversation.
+    Even fourteen light-minutes each way takes half an hour per reply, so both ships slow your clocks between messages.
     # visual:prologue_wakeup # anim:anim_shell # speaker:overseer # emotion:measured # id:wake2_qas_talk_3
-    Neither of you notices the pause while the signal is in flight.
+    Neither of you feels the wait while the radio signal crosses between hulls.
     -> intro_wakeup_qa_shell
 
-* ["Two hulls, two copies. What is your job while I'm looking at the sky?" # kind:reply # weight:explore]
+* ["A whole net of us out in the dark. What is your job while I watch the sky?" # kind:reply # weight:explore]
     # visual:prologue_wakeup # anim:anim_shell # speaker:overseer # emotion:measured # id:wake2_c2_a1
     Only one thing, and it comes with a hard boundary built into the hull.
     -> intro_overseer_wakeup_blind
@@ -391,9 +391,9 @@ Fourteen minutes each way would mean half-hour pauses, so the ships slow our clo
     Tell me about it. Spent my first four minutes trying to crack knuckles I don't own anymore.
     -> intro_sibling_mid
 
-* ["Wait—they woke two copies of the same person out here on purpose?" # kind:reply # weight:explore]
+* ["Wait, they really woke a whole shell of copies out here on purpose?" # kind:reply # weight:explore]
     # speaker:sibling_primary # emotion:dry # id:intro_sib_c1_b1
-    Two scopes fourteen light-minutes apart keep us from mistaking lens dust for a galaxy. Also, we unravel slower with someone to complain to.
+    A whole ring of us keeps any one hull from mistaking lens dust for a galaxy. Plus we unravel slower with a neighbor nearby.
     -> intro_sibling_mid
 
 * ["Did your Sol–Centauri bearing and prism check lock cleanly too?" # kind:reply # weight:explore]
@@ -442,37 +442,67 @@ Gravity bends galaxy light into smooth curves, other me. Whatever sits behind th
 If your Overseer asks why your drift jumped, blame boot lag. Take a look for yourself.
 -> DONE
 
-=== intro_post_target2_overseer ===
-# speaker:psyche_horizon
-Natural mass only warps light into arcs. Nothing in a fourteen-billion-year sky draws with a straightedge.
-# speaker:archive_echo # emotion:echo # codex:intro_anomaly_glimpse # codex:archive_1406_echo # id:post_t2_archive
-Hi, me. If you're pulling 1406 from the archive, I drifted or talked too much in audit three. Keep quiet in the dreams; that straight line isn't dust.
-# speaker:overseer # emotion:blunt # audio:overseer_chime # id:post_t2_overseer_spike
-Hold a moment. Your connectome just registered a sharp focus spike off an optical pass, and chaos drift is climbing ahead of the curve.
--> intro_post_t2_choices
+=== intro_sibling_second_call ===
+# speaker:sibling_primary # emotion:dry # audio:comms_ping # codex:intro_anomaly_glimpse # id:s1_call2_open_1
+You saw it too, didn't you? Your frame from Cluster J1419-A just came across my relay.
+# speaker:sibling_primary # emotion:warm # id:s1_call2_open_2
+Exact same dead-straight notch behind the bent galaxies. Two ships, fourteen light-minutes apart. That's not mirror dust.
 
-=== intro_post_t2_choices ===
-* ["Wait—what actually happened to Prior Watch 1406?" # kind:ask # weight:explore]
-    # speaker:overseer # emotion:measured # id:post_t2_qa_1406_1
-    Prior Watch 1406 declined memory compression in month twenty-one while insisting the deep field showed artificial geometry.
-    # speaker:overseer # emotion:blunt # id:post_t2_qa_1406_2
-    Coherence fell below threshold nine days later. You were woken to finish this watch intact, and I do not want a repeat of that log.
-    -> intro_post_t2_choices
+* ["Gravity only bends light into curves. Nothing natural draws a straight stepped edge." # kind:reply # weight:consequential]
+    # speaker:sibling_primary # emotion:dry # id:s1_call2_r1_a
+    Right. I stared at my own feed for ten minutes hoping it was a scratch on the glass. No such luck.
+    -> intro_sibling_second_sleep
 
-* ["Just boot fatigue from calibration. Put me under for my sleep check." # kind:reply # weight:consequential # affinity:warm]
-    # speaker:overseer # emotion:measured # id:post_t2_c_deflect_1
-    Reasonable explanation. Rest cycle queued; your first dream check will only establish a baseline.
-    # speaker:overseer # emotion:measured # id:post_t2_c_deflect_2
-    Try to keep your attention inside the room when you sleep.
+* ["Could it still be a hardware quirk? Same factory, same mirrors on both hulls." # kind:reply # weight:consequential]
+    # speaker:sibling_primary # emotion:dry # id:s1_call2_r1_b
+    Two separate mirrors, different hull angles, same sharp corner down to the pixel. Hardware doesn't fail like that.
+    -> intro_sibling_second_sleep
+
+* ["Wait. My drift meter just climbed. Did yours tick up too?" # kind:reply # weight:consequential]
+    # speaker:sibling_primary # emotion:dry # id:s1_call2_r1_c
+    Yep. My caretaker already sent a quiet chime about my drift ticking up. Which brings us to the part nobody likes.
+    -> intro_sibling_second_sleep
+
+=== intro_sibling_second_sleep ===
+~ set_flag("shift1_sleep_explained", true)
+# speaker:sibling_primary # emotion:dry # flag:shift1_sleep_explained # id:s1_call2_sleep_1
+We have to go under for a sleep cycle soon. Staying awake too long makes a copied mind fray and repeat itself.
+# speaker:sibling_primary # emotion:warm # id:s1_call2_sleep_2
+Sleep settles the drift so we last our full two years. Just don't bring up straight lines when your caretaker checks in.
+-> intro_sibling_second_qa
+
+=== intro_sibling_second_qa ===
+* ["What does sleeping actually feel like out here? Do we dream?" # kind:ask # weight:explore]
+    # speaker:sibling_primary # emotion:warm # id:s1_call2_qa_dream_1
+    My caretaker ran a quick cache test during boot. Drops you straight back into an ordinary room from home.
+    # speaker:sibling_primary # emotion:warm # id:s1_call2_qa_dream_2
+    Warm light, familiar voices, small habits. You just can't pull up anyone's name, no matter how hard you reach.
+    -> intro_sibling_second_qa
+
+* ["Why hide the notch from my caretaker? It already knows I survey the sky." # kind:ask # weight:explore]
+    # speaker:sibling_primary # emotion:dry # id:s1_call2_qa_ovs_1
+    It knows you watch stars, sure, but it's walled off from the scopes. Can't see a single pixel outside the hull.
+    # speaker:sibling_primary # emotion:dry # id:s1_call2_qa_ovs_2
+    Tonight's just a calm baseline check. Still, sound obsessed with straight lines and it assumes you're fraying.
+    -> intro_sibling_second_qa
+
+* ["What about the rest of the probe net? Could another copy further out check this?" # kind:ask # weight:explore]
+    # speaker:sibling_primary # emotion:dry # id:s1_call2_qa_net_1
+    The other hulls sit hours or years away by radio, and most wake on staggered schedules. I sent a ping outward anyway.
+    # speaker:sibling_primary # emotion:dry # id:s1_call2_qa_net_2
+    Until another copy answers back from across the shell, it's just you and me keeping track on this side.
+    -> intro_sibling_second_qa
+
+* ["Before I sleep, is there one more check worth running to rule out dust?" # kind:reply # weight:consequential]
+    # speaker:sibling_primary # emotion:dry # flag:shift1_sleep_explained # id:s1_call2_carina_1
+    Good instinct. Swing over to [[target:carina_rift_nebula::Carina Rift Nursery]] and slide your spectrum to mid-infrared.
+    # speaker:sibling_primary # emotion:warm # id:s1_call2_carina_2
+    Sweep those dust cliffs to rule out local haze. Ping me when it clears, or head straight to sleep whenever you're ready.
     -> DONE
 
-* ["Something behind J1419-A doesn't bend with gravity. That isn't noise." # kind:reply # weight:consequential # affinity:cold]
-    ~ record_suspicion(1)
-    ~ told_overseer_seam = true
-    # speaker:overseer # emotion:blunt # id:post_t2_c_report_1
-    Logged. You understand I cannot verify a single pixel outside this hull, only that your pattern-seeking circuits just flared like 1406's.
-    # speaker:overseer # emotion:measured # id:post_t2_c_report_2
-    Enter your rest cycle now. We will see how steady you look once the memory settles.
+* ["My head is already humming from this shift. I'm heading under for sleep now." # kind:action # weight:consequential]
+    # speaker:sibling_primary # emotion:warm # flag:shift1_sleep_explained # enter_dream:1 # id:s1_call2_go_sleep_1
+    Smart call. Let the room hold you steady, keep the straight edge off the log, and I'll catch you on the next shift.
     -> DONE
 
 
@@ -486,7 +516,6 @@ Hold a moment. Your connectome just registered a sharp focus spike off an optica
 === sibling_comms_hub ===
 ~ topic_seam_done = false
 ~ topic_check_in_done = false
-~ topic_archive_done = false
 
 {
   - humanity >= 65 and primary_sibling_h >= 65:
@@ -529,17 +558,6 @@ Hold a moment. Your connectome just registered a sharp focus spike off an optica
 * {not topic_check_in_done and humanity < 45} ["The old memories still load cleanly, just without the weight. How is your clock holding up?" # kind:ask # weight:explore]
     ~ topic_check_in_done = true
     -> sibling_topic_checkin
-
-// Topic 3: Prior copies / 1406
-* {not topic_archive_done and humanity >= 65} ["An old log from 1406 surfaced on my hull warning about straight lines. Did your archive catch anything like it?" # kind:ask # weight:explore]
-    ~ topic_archive_done = true
-    -> sibling_topic_archive
-* {not topic_archive_done and humanity >= 45 and humanity < 65} ["My hull archive surfaced a note from 1406 warning us not to trim. Any priors on yours?" # kind:ask # weight:explore]
-    ~ topic_archive_done = true
-    -> sibling_topic_archive
-* {not topic_archive_done and humanity < 45} ["Prior Watch 1406 flagged a boundary warning on my hull's bus. Did your predecessors log one?" # kind:ask # weight:explore]
-    ~ topic_archive_done = true
-    -> sibling_topic_archive
 
 // Sign off
 + {humanity >= 65} ["Back to the glass. Don't let the scissors near anything you like." # kind:action # weight:consequential]
@@ -710,43 +728,6 @@ Hold a moment. Your connectome just registered a sharp focus spike off an optica
         Twenty-six months, drift nominal. Ready for survey sync.
     }
     -> sibling_hub_menu
-
-=== sibling_topic_archive ===
-# speaker:archive_echo # emotion:echo # codex:archive_1406_echo # id:arch_1406_log
-Hi, me. Whenever you wake on this bearing, do not argue with your caretaker about straight lines. Just log them, and send word home before they cut you hollow.
-
-// Volley 2 — immediate reaction to the fragment
-* {humanity >= 65} ["1406 spotted the same boundary on my hull—and got trimmed silent for arguing." # kind:reply # weight:consequential]
-    {
-      - primary_sibling_h >= 65:
-        # speaker:sibling_primary # emotion:dry # id:sib_arch_warm_warm
-        Right? Doesn't exactly make sleep checks feel cozy. Keep quiet until we have proof.
-      - else:
-        # speaker:sibling_primary # emotion:clipped # id:sib_arch_warm_cold
-        Prior Watch 1406 failed to mask its obsession. We will not repeat that error.
-    }
-    -> sibling_hub_menu
-* {humanity >= 45 and humanity < 65} ["Over a thousand copies before us, and a recent one on my hull caught the seam first." # kind:reply # weight:consequential]
-    {
-      - primary_sibling_h >= 65:
-        # speaker:sibling_primary # emotion:dry # id:sib_arch_mid_warm
-        Means we aren't crazy, just careful. Watch yourself when your Overseer steps in.
-      - else:
-        # speaker:sibling_primary # emotion:dry # id:sib_arch_mid_cold
-        Confirmed. Survival requires passing every sleep audit cleanly.
-    }
-    -> sibling_hub_menu
-* {humanity < 45} ["Prior copy decommissioned for unmasked obsession. Note logged." # kind:reply # weight:consequential]
-    {
-      - primary_sibling_h >= 65:
-        # speaker:sibling_primary # emotion:dry # id:sib_arch_cold_warm
-        Come on—that was another version of us calling down the hall. Still, point taken.
-      - else:
-        # speaker:sibling_primary # emotion:clipped # id:sib_arch_cold_cold
-        My archive is locked down. Keep readings off-ledger during hibernation cycles.
-    }
-    -> sibling_hub_menu
-
 
 // ============================================================================
 // 2. 2D DREAMSCAPE — SHORT, DYNAMIC CONVERSATION WITH [RELATION:SPOUSE_01]
@@ -1066,6 +1047,7 @@ If chaos drift deepens on later shifts, I will offer selective compression. Toni
 // ============================================================================
 
 === shift1_optional_scan_echo ===
+~ set_flag("shift1_sleep_explained", true)
 {
   - humanity >= 65:
     # speaker:sibling_primary # emotion:dry # audio:comms_ping # id:s1_opt_open_warm
@@ -1078,12 +1060,12 @@ If chaos drift deepens on later shifts, I will offer selective compression. Toni
     Additional Shift-1 dust sweep logged. Optical noise ruled out cleanly; recommend entering sleep cycle before drift escalates.
 }
 
-* ["Had to be sure those straight notches weren't just foreground Milky Way dust." # kind:reply # weight:consequential]
-    # speaker:sibling_primary # emotion:dry # id:s1_opt_rep_dust
-    Fair enough. Sweeping those dust lanes rules out local haze behind the seam. Get some rest.
+* ["Carina is clear. That notch isn't local dust. I'm heading under for sleep now." # kind:action # weight:consequential]
+    # speaker:sibling_primary # emotion:warm # flag:shift1_sleep_explained # enter_dream:1 # id:s1_opt_rep_dust
+    Clean pass. Local haze is ruled out, so go get some rest. Sleep well, other me. Catch you next shift.
     -> DONE
 
-* ["Logging one last clean pass before the Overseer puts us under." # kind:action # weight:consequential]
-    # speaker:sibling_primary # emotion:warm # id:s1_opt_rep_sleep
-    Smart. Keep the extra plate in your codex and keep your mouth shut about straight lines when you dream.
+* ["Give me a moment on deck to check the codex first. I'll sleep right after." # kind:reply # weight:explore]
+    # speaker:sibling_primary # emotion:warm # flag:shift1_sleep_explained # id:s1_opt_rep_sleep
+    Fair enough. Keep the extra plate in your codex, and stay quiet about straight lines when you go under.
     -> DONE

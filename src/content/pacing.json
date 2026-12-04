@@ -1,5 +1,9 @@
 {
   "version": "1.0.0",
+  "prologue": {
+    "handoffStaticMs": 5200,
+    "transferRampMs": 15000
+  },
   "dialogue": {
     "postVoicePauseSameSpeakerMs": 550,
     "postVoicePauseSpeakerChangeMs": 850,

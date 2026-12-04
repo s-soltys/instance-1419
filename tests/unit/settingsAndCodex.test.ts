@@ -115,17 +115,27 @@ describe('CodexEngine progressive unlocking, unread tracking, and H%-reactive an
     expect(chaosEntry.unlockedStages.some((st) => st.id === 'permanent_cut')).toBe(true);
   });
 
-  it('unlocks Ink-driven codex revisions via # codex:<key> tags during dialogue', () => {
+  it('unlocks Ink-driven codex revisions via # codex:<key> tags and gates predecessor archive logs to Shift 2+', () => {
     const store = new StateStore();
     const runner = new DialogueRunner(store, () => {});
     const codex = new CodexEngine();
 
-    // Starting sibling_topic_archive emits # codex:archive_1406_echo
-    runner.startKnot('sibling_topic_archive');
-    expect(store.getState().codexUnlocks).toContain('archive_1406_echo');
+    // Starting intro_sibling_second_call emits # codex:intro_anomaly_glimpse (and no Shift-1 archive echo)
+    runner.startKnot('intro_sibling_second_call');
+    expect(store.getState().codexUnlocks).toContain('intro_anomaly_glimpse');
+    expect(store.getState().codexUnlocks).not.toContain('archive_1406_echo');
 
-    const snap = codex.resolve(store.getState());
-    const priorCopies = snap.entries.find((e) => e.spec.id === 'inst_prior_copies')!;
-    expect(priorCopies.unlockedStages.some((st) => st.id === 'echo_1406')).toBe(true);
+    const s1Snap = codex.resolve(store.getState());
+    const horizon = s1Snap.entries.find((e) => e.spec.id === 'horizon_enclosure')!;
+    expect(horizon.unlockedStages.some((st) => st.id === 'boot_baseline')).toBe(true);
+
+    // Predecessor archive logs remain locked during Shift 1 even if keyed, surfacing silently in Shift 2+
+    store.unlockCodexKey('archive_1406_echo');
+    const priorS1 = codex.resolve(store.getState()).entries.find((e) => e.spec.id === 'inst_prior_copies')!;
+    expect(priorS1.unlockedStages.some((st) => st.id === 'echo_1406')).toBe(false);
+
+    store.patch({ shift: 2 });
+    const priorS2 = codex.resolve(store.getState()).entries.find((e) => e.spec.id === 'inst_prior_copies')!;
+    expect(priorS2.unlockedStages.some((st) => st.id === 'echo_1406')).toBe(true);
   });
 });

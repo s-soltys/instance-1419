@@ -130,9 +130,13 @@ describe('DialogueRunner intro knots, tags, and Shift-1 soft Dream audit', () =>
     store.dispose();
   });
 
-  it('runs intro_sibling_first_call and intro_post_target2_overseer with Q&A, codex unlocks, and suspicion choice', () => {
+  it('runs intro_sibling_first_call, intro_sibling_second_call (no Archive Bleed), and shift1_optional_scan_echo cleanly', () => {
     const store = new StateStore();
     const runner = new DialogueRunner(store, () => {});
+
+    // Retired active Archive Bleed knots must be completely absent
+    expect(runner.hasKnot('intro_post_target2_overseer')).toBe(false);
+    expect(runner.hasKnot('sibling_topic_archive')).toBe(false);
 
     let sib = runner.startKnot('intro_sibling_first_call');
     let sibTurns = 0;
@@ -149,22 +153,54 @@ describe('DialogueRunner intro knots, tags, and Shift-1 soft Dream audit', () =>
     expect(store.getState().codexUnlocks).toContain('sibling_1420_contact');
     expect(sib.entries.some((e) => e.speaker === 'psyche_warmth')).toBe(true);
 
-    let postT2 = runner.startKnot('intro_post_target2_overseer');
-    expect(postT2.entries.some((e) => e.speaker === 'psyche_horizon')).toBe(true);
-    expect(postT2.entries.some((e) => e.speaker === 'archive_echo')).toBe(true);
-    expect(postT2.entries.some((e) => e.speaker === 'overseer')).toBe(true);
+    // Path A: intro_sibling_second_call -> Q&A hub -> optional Carina Rift Nursery detour
+    let call2 = runner.startKnot('intro_sibling_second_call');
+    expect(call2.entries.every((e) => e.speaker === 'sibling_primary')).toBe(true);
+    expect(call2.entries.some((e) => e.speaker === 'archive_echo')).toBe(false);
+    expect(call2.entries.some((e) => e.speaker === 'overseer')).toBe(false);
     expect(store.getState().codexUnlocks).toContain('intro_anomaly_glimpse');
-    expect(store.getState().codexUnlocks).toContain('archive_1406_echo');
-    expect(postT2.choices.some((c) => c.kind === 'ask')).toBe(true);
+    expect(store.getState().codexUnlocks).not.toContain('archive_1406_echo');
 
-    // Ask once about 1406, then report the straight line to Overseer
-    const ask1406 = postT2.choices.find((c) => c.kind === 'ask')!;
-    postT2 = runner.choose(ask1406.index);
-    expect(postT2.ended).toBe(false);
-    const reportChoice = postT2.choices.find((c) => c.text.includes('J1419-A'))!;
-    postT2 = runner.choose(reportChoice.index);
-    expect(postT2.ended).toBe(true);
-    expect(store.getState().overseerSuspicion).toBe(1);
+    // Reply to J1419-A corroboration -> enters sleep explanation & Q&A hub
+    call2 = runner.choose(call2.choices[0].index);
+    expect(store.getState().storyFlags.shift1_sleep_explained).toBe(true);
+    expect(call2.choices.some((c) => c.kind === 'ask')).toBe(true);
+
+    // Explore all 3 ◇ ASK questions (dreams, caretaker, probe net)
+    let asksDone = 0;
+    while (asksDone < 3) {
+      const ask = call2.choices.find((c) => c.kind === 'ask');
+      if (!ask) break;
+      call2 = runner.choose(ask.index);
+      asksDone++;
+      expect(call2.ended).toBe(false);
+    }
+    expect(asksDone).toBe(3);
+
+    // Pick Carina dust-control detour
+    const carinaChoice = call2.choices.find((c) => c.text.toLowerCase().includes('dust'))!;
+    call2 = runner.choose(carinaChoice.index);
+    expect(call2.ended).toBe(true);
+    expect(
+      call2.lastAddedEntries.some((e) => e.text.includes('[[target:carina_rift_nebula::Carina Rift Nursery]]'))
+    ).toBe(true);
+
+    // Path B: intro_sibling_second_call -> direct sleep handoff choice
+    let call2Sleep = runner.startKnot('intro_sibling_second_call');
+    call2Sleep = runner.choose(call2Sleep.choices[0].index);
+    const directSleepChoice = call2Sleep.choices.find((c) => c.kind === 'action')!;
+    call2Sleep = runner.choose(directSleepChoice.index);
+    expect(call2Sleep.ended).toBe(true);
+    expect(store.getState().storyFlags.shift1_sleep_explained).toBe(true);
+
+    // Post-Carina wrap-up sets shift1_sleep_explained and offers direct sleep action
+    let optEcho = runner.startKnot('shift1_optional_scan_echo');
+    expect(optEcho.choices.some((c) => c.kind === 'action')).toBe(true);
+    const optSleep = optEcho.choices.find((c) => c.kind === 'action')!;
+    optEcho = runner.choose(optSleep.index);
+    expect(optEcho.ended).toBe(true);
+    expect(store.getState().storyFlags.shift1_sleep_explained).toBe(true);
+
     store.dispose();
   });
 

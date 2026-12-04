@@ -54,9 +54,9 @@
       },
       "narrativeHooks": {
         "openingKnot": "intro_overseer_wakeup",
-        "postRequiredKnot": "intro_post_target2_overseer",
+        "postRequiredKnot": "intro_sibling_second_call",
         "dreamKnot": "dream_shift1_audit",
-        "optionalArchiveEchoId": "archive_1406_echo"
+        "optionalArchiveEchoId": null
       }
     },
     {
@@ -187,7 +187,7 @@
         "openingKnot": "shift3_wake",
         "postRequiredKnot": "shift3_post_required",
         "dreamKnot": "dream_shift3_rotating",
-        "optionalArchiveEchoId": "archive_1411_echo"
+        "optionalArchiveEchoId": null
       }
     },
     {
@@ -327,7 +327,7 @@
         "openingKnot": "shift5_wake",
         "postRequiredKnot": "shift5_post_required",
         "dreamKnot": "dream_shift5_penultimate",
-        "optionalArchiveEchoId": "archive_0812_echo"
+        "optionalArchiveEchoId": null
       }
     },
     {
