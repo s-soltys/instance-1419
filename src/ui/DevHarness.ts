@@ -989,3 +989,4 @@ export class DevHarness {
     if (gFidVal) gFidVal.textContent = `${Math.round(s.opticalFidelity * 100)}%`;
   }
 }
+export { createDevBridge } from './dev/devBridge';
