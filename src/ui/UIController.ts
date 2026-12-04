@@ -543,7 +543,11 @@ export class UIController {
     });
     this.bindAvatarVoiceLoop();
 
-    if (import.meta.env.DEV || new URLSearchParams(window.location.search).get('dev') === '1') {
+    // Director Overlay: always in `npm run dev`, opt-in via ?dev=1 on playtest builds, stripped from release builds.
+    if (
+      import.meta.env.VITE_DEV_TOOLS !== '0' &&
+      (import.meta.env.DEV || new URLSearchParams(window.location.search).get('dev') === '1')
+    ) {
       void import('./DevHarness').then(({ DevHarness }) => {
         new DevHarness(this.store, this.audio, this.voice, this.minigames, this.createDevBridge());
       });

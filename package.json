@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node scripts/compile-ink.mjs && vite",
     "build": "node scripts/compile-ink.mjs && tsc --noEmit && vite build",
+    "build:release": "node scripts/compile-ink.mjs && tsc --noEmit && VITE_DEV_TOOLS=0 vite build && node scripts/check-release-bundle.mjs",
     "build:single": "node scripts/compile-ink.mjs && tsc --noEmit && SINGLEFILE=1 vite build",
     "compile:ink": "node scripts/compile-ink.mjs",
     "generate:voices": "node scripts/generate-voices.mjs",

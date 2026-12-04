@@ -4,9 +4,12 @@ import path from 'node:path';
 
 const ROOT = path.resolve(process.cwd());
 
-function run(cmd) {
-  console.log(`\n==> ${cmd}`);
-  execSync(cmd, { stdio: 'inherit', cwd: ROOT });
+function run(cmd, extraEnv = {}) {
+  const envPrefix = Object.entries(extraEnv)
+    .map(([k, v]) => `${k}=${v} `)
+    .join('');
+  console.log(`\n==> ${envPrefix}${cmd}`);
+  execSync(cmd, { stdio: 'inherit', cwd: ROOT, env: { ...process.env, ...extraEnv } });
 }
 
 function matchesGlob(relPath, registered) {
@@ -67,7 +70,13 @@ run(isRelease ? 'node scripts/lint-narrative.mjs --release' : 'node scripts/lint
 run(isRelease ? 'node scripts/audit-voices.mjs --strict' : 'node scripts/audit-voices.mjs --skip-audio-dsp');
 run('node scripts/check-hygiene.mjs');
 verifyAssetManifest();
-run('./node_modules/.bin/vite build');
+if (isRelease) {
+  // Release bundles strip the Director Overlay & studios; assert nothing dev-only leaked in.
+  run('./node_modules/.bin/vite build', { VITE_DEV_TOOLS: '0' });
+  run('node scripts/check-release-bundle.mjs');
+} else {
+  run('./node_modules/.bin/vite build');
+}
 
 if (isFast) {
   console.log('\n[verify] FAST GATES (1–8) PASSED (Playwright E2E deferred to smoke/CI).');

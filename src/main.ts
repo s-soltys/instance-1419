@@ -18,13 +18,16 @@ function bootstrap(): void {
   }
 
   const params = new URLSearchParams(window.location.search);
-  if (params.get('dreamstudio') === '1' || params.get('studio') === 'dream') {
-    void import('./studio/dream/DreamStudioApp').then((m) => m.mountDreamStudio(appRoot));
-    return;
-  }
-  if (params.get('studio') === '1' || params.get('cast') === '1') {
-    void import('./studio/CastStudioApp').then((m) => m.mountCastStudio(appRoot));
-    return;
+  // Director studios are stripped from release builds (VITE_DEV_TOOLS=0 → dead branch, no chunk emitted).
+  if (import.meta.env.VITE_DEV_TOOLS !== '0') {
+    if (params.get('dreamstudio') === '1' || params.get('studio') === 'dream') {
+      void import('./studio/dream/DreamStudioApp').then((m) => m.mountDreamStudio(appRoot));
+      return;
+    }
+    if (params.get('studio') === '1' || params.get('cast') === '1') {
+      void import('./studio/CastStudioApp').then((m) => m.mountCastStudio(appRoot));
+      return;
+    }
   }
 
   const store = new StateStore();

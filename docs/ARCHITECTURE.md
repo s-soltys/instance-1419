@@ -64,7 +64,7 @@ Core serializable state persisted automatically between beats (`saveSchemaVersio
 * `TelemetryLogger` (`schemaVersion: 2`) exports `endingId`, `shiftDurationsSec`, `requiredScansCount`, `optionalScansCount`, `prunedCount`, `dialogueChoiceCount`, and `humanityTrajectory` (`{ min, max, final }`) via the Ending screen's 1-click JSON export.
 
 ## 4. Director Overlay (`?dev=1`) & Playtest Feedback Mode
-Enabled whenever the URL includes `?dev=1` (stripped or gated in release builds):
+Always on under `npm run dev`; opt-in via `?dev=1` on playtest builds (`npm run build`, GitHub Pages). **Release builds** (`npm run build:release`, `VITE_DEV_TOOLS=0`) statically strip the overlay and the `?studio=1` / `?dreamstudio=1` studios; `scripts/check-release-bundle.mjs` (also run by `verify:release`) fails if any of that code ships:
 * Jump to any `shift` or `mode` (`boot`, `waking_3d`, `dream_2d`, `ending_1/2/3`).
 * Live sliders for `humanity` (0–90%), `chaosDrift` (0–100%), and `opticalFidelity`.
 * Buttons to swap active Dream Persona portrait, fire an Overseer Audit Interrupt, or dump JSON telemetry summary.
