@@ -48,6 +48,7 @@ const CONTRACTIONS = new Map([
   ["let's", 'let us'],
   ["all right", 'alright'],
   ["hold onto", 'hold on to'],
+  ["a cross", 'across'],
 ]);
 
 const ONES = [
@@ -312,6 +313,27 @@ export function analyzePunctuationAlignment(refText, hypText, { isCutoff = false
   const refToHyp = new Map();
   for (const [ri, hi] of pairs) {
     if (ri >= 0 && hi >= 0) refToHyp.set(ri, hi);
+  }
+
+  // Catch migrated question marks (e.g., "Honestly? ... bearable." read as "Honestly, ... bearable?")
+  if (!isCutoff && refQuestions > 0 && hypQuestions === refQuestions) {
+    let migratedQ = false;
+    for (let ri = 0; ri < refToks.length; ri++) {
+      if (refToks[ri].punct === 'question') {
+        const hi = refToHyp.get(ri);
+        if (hi === undefined || hypToks[hi].punct !== 'question') {
+          migratedQ = true;
+          break;
+        }
+      }
+    }
+    if (migratedQ) {
+      issues.push({
+        code: 'MIGRATED_QUESTION',
+        severity: 'error',
+        detail: 'Question inflection shifted onto the wrong clause/word',
+      });
+    }
   }
 
   // Collect internal sentence stops (excluding final token)

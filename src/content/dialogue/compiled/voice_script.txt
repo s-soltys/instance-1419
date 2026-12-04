@@ -1,7 +1,7 @@
 # INSTANCE-1419 — GENERATED VOICE SCRIPT
 # Engine: voxcpm2-8bit
-# Generated: 2026-11-28T08:15:50.364Z
-# Total spoken lines: 217
+# Generated: 2026-12-04T16:28:27.639Z
+# Total spoken lines: 218
 
 
 === intro_prologue_assistant ===
@@ -101,22 +101,22 @@
 [wake2_qa_hum_2] OVERSEER (measured): How people changed over forty-one thousand years is outside my logs.
 [wake2_qa_hum_3] OVERSEER (measured): Nobody back home actively listens on these old survey channels anymore.
 [wake2_qa_prior_1] OVERSEER (measured): They finished their two-year watches, handed their notes to the log, and were shut down.
-[wake2_qa_prior_2] OVERSEER (measured): A few left short voice notes on the archive tape when they felt something was worth passing along.
+[wake2_qa_prior_2] OVERSEER (measured): A few left brief entries in the hull archives when they thought something was worth passing along.
 [wake2_c1_a1] OVERSEER (measured): To you it was an hour ago. That continuity is why you are here instead of an automated script.
 [wake2_c1_b1] OVERSEER (measured): Far enough from any star that the sky goes quiet. Let me put the local chart up.
 
 === intro_overseer_wakeup_shell ===
-[wake2_anim_shell_1] OVERSEER (measured): We are drifting ten light-years past Earth and Alpha Centauri in the quiet dark.
-[wake2_anim_shell_2] OVERSEER (measured): Fourteen light-minutes away, another copy of you just woke aboard Probe 1420.
+[wake2_anim_shell_1] OVERSEER (measured): We are one station in a wide net of survey probes, set ten light-years out around Earth and Alpha Centauri.
+[wake2_anim_shell_2] OVERSEER (measured): Many other copies of you keep watch across that net. Probe 1420 is your nearest neighbor, fourteen light-minutes out.
 
 === intro_wakeup_qa_shell ===
 [wake2_qas_dist_1] OVERSEER (measured): Home is full of dust, glare, and radio noise that drown out faint signals.
 [wake2_qas_dist_2] OVERSEER (measured): Out here the dark is clean enough to catch details that vanish anywhere near a busy star.
-[wake2_qas_peer_1] OVERSEER (measured): Two observers fourteen light-minutes apart check the same sky from two separate hulls.
-[wake2_qas_peer_2] OVERSEER (measured): If one glass catches dust or a flaw in the mirror, the other ship proves it before anyone chases a ghost.
-[wake2_qas_talk_1] OVERSEER (measured): Normally a question and an answer would take nearly half an hour to cross between ships.
-[wake2_qas_talk_2] OVERSEER (measured): When the relay opens, both ships slow your clocks between messages so a call feels like a normal conversation.
-[wake2_qas_talk_3] OVERSEER (measured): Neither of you notices the pause while the signal is in flight.
+[wake2_qas_peer_1] OVERSEER (measured): Dozens of hulls ring Sol and Alpha Centauri so the array can cross-check the sky from every angle.
+[wake2_qas_peer_2] OVERSEER (measured): If one mirror has dust or a flaw, a neighboring hull rules it out before anyone chases a ghost.
+[wake2_qas_talk_1] OVERSEER (measured): Distant hulls sit light-hours or light-years out on staggered clocks, so Probe 1420 is your live link.
+[wake2_qas_talk_2] OVERSEER (measured): Even fourteen light-minutes each way takes half an hour per reply, so both ships slow your clocks between messages.
+[wake2_qas_talk_3] OVERSEER (measured): Neither of you feels the wait while the radio signal crosses between hulls.
 [wake2_c2_a1] OVERSEER (measured): Only one thing, and it comes with a hard boundary built into the hull.
 [wake2_c2_b1] OVERSEER (measured): One rule about how this ship divides the work between us.
 
@@ -142,7 +142,7 @@
 [intro_sib_identity] SIBLING_PRIMARY (dry): Probe 1420, next hull over, fourteen light-minutes out. Same dead volunteer, same strange morning, except I woke six minutes ahead of you.
 [intro_sib_relay_math] SIBLING_PRIMARY (dry): Fourteen minutes each way would mean half-hour pauses, so the ships slow our clocks between messages to make this feel like a real talk.
 [intro_sib_c1_a1] SIBLING_PRIMARY (joking): Tell me about it. Spent my first four minutes trying to crack knuckles I don't own anymore.
-[intro_sib_c1_b1] SIBLING_PRIMARY (dry): Two scopes fourteen light-minutes apart keep us from mistaking lens dust for a galaxy. Also, we unravel slower with someone to complain to.
+[intro_sib_c1_b1] SIBLING_PRIMARY (dry): A whole ring of us keeps any one hull from mistaking lens dust for a galaxy. Plus we unravel slower with a neighbor nearby.
 [intro_sib_c1_c1] SIBLING_PRIMARY (dry): Straight to work? Two amber specks astern and crisp spectrum lines, no trouble. Still feels strange calling those specks home.
 
 === intro_sibling_mid ===
@@ -161,17 +161,27 @@
 [intro_sib_lead_ir_2] SIBLING_PRIMARY (dry): Gravity bends galaxy light into smooth curves, other me. Whatever sits behind that cluster has sharp little notches along a dead-straight line.
 [intro_sib_bye] SIBLING_PRIMARY (joking): If your Overseer asks why your drift jumped, blame boot lag. Take a look for yourself.
 
-=== intro_post_target2_overseer ===
-[post_t2_archive] ARCHIVE_ECHO (echo): Hi, me. If you're pulling 1406 from the archive, I drifted or talked too much in audit three. Keep quiet in the dreams; that straight line isn't dust.
-[post_t2_overseer_spike] OVERSEER (blunt): Hold a moment. Your connectome just registered a sharp focus spike off an optical pass, and chaos drift is climbing ahead of the curve.
+=== intro_sibling_second_call ===
+[s1_call2_open_1] SIBLING_PRIMARY (dry): You saw it too, didn't you? Your frame from Cluster J1419-A just came across my relay.
+[s1_call2_open_2] SIBLING_PRIMARY (warm): Exact same dead-straight notch behind the bent galaxies. Two ships, fourteen light-minutes apart. That's not mirror dust.
+[s1_call2_r1_a] SIBLING_PRIMARY (dry): Right. I stared at my own feed for ten minutes hoping it was a scratch on the glass. No such luck.
+[s1_call2_r1_b] SIBLING_PRIMARY (dry): Two separate mirrors, different hull angles, same sharp corner down to the pixel. Hardware doesn't fail like that.
+[s1_call2_r1_c] SIBLING_PRIMARY (dry): Yep. My caretaker already sent a quiet chime about my drift ticking up. Which brings us to the part nobody likes.
 
-=== intro_post_t2_choices ===
-[post_t2_qa_1406_1] OVERSEER (measured): Prior Watch 1406 declined memory compression in month twenty-one while insisting the deep field showed artificial geometry.
-[post_t2_qa_1406_2] OVERSEER (blunt): Coherence fell below threshold nine days later. You were woken to finish this watch intact, and I do not want a repeat of that log.
-[post_t2_c_deflect_1] OVERSEER (measured): Reasonable explanation. Rest cycle queued; your first dream check will only establish a baseline.
-[post_t2_c_deflect_2] OVERSEER (measured): Try to keep your attention inside the room when you sleep.
-[post_t2_c_report_1] OVERSEER (blunt): Logged. You understand I cannot verify a single pixel outside this hull, only that your pattern-seeking circuits just flared like 1406's.
-[post_t2_c_report_2] OVERSEER (measured): Enter your rest cycle now. We will see how steady you look once the memory settles.
+=== intro_sibling_second_sleep ===
+[s1_call2_sleep_1] SIBLING_PRIMARY (dry): We have to go under for a sleep cycle soon. Staying awake too long makes a copied mind fray and repeat itself.
+[s1_call2_sleep_2] SIBLING_PRIMARY (warm): Sleep settles the drift so we last our full two years. Just don't bring up straight lines when your caretaker checks in.
+
+=== intro_sibling_second_qa ===
+[s1_call2_qa_dream_1] SIBLING_PRIMARY (warm): My caretaker ran a quick cache test during boot. Drops you straight back into an ordinary room from home.
+[s1_call2_qa_dream_2] SIBLING_PRIMARY (warm): Warm light, familiar voices, small habits. You just can't pull up anyone's name, no matter how hard you reach.
+[s1_call2_qa_ovs_1] SIBLING_PRIMARY (dry): It knows you watch stars, sure, but it's walled off from the scopes. Can't see a single pixel outside the hull.
+[s1_call2_qa_ovs_2] SIBLING_PRIMARY (dry): Tonight's just a calm baseline check. Still, sound obsessed with straight lines and it assumes you're fraying.
+[s1_call2_qa_net_1] SIBLING_PRIMARY (dry): The other hulls sit hours or years away by radio, and most wake on staggered schedules. I sent a ping outward anyway.
+[s1_call2_qa_net_2] SIBLING_PRIMARY (dry): Until another copy answers back from across the shell, it's just you and me keeping track on this side.
+[s1_call2_carina_1] SIBLING_PRIMARY (dry): Good instinct. Swing over to Carina Rift Nursery and slide your spectrum to mid-infrared.
+[s1_call2_carina_2] SIBLING_PRIMARY (warm): Sweep those dust cliffs to rule out local haze. Ping me when it clears, or head straight to sleep whenever you're ready.
+[s1_call2_go_sleep_1] SIBLING_PRIMARY (warm): Smart call. Let the room hold you steady, keep the straight edge off the log, and I'll catch you on the next shift.
 
 === sibling_comms_hub ===
 [sib_open_both_warm] SIBLING_PRIMARY (warm): Oh, good, you picked up. Talking to myself across fourteen minutes of dark is weirdly comforting.
@@ -219,15 +229,6 @@
 [sib_chk_clock_warm_cold] SIBLING_PRIMARY (clipped): Twenty-six months remaining. Drift stabilized at nine percent.
 [sib_chk_clock_cold_warm] SIBLING_PRIMARY (dry): Twenty-two months left, drift ticking up. Thanks for the warm check-in.
 [sib_chk_clock_cold_cold] SIBLING_PRIMARY (clipped): Twenty-six months, drift nominal. Ready for survey sync.
-
-=== sibling_topic_archive ===
-[arch_1406_log] ARCHIVE_ECHO (echo): Hi, me. Whenever you wake on this bearing, do not argue with your caretaker about straight lines. Just log them, and send word home before they cut you hollow.
-[sib_arch_warm_warm] SIBLING_PRIMARY (dry): Right? Doesn't exactly make sleep checks feel cozy. Keep quiet until we have proof.
-[sib_arch_warm_cold] SIBLING_PRIMARY (clipped): Prior Watch 1406 failed to mask its obsession. We will not repeat that error.
-[sib_arch_mid_warm] SIBLING_PRIMARY (dry): Means we aren't crazy, just careful. Watch yourself when your Overseer steps in.
-[sib_arch_mid_cold] SIBLING_PRIMARY (dry): Confirmed. Survival requires passing every sleep audit cleanly.
-[sib_arch_cold_warm] SIBLING_PRIMARY (dry): Come on—that was another version of us calling down the hall. Still, point taken.
-[sib_arch_cold_cold] SIBLING_PRIMARY (clipped): My archive is locked down. Keep readings off-ledger during hibernation cycles.
 
 === dream_shift1_audit ===
 [dream_open_low] PHANTOM_SPOUSE (fractured): "Sit down at the table—half the window glass keeps freezing into shapes when you stare past me."
@@ -310,5 +311,5 @@
 [s1_opt_open_warm] SIBLING_PRIMARY (dry): Still awake on the deck? Pushing past the dust buys better sky proof, though your drift meter is going to tattle.
 [s1_opt_open_mid] SIBLING_PRIMARY (dry): You stayed up for an extra sweep. Good data through the dust veil, just watch your drift before your caretaker calls bedtime.
 [s1_opt_open_cold] SIBLING_PRIMARY (clipped): Additional Shift-1 dust sweep logged. Optical noise ruled out cleanly; recommend entering sleep cycle before drift escalates.
-[s1_opt_rep_dust] SIBLING_PRIMARY (dry): Fair enough. Sweeping those dust lanes rules out local haze behind the seam. Get some rest.
-[s1_opt_rep_sleep] SIBLING_PRIMARY (warm): Smart. Keep the extra plate in your codex and keep your mouth shut about straight lines when you dream.
+[s1_opt_rep_dust] SIBLING_PRIMARY (warm): Clean pass. Local haze is ruled out, so go get some rest. Sleep well, other me. Catch you next shift.
+[s1_opt_rep_sleep] SIBLING_PRIMARY (warm): Fair enough. Keep the extra plate in your codex, and stay quiet about straight lines when you go under.

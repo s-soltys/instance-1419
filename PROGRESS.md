@@ -1,22 +1,7 @@
 # PROGRESS.md — Cross-Session Handoff Log
 
 Each agent session reads the latest entries here before starting work and appends a concise summary + next action before committing.
-> **Archive:** Sessions 0–34 (Phases 0–3 Prep) are archived in [`docs/archive/PROGRESS_PHASE0_3.md`](docs/archive/PROGRESS_PHASE0_3.md).
-
----
-
-## Session 35 — 2026-11-27 — Prologue & Shift-1 Calibration Overhaul, Anchor-Locked Voice Uniformity & Target Hyperlinks
-* **Anchor-Locked VoxCPM2 Voice Uniformity (`src/content/voice_profiles.json`, `scripts/generate-voices-voxcpm2.py`, `scripts/voice-extract.mjs`):**
-  * Eliminated mid-scene timbre and accent drift across the Prologue by enabling `"anchorLockMode": true`, disabling cross-line continuation (`"enableContinuation": false`), and switching synthesis & retries to Mode 4 Combined Reference + Anchor Prompt (`ref_audio` + `prompt_audio=anchorPath` + `prompt_text=anchorText`, `instruct=None`) under uniform `24000` Hz / `64k` MP3 encoding.
-  * Regenerated all `178` voice lines via VoxCPM2-8bit + Parakeet STT QA (`0` acoustic retries, `12` WER retries, `avg_wer=0.012`), passing `lint-narrative --strict-voice-sync`.
-* **Stuck `#reticle-brief` Fix (`src/ui/UIController.ts`, `src/ui/styles.css`):**
-  * Added `isDivingToMinigame` re-entrancy guards across `enterTargetMinigame()`, telemetry, keyboard `[Space]`, and exit/reset transitions (while preserving DevHarness `overrideMinigameId` switching), switched `onComplete` to hold the minigame briefly during unconditional `500ms` `handover` -> `450ms` `fading` cleanup, and added pointerdown failsafe dismissal.
-* **Game 1 `CON-02` Stillness & Visual Upgrade (`src/engine/minigames/games/ConstellationRecallGame.ts`, `BaseCosmicMinigame.ts`, `MinigameRegistry.ts`, `Minigame3DBridge.ts`):**
-  * Removed autonomous background star drift and Stage 1 pointer parallax in `ConstellationRecallGame`, set `constellation_recall` 3D prop rig to `'off'`, switched `sol_centauri_bearing` / `constellation_recall_v1`/`v4` to unblurred JWST `tarantula` plate (`blurPx: 0`), and added an etched circular Zeiss eyepiece graticule, 5-bead comet wake, and `SOL / α CEN · 10.0 LY` badge.
-* **Two Calibration Minigames Before Sibling 1420 + Clickable Target Hyperlinks (`anomalies.json`, `shifts.json`, `StateStore.ts`, `ShiftDirector.ts`, `OpticsScene.ts`, `DialogueFeedView.ts`, `UIController.ts`, `spike_shift1.ink`, `ui_copy.json`, `docs/BEAT_SHEET.md`):**
-  * Inserted `scan_target_calib2` (`fraunhofer_prism_knot` M57 Spectral Shell, `PRM-09`) between `sol_centauri_bearing` (`CON-02`) and Sibling 1420's first call (`mg_1_done`), guided by a persistent clickable sky whisper, while moving `asterism_drift_01` (`BND-19`) to Shift 3 optional.
-  * Implemented clickable `[[target:<id>::<Label>]]` links across Ink dialogue & sky whispers wired to `OpticsScene.slewToAnomaly()` (shortest-yaw, mismatched detent clear, `950ms` transition boost), expanded Intake Assistant & Overseer prologue dialogue (~50% longer with richer `◇ ASK` Q&A hubs), simplified Sibling 1420 prose with less jargon, and added `Cluster J1419-A` hyperlinks.
-* **Verified:** `compile-ink` PASS, `tsc --noEmit` PASS, `vitest run` PASS (`13` files / `183` tests), `sim-playthroughs` PASS (`500` economy + `120` Ink runs, `0` soft-locks), `lint-narrative --strict-voice-sync` PASS (`4,547` Ink words, `178` synced clips), `check-hygiene` PASS, `vite build` PASS, and `e2e-visual.mjs` PASS (`0` errors across `prologue` and `sky` + `constellation_recall` + `spectral_prism`, PNGs inspected).
+> **Archive:** Sessions 0–35 (Phases 0–3 Prep) are archived in [`docs/archive/PROGRESS_PHASE0_3.md`](docs/archive/PROGRESS_PHASE0_3.md).
 
 ---
 
@@ -111,3 +96,17 @@ Each agent session reads the latest entries here before starting work and append
 * **Deferred / Out of Scope:** `#14` (dedicated sleep / subconsciousness transition refactor) deferred to its own pass; VoxCPM2 VO generation (`npm run generate:voices`) intentionally deferred outside this chat pending Director review of `artifacts/shift_review.html`.
 * **Verified:** `node scripts/verify.mjs --fast` PASS (Gates 1–8; `19/19` test files / `213/213` tests, `78` TS modules, `0` zombies), `node scripts/e2e-visual.mjs --flows=prologue,sky,dream,mobile` PASS (`0` errors), and live Chromium visual QA across desktop (`1280×720`) & mobile (`844×390`) for wiped portraits, 32-node wakeup net, slim Call #2 comms, completed dotted reticle, Proposal C Entry/Exit Iris stages, and LNS-04 Stage 2 Focus Collar.
 * **Next Recommended Action:** Director reviews `artifacts/shift_review.html` & runs `npm run generate:voices`, then tackle `#14` sleep transition refactor or begin Shifts 2–6 via `scripts/workflows/shift_factory.py`.
+
+---
+
+## Session 44 — 2026-12-04 — Voice Consistency Overhaul, Single Biological Anchors, Multi-Take Parakeet QA & Harness 4.1 (`improve_voice_consistency`)
+* **Single-Biological-Anchor Architecture & Committed Anchors (`assets/voice-anchors/`, `voice_profiles.json` v6, `pronunciation.json`, `MANIFEST.json`):**
+  * Eliminated separate-seed `qwen3.emotionAnchors` speaker swaps (`sibling_primary:clipped` 44% centroid drop & `phantom_spouse:fractured` younger/higher voice) by locking 5 canonical biological anchors under `assets/voice-anchors/` (`anchorSha256` + `requireCommittedAnchors: true`) and cloning timbre-verified derived emotion prompts *from* those anchors (`prompts/sibling_primary_clipped.wav` `timbreSim=0.994`, `prompts/phantom_spouse_fractured.wav` `timbreSim=0.989` / `0.0st` dry voiced).
+  * Fixed root-cause `overseer.wav` Mode 4 `anchorText` mismatch (`"Observer"` mapped onto `"Instance fourteen nineteen"` → `"Ib-server"`), retired `archive_echo` to `"voiced": false`, removed 15 orphaned MP3s, and added `cutoffCompletions` for trailing-`—` interrupt slicing plus TTS-only phrasing fixes.
+* **Multi-Take Synthesis, Deterministic Voice Auditor & Harness 4.1 (`generate-voices*.{mjs,py}`, `voice-extract.mjs`, `voice-qa-rules.mjs`, `audit-voices.mjs`, `lint-narrative.mjs`, `export-playscript.mjs`, `verify.mjs`, `ci.yml`, `.agents/skills/voice-critic/SKILL.md`, `shift_factory.py`, `harness4Contracts.test.ts`):**
+  * Upgraded `generate-voices-voxcpm2.py` with multi-take + up to 3 automatic Parakeet QA retries (`--multi-take`, `--seed-offset`), word-timestamp cut-off slicing (`12ms` fade), punctuation/clause/`MIGRATED_QUESTION` scoring, `±2.6st` biological pitch lock, upper-centroid shouting guard, and short-clip-safe `-17 LUFS` encoding.
+  * Added zero-Python CI auditor (`npm run audit:voices:strict`), Checks 12b–12e in `lint-narrative.mjs`, independent `voice-critic` skill + `shift_factory.py` wiring, Review Pack anchor players & Flagged Audio filter, and unit regression contracts (`216/216` tests).
+* **Shift 1 Audio Regeneration & Independent `voice-critic` Listening Audit (`public/voices/*.mp3`, `voice_script.json`, `voice_runtime.json`):**
+  * Merged `origin/main` (Session 43 Shift 1 Call #2 & probe-net text), synthesized all 16 new + 11 edited + 64 swapped/flagged/polish lines (`91` total, plus surgical `26`→`11`→`4`→`1` polish retakes), synced all `218` clips (`0` orphans, `0` speaker swaps, `0` loudness/tail/WER errors).
+* **Verified:** `node scripts/verify.mjs --release --fast` PASS (`19/19` test files / `216/216` tests, `lint-narrative --release` PASS, `audit-voices.mjs --strict` PASS `0` errors across `218` lines, `MANIFEST.json` PASS, `vite build` PASS) + multi-pass independent `voice-critic` direct listening audits.
+* **Next Recommended Action:** Merge `improve_voice_consistency` PR into `main`, then tackle `#14` sleep transition refactor or start Shifts 2–6 via `scripts/workflows/shift_factory.py` (now inheriting committed anchors, multi-take QA, `audit:voices:strict`, and `voice-critic` automatically).

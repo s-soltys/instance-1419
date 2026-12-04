@@ -21,7 +21,7 @@ Use when designing or tuning procedural Web Audio synthesizers, Lyria 3.5 hybrid
    * **2D Painterly Dreams:** Warm felt-piano/Wurlitzer progression at high `H%` (`>= 75%`) morphing into sterile cold stems below `45%` (`MusicDirector`).
    * **Overseer Audit Interrupt:** Clean two-tone clinical chime that ducks dream warmth immediately.
 2. **Enforce Cast 2 Voice & Runtime Contracts (`docs/VOICE_GUIDE.md`, `docs/ARCHITECTURE.md`):**
-   * Preserve reserved, zero-theatrics Cast 2 delivery, the **Single-Biological-Anchor Invariant** (`1` committed WAV per character in `assets/voice-anchors/` + optional timbre-verified `derivedEmotionPrompts` cloned *from* that anchor under `assets/voice-anchors/prompts/` — never separate-seed VoiceDesign emotion anchors), shared biological-original male identity across `sibling_primary`/`sibling_secondary`/`archive_echo`, and `"voiced": false` for Psyche/Narrator.
+   * Preserve reserved, zero-theatrics Cast 2 delivery, the **Single-Biological-Anchor Invariant** (`1` committed WAV per character in `assets/voice-anchors/` + optional timbre-verified `derivedEmotionPrompts` cloned *from* that anchor under `assets/voice-anchors/prompts/` — never separate-seed VoiceDesign emotion anchors), shared biological-original male identity across `sibling_primary`/`sibling_secondary`, and `"voiced": false` for Psyche/Narrator/retired `archive_echo` (silent Codex logs only).
    * Maintain `VoiceEngine` prefetch-before-ducking, clip fade-out, inter-line gaps, and `waitForQueueNearEnd()` Overseer sync.
    * Run `npm run audit:voices:strict` and invoke independent `voice-critic` after any VO or derived-prompt generation.
 3. **Browser Safety & Provenance:**

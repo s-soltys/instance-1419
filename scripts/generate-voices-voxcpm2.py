@@ -193,6 +193,22 @@ def compute_acoustic_fingerprint(wav: np.ndarray, sr: int) -> dict[str, Any]:
     wav16 = _resample_linear(wav, sr, 16000)
     f0s = _compute_f0_frames(wav16, 16000)
     mel_vec = _compute_log_mel_profile(wav16, 16000)
+    # Spectral centroid (Hz) across voiced speech energy — catches shouting/shrill outliers
+    nfft_c = 1024
+    hop_c = 512
+    centroid_vals: list[float] = []
+    if len(wav16) >= nfft_c:
+        win_c = np.hanning(nfft_c).astype(np.float32)
+        freqs_c = np.fft.rfftfreq(nfft_c, 1.0 / 16000.0)
+        for st in range(0, len(wav16) - nfft_c + 1, hop_c):
+            seg_c = wav16[st : st + nfft_c]
+            if float(np.sqrt(np.mean(seg_c * seg_c))) < 0.015:
+                continue
+            mag_c = np.abs(np.fft.rfft(seg_c * win_c))
+            msum = float(np.sum(mag_c))
+            if msum > 1e-6:
+                centroid_vals.append(float(np.sum(freqs_c * mag_c) / msum))
+    centroid_hz = round(float(np.median(centroid_vals)), 1) if centroid_vals else 0.0
     f0_med = float(np.median(f0s)) if f0s else 0.0
     half_shift_pct = 0.0
     if len(f0s) >= 8:
@@ -257,6 +273,7 @@ def compute_acoustic_fingerprint(wav: np.ndarray, sr: int) -> dict[str, Any]:
         "f0_frames": len(f0s),
         "half_f0_shift_pct": half_shift_pct,
         "mel_vec": mel_vec,
+        "centroid_hz": centroid_hz,
         "max_pause_ms": int(max_pause_ms),
         "tail_burst_after_gap": bool(tail_burst_after_gap),
         "tail_burst_db": tail_burst_db,
@@ -376,7 +393,7 @@ def encode_mp3_clean(
             in_i = float(stats["input_i"]) if stats.get("input_i") not in (None, "-inf", "inf") else target_lufs
             # For very short clips where linear loudnorm still clamps, use direct linear volume gain + true-peak limiter
             if dur_s < 3.0 and math.isfinite(in_i):
-                gain_db = max(-12.0, min(14.0, target_lufs - in_i))
+                gain_db = max(-12.0, min(14.0, target_lufs - in_i - 1.1))
                 full_filter = f"{pre_chain},volume={gain_db:.2f}dB,alimiter=limit=0.84:attack=3:release=40"
             else:
                 ln_filter = (
@@ -427,7 +444,7 @@ CONTRACTIONS = {
     "you'll": "you will", "we'll": "we will", "they'll": "they will",
     "i'd": "i would", "you'd": "you would", "we'd": "we would",
     "they'd": "they would", "let's": "let us",
-    "all right": "alright", "hold onto": "hold on to",
+    "all right": "alright", "hold onto": "hold on to", "a cross": "across",
 }
 
 ONES = {
@@ -632,6 +649,14 @@ def analyze_punctuation_alignment(ref_text: str, hyp_text: str, *, is_cutoff: bo
 
     pairs = _align_tokens(ref_toks, hyp_toks)
     ref_to_hyp = {ri: hi for ri, hi in pairs if ri >= 0 and hi >= 0}
+    if not is_cutoff and ref_q > 0 and hyp_q == ref_q:
+        for ri in range(len(ref_toks)):
+            if ref_toks[ri][1] == "question":
+                hi = ref_to_hyp.get(ri)
+                if hi is None or hyp_toks[hi][1] != "question":
+                    flags.append("MIGRATED_QUESTION")
+                    penalty += 2.2
+                    break
     is_major = lambda p: p in ("stop", "question")
     is_break = lambda p: p in ("stop", "question", "semi")
 
@@ -859,14 +884,24 @@ def score_candidate(
     f0_shift_st = 0.0
     if anchor_fp["f0_med"] > 40.0 and fp["f0_med"] > 40.0:
         f0_shift_st = round(abs(12.0 * math.log2(fp["f0_med"] / anchor_fp["f0_med"])), 2)
-        max_st = float(cfg.get("maxPitchShiftSemitones", 3.8))
+        max_st = float(cfg.get("maxPitchShiftSemitones", 2.6))
         if f0_shift_st > max_st:
             flags.append(f"PITCH_SHIFT:{f0_shift_st:.1f}st")
             penalty += 1.5 + 0.5 * (f0_shift_st - max_st)
+        else:
+            # Gentle continuous preference toward the biological anchor's exact vocal pitch pocket
+            penalty += round(f0_shift_st * 0.08, 3)
 
     if abs(fp["half_f0_shift_pct"]) >= 32.0:
         flags.append(f"MID_CLIP_PITCH_JUMP:{fp['half_f0_shift_pct']:+.0f}%")
         penalty += 1.2
+
+    # Catch shouting / shrill upper-register outbursts (e.g., tender lines yelled at +40% spectral centroid)
+    anchor_c = float(anchor_fp.get("centroid_hz") or 0.0)
+    cand_c = float(fp.get("centroid_hz") or 0.0)
+    if anchor_c > 250.0 and cand_c > anchor_c * 1.42:
+        flags.append(f"SHOUT_OR_TIMBRE_SPIKE:{int(cand_c)}Hz")
+        penalty += 2.2
 
     # Speaking rate drift
     if len(spoken_text) >= 32:
@@ -874,7 +909,7 @@ def score_candidate(
             flags.append(f"PACING_DRIFT:{stats['chars_per_sec']}cps")
             penalty += 1.0
 
-    needs_retry = penalty >= 1.2 or wer > max_wer or not ok_ac or not tail_clean
+    needs_retry = penalty >= 0.75 or wer > max_wer or not ok_ac or not tail_clean
     return {
         "wer": wer,
         "transcript": hyp_text,
@@ -1155,6 +1190,7 @@ def synthesize_batch(
     skip_stt_qa: bool = False,
     no_continuation: bool = False,
     multi_take: int = 1,
+    seed_offset: int = 0,
 ) -> None:
     job = json.loads(job_path.read_text(encoding="utf-8"))
     tasks: list[dict[str, Any]] = job.get("tasks", [])
@@ -1266,12 +1302,13 @@ def synthesize_batch(
         spec = task_specs[lid]
         synth_text = synth_text_for_task(task)
 
-        seed_salt = f"voxcpm2:{spk}:{emo}:{lid}" if take_idx == 0 else f"voxcpm2:take{take_idx}:{spk}:{emo}:{lid}"
+        eff_idx = take_idx + seed_offset
+        seed_salt = f"voxcpm2:{spk}:{emo}:{lid}" if eff_idx == 0 else f"voxcpm2:take{eff_idx}:{spk}:{emo}:{lid}"
         seed = deterministic_seed(seed_salt)
         # Mild CFG & timestep schedule across candidates to break bad prosody attractors without voice drift
         cfg_schedule = [cfg_value, min(2.25, cfg_value + 0.15), max(1.80, cfg_value - 0.15), min(2.35, cfg_value + 0.25), cfg_value]
-        take_cfg = cfg_schedule[take_idx % len(cfg_schedule)]
-        take_steps = timesteps if take_idx == 0 else max(timesteps, 12)
+        take_cfg = cfg_schedule[eff_idx % len(cfg_schedule)]
+        take_steps = timesteps if eff_idx == 0 else max(timesteps, 12)
 
         if anchor_lock_mode and spec["promptText"]:
             prompt_audio_for_line = spec["promptPath"]
@@ -1542,6 +1579,7 @@ def main() -> None:
     parser.add_argument("--skip-stt-qa", action="store_true", help="Skip Parakeet STT + prosody QA pass")
     parser.add_argument("--no-continuation", action="store_true", help="Legacy flag (continuation disabled under anchorLockMode)")
     parser.add_argument("--multi-take", type=int, default=1, help="Number of up-front candidate takes per line (1..5)")
+    parser.add_argument("--seed-offset", type=int, default=0, help="Offset candidate seed indices to explore fresh takes on manual retakes")
     args = parser.parse_args()
     synthesize_batch(
         Path(args.jobs),
@@ -1550,6 +1588,7 @@ def main() -> None:
         skip_stt_qa=args.skip_stt_qa,
         no_continuation=args.no_continuation,
         multi_take=args.multi_take,
+        seed_offset=args.seed_offset,
     )
 
 
