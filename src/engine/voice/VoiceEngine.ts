@@ -148,6 +148,7 @@ export class PrebakedVoiceProvider implements IVoiceProvider {
   private volume = 0.92;
   private activeResolve: ((ok: boolean) => void) | null = null;
   private playing = false;
+  private stopEpoch = 0;
 
   constructor(audio: AudioEngine) {
     this.audio = audio;
@@ -259,9 +260,10 @@ export class PrebakedVoiceProvider implements IVoiceProvider {
     const ctx = this.ensureGraph();
     if (!ctx || !this.analyser) return false;
 
+    const epoch = this.stopEpoch;
     try {
       const buf = await this.loadOrGetBuffer(rec, ctx);
-      if (!buf) return false;
+      if (!buf || epoch !== this.stopEpoch) return false;
 
       this.stop();
       return await new Promise<boolean>((resolve) => {
@@ -301,6 +303,7 @@ export class PrebakedVoiceProvider implements IVoiceProvider {
   }
 
   stop(): void {
+    this.stopEpoch++;
     const src = this.activeSource;
     const clipGain = this.activeClipGain;
     this.activeSource = null;
@@ -417,6 +420,7 @@ export class VoiceEngine {
   private activeProvider: IVoiceProvider | null = null;
 
   private enabled = true;
+  private suppressed = false;
   private activeSpeaker: string | null = null;
   private activeLineId: string | null = null;
   private queue: VoiceRequest[] = [];
@@ -425,7 +429,9 @@ export class VoiceEngine {
   private runToken = 0;
   private listeners = new Set<(speaker: string | null, lineId?: string | null) => void>();
   private finalClipEndWaiters: Array<{ leadMs: number; resolve: () => void }> = [];
-  private finalClipTimer: number | null = null;
+  private scheduledFinalClipWaiters: Array<() => void> = [];
+  private pausedFinalClipWaiters: Array<() => void> = [];
+  private finalClipTimers: number[] = [];
   private queueDoneWaiters: Array<(playedAny: boolean) => void> = [];
   private singleEntryResolvers: Array<(played: boolean) => void> = [];
 
@@ -459,6 +465,49 @@ export class VoiceEngine {
     return this.enabled;
   }
 
+  /**
+   * Orthogonal modal suppression (e.g., while Feedback capture overlay is open).
+   * Silences any playing clip without overwriting the user's `voiceEnabled` preference
+   * and holds pending narrative interrupt waiters until unsuppressed.
+   */
+  public setSuppressed(suppressed: boolean): void {
+    if (this.suppressed === suppressed) return;
+    this.suppressed = suppressed;
+    if (suppressed) {
+      this.runToken++;
+      this.queue = [];
+      this.processing = false;
+      this.playedInCurrentQueue = false;
+      for (const timerId of this.finalClipTimers.splice(0)) {
+        window.clearTimeout(timerId);
+      }
+      if (this.scheduledFinalClipWaiters.length > 0) {
+        this.pausedFinalClipWaiters.push(...this.scheduledFinalClipWaiters.splice(0));
+      }
+      if (this.finalClipEndWaiters.length > 0) {
+        for (const w of this.finalClipEndWaiters.splice(0)) {
+          this.pausedFinalClipWaiters.push(w.resolve);
+        }
+      }
+      this.queueDoneWaiters.length = 0;
+
+      const entryWaiters = this.singleEntryResolvers.splice(0);
+      for (const resolve of entryWaiters) resolve(false);
+
+      this.prebaked.stop();
+      this.remoteProvider?.stop();
+      this.activeProvider = null;
+      this.notifySpeaker(null, null);
+    } else {
+      const paused = this.pausedFinalClipWaiters.splice(0);
+      for (const resolve of paused) resolve();
+    }
+  }
+
+  public isSuppressed(): boolean {
+    return this.suppressed;
+  }
+
   setVolume(vol: number): void {
     this.prebaked.setVolume(vol);
   }
@@ -476,11 +525,15 @@ export class VoiceEngine {
   }
 
   getAmplitude(): number {
-    if (!this.enabled || !this.activeProvider) return 0;
+    if (!this.enabled || this.suppressed || !this.activeProvider) return 0;
     return this.activeProvider.getAmplitude();
   }
 
   speakQueue(requests: VoiceRequest[], callbacks?: SpeakQueueCallbacks): void {
+    if (this.suppressed) {
+      callbacks?.onQueueComplete?.(false);
+      return;
+    }
     this.stop();
     if (!this.enabled) {
       callbacks?.onQueueComplete?.(false);
@@ -510,6 +563,7 @@ export class VoiceEngine {
    * or `false` if unvoiced/disabled/stopped early. Used by contemplative line-by-line reveal.
    */
   async speakEntry(req: VoiceRequest): Promise<boolean> {
+    if (this.suppressed) return false;
     this.stop();
     if (!this.enabled) return false;
     if (PROFILES[req.speaker]?.voiced === false) return false;
@@ -521,7 +575,7 @@ export class VoiceEngine {
     let played = false;
 
     const onPlaybackStart = (_durationSec: number) => {
-      if (token !== this.runToken) return;
+      if (token !== this.runToken || this.suppressed) return;
       this.playedInCurrentQueue = true;
       this.notifySpeaker(req.speaker, req.lineId ?? null);
     };
@@ -537,11 +591,11 @@ export class VoiceEngine {
         this.activeProvider = this.remoteProvider;
         played = await this.remoteProvider.speak(req, onPlaybackStart);
       }
-      if (!played && token === this.runToken && this.enabled) {
+      if (!played && token === this.runToken && this.enabled && !this.suppressed) {
         this.activeProvider = this.prebaked;
         played = await this.prebaked.speak(req, onPlaybackStart);
       }
-      return token === this.runToken ? played : false;
+      return token === this.runToken && !this.suppressed ? played : false;
     })();
 
     const result = await Promise.race([playAttempt, stopRace]);
@@ -561,16 +615,23 @@ export class VoiceEngine {
     this.queue = [];
     this.processing = false;
     this.playedInCurrentQueue = false;
-    if (this.finalClipTimer !== null) {
-      window.clearTimeout(this.finalClipTimer);
-      this.finalClipTimer = null;
+    for (const timerId of this.finalClipTimers.splice(0)) {
+      window.clearTimeout(timerId);
     }
+    const scheduledWaiters = this.scheduledFinalClipWaiters.splice(0);
     const entryWaiters = this.singleEntryResolvers.splice(0);
     for (const resolve of entryWaiters) resolve(false);
     const endWaiters = this.finalClipEndWaiters.splice(0);
-    for (const w of endWaiters) w.resolve();
     const doneWaiters = this.queueDoneWaiters.splice(0);
-    for (const resolve of doneWaiters) resolve(false);
+    if (!this.suppressed) {
+      for (const resolve of scheduledWaiters) resolve();
+      for (const w of endWaiters) w.resolve();
+      for (const resolve of doneWaiters) resolve(false);
+      const paused = this.pausedFinalClipWaiters.splice(0);
+      for (const resolve of paused) resolve();
+    } else {
+      this.pausedFinalClipWaiters.length = 0;
+    }
 
     this.prebaked.stop();
     this.remoteProvider?.stop();
@@ -583,6 +644,11 @@ export class VoiceEngine {
    * mid-sentence interrupts), or after `fallbackMs` if voice is disabled or no clip plays.
    */
   waitForQueueNearEnd(leadMs = 260, fallbackMs = 2200): Promise<void> {
+    if (this.suppressed) {
+      return new Promise((resolve) => {
+        this.pausedFinalClipWaiters.push(resolve);
+      });
+    }
     if (!this.enabled || (!this.processing && this.queue.length === 0)) {
       return new Promise((resolve) => window.setTimeout(resolve, fallbackMs));
     }
@@ -611,10 +677,10 @@ export class VoiceEngine {
   }
 
   private waitPauseMs(ms: number, token: number): Promise<boolean> {
-    if (ms <= 0) return Promise.resolve(token === this.runToken && this.enabled);
+    if (ms <= 0) return Promise.resolve(token === this.runToken && this.enabled && !this.suppressed);
     return new Promise((resolve) => {
       window.setTimeout(() => {
-        resolve(token === this.runToken && this.enabled);
+        resolve(token === this.runToken && this.enabled && !this.suppressed);
       }, ms);
     });
   }
@@ -626,7 +692,7 @@ export class VoiceEngine {
     let prevSpeaker: string | null = null;
     let entryIndex = 0;
 
-    while (this.queue.length > 0 && token === this.runToken && this.enabled) {
+    while (this.queue.length > 0 && token === this.runToken && this.enabled && !this.suppressed) {
       const req = this.queue.shift()!;
       const idx = entryIndex++;
       const isLastInQueue = this.queue.length === 0;
@@ -645,7 +711,7 @@ export class VoiceEngine {
 
       let played = false;
       const onPlaybackStart = (durationSec: number) => {
-        if (token !== this.runToken) return;
+        if (token !== this.runToken || this.suppressed) return;
         this.playedInCurrentQueue = true;
         this.notifySpeaker(req.speaker, req.lineId ?? null);
         callbacks?.onEntryStart?.(idx, req, durationSec);
@@ -653,10 +719,19 @@ export class VoiceEngine {
           const waiters = this.finalClipEndWaiters.splice(0);
           for (const w of waiters) {
             const delayMs = Math.max(200, Math.round(durationSec * 1000) - w.leadMs);
-            this.finalClipTimer = window.setTimeout(() => {
-              this.finalClipTimer = null;
-              w.resolve();
+            this.scheduledFinalClipWaiters.push(w.resolve);
+            const timerId = window.setTimeout(() => {
+              const tIdx = this.finalClipTimers.indexOf(timerId);
+              if (tIdx >= 0) this.finalClipTimers.splice(tIdx, 1);
+              const wIdx = this.scheduledFinalClipWaiters.indexOf(w.resolve);
+              if (wIdx >= 0) this.scheduledFinalClipWaiters.splice(wIdx, 1);
+              if (!this.suppressed) {
+                w.resolve();
+              } else {
+                this.pausedFinalClipWaiters.push(w.resolve);
+              }
             }, delayMs);
+            this.finalClipTimers.push(timerId);
           }
         }
       };
@@ -669,7 +744,7 @@ export class VoiceEngine {
         this.activeProvider = this.remoteProvider;
         played = await this.remoteProvider.speak(req, onPlaybackStart);
       }
-      if (!played && token === this.runToken && this.enabled) {
+      if (!played && token === this.runToken && this.enabled && !this.suppressed) {
         this.activeProvider = this.prebaked;
         played = await this.prebaked.speak(req, onPlaybackStart);
       }

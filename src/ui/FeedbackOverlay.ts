@@ -22,6 +22,7 @@ export interface FeedbackOverlayOptions {
   getContext: () => FeedbackContextSnapshot;
   captureScreenshot: () => Promise<FeedbackScreenshotResult | null>;
   getTelemetrySummary: () => Record<string, unknown>;
+  onBeforeOpen?: () => void;
   onOpenChange?: (open: boolean) => void;
 }
 
@@ -133,29 +134,38 @@ export class FeedbackOverlay {
       return;
     }
 
-    // Capture live context & composite screenshot BEFORE opening the top-layer modal
+    // Capture live context FIRST so activeVoiceLineId/Speaker are preserved in logs,
+    // then immediately invoke onBeforeOpen() to silence dialogue/audio before screenshot capture.
     this.draftContext = this.options.getContext();
-    this.draftScreenshot = await this.options.captureScreenshot();
-    this.revokeDraftShotUrl();
-    if (this.draftScreenshot) {
-      this.draftScreenshotUrl = URL.createObjectURL(this.draftScreenshot.blob);
-    }
-    this.includeScreenshot = Boolean(this.draftScreenshot);
-    this.draftPin = null;
-    this.draftCategories.clear();
-    this.editingNoteId = null;
-    this.confirmingClear = false;
-    this.hideDirtyBar();
-    this.setExportBanner('', 'info');
+    this.options.onBeforeOpen?.();
+    try {
+      this.draftScreenshot = await this.options.captureScreenshot();
+      this.revokeDraftShotUrl();
+      if (this.draftScreenshot) {
+        this.draftScreenshotUrl = URL.createObjectURL(this.draftScreenshot.blob);
+      }
+      this.includeScreenshot = Boolean(this.draftScreenshot);
+      this.draftPin = null;
+      this.draftCategories.clear();
+      this.editingNoteId = null;
+      this.confirmingClear = false;
+      this.hideDirtyBar();
+      this.setExportBanner('', 'info');
 
-    this.activeTab = initialTab;
-    this.renderDraftContext();
-    this.renderDraftScreenshot();
-    this.syncCategoryChips();
-    this.syncTabUI();
-    await this.refreshCount();
-    if (initialTab === 'log') {
-      await this.renderLogList();
+      this.activeTab = initialTab;
+      this.renderDraftContext();
+      this.renderDraftScreenshot();
+      this.syncCategoryChips();
+      this.syncTabUI();
+      await this.refreshCount();
+      if (initialTab === 'log') {
+        await this.renderLogList();
+      }
+    } catch (err) {
+      if (!this.openState) {
+        this.options.onOpenChange?.(false);
+      }
+      throw err;
     }
 
     const commentEl = this.host.querySelector<HTMLTextAreaElement>('#fb-comment');

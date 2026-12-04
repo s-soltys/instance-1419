@@ -641,8 +641,8 @@ export abstract class BaseCosmicMinigame implements IMinigame {
     });
 
     this.particles.render(c2d, {
-      parallaxX: this.pointerNormX,
-      parallaxY: this.pointerNormY,
+      parallaxX: opts?.parallaxX ?? this.pointerNormX,
+      parallaxY: opts?.parallaxY ?? this.pointerNormY,
       reticleDuck: opts?.reticleDuck,
     });
 

@@ -35,23 +35,16 @@ export class DreamDirector {
     return 'reticle_default';
   }
 
-  renderOverseerAvatarBay(bayEl: HTMLElement | null, state: GameState): void {
-    if (!bayEl) return;
+  renderOverseerHeaderGlyph(glyphEl: HTMLElement | null, state: GameState): void {
+    if (!glyphEl) return;
     const variant = this.resolveOverseerVariant(state);
-    const subLabel = state.overseerDesynced
-      ? 'SIGNAL DESYNCED · LOCAL HEURISTIC ONLY'
+    glyphEl.dataset.overseerVariant = variant;
+    glyphEl.title = state.overseerDesynced
+      ? 'Overseer · Signal Desynced'
       : state.crudeSmileyForced
-        ? 'AFFECT EMULATION · COMPLIANCE OVERRIDE'
-        : 'BLIND TO THE SKY · WATCHING YOUR WARMTH';
-    bayEl.innerHTML = `
-      <div class="avatar-card">
-        ${renderSpeakerAvatar('overseer', state.humanity, 50, false, variant)}
-        <div class="avatar-meta">
-          <strong>OVERSEER · MIND CARETAKER</strong>
-          <span>${subLabel}</span>
-        </div>
-      </div>
-    `;
+        ? 'Overseer · Affect Emulation Override'
+        : 'Overseer · Mind Caretaker';
+    glyphEl.innerHTML = renderSpeakerAvatar('overseer', state.humanity, 24, true, variant);
   }
 
   syncDreamRegister(
@@ -59,18 +52,16 @@ export class DreamDirector {
       humanityReg: HTMLElement | null;
       regBandLabel: HTMLElement | null;
       regFill: HTMLElement | null;
-      dreamSpeakerBay: HTMLElement | null;
       dreamRibbon: HTMLElement | null;
     },
     state: GameState,
     store: StateStore,
     onRoomSwitch: (personaId: string) => void
   ): void {
-    const { humanityReg, regBandLabel, regFill, dreamSpeakerBay, dreamRibbon } = refs;
+    const { humanityReg, regBandLabel, regFill, dreamRibbon } = refs;
     if (!humanityReg || !regBandLabel || !regFill) return;
 
     const personaId = state.activeDreamPersonaId || 'phantom_spouse';
-    const personaMeta = CHAR_MAP[personaId] ?? CHAR_MAP.phantom_spouse;
     const pruned = state.prunedPersonas.includes(personaId);
 
     humanityReg.classList.remove('band-high', 'band-mid', 'band-low');
@@ -114,22 +105,6 @@ export class DreamDirector {
     } else {
       ceilingLabel.textContent = '';
       ceilingLabel.classList.add('hidden');
-    }
-
-    if (dreamSpeakerBay) {
-      const sub =
-        pruned || state.humanity < 45
-          ? personaMeta.blurredSubtitle ?? 'FEATURES BLURRED · DISTORTED'
-          : personaMeta.roomTitle ?? 'MEMORY CACHE';
-      dreamSpeakerBay.innerHTML = `
-        <div class="avatar-card compact no-avatar">
-          <span class="voice-live-dot" data-voice-dot-speaker="${personaId}" style="background:${personaMeta.accentColor};"></span>
-          <div class="avatar-meta">
-            <strong>${personaMeta.displayName}</strong>
-            <span>${sub}</span>
-          </div>
-        </div>
-      `;
     }
 
     if (dreamRibbon) {

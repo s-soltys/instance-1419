@@ -5,6 +5,7 @@ import type { AnomalySpec } from '../../src/engine/OpticsScene';
 import { StateStore } from '../../src/engine/StateStore';
 import { TelemetryLogger } from '../../src/engine/TelemetryLogger';
 import { MinigameHostView } from '../../src/ui/views/MinigameHostView';
+import { OpticalIrisStageView } from '../../src/ui/views/OpticalIrisStageView';
 import {
   createMockAudioEngine,
   createMockShowcaseScene,
@@ -46,15 +47,24 @@ function buildOverlayDom(): HTMLElement {
         </aside>
         <div id="minigame-mount"></div>
         <div id="mg-extra-controls" class="hidden"></div>
-        <div class="mg-capture-finale hidden" id="mg-capture-finale">
-          <div id="mg-finale-grade"></div>
-          <div id="mg-finale-gain"></div>
-          <div id="mg-finale-outcome"></div>
-          <div id="mg-finale-visual"></div>
-          <div id="mg-finale-mandate"></div>
-          <div id="mg-finale-snippet" class="hidden"></div>
-          <div id="mg-finale-principle"></div>
-          <button id="mg-btn-log-dossier"></button>
+        <div class="mg-capture-finale iris-stage hidden" id="mg-capture-finale">
+          <div class="iris-stage-canvas-mount" id="mg-finale-canvas-mount"></div>
+          <div class="iris-stage-content">
+            <div class="iris-meridian-top iris-meridian-top-exit">
+              <div class="mg-finale-pips sr-only" id="mg-finale-visual"></div>
+              <div class="mg-finale-status-row">
+                <span id="mg-finale-grade"></span>
+                <span id="mg-finale-outcome"></span>
+              </div>
+              <div id="mg-finale-gain"></div>
+            </div>
+            <div class="iris-lens-window"></div>
+            <div class="iris-meridian-bottom iris-meridian-bottom-exit">
+              <div id="mg-finale-snippet" class="hidden"></div>
+              <div class="mg-finale-timer hidden"><span id="mg-finale-timer-fill"></span></div>
+              <button class="iris-shutter-cta is-mint" id="mg-btn-log-dossier"></button>
+            </div>
+          </div>
         </div>
         <div class="mg-bottom-console">
           <div id="mg-band-bar">
@@ -238,7 +248,7 @@ describe('MinigameHostView lifecycle & crash regressions', () => {
       harness.solveStage(2);
       harness.solveStage(3);
 
-      expect(root.querySelector('#mg-finale-grade')?.textContent).toBe('SHIFT 1 · 1 OF 3 REQUIRED');
+      expect(root.querySelector('#mg-finale-grade')?.textContent).toBe('SHIFT 1 · 1 OF 3');
       expect(root.querySelector('#mg-finale-gain')?.textContent).toBe(spec.label);
       expect(root.querySelector('#mg-finale-outcome')?.getAttribute('data-grade')).toBe('clean');
       expect(root.querySelector('#mg-finale-outcome')?.textContent).toContain('CLEAN LOCK');
@@ -246,11 +256,11 @@ describe('MinigameHostView lifecycle & crash regressions', () => {
       expect(root.querySelector('#mg-finale-snippet')?.textContent).toBe(
         spec.postScanEcho?.dossierFinding
       );
-      expect(root.querySelector('#mg-finale-mandate')?.textContent).toContain('SHIFT 1 MANDATE (1/3 REQUIRED');
-      expect(root.querySelector('.mg-finale-ring-delta')?.textContent).toBe(
-        'BASELINE LOCKED · 10.0 LY VECTOR SET'
-      );
-      expect(root.querySelector('#mg-finale-visual svg')).not.toBeNull();
+      expect(root.querySelector('#mg-btn-log-dossier')?.textContent).toContain('RETURN TO SKY');
+      expect(root.querySelector('#mg-btn-log-dossier')?.textContent).toContain('SPACE');
+      // Zero confusing % progress ring or raw anomalyProgress percentage on completion screen
+      expect(root.querySelector('#mg-capture-finale')?.textContent).not.toContain('%');
+      expect(root.querySelector('.mg-finale-ring-pct')).toBeNull();
       expect(root.querySelectorAll('#mg-finale-visual .mg-finale-node').length).toBe(4);
       expect(root.querySelectorAll('#mg-finale-visual .mg-finale-node.is-required').length).toBe(3);
       expect(root.querySelectorAll('#mg-finale-visual .mg-finale-node.is-optional').length).toBe(1);
@@ -258,6 +268,13 @@ describe('MinigameHostView lifecycle & crash regressions', () => {
 
       vi.advanceTimersByTime(1400);
       expect(root.querySelector('#mg-capture-finale')?.classList.contains('hidden')).toBe(false);
+      expect(root.querySelector('#mg-finale-canvas-mount canvas.iris-stage-canvas')).not.toBeNull();
+
+      // Pressing [Space] on visible Exit Iris Stage cleanly triggers return-to-sky callback
+      const onExitReq = vi.fn();
+      host.setExitRequestCallback(onExitReq);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }));
+      expect(onExitReq).toHaveBeenCalledWith(true, spec);
     } finally {
       vi.useRealTimers();
     }
@@ -296,5 +313,52 @@ describe('MinigameHostView lifecycle & crash regressions', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('renders Proposal C OpticalIrisStageView across all 21 instruments in entry, dive, and exit modes, and pauses rAF on hide', () => {
+    const reg = new MinigameRegistry();
+    const hostEl = document.createElement('div');
+    const mountEl = document.createElement('div');
+    hostEl.appendChild(mountEl);
+    document.body.appendChild(hostEl);
+
+    const view = new OpticalIrisStageView(hostEl, mountEl);
+    expect(OpticalIrisStageView.computeRadius(1920, 1080)).toBeGreaterThanOrEqual(260);
+    expect(OpticalIrisStageView.computeRadius(1280, 720)).toBeGreaterThanOrEqual(190);
+    expect(OpticalIrisStageView.computeRadius(844, 390)).toBeLessThanOrEqual(168);
+
+    const catalog = reg.listCatalog();
+    expect(catalog.length).toBe(21);
+
+    for (const meta of catalog) {
+      expect(() =>
+        view.show({
+          mode: 'entry',
+          minigameId: meta.id,
+          phase: 'locked',
+          accentTone: 'warm',
+          autoDiveProgress: 0.35,
+        })
+      ).not.toThrow();
+      expect(() => view.triggerDive(meta.id)).not.toThrow();
+      expect(() =>
+        view.show({
+          mode: 'exit',
+          minigameId: meta.id,
+          phase: 'exit',
+          grade: 'clean',
+          shiftPips: [
+            { required: true, done: true, justEarned: true, grade: 'clean' },
+            { required: true, done: false, justEarned: false },
+            { required: false, done: false, justEarned: false },
+          ],
+        })
+      ).not.toThrow();
+    }
+
+    expect(view.isActive()).toBe(true);
+    view.hide();
+    expect(view.isActive()).toBe(false);
+    view.dispose();
   });
 });

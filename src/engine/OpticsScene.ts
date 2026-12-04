@@ -968,6 +968,13 @@ export class OpticsScene {
     if (justDecodedId) {
       this.justDecodedId = justDecodedId;
       this.decodePulseUntil = performance.now() + 1200;
+    } else if (ids.size === 0) {
+      this.justDecodedId = '';
+      this.decodePulseUntil = 0;
+    }
+    if (this.lastLockedId && this.decodedTargetIds.has(this.lastLockedId)) {
+      this.lockProgress = 0;
+      this.lastLockedId = '';
     }
     this.syncDecodedStarUniforms();
   }
@@ -1189,6 +1196,37 @@ export class OpticsScene {
     return this.visibleProjectedMarkers;
   }
 
+  private updateLockState(
+    bestSpec: AnomalySpec | null,
+    bestAlign: number,
+    bestWaveMatch: number,
+    dt: number
+  ): void {
+    const bestAlreadyDecoded = bestSpec ? this.decodedTargetIds.has(bestSpec.id) : false;
+    if (bestAlreadyDecoded) {
+      this.lockProgress = 0;
+      if (bestSpec && this.lastLockedId === bestSpec.id) {
+        this.lastLockedId = '';
+      }
+    } else if (
+      !this.ambientDrift &&
+      bestSpec &&
+      bestAlign > 0.5 &&
+      bestWaveMatch > 0.48 &&
+      this.fovDeg <= bestSpec.recommendedFovMax + 10
+    ) {
+      const rate = 0.46 * (0.65 + 0.6 * this.opticalFidelity) * pacing.optics.targetLockRateMultiplier;
+      this.lockProgress = Math.min(1, this.lockProgress + dt * rate);
+      if (this.lockProgress >= 1 && this.lastLockedId !== bestSpec.id) {
+        this.lastLockedId = bestSpec.id;
+        this.onScanComplete(bestSpec);
+      }
+    } else {
+      this.lockProgress = Math.max(0, this.lockProgress - dt * 0.5);
+      if (this.lockProgress < 0.05) this.lastLockedId = '';
+    }
+  }
+
   private loop = (): void => {
     if (!this.active || !this.renderer || !this.scene || !this.camera || !this.skyMat || !this.starMat) return;
     this.rafId = requestAnimationFrame(this.loop);
@@ -1306,23 +1344,7 @@ export class OpticsScene {
       }
     }
 
-    if (
-      !this.ambientDrift &&
-      bestSpec &&
-      bestAlign > 0.5 &&
-      bestWaveMatch > 0.48 &&
-      this.fovDeg <= bestSpec.recommendedFovMax + 10
-    ) {
-      const rate = 0.46 * (0.65 + 0.6 * this.opticalFidelity) * pacing.optics.targetLockRateMultiplier;
-      this.lockProgress = Math.min(1, this.lockProgress + dt * rate);
-      if (this.lockProgress >= 1 && this.lastLockedId !== bestSpec.id) {
-        this.lastLockedId = bestSpec.id;
-        this.onScanComplete(bestSpec);
-      }
-    } else {
-      this.lockProgress = Math.max(0, this.lockProgress - dt * 0.5);
-      if (this.lockProgress < 0.05) this.lastLockedId = '';
-    }
+    this.updateLockState(bestSpec, bestAlign, bestWaveMatch, dt);
 
     this.renderer.render(this.scene, this.camera);
 

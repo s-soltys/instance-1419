@@ -468,7 +468,9 @@ void main() {
 
   // Decoded target astrometric ring & 1.2s pullback arrival pulse
   if (uDecoded > 0.5) {
-    float decRing = exp(-pow(abs(r - 0.62) * 54.0, 2.0)) * (0.22 + 0.42 * uZoomFactor);
+    // Subtle wide-sky decoded marker ring; fades out cleanly at high zoom so zoomed-in completed stars stay crisp
+    float decZoomFade = 1.0 - smoothstep(0.32, 0.72, uZoomFactor);
+    float decRing = exp(-pow(abs(r - 0.62) * 54.0, 2.0)) * 0.34 * decZoomFade;
     vec3 decCol = vec3(0.62, 0.94, 0.82);
     col += decCol * decRing;
     alpha = clamp(max(alpha, decRing * feather), 0.0, 1.0);

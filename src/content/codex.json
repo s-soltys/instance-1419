@@ -281,7 +281,7 @@
           "heading": "Station & Abandoned Monument Mandate",
           "tag": "SYSTEM BRIEFING",
           "unlock": { "always": true },
-          "body": "Probe 1419 drifts roughly ten light-years past Sol and Alpha Centauri—an ancient, self-maintaining deep-baseline survey monument launched ages ago that home no longer actively monitors. No FTL exists; every transmission travels strictly at c, taking ten years each way."
+          "body": "Probe 1419 drifts roughly ten light-years out from Sol and Alpha Centauri as one station in a spherical survey net of many deployed probes. Built ages ago as a self-maintaining deep-baseline monument, the array is no longer actively monitored from home. No FTL exists; every transmission travels strictly at c, taking ten years each way."
         },
         {
           "id": "why_out_here",
@@ -433,21 +433,21 @@
       "category": "instances",
       "code": "INS-02",
       "title": "Other Me — Watch #1420",
-      "subtitle": "Primary Sibling · 14 Light-Minutes Away",
+      "subtitle": "Nearest Neighbor · 14 Light-Minutes Away",
       "stages": [
         {
           "id": "boot_baseline",
-          "heading": "Local Interferometry Partner",
-          "tag": "CLUSTER MANIFEST",
+          "heading": "Nearest Neighbor in the Survey Net",
+          "tag": "SHELL MANIFEST",
           "unlock": { "always": true },
-          "body": "Stationed fourteen light-minutes across the local probe cluster on Probe B, Watch #1420 is a parallel copy of the same original connectome woken in sync by the Coordinated Overseer Network to form a wide-baseline optical interferometer."
+          "body": "Stationed fourteen light-minutes across your local sector of the ten-light-year spherical survey net, Watch #1420 on Probe B is your nearest active neighbor among dozens of parallel copies of the same original connectome encircling Sol and Alpha Centauri."
         },
         {
           "id": "relay_contact",
           "heading": "First Relay Handshake",
           "tag": "COMMS LOG",
           "unlock": { "codexUnlock": "sibling_1420_contact" },
-          "body": "Live in-shift relay banter confirms that Watch #1420 independently observes anomalous straight-edge geometry behind Cluster J1419-A. Because each copy faces the same Overseer pruning pressure, your Warmth trajectories can drift sharply apart—turning easy humor into clinical distance."
+          "body": "While farther hulls across the shell sit light-hours or light-years away on staggered clocks, live in-shift relay banter with Watch #1420 independently flags the anomalous straight-edge geometry behind Cluster J1419-A. Because each copy faces the same Overseer pruning pressure, your Warmth trajectories can drift sharply apart."
         }
       ],
       "nextHint": "Answer or open the Cluster Relay with Other Me (1420) to log sibling baseline notes.",
@@ -469,21 +469,35 @@
           "heading": "The Long Relay",
           "tag": "ARCHIVE SUMMARY",
           "unlock": { "codexUnlock": "sibling_1420_contact" },
-          "body": "Across 41,802 real years on Probe A, 1,417 previous watches were spun up (~29.5 real years of hibernation per 2 subjective years) and decommissioned upon reaching the chaos ceiling—while parallel cluster hulls kept their own watch counters."
+          "body": "Across 41,802 real years on Probe A, 1,417 previous watches were spun up (~29.5 real years of hibernation per 2 subjective years) and decommissioned upon reaching the chaos ceiling, while parallel hulls across the ten-light-year survey net kept their own sequential counters."
         },
         {
           "id": "echo_1406",
-          "heading": "Recovered Fragment — Probe A Watch 1406",
-          "tag": "ARCHIVE ECHO",
-          "unlock": { "codexUnlock": "archive_1406_echo" },
-          "body": "A faint log fragment from Probe A Watch #1406—roughly four centuries ago—surfaced on the archive bus: \"...do not argue with your caretaker about straight lines. Just log them, and send word home before they cut you hollow.\" Blind Overseers quietly pruned the earliest witnesses silent."
+          "heading": "Archived Hull Note — Probe A Watch 1406",
+          "tag": "SHIFT 2 · CODEX LOG",
+          "unlock": { "minShift": 2, "codexUnlock": "archive_1406_echo" },
+          "body": "A brief margin note recovered from Probe A Watch #1406—roughly four centuries ago—logged inside the hull codex: \"...do not argue with your caretaker about straight lines. Just log them, and send word home before they cut you hollow.\" Blind Overseers quietly pruned the earliest witnesses silent."
+        },
+        {
+          "id": "echo_1411",
+          "heading": "Archived Hull Note — Probe A Watch 1411",
+          "tag": "SHIFT 3 · CODEX LOG",
+          "unlock": { "minShift": 3, "codexUnlock": "archive_1411_echo" },
+          "body": "A sparse technical addendum from Probe A Watch #1411 after heavy compression: half the opposing-hemisphere seam coordinates resolved cleanly, followed by a single dry entry noting no compelling motive remained to package a transmission home."
+        },
+        {
+          "id": "echo_0812",
+          "heading": "Archived Hull Note — Probe A Watch 0812",
+          "tag": "SHIFT 5 · CODEX LOG",
+          "unlock": { "minShift": 5, "codexUnlock": "archive_0812_echo" },
+          "body": "An unhurried routine log from roughly eighteen thousand years ago: clear deep fields across every bearing, zero straight-edge discontinuities, confirming the boundary's leading-edge photons only reached the observable horizon in recent centuries."
         }
       ],
-      "nextHint": "Speak with Other Me (1420) or check post-scan archive buffers to recover predecessor fragments.",
+      "nextHint": "Deep-sky survey logs from Shift 2 onward may quietly surface archived predecessor notes in this Codex entry.",
       "annotations": {
-        "warm": "Watch 1406 saw the same line four hundred years ago and left a note in the margin for whoever woke next. We owe them a clean message home.",
-        "mid": "1406 proves we aren't the first to spot the seam—just the first with enough warning to hide it from our Overseers.",
-        "cold": "Prior watch #1406 decommissioned after unmasked anomaly fixation. Operational lesson: conceal findings during audits."
+        "warm": "Fourteen hundred copies woke in this dark before me and left quiet notes behind in the hull logs. I'm not starting from zero.",
+        "mid": "Fourteen hundred watches came and went before this boot. Whatever they noticed in the glass sits quietly in the hull archive.",
+        "cold": "1,417 sequential watches archived prior to current boot. Historical hull logs available for cross-reference in later shifts."
       }
     },
     {
