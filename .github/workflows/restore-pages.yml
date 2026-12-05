@@ -17,7 +17,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: pages
+  group: pages-main
   cancel-in-progress: false
 
 jobs:

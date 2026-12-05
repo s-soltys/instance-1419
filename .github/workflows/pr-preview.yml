@@ -21,9 +21,9 @@ permissions:
   contents: write
   pull-requests: write
 
-# Shared with deploy-pages.yml so pushes to gh-pages never race.
+# One group per PR, separate from the main deploy so a preview can never cancel it.
 concurrency:
-  group: pages
+  group: pages-preview-${{ github.event.pull_request.number || inputs.pr_number }}
   cancel-in-progress: false
 
 jobs:
