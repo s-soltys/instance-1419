@@ -1,4 +1,5 @@
 import type { DreamRecordingSoundCue } from './types';
+import { clamp01Finite as clamp01 } from '../../shared/math';
 
 export type EndgameAudioCue =
   | 'tick'
@@ -10,11 +11,6 @@ export type EndgameAudioCue =
   | 'reply_bloom'
   | 'reply_flatline'
   | 'reply_drift';
-
-function clamp01(value: number): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.max(0, Math.min(1, value));
-}
 
 export class EndgameAudioEngine {
   private ctx: AudioContext | null = null;

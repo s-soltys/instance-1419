@@ -28,6 +28,7 @@ import type {
   SymbolicReplyStepSpec,
   WakingObservationSpec,
 } from './types';
+import { clamp01Finite as clamp01, lerp } from '../../shared/math';
 
 export interface SymbolicSendReplyCallbacks {
   onComplete?: () => void;
@@ -55,15 +56,6 @@ const COL_WARM: RGB = [235, 176, 98];
 const COL_GOLD_BRIGHT: RGB = [255, 224, 166];
 const COL_MINT: RGB = [111, 214, 182];
 const COL_ICE: RGB = [218, 234, 248];
-
-function clamp01(v: number): number {
-  if (!Number.isFinite(v)) return 0;
-  return v < 0 ? 0 : v > 1 ? 1 : v;
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
 
 function easeOutCubic(t: number): number {
   const k = 1 - clamp01(t);

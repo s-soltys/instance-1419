@@ -13,6 +13,7 @@ import type {
   MinigameVariantSpec,
   SpectralClass,
 } from '../types';
+import { smoothstep } from '../../../shared/math';
 
 interface TransitScenarioConfig {
   starClass: SpectralClass;
@@ -116,11 +117,6 @@ const FREQ_A_MIN = 1.0;
 const FREQ_A_MAX = 3.0;
 const FREQ_B_MIN = 1.9;
 const FREQ_B_MAX = 4.6;
-
-function smoothstep(edge0: number, edge1: number, x: number): number {
-  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
-  return t * t * (3 - 2 * t);
-}
 
 function wrap01(v: number): number {
   const m = v % 1;

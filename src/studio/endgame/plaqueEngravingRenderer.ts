@@ -5,6 +5,7 @@ import type {
   EndgameRunState,
   PlaqueDesignId,
 } from './types';
+import { clamp01Finite as clamp01, lerp } from '../../shared/math';
 
 export type EngravingVariant = 'gold' | 'bright' | 'cyan' | 'ash' | 'symbolic';
 
@@ -84,15 +85,6 @@ let palimpsestCache: PalimpsestEntry | null = null;
 
 export function invalidatePlaquePalimpsestCache(): void {
   palimpsestCache = null;
-}
-
-function clamp01(v: number): number {
-  if (!Number.isFinite(v)) return 0;
-  return v < 0 ? 0 : v > 1 ? 1 : v;
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
 }
 
 function rgba(rgb: RGB, alpha: number): string {

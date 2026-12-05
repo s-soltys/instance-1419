@@ -33,14 +33,11 @@ import type {
   RunPresetId,
   SymbolicReplyId,
 } from './types';
+import { clamp } from '../../shared/math';
 
 type StudioTab = 'anomaly' | 'plaque' | 'send';
 type SendPhaseMode = 'both' | 'send' | 'reply';
 type FullSequenceStep = 'sky' | 'plaque' | 'send';
-
-function clamp(v: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, v));
-}
 
 function esc(str: string): string {
   return str

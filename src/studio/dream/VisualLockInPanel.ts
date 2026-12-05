@@ -14,6 +14,7 @@ import type {
   RoomTransitionId,
   RoomTransitionSpec,
 } from './types';
+import { clamp, smoothstep } from '../../shared/math';
 
 export interface VisualLockInPanelOptions {
   container: HTMLElement;
@@ -1083,15 +1084,6 @@ interface SwatchCanvasRecord {
   hoverTarget: number;
   hoverCurrent: number;
   inView: boolean;
-}
-
-function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v;
-}
-
-function smoothstep(edge0: number, edge1: number, x: number): number {
-  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
-  return t * t * (3 - 2 * t);
 }
 
 function getReadyImage(assets: DreamAssetBank, key: string): HTMLImageElement | null {

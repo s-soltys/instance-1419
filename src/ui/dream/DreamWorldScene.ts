@@ -1,4 +1,5 @@
 import { defaultDreamPersonaId, dreamWorld as dreamWorldRaw } from '../../content';
+import { clamp, lerp } from '../../shared/math';
 
 // ---------------------------------------------------------------------------
 // Public Contracts (shared with UIController & DevHarness)
@@ -110,14 +111,6 @@ const TWILIGHT = {
   ashDark: { r: 18, g: 22, b: 30 } as Rgb,
   lunarIce: { r: 200, g: 226, b: 246 } as Rgb,
 };
-
-function clamp(v: number, min: number, max: number): number {
-  return v < min ? min : v > max ? max : v;
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = clamp((x - edge0) / (edge1 - edge0 || 1), 0, 1);
