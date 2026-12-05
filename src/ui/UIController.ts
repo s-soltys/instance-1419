@@ -48,7 +48,7 @@ import {
   stripInlineHighlights,
 } from './views/DialogueFeedView';
 import { EndingView } from './views/EndingView';
-import { EndgameCinematicView } from './endgame/EndgameCinematicView';
+import { LazyEndgameCinema } from './endgame/LazyEndgameCinema';
 import { MinigameHostView } from './views/MinigameHostView';
 import { OpticalIrisStageView } from './views/OpticalIrisStageView';
 import { SettingsView } from './views/SettingsView';
@@ -211,7 +211,7 @@ export class UIController {
   private readonly dreamCtl: DreamController;
   private readonly prologue: PrologueController;
   private readonly signalComposerView: SignalComposerView;
-  private readonly endgameCinema: EndgameCinematicView;
+  private readonly endgameCinema: LazyEndgameCinema;
   private readonly endingView: EndingView;
 
   private optics!: OpticsScene;
@@ -495,6 +495,8 @@ export class UIController {
         }
       },
       onLaunchCapstone: () => {
+        // Fetch the finale chunk while the player composes the signal.
+        void this.endgameCinema.preload();
         this.signalComposerView.open();
       },
       onOpenChange: () => this.syncModalPauseState(),
@@ -518,7 +520,7 @@ export class UIController {
       },
       onClose: () => {},
     });
-    this.endgameCinema = new EndgameCinematicView(stageEl, audio);
+    this.endgameCinema = new LazyEndgameCinema(stageEl, audio);
     this.endingView = new EndingView(stageEl, audio, {
       onReplayFinale: () => {
         const st = this.store.getState();
@@ -1248,6 +1250,7 @@ export class UIController {
       if (mandate.canTransmitCapstone) {
         this.audio.playCue('choice');
         this.codexView.close();
+        void this.endgameCinema.preload();
         this.signalComposerView.open();
         return;
       }

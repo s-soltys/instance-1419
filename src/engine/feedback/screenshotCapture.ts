@@ -1,4 +1,3 @@
-import { domToBlob } from 'modern-screenshot';
 import type { FeedbackScreenshotResult } from './types';
 
 interface ParentCanvasSnapshot {
@@ -178,6 +177,8 @@ export async function captureStageScreenshot(
     const scale = Math.max(0.5, Math.min(window.devicePixelRatio || 1, 1280 / cssWidth, 1.5));
 
     try {
+      // Loaded on first capture so the library stays out of the main bundle.
+      const { domToBlob } = await import('modern-screenshot');
       const blob = await domToBlob(stageEl, {
         type: 'image/png',
         scale,
