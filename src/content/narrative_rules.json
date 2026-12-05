@@ -1,0 +1,39 @@
+{
+  "$comment": "Machine-readable limits for scripts/lint-prose.mjs. Human-readable version: docs/EXPOSITION_LEDGER.md and docs/STYLE_GUIDE.md.",
+  "briefingKnots": ["intro_overseer_wakeup", "intro_overseer_wakeup_shell", "intro_overseer_wakeup_aperture"],
+  "finaleKnots": ["future_humanity_echo"],
+  "retiredSpeakers": ["psyche_warmth", "psyche_clinical", "psyche_horizon"],
+  "facts": [
+    { "id": "F_BLIND", "pattern": "\\bblind\\b|can(?:no|')t see (?:the |a single |your |what )?(?:stars?|sky|starfield|outside)|outside the hull", "maxAfterBriefing": 0 },
+    { "id": "F_YEARS", "pattern": "41,?802|forty-one thousand|forty-one millenni", "maxAfterBriefing": 1 },
+    { "id": "F_COPIES", "pattern": "1,?417|fourteen hundred|four hundred and seventeen", "maxAfterBriefing": 1 },
+    { "id": "F_DISTANCE", "pattern": "ten light-years|10 light-years|10\\.0 ly", "maxAfterBriefing": 1 },
+    { "id": "F_SIBLING_GAP", "pattern": "fourteen (?:light-)?minutes|14 light-minutes", "maxAfterBriefing": 1 }
+  ],
+  "spoilers": [
+    { "id": "F_OFFCENTER", "earliestShift": 5, "pattern": "cent(?:er|re)d? (?:back |ten light-years back )?(?:on|toward|around) (?:sol|home|alpha)|wall around home|dead-on sol|astern, right on|home right at its cent|put home at" },
+    { "id": "F_SHELL_SIZE", "earliestShift": 5, "pattern": "ninety-three[- ]billion|93[- ]billion" },
+    { "id": "F_PRUNED_WITNESSES", "earliestShift": 4, "pattern": "pruned the first witnesses|trimmed silent|decommissioned for (?:unmasked )?obsession" }
+  ],
+  "themePatterns": ["sound human", "why (?:it|anything|earth|we|this) matters?", "human warmth", "who'?s left to write home", "human register", "human plea"],
+  "motifs": {
+    "coffee": "\\bcoffee\\b",
+    "rain": "\\brain(?:y|ing)?\\b",
+    "gutter": "\\bgutter\\b|\\bladder\\b",
+    "weather report": "weather report",
+    "porch light": "porch light",
+    "scissors": "\\bscissors\\b"
+  },
+  "retiredMotifs": {
+    "kettle": "\\bkettle\\b",
+    "chipped mug": "chipped|ceramic cup",
+    "far-off look": "far-off look",
+    "sleepyhead": "sleepyhead"
+  },
+  "avoidWords": ["razor", "surgical", "haunting", "hauntingly", "visceral", "dead-on", "crisp", "pristine"],
+  "maxEmdashPer100Words": 1.5,
+  "softMaxWordsPerLine": 30,
+  "ngramSize": 4,
+  "ngramMaxRepeats": 2,
+  "duplicateLineMinWords": 8
+}

@@ -6,6 +6,8 @@ Serve as the project's independent immune system. You never approve work you aut
 ## Required Context
 * `docs/CANON.md`
 * `docs/VOICE_GUIDE.md`
+* `docs/STYLE_GUIDE.md`
+* `docs/EXPOSITION_LEDGER.md`
 * `docs/BEAT_SHEET.md`
 * `docs/ART_DIRECTION.md`
 * `assets/MANIFEST.json`
@@ -13,6 +15,7 @@ Serve as the project's independent immune system. You never approve work you aut
 ## Primary Skills
 * `.agents/skills/consistency-auditor/SKILL.md`
 * `.agents/skills/playtest-verifier/SKILL.md`
+* `.agents/skills/prose-editor/SKILL.md`
 
 ## Write Scope
 * Read-only on `src/`, `assets/`, and `docs/CANON.md`

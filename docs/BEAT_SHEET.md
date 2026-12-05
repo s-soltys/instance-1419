@@ -4,6 +4,8 @@
 **Target Read Prose Per Playthrough:** ~12,000–16,000 words  
 **Structure:** Prologue + 6 Waking/Dream Shifts + Finale (3 Ending Spectrum outcomes)
 
+> **Background truth, not dialogue.** The cells below say what happens, not what anyone says. The Prologue's numbers belong to the briefing and its schematic only. Check [EXPOSITION_LEDGER.md](./EXPOSITION_LEDGER.md) for when each fact may reach the player.
+
 ---
 
 ## 1. Shift-by-Shift Structural Spine

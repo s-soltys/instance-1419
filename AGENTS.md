@@ -11,15 +11,17 @@ Read this first every session. Keep this file short (<80 lines); deeper knowledg
 * [`docs/CANON.md`](docs/CANON.md) — Locked lore, plot decisions, and explicit **Do Not Violate** boundaries.
 * [`docs/ORIGINAL_CONCEPT.md`](docs/ORIGINAL_CONCEPT.md) — Unmodified original concept document.
 * [`docs/BEAT_SHEET.md`](docs/BEAT_SHEET.md) — 2-hour pacing spine (Prologue + 6 Shifts + 3 Endings + Dream Persona pool).
-* [`docs/VOICE_GUIDE.md`](docs/VOICE_GUIDE.md) — Voice rules for Psyche, Siblings, Overseer AI, Dream Personas, and archive echoes.
+* [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md) — How the game is written: exposition, repetition, register. Read before any prose.
+* [`docs/EXPOSITION_LEDGER.md`](docs/EXPOSITION_LEDGER.md) — Which facts may reach the player in which shift, and the motif budget.
+* [`docs/VOICE_GUIDE.md`](docs/VOICE_GUIDE.md) — Voice cards for the Overseer, siblings, dream personas, archive echoes and the player.
 * [`docs/ART_DIRECTION.md`](docs/ART_DIRECTION.md) — 3D optics lookdev, 2D impasto-to-shard `H%` decay, swappable portraits.
 * [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Engine vs. Content vs. `PlatformAdapter` boundaries & `?dev=1` spec.
 * [`docs/ROADMAP.md`](docs/ROADMAP.md) & [`docs/HARNESS.md`](docs/HARNESS.md) — Stage-gated milestones, personas, and skills.
 
 ## 3. Agent Personas & Modular Skills
 * **Personas (`.agents/personas/`):** `showrunner`, `narrative-director`, `ink-dialogue-writer`, `visual-shader-director`, `game-systems-engineer`, `consistency-auditor`.
-* **Skills (`.agents/skills/<name>/SKILL.md`):** `plot-architect`, `ink-dialogue-writer`, `visual-shader-studio`, `astro-asset-curator`, `audio-atmosphere-designer`, `engine-builder`, `consistency-auditor`, `playtest-verifier`.
-* **Creator vs. Critic Rule:** The agent that writes code, prose, or shaders never self-approves a milestone—always run `consistency-auditor` and `playtest-verifier` before marking any feature `"passing"`.
+* **Skills (`.agents/skills/<name>/SKILL.md`):** `plot-architect`, `ink-dialogue-writer`, `visual-shader-studio`, `astro-asset-curator`, `audio-atmosphere-designer`, `engine-builder`, `consistency-auditor`, `playtest-verifier`, `prose-editor`.
+* **Creator vs. Critic Rule:** The agent that writes code, prose, or shaders never self-approves a milestone—always run `consistency-auditor`, `playtest-verifier` (and `prose-editor` for any dialogue or codex text) before marking any feature `"passing"`.
 
 ## 4. Non-Negotiable Boundaries
 1. **No Loved-One Names:** Personal names are permanently redacted (`[RELATION:*]`). Never invent proper names for family/dream personas.
@@ -28,6 +30,7 @@ Read this first every session. Keep this file short (<80 lines); deeper knowledg
 4. **IP & Commercial License Hygiene:** 100% original prose/characters/lore (zero overlap with *Lena* or CC BY-SA sources). Every file under `assets/` MUST be logged with commercial-safe license metadata in `assets/MANIFEST.json`.
 5. **Engine vs. Content Isolation:** Never hardcode prose or balance constants inside `src/engine/`. Keep saves/platform calls behind `src/platform/PlatformAdapter.ts`.
 6. **Pure HTML First:** Do not add Electron or Capacitor dependencies until Phase 6.
+7. **Canon Is Not Script:** Never paraphrase CANON or BEAT_SHEET into dialogue. Facts reach the player only as the exposition ledger allows.
 
 ## 5. Session Protocol (Every Run)
 1. Read `PROGRESS.md`, `features.json`, and recent `git log -n 5`.
@@ -39,5 +42,5 @@ Read this first every session. Keep this file short (<80 lines); deeper knowledg
 ## 6. CLI Commands (Activated in Phase 0/1)
 * `npm run dev` — Local Vite dev server (`?dev=1` enables Director Overlay).
 * `npm run build` — Static pure-HTML production bundle (`dist/`).
-* `npm run verify` — Master gate (`tsc` + Ink compile + `sim-playthroughs` + `lint-narrative` + `MANIFEST` check).
+* `npm run verify` — Master gate (`tsc` + Ink compile + `sim-playthroughs` + `lint-narrative` + `lint-prose` + `MANIFEST` check).
 * `npm run test:visual` — Playwright screenshots across 16:9 desktop & 20:9 mobile landscape.

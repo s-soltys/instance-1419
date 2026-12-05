@@ -2,6 +2,8 @@
 
 This file is the authoritative canon for *Instance-1419*. It merges [ORIGINAL_CONCEPT.md](./ORIGINAL_CONCEPT.md) with all Creative Director rulings locked during pre-production. **Agents must never contradict anything in this file.**
 
+> **Background truth, not dialogue.** Nothing here is a script. Characters only know and say what [EXPOSITION_LEDGER.md](./EXPOSITION_LEDGER.md) allows at that point in the run, in the voices set by [VOICE_GUIDE.md](./VOICE_GUIDE.md) and [STYLE_GUIDE.md](./STYLE_GUIDE.md).
+
 ---
 
 ## 1. Core Premise, Hard-Sci-Fi Physics & Timeline

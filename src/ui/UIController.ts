@@ -2063,7 +2063,7 @@ export class UIController {
         ${renderSpeakerAvatar('overseer', s.humanity, 50)}
         <div class="avatar-meta">
           <strong>OVERSEER-1419 · MIND CARETAKER</strong>
-          <span>BLIND TO THE SKY · WATCHING YOUR WARMTH</span>
+          <span>AUDIT · WATCHING YOUR WARMTH</span>
         </div>
       </div>
     `;

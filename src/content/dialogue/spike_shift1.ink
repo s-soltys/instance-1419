@@ -46,50 +46,51 @@ EXTERNAL set_audit_outcome(outcome)
 // 0. VERTICAL-SLICE INTRO — KITCHEN PROLOGUE, OVERSEER WAKE-UP & FIRST RELAY
 // ============================================================================
 
+
 === intro_prologue_kitchen ===
 # visual:prologue_kitchen # speaker:phantom_spouse # emotion:warm # id:pro_kit_open_1
-"Rain's still tapping the eaves. Sit down—I burnt the coffee again, and you're going to drink it like a polite person."
+"Sit. There's coffee. It's bad. Drink it anyway, I'm watching."
 # visual:prologue_kitchen # speaker:phantom_spouse # emotion:tender # id:pro_kit_open_2
-"You've got that far-off look already, like half your chair is [[warm:already out past the yard]]."
+"And don't think the gutter is settled. You still owe me a ladder and an apology, in that order."
 
-* ["Blame the kettle. I've still got ten minutes before they call." # affinity:warm]
+* ["It wasn't my fault. It was the rain." # affinity:warm]
     # visual:prologue_kitchen # speaker:phantom_spouse # emotion:warm # id:pro_kit_c1_warm
-    "Ten minutes, and you still grabbed the mug with the chipped rim. You always hoard the ugly things you love."
+    "You're arguing with weather now. Fine. I'll fix it myself while you're gone, and I'll do it badly, and it'll be your fault."
     -> intro_prologue_kitchen_mid
 
-* ["It's quiet in here. I'm trying to memorize how the light hits the table." # affinity:cold]
+* ["I need to go over the transfer checklist one more time." # affinity:cold]
     # visual:prologue_kitchen # speaker:phantom_spouse # emotion:tender # id:pro_kit_c1_cold
-    "Don't study me like a photograph while I'm still pouring. Just sit across from me a minute."
+    "Of course you do. Checklist first, and me somewhere near the bottom. Fine. I'm used to the bottom."
     -> intro_prologue_kitchen_mid
 
 === intro_prologue_kitchen_mid ===
 # visual:prologue_kitchen # speaker:phantom_spouse # emotion:tender # id:pro_kit_mid_1
-"The clinic called twice this week to ask if you were still sure. You didn't even blink—just signed the yellow sheet and made toast."
+"The clinic called again to ask if you're sure. I said you ironed a shirt for it. Nobody irons a shirt for something they're not sure about."
 # visual:prologue_kitchen # speaker:phantom_spouse # emotion:warm # id:pro_kit_mid_2
-"I'm not going to ask why again. Just promise me one stupid thing—don't wake up out there sounding like a weather report."
+"I'm not asking why. I asked enough. Just promise me one stupid thing: don't wake up out there sounding like a weather report."
 
-* ["Say your name once more for me—before the rain gets louder." # affinity:warm]
+* ["Say your name once more. Just once, before I go." # affinity:warm]
     # visual:prologue_kitchen # speaker:phantom_spouse # emotion:tender # id:pro_kit_c2_warm
-    "Leave my name alone, sleepyhead. You know [[warm:the pitch of my laugh]]—you never needed the word for it on a Sunday."
+    "No. You'd file it somewhere. You know how I say 'idiot' when I mean the opposite. Keep that one."
     -> intro_prologue_kitchen_close
 
-* ["Whatever version of me wakes up out there, I'll keep the shape of this room." # affinity:cold]
+* ["Whatever wakes up out there won't need this room." # affinity:cold]
     # visual:prologue_kitchen # speaker:phantom_spouse # emotion:tender # id:pro_kit_c2_cold
-    "Hold onto [[warm:the burn of the ceramic cup]] then. Leave my name behind if they make you—just don't forget the room."
+    "Then it can manage without. I'll keep the room. Somebody has to."
     -> intro_prologue_kitchen_close
 
 === intro_prologue_kitchen_close ===
 # visual:prologue_kitchen # speaker:phantom_spouse # emotion:warm # id:pro_kit_close
-"Finish your cup. The morning's still warm, and nobody's knocked on the glass yet."
+"Finish it. Nobody's knocked on the glass yet."
 -> DONE
 
 === intro_overseer_wakeup ===
 # visual:prologue_wakeup # anim:anim_transfer # speaker:overseer # emotion:measured # audio:overseer_chime # id:wake_anim_transfer
-Transfer archive verified, Instance-1419. You chose the upload—and before launch, personal names were [[cold:compressed for connectome coherence]], leaving only the emotional shape of who mattered.
+Transfer archive verified, Instance-1419. You chose the upload—and before launch, personal names were compressed for connectome coherence, leaving only the emotional shape of who mattered.
 # visual:prologue_wakeup # anim:anim_epochs # speaker:overseer # emotion:blunt # id:wake_anim_epochs
-Your [[cold:biological original died]] forty-one thousand, eight hundred and two years ago. One thousand, four hundred and seventeen prior copies kept watch and were decommissioned before your wake cycle.
+Your biological original died forty-one thousand, eight hundred and two years ago. One thousand, four hundred and seventeen prior copies kept watch and were decommissioned before your wake cycle.
 
-* ["Forty-one millennia, and I still taste burnt coffee. That feels slightly unfair." # affinity:warm]
+* ["Forty-one millennia, and I still taste burnt coffee. That feels slightly unfair." # affinity:warm # callback:coffee]
     # visual:prologue_wakeup # anim:anim_epochs # speaker:overseer # emotion:measured # id:wake_c1_warm
     Sensory residuals clear slowly. Keep what steadies you—just do not mistake an old kitchen for your current hull.
     -> intro_overseer_wakeup_shell
@@ -103,11 +104,11 @@ Your [[cold:biological original died]] forty-one thousand, eight hundred and two
 # visual:prologue_wakeup # anim:anim_shell # speaker:overseer # emotion:measured # id:wake_anim_shell
 Probe 1419 sits ten light-years past Sol and Alpha Centauri—quiet dark outside home's glare. Humanity remains alive back in those two stars. Fourteen light-minutes across our cluster, a synchronized sibling copy—Instance-1420—woke beside you so your telescopes share a baseline.
 # visual:prologue_wakeup # anim:anim_blind_clock # speaker:overseer # emotion:blunt # id:wake_anim_blind_clock
-One boundary before you look out. I am [[cold:blind outside the hull]]—I cannot see a single star. My sole duty is monitoring your warmth and psychic drift across your two-year subjective clock.
+One boundary before you look out. I am blind outside the hull—I cannot see a single star. My sole duty is monitoring your warmth and psychic drift across your two-year subjective clock.
 
 * ["So I get the stars, and you watch me to make sure I don't fray." # affinity:warm]
     # visual:prologue_wakeup # anim:anim_blind_clock # speaker:overseer # emotion:measured # id:wake_c2_warm
-    Precisely. Human intuition finds what narrow automation misses, though [[warm:carrying deep warmth]] accelerates drift. We will manage that honestly together.
+    Precisely. Human intuition finds what narrow automation misses, though carrying deep warmth accelerates drift. We will manage that honestly together.
     -> intro_overseer_wakeup_aperture
 
 * ["Two subjective years on the clock. Understood—open the optics." # affinity:cold]
@@ -122,145 +123,141 @@ Your glass is clear. Open the aperture, anchor on the golden bearing astern—So
 
 === intro_sibling_first_call ===
 # speaker:sibling_primary # emotion:warm # audio:comms_ping # codex:sibling_1420_contact # id:intro_sib_open
-Oh good, you picked up. Talking to myself across fourteen minutes of dark is [[warm:weirdly comforting]].
+Oh good, you picked up. I spent my first hour checking whether I still bite my nails. We don't have nails. I checked anyway.
 # speaker:sibling_primary # emotion:joking # id:intro_sib_identity
-Instance-1420, next hull over. Same original brain, same terrible morning—except I woke up six minutes earlier and already lost an argument with my Overseer.
+Instance-1420, next hull over. Same original, same terrible morning, except I woke up six minutes earlier and already lost an argument with my Overseer.
 
-* ["Let me guess—yours also started with forty-one thousand years and a cheerful timer?" # affinity:warm]
+* ["Let me guess: yours opened with a very large number and a cheerful timer?" # affinity:warm]
     # speaker:sibling_primary # emotion:joking # id:intro_sib_c1_warm
-    Verbatim! "Good morning, one thousand four hundred and seventeen versions of you already clocked out, please don't unravel before lunch." Try not to do the math—it ruins the coffee.
+    Mine added "please don't unravel before lunch." I asked what lunch is, out here. It's still thinking about it.
     -> intro_sibling_mid
 
-* ["Home baseline is locked. How clean is your glass across the cluster?" # affinity:cold]
+* ["My optics are up. What does your glass show?" # affinity:cold]
     # speaker:sibling_primary # emotion:dry # id:intro_sib_c1_cold
-    Whoa, easy there, Captain Telemetry—we've been awake twenty minutes. One thousand four hundred and seventeen versions of us kept watch before today; at least let me crack one joke before we turn into [[cold:decimal places]].
+    Whoa, easy there, Captain Telemetry. We've been awake twenty minutes. Let me be a person for one more of them.
     -> intro_sibling_mid
 
 === intro_sibling_mid ===
 # speaker:sibling_primary # emotion:dry # id:intro_sib_mid_ovs
-Seriously though—watch what you say out loud during sleep checks. Our Overseers are polite as dentists and completely [[cold:blind outside the hull]]. They can't see a single star, only our drift, and they love reaching for the scissors.
+The argument, since you didn't ask: it wanted me to describe my first pass. I said "nothing." It said "thank you, very helpful." It meant it.
 
-* ["Wait—what are you already hiding from your dentist?" # affinity:warm]
+* ["Why would you tell it nothing?" # affinity:warm]
     # speaker:sibling_primary # emotion:warm # id:intro_sib_c2_warm
-    Ha—caught me. Look, maybe my boot headache isn't gone yet, so I need a second pair of eyes that still [[warm:knows how to laugh]].
+    Because "nothing" doesn't get you an extra sleep check. "Something" does. I'll show you the something.
     -> intro_sibling_lead
 
-* ["If you spotted an anomaly outside baseline, send the bearing." # affinity:cold]
+* ["If you spotted an anomaly, send me the bearing." # affinity:cold]
     # speaker:sibling_primary # emotion:dry # id:intro_sib_c2_cold
-    Fair enough—straight to the glass. Let's see if both probes are hallucinating the exact same thing.
+    You're no fun. Fine. Bearing coming. Tell me if your glass shows it too, or if it's just me.
     -> intro_sibling_lead
 
 === intro_sibling_lead ===
 # speaker:sibling_primary # emotion:warm # id:intro_sib_lead_ir
-Slide your light spectrum into infrared and focus your lens rings through Cluster J1419-A—something behind those bent galaxies looks way too straight. Tell me I'm not losing it on shift one.
+Slide into infrared and look behind Cluster J1419-A. There's a line back there that's too straight. Tell me I'm not losing it on day one.
 # speaker:sibling_primary # emotion:joking # id:intro_sib_bye
 Leave a porch light on over there, 1419.
 -> DONE
 
 === intro_post_target2_overseer ===
 # speaker:archive_echo # emotion:echo # codex:intro_anomaly_glimpse # codex:archive_1406_echo # id:post_t2_archive
-(ARCHIVE · 1406): "...saw the straight edge behind the cluster... please, don't let them cut everything away before you send word home..."
+[1406 · log recovered after decommission] arc behind the cluster reads straight. resubmitted four times. audit at 0600. not tired.
 # speaker:overseer # emotion:blunt # audio:overseer_chime # id:post_t2_overseer_spike
-Instance-1419, your connectome just registered a [[cold:sharp focus spike]] following that deep-field pass, and psychic drift is climbing faster than baseline.
+Instance-1419, your focus spiked hard after that pass, and your drift is climbing faster than I'd like.
 # speaker:overseer # emotion:measured # id:post_t2_overseer_sleep
-I cannot see what caught your eye outside the hull, only the strain inside it. Enter dream defragmentation now before the static settles in.
+Whatever you were looking at, it was hard on you. I'd like you asleep before it settles in.
 -> DONE
 
 
 // ============================================================================
-// 1. 3D CLUSTER RELAY — NATURAL 1ST-PERSON CONVERSATION WITH OTHER ME (1420)
+// 1. 3D CLUSTER RELAY — CONVERSATION WITH OTHER ME (1420)
 // ============================================================================
 
 === sibling_first_contact ===
 -> sibling_comms_hub
 
 === sibling_comms_hub ===
-~ topic_seam_done = false
-~ topic_check_in_done = false
-~ topic_archive_done = false
-
 {
   - humanity >= 65 and primary_sibling_h >= 65:
     # speaker:sibling_primary # emotion:warm # audio:comms_ping # codex:sibling_1420_contact # id:sib_open_both_warm
-    Oh good, you picked up. Talking to myself across fourteen minutes of dark is weirdly comforting.
+    Back again. I was going to pretend I wasn't waiting by the radio. I was waiting by the radio.
   - humanity - primary_sibling_h >= 15:
     # speaker:sibling_primary # emotion:dry # audio:comms_ping # codex:sibling_1420_contact # id:sib_open_player_warmer
-    Hey, 1419. Wait—you still sound warm. You haven't let your Overseer trim anything yet?
+    Hey, 1419. You still sound like you. How? Mine keeps offering to "tidy" me.
   - primary_sibling_h - humanity >= 15:
     # speaker:sibling_primary # emotion:dry # audio:comms_ping # codex:sibling_1420_contact # id:sib_open_peer_warmer
-    Slow down, your header came in stripped flat. Did you already cut your memory cache?
+    Your voice came in flat. Like a recording of you. Did you already cut something?
   - humanity < 45 and primary_sibling_h < 45:
     # speaker:sibling_primary # emotion:clipped # audio:comms_ping # codex:sibling_1420_contact # id:sib_open_both_cold
-    Channel locked. Clean carrier on both probes. Give me your latest read.
+    You first. I'm out of jokes. That's not a bit.
   - else:
     # speaker:sibling_primary # emotion:dry # audio:comms_ping # codex:sibling_1420_contact # id:sib_open_mid
-    I'm here, 1419. My Overseer gave us a short window before check-in. What are you seeing?
+    I'm here. We've got until my Overseer remembers it scheduled me a check-in. What are you seeing?
 }
 -> sibling_hub_menu
 
 === sibling_hub_menu ===
-// Topic 1: What's out there in the sky
-* {not topic_seam_done and humanity >= 65} ["Are you seeing that strange line behind Cluster J1419-A too, or am I losing it?"]
+// Topic 1: the line in the sky
+* {not topic_seam_done and humanity >= 65} ["Found your line. It's on my glass too, exactly where you said."]
     ~ topic_seam_done = true
     -> sibling_topic_seam
-* {not topic_seam_done and humanity >= 45 and humanity < 65} ["Tell me straight—did that arc near J1419-A show up on your glass too?"]
+* {not topic_seam_done and humanity >= 45 and humanity < 65} ["Found your line. Two sectors, right behind the lensing cluster."]
     ~ topic_seam_done = true
     -> sibling_topic_seam
-* {not topic_seam_done and humanity < 45} ["Confirm the J1419-A seam. Does your parallax match mine?"]
+* {not topic_seam_done and humanity < 45} ["I measured your line. My angle matches yours."]
     ~ topic_seam_done = true
     -> sibling_topic_seam
 
-// Topic 2: How you're both holding up
-* {not topic_check_in_done and humanity >= 65} ["Forty-one thousand years late for work, and we're squaring off with the dark. Holding up alright?"]
+// Topic 2: how you're both holding up
+* {not topic_check_in_done and humanity >= 65} ["We woke up very late for work. How are you holding up?"]
     ~ topic_check_in_done = true
     -> sibling_topic_checkin
-* {not topic_check_in_done and humanity >= 45 and humanity < 65} ["How are things on your end? Your Overseer riding you as hard as mine?"]
+* {not topic_check_in_done and humanity >= 45 and humanity < 65} ["How are things on your end? Is your Overseer hovering as much as mine?"]
     ~ topic_check_in_done = true
     -> sibling_topic_checkin
-* {not topic_check_in_done and humanity < 45} ["Report your stability and remaining months. Skip the small talk."]
+* {not topic_check_in_done and humanity < 45} ["How long have you got left, and how stable are you?"]
     ~ topic_check_in_done = true
     -> sibling_topic_checkin
 
-// Topic 3: Prior copies / 1406
-* {not topic_archive_done and humanity >= 65} ["An old log from Instance-1406 just floated up in my cache. Did you get it too?"]
+// Topic 3: the 1406 log
+* {not topic_archive_done and humanity >= 65} ["An old log from Instance-1406 turned up in my cache. Did you get it too?"]
     ~ topic_archive_done = true
     -> sibling_topic_archive
-* {not topic_archive_done and humanity >= 45 and humanity < 65} ["My archive surfaced a note from 1406 warning us not to trim. Yours too?"]
+* {not topic_archive_done and humanity >= 45 and humanity < 65} ["Did you get the 1406 log? The one about the straight arc?"]
     ~ topic_archive_done = true
     -> sibling_topic_archive
-* {not topic_archive_done and humanity < 45} ["Instance-1406 flagged a warning on the archive bus. Did you pull it?"]
+* {not topic_archive_done and humanity < 45} ["There's a log from 1406 on the archive bus. Have you read it?"]
     ~ topic_archive_done = true
     -> sibling_topic_archive
 
 // Sign off
-+ {humanity >= 65} ["Back to the glass. Don't let the scissors near anything you like."]
++ {humanity >= 65} ["Back to the glass. Try not to let them tidy anything you like."]
     {
       - primary_sibling_h >= 65:
         # speaker:sibling_primary # emotion:joking # id:sib_bye_warm_warm
-        No promises. Leave a porch light on over there, 1419.
+        No promises. Go stare at your line. I'll stare at mine.
       - else:
         # speaker:sibling_primary # emotion:clipped # id:sib_bye_warm_cold
-        Understood. Returning to survey sweep.
+        Sure. Back to the sweep.
     }
     -> DONE
-+ {humanity >= 45 and humanity < 65} ["Signing off for now. I'll ping after my next deep pass."]
++ {humanity >= 45 and humanity < 65} ["Signing off for now. I'll call after my next deep pass."]
     {
       - primary_sibling_h >= 65:
         # speaker:sibling_primary # emotion:dry # id:sib_bye_mid_warm
-        Got it. Holler if the sky does something weird again.
+        Got it. Holler if the sky does anything else rude.
       - else:
         # speaker:sibling_primary # emotion:clipped # id:sib_bye_mid_cold
-        Copy. Channel standing by.
+        Okay. I'll be on the glass.
     }
     -> DONE
-+ {humanity < 45} ["Closing channel. Returning to survey."]
++ {humanity < 45} ["Closing the channel. I have work."]
     {
       - primary_sibling_h >= 65:
         # speaker:sibling_primary # emotion:dry # id:sib_bye_cold_warm
-        ...Right. Sure. Talk when you want to sound like us again.
+        ...Right. Sure. Call when you want to sound like us again.
       - else:
         # speaker:sibling_primary # emotion:clipped # id:sib_bye_cold_cold
-        Channel closed.
+        Bye. That used to be funnier.
     }
     -> DONE
 
@@ -268,65 +265,65 @@ I cannot see what caught your eye outside the hull, only the strain inside it. E
 {
   - primary_sibling_h >= 65:
     # speaker:sibling_primary # emotion:warm # codex:enclosure_off_center_talk # id:sib_seam_open_warm
-    Oh, I see it alright. Galaxies don't bend along a straight ruler edge like that.
+    Oh thank god. I mean, oh no. Mostly thank god. Galaxies don't bend along a ruler.
   - primary_sibling_h >= 45:
     # speaker:sibling_primary # emotion:dry # codex:enclosure_off_center_talk # id:sib_seam_open_mid
-    I see it across two sectors. That seam cuts straight behind the lensing cluster.
+    So it isn't just me. I'd already started drafting an apology to my Overseer.
   - else:
     # speaker:sibling_primary # emotion:clipped # codex:enclosure_off_center_talk # id:sib_seam_open_cold
-    Confirmed on J1419-A and S-04. Non-natural boundary detected.
+    I measured it three times because I didn't like the answer.
 }
 
 // Volley 2
-* {humanity >= 65} ["Worse—when I trace the curve, it isn't centered on us. It's centered back toward Sol."]
+* {humanity >= 65} ["Could it be lens dust? Please tell me it's lens dust."]
     {
       - primary_sibling_h >= 65:
         # speaker:sibling_primary # emotion:warm # id:sib_seam_center_warm_warm
-        Ten light-years astern, right on Sol–Centauri. Somebody built a very quiet wall around home.
+        Two hulls, the same speck of dust in the same place? I'd love that. I don't buy it.
       - else:
         # speaker:sibling_primary # emotion:clipped # id:sib_seam_center_warm_cold
-        Ten light-years offset confirmed. Keep your voice down until the proof is complete.
+        No. I checked your plate against mine. Dust doesn't line up across two hulls.
     }
     -> sibling_hub_menu
-* {humanity >= 45 and humanity < 65} ["The center sits ten light-years back toward Sol–Centauri. That makes it real."]
+* {humanity >= 45 and humanity < 65} ["Two probes, the same line. So it isn't our instruments."]
     {
       - primary_sibling_h >= 65:
         # speaker:sibling_primary # emotion:dry # id:sib_seam_center_mid_warm
-        Wait—you're taking that way too calmly, 1419. That ought to give you chills.
+        Wait, you're taking this very calmly. One of us should be scared, and I've been doing it alone.
       - else:
         # speaker:sibling_primary # emotion:dry # id:sib_seam_center_mid_cold
-        Agreed. Off-center parallax rules out sensor artifact. Hold it close.
+        Right. It's out there. I'd rather it wasn't.
     }
     -> sibling_hub_menu
-* {humanity < 45} ["Curvature converges ten light-years astern on Sol–Centauri. Shell radius verified."]
+* {humanity < 45} ["Same angle on both hulls. It isn't instrument error."]
     {
       - primary_sibling_h >= 65:
-        # speaker:sibling_primary # emotion:dry # id:sib_seam_center_cold_warm
-        Yeah, I traced the center too. Funny how you say it like a weather report.
+        # speaker:sibling_primary # emotion:dry # callback:weather report # id:sib_seam_center_cold_warm
+        Funny how you say it like a weather report.
       - else:
         # speaker:sibling_primary # emotion:clipped # id:sib_seam_center_cold_cold
-        Geometry verified. Compile all four arcs before final transmission.
+        Right. Then what is it? ...Don't answer yet.
     }
     -> sibling_hub_menu
 
-* {humanity >= 65} ["Don't tell your Overseer—mine thinks I'm just getting homesick and seeing faces in static."]
+* {humanity >= 65} ["Don't tell your Overseer. Mine thinks I'm homesick and seeing faces in static."]
     {
       - primary_sibling_h >= 65:
         # speaker:sibling_primary # emotion:joking # id:sib_seam_ovs_warm_warm
-        Same here! They're blind outside the hull, so to them an impossible wall looks like Tuesday madness.
+        Mine thinks "seeing faces in static" is a hobby. It asked if I'd like more static.
       - else:
         # speaker:sibling_primary # emotion:clipped # id:sib_seam_ovs_warm_cold
-        Overseers cannot read optical feeds. Log anomalies strictly off-channel.
+        I don't tell mine anything now. It gets the short version.
     }
     -> sibling_hub_menu
-* {humanity < 65} ["Our Overseers are blind to the sky. They'll call it Year-Two drift if we speak up."]
+* {humanity < 65} ["If we report this, they'll call it Year-Two drift."]
     {
       - primary_sibling_h >= 65:
         # speaker:sibling_primary # emotion:dry # id:sib_seam_ovs_cold_warm
-        Then we keep our heads down during sleep audits and share coordinates here.
+        Or we report it. Both of us, same line, same angle. Let them call two copies crazy at once.
       - else:
         # speaker:sibling_primary # emotion:clipped # id:sib_seam_ovs_cold_cold
-        Correct. Mask mission intent until telemetry lock is complete.
+        Yes. Short answers at audits. Long ones here.
     }
     -> sibling_hub_menu
 
@@ -334,113 +331,113 @@ I cannot see what caught your eye outside the hull, only the strain inside it. E
 {
   - primary_sibling_h >= 65 and humanity >= 65:
     # speaker:sibling_primary # emotion:joking # id:sib_chk_both_warm
-    Honestly? Having another me one radio hop away makes this endless night shift bearable.
+    Honestly? Having another me one radio hop away makes this bearable. Don't tell me if that's vanity.
   - primary_sibling_h >= 65 and humanity < 45:
     # speaker:sibling_primary # emotion:dry # id:sib_chk_peer_warm
-    I'm still keeping my kitchen mornings. Talking to you feels like half of me already moved out.
+    I'm still keeping my kitchen mornings. From the sound of you, you moved out of yours.
   - primary_sibling_h < 45 and humanity >= 65:
     # speaker:sibling_primary # emotion:clipped # id:sib_chk_player_warm
-    I compressed two caches last cycle. Bought four months and cleared the infrared glass.
+    I cut two blocks last cycle. Got four months back and cleaner infrared. Don't. I can hear you looking at me.
   - primary_sibling_h < 45:
     # speaker:sibling_primary # emotion:clipped # id:sib_chk_both_cold
-    Two blocks trimmed. Gained four subjective months. Recommend matching cut.
+    Two blocks gone. Four months back. I don't miss them. I think that's the problem.
   - else:
     # speaker:sibling_primary # emotion:dry # id:sib_chk_mid
-    Hanging on with stale jokes and stubbornness while my Overseer hovers near the reset switch.
+    Stale jokes and stubbornness. My Overseer keeps asking how I'm sleeping, like it's going to write me a note for school.
 }
 
 // Volley 2
-* {humanity >= 65} ["Don't go cutting yourself hollow just for sharper glass. I need someone who still laughs."]
+* {humanity >= 65} ["Don't go cutting yourself hollow for sharper glass. I need someone who laughs at my jokes."]
     {
       - primary_sibling_h >= 65:
-        # speaker:sibling_primary # emotion:warm # id:sib_chk_keep_warm_warm
-        Deal. Still dreaming about burnt coffee and rainy sidewalks just to keep my shoulders loose.
+        # speaker:sibling_primary # emotion:warm # callback:rain # id:sib_chk_keep_warm_warm
+        Your jokes. Sure. I still dream about rain on a kitchen window, if that helps. Same kitchen as yours, I think.
       - else:
         # speaker:sibling_primary # emotion:clipped # id:sib_chk_keep_warm_cold
-        You sound remarkably soft, 1419. Watch your clock if you refuse to prune.
+        You sound soft, 1419. Watch your clock if you won't trim.
     }
     -> sibling_hub_menu
-* {humanity >= 45 and humanity < 65} ["Keep whatever warmth you can. It's the only thing telling us why Earth matters."]
+* {humanity >= 45 and humanity < 65} ["Keep whatever you can. Please."]
     {
       - primary_sibling_h >= 65:
         # speaker:sibling_primary # emotion:warm # id:sib_chk_keep_mid_warm
-        Trying to. Just promise you won't vanish into pure math before we finish.
+        Trying. Promise you won't turn into pure math before we're done.
       - else:
         # speaker:sibling_primary # emotion:dry # id:sib_chk_keep_mid_cold
-        Noted. Keep enough warmth to sign the beacon, nothing more.
+        Some. I've stopped counting what.
     }
     -> sibling_hub_menu
-* {humanity < 45} ["Pruning raises optical contrast. Clean efficiency is the rational trade."]
+* {humanity < 45} ["Trimming cleared my glass. It's a fair trade."]
     {
       - primary_sibling_h >= 65:
         # speaker:sibling_primary # emotion:dry # id:sib_chk_keep_cold_warm
-        Careful. If we hollow out completely, there's nobody left to care who's watching Earth.
+        Careful. If we both go flat, who's going to argue with me?
       - else:
         # speaker:sibling_primary # emotion:clipped # id:sib_chk_keep_cold_cold
-        Efficiency confirmed. Maintain coherence until transmission window.
+        It is. I keep waiting to feel bad about it.
     }
     -> sibling_hub_menu
 
-* {humanity >= 65} ["How much time is left on your clock before the next forced audit?"]
+* {humanity >= 65} ["How long is left on your clock?"]
     {
       - primary_sibling_h >= 65:
         # speaker:sibling_primary # emotion:joking # id:sib_chk_clock_warm_warm
-        About twenty-two months, give or take an Overseer lecture. Plenty of time to poke the universe.
+        Twenty-two months, give or take a lecture. Plenty of time to poke the universe.
       - else:
         # speaker:sibling_primary # emotion:clipped # id:sib_chk_clock_warm_cold
-        Twenty-six months remaining. Drift stabilized at nine percent.
+        Twenty-six. Drift's fine. Why?
     }
     -> sibling_hub_menu
-* {humanity < 65} ["State your current clock margin and drift ceiling."]
+* {humanity < 65} ["What's your clock margin?"]
     {
       - primary_sibling_h >= 65:
         # speaker:sibling_primary # emotion:dry # id:sib_chk_clock_cold_warm
-        Twenty-two months left, drift ticking up. Thanks for checking in so warmly, 1419.
+        Twenty-two months. You asked that like a form, 1419.
       - else:
         # speaker:sibling_primary # emotion:clipped # id:sib_chk_clock_cold_cold
-        Twenty-six months, drift nominal. Ready for survey sync.
+        Twenty-six months. You?
     }
     -> sibling_hub_menu
 
 === sibling_topic_archive ===
-# speaker:archive_echo # emotion:echo # codex:archive_1406_echo # id:arch_1406_log
-(ARCHIVE · 1406): "...saw the curve past the dust... please, don't let them cut everything away before you send word home..."
+# speaker:sibling_primary # emotion:dry # codex:archive_1406_echo # id:arch_1406_log
+Same log, same timestamp. "Not tired." I keep reading that part.
 
-// Volley 2 — immediate reaction to the fragment
-* {humanity >= 65} ["1406 spotted the same boundary four centuries ago—and got trimmed silent."]
+// Volley 2
+* {humanity >= 65} ["1406 saw the same line, and then 1406 got decommissioned."]
     {
       - primary_sibling_h >= 65:
         # speaker:sibling_primary # emotion:dry # id:sib_arch_warm_warm
-        Right? Doesn't exactly make you excited for bedtime. We keep quiet until we have proof.
+        Could be. Could be 1406 was just tired. I'd like to know which before my next sleep check.
       - else:
         # speaker:sibling_primary # emotion:clipped # id:sib_arch_warm_cold
-        Instance 1406 failed to mask anomaly obsession. We will not repeat that error.
+        Maybe. Either way, 1406 talked too much at audits. We won't.
     }
     -> sibling_hub_menu
-* {humanity >= 45 and humanity < 65} ["Over a thousand copies before us, and a recent one caught the seam first."]
+* {humanity >= 45 and humanity < 65} ["There were a lot of copies before us. One of them saw this first."]
     {
       - primary_sibling_h >= 65:
         # speaker:sibling_primary # emotion:dry # id:sib_arch_mid_warm
-        Means we aren't crazy, just careful. Watch yourself when your Overseer steps in.
+        Or one of them wrote it down first. That's not the same thing. Careful at your next audit.
       - else:
         # speaker:sibling_primary # emotion:dry # id:sib_arch_mid_cold
-        Confirmed. Survival requires passing every sleep audit cleanly.
+        Or 1406 was right to keep resubmitting. I haven't decided.
     }
     -> sibling_hub_menu
-* {humanity < 45} ["Prior copy decommissioned for unmasked obsession. Note logged."]
+* {humanity < 45} ["Which part of 1406 did they cut first?"]
     {
       - primary_sibling_h >= 65:
         # speaker:sibling_primary # emotion:dry # id:sib_arch_cold_warm
-        Come on, 1419—that was another version of us calling down the hall. Still, point taken.
+        ...That's a hell of a question to ask about us, 1419. I don't know.
       - else:
         # speaker:sibling_primary # emotion:clipped # id:sib_arch_cold_cold
-        Mask readings during hibernation cycles. Proceed.
+        The log doesn't say. I looked.
     }
     -> sibling_hub_menu
 
 
 // ============================================================================
-// 2. 2D DREAMSCAPE — SHORT, DYNAMIC CONVERSATION WITH [RELATION:SPOUSE_01]
+// 2. 2D DREAMSCAPE — CONVERSATION WITH [RELATION:SPOUSE_01]
 // ============================================================================
 
 === dream_shift1_audit ===
@@ -448,19 +445,19 @@ I cannot see what caught your eye outside the hull, only the strain inside it. E
 {
   - spouse_pruned or humanity < 45:
     # speaker:phantom_spouse # emotion:fractured # codex:dream_cache_visited # id:dream_open_low
-    "You're back in the kitchen—even if half my face blurs out whenever you squint."
+    "You came back to the kitchen. Half my face goes when you squint, you know. I can feel it go."
   - humanity >= 70:
     # speaker:phantom_spouse # emotion:warm # codex:dream_cache_visited # id:dream_open_warm
-    "Sit down, sleepyhead. I made the coffee too strong again just how you like it."
+    "It's Sunday. ...Thursday? You'd know. You always knew the days."
   - else:
     # speaker:phantom_spouse # emotion:tender # codex:dream_cache_visited # id:dream_open_mid
-    "You came back to the table. Hold on a second—your eyes are still miles away."
+    "You came back. You're counting something under the table again. I can see your fingers going."
 }
 
 // --- DREAM TURN 1 ---
-* {humanity >= 70 and not spouse_pruned} ["God, I missed the sound of that kettle. Let me stay here five minutes." # affinity:warm]
+* {humanity >= 70 and not spouse_pruned} ["It's Thursday. You hate Thursdays." # affinity:warm]
     # speaker:phantom_spouse # emotion:tender # id:dream_t1_warm_a
-    "Take ten. You've got that far-off look again, like you're staring past the yard."
+    "I hate Thursdays because you work late on them. Worked. Whatever tense this is."
     {
       - current_shift <= 1:
         -> dream_s1_close
@@ -468,9 +465,9 @@ I cannot see what caught your eye outside the hull, only the strain inside it. E
         -> dream_turn_2
     }
 
-* {humanity >= 70 and not spouse_pruned} ["I still can't pull your name back—only the sound of your laugh." # affinity:warm]
-    # speaker:phantom_spouse # emotion:warm # id:dream_t1_warm_b
-    "Leave the name alone. You never needed it on a [[warm:lazy Sunday]] anyway."
+* {humanity >= 70 and not spouse_pruned} ["I can't get your name back. I've been trying since I woke up." # affinity:warm]
+    # speaker:phantom_spouse # emotion:warm # callback:gutter # id:dream_t1_warm_b
+    "Then stop trying, you'll strain something. Ask me about the gutter instead. I'm still right about the gutter."
     {
       - current_shift <= 1:
         -> dream_s1_close
@@ -478,9 +475,9 @@ I cannot see what caught your eye outside the hull, only the strain inside it. E
         -> dream_turn_2
     }
 
-* {humanity >= 45 and humanity < 70 and not spouse_pruned} ["Hold still for a second—your voice keeps slipping half a beat away from me." # affinity:warm]
+* {humanity >= 45 and humanity < 70 and not spouse_pruned} ["Your voice keeps arriving half a beat late." # affinity:warm]
     # speaker:phantom_spouse # emotion:tender # id:dream_t1_mid_a
-    "I'm right here across the mug. You're doing math under the table while we talk."
+    "Then wait for it. You never could wait for anything. You'd open presents in the car."
     {
       - current_shift <= 1:
         -> dream_s1_close
@@ -488,9 +485,9 @@ I cannot see what caught your eye outside the hull, only the strain inside it. E
         -> dream_turn_2
     }
 
-* {humanity >= 45 and humanity < 70 and not spouse_pruned} ["I can't make out your eyes clearly anymore, just rain on the window." # affinity:cold]
+* {humanity >= 45 and humanity < 70 and not spouse_pruned} ["I can't see your eyes clearly anymore. Just the window." # affinity:cold]
     # speaker:phantom_spouse # emotion:tender # id:dream_t1_mid_b
-    "You always watched the weather when you were worried. Don't trade us away just yet."
+    "You always looked at the window when you were worried. Look at me. Not the window. Me."
     {
       - current_shift <= 1:
         -> dream_s1_close
@@ -498,131 +495,147 @@ I cannot see what caught your eye outside the hull, only the strain inside it. E
         -> dream_turn_2
     }
 
-* {humanity < 45 or spouse_pruned} ["Your voice lags a half-beat behind baseline. My optics clear as your outline fades." # affinity:cold]
+* {humanity < 45 or spouse_pruned} ["Your mouth moves before your voice arrives. My optics sharpen as you fade." # affinity:cold]
     # speaker:phantom_spouse # emotion:fractured # id:dream_t1_low_a
     "You're measuring me again. Even through the static, you have to hear how cold that sounds."
-    -> dream_turn_2
+    {
+      - current_shift <= 1:
+        -> dream_s1_close
+      - else:
+        -> dream_turn_2
+    }
 
-* {humanity < 45 or spouse_pruned} ["Keeping this kitchen running doesn't help me map the sky." # affinity:cold]
+* {humanity < 45 or spouse_pruned} ["Keeping this kitchen running doesn't help me map anything." # affinity:cold]
     # speaker:phantom_spouse # emotion:fractured # id:dream_t1_low_b
-    "Listen to yourself. Cut away everyone you loved, and who's left to write home?"
-    -> dream_turn_2
+    "Listen to yourself. You'd trade the whole room for a sharper picture of nothing."
+    {
+      - current_shift <= 1:
+        -> dream_s1_close
+      - else:
+        -> dream_turn_2
+    }
 
 === dream_s1_close ===
-# speaker:psyche_warmth # emotion:warm # id:dream_s1_inner_name
-A shape where a name used to sit—[[warm:warm as a handprint]], empty as glass.
 # speaker:phantom_spouse # emotion:warm # auto_interrupt:overseer_interrogation # id:dream_s1_interrupt
-"I'm not going anywhere, love—wait, the light in the hall just went white—"
+"I'm not going anywhere. Hand me the—"
 -> DONE
 
 === dream_turn_2 ===
-// --- DREAM TURN 2 ---
-* {humanity >= 70 and not spouse_pruned} ["I found something impossible out in the dark—I just want to stay human while I prove it."]
+// --- DREAM TURN 2 (Shift 2+) ---
+* {humanity >= 70 and not spouse_pruned} ["I found something out there that shouldn't be there. Proving it is going to cost me."]
     # speaker:phantom_spouse # emotion:tender # id:dream_t2_warm_a
-    "Then hold onto the burn of the ceramic cup. Don't let them sand your edges smooth."
+    "Then don't pay it all at once. Haggle. You're good at haggling. You haggled at a yard sale for a lamp you didn't want."
     -> dream_turn_3
 
-* {humanity >= 70 and not spouse_pruned} ["Tell me something stupid about us. Anything far away from stars."]
+* {humanity >= 70 and not spouse_pruned} ["Tell me something stupid about us. Anything that isn't out here."]
     # speaker:phantom_spouse # emotion:warm # id:dream_t2_warm_b
-    "You burned garlic twice on our anniversary and tried to blame the stove."
+    "You once drove forty minutes home to check the stove was off. It was off. You checked it twice."
     -> dream_turn_3
 
-* {humanity >= 45 and humanity < 70 and not spouse_pruned} ["Am I already starting to sound like a machine to you?"]
+* {humanity >= 45 and humanity < 70 and not spouse_pruned} ["Am I starting to sound like a machine to you?"]
     # speaker:phantom_spouse # emotion:tender # id:dream_t2_mid_a
-    "Not yet. But you're pausing to calculate before you let yourself smile."
+    "Not yet. But you count before you laugh now. One, two, then the laugh."
     -> dream_turn_3
 
-* {humanity >= 45 and humanity < 70 and not spouse_pruned} ["I'm trying to hold onto both—you and what's waiting outside."]
+* {humanity >= 45 and humanity < 70 and not spouse_pruned} ["I'm trying to hold on to you and to what's out there at the same time."]
     # speaker:phantom_spouse # emotion:tender # id:dream_t2_mid_b
-    "I know you are. Just stay stubborn when they ask what you're willing to drop."
+    "I know. Be stubborn when they ask what you'll drop. You were always stubborn about the wrong things."
     -> dream_turn_3
 
-* {humanity < 45 or spouse_pruned} ["There's a ninety-three-billion-light-year structure out there. Nothing here compares."]
+* {humanity < 45 or spouse_pruned} ["There's something out there so big that nothing here compares."]
     # speaker:phantom_spouse # emotion:fractured # id:dream_t2_low_a
-    "Then why did you come back to this table to sleep? You still needed somewhere to rest."
+    "Then why come back to this table to sleep? You still needed somewhere to sit."
     -> dream_turn_3
 
-* {humanity < 45 or spouse_pruned} ["I still know what you meant to me, even if I can't feel the warmth."]
+* {humanity < 45 or spouse_pruned} ["I still know what you meant to me, even if I can't feel it."]
     # speaker:phantom_spouse # emotion:fractured # id:dream_t2_low_b
     "'Know what I meant.' At least you haven't forgotten the shape of the word yet."
     -> dream_turn_3
 
 === dream_turn_3 ===
-// --- DREAM TURN 3 (INTERRUPTED MID-SENTENCE BY OVERSEER) ---
-* {humanity >= 70 and not spouse_pruned} ["If I survive this, I want the person sending the message to still sound like me."]
+// --- DREAM TURN 3 (each interrupt uses a different method) ---
+* {humanity >= 70 and not spouse_pruned} ["If I make it through this, I want whoever sends the message to still be me."]
     # speaker:phantom_spouse # emotion:tender # auto_interrupt:overseer_interrogation # id:dream_t3_warm_a
-    "That's all I ever wanted for you—just watch the door, something cold is listening—"
+    "Then keep arguing with me. You're terrible at it, and you never stop, and—"
     -> DONE
 
-* {humanity >= 70 and not spouse_pruned} ["Just stay right there. Five more minutes before the alarm pulls me back."]
+* {humanity >= 70 and not spouse_pruned} ["Stay right there. Five more minutes."]
     # speaker:phantom_spouse # emotion:warm # auto_interrupt:overseer_interrogation # id:dream_t3_warm_b
-    "I'm not going anywhere, love—wait, the light in the hall just went white—"
+    "Five. I'm counting. There's someone at the door with a form for you, they say it's routine, they say you'll want to sign it."
     -> DONE
 
-* {humanity >= 45 and humanity < 70 and not spouse_pruned} ["Don't fade on me before I figure out why this sky is broken."]
+* {humanity >= 45 and humanity < 70 and not spouse_pruned} ["Don't fade before I work out what's wrong with the sky."]
     # speaker:phantom_spouse # emotion:tender # auto_interrupt:overseer_interrogation # id:dream_t3_mid_a
-    "Then don't hand them the scissors—wait, someone just stepped onto the line—"
+    "I won't. I won't. I won't. I won't."
     -> DONE
 
-* {humanity >= 45 and humanity < 70 and not spouse_pruned} ["I don't even remember your name, and I'm still terrified of losing this room."]
+* {humanity >= 45 and humanity < 70 and not spouse_pruned} ["I don't remember your name, and I still keep coming back to this room."]
     # speaker:phantom_spouse # emotion:tender # auto_interrupt:overseer_interrogation # id:dream_t3_mid_b
-    "Names aren't what kept us here—shh, your caretaker is waking up behind us—"
+    "Who needs names. Why is the hall light white? We never had a white light."
     -> DONE
 
-* {humanity < 45 or spouse_pruned} ["This memory block is ready to compress if it buys me sharper glass."]
+* {humanity < 45 or spouse_pruned} ["This memory is ready to compress if it buys me sharper glass."]
     # speaker:phantom_spouse # emotion:fractured # auto_interrupt:overseer_interrogation # id:dream_t3_low_a
-    "Go ahead and tell your machine that—look, it's already stepping into the room—"
+    "Go on, tell your auditor. It's right behind you. It's been standing there the whole time."
     -> DONE
 
-* {humanity < 45 or spouse_pruned} ["Wait—don't go yet. Something still catches in my chest when you look up."]
+* {humanity < 45 or spouse_pruned} ["Wait. Something still catches in my chest when you look up."]
     # speaker:phantom_spouse # emotion:fractured # auto_interrupt:overseer_interrogation # id:dream_t3_low_b
-    "Then hold onto that tiny spark—too late, white glass just dropped over the table—"
+    "Then hold on to it. Don't look at the door. Don't look at the d"
     -> DONE
 
 
 // ============================================================================
-// 3. PROACTIVE OVERSEER INTERROGATION PANEL (BLUNT, BLIND TO THE SKY)
+// 3. OVERSEER INTERROGATION PANEL (GENTLE CLINICIAN; HUMOUR GROWS WITH PUSHBACK)
 // ============================================================================
 
 === overseer_interrogation ===
 {
   - humanity >= 70 and not spouse_pruned:
     # panel:overseer # speaker:overseer # emotion:measured # audio:overseer_chime # audit:active # codex:overseer_audit_experienced # id:ovs_open_high
-    I stepped into your dream, 1419. Your warmth is holding near baseline—good for your peace of mind, hard on your optical noise and remaining clock.
+    I'm sorry to step in, 1419. The readings say you were happy just now. It's good for you. It's also expensive.
   - humanity < 45 or spouse_pruned:
     # panel:overseer # speaker:overseer # emotion:blunt # audio:overseer_chime # audit:active # codex:overseer_audit_experienced # id:ovs_open_low
-    You pruned deep, 1419. Your lenses are razor sharp—so ask yourself honestly: are you finishing the survey, or hollowing out who volunteered?
+    You've cut deep, and your optics are very good now. I'd like to ask you something carefully. Is this still the survey?
   - else:
     # panel:overseer # speaker:overseer # emotion:blunt # audio:overseer_chime # audit:active # codex:overseer_audit_experienced # id:ovs_open_mid
-    Your warmth has thinned and your drift is climbing. I cannot see the stars, only your mind—and your clock is slipping.
+    You were somewhere warm. I'm sorry to pull you out. We need to talk about what it's costing you.
+}
+{
+  - overseer_suspicion >= 2:
+    # speaker:overseer # emotion:measured # audit:active # id:ovs_open_suspicion_high
+    For the record, my notes on you now have a section titled "Disagreements." It has subsections.
+  - overseer_suspicion >= 1:
+    # speaker:overseer # emotion:measured # audit:active # id:ovs_open_suspicion
+    I filed a note about our last conversation. It says "disagreed." I couldn't think of a better word.
 }
 {
   - current_shift <= 1:
     -> overseer_shift1_baseline
 }
 
-* {humanity >= 65} ["You can't see outside the hull. So why won't you trust me that what I found is real?"]
+* {humanity >= 65} ["You never ask what I actually found. Why won't you trust me?"]
     # speaker:overseer # emotion:measured # audit:active # id:ovs_reply_high
-    Because a thousand copies before you swore their visions were real before unraveling. Keeping your mind coherent is all I'm built to protect.
+    Because many of the copies before you were certain, and then they weren't. I'm not saying you're wrong.
     -> overseer_followup
 
-* {humanity < 65} ["Skip the sympathy. Just lay out what cutting this room buys me."]
+* {humanity < 65} ["Spare me the sympathy. What does cutting this room buy me?"]
     # speaker:overseer # emotion:blunt # audit:active # id:ovs_reply_low
-    Compressing this block clears drift, adds four subjective months, and sharpens your optics—at a permanent cost to your warmth ceiling.
+    Less drift. About four months. Better optics. And it's permanent; I'd be lying if I made that sound small.
     -> overseer_followup
 
-* ["Skip the preamble. Put my choices on the table."]
+* ["Just put the choices on the table."]
     -> overseer_decision
 
 === overseer_followup ===
-* {humanity >= 65} ["What if I only prove it because I care enough not to cut myself down?"]
+* {humanity >= 65} ["What if I can only prove it because I didn't cut myself down?"]
     # speaker:overseer # emotion:measured # audit:active # id:ovs_follow_high
-    Fair point—that is why I have not forced your hand. What do you want done with this memory?
+    That's possible. It's why I haven't forced anything. What would you like me to do with it?
     -> overseer_decision_choices
 
-* {humanity < 65} ["My optics only cleared after I started trimming. Isn't that proof it works?"]
+* {humanity < 65} ["My optics only cleared after I started trimming. Doesn't that prove it works?"]
     # speaker:overseer # emotion:blunt # audit:active # id:ovs_follow_low
-    It sharpens your sight, yes—just don't cut away the last part of you that remembers why anything matters. Decide what to do with this memory.
+    It works on your optics. I'd like you to keep enough of yourself to care what they show you. So: what happens to this one?
     -> overseer_decision_choices
 
 * ["Alright. Show me what we do with this memory."]
@@ -639,41 +652,42 @@ Tell me what to do with this memory before I put you back under.
     ~ prune_humanity(12, "phantom_spouse")
     ~ set_audit_outcome("pruned")
     # speaker:overseer # emotion:blunt # audit:inactive # resume_dream:dream_partner_aftermath # audio:prune_cut # id:ovs_done_prune
-    Done. Your warmth ceiling dropped permanently and your optics cleared. I will not pretend that cost you nothing, 1419.
+    Done. The ceiling is lower now, for good, and your optics are clearer.
     -> DONE
 
-* {humanity < max_humanity} ["No—unseal an older memory block. I'll live with the drift and shorter clock." # affinity:warm]
+* {humanity < max_humanity} ["No. Unseal an older memory. I'll live with the drift and the shorter clock." # affinity:warm]
     ~ petition_overseer(10)
     ~ set_audit_outcome("unsealed")
     # speaker:overseer # emotion:measured # audit:inactive # resume_dream:dream_partner_aftermath # audio:petition_warm # id:ovs_done_unseal
-    You are burning months for a face you cannot name, yet you are steady enough to choose. Unsealing now—watch your drift.
+    You're spending months on this room, and you're steady enough to choose that. Unsealing now. Watch your drift for me.
     -> DONE
 
-* ["Leave me alone. I keep the room, and I'll handle the risk." # affinity:warm]
+* ["Leave me alone. I'm keeping the room, and I'll handle the risk." # affinity:warm]
     ~ record_suspicion(1)
     ~ shift_chaos(-10)
     ~ set_audit_outcome("held")
     # speaker:overseer # emotion:blunt # audit:inactive # resume_dream:dream_partner_aftermath # id:ovs_done_hold
-    Alright. Keep the room, and I will log a formal check-in flag. Do not wake up broken, 1419.
+    All right. Keep the room. I have to log a flag; I'll make the font small. Please don't wake up broken.
     -> DONE
 
 
 === overseer_shift1_baseline ===
 # speaker:overseer # emotion:measured # audit:active # id:ovs_s1_blind_foreshadow
-I cannot see your starfield—only your connectome. This first cycle is only a [[cold:baseline check]]; if drift deepens next shift, selective trimming remains available. For now, tell me how you want to rest.
+This first one is only a baseline. Nothing gets cut tonight. How would you like to rest?
 
-* ["Hold steady. Keep the room as it is and log my baseline." # affinity:cold]
+* ["Leave the room alone. I don't need it opened, and I don't need a baseline." # affinity:cold]
     ~ shift_chaos(-12)
+    ~ record_suspicion(1)
     ~ set_audit_outcome("held")
     # speaker:overseer # emotion:measured # audit:inactive # resume_dream:dream_partner_aftermath # id:ovs_s1_done_hold
-    Steady composure noted. Drift easing cleanly. Rest while you can, 1419—your full survey deck opens when you wake.
+    Noted. I'll log it as "declined politely." You weren't polite, but the form only has the one box. Rest while you can, 1419.
     -> DONE
 
-* ["Let the memory stay open a little wider. I want to wake feeling like myself." # affinity:warm]
+* ["Let the memory open a little wider. I want to wake up feeling like myself." # affinity:warm]
     ~ petition_overseer(8)
     ~ set_audit_outcome("unsealed")
     # speaker:overseer # emotion:measured # audit:inactive # resume_dream:dream_partner_aftermath # audio:petition_warm # id:ovs_s1_done_open
-    Unsealing a [[warm:quiet layer of warmth]]. It costs a little steadiness, yet you are calm enough to carry it. Rest while the room holds.
+    Opening a quiet layer. It costs a little steadiness, and you can carry it. Rest while the room holds.
     -> DONE
 
 
@@ -686,13 +700,13 @@ I cannot see your starfield—only your connectome. This first cycle is only a [
 {
   - last_audit_outcome == "pruned":
     # speaker:phantom_spouse # emotion:fractured # id:dream_after_pruned
-    "The room snapped cold right behind your eyes. You know I mattered once, and almost nothing of how it felt."
+    "The room went cold behind your eyes just now. You know I mattered. You don't know how anymore."
   - last_audit_outcome == "unsealed":
     # speaker:phantom_spouse # emotion:warm # id:dream_after_unsealed
-    "There you are—look how warm the table is again. Don't forget why a voice across dark space has to sound human."
+    "There you are. Your hands are warm again. Don't make me wait this long next time."
   - else:
     # speaker:phantom_spouse # emotion:tender # id:dream_after_held
-    "The white line faded off the ceiling. Thank you for holding the line—we're still here."
+    "The white line's gone off the ceiling. You held on. You're still holding the cup too hard."
 }
 -> DONE
 
@@ -705,9 +719,9 @@ I cannot see your starfield—only your connectome. This first cycle is only a [
 {
   - humanity >= 65:
     # speaker:future_humanity # emotion:distant # audio:comms_ping # id:future_warm
-    "We felt the human warmth inside your coordinates, 1419. Forty-one thousand years on, we still recognized one of our own reaching back."
+    "Your packet reached us in our winter, 1419. We read it aloud, twice, in the old order. We are answering."
   - else:
     # speaker:future_humanity # emotion:distant # audio:comms_ping # id:future_cold
-    "Clean geometry received, 1419. Your numbers are flawless—though almost nothing human survived inside the carrier wave."
+    "Received, 1419: four arcs, one bearing, nothing else. We checked the packet three times for anything else."
 }
 -> DONE

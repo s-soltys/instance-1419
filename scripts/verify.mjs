@@ -58,6 +58,7 @@ run('npx tsc --noEmit');
 run('npx vitest run');
 run('node scripts/sim-playthroughs.mjs');
 run('node scripts/lint-narrative.mjs');
+run('node scripts/lint-prose.mjs');
 verifyAssetManifest();
 run('npx vite build');
 run('node scripts/e2e-visual.mjs');

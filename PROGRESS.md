@@ -343,3 +343,13 @@ Each agent session reads the latest entries here before starting work and append
 * **Local Apache-2.0 Qwen3-TTS (`mlx-audio`) Voice Pipeline (`scripts/generate-voices-qwen3.py`, `scripts/generate-voices.mjs`, `src/content/voice_profiles.json`, `src/engine/voice/VoiceEngine.ts`, `assets/MANIFEST.json`, `public/voices/*.mp3`):**
   * Built local Apple Silicon `mlx-audio` Qwen3-TTS synthesis (`--provider=qwen3`), re-synthesizing all **118/118** Shift-1 lines across bespoke cast anchors, pruned 20 retired Psyche/old-prologue MP3s, updated `VoiceEngine.ts` to strip inline `[[warm:...]]`/`[[cold:...]]` markup cleanly, and logged commercial-safe Apache-2.0 provenance in `assets/MANIFEST.json`.
 * **Verified:** `compile-ink` PASS, `tsc --noEmit` (0 errors), `vitest run` (**11 files · 152/152 tests**, including `perfOptimizations.test.ts` and `dialogueIntroAndAudit.test.ts`), `sim-playthroughs.mjs` (500/500 runs, 0 soft-locks), `lint-narrative.mjs` (118 unique `# id:` lines, 118/118 Qwen3-TTS MP3s + 18 Lyria tracks + Codex PASS), `MANIFEST.json` PASS, `npm run build` PASS, and live Chromium Playwright (`scripts/e2e-visual.mjs` + full V4 new-player playthrough across Desktop `1280×720` & Mobile `844×390`, 0 console/page/HTTP/markup-leak errors).
+
+---
+
+## Session 19 — 2026-12-05 — Writing harness overhaul and Shift 1 dialogue rewrite
+* Reviewed the dialogue with five independent critics and interviewed the Creative Director on taste. Main problems: repeated facts (the Overseer's blindness was stated 18 times), exposition dumps, the Shift 5 reveal leaking into Shift 1, and one shared robot voice at low warmth.
+* Added `docs/STYLE_GUIDE.md`, `docs/EXPOSITION_LEDGER.md` and `docs/TONE_ANCHORS.md` (candidates, not yet picked). Rewrote `docs/VOICE_GUIDE.md` sections 1–2 as voice cards with no copyable sample lines. Marked CANON and BEAT_SHEET as background, not dialogue.
+* Added the `prose-editor` critic skill and updated the writer and auditor skills and personas.
+* Added `scripts/lint-prose.mjs` (limits in `src/content/narrative_rules.json`), wired into `npm run verify` and `npm run lint:prose`. It blocks copied lines, unbudgeted motifs, ledger and spoiler violations, theme statements, highlight markup and psyche speakers, and warns on style.
+* Rewrote `spike_shift1.ink` to the new rules, keeping the Overseer briefing as the Creative Director asked. Removed psyche lines and all `[[warm:]]`/`[[cold:]]` highlights. Fixed codex spoilers and gated the off-center entries to Shift 5.
+* Style note for this file: plain sentences, no bold stacking, at most five bullets per session.
