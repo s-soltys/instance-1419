@@ -70,6 +70,13 @@ jobs:
         with:
           ref: ${{ env.MERGE_SHA || '' }}
 
+      # Removal still needs a git checkout for the deploy action to work in.
+      - name: Checkout main (removal)
+        if: env.PREVIEW_ACTION == 'remove'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
       - name: List LFS objects for cache key
         if: env.PREVIEW_ACTION == 'deploy'
         run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-assets-id
