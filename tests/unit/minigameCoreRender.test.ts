@@ -128,7 +128,7 @@ describe('Phase 2B shared minigame core & render pipeline', () => {
     const audio = createMockAudioEngine();
     const showcase = createMockShowcaseScene();
     const hudSpy = vi.fn();
-    let result: MinigameResult | null = null;
+    let result = null as MinigameResult | null;
 
     const g0 = new DemoCosmicMinigame();
     g0.mount({

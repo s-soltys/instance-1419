@@ -9,6 +9,7 @@
     "build:release": "node scripts/compile-ink.mjs && tsc --noEmit && VITE_DEV_TOOLS=0 vite build --outDir dist-release && node scripts/check-release-bundle.mjs dist-release",
     "build:single": "node scripts/compile-ink.mjs && tsc --noEmit && SINGLEFILE=1 vite build",
     "compile:ink": "node scripts/compile-ink.mjs",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.tests.json",
     "generate:voices": "node scripts/generate-voices.mjs",
     "audit:voices": "node scripts/audit-voices.mjs",
     "audit:voices:strict": "node scripts/audit-voices.mjs --strict",
@@ -35,6 +36,7 @@
     "three": "^0.172.0"
   },
   "devDependencies": {
+    "@types/node": "^22.20.7",
     "@types/three": "^0.172.0",
     "jsdom": "^31.0.1",
     "playwright-core": "^1.65.1",

@@ -207,14 +207,14 @@ describe('MinigameHostView lifecycle & crash regressions', () => {
     expect(root.querySelector('#mg-guide-title')?.textContent).toContain('Rho Ophiuchi Dust Echo');
 
     // Pure-plate game (lens_focus) suspends 3D WebGL cleanly (mode: 'off')
-    mockShowcase._bridge.setMinigameBackdropMode!.mockClear();
+    vi.mocked(mockShowcase._bridge.setMinigameBackdropMode!).mockClear();
     await host.launch(spec, 'lens_focus');
     expect(mockShowcase._bridge.setMinigameBackdropMode).toHaveBeenCalledWith(
       expect.objectContaining({ mode: 'off' })
     );
 
     // Destroy restores full showcase mode (null)
-    mockShowcase._bridge.setMinigameBackdropMode!.mockClear();
+    vi.mocked(mockShowcase._bridge.setMinigameBackdropMode!).mockClear();
     host.destroy();
     expect(mockShowcase._bridge.setMinigameBackdropMode).toHaveBeenCalledWith(null);
   });
