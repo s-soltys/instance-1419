@@ -10,6 +10,7 @@ import {
 import type { EndgameAudioEngine } from './endgameAudio';
 import { getAnomalyPolishSpec } from './endgameCatalog';
 import type { AnomalyPolishId, EndgameAssetBank } from './types';
+import { clamp } from '../../shared/math';
 
 export interface AnomalyFormViewParams {
   polishId: AnomalyPolishId;
@@ -35,10 +36,6 @@ const ZEISS_PALETTE = {
 
 const BASE_EXPAND_COS_STOPS: readonly number[] = [0.95, 0.78, 0.24, -0.36, -0.72, -1.08];
 const BASE_COVERAGE_STOPS: readonly number[] = [0.06, 0.2, 0.44, 0.68, 0.86, 1.0];
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
-}
 
 function raDecToVec3(
   raDeg: number,

@@ -11,6 +11,7 @@ import type {
   RoomTransitionRenderState,
   RoomTransitionSpec,
 } from '../types';
+import { clamp, clamp01, lerp } from '../../../shared/math';
 
 export interface RitualTransitionRenderer {
   render(
@@ -313,18 +314,6 @@ const FALLBACK_ROOM_ACTS: Record<RoomTransitionId, RitualActSpec[]> = {
     { startSec: 6.6, endSec: 8.0, label: 'IV · Solidified Memory', whisper: 'Solid enough to speak—just for a while.' },
   ],
 };
-
-function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v;
-}
-
-function clamp01(v: number): number {
-  return v <= 0 ? 0 : v >= 1 ? 1 : v;
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   if (edge1 === edge0) return x >= edge1 ? 1 : 0;

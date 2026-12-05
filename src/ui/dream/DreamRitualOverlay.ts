@@ -1,4 +1,5 @@
 import { dreamWorld as dreamWorldData } from '../../content';
+import { clamp, clamp01, lerp } from '../../shared/math';
 
 export interface DreamSleepEntryOptions {
   durationSec?: number;
@@ -114,18 +115,6 @@ for (const [globPath, url] of Object.entries(CHAR_ASSETS)) {
   const file = globPath.split('/').pop() ?? '';
   const key = file.replace(/\.webp$/i, '');
   if (key) CHAR_URL_BY_KEY.set(key, url);
-}
-
-function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v;
-}
-
-function clamp01(v: number): number {
-  return v <= 0 ? 0 : v >= 1 ? 1 : v;
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
 }
 
 function smoothstep(edge0: number, edge1: number, x: number): number {

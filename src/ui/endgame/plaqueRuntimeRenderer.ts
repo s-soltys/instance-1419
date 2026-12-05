@@ -1,6 +1,7 @@
 import { endgame as endgameData } from '../../content';
 import plaqueContourUrl from '../../../assets/endgame/plaque_human_contour.png';
 import type { GameState } from '../../engine/StateStore';
+import { clamp01Finite as clamp01, lerp } from '../../shared/math';
 
 type RGB = readonly [number, number, number];
 type ArchetypeKey = 'vesica' | 'helix' | 'lineage' | 'gaze';
@@ -78,15 +79,6 @@ const spriteCache = new WeakMap<HTMLImageElement, Partial<Record<'symbolic' | 'a
 
 let blurredPalimpsestCanvas: HTMLCanvasElement | null = null;
 let blurredPalimpsestKey = '';
-
-function clamp01(v: number): number {
-  if (!Number.isFinite(v)) return 0;
-  return v < 0 ? 0 : v > 1 ? 1 : v;
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
 
 function rgba(rgb: RGB, alpha: number): string {
   const a = clamp01(alpha);

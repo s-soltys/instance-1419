@@ -10,6 +10,7 @@ import type {
   MemoryFlashSpec,
   OverseerStyleId,
 } from '../types';
+import { clamp, lerp } from '../../../shared/math';
 
 export type WorldPartAId =
   | 'c1_cloud_surfaces'
@@ -97,14 +98,6 @@ const ASH_COOL: Rgb = { r: 120, g: 130, b: 142 };
 const ASH_DARK: Rgb = { r: 20, g: 24, b: 30 };
 const OVERSEER_ICE: Rgb = { r: 220, g: 240, b: 252 };
 const OVERSEER_CYAN: Rgb = { r: 156, g: 208, b: 234 };
-
-function clamp(v: number, min: number, max: number): number {
-  return v < min ? min : v > max ? max : v;
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = clamp((x - edge0) / (edge1 - edge0 || 1), 0, 1);

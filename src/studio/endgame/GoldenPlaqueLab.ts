@@ -21,6 +21,7 @@ import type {
   ResolvedSymbolicOutcome,
   WakingObservationSpec,
 } from './types';
+import { clamp01Finite as clamp01 } from '../../shared/math';
 
 export interface GoldenPlaqueCallbacks {
   onRunStateChange?: (next: EndgameRunState) => void;
@@ -49,11 +50,6 @@ interface DialogueChoice {
 }
 
 const STYLE_ELEMENT_ID = 'es-golden-plaque-lab-styles';
-
-function clamp01(value: number): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.max(0, Math.min(1, value));
-}
 
 function cloneRunState(run: EndgameRunState): EndgameRunState {
   return {

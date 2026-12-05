@@ -13,6 +13,7 @@ import {
   renderBlurredPlaquePalimpsest,
   renderLockedHybridPlaque,
 } from './plaqueRuntimeRenderer';
+import { clamp01Finite as clamp01, lerp } from '../../shared/math';
 
 export interface EndgameCinemaPlayOptions {
   state: GameState;
@@ -37,15 +38,6 @@ const COL_ICE: RGB = [218, 234, 248];
 
 const SEND_DURATION_SEC = 18;
 const REPLY_DURATION_SEC = 40;
-
-function clamp01(v: number): number {
-  if (!Number.isFinite(v)) return 0;
-  return v < 0 ? 0 : v > 1 ? 1 : v;
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
 
 function smoothstep01(e0: number, e1: number, x: number): number {
   const t = clamp01((x - e0) / Math.max(1e-5, e1 - e0));

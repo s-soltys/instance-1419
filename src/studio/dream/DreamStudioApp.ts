@@ -36,6 +36,7 @@ import type {
 import { VisualLockInPanel } from './VisualLockInPanel';
 import { createDreamWorldPartA, type WorldPartAId } from './worlds/worldsPartA';
 import { createDreamWorldPartB, type WorldPartBId } from './worlds/worldsPartB';
+import { clamp } from '../../shared/math';
 
 type StudioTab = 'rituals' | 'worlds' | 'room' | 'quiz';
 type FullArcPhase = 'setup' | 'entry' | 'world' | 'overseer' | 'exit' | 'complete';
@@ -71,10 +72,6 @@ const PERSONA_SHORT_LABELS: Record<string, string> = {
 };
 
 const LOCKABLE_AXES = ['cloudPalette', 'flashStyle', 'overseerStyle', 'roomCadence'] as const;
-
-function clamp(v: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, v));
-}
 
 function esc(str: string): string {
   return str

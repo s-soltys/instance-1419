@@ -1,3 +1,4 @@
+import { clamp01, lerp } from '../../shared/math';
 export type WakeupAnimPhase =
   | 'anim_handoff_static'
   | 'anim_transfer'
@@ -24,17 +25,9 @@ const DEFAULT_CAPTIONS: Record<WakeupAnimPhase, { code: string; label: string }>
   anim_aperture: { code: '05 // APERTURE CLEAR', label: 'UNSEALING OPTICAL SHELL' },
 };
 
-function clamp01(v: number): number {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
-}
-
 function easeOutCubic(t: number): number {
   const k = 1 - clamp01(t);
   return 1 - k * k * k;
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
 }
 
 function smoothstep01(edge0: number, edge1: number, x: number): number {

@@ -1,5 +1,6 @@
 import { musicCatalog } from '../../content';
 import type { GameMode } from '../StateStore';
+import { clamp01 } from '../../shared/math';
 
 export interface MusicMixConfig {
   musicBaseGain: number;
@@ -73,10 +74,6 @@ export interface HybridHMix {
 export const MUSIC_CATALOG: MusicCatalog = musicCatalog;
 
 export const MAX_BUFFER_CACHE = 3;
-
-function clamp01(v: number): number {
-  return Math.max(0, Math.min(1, v));
-}
 
 /**
  * Pure deterministic router mapping live GameState + active minigame to a pre-generated

@@ -1,3 +1,4 @@
+import { clamp, clamp01, lerp } from '../../shared/math';
 /**
  * Proposal C — Zeiss Iris Stage
  *
@@ -87,18 +88,6 @@ const PRX21_STARS = new Float32Array([
 ]);
 // SEM-17 paired stars across meridian (dx, y)
 const SEM17_STARS = new Float32Array([0.24, -0.38, 0.48, -0.06, 0.28, 0.34]);
-
-function clamp01(v: number): number {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
-}
-
-function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v;
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
 
 function easeOutCubic(t: number): number {
   const k = 1 - clamp01(t);

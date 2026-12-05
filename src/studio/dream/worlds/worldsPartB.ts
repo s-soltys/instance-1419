@@ -10,6 +10,7 @@ import type {
   MemoryFlashSpec,
   OverseerStyleId,
 } from '../types';
+import { clamp, lerp, smoothstep } from '../../../shared/math';
 
 export type WorldPartBId =
   | 'c4_submerged_surfaces'
@@ -97,19 +98,6 @@ const DEFAULT_TUNING: DreamVisualTuning = {
 // ---------------------------------------------------------------------------
 // Math, Color & Normalization Helpers
 // ---------------------------------------------------------------------------
-
-function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v;
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
-
-function smoothstep(edge0: number, edge1: number, x: number): number {
-  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
-  return t * t * (3 - 2 * t);
-}
 
 function wrapMod(v: number, span: number): number {
   if (span <= 0) return 0;

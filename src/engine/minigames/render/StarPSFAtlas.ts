@@ -1,5 +1,6 @@
 import { clamp, lerp } from '../tactilePhysics';
 import type { SpectralClass, VibeMode } from '../types';
+import { smoothstep } from '../../../shared/math';
 
 export interface SpectralColorDef {
   cls: SpectralClass;
@@ -37,11 +38,6 @@ const ATLAS_WIDTH = 2304; // 9 * 256
 const ATLAS_HEIGHT = 576; // Row 0: 64px (unspiked), Row 1: 256px (4-pt Hubble), Row 2: 256px (6-pt JWST)
 
 const SPECTRAL_RGB_NORM = SPECTRAL_PALETTE.map((d) => [d.rgb[0] / 255, d.rgb[1] / 255, d.rgb[2] / 255] as const);
-
-function smoothstep(edge0: number, edge1: number, x: number): number {
-  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
-  return t * t * (3 - 2 * t);
-}
 
 function parseHexRgb(hex: string): [number, number, number] {
   const clean = hex.trim().replace(/^#/, '');
