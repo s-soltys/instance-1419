@@ -36,14 +36,38 @@ const HAPTIC_SPECS: Record<HapticPattern, { ms: number | number[]; weak: number;
   shutterCommit: { ms: [22, 18, 40], weak: 0.52, strong: 0.82, durationMs: 95 },
 };
 
+/**
+ * PR preview builds are served from the same origin as the main GitHub Pages site
+ * (`/instance-1419/pr-preview/pr-<N>/`), so they would otherwise share localStorage
+ * with the real game. Give each preview its own key prefix so a preview with a
+ * different save format can never read, overwrite, or migrate the main save.
+ */
+export function storageKeyPrefixForPath(pathname: string): string {
+  const match = /\/pr-preview\/pr-(\d+)(?:\/|$)/.exec(pathname);
+  return match ? `pr-preview-${match[1]}:` : '';
+}
+
+function currentStorageKeyPrefix(): string {
+  try {
+    return typeof window === 'undefined' ? '' : storageKeyPrefixForPath(window.location.pathname);
+  } catch {
+    return '';
+  }
+}
+
 class WebPlatformAdapter implements PlatformAdapter {
   readonly kind = 'web' as const;
   private lastTickMs = 0;
   private hapticsEnabled = true;
+  private readonly keyPrefix = currentStorageKeyPrefix();
+
+  private storageKey(key: string): string {
+    return this.keyPrefix + key;
+  }
 
   loadState<T>(key: string): T | null {
     try {
-      const raw = window.localStorage.getItem(key);
+      const raw = window.localStorage.getItem(this.storageKey(key));
       return raw ? (JSON.parse(raw) as T) : null;
     } catch {
       return null;
@@ -52,7 +76,7 @@ class WebPlatformAdapter implements PlatformAdapter {
 
   saveState<T>(key: string, value: T): void {
     try {
-      window.localStorage.setItem(key, JSON.stringify(value));
+      window.localStorage.setItem(this.storageKey(key), JSON.stringify(value));
     } catch {
       // Ignore storage quota/sandbox errors in restricted preview iframes.
     }
@@ -60,7 +84,7 @@ class WebPlatformAdapter implements PlatformAdapter {
 
   clearState(key: string): void {
     try {
-      window.localStorage.removeItem(key);
+      window.localStorage.removeItem(this.storageKey(key));
     } catch {
       // Ignore storage errors.
     }
