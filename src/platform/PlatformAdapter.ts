@@ -14,8 +14,14 @@ export type HapticPattern =
 export interface PlatformAdapter {
   readonly kind: 'web' | 'steam' | 'mobile';
   loadState<T>(key: string): T | null;
-  saveState<T>(key: string, value: T): void;
+  /** Returns false when the write failed (for example a full storage quota). */
+  saveState<T>(key: string, value: T): boolean;
   clearState(key: string): void;
+  /**
+   * The build-scoped name for a storage area the adapter doesn't manage itself (an IndexedDB
+   * database, for example), so PR previews never share it with the main site.
+   */
+  scopedStorageName(name: string): string;
   loadStateAsync<T>(key: string): Promise<T | null>;
   saveStateAsync<T>(key: string, value: T): Promise<void>;
   exportJsonFile(filename: string, data: unknown): void;
@@ -65,6 +71,10 @@ class WebPlatformAdapter implements PlatformAdapter {
     return this.keyPrefix + key;
   }
 
+  scopedStorageName(name: string): string {
+    return this.storageKey(name);
+  }
+
   loadState<T>(key: string): T | null {
     try {
       const raw = window.localStorage.getItem(this.storageKey(key));
@@ -74,11 +84,13 @@ class WebPlatformAdapter implements PlatformAdapter {
     }
   }
 
-  saveState<T>(key: string, value: T): void {
+  saveState<T>(key: string, value: T): boolean {
     try {
       window.localStorage.setItem(this.storageKey(key), JSON.stringify(value));
+      return true;
     } catch {
-      // Ignore storage quota/sandbox errors in restricted preview iframes.
+      // Storage quota/sandbox errors in restricted preview iframes.
+      return false;
     }
   }
 
