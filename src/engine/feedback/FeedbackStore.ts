@@ -1,3 +1,4 @@
+import { platform } from '../../platform/PlatformAdapter';
 import type { FeedbackNoteRecord } from './types';
 
 const DB_NAME = 'instance_1419_feedback_v1';
@@ -57,12 +58,12 @@ export class FeedbackStore {
 
   private loadOrCreateSessionId(): string {
     try {
-      const existing = window.sessionStorage?.getItem(SESSION_ID_KEY);
+      const existing = window.sessionStorage?.getItem(platform.scopedStorageName(SESSION_ID_KEY));
       if (existing && /^[a-zA-Z0-9_-]{1,64}$/.test(existing)) {
         return existing;
       }
       const fresh = makeSessionStamp();
-      window.sessionStorage?.setItem(SESSION_ID_KEY, fresh);
+      window.sessionStorage?.setItem(platform.scopedStorageName(SESSION_ID_KEY), fresh);
       return fresh;
     } catch {
       return makeSessionStamp();
@@ -73,7 +74,7 @@ export class FeedbackStore {
     const fresh = makeSessionStamp();
     this.sessionId = fresh;
     try {
-      window.sessionStorage?.setItem(SESSION_ID_KEY, fresh);
+      window.sessionStorage?.setItem(platform.scopedStorageName(SESSION_ID_KEY), fresh);
     } catch {
       // Ignore restricted sessionStorage
     }
@@ -96,7 +97,7 @@ export class FeedbackStore {
     if (!this.dbPromise) {
       this.dbPromise = new Promise<IDBDatabase | null>((resolve) => {
         try {
-          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          const req = indexedDB.open(platform.scopedStorageName(DB_NAME), DB_VERSION);
           req.onupgradeneeded = () => {
             const db = req.result;
             if (!db.objectStoreNames.contains(STORE_NAME)) {
@@ -123,9 +124,8 @@ export class FeedbackStore {
 
   private readFallbackNotes(): FeedbackNoteRecord[] {
     try {
-      const raw = window.localStorage.getItem(FALLBACK_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw) as SerializedFallbackNote[];
+      const parsed = platform.loadState<SerializedFallbackNote[]>(FALLBACK_KEY);
+      if (!parsed) return [];
       if (!Array.isArray(parsed)) return [];
       return parsed
         .map((n) => ({
@@ -167,16 +167,10 @@ export class FeedbackStore {
         screenshotDataUrl,
       });
     }
-    try {
-      window.localStorage.setItem(FALLBACK_KEY, JSON.stringify(serialized));
-    } catch {
-      // Retry without screenshots if localStorage quota is tight
+    if (!platform.saveState(FALLBACK_KEY, serialized)) {
+      // Retry without screenshots if the storage quota is tight; give up after that.
       const compact = serialized.map((s) => ({ ...s, screenshotDataUrl: null }));
-      try {
-        window.localStorage.setItem(FALLBACK_KEY, JSON.stringify(compact));
-      } catch {
-        // Ignore unrecoverable storage quota errors
-      }
+      platform.saveState(FALLBACK_KEY, compact);
     }
   }
 
@@ -278,11 +272,7 @@ export class FeedbackStore {
 
   async clearAll(): Promise<void> {
     this.rotateSessionId();
-    try {
-      window.localStorage.removeItem(FALLBACK_KEY);
-    } catch {
-      // Ignore
-    }
+    platform.clearState(FALLBACK_KEY);
     const db = await this.getDb();
     if (!db) return;
     await new Promise<void>((resolve) => {
