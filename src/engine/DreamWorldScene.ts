@@ -1,4 +1,4 @@
-import { dreamWorld as dreamWorldRaw } from '../content';
+import { defaultDreamPersonaId, dreamWorld as dreamWorldRaw } from '../content';
 
 // ---------------------------------------------------------------------------
 // Public Contracts (shared with UIController & DevHarness)
@@ -545,8 +545,8 @@ export class DreamWorldScene {
     shift: 1,
     humanity: 90,
     anomalyBleed: 12,
-    activePersonaId: 'phantom_spouse',
-    cachedPersonaIds: ['phantom_spouse'],
+    activePersonaId: defaultDreamPersonaId,
+    cachedPersonaIds: [defaultDreamPersonaId],
     prunedPersonas: [],
     visitedRoomsThisShift: [],
     requiredRoomsBeforeWake: 1,

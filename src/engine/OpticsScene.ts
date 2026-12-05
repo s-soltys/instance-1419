@@ -1,4 +1,4 @@
-import { anomalies, pacing, shifts } from '../content';
+import { anomalies, introSequence, pacing, shifts } from '../content';
 import * as THREE from 'three';
 import starCatalogUrl from '../../assets/astro/star_catalog_10ly.bin?url';
 import {
@@ -189,6 +189,9 @@ const SCALE_CLASS_SIZE: Record<ScaleClass, number> = {
   galaxy_cluster: 32,
   horizon_anomaly: 34,
 };
+
+/** The home bearing (Sol–Centauri) renders as a plain marker: no plate texture, fixed size. */
+const HOME_BEARING_ID = introSequence.bearingTargetId;
 
 const SHIFT_REQUIRED_MAP: Map<number, Set<string>> = new Map(
   shifts.map((s) => [
@@ -656,7 +659,7 @@ export class OpticsScene {
   }
 
   private resolveAnomalyShaderKind(spec: AnomalySpec): number {
-    if (spec.id === 'sol_centauri_bearing') return 2;
+    if (spec.id === HOME_BEARING_ID) return 2;
     if (spec.kind === 'einstein_ring') return 0;
     if (spec.kind === 'horizon_lattice') return 1;
     if (spec.kind === 'nebula_cloud') return 3;
@@ -664,7 +667,7 @@ export class OpticsScene {
   }
 
   private resolveTargetPlateSize(spec: AnomalySpec): number {
-    if (spec.id === 'sol_centauri_bearing') return 18;
+    if (spec.id === HOME_BEARING_ID) return 18;
     if (spec.scaleClass && spec.scaleClass in SCALE_CLASS_SIZE) {
       return SCALE_CLASS_SIZE[spec.scaleClass];
     }
@@ -729,7 +732,7 @@ export class OpticsScene {
     if (!this.initialized || this.disposed) return;
     let queued = 0;
     for (const spec of this.anomalySpecs) {
-      if (!this.isTargetVisible(spec.id) || spec.id === 'sol_centauri_bearing') continue;
+      if (!this.isTargetVisible(spec.id) || spec.id === HOME_BEARING_ID) continue;
       if (!spec.plateId) continue;
       if (this.plateTexCache.has(spec.plateId)) {
         this.plateTexCache.get(spec.plateId)!.lastUsed = ++this.lruClock;
@@ -792,7 +795,7 @@ export class OpticsScene {
     while (this.plateTexCache.size > MAX_ACTIVE_PLATES) {
       const visiblePlates = new Set<string>();
       for (const spec of this.anomalySpecs) {
-        if (this.isTargetVisible(spec.id) && spec.plateId && spec.id !== 'sol_centauri_bearing') {
+        if (this.isTargetVisible(spec.id) && spec.plateId && spec.id !== HOME_BEARING_ID) {
           visiblePlates.add(spec.plateId);
         }
       }
@@ -825,7 +828,7 @@ export class OpticsScene {
     for (const spec of this.anomalySpecs) {
       const mat = this.anomalyMats.get(spec.id);
       if (!mat) continue;
-      if (spec.id === 'sol_centauri_bearing' || !spec.plateId) {
+      if (spec.id === HOME_BEARING_ID || !spec.plateId) {
         mat.uniforms.uTexture.value = null;
         mat.uniforms.uHasTexture.value = 0.0;
         continue;
@@ -1349,7 +1352,7 @@ export class OpticsScene {
       const waveDiff = Math.abs(this.wavelengthNm - spec.optimalWavelengthNm);
       const waveMatch = THREE.MathUtils.clamp(1 - waveDiff / spec.wavelengthToleranceNm, 0, 1);
 
-      if (spec.id !== 'sol_centauri_bearing' && spec.plateId && angleDeg < this.fovDeg * 0.95) {
+      if (spec.id !== HOME_BEARING_ID && spec.plateId && angleDeg < this.fovDeg * 0.95) {
         this.requestPlateTexture(spec.plateId);
       }
 

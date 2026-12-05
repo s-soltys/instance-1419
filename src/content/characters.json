@@ -1,5 +1,15 @@
 {
   "schema_version": 2,
+  "dreamPersonaPools": {
+    "fixed": ["phantom_spouse", "phantom_younger_self", "phantom_parent"],
+    "rotating": [
+      "phantom_afternoon_stranger",
+      "phantom_rival",
+      "phantom_skeptic",
+      "phantom_technician",
+      "phantom_waiting_room"
+    ]
+  },
   "characters": {
     "narrator": {
       "displayName": "SYSTEM · LOG",
