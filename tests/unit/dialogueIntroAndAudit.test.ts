@@ -19,7 +19,7 @@ describe('DialogueRunner intro knots, tags, and Shift-1 soft Dream audit', () =>
     localStorage.clear();
   });
 
-  it('runs interactive intro_prologue_assistant with phantom_upload_witness, calibration wave, Q&A hubs, and psyche whispers', () => {
+  it('runs interactive intro_prologue_assistant with phantom_upload_witness, calibration wave, Q&A hubs, and no retired psyche speakers', () => {
     const store = new StateStore();
     const runner = new DialogueRunner(store, () => {});
 
@@ -67,8 +67,7 @@ describe('DialogueRunner intro knots, tags, and Shift-1 soft Dream audit', () =>
     expect(choiceTurns).toBeGreaterThanOrEqual(5);
     expect(askTurns).toBeGreaterThanOrEqual(2);
     expect(allSpeakers.has('phantom_upload_witness')).toBe(true);
-    expect(allSpeakers.has('psyche_warmth')).toBe(true);
-    expect(allSpeakers.has('psyche_clinical')).toBe(true);
+    expect([...allSpeakers].some((sp) => sp.startsWith('psyche_'))).toBe(false);
     expect(seenWeights.has('explore')).toBe(true);
     expect(seenWeights.has('consequential')).toBe(true);
     expect(seenHWaves.has('hold_100')).toBe(true);
@@ -161,7 +160,7 @@ describe('DialogueRunner intro knots, tags, and Shift-1 soft Dream audit', () =>
     expect(sib.ended).toBe(true);
     expect(sibTurns).toBeGreaterThanOrEqual(3);
     expect(store.getState().codexUnlocks).toContain('sibling_1420_contact');
-    expect(sib.entries.some((e) => e.speaker === 'psyche_warmth')).toBe(true);
+    expect(sib.entries.some((e) => e.speaker.startsWith('psyche_'))).toBe(false);
 
     // Path A: intro_sibling_second_call -> Q&A hub -> optional Carina Rift Nursery detour
     let call2 = runner.startKnot('intro_sibling_second_call');

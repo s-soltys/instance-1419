@@ -26,16 +26,7 @@
     "maxTailLagSec": 0.45,
     "minTimbreSimilarity": 0.88,
     "maxPitchShiftSemitones": 2.6,
-    "qaExceptions": {
-      "sib_chk_keep_cold_cold": {
-        "allowCodes": ["SENTENCE_COLLAPSE"],
-        "reason": "Independent voice-critic verified 5/5: clear falling stop + ~480ms pause after 'lower.'; Parakeet consistently punctuates participial opener 'Keeping...' with a comma."
-      },
-      "sib_chk_both_warm": {
-        "allowCodes": ["DROPPED_QUESTION", "SENTENCE_COLLAPSE"],
-        "reason": "Independent voice-critic verified 4/5: warm natural dry declarative delivery of 'Honestly, having another me, one radio hop away, makes this endless night shift bearable.' with zero uptalk."
-      }
-    }
+    "qaExceptions": {}
   },
   "qwen3": {
     "voiceDesignModel": "mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-4bit",

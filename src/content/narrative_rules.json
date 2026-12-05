@@ -1,0 +1,76 @@
+{
+  "$comment": "Machine-readable limits for scripts/lint-prose.mjs. Human-readable version: docs/EXPOSITION_LEDGER.md and docs/STYLE_GUIDE.md.",
+  "briefingKnots": [
+    "intro_overseer_wakeup",
+    "intro_wakeup_qa_open",
+    "intro_overseer_wakeup_epochs",
+    "intro_wakeup_qa_1",
+    "intro_overseer_wakeup_shell",
+    "intro_wakeup_qa_shell",
+    "intro_overseer_wakeup_blind",
+    "intro_wakeup_qa",
+    "intro_overseer_wakeup_aperture"
+  ],
+  "finaleKnots": ["future_humanity_echo"],
+  "retiredSpeakers": ["psyche_warmth", "psyche_clinical", "psyche_horizon"],
+  "facts": [
+    {
+      "id": "F_BLIND",
+      "pattern": "\\bblind\\b|can(?:no|')t (?:see|look at) (?:the |a single |your |what |outside|past|any)|(?:outside|past) the hull|walled off from the (?:scopes|sky|glass)|no (?:feed|wire) (?:from|to|between)|sealed off from the sky",
+      "maxPerShiftAfterBriefing": 0
+    },
+    { "id": "F_YEARS", "pattern": "41,?802|forty-one thousand|forty-one millenni", "maxPerShiftAfterBriefing": 1 },
+    { "id": "F_COPIES", "pattern": "1,?417|fourteen hundred|four hundred and seventeen", "maxPerShiftAfterBriefing": 1 },
+    { "id": "F_DISTANCE", "pattern": "ten light-years|10 light-years|10\\.0 ly", "maxPerShiftAfterBriefing": 1 },
+    { "id": "F_SIBLING_GAP", "pattern": "fourteen (?:light-)?minutes|14 light-minutes", "maxPerShiftAfterBriefing": 1 },
+    { "id": "F_CLOCK", "pattern": "two[- ]years?(?: of waking| shift| watch)|twenty-(?:two|six) months", "maxPerShiftAfterBriefing": 1 }
+  ],
+  "spoilers": [
+    {
+      "id": "F_OFFCENTER",
+      "earliestShift": 5,
+      "pattern": "cent(?:er|re)d? (?:back |ten light-years back )?(?:on|toward|around) (?:sol|home|earth|alpha)|wall around home|room around home|dead-on sol|astern, right on|home right at its cent|put home at|from earth's doorstep|centers shell"
+    },
+    { "id": "F_SHELL_SIZE", "earliestShift": 5, "pattern": "ninety-three[- ]billion|93[- ]billion|93[- ]?bly" },
+    {
+      "id": "F_PRUNED_WITNESSES",
+      "earliestShift": 4,
+      "pattern": "pruned the (?:earliest|first) witnesses|witnesses silent|trimmed silent|decommissioned for (?:unmasked )?obsession|cut you hollow"
+    }
+  ],
+  "themePatterns": [
+    "sound(?:s|ing)? human",
+    "why (?:it|anything|earth|we|this|home) (?:matters?|needs to hear)",
+    "human warmth",
+    "who'?s left to write home",
+    "human register",
+    "human plea",
+    "someone (?:human )?(?:is )?still speaking it",
+    "calling home"
+  ],
+  "motifs": {
+    "coffee": "\\bcoffee\\b|paper cup",
+    "rain": "\\brain(?:y|ing|drops?)?\\b",
+    "gutter": "\\bgutter\\b|\\bladder\\b",
+    "weather report": "weather report",
+    "radiator": "\\bradiator\\b",
+    "porch light": "porch lights?",
+    "scissors": "\\bscissors\\b"
+  },
+  "retiredMotifs": {
+    "kettle": "\\bkettle\\b",
+    "chipped mug": "\\bchipped\\b|\\bmug\\b",
+    "tuesday": "\\btuesday\\b",
+    "sand down": "\\bsand(?:ing|ed)? down\\b",
+    "polite and hollow": "polite and hollow|go(?:ing)? polite",
+    "far-off look": "far-off look",
+    "sleepyhead": "sleepyhead"
+  },
+  "avoidWords": ["razor", "surgical", "haunting", "hauntingly", "visceral", "dead-on", "crisp", "pristine"],
+  "maxEmdashPer100Words": 1.5,
+  "softMaxWordsPerLine": 30,
+  "ngramSize": 4,
+  "ngramMaxRepeats": 2,
+  "duplicateLineMinWords": 8,
+  "auditionOverlapWords": 6
+}

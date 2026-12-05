@@ -4,6 +4,8 @@
 **Target Read Prose Per Playthrough:** ~12,000–16,000 words  
 **Structure:** Prologue + 6 Waking/Dream Shifts (**3 required scans in Shift 1 calibration + 1 optional; 2 required optical scans + 1–2 optional push-your-luck deeper scans in Shifts 2–6**; 2-stage baselines vs. 3-stage anomalies) + Interactive Signal Board & 20-Year Freeze Finale (3 Endings)
 
+> **Background truth, not dialogue.** This file says what is true, not what characters say. Never paraphrase a bullet here into a line. When and how a fact reaches the player is set by [`EXPOSITION_LEDGER.md`](EXPOSITION_LEDGER.md); how lines are written is set by [`STYLE_GUIDE.md`](STYLE_GUIDE.md).
+
 ---
 
 ## 1. Shift-by-Shift Structural Spine

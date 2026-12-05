@@ -11,7 +11,7 @@ Run at the end of every feature or milestone before marking anything `"passing"`
 ## Required Reading Before Auditing (SSOT)
 1. `docs/CANON.md`
 2. `docs/BEAT_SHEET.md`
-3. `docs/VOICE_GUIDE.md`
+3. `docs/VOICE_GUIDE.md`, `docs/STYLE_GUIDE.md` & `docs/EXPOSITION_LEDGER.md`
 4. `docs/ART_DIRECTION.md`
 5. `docs/HARNESS.md` (Taste Compass) & `assets/MANIFEST.json`
 
@@ -21,6 +21,7 @@ Run at the end of every feature or milestone before marking anything `"passing"`
    * `vitest run` (including 21-game solvability, 3-axis + `anomalyBleed` contract, and `targetCohesionContract` `scaleClass`↔`supportedScales` tests).
    * `sim-playthroughs.mjs` (500-run economy simulation with required/optional target splits + dynamic compiled Ink traversal across all `implemented` shifts, `Max_H` ceiling drops, 3 endings reachable).
    * `lint-narrative.mjs` (name redaction, IP terms, word floor/ceiling, choice tag enums, zero `.choice-affinity-dot`, VO char cap & unvoiced isolation, Single-Biological-Anchor Invariant + 1420/1406 voice parity + committed anchor SHA locks + `cutoffCompletions` guard, 6-shift/21-instrument `requiredTargets`/`optionalTargets` 1:1 coverage, `preScanBrief`/`postScanEcho` caps & collocations, monotonic `skyRevealTier` & `anomalyPhase`, Shift 1–2 spoiler-floor guard, Check 20 `dream_persona` `>= 3` room-registered `postureVariants` + valid `# tableau:` tags, and Ink/`storylets.json` coverage for every `status: "implemented"` shift).
+   * `lint-prose.mjs` (`npm run lint:prose`): ledger facts restated after the briefing, spoilers before their shift, stated theme, motif reuse without `# callback:`, copied lines, retired psyche speakers and `[[warm:]]`/`[[cold:]]` markup (errors), plus length, em-dash, avoid-word and repeated-phrase warnings.
    * `audit-voices.mjs` (`npm run audit:voices:strict` on release/post-VO): verifies Single-Biological-Anchor architecture, committed anchor/derived-prompt SHA locks, live WER, Parakeet punctuation/clause alignment, `-17 LUFS` loudness bounds, non-speech tail hallucination bursts, and cross-emotion speaker-swap drift. Pair with independent `voice-critic` listening audit whenever VO audio changes.
    * `check-hygiene.mjs` (zero orphaned `.ts`/`.json`/catalog files, zero retired zombie symbols, zero dangling `unlocksStoryletId`).
    * `assets/MANIFEST.json` 100% coverage & commercial-safe licenses (zero `CC BY-SA` such as HYG/OpenNGC), `vite build`, and targeted `e2e-visual.mjs` (`--smoke` or `--flows=...`). Full 21-instrument + mobile matrix runs automatically in `.github/workflows/ci.yml` (or via `npm run verify` on final phase sign-off).

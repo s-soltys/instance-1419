@@ -122,13 +122,13 @@
           "heading": "Reaching Living Ears Across Ten Years",
           "tag": "SHIFT 4 · CARRIER",
           "unlock": { "minShift": 4, "minDecodedCount": 8 },
-          "body": "General navigation traffic confirms humanity still lives within Sol and Alpha Centauri, having never expanded beyond those two stars, even though nobody watches ancient monument bands anymore. A cold stream of pure coordinates risks being binned as calibration noise; cutting through forty-one millennia of distance requires both verified sky proof and enough surviving human voice to sound like someone calling home."
+          "body": "General navigation traffic confirms humanity still lives within Sol and Alpha Centauri, having never expanded beyond those two stars, even though nobody watches ancient monument bands anymore. A cold stream of pure coordinates risks being binned as calibration noise; anything sent home must be clear enough, and familiar enough, that someone bothers to read it."
         }
       ],
       "nextHint": "Enter sleep and advance deeper into the survey to expand net and transmission notes.",
       "annotations": {
         "warm": "Ten light-years of quiet dark just to hear what Earth's porch lights drown out—and every memory I hold onto costs a little steadiness to keep.",
-        "mid": "Hold your warmth above the line where it cannot return. A message home only works if someone human is still speaking it.",
+        "mid": "Every room I keep makes the watch a little heavier. I keep them anyway.",
         "cold": "Station offset: 10.0 ly. One-way signal transit: 10.0 years. Compression yields superior optical clarity."
       }
     },
@@ -158,7 +158,7 @@
       ],
       "nextHint": "Stay in contact with Other Me (1420) across Shift 2 to log twin-hull corroboration.",
       "annotations": {
-        "warm": "Talking to another version of yourself across fourteen minutes of dark shouldn't feel like company—yet it keeps the hull from feeling empty.",
+        "warm": "Talking to another version of yourself shouldn't feel like company. It does, a bit.",
         "mid": "Same starting mind, two paths under the scissors. Comparing plates with 1420 keeps our bearings honest.",
         "cold": "Peer probe 1420 active at 14 light-minutes. Cross-hull parallax baseline verified."
       }
@@ -187,8 +187,8 @@
       ],
       "nextHint": "Undergo an Overseer sleep audit to log how the blind caretaker reads survey strain.",
       "annotations": {
-        "warm": "It isn't cruel—that's the hardest part. It's a polite nurse offering scissors while standing with its back to the window.",
-        "mid": "Never argue astronomy with a caretaker that cannot see stars. Keep your stability clean and keep the proof off its ledger.",
+        "warm": "It isn't cruel. That's the hard part. It asks nicely every time.",
+        "mid": "Arguing about the sky only raises the readings it does pay attention to.",
         "cold": "Overseer monitoring is blind to external optics. Maintain compliant stability metrics during sleep audits."
       }
     },
@@ -211,7 +211,7 @@
           "heading": "Archived Hull Note — Probe A Watch 1406",
           "tag": "SHIFT 2 · ARCHIVE ECHO",
           "unlock": { "minShift": 2, "codexUnlock": "archive_1406_echo" },
-          "body": "A margin note recovered from Probe A Watch #1406 roughly four centuries ago: \"...do not argue with your caretaker about straight lines. Just log them, and send word home before they cut you hollow.\" Blind caretakers quietly pruned the earliest witnesses silent."
+          "body": "A log recovered from Probe A Watch #1406, roughly four centuries old, written shortly before that watch was decommissioned: \"[1406 · cyc 0311] arc behind the cluster reads straight. resubmitted x4. audit scheduled 0600. i'm not tired.\" The record does not say what the audit found."
         },
         {
           "id": "echo_1411",
@@ -275,7 +275,7 @@
       ],
       "nextHint": "Continue decoding shift targets and comparing bearings with Other Me (1420) to expand this synthesis.",
       "annotations": {
-        "warm": "Whatever sits behind the farthest galaxies isn't dust or broken glass. Hold enough warmth to remember why home needs to hear what we found.",
+        "warm": "Whatever sits behind the farthest galaxies isn't dust or broken glass. I keep checking anyway.",
         "mid": "Every check narrows the impossible down to real geometry. Keep the line steady without losing the voice that has to explain it.",
         "cold": "Non-isotropic boundary confirmed across independent wavelength bands. Compile remaining survey vectors."
       }

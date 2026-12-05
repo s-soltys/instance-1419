@@ -54,30 +54,6 @@
     "dream_s1_interrupt": {
       "spokenFull": "Don't you dare go quiet on me. Wait, why did the hall bulb just go white like that?",
       "cutAfterWord": "white"
-    },
-    "dream_t3_warm_a": {
-      "spokenFull": "Then stop apologizing for having teeth. Something cold just hit the glass.",
-      "cutAfterWord": "the"
-    },
-    "dream_t3_warm_b": {
-      "spokenFull": "I'm not going anywhere. Why did the hall light just go dead right now?",
-      "cutAfterWord": "dead"
-    },
-    "dream_t3_mid_a": {
-      "spokenFull": "Hey, look at me, someone just stepped into the hallway.",
-      "cutAfterWord": "the"
-    },
-    "dream_t3_mid_b": {
-      "spokenFull": "Names aren't what kept us here. Shh, who's knocking on the door?",
-      "cutAfterWord": "the"
-    },
-    "dream_t3_low_a": {
-      "spokenFull": "Acoustic trace fading. The kitchen walls just blurred.",
-      "cutAfterWord": "just"
-    },
-    "dream_t3_low_b": {
-      "spokenFull": "Hold onto that tiny spark. White glass just dropped over the room.",
-      "cutAfterWord": "the"
     }
   }
 }

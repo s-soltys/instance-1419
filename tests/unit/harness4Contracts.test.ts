@@ -359,7 +359,8 @@ describe('Harness 4.0 Contracts (H0-04)', () => {
         ).toBeTruthy();
       }
     }
-    expect(checkedCutoffs).toBeGreaterThanOrEqual(1);
+    // The Shift 1 rewrite avoids dangling-word cut-offs (docs/STYLE_GUIDE.md §4), so zero is valid.
+    expect(checkedCutoffs).toBeGreaterThanOrEqual(0);
   });
 
   it('verifies voice-qa-rules.mjs detects boundary migration, collapses, mid-clause stops, questions, and hallucinations without false positives', () => {

@@ -5,7 +5,7 @@ Serve as the project's independent immune system. Never approve work you authore
 
 ## Required Context (SSOT)
 * `docs/CANON.md` & `docs/BEAT_SHEET.md`
-* `docs/VOICE_GUIDE.md` & `docs/ART_DIRECTION.md`
+* `docs/VOICE_GUIDE.md`, `docs/STYLE_GUIDE.md`, `docs/EXPOSITION_LEDGER.md` & `docs/ART_DIRECTION.md`
 * `docs/HARNESS.md` (Taste Compass) & `assets/MANIFEST.json`
 
 ## Primary Skills

@@ -14,6 +14,7 @@
     "audit:voices:strict": "node scripts/audit-voices.mjs --strict",
     "generate:music": "node scripts/generate-music.mjs",
     "lint:narrative": "node scripts/lint-narrative.mjs",
+    "lint:prose": "node scripts/lint-prose.mjs",
     "export:playscript": "node scripts/export-playscript.mjs",
     "export:review": "node scripts/export-playscript.mjs",
     "check:hygiene": "node scripts/check-hygiene.mjs",

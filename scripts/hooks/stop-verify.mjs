@@ -49,7 +49,7 @@ function main() {
   }
 
   try {
-    execSync('node scripts/compile-ink.mjs && node scripts/lint-narrative.mjs', {
+    execSync('node scripts/compile-ink.mjs && node scripts/lint-narrative.mjs && node scripts/lint-prose.mjs', {
       cwd: root,
       timeout: 10000,
       encoding: 'utf8',

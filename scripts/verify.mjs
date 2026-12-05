@@ -85,6 +85,7 @@ run('./node_modules/.bin/tsc --noEmit');
 run('./node_modules/.bin/vitest run');
 run('node scripts/sim-playthroughs.mjs');
 run(isRelease ? 'node scripts/lint-narrative.mjs --release' : 'node scripts/lint-narrative.mjs');
+run('node scripts/lint-prose.mjs');
 run(isRelease ? 'node scripts/audit-voices.mjs --strict' : 'node scripts/audit-voices.mjs --skip-audio-dsp');
 run('node scripts/check-hygiene.mjs');
 verifyAssetManifest();

@@ -142,8 +142,8 @@
   ],
   "personaRooms": {
     "phantom_spouse": {
-      "roomLabel": "SUNDAY KITCHEN · RAIN ON TIN",
-      "objectCue": "Chipped ceramic mug & sunlit sill",
+      "roomLabel": "KITCHEN · THE MORNING OF THE APPOINTMENT",
+      "objectCue": "Ironed shirt & borrowed ladder",
       "imageKey": "dream_spouse_impasto",
       "surfaceKind": "rain_glass"
     },
