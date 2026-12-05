@@ -1,3 +1,6 @@
+/* eslint-disable no-restricted-globals, no-restricted-properties --
+   Feedback notes need IndexedDB (screenshots exceed localStorage quotas); every name is scoped via
+   platform.scopedStorageName() so PR previews stay separate. */
 import { platform } from '../../platform/PlatformAdapter';
 import type { FeedbackNoteRecord } from './types';
 
