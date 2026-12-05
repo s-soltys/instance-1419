@@ -21,19 +21,19 @@ import {
   type IntroStage,
   type StateStore,
 } from '../engine/StateStore';
-import type { StoryletScheduler, StoryletSpec } from '../engine/StoryletScheduler';
+import type { StoryletScheduler } from '../engine/StoryletScheduler';
 import type { TargetShowcaseScene } from '../engine/TargetShowcaseScene';
 import { TelemetryLogger } from '../engine/TelemetryLogger';
 import type { VoiceEngine } from '../engine/voice/VoiceEngine';
 import { platform } from '../platform/PlatformAdapter';
-import { CommsDirector } from './directors/CommsDirector';
+import { CommsController } from './controllers/CommsController';
 import { DreamDirector } from './directors/DreamDirector';
 import { ShiftDirector } from './directors/ShiftDirector';
 import { FeedbackOverlay } from './FeedbackOverlay';
 import { HibernationInterludeView } from './HibernationInterludeView';
 import { getInstrumentSchematic } from './InstrumentSchematics';
 import { renderShellHtml } from './shellTemplate';
-import { renderSpeakerAvatar, updateAvatarVoiceAnimations } from './SpeakerAvatar';
+import { updateAvatarVoiceAnimations } from './SpeakerAvatar';
 import { StatusShiftOverlay } from './StatusShiftOverlay';
 import { TransitionDirector } from './TransitionDirector';
 import { BootView } from './views/BootView';
@@ -52,7 +52,7 @@ import { OpticalIrisStageView } from './views/OpticalIrisStageView';
 import { SettingsView } from './views/SettingsView';
 import { SignalComposerView } from './views/SignalComposerView';
 import { WakeupBriefingCanvas } from './views/WakeupBriefingCanvas';
-import { isColdBand, isWarmBand, resolveWarmthBand } from '../engine/warmthBand';
+import { isColdBand, resolveWarmthBand } from '../engine/warmthBand';
 
 const CHAR_MAP = characters;
 const MIN_WAVE = 200;
@@ -75,12 +75,6 @@ function getScaleLabel(scaleClass: ScaleClass | undefined): string {
 
 function getScaleMicroEtch(scaleClass: ScaleClass): string {
   return `${SCALE_ETCH_PREFIX[scaleClass]} · ${getScaleLabel(scaleClass)}`;
-}
-
-function snapshotRequestsDream(snap: DialogueSnapshot | null): boolean {
-  if (!snap) return false;
-  if (snap.enterDream) return true;
-  return snap.entries.some((entry) => Boolean(entry.enterDream));
 }
 
 function renderScaleGlyphSvg(scaleClass: ScaleClass): string {
@@ -197,10 +191,8 @@ export class UIController {
   private readonly settingsStore: SettingsStore;
   private readonly audio: AudioEngine;
   private readonly voice: VoiceEngine;
-  private readonly commsDialogue: DialogueRunner;
   private readonly dreamDialogue: DialogueRunner;
   private readonly overseerDialogue: DialogueRunner;
-  private readonly futureDialogue: DialogueRunner;
   private readonly prologueDialogue: DialogueRunner;
   private readonly scheduler: StoryletScheduler;
   private readonly minigames: MinigameRegistry;
@@ -217,7 +209,7 @@ export class UIController {
   private readonly codexView: CodexView;
   private readonly shiftDirector: ShiftDirector;
   private readonly dreamDirector: DreamDirector;
-  private readonly commsDirector: CommsDirector;
+  private readonly comms: CommsController;
   private readonly signalComposerView: SignalComposerView;
   private readonly endgameCinema: EndgameCinematicView;
   private readonly endingView: EndingView;
@@ -242,7 +234,6 @@ export class UIController {
   private lastLockOffset = -1;
   private lastInspectHidden: boolean | null = null;
 
-  private activeCommsSnapshot: DialogueSnapshot | null = null;
   private activeDreamSnapshot: DialogueSnapshot | null = null;
   private activeOverseerSnapshot: DialogueSnapshot | null = null;
   private focusedSpec: AnomalySpec | null = null;
@@ -299,8 +290,6 @@ export class UIController {
   private avatarAnimRaf = 0;
   private unbindVoiceSub: (() => void) | null = null;
 
-  private pendingCommsStorylet: StoryletSpec | null = null;
-  private pendingShift1SecondCall = false;
   private pendingOverseerInterruptKnot: string | null = null;
   private isWakingFromDream = false;
   private totalRealYearsElapsed = 0;
@@ -322,8 +311,6 @@ export class UIController {
   private zoomHintUnlocked = false;
   private vernierNudgeActive = false;
 
-  private proactiveCommsSent = false;
-  private proactiveCommsTimer: number | null = null;
   private postTarget2Timer: number | null = null;
   private skyPsycheTimer: number | null = null;
   private dreamSettleTimer: number | null = null;
@@ -369,14 +356,12 @@ export class UIController {
       const st = this.store.getState();
       this.endingView.show(st, normalized || endingId);
     };
-    this.commsDialogue = dialogue;
     this.dreamDialogue = new DialogueRunner(store, (cue) => audio.playCue(cue), undefined, {
       onEnding: onEndingTriggered,
     });
     this.overseerDialogue = new DialogueRunner(store, (cue) => audio.playCue(cue), undefined, {
       onEnding: onEndingTriggered,
     });
-    this.futureDialogue = new DialogueRunner(store, (cue) => audio.playCue(cue));
     this.prologueDialogue = new DialogueRunner(store, () => {});
     this.scheduler = scheduler;
     this.minigames = minigames;
@@ -384,7 +369,6 @@ export class UIController {
     this.telemetry = new TelemetryLogger(store.getState());
     this.shiftDirector = new ShiftDirector();
     this.dreamDirector = new DreamDirector();
-    this.commsDirector = new CommsDirector();
 
     this.renderShell();
     const stageEl = this.root.querySelector<HTMLElement>('.stage')!;
@@ -420,6 +404,30 @@ export class UIController {
       audio,
       minigames,
       this.telemetry
+    );
+    this.comms = new CommsController(
+      {
+        root: this.root,
+        store,
+        audio,
+        voice,
+        scheduler,
+        dialogueFeed: this.dialogueFeed,
+        commsDialogue: dialogue,
+        futureDialogue: new DialogueRunner(store, (cue) => audio.playCue(cue)),
+        shiftDirector: this.shiftDirector,
+        minigameHost: this.minigameHost,
+      },
+      {
+        hasActiveTarget: () => this.activeMinigameTargetId !== null,
+        hideSkyPsycheWhisper: () => this.hideSkyPsycheWhisper(),
+        hideInstrumentBrief: () => this.hideInstrumentBrief(),
+        enterDreamCloudSequence: () => this.enterDreamCloudSequence(),
+        onFirstCallClosed: () => {
+          this.vernierNudgeActive = true;
+          this.root.querySelector('#vernier-dock')?.classList.add('is-ir-nudge');
+        },
+      }
     );
     this.settingsView = new SettingsView(this.root, this.settingsStore, audio, {
       onRestartRun: () => this.resetRunState(),
@@ -776,10 +784,7 @@ export class UIController {
       window.clearTimeout(this.idleDragTimer);
       this.idleDragTimer = null;
     }
-    if (this.proactiveCommsTimer !== null) {
-      window.clearTimeout(this.proactiveCommsTimer);
-      this.proactiveCommsTimer = null;
-    }
+    this.comms.cancelProactiveTimer();
     if (this.postTarget2Timer !== null) {
       window.clearTimeout(this.postTarget2Timer);
       this.postTarget2Timer = null;
@@ -1601,14 +1606,14 @@ export class UIController {
     this.root.querySelector('#btn-archive-codex-hint')?.addEventListener('click', () => {
       this.audio.playCue('choice');
       this.settingsView.close();
-      this.closeSiblingComms();
+      this.comms.closeSiblingComms();
       this.codexView.open('world', 'inst_prior_copies');
     });
 
     this.root.querySelector('#btn-codex')?.addEventListener('click', () => {
       this.audio.playCue('choice');
       this.settingsView.close();
-      this.closeSiblingComms();
+      this.comms.closeSiblingComms();
       this.codexView.toggle();
     });
 
@@ -1620,11 +1625,11 @@ export class UIController {
     this.root.querySelector('#btn-open-comms')?.addEventListener('click', () => {
       this.audio.playCue('comms_ping');
       this.codexView.close();
-      this.openSiblingComms();
+      this.comms.openSiblingComms();
     });
     this.root.querySelector('#btn-comms-close')?.addEventListener('click', () => {
       this.audio.playCue('tick');
-      this.closeSiblingComms();
+      this.comms.closeSiblingComms();
     });
     this.root.querySelector('#btn-toast-open')?.addEventListener('click', () => {
       this.audio.playCue('comms_ping');
@@ -1634,11 +1639,11 @@ export class UIController {
         this.optics.setAmbientDrift(false);
         this.store.setMode('waking_3d');
       }
-      this.openSiblingComms();
+      this.comms.openSiblingComms();
     });
     this.root.querySelector('#btn-toast-dismiss')?.addEventListener('click', () => {
       this.audio.playCue('tick');
-      this.hideCommsToast();
+      this.comms.hideCommsToast();
     });
     this.root.querySelector('#btn-enter-dream')?.addEventListener('click', () => {
       const st = this.store.getState();
@@ -1733,7 +1738,7 @@ export class UIController {
         this.root.querySelector('#future-panel')?.classList.add('hidden');
         const commsPanel = this.root.querySelector('#comms-panel');
         if (commsPanel && !commsPanel.classList.contains('hidden')) {
-          this.closeSiblingComms();
+          this.comms.closeSiblingComms();
           return;
         }
         // Quiet Esc shortcut for Settings on Title screen
@@ -2111,7 +2116,7 @@ export class UIController {
 
     const stage = this.store.getState().introStage;
     if (stage === 'complete' || stage === 'mg_2_done') {
-      this.maybeTriggerProactiveComms(spec);
+      this.comms.maybeTriggerProactiveComms(spec);
     }
   }
 
@@ -2132,16 +2137,13 @@ export class UIController {
 
     this.isDivingToMinigame = true;
     this.suppressedBriefTargetId = null;
-    this.closeSiblingComms();
-    this.hideCommsToast();
+    this.comms.closeSiblingComms();
+    this.comms.hideCommsToast();
     this.hideSkyPsycheWhisper();
     this.cancelAutoDive(false);
     this.autoDiveHeldTargetId = null;
     this.clearBriefTransitionTimers();
-    if (this.proactiveCommsTimer !== null) {
-      window.clearTimeout(this.proactiveCommsTimer);
-      this.proactiveCommsTimer = null;
-    }
+    this.comms.cancelProactiveTimer();
     this.audio.updateProbeSignal(0, 0, 0);
     this.voice.stop();
 
@@ -2306,17 +2308,15 @@ export class UIController {
         } else if (completedCalib2 && stage === 'scan_target_calib2') {
           this.optics.setMagneticDetentTarget(null);
           this.store.setIntroStage('mg_1_done');
-          if (this.proactiveCommsTimer !== null) window.clearTimeout(this.proactiveCommsTimer);
-          this.proactiveCommsTimer = window.setTimeout(() => {
-            this.proactiveCommsTimer = null;
+          this.comms.scheduleProactive(pacing.postScan.siblingToastDelayAfterPullbackMs, () => {
             if (
               this.store.getState().mode === 'waking_3d' &&
               this.store.getState().introStage === 'mg_1_done' &&
               !this.minigameHost.isActive()
             ) {
-              this.showProactiveCommsToast(uiCopy.commsToast.introTeaser);
+              this.comms.showProactiveCommsToast(uiCopy.commsToast.introTeaser);
             }
-          }, pacing.postScan.siblingToastDelayAfterPullbackMs);
+          });
         } else if (completedTarget2 && stage === 'scan_target_2') {
           this.store.setIntroStage('mg_2_done');
           if (this.postTarget2Timer !== null) window.clearTimeout(this.postTarget2Timer);
@@ -2327,13 +2327,13 @@ export class UIController {
               this.store.getState().introStage === 'mg_2_done' &&
               !this.minigameHost.isActive()
             ) {
-              this.pendingShift1SecondCall = true;
+              this.comms.pendingShift1SecondCall = true;
               const rawCopy = (uiCopy.commsToast as { postTarget2?: string }).postTarget2;
               const label =
                 rawCopy && !/archive bleed/i.test(rawCopy)
                   ? rawCopy
                   : '"You saw the exact same straight edge behind J1419-A. Pick up before we turn in for sleep."';
-              this.showProactiveCommsToast(label);
+              this.comms.showProactiveCommsToast(label);
             }
           }, pacing.postScan.postRequiredToastDelayAfterPullbackMs);
         } else if (resolvedDecoded && (stage === 'complete' || stage === 'mg_2_done')) {
@@ -2345,13 +2345,11 @@ export class UIController {
             }
           }, pacing.postScan.psycheWhisperDelayAfterPullbackMs);
 
-          if (this.proactiveCommsTimer !== null) window.clearTimeout(this.proactiveCommsTimer);
-          this.proactiveCommsTimer = window.setTimeout(() => {
-            this.proactiveCommsTimer = null;
+          this.comms.scheduleProactive(pacing.postScan.siblingToastDelayAfterPullbackMs, () => {
             if (this.store.getState().mode === 'waking_3d' && !this.minigameHost.isActive()) {
-              this.maybeTriggerProactiveComms(resolvedDecoded);
+              this.comms.maybeTriggerProactiveComms(resolvedDecoded);
             }
-          }, pacing.postScan.siblingToastDelayAfterPullbackMs);
+          });
         }
       },
     });
@@ -2398,13 +2396,13 @@ export class UIController {
     const commsOpen = !this.root.querySelector('#comms-panel')?.classList.contains('hidden');
     if (commsOpen) {
       if (
-        this.activeCommsSnapshot?.knot === this.getShift1SecondCallKnot() &&
+        this.comms.activeCommsSnapshot?.knot === this.comms.getShift1SecondCallKnot() &&
         targetId === 'carina_rift_nebula' &&
         !this.store.getState().storyFlags?.shift1_sleep_explained
       ) {
         this.store.setStoryFlag('shift1_sleep_explained', true);
       }
-      this.closeSiblingComms();
+      this.comms.closeSiblingComms();
     }
     if (this.activeMinigameTargetId !== null || this.minigameHost.isActive() || this.isDivingToMinigame) {
       return;
@@ -2425,228 +2423,6 @@ export class UIController {
       this.skyPsycheTimer = null;
     }
     this.shellRefs?.skyPsycheWhisper?.classList.add('hidden');
-  }
-
-  /** Only reachable from the Director Overlay (`devBridge.openFutureEchoWithWarmth`) until wired into the main flow. */
-  openFutureHumanityEcho(): void {
-    const panel = this.root.querySelector<HTMLElement>('#future-panel')!;
-    const scroll = this.root.querySelector<HTMLElement>('#future-scroll')!;
-
-    const snap = this.futureDialogue.startKnot('future_humanity_echo');
-    this.dialogueFeed.renderEntriesOnly(scroll, snap.entries, { animateFromIndex: 0, deferScroll: true });
-    panel.classList.remove('hidden');
-    this.dialogueFeed.scrollToLatest(scroll, { instant: true });
-    this.dialogueFeed.speakEntries(snap.lastAddedEntries);
-  }
-
-  private scheduleProactiveComms(): void {
-    // Suppress blind 6.2s comms timer during the scripted intro
-    if (this.store.getState().introStage !== 'complete') return;
-    if (this.proactiveCommsSent || this.proactiveCommsTimer !== null) return;
-    this.proactiveCommsTimer = window.setTimeout(() => {
-      this.proactiveCommsTimer = null;
-      const st = this.store.getState();
-      if (st.mode !== 'waking_3d' || st.introStage !== 'complete') return;
-      if (this.activeMinigameTargetId !== null || this.minigameHost.isActive()) return;
-      const panelOpen = !this.root.querySelector('#comms-panel')?.classList.contains('hidden');
-      const overseerOpen = !this.root.querySelector('#overseer-panel')?.classList.contains('hidden');
-      if (!panelOpen && !overseerOpen && !this.proactiveCommsSent) {
-        this.proactiveCommsSent = true;
-        this.showProactiveCommsToast();
-      }
-    }, pacing.postScan.shiftWakeCommsDelayMs);
-  }
-
-  private maybeTriggerProactiveComms(spec?: AnomalySpec): boolean {
-    const state = this.store.getState();
-    if (state.introStage !== 'complete' && state.introStage !== 'mg_2_done') return false;
-    const explicitUnlockId = spec?.postScanEcho?.unlocksStoryletId;
-    const storylet =
-      (explicitUnlockId && !state.completedStorylets.includes(explicitUnlockId)
-        ? this.scheduler.getById?.(explicitUnlockId) ?? this.scheduler.pickAvailable(state, 'waking_3d')
-        : this.scheduler.pickAvailable(state, 'waking_3d')) ?? null;
-    if (!storylet) return false;
-    this.pendingCommsStorylet = storylet;
-    this.proactiveCommsSent = true;
-    const msg = this.commsDirector.buildToastMessage(storylet, spec);
-    this.showProactiveCommsToast(msg);
-    return true;
-  }
-
-  private showProactiveCommsToast(customText?: string): void {
-    const panelOpen = !this.root.querySelector('#comms-panel')?.classList.contains('hidden');
-    if (panelOpen || this.minigameHost.isActive() || this.activeMinigameTargetId !== null) return;
-
-    const s = this.store.getState();
-    const preview =
-      customText ??
-      (isWarmBand(s.humanity) && isWarmBand(s.primarySiblingH)
-        ? uiCopy.commsToast.warm
-        : isColdBand(s.humanity) && isColdBand(s.primarySiblingH)
-          ? uiCopy.commsToast.cold
-          : uiCopy.commsToast.mid);
-
-    const toast = this.root.querySelector<HTMLElement>('#comms-toast');
-    const avEl = this.root.querySelector<HTMLElement>('#comms-toast-avatar');
-    const previewEl = this.root.querySelector<HTMLElement>('#comms-toast-preview');
-    if (avEl) avEl.innerHTML = renderSpeakerAvatar('sibling_primary', s.primarySiblingH, 34, true);
-    if (previewEl) previewEl.textContent = preview;
-    if (toast) {
-      toast.classList.remove('hidden');
-      this.audio.playCue('comms_ping');
-    }
-  }
-
-  private hideCommsToast(): void {
-    this.root.querySelector('#comms-toast')?.classList.add('hidden');
-  }
-
-  private getShift1SecondCallKnot(): string {
-    const configured = this.shiftDirector.getShiftDef(1).narrativeHooks?.postRequiredKnot;
-    if (configured && configured !== 'intro_post_target2_overseer') {
-      return configured;
-    }
-    return 'intro_sibling_second_call';
-  }
-
-  private openSiblingComms(): void {
-    this.hideCommsToast();
-    this.hideSkyPsycheWhisper();
-    this.hideInstrumentBrief();
-    this.audio.updateProbeSignal(0, 0, 0);
-    this.proactiveCommsSent = true;
-
-    const panel = this.root.querySelector<HTMLElement>('#comms-panel')!;
-    panel.classList.remove('hidden');
-    this.root.querySelector('.stage')?.classList.add('is-comms-open');
-
-    const state = this.store.getState();
-    const pending =
-      this.pendingCommsStorylet &&
-      !state.completedStorylets.includes(this.pendingCommsStorylet.id)
-        ? this.pendingCommsStorylet
-        : null;
-    const secondCallKnot = this.getShift1SecondCallKnot();
-    const wantsSecondCall =
-      this.pendingShift1SecondCall ||
-      (state.shift === 1 &&
-        state.introStage === 'mg_2_done' &&
-        !state.storyFlags?.shift1_sleep_explained);
-
-    let desiredKnot: string;
-    if (state.introStage === 'mg_1_done') {
-      desiredKnot = 'intro_sibling_first_call';
-    } else if (wantsSecondCall && this.commsDialogue.hasKnot(secondCallKnot)) {
-      desiredKnot = secondCallKnot;
-      this.pendingShift1SecondCall = false;
-    } else {
-      desiredKnot = pending?.knot ?? 'sibling_comms_hub';
-    }
-
-    if (
-      !this.activeCommsSnapshot ||
-      this.activeCommsSnapshot.ended ||
-      (pending && this.activeCommsSnapshot.knot !== pending.knot) ||
-      (desiredKnot === 'intro_sibling_first_call' && this.activeCommsSnapshot.knot !== 'intro_sibling_first_call') ||
-      (desiredKnot === secondCallKnot && this.activeCommsSnapshot.knot !== secondCallKnot)
-    ) {
-      this.activeCommsSnapshot = this.commsDialogue.startKnot(desiredKnot);
-      this.dialogueFeed.speakEntriesIfImmediate(this.activeCommsSnapshot.lastAddedEntries);
-    }
-    this.updateCommsHeader();
-    this.renderCommsDialogue();
-  }
-
-  private closeSiblingComms(): void {
-    this.dialogueFeed.clearReplyBeatTimer();
-    this.voice.stop();
-    const panel = this.root.querySelector('#comms-panel');
-    const wasOpen = Boolean(panel && !panel.classList.contains('hidden'));
-    panel?.classList.add('hidden');
-    this.root.querySelector('.stage')?.classList.remove('is-comms-open');
-
-    const secondCallKnot = this.getShift1SecondCallKnot();
-    if (wasOpen && this.activeCommsSnapshot?.knot === secondCallKnot) {
-      if (this.activeCommsSnapshot.ended || this.store.getState().storyFlags?.shift1_sleep_explained) {
-        if (!this.store.getState().storyFlags?.shift1_sleep_explained) {
-          this.store.setStoryFlag('shift1_sleep_explained', true);
-        }
-        this.pendingShift1SecondCall = false;
-        this.activeCommsSnapshot = null;
-      }
-    }
-
-    if (wasOpen && this.pendingCommsStorylet) {
-      this.store.markStoryletDone(this.pendingCommsStorylet.id);
-      this.pendingCommsStorylet = null;
-      this.activeCommsSnapshot = null;
-    }
-
-    if (wasOpen && this.store.getState().introStage === 'mg_1_done') {
-      this.activeCommsSnapshot = null;
-      this.store.markStoryletDone('sibling_first_contact');
-      this.store.setIntroStage('scan_target_2');
-      this.vernierNudgeActive = true;
-      this.root.querySelector('#vernier-dock')?.classList.add('is-ir-nudge');
-    }
-  }
-
-  private renderCommsDialogue(): void {
-    if (!this.activeCommsSnapshot) return;
-    const secondCallKnot = this.getShift1SecondCallKnot();
-    const wantsDream = Boolean(
-      this.activeCommsSnapshot.ended && snapshotRequestsDream(this.activeCommsSnapshot)
-    );
-    this.dialogueFeed.renderInto('#comms-scroll', '#comms-choices', this.activeCommsSnapshot, {
-      onChoose: (idx) => {
-        this.dialogueFeed.handleChoice('#comms-scroll', '#comms-choices', this.commsDialogue, idx, (snap) => {
-          this.activeCommsSnapshot = snap;
-          if (snap.ended) {
-            if (snap.knot === secondCallKnot) {
-              if (!this.store.getState().storyFlags?.shift1_sleep_explained) {
-                this.store.setStoryFlag('shift1_sleep_explained', true);
-              }
-              this.pendingShift1SecondCall = false;
-            }
-            if (this.pendingCommsStorylet) {
-              this.store.markStoryletDone(this.pendingCommsStorylet.id);
-              this.pendingCommsStorylet = null;
-            } else if (snap.knot === 'intro_sibling_first_call') {
-              this.store.markStoryletDone('sibling_first_contact');
-            }
-          }
-          this.renderCommsDialogue();
-        });
-      },
-      onEnterDream: wantsDream
-        ? () => {
-            if (
-              this.activeCommsSnapshot?.knot === secondCallKnot &&
-              !this.store.getState().storyFlags?.shift1_sleep_explained
-            ) {
-              this.store.setStoryFlag('shift1_sleep_explained', true);
-            }
-            this.pendingShift1SecondCall = false;
-            this.activeCommsSnapshot = null;
-            this.closeSiblingComms();
-            this.enterDreamCloudSequence();
-          }
-        : undefined,
-      enterDreamLabel: 'Close relay · Drift into sleep',
-      onCloseComms: () => this.closeSiblingComms(),
-      closeCommsLabel: 'Close relay',
-    });
-  }
-
-  private updateCommsHeader(): void {
-    const mode = this.commsDirector.resolveChannelMode(
-      this.activeCommsSnapshot,
-      this.pendingCommsStorylet
-    );
-    const headerTitle = this.root.querySelector<HTMLElement>('#comms-header-title');
-    if (headerTitle) {
-      headerTitle.textContent = this.commsDirector.getHeaderTitle(mode);
-    }
   }
 
   private setDreamSubmode(submode: 'cloud' | 'dialogue'): void {
@@ -2826,8 +2602,8 @@ export class UIController {
     this.isMeltingToRoom = false;
     this.audio.updateProbeSignal(0, 0, 0);
     this.voice.stop();
-    this.closeSiblingComms();
-    this.hideCommsToast();
+    this.comms.closeSiblingComms();
+    this.comms.hideCommsToast();
     this.hideSkyPsycheWhisper();
     this.isEnteringDream = true;
     this.hideInstrumentBrief();
@@ -2956,8 +2732,8 @@ export class UIController {
     this.setDreamSubmode('dialogue');
     this.audio.updateProbeSignal(0, 0, 0);
     this.voice.stop();
-    this.closeSiblingComms();
-    this.hideCommsToast();
+    this.comms.closeSiblingComms();
+    this.comms.hideCommsToast();
     this.hideSkyPsycheWhisper();
     this.isEnteringDream = true;
     this.hideInstrumentBrief();
@@ -3123,8 +2899,8 @@ export class UIController {
         this.root.querySelector('.stage')?.classList.remove('is-dream-ritual-active');
         this.audio.setDreamRitualEnvelope?.(false, 0, 0, 0);
         if (shouldHibernate) {
-          this.proactiveCommsSent = false;
-          this.scheduleProactiveComms();
+          this.comms.proactiveCommsSent = false;
+          this.comms.scheduleProactiveComms();
         }
       },
     });
@@ -3543,7 +3319,7 @@ export class UIController {
     }
 
     if (state.mode === 'waking_3d' && this.lastMode !== 'waking_3d') {
-      this.scheduleProactiveComms();
+      this.comms.scheduleProactiveComms();
     }
     this.lastMode = state.mode;
 
@@ -3748,8 +3524,8 @@ export class UIController {
     if (overseerOpen && this.activeOverseerSnapshot) {
       activeSnap = this.activeOverseerSnapshot;
       activeChannel = 'overseer';
-    } else if (commsOpen && this.activeCommsSnapshot) {
-      activeSnap = this.activeCommsSnapshot;
+    } else if (commsOpen && this.comms.activeCommsSnapshot) {
+      activeSnap = this.comms.activeCommsSnapshot;
       activeChannel = 'comms';
     } else if (s.mode === 'boot' && this.prologuePhase === 'assistant' && this.activePrologueSnap) {
       activeSnap = this.activePrologueSnap;
@@ -3885,8 +3661,8 @@ export class UIController {
     this.activeMinigameTargetId = null;
     this.lastMinigameDecodedSpec = null;
     this.codexView.close();
-    this.closeSiblingComms();
-    this.hideCommsToast();
+    this.comms.closeSiblingComms();
+    this.comms.hideCommsToast();
     this.hideOverseerPanel();
     this.dreamWorld.setActive(false);
     this.setDreamSubmode('dialogue');
@@ -3902,14 +3678,11 @@ export class UIController {
     this.root.querySelector('#minigame-layer')?.classList.add('hidden');
     this.root.querySelector('#vernier-dock')?.classList.remove('is-ir-nudge');
     this.root.querySelector('.stage')?.classList.remove('is-zoom-hint-ready');
-    this.activeCommsSnapshot = null;
+    this.comms.reset();
     this.activeDreamSnapshot = null;
     this.activeOverseerSnapshot = null;
-    this.pendingCommsStorylet = null;
-    this.pendingShift1SecondCall = false;
     this.pendingOverseerInterruptKnot = null;
     this.isWakingFromDream = false;
-    this.proactiveCommsSent = false;
     this.hasDraggedSkyInIntro = false;
     this.zoomHintUnlocked = false;
     this.vernierNudgeActive = false;

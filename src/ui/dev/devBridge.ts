@@ -14,13 +14,11 @@ import { installPlaytestConsole } from './playtestConsole';
  * stripped from release builds together with the overlay.
  */
 interface DevBridgeHost {
-  activeCommsSnapshot: UIController['activeCommsSnapshot'];
   activeDreamSnapshot: UIController['activeDreamSnapshot'];
   activeMinigameTargetId: UIController['activeMinigameTargetId'];
   audio: UIController['audio'];
   clearTimers: UIController['clearTimers'];
-  closeSiblingComms: UIController['closeSiblingComms'];
-  commsDialogue: UIController['commsDialogue'];
+  comms: UIController['comms'];
   configureDreamWorldFromState: UIController['configureDreamWorldFromState'];
   dialogueFeed: UIController['dialogueFeed'];
   dream: UIController['dream'];
@@ -38,24 +36,18 @@ interface DevBridgeHost {
   feedbackOverlay: UIController['feedbackOverlay'];
   getPerfSnapshotData: UIController['getPerfSnapshotData'];
   hasDraggedSkyInIntro: UIController['hasDraggedSkyInIntro'];
-  hideCommsToast: UIController['hideCommsToast'];
   hideInstrumentBrief: UIController['hideInstrumentBrief'];
   hideOverseerPanel: UIController['hideOverseerPanel'];
   isEnteringDream: UIController['isEnteringDream'];
   lastDreamCloudConfigSig: UIController['lastDreamCloudConfigSig'];
   minigameHost: UIController['minigameHost'];
   modeToSelector: UIController['modeToSelector'];
-  openFutureHumanityEcho: UIController['openFutureHumanityEcho'];
-  openSiblingComms: UIController['openSiblingComms'];
   optics: UIController['optics'];
-  pendingShift1SecondCall: UIController['pendingShift1SecondCall'];
-  renderCommsDialogue: UIController['renderCommsDialogue'];
   resetRunState: UIController['resetRunState'];
   root: UIController['root'];
   setDevAnomalyOverride: UIController['setDevAnomalyOverride'];
   setDreamSubmode: UIController['setDreamSubmode'];
   shiftDirector: UIController['shiftDirector'];
-  showProactiveCommsToast: UIController['showProactiveCommsToast'];
   showSkyGuidanceWhisper: UIController['showSkyGuidanceWhisper'];
   showcase: UIController['showcase'];
   signalComposerView: UIController['signalComposerView'];
@@ -67,7 +59,6 @@ interface DevBridgeHost {
   telemetry: UIController['telemetry'];
   transitions: UIController['transitions'];
   triggerOverseerInterrogation: UIController['triggerOverseerInterrogation'];
-  updateCommsHeader: UIController['updateCommsHeader'];
   vernierNudgeActive: UIController['vernierNudgeActive'];
   voice: UIController['voice'];
   wakeupCanvas: UIController['wakeupCanvas'];
@@ -82,8 +73,8 @@ function haltActiveSurfaces(c: DevBridgeHost): void {
   c.minigameHost.destroy();
   c.suppressMinigamePullback = false;
   c.activeMinigameTargetId = null;
-  c.closeSiblingComms();
-  c.hideCommsToast();
+  c.comms.closeSiblingComms();
+  c.comms.hideCommsToast();
   c.hideInstrumentBrief();
   c.wakeupCanvas.setActive(false);
   c.endgameCinema.hide();
@@ -320,7 +311,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
           decodedMinigameTargets: [...baseDecoded],
           activeTargetId: null,
         });
-        c.showProactiveCommsToast(uiCopy.commsToast.introTeaser);
+        c.comms.showProactiveCommsToast(uiCopy.commsToast.introTeaser);
       } else if (stage === 'scan_target_2') {
         c.optics.setAmbientDrift(false);
         c.vernierNudgeActive = true;
@@ -343,9 +334,9 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
           decodedMinigameTargets: [...baseDecoded],
           activeTargetId: null,
         });
-        c.pendingShift1SecondCall = true;
-        c.activeCommsSnapshot = null;
-        c.openSiblingComms();
+        c.comms.pendingShift1SecondCall = true;
+        c.comms.activeCommsSnapshot = null;
+        c.comms.openSiblingComms();
       } else {
         c.optics.setAmbientDrift(false);
         c.store.devPatch({ mode: 'waking_3d', introStage: 'complete', activeTargetId: null });
@@ -372,14 +363,14 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       });
     },
     launchKnot: (knotName, surface) => {
-      const runner = surface === 'comms' ? c.commsDialogue : c.dreamDialogue;
+      const runner = surface === 'comms' ? c.comms.commsDialogue : c.dreamDialogue;
       if (!runner.hasKnot(knotName)) {
         console.warn(`[DevHarness] Unknown Ink knot "${knotName}"`);
         return;
       }
       c.clearTimers();
       c.voice.stop();
-      c.hideCommsToast();
+      c.comms.hideCommsToast();
       c.hideInstrumentBrief();
       c.suppressMinigamePullback = true;
       c.minigameHost.destroy();
@@ -392,12 +383,12 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
         c.store.devPatch({ mode: 'waking_3d', introStage: 'complete', activeTargetId: null });
         c.root.querySelector('#comms-panel')?.classList.remove('hidden');
         c.root.querySelector('.stage')?.classList.add('is-comms-open');
-        c.activeCommsSnapshot = c.commsDialogue.startKnot(knotName);
-        c.dialogueFeed.speakEntries(c.activeCommsSnapshot.lastAddedEntries);
-        c.updateCommsHeader();
-        c.renderCommsDialogue();
+        c.comms.activeCommsSnapshot = c.comms.commsDialogue.startKnot(knotName);
+        c.dialogueFeed.speakEntries(c.comms.activeCommsSnapshot.lastAddedEntries);
+        c.comms.updateCommsHeader();
+        c.comms.renderCommsDialogue();
       } else {
-        c.closeSiblingComms();
+        c.comms.closeSiblingComms();
         c.optics.setAmbientDrift(false);
         c.dreamWorld.setActive(false);
         c.setDreamSubmode('dialogue');
@@ -410,8 +401,8 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
     openDreamPersona: (personaId, playerH, maxH, pruned) => {
       c.clearTimers();
       c.voice.stop();
-      c.closeSiblingComms();
-      c.hideCommsToast();
+      c.comms.closeSiblingComms();
+      c.comms.hideCommsToast();
       c.hideInstrumentBrief();
       c.suppressMinigamePullback = true;
       c.minigameHost.destroy();
@@ -549,14 +540,14 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
         humanity: playerH,
         primarySiblingH: peerH,
       });
-      c.activeCommsSnapshot = null;
-      c.openSiblingComms();
+      c.comms.activeCommsSnapshot = null;
+      c.comms.openSiblingComms();
     },
     openDreamWithWarmth: (playerH, pruned) => {
       c.clearTimers();
       c.voice.stop();
-      c.closeSiblingComms();
-      c.hideCommsToast();
+      c.comms.closeSiblingComms();
+      c.comms.hideCommsToast();
       c.dreamWorld.setActive(false);
       c.setDreamSubmode('dialogue');
       c.isEnteringDream = true;
@@ -607,8 +598,8 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
     openDreamCloudDirect: () => {
       c.clearTimers();
       c.voice.stop();
-      c.closeSiblingComms();
-      c.hideCommsToast();
+      c.comms.closeSiblingComms();
+      c.comms.hideCommsToast();
       c.hideInstrumentBrief();
       c.hideOverseerPanel();
       c.suppressMinigamePullback = true;
@@ -640,8 +631,8 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       if (curr.mode !== 'dream_2d' || c.dreamSubmode !== 'cloud') {
         c.clearTimers();
         c.voice.stop();
-        c.closeSiblingComms();
-        c.hideCommsToast();
+        c.comms.closeSiblingComms();
+        c.comms.hideCommsToast();
         c.hideInstrumentBrief();
         c.hideOverseerPanel();
         c.optics.setAmbientDrift(false);
@@ -665,8 +656,8 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
     openOverseerWithWarmth: (playerH) => {
       c.clearTimers();
       c.voice.stop();
-      c.closeSiblingComms();
-      c.hideCommsToast();
+      c.comms.closeSiblingComms();
+      c.comms.hideCommsToast();
       c.hideInstrumentBrief();
       c.dreamWorld.setActive(false);
       c.setDreamSubmode('dialogue');
@@ -690,27 +681,27 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
     openFutureEchoWithWarmth: (playerH) => {
       const curr = c.store.getState();
       c.store.devPatch({ maxHumanity: Math.max(curr.maxHumanity, playerH), humanity: playerH });
-      c.openFutureHumanityEcho();
+      c.comms.openFutureHumanityEcho();
     },
     openSiblingSecondCall: () => {
       c.optics.setAmbientDrift(false);
       c.store.devPatch({ mode: 'waking_3d', introStage: 'mg_2_done' });
-      c.pendingShift1SecondCall = true;
-      c.activeCommsSnapshot = null;
-      c.openSiblingComms();
+      c.comms.pendingShift1SecondCall = true;
+      c.comms.activeCommsSnapshot = null;
+      c.comms.openSiblingComms();
     },
     triggerToast: (tone) => {
-      c.closeSiblingComms();
+      c.comms.closeSiblingComms();
       const msg =
         tone === 'warm'
           ? uiCopy.commsToast.warm
           : tone === 'cold'
             ? uiCopy.commsToast.cold
             : uiCopy.commsToast.mid;
-      c.showProactiveCommsToast(msg);
+      c.comms.showProactiveCommsToast(msg);
     },
     dismissToast: () => {
-      c.hideCommsToast();
+      c.comms.hideCommsToast();
     },
     triggerStatusAlert: (kind) => {
       if (kind === 'prune') {
