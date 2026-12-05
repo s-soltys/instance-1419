@@ -1,4 +1,4 @@
-import { balance, shiftsData, uiCopy } from '../content';
+import { balance, defaultDreamPersonaId, dreamPersonaPools, introSequence, shiftsData, uiCopy } from '../content';
 import { platform } from '../platform/PlatformAdapter';
 import {
   applyDeeperScan,
@@ -53,18 +53,9 @@ export interface ShiftQuotaStatus {
   allDone: boolean;
 }
 
-export const FIXED_DREAM_PERSONAS = [
-  'phantom_spouse',
-  'phantom_younger_self',
-  'phantom_parent',
-] as const;
-export const ROTATING_DREAM_PERSONAS = [
-  'phantom_afternoon_stranger',
-  'phantom_rival',
-  'phantom_skeptic',
-  'phantom_technician',
-  'phantom_waiting_room',
-] as const;
+/** Dream personas every run visits, and the pool one extra persona is drawn from (characters.json). */
+export const FIXED_DREAM_PERSONAS: readonly string[] = dreamPersonaPools.fixed;
+export const ROTATING_DREAM_PERSONAS: readonly string[] = dreamPersonaPools.rotating;
 
 export function selectDreamPersonaCache(runSeed: number): string[] {
   const pool: string[] = [...ROTATING_DREAM_PERSONAS];
@@ -87,12 +78,13 @@ export function normalizeEndingId(raw: string): EndingId {
 }
 
 
-export const INTRO_TARGET_1_ID = 'sol_centauri_bearing';
-export const INTRO_TARGET_CALIB2_ID = 'fraunhofer_prism_knot';
-export const INTRO_TARGET_2_ID = 'cluster_j1419_a';
-export const INTRO_TARGET_1_MINIGAME = 'constellation_recall';
-export const INTRO_TARGET_CALIB2_MINIGAME = 'spectral_prism';
-export const INTRO_TARGET_2_MINIGAME = 'lens_focus';
+// Scripted intro targets and their instruments (shifts.json `intro`).
+export const INTRO_TARGET_1_ID = introSequence.target1.targetId;
+export const INTRO_TARGET_CALIB2_ID = introSequence.calib2.targetId;
+export const INTRO_TARGET_2_ID = introSequence.target2.targetId;
+export const INTRO_TARGET_1_MINIGAME = introSequence.target1.minigameId;
+export const INTRO_TARGET_CALIB2_MINIGAME = introSequence.calib2.minigameId;
+export const INTRO_TARGET_2_MINIGAME = introSequence.target2.minigameId;
 export const STARTER_POOL_1 = [INTRO_TARGET_1_MINIGAME] as const;
 export const STARTER_POOL_2 = [INTRO_TARGET_2_MINIGAME] as const;
 
@@ -582,7 +574,7 @@ export class StateStore {
     const resolvedPersonaId =
       (typeof personaId === 'string' ? personaId.trim() : '') ||
       this.state.activeDreamPersonaId ||
-      'phantom_spouse';
+      defaultDreamPersonaId;
 
     const pruned = this.state.prunedPersonas.includes(resolvedPersonaId)
       ? this.state.prunedPersonas

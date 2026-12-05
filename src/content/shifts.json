@@ -1,5 +1,11 @@
 {
   "schema_version": 2,
+  "intro": {
+    "bearingTargetId": "sol_centauri_bearing",
+    "target1": { "targetId": "sol_centauri_bearing", "minigameId": "constellation_recall" },
+    "calib2": { "targetId": "fraunhofer_prism_knot", "minigameId": "spectral_prism" },
+    "target2": { "targetId": "cluster_j1419_a", "minigameId": "lens_focus" }
+  },
   "shifts": [
     {
       "shift": 1,

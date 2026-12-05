@@ -46,6 +46,12 @@ export const minigamesData = minigamesJson;
 // ---- Catalogs typed with code-side types. ----
 export const shifts: readonly ShiftDef[] = shiftsJson.shifts;
 export const endings = shiftsJson.endings;
+/** The scripted intro: home-bearing target and the three guided scans with their instruments. */
+export const introSequence = shiftsJson.intro;
+/** Fixed dream personas (every run) and the rotating pool one extra persona is drawn from. */
+export const dreamPersonaPools = charactersJson.dreamPersonaPools;
+/** The persona a dream falls back to when none is active (first fixed persona). */
+export const defaultDreamPersonaId = charactersJson.dreamPersonaPools.fixed[0];
 export const anomalies = anomaliesJson.anomalies as readonly AnomalySpec[];
 export const characters = charactersJson.characters as Readonly<Record<string, CharacterSpec>>;
 export const storylets = storyletsJson.storylets as readonly StoryletSpec[];

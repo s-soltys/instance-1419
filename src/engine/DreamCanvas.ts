@@ -1,4 +1,4 @@
-import { characters } from '../content';
+import { characters, defaultDreamPersonaId } from '../content';
 import * as THREE from 'three';
 import type { RendererPerfInfo } from './OpticsScene';
 import { DREAM_FRAGMENT, DREAM_VERTEX } from './shaders/dreamShaders';
@@ -45,7 +45,7 @@ export class DreamCanvas {
   private loader: THREE.TextureLoader | null = null;
   private appliedDpr = 1;
 
-  private currentPersonaId = 'phantom_spouse';
+  private currentPersonaId = defaultDreamPersonaId;
   private currentVariantKey = 'base';
   private personaLoadSeq = 0;
   private activeTexture: THREE.Texture | null = null;
