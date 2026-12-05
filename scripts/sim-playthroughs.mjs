@@ -1,6 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Story } from 'inkjs';
+// Shared with the runtime StateStore, so the simulation exercises the rules the player gets.
+// Node runs this .ts module through its built-in type stripping.
+import {
+  applyPrune as applyPruneRule,
+  applyScanPayout,
+  applyShiftAdvance,
+  evaluateEnding as evaluateEndingRule,
+  firstDecodePayout,
+} from '../src/engine/rules/economy.ts';
 
 const ROOT = path.resolve(process.cwd());
 const balance = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/content/balance.json'), 'utf8'));
@@ -28,14 +37,10 @@ function mulberry32(seed) {
 }
 
 function evaluateEnding(state) {
-  const rules = shiftsData.endings;
-  if (state.anomalyProgress >= rules.completeThresholdAnomaly) {
-    return state.humanity < rules.coldThresholdHumanity
-      ? 'ending_cold_complete'
-      : 'ending_sweet_spot';
-  }
-  return 'ending_whole_incomplete';
+  return evaluateEndingRule(state, shiftsData.endings);
 }
+
+const anomalyById = new Map(anomaliesData.anomalies.map((a) => [a.id, a]));
 
 // ============================================================================
 // PART 1: 500-Run 6-Shift Economy Simulation (2 required + 0..2 optional scans)
@@ -54,19 +59,9 @@ function runArchetype(archetype, rand) {
     ceilingDropped: false,
   };
 
-  const applyPrune = (delta = balance.pruning.defaultDelta) => {
-    const prevH = state.humanity;
-    const minH = balance.pruning.minHumanity ?? 12;
-    const nextH = Math.max(minH, prevH - delta);
-    state.maxHumanity = Math.max(
-      balance.pruning.minMaxHumanity,
-      Math.min(state.maxHumanity, nextH)
-    );
+  const applyPrune = (delta) => {
+    Object.assign(state, applyPruneRule(state, balance, delta));
     state.ceilingDropped = state.maxHumanity < balance.startingState.maxHumanity;
-    state.humanity = Math.min(state.maxHumanity, nextH);
-    state.chaosDrift = Math.max(0, state.chaosDrift - balance.pruning.chaosRelief);
-    state.subjectiveMonthsLeft += balance.pruning.lifespanGainMonths;
-    state.opticalFidelity = Math.min(1.0, state.opticalFidelity + balance.pruning.opticalFidelityBonus);
     state.prunedCount++;
 
     if (state.humanity > state.maxHumanity) {
@@ -78,17 +73,6 @@ function runArchetype(archetype, rand) {
       );
     }
   };
-
-  const payouts = balance.minigames?.payouts ?? {
-    clean: { anomalyGain: 4, chaosDelta: 3, suspicionDelta: 0 },
-    partial: { anomalyGain: 2, chaosDelta: 2, suspicionDelta: 0 },
-  };
-  const lockGain = 1;
-  const optBonus = balance.minigames?.optionalAnomalyBonus ?? 3;
-  const optChaos = balance.minigames?.optionalChaosDelta ?? 6;
-  const optSusp = balance.minigames?.optionalSuspicionDelta ?? 1;
-  const clarityThresh = balance.minigames?.clarityProofBonusThreshold ?? 0.68;
-  const clarityBonus = balance.minigames?.clarityProofBonusAnomaly ?? 2;
 
   for (let i = 0; i < shiftsData.shifts.length; i++) {
     const shiftDef = shiftsData.shifts[i];
@@ -102,13 +86,15 @@ function runArchetype(archetype, rand) {
       throw new Error(`Soft-lock: subjectiveMonthsLeft depleted before Shift ${shiftDef.shift}`);
     }
 
+    // One scan = optics lock (anomalies.json anomalyGain) + first minigame decode payout.
+    let reqIdx = 0;
+    let optIdx = 0;
     const applyScan = (grade, isOptional = false) => {
-      const p = payouts[grade] ?? payouts.clean;
-      const clarity = state.opticalFidelity >= clarityThresh ? clarityBonus : 0;
-      const gain = lockGain + p.anomalyGain + (isOptional ? optBonus : 0) + clarity;
-      state.anomalyProgress = Math.min(100, state.anomalyProgress + gain);
-      state.chaosDrift = Math.max(0, Math.min(100, state.chaosDrift + p.chaosDelta + (isOptional ? optChaos : 0)));
-      state.overseerSuspicion += p.suspicionDelta + (isOptional ? optSusp : 0);
+      const targetId = isOptional ? optTargets[optIdx++] : reqTargets[reqIdx++];
+      const lockGain = anomalyById.get(targetId)?.anomalyGain ?? 0;
+      state.anomalyProgress = Math.min(100, state.anomalyProgress + lockGain);
+      const payout = firstDecodePayout({ grade, isOptional, opticalFidelity: state.opticalFidelity }, balance);
+      Object.assign(state, applyScanPayout(state, payout));
     };
 
     // Complete required targets + 0..optionalTargets.length push-your-luck optional targets
@@ -180,11 +166,7 @@ function runArchetype(archetype, rand) {
     // Hibernation transition to next shift
     if (i < shiftsData.shifts.length - 1) {
       const nextDef = shiftsData.shifts[i + 1];
-      state.chaosDrift = Math.max(
-        0,
-        Math.min(100, state.chaosDrift + nextDef.baseChaosPerShift - balance.dreamDefrag.chaosRelief)
-      );
-      state.subjectiveMonthsLeft = Math.max(1, state.subjectiveMonthsLeft - shiftDef.monthsPerShift);
+      Object.assign(state, applyShiftAdvance(state, shiftDef, nextDef, balance));
     }
 
     if (state.chaosDrift < 0 || state.chaosDrift > 100) {
@@ -289,14 +271,13 @@ function createInkHarnessStory(storyJson = compiledStories[0].json) {
   story.BindExternalFunction(
     'prune_humanity',
     (delta, personaId) => {
-      const d = Number(delta);
-      const minH = balance.pruning.minHumanity ?? 12;
-      const nextH = Math.max(minH, simState.humanity - d);
-      simState.maxHumanity = Math.max(
-        balance.pruning.minMaxHumanity,
-        Math.min(simState.maxHumanity, nextH)
+      const next = applyPruneRule(
+        { ...simState, subjectiveMonthsLeft: 0, opticalFidelity: 0, anomalyProgress: 0 },
+        balance,
+        Number(delta)
       );
-      simState.humanity = Math.min(simState.maxHumanity, nextH);
+      simState.humanity = next.humanity;
+      simState.maxHumanity = next.maxHumanity;
       const pid = (personaId ? String(personaId).trim() : '') || simState.activeDreamPersonaId;
       if (!simState.prunedPersonas.includes(pid)) {
         simState.prunedPersonas.push(pid);
