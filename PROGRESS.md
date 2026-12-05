@@ -192,3 +192,9 @@ Each agent session reads the latest entries here before starting work and append
 * **Skill `.agents/skills/ai-playtest/`:** `run.sh` (configurable URL/model/cap, memory guard, stats, mp4 export), `PROMPT.md` (honest-attempt-then-assist rule, `[ASSIST]`/`[NUMBERS]` tags, comprehension checkpoints), `SKILL.md` (verify-before-report workflow and known limits).
 * **Verified:** `npm run verify:fast`, `tests/unit/playtestConsole.test.ts`, release bundle check, and a headless dev-build check (`solveMinigame()` decoded `fraunhofer_prism_knot` as clean with 0 page errors).
 * **Next Recommended Action:** After merge, rerun `.agents/skills/ai-playtest/run.sh` against live `?dev=1` to reach Dream 1 and the audit.
+
+## Session 53 — 2026-12-05 — Full Voice Regeneration for Harness 5.0 Shift 1 & Spouse Recast
+* **Regenerated all 243 voiced lines** (VoxCPM2-8bit, 2 takes/line, Parakeet QA, unchanged settings) against the Harness 5.0 Shift 1 text; locked the new `phantom_younger_self_warm.wav` anchor and removed 14 orphaned MP3s from retired line ids.
+* **Spouse recast (Director pick A3):** calm, quietly warm, light neutral European accent, gentle dry humor, replacing the "sharp, fierce, brisk edge" design. New anchor + rebuilt `fractured` derived prompt (timbreSim 0.997); `VOICE_GUIDE.md` cast line updated.
+* **QA:** 11 lines still flagged after retries were retaken with `--seed-offset=1000`; 5 then passed. The remaining 6 are STT artefacts or acceptable readings, checked against transcripts and silence gaps and logged with reasons in `voice_profiles.json` `qaExceptions`.
+* **Verified:** `npm run audit:voices:strict` PASS, strict voice-sync (`GITHUB_BASE_REF=main node scripts/lint-narrative.mjs`) PASS, `npm run verify:fast` PASS.
