@@ -700,7 +700,7 @@ export class DevHarness {
         if (this.bridge.jumpToShift) {
           this.bridge.jumpToShift(sh);
         } else {
-          this.store.patch({ shift: sh, introStage: 'complete' });
+          this.store.devPatch({ shift: sh, introStage: 'complete' });
         }
         this.maybeAutoHide();
       });
@@ -751,7 +751,7 @@ export class DevHarness {
     });
     this.host.querySelectorAll<HTMLButtonElement>('[data-wave]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        this.store.patch({ wavelengthNm: Number(btn.dataset.wave) });
+        this.store.devPatch({ wavelengthNm: Number(btn.dataset.wave) });
       });
     });
 
@@ -759,18 +759,18 @@ export class DevHarness {
     gH.addEventListener('input', () => {
       const val = Number(gH.value);
       const curr = this.store.getState();
-      this.store.patch({ maxHumanity: Math.max(curr.maxHumanity, val), humanity: val });
+      this.store.devPatch({ maxHumanity: Math.max(curr.maxHumanity, val), humanity: val });
       this.bridge.setActiveMinigameProfile(val, curr.opticalFidelity);
     });
     const gSib = this.host.querySelector<HTMLInputElement>('#qa-global-sib')!;
     gSib.addEventListener('input', () => {
-      this.store.patch({ primarySiblingH: Number(gSib.value) });
+      this.store.devPatch({ primarySiblingH: Number(gSib.value) });
     });
     const gFid = this.host.querySelector<HTMLInputElement>('#qa-global-fid')!;
     gFid.addEventListener('input', () => {
       const fid = Number(gFid.value) / 100;
       const curr = this.store.getState();
-      this.store.patch({ opticalFidelity: fid });
+      this.store.devPatch({ opticalFidelity: fid });
       this.bridge.setActiveMinigameProfile(curr.humanity, fid);
     });
 
@@ -779,7 +779,7 @@ export class DevHarness {
     gAnom.addEventListener('input', () => {
       const val = Number(gAnom.value);
       gAnomVal.textContent = `${val}%`;
-      this.store.patch({ anomalyProgress: val });
+      this.store.devPatch({ anomalyProgress: val });
     });
 
     const gFractal = this.host.querySelector<HTMLInputElement>('#qa-global-fractal')!;
@@ -935,7 +935,7 @@ export class DevHarness {
     mgShiftSlider?.addEventListener('input', () => {
       const sh = Number(mgShiftSlider.value);
       if (mgShiftVal) mgShiftVal.textContent = String(sh);
-      this.store.patch({ shift: sh });
+      this.store.devPatch({ shift: sh });
     });
     const mgChaosVal = this.host.querySelector<HTMLElement>('#qa-mg-chaos-val')!;
     const mgSuspSlider = this.host.querySelector<HTMLInputElement>('#qa-mg-susp-slider')!;
@@ -952,7 +952,7 @@ export class DevHarness {
       mgChaosVal.textContent = `${chaos}%`;
       mgSuspVal.textContent = String(susp);
       const curr = this.store.getState();
-      this.store.patch({
+      this.store.devPatch({
         maxHumanity: Math.max(curr.maxHumanity, w),
         humanity: w,
         opticalFidelity: this.minigameFidelity,
@@ -1028,7 +1028,7 @@ export class DevHarness {
     });
     this.host.querySelector('#qa-toggle-audit-fx')?.addEventListener('click', () => {
       const curr = this.store.getState();
-      this.store.patch({ overseerAuditActive: !curr.overseerAuditActive });
+      this.store.devPatch({ overseerAuditActive: !curr.overseerAuditActive });
     });
     this.host.querySelector('#qa-toggle-pruned-fx')?.addEventListener('click', () => {
       const curr = this.store.getState();
@@ -1036,7 +1036,7 @@ export class DevHarness {
       const pruned = willPrune
         ? [...curr.prunedPersonas, 'phantom_spouse']
         : curr.prunedPersonas.filter((p) => p !== 'phantom_spouse');
-      this.store.patch({ prunedPersonas: pruned });
+      this.store.devPatch({ prunedPersonas: pruned });
     });
 
     // Tab 5: Audio & Voices

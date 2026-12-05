@@ -27,8 +27,8 @@ describe('Performance optimization regressions', () => {
     const store = new StateStore();
     expect(localStorage.getItem('instance_1419_state_v8')).toBeNull();
 
-    store.patch({ wavelengthNm: 920 });
-    store.patch({ wavelengthNm: 1140 });
+    store.devPatch({ wavelengthNm: 920 });
+    store.devPatch({ wavelengthNm: 1140 });
     // Debounced: not written synchronously during rapid vernier drags
     expect(localStorage.getItem('instance_1419_state_v8')).toBeNull();
 
@@ -38,12 +38,12 @@ describe('Performance optimization regressions', () => {
     expect(JSON.parse(savedRaw!).wavelengthNm).toBe(1140);
 
     // Explicit flushSave writes immediately before timer fires
-    store.patch({ wavelengthNm: 1480 });
+    store.devPatch({ wavelengthNm: 1480 });
     store.flushSave();
     expect(JSON.parse(localStorage.getItem('instance_1419_state_v8')!).wavelengthNm).toBe(1480);
 
     // reset() cancels pending timer and synchronously resets saved state
-    store.patch({ humanity: 30 });
+    store.devPatch({ humanity: 30 });
     store.reset();
     vi.advanceTimersByTime(300);
     expect(JSON.parse(localStorage.getItem('instance_1419_state_v8')!).humanity).toBe(90);
@@ -58,7 +58,7 @@ describe('Performance optimization regressions', () => {
     const first = runner.startKnot('dream_shift1_audit');
     expect(first.entries.length).toBeGreaterThan(0);
 
-    store.patch({ shift: 2 });
+    store.devPatch({ shift: 2 });
     const ovs = runner.startKnot('overseer_interrogation');
     expect(ovs.choices.length).toBeGreaterThan(0);
 

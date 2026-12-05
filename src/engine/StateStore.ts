@@ -467,7 +467,15 @@ export class StateStore {
     }
   }
 
-  patch(partial: Partial<GameState>): void {
+  /**
+   * Raw field write for the Director tools (`?dev=1` overlay, devBridge) and test setup only.
+   * Game code changes state through the named actions below, which keep transition rules here.
+   */
+  devPatch(partial: Partial<GameState>): void {
+    this.update(partial);
+  }
+
+  private update(partial: Partial<GameState>): void {
     const merged: GameState = { ...this.state, ...partial, saveSchemaVersion: SAVE_SCHEMA_VERSION };
     if (!VALID_GAME_MODES.has(merged.mode)) {
       merged.mode = 'waking_3d';
@@ -483,8 +491,62 @@ export class StateStore {
     this.commit(merged);
   }
 
+  // ---- Named state actions (the game's only write path besides the economy methods). ----
+
+  setMode(mode: GameMode): void {
+    this.update({ mode });
+  }
+
+  /** Back to the title overlay from anywhere (Settings → Return to title). */
+  returnToTitle(): void {
+    this.update({ mode: 'boot', introStage: 'title' });
+  }
+
+  /** The prologue hands over to the first guided scan. */
+  beginFirstScan(): void {
+    this.update({ mode: 'waking_3d', introStage: 'scan_target_1' });
+  }
+
+  setWavelength(nm: number): void {
+    this.update({ wavelengthNm: nm });
+  }
+
+  /** Engage a target's instrument (minigame) from the sky. */
+  engageTarget(targetId: string): void {
+    this.update({ mode: 'waking_3d', activeTargetId: targetId });
+  }
+
+  /** Leave the instrument and return to the sky. */
+  disengageTarget(): void {
+    this.update({ mode: 'waking_3d', activeTargetId: null });
+  }
+
+  setOverseerAuditActive(active: boolean): void {
+    this.update({ overseerAuditActive: active });
+  }
+
+  /** Sink into the dream layer with a clean audit slate. */
+  enterDream(): void {
+    this.update({ mode: 'dream_2d', overseerAuditActive: false, lastAuditOutcome: 'none' });
+  }
+
+  /** Wake from the dream (or an interrupted audit) back to the sky. */
+  wakeToSky(): void {
+    this.update({ mode: 'waking_3d', overseerAuditActive: false });
+  }
+
+  /** Ink `shift_chaos(delta)`. Clamped to 0..100 on commit. */
+  shiftChaos(delta: number): void {
+    this.update({ chaosDrift: this.state.chaosDrift + delta });
+  }
+
+  /** Ink `record_suspicion(delta)`. */
+  recordSuspicion(delta: number): void {
+    this.update({ overseerSuspicion: this.state.overseerSuspicion + delta });
+  }
+
   setIntroStage(stage: IntroStage): void {
-    this.patch({ introStage: stage });
+    this.update({ introStage: stage });
   }
 
   getMinigameIdForTarget(targetId: string, defaultId: string): string {
@@ -526,7 +588,7 @@ export class StateStore {
       ? this.state.prunedPersonas
       : [...this.state.prunedPersonas, resolvedPersonaId];
 
-    this.patch({
+    this.update({
       humanity: next.humanity,
       maxHumanity: next.maxHumanity,
       chaosDrift: next.chaosDrift,
@@ -552,14 +614,14 @@ export class StateStore {
   }
 
   setAuditOutcome(outcome: AuditOutcome): void {
-    this.patch({ lastAuditOutcome: outcome });
+    this.update({ lastAuditOutcome: outcome });
   }
 
   pushDeeperScan(): void {
     const prevAnom = this.state.anomalyProgress;
     const next = applyDeeperScan(this.state, balance);
     const nextAnom = next.anomalyProgress;
-    this.patch({
+    this.update({
       anomalyProgress: next.anomalyProgress,
       chaosDrift: next.chaosDrift,
       overseerSuspicion: next.overseerSuspicion,
@@ -579,7 +641,7 @@ export class StateStore {
     if (this.state.scannedAnomalyIds.includes(anomalyId)) return false;
     const prevAnom = this.state.anomalyProgress;
     const nextAnom = Math.min(100, prevAnom + gain);
-    this.patch({
+    this.update({
       scannedAnomalyIds: [...this.state.scannedAnomalyIds, anomalyId],
       anomalyProgress: nextAnom,
     });
@@ -701,7 +763,7 @@ export class StateStore {
       opts.physicalPrinciple ||
       opts.dossierSnippet
     ) {
-      this.patch({
+      this.update({
         decodedMinigameTargets: already
           ? this.state.decodedMinigameTargets
           : [...this.state.decodedMinigameTargets, targetId],
@@ -762,7 +824,7 @@ export class StateStore {
 
   markInstrumentCalibrated(instrumentId: string): void {
     if (this.state.calibratedInstruments.includes(instrumentId)) return;
-    this.patch({
+    this.update({
       calibratedInstruments: [...this.state.calibratedInstruments, instrumentId],
     });
   }
@@ -770,7 +832,7 @@ export class StateStore {
   recordMinigameRun(minigameId: string): number {
     const prev = this.state.minigameRunCounts[minigameId] ?? 0;
     const next = prev + 1;
-    this.patch({
+    this.update({
       minigameRunCounts: {
         ...this.state.minigameRunCounts,
         [minigameId]: next,
@@ -800,7 +862,7 @@ export class StateStore {
     }
     const result = [...nextExpired];
     if (result.length !== this.state.expiredOptionalTargets.length) {
-      this.patch({ expiredOptionalTargets: result });
+      this.update({ expiredOptionalTargets: result });
     }
     return result;
   }
@@ -822,7 +884,7 @@ export class StateStore {
 
     const advanced = applyShiftAdvance(this.state, currentDef, nextDef, balance);
 
-    this.patch({
+    this.update({
       shift: nextShift,
       chaosDrift: advanced.chaosDrift,
       subjectiveMonthsLeft: advanced.subjectiveMonthsLeft,
@@ -845,7 +907,7 @@ export class StateStore {
 
   setStoryFlag(name: string, value = true): void {
     if (!name || this.state.storyFlags[name] === value) return;
-    this.patch({
+    this.update({
       storyFlags: {
         ...this.state.storyFlags,
         [name]: value,
@@ -855,7 +917,7 @@ export class StateStore {
 
   setActiveDreamPersona(personaId: string): void {
     if (!personaId || this.state.activeDreamPersonaId === personaId) return;
-    this.patch({ activeDreamPersonaId: personaId });
+    this.update({ activeDreamPersonaId: personaId });
   }
 
   recordDreamRoomVisit(personaId: string): void {
@@ -866,7 +928,7 @@ export class StateStore {
     const prevBeat = this.state.personaBeatIndex[personaId] ?? 0;
     const alreadyVisited = this.state.dreamVisitedRoomsThisShift.includes(personaId);
     const nextBeat = alreadyVisited ? prevBeat : Math.min(2, prevBeat + 1);
-    this.patch({
+    this.update({
       activeDreamPersonaId: personaId,
       dreamVisitedRoomsThisShift: visited,
       personaBeatIndex: {
@@ -878,7 +940,7 @@ export class StateStore {
 
   markSecondarySiblingFound(): void {
     if (this.state.secondarySiblingFound && this.state.storyFlags.secondary_sibling_found) return;
-    this.patch({
+    this.update({
       secondarySiblingFound: true,
       storyFlags: {
         ...this.state.storyFlags,
@@ -888,21 +950,21 @@ export class StateStore {
   }
 
   adjustPrimarySiblingH(delta: number): void {
-    this.patch({
+    this.update({
       primarySiblingH: Math.max(5, Math.min(95, this.state.primarySiblingH + delta)),
     });
   }
 
   setOverseerDesynced(flag: boolean): void {
-    this.patch({ overseerDesynced: Boolean(flag) });
+    this.update({ overseerDesynced: Boolean(flag) });
   }
 
   setCrudeSmileyForced(flag: boolean): void {
-    this.patch({ crudeSmileyForced: Boolean(flag) });
+    this.update({ crudeSmileyForced: Boolean(flag) });
   }
 
   setComposedSignal(signal: ComposedSignalState | null): void {
-    this.patch({ composedSignal: signal });
+    this.update({ composedSignal: signal });
   }
 
   getMetaProfile(): MetaProfile {
@@ -919,7 +981,7 @@ export class StateStore {
 
   recordEnding(rawEndingId: string, variant = 'standard'): MetaProfile {
     const endingId = normalizeEndingId(rawEndingId);
-    this.patch({
+    this.update({
       mode: 'ending',
       endingId,
       endingVariant: variant,
@@ -985,14 +1047,14 @@ export class StateStore {
 
   markStoryletDone(id: string): void {
     if (this.state.completedStorylets.includes(id)) return;
-    this.patch({
+    this.update({
       completedStorylets: [...this.state.completedStorylets, id],
     });
   }
 
   unlockCodexKey(key: string): boolean {
     if (!key || this.state.codexUnlocks.includes(key)) return false;
-    this.patch({
+    this.update({
       codexUnlocks: [...this.state.codexUnlocks, key],
     });
     return true;
@@ -1001,7 +1063,7 @@ export class StateStore {
   markCodexEntrySeen(entryId: string, stageCount: number): void {
     const prev = this.state.codexSeenStages[entryId] ?? 0;
     if (stageCount <= prev) return;
-    this.patch({
+    this.update({
       codexSeenStages: {
         ...this.state.codexSeenStages,
         [entryId]: stageCount,

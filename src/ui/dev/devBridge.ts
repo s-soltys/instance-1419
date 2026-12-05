@@ -211,7 +211,7 @@ function applyEndgamePreset(
   const cfg = buildEndgamePresetConfig(preset);
   const { decodedGrades, proofFragments, proofDossier } = buildDossierFromTargets(cfg.targetIds);
 
-  c.store.patch({
+  c.store.devPatch({
     shift: 6,
     mode: 'waking_3d',
     introStage: 'complete',
@@ -258,27 +258,27 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       if (mode === 'dream_2d') {
         c.enterDreamVariant('current');
       } else if (mode === 'boot') {
-        c.store.patch({ mode: 'boot', activeTargetId: null, overseerAuditActive: false });
+        c.store.devPatch({ mode: 'boot', activeTargetId: null, overseerAuditActive: false });
         c.enterTitleOverlay(true);
       } else {
         c.optics.setAmbientDrift(false);
-        c.store.patch({ mode, activeTargetId: null, overseerAuditActive: false });
+        c.store.devPatch({ mode, activeTargetId: null, overseerAuditActive: false });
       }
     },
     jumpToIntroStage: (stage) => {
       haltActiveSurfaces(c);
 
       if (stage === 'prologue') {
-        c.store.patch({ mode: 'boot', introStage: 'prologue', activeTargetId: null });
+        c.store.devPatch({ mode: 'boot', introStage: 'prologue', activeTargetId: null });
         c.enterPrologueBreath();
       } else if (stage === 'title') {
-        c.store.patch({ mode: 'boot', introStage: 'title', activeTargetId: null });
+        c.store.devPatch({ mode: 'boot', introStage: 'title', activeTargetId: null });
         c.enterTitleOverlay(true);
       } else if (stage === 'scan_target_1') {
         c.hasDraggedSkyInIntro = false;
         c.zoomHintUnlocked = false;
         c.root.querySelector('.stage')?.classList.remove('is-zoom-hint-ready');
-        c.store.patch({
+        c.store.devPatch({
           mode: 'waking_3d',
           introStage: 'scan_target_1',
           wavelengthNm: 560,
@@ -294,7 +294,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
           ? c.store.getState().decodedMinigameTargets
           : [...c.store.getState().decodedMinigameTargets, INTRO_TARGET_1_ID];
         c.optics.setAmbientDrift(false);
-        c.store.patch({
+        c.store.devPatch({
           mode: 'waking_3d',
           introStage: 'scan_target_calib2',
           scannedAnomalyIds: scanned,
@@ -313,7 +313,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
         baseDecoded.add(INTRO_TARGET_1_ID);
         baseDecoded.add(INTRO_TARGET_CALIB2_ID);
         c.optics.setAmbientDrift(false);
-        c.store.patch({
+        c.store.devPatch({
           mode: 'waking_3d',
           introStage: 'mg_1_done',
           scannedAnomalyIds: [...baseScanned],
@@ -325,7 +325,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
         c.optics.setAmbientDrift(false);
         c.vernierNudgeActive = true;
         c.root.querySelector('#vernier-dock')?.classList.add('is-ir-nudge');
-        c.store.patch({ mode: 'waking_3d', introStage: 'scan_target_2', activeTargetId: null });
+        c.store.devPatch({ mode: 'waking_3d', introStage: 'scan_target_2', activeTargetId: null });
       } else if (stage === 'mg_2_done') {
         const baseScanned = new Set(c.store.getState().scannedAnomalyIds);
         baseScanned.add(INTRO_TARGET_1_ID);
@@ -336,7 +336,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
         baseDecoded.add(INTRO_TARGET_CALIB2_ID);
         baseDecoded.add(INTRO_TARGET_2_ID);
         c.optics.setAmbientDrift(false);
-        c.store.patch({
+        c.store.devPatch({
           mode: 'waking_3d',
           introStage: 'mg_2_done',
           scannedAnomalyIds: [...baseScanned],
@@ -348,7 +348,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
         c.openSiblingComms();
       } else {
         c.optics.setAmbientDrift(false);
-        c.store.patch({ mode: 'waking_3d', introStage: 'complete', activeTargetId: null });
+        c.store.devPatch({ mode: 'waking_3d', introStage: 'complete', activeTargetId: null });
       }
     },
     jumpToShift: (shift: number) => {
@@ -363,7 +363,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       if (targetMode === 'waking_3d') {
         c.optics.setAmbientDrift(false);
       }
-      c.store.patch({
+      c.store.devPatch({
         mode: targetMode,
         introStage: 'complete',
         shift: clamped,
@@ -389,7 +389,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
 
       if (surface === 'comms') {
         c.optics.setAmbientDrift(false);
-        c.store.patch({ mode: 'waking_3d', introStage: 'complete', activeTargetId: null });
+        c.store.devPatch({ mode: 'waking_3d', introStage: 'complete', activeTargetId: null });
         c.root.querySelector('#comms-panel')?.classList.remove('hidden');
         c.root.querySelector('.stage')?.classList.add('is-comms-open');
         c.activeCommsSnapshot = c.commsDialogue.startKnot(knotName);
@@ -401,7 +401,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
         c.optics.setAmbientDrift(false);
         c.dreamWorld.setActive(false);
         c.setDreamSubmode('dialogue');
-        c.store.patch({ mode: 'dream_2d', introStage: 'complete', activeTargetId: null });
+        c.store.devPatch({ mode: 'dream_2d', introStage: 'complete', activeTargetId: null });
         c.dream.triggerEntranceReveal?.(2.45);
         c.hideOverseerPanel();
         c.startDreamDialogue(knotName);
@@ -423,7 +423,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       const curr = c.store.getState();
       const without = curr.prunedPersonas.filter((p) => p !== personaId);
       const nextPruned = pruned ? [...without, personaId] : without;
-      c.store.patch({
+      c.store.devPatch({
         mode: 'dream_2d',
         introStage: 'complete',
         maxHumanity: Math.max(10, Math.min(90, maxH)),
@@ -450,7 +450,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       c.endingView.hide();
       c.signalComposerView.close();
       c.optics.setAmbientDrift(false);
-      c.store.patch({
+      c.store.devPatch({
         mode: 'waking_3d',
         introStage: 'complete',
         activeTargetId: null,
@@ -463,7 +463,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       c.endingView.hide();
       c.signalComposerView.close();
       c.optics.setAmbientDrift(false);
-      c.store.patch({
+      c.store.devPatch({
         mode: 'waking_3d',
         introStage: 'complete',
         activeTargetId: null,
@@ -498,7 +498,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       c.clearTimers();
       c.voice.stop();
       c.optics.setAmbientDrift(false);
-      c.store.patch({ mode: 'waking_3d', introStage: 'complete', shift: 6 });
+      c.store.devPatch({ mode: 'waking_3d', introStage: 'complete', shift: 6 });
       c.signalComposerView.open();
     },
     previewEnding: (endingId) => {
@@ -526,7 +526,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
         patchObj.opticalFidelity = opticalFidelity;
       }
       c.optics.setAmbientDrift(false);
-      c.store.patch(patchObj);
+      c.store.devPatch(patchObj);
       const preferredTarget =
         c.optics.getAnomalySpecs().find((a) => a.minigameId === minigameId)?.id ?? INTRO_TARGET_2_ID;
       c.enterTargetMinigame(preferredTarget, minigameId, iterationIndex);
@@ -542,7 +542,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
     openSiblingCommsWithWarmth: (playerH, peerH) => {
       const curr = c.store.getState();
       c.optics.setAmbientDrift(false);
-      c.store.patch({
+      c.store.devPatch({
         mode: 'waking_3d',
         introStage: 'complete',
         maxHumanity: Math.max(curr.maxHumanity, playerH),
@@ -580,7 +580,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
           c.hideInstrumentBrief();
           const latest = c.store.getState();
           c.optics.setAmbientDrift(false);
-          c.store.patch({
+          c.store.devPatch({
             mode: 'dream_2d',
             maxHumanity: Math.max(latest.maxHumanity, playerH),
             humanity: playerH,
@@ -600,7 +600,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
         c.clearTimers();
         c.voice.stop();
         c.optics.setAmbientDrift(false);
-        c.store.patch({ mode: 'waking_3d', introStage: 'complete', activeTargetId: null });
+        c.store.devPatch({ mode: 'waking_3d', introStage: 'complete', activeTargetId: null });
       }
       c.enterDreamCloudSequence();
     },
@@ -621,7 +621,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       c.wakeupCanvas.setActive(false);
       c.optics.setAmbientDrift(false);
       c.setDreamSubmode('cloud');
-      c.store.patch({
+      c.store.devPatch({
         mode: 'dream_2d',
         introStage: 'complete',
         activeTargetId: null,
@@ -646,7 +646,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
         c.hideOverseerPanel();
         c.optics.setAmbientDrift(false);
         c.setDreamSubmode('cloud');
-        c.store.patch({
+        c.store.devPatch({
           mode: 'dream_2d',
           introStage: 'complete',
           activeTargetId: null,
@@ -676,7 +676,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       c.activeMinigameTargetId = null;
       const curr = c.store.getState();
       c.optics.setAmbientDrift(false);
-      c.store.patch({
+      c.store.devPatch({
         mode: 'dream_2d',
         maxHumanity: Math.max(curr.maxHumanity, playerH),
         humanity: playerH,
@@ -689,12 +689,12 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
     },
     openFutureEchoWithWarmth: (playerH) => {
       const curr = c.store.getState();
-      c.store.patch({ maxHumanity: Math.max(curr.maxHumanity, playerH), humanity: playerH });
+      c.store.devPatch({ maxHumanity: Math.max(curr.maxHumanity, playerH), humanity: playerH });
       c.openFutureHumanityEcho();
     },
     openSiblingSecondCall: () => {
       c.optics.setAmbientDrift(false);
-      c.store.patch({ mode: 'waking_3d', introStage: 'mg_2_done' });
+      c.store.devPatch({ mode: 'waking_3d', introStage: 'mg_2_done' });
       c.pendingShift1SecondCall = true;
       c.activeCommsSnapshot = null;
       c.openSiblingComms();
