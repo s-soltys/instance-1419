@@ -26,7 +26,14 @@
     "maxTailLagSec": 0.45,
     "minTimbreSimilarity": 0.88,
     "maxPitchShiftSemitones": 2.6,
-    "qaExceptions": {}
+    "qaExceptions": {
+      "dream_t1_warm_a": { "allowCodes": ["HIGH_WER"], "reason": "STT transcribes 'going to' as 'gonna'; every word is present and in order (silence/transcript check 2026-12-05)." },
+      "s1_opt_open_cold": { "allowCodes": ["HIGH_WER"], "reason": "Homophone: STT writes 'sweeps' for 'sweep's'; transcript otherwise exact." },
+      "sib_seam_open_warm": { "allowCodes": ["BOUNDARY_MIGRATION"], "reason": "STT parses the catalogue letter 'A' in 'J fourteen nineteen A' as 'Ah'; 0.7-1.0s pauses fall on the scripted sentence breaks." },
+      "ovs_open_low": { "allowCodes": ["SENTENCE_COLLAPSE"], "reason": "435ms pause after 'steady'; Parakeet punctuates the restatement 'Steadier than most' with a comma." },
+      "dream_ys_b2_sum": { "allowCodes": ["DROPPED_QUESTION", "SENTENCE_COLLAPSE", "PACING_DRIFT", "EXTREME_PACING"], "reason": "'You kept the bus times? Out of everything?' delivered as one incredulous question with rising end; 388ms pause before 'Tell me'. Three fresh-seed retake rounds gave the same reading." },
+      "intro_sib_qa_ovs_2": { "allowCodes": ["SENTENCE_COLLAPSE"], "reason": "Dry run-on 'trim me for asking' then a 950ms beat before 'Like a dentist'; fits the clipped deadpan. Three fresh-seed retake rounds gave the same reading." }
+    }
   },
   "qwen3": {
     "voiceDesignModel": "mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-4bit",
@@ -224,21 +231,21 @@
       "voxcpm2": {
         "anchorFile": "phantom_spouse_warm.wav",
         "seed": 14211,
-        "anchorInstruct": "Grounded adult female voice in her mid-30s, natural conversational chest resonance, sharp dry wit and fierce unsentimental candor without shouting or breathiness, brisk edge, clean close studio mic",
-        "anchorText": "Do not sit there looking tragic—you signed those clinic papers with your eyes open. Just do not let whatever wakes up out there cut out the part that argues back.",
-        "defaultInstruct": "Grounded mid-30s female chest voice, sharp dry wit and unsentimental candor, natural close-mic studio realism, zero breathiness",
+        "anchorInstruct": "Grounded adult female voice in her mid-30s, light neutral European accent speaking fluent English, calm and composed, quietly warm, clear articulate diction, gentle dry humor, unhurried conversational pace, no edge, clean close studio mic",
+        "anchorText": "You're up early. Sit down a minute, the car isn't here yet. I'm not going to make a speech. I just want to look at you properly before you go.",
+        "defaultInstruct": "Grounded mid-30s female voice, light neutral European accent speaking fluent English, calm and quietly warm, gentle dry humor, unhurried pace, no edge, natural close-mic studio realism, zero breathiness",
         "emotionInstructs": {
-          "warm": "Grounded mid-30s female chest voice, sharp dry wit and unsentimental candor, natural close-mic studio realism, zero breathiness",
-          "tender": "Grounded mid-30s female chest voice, guarded unsentimental affection and quiet urgency, natural close studio mic without breathiness",
-          "fractured": "Quiet, tired mid-30s female voice, restrained hurt and brittle stillness, slower flat conversational cadence, close studio mic"
+          "warm": "Grounded mid-30s female voice, light neutral European accent speaking fluent English, calm and quietly warm, gentle dry humor, unhurried pace, no edge, natural close-mic studio realism, zero breathiness",
+          "tender": "Grounded mid-30s female voice, light neutral European accent speaking fluent English, soft restrained affection and quiet care, unhurried, natural close studio mic without breathiness",
+          "fractured": "Quiet, tired mid-30s female voice with a light neutral European accent, restrained hurt and brittle stillness, slower flat conversational cadence, close studio mic"
         },
-        "anchorSha256": "8b4e58f3e40a103b",
+        "anchorSha256": "03172954d6c8e897",
         "derivedEmotionPrompts": {
           "fractured": {
             "promptFile": "prompts/phantom_spouse_fractured.wav",
-            "promptSha256": "350981b7d7072080",
+            "promptSha256": "7b9c07ccc349521d",
             "promptText": "You are measuring me again. Even through the static, half my voice slips out of focus whenever you squint past the table.",
-            "instruct": "Quiet, flat, tired mid-30s female chest voice, restrained hurt and dry brittle stillness, steady voiced low-energy delivery, zero whisper, zero breathiness, zero audible gasping inhales, clean close studio mic",
+            "instruct": "Quiet, flat, tired mid-30s female voice with a light neutral European accent, restrained hurt and dry brittle stillness, steady voiced low-energy delivery, zero whisper, zero breathiness, zero audible gasping inhales, clean close studio mic",
             "seed": 24213
           }
         }
@@ -247,8 +254,8 @@
         "anchorFile": "phantom_spouse_warm.wav",
         "seed": 14211,
         "temperature": 0.6,
-        "voiceDesignInstruct": "Grounded adult female voice in her mid-30s, natural conversational chest resonance, sharp dry wit and fierce unsentimental candor without shouting or breathiness, brisk edge, clean close studio mic.",
-        "anchorText": "Do not sit there looking tragic—you signed those clinic papers with your eyes open. Just do not let whatever wakes up out there cut out the part that argues back."
+        "voiceDesignInstruct": "Grounded adult female voice in her mid-30s, light neutral European accent speaking fluent English, calm and composed, quietly warm, clear articulate diction, gentle dry humor, unhurried conversational pace, no edge, clean close studio mic.",
+        "anchorText": "You're up early. Sit down a minute, the car isn't here yet. I'm not going to make a speech. I just want to look at you properly before you go."
       },
       "kokoroVoice": "af_heart",
       "kokoroSpeed": 0.94,
@@ -271,7 +278,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,

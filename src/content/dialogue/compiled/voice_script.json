@@ -1,6 +1,6 @@
 {
   "schema_version": 4,
-  "generated_at": "2026-12-05T00:27:23.422Z",
+  "generated_at": "2026-12-05T14:43:40.844Z",
   "provider": "voxcpm2",
   "engine": "voxcpm2-8bit",
   "lines": [
@@ -26,15 +26,18 @@
           }
         }
       },
-      "synthHash": "cdb366a2feac",
-      "audioSha256": "18f25fba661e9efb",
+      "synthHash": "26ff58f62b62",
+      "audioSha256": "85a0c3603bd77f43",
       "sttWer": 0,
-      "sttTranscript": "Easy. Don't sit up yet. Give your eyes a second to adjust to the lamp.",
+      "sttTranscript": "Easy. Don't sit up yet. Let your eyes get used to the lamp.",
+      "qaScore": 98.8,
       "qaFlags": [],
-      "lufs": -17.67,
+      "lufs": -17.42,
       "f0Med": 142.9,
-      "maxPauseMs": 1300,
-      "durSec": 6.59
+      "timbreSim": 0.992,
+      "maxPauseMs": 1290,
+      "durSec": 5.71,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_open_2",
@@ -58,15 +61,18 @@
           }
         }
       },
-      "synthHash": "68b06bbe95be",
-      "audioSha256": "2e8c212964f82a8d",
+      "synthHash": "56aadc28a7fd",
+      "audioSha256": "bf417c1bc9bd717c",
       "sttWer": 0,
-      "sttTranscript": "Look at your hands first or listen to the rain on the window. The clinic's quiet and nobody's rushing you.",
+      "sttTranscript": "It's been raining since lunch, and nobody's in a hurry. Least of all me.",
+      "qaScore": 98.5,
       "qaFlags": [],
-      "lufs": -17.65,
-      "f0Med": 150.9,
-      "maxPauseMs": 780,
-      "durSec": 7.76
+      "lufs": -17.82,
+      "f0Med": 140.4,
+      "timbreSim": 0.991,
+      "maxPauseMs": 730,
+      "durSec": 5.63,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_c1_a1",
@@ -90,15 +96,18 @@
           }
         }
       },
-      "synthHash": "b1be15846e21",
-      "audioSha256": "6a9a16896dc58f58",
+      "synthHash": "6c7d9f7e0c5d",
+      "audioSha256": "4db27dc373e6a1c2",
       "sttWer": 0,
-      "sttTranscript": "That's normal at first. I'm the intake assistant from the front desk, and I'll stay right here until the room feels steady.",
+      "sttTranscript": "People say that a lot in the first minute. I'm from the front desk, and I'm not going anywhere.",
+      "qaScore": 98.5,
       "qaFlags": [],
-      "lufs": -17.64,
-      "f0Med": 166.7,
-      "maxPauseMs": 1030,
-      "durSec": 8.16
+      "lufs": -17.57,
+      "f0Med": 140.4,
+      "timbreSim": 0.996,
+      "maxPauseMs": 720,
+      "durSec": 6.35,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_c1_b1",
@@ -122,15 +131,18 @@
           }
         }
       },
-      "synthHash": "e9c3674ed3d0",
-      "audioSha256": "f235ab842797dc7d",
+      "synthHash": "26cb0df493a5",
+      "audioSha256": "2017d0383f54ddd9",
       "sttWer": 0,
-      "sttTranscript": "The hall cleared out ten minutes ago. I'm the intake assistant who sat across from you with the forms.",
+      "sttTranscript": "The hall emptied a while ago. I'm the one who sat across from you with the forms.",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -17.96,
-      "f0Med": 163.3,
-      "maxPauseMs": 1100,
-      "durSec": 7.16
+      "lufs": -17.73,
+      "f0Med": 148.1,
+      "timbreSim": 0.995,
+      "maxPauseMs": 860,
+      "durSec": 5.57,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_c1_c1",
@@ -154,15 +166,18 @@
           }
         }
       },
-      "synthHash": "0ce6dc9008f3",
-      "audioSha256": "4ef87b4db9e62048",
+      "synthHash": "97db62b0b28d",
+      "audioSha256": "27f282cd9da8822c",
       "sttWer": 0,
-      "sttTranscript": "That fades once you stop checking for a pulse. I'm the intake assistant from the desk, so take your time.",
+      "sttTranscript": "Try not to check. It settles faster when you stop looking for it. I'm from the front desk, by the way.",
+      "qaScore": 100,
       "qaFlags": [],
-      "lufs": -17.83,
-      "f0Med": 137.9,
-      "maxPauseMs": 1260,
-      "durSec": 7.72
+      "lufs": -17.59,
+      "f0Med": 153.8,
+      "timbreSim": 0.993,
+      "maxPauseMs": 1180,
+      "durSec": 7.4,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_bear_1",
@@ -186,15 +201,18 @@
           }
         }
       },
-      "synthHash": "a69c1e0b04ef",
-      "audioSha256": "55944e8304260845",
+      "synthHash": "b9e25ca616e7",
+      "audioSha256": "17e6db81dff6bb26",
       "sttWer": 0,
-      "sttTranscript": "Stay in the chair for a minute while your head clears. You don't have to make sense of everything in the first 10 seconds.",
+      "sttTranscript": "Stay put a minute. Nobody gets their bearings in the first 10 seconds.",
+      "qaScore": 99.5,
       "qaFlags": [],
-      "lufs": -18.12,
-      "f0Med": 153.8,
-      "maxPauseMs": 690,
-      "durSec": 6.78
+      "lufs": -17.68,
+      "f0Med": 158.4,
+      "timbreSim": 0.996,
+      "maxPauseMs": 1110,
+      "durSec": 5,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_bear_2",
@@ -218,15 +236,18 @@
           }
         }
       },
-      "synthHash": "93b634c79613",
-      "audioSha256": "588809ef155a2097",
+      "synthHash": "1abd879efc39",
+      "audioSha256": "853a418ffc3dc841",
       "sttWer": 0,
-      "sttTranscript": "Ask whatever feels off first, before we get into the rest.",
+      "sttTranscript": "Ask whatever feels most wrong first.",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -17.99,
-      "f0Med": 148.1,
-      "maxPauseMs": 530,
-      "durSec": 4.44
+      "lufs": -17.4,
+      "f0Med": 150.9,
+      "timbreSim": 0.995,
+      "maxPauseMs": 260,
+      "durSec": 3.24,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_qao_scan_1",
@@ -250,18 +271,20 @@
           }
         }
       },
-      "synthHash": "20c89d9c14d3",
-      "audioSha256": "90f36fc1d53af9db",
+      "synthHash": "aaeb59903ae5",
+      "audioSha256": "f6a29afa3d339b5b",
       "sttWer": 0,
-      "sttTranscript": "The scan finished about an hour ago. What you're feeling now is just your mind waking back up.",
-      "qaScore": 100,
-      "qaFlags": [],
-      "lufs": -17.71,
-      "f0Med": 156.9,
-      "timbreSim": 0.997,
-      "maxPauseMs": 1100,
-      "durSec": 6.42,
-      "takeUsed": 1
+      "sttTranscript": "It finished about an hour ago.",
+      "qaScore": 84.4,
+      "qaFlags": [
+        "MID_CLIP_PITCH_JUMP:-56%"
+      ],
+      "lufs": -16.04,
+      "f0Med": 165.1,
+      "timbreSim": 0.993,
+      "maxPauseMs": 0,
+      "durSec": 1.89,
+      "takeUsed": 3
     },
     {
       "lineId": "pro_ast_qao_scan_2",
@@ -285,15 +308,18 @@
           }
         }
       },
-      "synthHash": "907b90b9a45b",
-      "audioSha256": "4ea94bdd90013178",
+      "synthHash": "8a64f7828602",
+      "audioSha256": "0f5bf2fdea76f938",
       "sttWer": 0,
-      "sttTranscript": "It always takes a minute for the chair, the desk, and the rain outside to line up properly.",
+      "sttTranscript": "What you're feeling now is the waking up. The chair and the desk take a minute to agree with each other.",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -17.76,
-      "f0Med": 142.9,
-      "maxPauseMs": 0,
-      "durSec": 5.23
+      "lufs": -18.01,
+      "f0Med": 160,
+      "timbreSim": 0.997,
+      "maxPauseMs": 1240,
+      "durSec": 6.81,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_qao_cup_1",
@@ -317,15 +343,20 @@
           }
         }
       },
-      "synthHash": "9022625b3c64",
-      "audioSha256": "e7166a3086652b51",
+      "synthHash": "e3acd3bf9260",
+      "audioSha256": "1bc9d8f27bd0a612",
       "sttWer": 0,
-      "sttTranscript": "The cold coffee is mine from the six o'clock shift. Everyone else went home when the rain picked up.",
-      "qaFlags": [],
-      "lufs": -17.51,
-      "f0Med": 145.5,
-      "maxPauseMs": 850,
-      "durSec": 6.34
+      "sttTranscript": "Mine. Six o'clock coffee, I keep meaning to finish it.",
+      "qaScore": 87.4,
+      "qaFlags": [
+        "SENTENCE_COLLAPSE:coffee"
+      ],
+      "lufs": -17.17,
+      "f0Med": 137.9,
+      "timbreSim": 0.991,
+      "maxPauseMs": 1000,
+      "durSec": 4.45,
+      "takeUsed": 5
     },
     {
       "lineId": "pro_ast_qao_cup_2",
@@ -349,15 +380,18 @@
           }
         }
       },
-      "synthHash": "dc37a9f141d4",
-      "audioSha256": "2b8bd07c17455e6f",
+      "synthHash": "b444ec16afbe",
+      "audioSha256": "c9697034acb31f6d",
       "sttWer": 0,
-      "sttTranscript": "We keep the waiting rooms clear during wakeups, so nobody has to deal with hallway noise right away.",
+      "sttTranscript": "We clear the floor for wake-ups. Fewer people walking past while you sort yourself out.",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -17.44,
-      "f0Med": 142.9,
-      "maxPauseMs": 480,
-      "durSec": 5.96
+      "lufs": -18.14,
+      "f0Med": 148.1,
+      "timbreSim": 0.994,
+      "maxPauseMs": 1340,
+      "durSec": 6.64,
+      "takeUsed": 3
     },
     {
       "lineId": "pro_ast_qao_time_1",
@@ -381,15 +415,18 @@
           }
         }
       },
-      "synthHash": "136fd61e52db",
-      "audioSha256": "ccf1ce75bfb01a49",
+      "synthHash": "55ce59dae975",
+      "audioSha256": "5d80d717e3a2c6e3",
       "sttWer": 0,
-      "sttTranscript": "Five or ten minutes mostly. Some people start talking right away, and some just stare at the lamp.",
+      "sttTranscript": "5, 10 minutes. Some talk straight away. One man asked if he could keep the pen.",
+      "qaScore": 100,
       "qaFlags": [],
-      "lufs": -17.74,
-      "f0Med": 148.1,
-      "maxPauseMs": 1080,
-      "durSec": 7.73
+      "lufs": -17.77,
+      "f0Med": 153.8,
+      "timbreSim": 0.997,
+      "maxPauseMs": 1100,
+      "durSec": 6.73,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_qao_time_2",
@@ -413,15 +450,18 @@
           }
         }
       },
-      "synthHash": "04fe402f03db",
-      "audioSha256": "4364c04a193883d6",
+      "synthHash": "282fcf5c29a3",
+      "audioSha256": "8d12ff3bc217f843",
       "sttWer": 0,
-      "sttTranscript": "There's no clock running on this room, so sit until the walls stop tilting.",
+      "sttTranscript": "There's no clock in this room. Sit until the walls stop leaning.",
+      "qaScore": 99.1,
       "qaFlags": [],
-      "lufs": -17.86,
-      "f0Med": 137.9,
-      "maxPauseMs": 370,
-      "durSec": 4.97
+      "lufs": -17.55,
+      "f0Med": 145.5,
+      "timbreSim": 0.997,
+      "maxPauseMs": 790,
+      "durSec": 4.78,
+      "takeUsed": 3
     },
     {
       "lineId": "pro_ast_mid_1",
@@ -445,15 +485,18 @@
           }
         }
       },
-      "synthHash": "205fa3201a7d",
-      "audioSha256": "42dfa2991aa8a31c",
+      "synthHash": "5b0398b9a642",
+      "audioSha256": "258c015f863fcf2b",
       "sttWer": 0,
-      "sttTranscript": "Here is the plain truth. An hour ago, the person wearing your coat signed the last page and walked out to catch the train.",
+      "sttTranscript": "Alright, plainly. An hour ago, the person in your coat signed the last page and went to catch a train.",
+      "qaScore": 100,
       "qaFlags": [],
       "lufs": -17.79,
-      "f0Med": 148.1,
-      "maxPauseMs": 1190,
-      "durSec": 8.38
+      "f0Med": 153.8,
+      "timbreSim": 0.997,
+      "maxPauseMs": 740,
+      "durSec": 7.2,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_mid_2",
@@ -477,18 +520,18 @@
           }
         }
       },
-      "synthHash": "d635e9e9d78e",
-      "audioSha256": "4332cd8f88fb1f44",
+      "synthHash": "da349f7baa6d",
+      "audioSha256": "4030d5d25216c0ff",
       "sttWer": 0,
-      "sttTranscript": "Your memory stops the second the pen lifted off that paper, doesn't it?",
-      "qaScore": 100,
+      "sttTranscript": "Your memory stops where the pen came off the paper, doesn't it?",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -18.02,
-      "f0Med": 166.7,
-      "timbreSim": 0.995,
-      "maxPauseMs": 0,
-      "durSec": 4.23,
-      "takeUsed": 2
+      "lufs": -17.95,
+      "f0Med": 148.1,
+      "timbreSim": 0.996,
+      "maxPauseMs": 750,
+      "durSec": 4.62,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_qa1_copy_1",
@@ -512,18 +555,18 @@
           }
         }
       },
-      "synthHash": "53ff8973ebd3",
-      "audioSha256": "5bfea7e9c2d01d7e",
+      "synthHash": "5b368048d38a",
+      "audioSha256": "5c5fe98106df03c1",
       "sttWer": 0,
-      "sttTranscript": "It makes you the version who stayed in the chair when the front door closed.",
-      "qaScore": 100,
+      "sttTranscript": "The one who stayed in the chair.",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -17.73,
-      "f0Med": 135.6,
+      "lufs": -16.34,
+      "f0Med": 148.1,
       "timbreSim": 0.989,
       "maxPauseMs": 0,
-      "durSec": 3.78,
-      "takeUsed": 1
+      "durSec": 1.69,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_qa1_copy_2",
@@ -547,15 +590,18 @@
           }
         }
       },
-      "synthHash": "6be33a04fe32",
-      "audioSha256": "8f73f3eebb9981b8",
+      "synthHash": "55a3cfe7541b",
+      "audioSha256": "ccf78437957dbf29",
       "sttWer": 0,
-      "sttTranscript": "You remember every ordinary morning up to that signature. Right down to the wet ink.",
+      "sttTranscript": "You've got everything up to the signature. The ink was still wet when you stopped.",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -18.11,
+      "lufs": -17.91,
       "f0Med": 156.9,
-      "maxPauseMs": 660,
-      "durSec": 5.74
+      "timbreSim": 0.998,
+      "maxPauseMs": 490,
+      "durSec": 4.81,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_qa1_copy_3",
@@ -579,15 +625,18 @@
           }
         }
       },
-      "synthHash": "48557c04ba34",
-      "audioSha256": "827aaa9e43a7713b",
+      "synthHash": "4b2fbbe157d3",
+      "audioSha256": "30d9ae8324e858ea",
       "sttWer": 0,
-      "sttTranscript": "You're real enough to sit across from me and argue about the coffee.",
+      "sttTranscript": "And you're real enough to be annoyed with me. Which is a good sign.",
+      "qaScore": 98.9,
       "qaFlags": [],
-      "lufs": -18.09,
-      "f0Med": 148.1,
-      "maxPauseMs": 0,
-      "durSec": 4
+      "lufs": -18.48,
+      "f0Med": 144.2,
+      "timbreSim": 0.989,
+      "maxPauseMs": 920,
+      "durSec": 4.66,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_qa1_many_1",
@@ -611,15 +660,18 @@
           }
         }
       },
-      "synthHash": "d59b22ea00d5",
-      "audioSha256": "8c9b7b9aee7d41c8",
+      "synthHash": "49b1802adbeb",
+      "audioSha256": "b8765dd22b0fd1e2",
       "sttWer": 0,
-      "sttTranscript": "Yes. Once a mind clears this check, each copy starts from that same morning.",
+      "sttTranscript": "Yes. Every copy starts from this same morning.",
+      "qaScore": 100,
       "qaFlags": [],
-      "lufs": -17.74,
-      "f0Med": 148.1,
-      "maxPauseMs": 1010,
-      "durSec": 6.39
+      "lufs": -17.21,
+      "f0Med": 153.8,
+      "timbreSim": 0.996,
+      "maxPauseMs": 760,
+      "durSec": 3.99,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_qa1_many_2",
@@ -643,15 +695,18 @@
           }
         }
       },
-      "synthHash": "7a6c40e28c3e",
-      "audioSha256": "80e2bf249ede28fd",
+      "synthHash": "09cfb923d209",
+      "audioSha256": "a49798632b1ea5c5",
       "sttWer": 0,
-      "sttTranscript": "Another version of you might wake up tomorrow or years from now with no memory of sitting here.",
+      "sttTranscript": "One could wake up tomorrow, or a very long time from now, and never know you sat here.",
+      "qaScore": 97.6,
       "qaFlags": [],
-      "lufs": -17.43,
-      "f0Med": 148.1,
-      "maxPauseMs": 0,
-      "durSec": 5.17
+      "lufs": -18.01,
+      "f0Med": 177.8,
+      "timbreSim": 0.994,
+      "maxPauseMs": 790,
+      "durSec": 6.37,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_qa1_why_1",
@@ -675,17 +730,17 @@
           }
         }
       },
-      "synthHash": "69ca7caf05e8",
-      "audioSha256": "58cb741591d27d8b",
+      "synthHash": "d97e67ceb4bc",
+      "audioSha256": "2b9bb73bc1267f52",
       "sttWer": 0,
-      "sttTranscript": "You left the reason box blank on page 4. Most volunteers do honestly.",
-      "qaScore": 100,
+      "sttTranscript": "You left that box blank on page 4. Most people do.",
+      "qaScore": 98.7,
       "qaFlags": [],
-      "lufs": -17.61,
-      "f0Med": 153.8,
-      "timbreSim": 0.997,
+      "lufs": -17.62,
+      "f0Med": 166.7,
+      "timbreSim": 0.994,
       "maxPauseMs": 950,
-      "durSec": 5.72,
+      "durSec": 4.41,
       "takeUsed": 1
     },
     {
@@ -710,15 +765,18 @@
           }
         }
       },
-      "synthHash": "7c3dbdaf647c",
-      "audioSha256": "23c6eeeb0cf01f5e",
+      "synthHash": "9301e268e04c",
+      "audioSha256": "11c601a4076ed024",
       "sttWer": 0,
-      "sttTranscript": "Nobody here asks for a neat speech about why you walked in. Only whether you feel steady now.",
+      "sttTranscript": "Nobody here needs a speech about it. I only need to know you're steady.",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -17.55,
-      "f0Med": 148.1,
-      "maxPauseMs": 730,
-      "durSec": 6.69
+      "lufs": -17.67,
+      "f0Med": 156.9,
+      "timbreSim": 0.997,
+      "maxPauseMs": 970,
+      "durSec": 4.58,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_r2_a1",
@@ -742,18 +800,18 @@
           }
         }
       },
-      "synthHash": "ecac3f1ae078",
-      "audioSha256": "920bf0c196f347cf",
+      "synthHash": "0cf2a3f630d0",
+      "audioSha256": "7cc3f88ffefbe8c6",
       "sttWer": 0,
-      "sttTranscript": "Hold on to whoever waited across that table, even the sharp edges. There will be stretches where nobody from home can pick up.",
-      "qaScore": 100,
+      "sttTranscript": "Then keep that, sharp edges and all. There'll be stretches when nobody from home can answer.",
+      "qaScore": 98.5,
       "qaFlags": [],
-      "lufs": -17.52,
-      "f0Med": 150.9,
+      "lufs": -17.5,
+      "f0Med": 140.4,
       "timbreSim": 0.997,
-      "maxPauseMs": 1120,
-      "durSec": 8.65,
-      "takeUsed": 3
+      "maxPauseMs": 1140,
+      "durSec": 6.88,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_r2_b1",
@@ -777,15 +835,18 @@
           }
         }
       },
-      "synthHash": "55b2c063f3db",
-      "audioSha256": "c005bfec689029dc",
+      "synthHash": "3967a74ccf52",
+      "audioSha256": "df386b21fe7bee54",
       "sttWer": 0,
-      "sttTranscript": "Nobody really feels that part until they sit in this chair. Each copy starts from this morning and walks its own road.",
+      "sttTranscript": "Most people don't feel that part until they're in this chair. Every copy walks its own road from here.",
+      "qaScore": 98.8,
       "qaFlags": [],
-      "lufs": -17.51,
-      "f0Med": 140.4,
-      "maxPauseMs": 730,
-      "durSec": 7.74
+      "lufs": -17.53,
+      "f0Med": 142.9,
+      "timbreSim": 0.998,
+      "maxPauseMs": 830,
+      "durSec": 7.01,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_bridge_1",
@@ -809,17 +870,18 @@
           }
         }
       },
-      "synthHash": "0428e58e2820",
-      "audioSha256": "a928f2ec71e9a07f",
+      "synthHash": "450caa43844a",
+      "audioSha256": "4ff5f7b2f108c8fd",
       "sttWer": 0,
-      "sttTranscript": "Take a slow look around the room while it holds. Ordinary things are what people reach for later.",
-      "qaFlags": [
-        "warn:LONG_PAUSE"
-      ],
-      "lufs": -17.73,
-      "f0Med": 145.5,
-      "maxPauseMs": 1420,
-      "durSec": 7.24
+      "sttTranscript": "Have a look around while the room holds. People reach for small, ordinary things later.",
+      "qaScore": 99.7,
+      "qaFlags": [],
+      "lufs": -17.75,
+      "f0Med": 150.9,
+      "timbreSim": 0.996,
+      "maxPauseMs": 1000,
+      "durSec": 5.92,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_bridge_2",
@@ -843,15 +905,18 @@
           }
         }
       },
-      "synthHash": "027c09a73d01",
-      "audioSha256": "b5ac27ba61edc1b5",
+      "synthHash": "faa002d8d497",
+      "audioSha256": "e3f4778472fd4b00",
       "sttWer": 0,
-      "sttTranscript": "Ask whatever else you need before we run the warmth check.",
+      "sttTranscript": "Ask what you need to. Then I'll test how steady it is.",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -17.58,
-      "f0Med": 142.9,
-      "maxPauseMs": 0,
-      "durSec": 3.32
+      "lufs": -17.94,
+      "f0Med": 156.9,
+      "timbreSim": 0.994,
+      "maxPauseMs": 860,
+      "durSec": 3.99,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_qam_orig_1",
@@ -875,15 +940,18 @@
           }
         }
       },
-      "synthHash": "124777867bd0",
-      "audioSha256": "d972071d5ed9ea5e",
+      "synthHash": "b71d9244e746",
+      "audioSha256": "4806470b7e58c0c2",
       "sttWer": 0,
-      "sttTranscript": "They catch the train home, make dinner, and get on with an ordinary week.",
+      "sttTranscript": "They get the train home, make dinner, and get on with the week.",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -17.51,
-      "f0Med": 140.4,
-      "maxPauseMs": 330,
-      "durSec": 4.73
+      "lufs": -17.9,
+      "f0Med": 148.1,
+      "timbreSim": 0.996,
+      "maxPauseMs": 490,
+      "durSec": 4,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_qam_orig_2",
@@ -907,17 +975,18 @@
           }
         }
       },
-      "synthHash": "78bef6c4b91f",
-      "audioSha256": "2d5701356d77717c",
+      "synthHash": "ffa80b09a2d3",
+      "audioSha256": "e9f63c577bd6c180",
       "sttWer": 0,
-      "sttTranscript": "There's no line running back to you from their life. Once they step outside, your roads split for good.",
-      "qaFlags": [
-        "warn:LONG_PAUSE"
-      ],
-      "lufs": -17.81,
-      "f0Med": 135.6,
-      "maxPauseMs": 1400,
-      "durSec": 7.63
+      "sttTranscript": "Nothing runs back from their life to yours. Your roads split at the door.",
+      "qaScore": 99.7,
+      "qaFlags": [],
+      "lufs": -18.22,
+      "f0Med": 156.9,
+      "timbreSim": 0.992,
+      "maxPauseMs": 810,
+      "durSec": 6.03,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_qam_edit_1",
@@ -941,17 +1010,18 @@
           }
         }
       },
-      "synthHash": "f621b72cb8d1",
-      "audioSha256": "6d6fd06c804b472d",
+      "synthHash": "dfd789d3b8b9",
+      "audioSha256": "c10651b422c68c98",
       "sttWer": 0,
-      "sttTranscript": "Listen to the rain on the awning and the hum of that desk lamp. Nothing in here has been trimmed yet.",
-      "qaFlags": [
-        "warn:LONG_PAUSE"
-      ],
-      "lufs": -17.31,
-      "f0Med": 133.3,
-      "maxPauseMs": 1370,
-      "durSec": 8.03
+      "sttTranscript": "Because nothing's been taken yet. Everything up to that pen is there.",
+      "qaScore": 98.3,
+      "qaFlags": [],
+      "lufs": -17.84,
+      "f0Med": 170.2,
+      "timbreSim": 0.996,
+      "maxPauseMs": 950,
+      "durSec": 4.42,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_qam_edit_2",
@@ -975,15 +1045,18 @@
           }
         }
       },
-      "synthHash": "2ab5dedbb618",
-      "audioSha256": "202f2beea0602bda",
+      "synthHash": "65dae9f6abb7",
+      "audioSha256": "2ccd2533358cdb9a",
       "sttWer": 0,
-      "sttTranscript": "If anyone ever asks you to trade old memories for sharper focus later, they have to ask you to your face.",
+      "sttTranscript": "If anyone ever wants some of it they have to ask you first. You're allowed to say no.",
+      "qaScore": 99.1,
       "qaFlags": [],
-      "lufs": -18.16,
-      "f0Med": 156.9,
-      "maxPauseMs": 630,
-      "durSec": 6.84
+      "lufs": -17.7,
+      "f0Med": 145.5,
+      "timbreSim": 0.997,
+      "maxPauseMs": 1070,
+      "durSec": 5.64,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_qam_job_1",
@@ -1007,17 +1080,17 @@
           }
         }
       },
-      "synthHash": "24349c36e172",
-      "audioSha256": "eb7210f111251637",
+      "synthHash": "9fad6185babc",
+      "audioSha256": "30b9fc4b6f0417a1",
       "sttWer": 0,
-      "sttTranscript": "Four or five mornings a week, yes. You learn to pour the coffee before people wake up, not after.",
-      "qaScore": 100,
+      "sttTranscript": "Four or five mornings a week. You learn to put the tissues out before they wake up. Not after.",
+      "qaScore": 99.5,
       "qaFlags": [],
-      "lufs": -18.02,
-      "f0Med": 156.9,
-      "timbreSim": 0.992,
-      "maxPauseMs": 1120,
-      "durSec": 7.21,
+      "lufs": -17.82,
+      "f0Med": 158.4,
+      "timbreSim": 0.997,
+      "maxPauseMs": 890,
+      "durSec": 7.19,
       "takeUsed": 2
     },
     {
@@ -1042,15 +1115,18 @@
           }
         }
       },
-      "synthHash": "ffcb64f63a72",
-      "audioSha256": "0e16495ba251f556",
+      "synthHash": "5f545cd9de9d",
+      "audioSha256": "5659512e92476523",
       "sttWer": 0,
-      "sttTranscript": "Most people ask the same three questions, stare at their hands for a minute, and get surprisingly practical.",
+      "sttTranscript": "Most people ask the same three questions, stare at their hands, then get very practical.",
+      "qaScore": 99,
       "qaFlags": [],
-      "lufs": -17.91,
-      "f0Med": 156.9,
-      "maxPauseMs": 600,
-      "durSec": 7.13
+      "lufs": -17.76,
+      "f0Med": 163.3,
+      "timbreSim": 0.997,
+      "maxPauseMs": 860,
+      "durSec": 7.08,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_qam_job_3",
@@ -1074,15 +1150,18 @@
           }
         }
       },
-      "synthHash": "b57e4c0ab6fc",
-      "audioSha256": "c63317f7fdd43fa2",
+      "synthHash": "03d6dbea024f",
+      "audioSha256": "95768244bdea5fa5",
       "sttWer": 0,
-      "sttTranscript": "Nobody handles it cleanly, and nobody has to.",
+      "sttTranscript": "One woman asked for a receipt. I gave her one. She seemed to feel better.",
+      "qaScore": 99,
       "qaFlags": [],
-      "lufs": -17.54,
-      "f0Med": 141.6,
-      "maxPauseMs": 980,
-      "durSec": 4.27
+      "lufs": -17.73,
+      "f0Med": 163.3,
+      "timbreSim": 0.995,
+      "maxPauseMs": 730,
+      "durSec": 5.39,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_qam_solid",
@@ -1106,17 +1185,17 @@
           }
         }
       },
-      "synthHash": "2bb362e43028",
-      "audioSha256": "90cb7e2b1de80d00",
+      "synthHash": "5592e6b83928",
+      "audioSha256": "6723e505dfb24df4",
       "sttWer": 0,
-      "sttTranscript": "Good. Let's see how the room feels when the dial moves.",
-      "qaScore": 100,
+      "sttTranscript": "Good. Watch the desk while the dial moves.",
+      "qaScore": 98.3,
       "qaFlags": [],
-      "lufs": -17.44,
-      "f0Med": 129,
-      "timbreSim": 0.997,
-      "maxPauseMs": 820,
-      "durSec": 3.94,
+      "lufs": -17.01,
+      "f0Med": 139.1,
+      "timbreSim": 0.99,
+      "maxPauseMs": 900,
+      "durSec": 3.43,
       "takeUsed": 2
     },
     {
@@ -1141,18 +1220,18 @@
           }
         }
       },
-      "synthHash": "436db3d4baf7",
-      "audioSha256": "b264116d414dcb91",
+      "synthHash": "04630ca93d09",
+      "audioSha256": "22a3a979ae0ccc3b",
       "sttWer": 0,
-      "sttTranscript": "No. They shook my hand at the door and left the rest to us.",
-      "qaScore": 100,
+      "sttTranscript": "No. They shook my hand at the door, and that was the last I saw of them.",
+      "qaScore": 97.9,
       "qaFlags": [],
-      "lufs": -17.58,
-      "f0Med": 137.9,
-      "timbreSim": 0.998,
-      "maxPauseMs": 1170,
-      "durSec": 4.8,
-      "takeUsed": 4
+      "lufs": -18.01,
+      "f0Med": 135.6,
+      "timbreSim": 0.995,
+      "maxPauseMs": 1100,
+      "durSec": 5.84,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_cal_1",
@@ -1176,15 +1255,18 @@
           }
         }
       },
-      "synthHash": "00103804f823",
-      "audioSha256": "5598da8ebc608b1f",
+      "synthHash": "36898f6a26ed",
+      "audioSha256": "3239348249d5005f",
       "sttWer": 0,
-      "sttTranscript": "Before I hand you off, I need to run the warmth check. Right now you're sitting at a full hundred percent.",
+      "sttTranscript": "Keep your eyes on the desk. I'm going to turn the dial down for a second.",
+      "qaScore": 98.2,
       "qaFlags": [],
-      "lufs": -17.76,
-      "f0Med": 142.9,
-      "maxPauseMs": 1050,
-      "durSec": 7.84
+      "lufs": -17.47,
+      "f0Med": 137.9,
+      "timbreSim": 0.997,
+      "maxPauseMs": 960,
+      "durSec": 4.78,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_cal_2",
@@ -1208,15 +1290,18 @@
           }
         }
       },
-      "synthHash": "a504d919d8d1",
-      "audioSha256": "708ff775b20343b6",
+      "synthHash": "2deb1033e6ee",
+      "audioSha256": "69e21f2ed0dac387",
       "sttWer": 0,
-      "sttTranscript": "Watch the room while I sweep the dial down and back up, so you feel warmth and cold clarity before anyone asks later.",
+      "sttTranscript": "I want you to know what losing this morning feels like before anyone ever offers it to you.",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -17.8,
+      "lufs": -18.03,
       "f0Med": 156.9,
-      "maxPauseMs": 670,
-      "durSec": 8.49
+      "timbreSim": 0.997,
+      "maxPauseMs": 0,
+      "durSec": 5.17,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_cal_a1",
@@ -1240,15 +1325,18 @@
           }
         }
       },
-      "synthHash": "55ebb4718ecd",
-      "audioSha256": "8a876b50b429e359",
+      "synthHash": "27cad86a0d5e",
+      "audioSha256": "8430b33c8c6b7373",
       "sttWer": 0,
-      "sttTranscript": "I know. Remember how cold that felt if anyone ever asks you to trade memories away for sharper focus.",
+      "sttTranscript": "I know. Remember that if anyone offers you a trade later.",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -17.98,
-      "f0Med": 160,
-      "maxPauseMs": 690,
-      "durSec": 7.34
+      "lufs": -17.46,
+      "f0Med": 148.1,
+      "timbreSim": 0.996,
+      "maxPauseMs": 1200,
+      "durSec": 4.28,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_cal_b1",
@@ -1272,15 +1360,18 @@
           }
         }
       },
-      "synthHash": "2b86bb35c90f",
-      "audioSha256": "37a6e35a690f32c3",
+      "synthHash": "edf74aa7e988",
+      "audioSha256": "36441106f4343a6f",
       "sttWer": 0,
-      "sttTranscript": "It always feels neat and fast down there. Empty walls, clean thoughts. Just remember what went missing to make it quiet.",
+      "sttTranscript": "It does down there. Tidy and fast. Just notice what had to go missing to make it quiet.",
+      "qaScore": 98.2,
       "qaFlags": [],
-      "lufs": -17.69,
-      "f0Med": 150.9,
-      "maxPauseMs": 900,
-      "durSec": 8.93
+      "lufs": -17.39,
+      "f0Med": 137.9,
+      "timbreSim": 0.998,
+      "maxPauseMs": 1330,
+      "durSec": 8.08,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_cal_c1",
@@ -1304,15 +1395,18 @@
           }
         }
       },
-      "synthHash": "1729b75a7eb9",
-      "audioSha256": "4fda3e067562ea45",
+      "synthHash": "03d56c728ee0",
+      "audioSha256": "aa3e19f4a017a040",
       "sttWer": 0,
-      "sttTranscript": "I'm sorry. Personal names are stripped during copying, so your memories don't tangle, though the feeling behind them stays.",
+      "sttTranscript": "I'm sorry. That part doesn't come all the way back up.",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -17.77,
-      "f0Med": 140.4,
-      "maxPauseMs": 1180,
-      "durSec": 9.61
+      "lufs": -17.25,
+      "f0Med": 156.9,
+      "timbreSim": 0.987,
+      "maxPauseMs": 1040,
+      "durSec": 4.09,
+      "takeUsed": 4
     },
     {
       "lineId": "pro_ast_settle_1",
@@ -1336,17 +1430,18 @@
           }
         }
       },
-      "synthHash": "b09bf1b16c4c",
-      "audioSha256": "93b8c10bb6c3b4df",
-      "sttWer": 0.059,
-      "sttTranscript": "Settling you at 70% now. Warm enough to stay yourself. Steady enough for what comes next.",
-      "qaFlags": [
-        "warn:LONG_PAUSE"
-      ],
-      "lufs": -17.73,
-      "f0Med": 145.5,
-      "maxPauseMs": 1390,
-      "durSec": 8.64
+      "synthHash": "d74c982a75de",
+      "audioSha256": "9ebc9aeda121f809",
+      "sttWer": 0,
+      "sttTranscript": "Bringing you back to 90. Names don't go into the copy. So that's as full as it gets.",
+      "qaScore": 100,
+      "qaFlags": [],
+      "lufs": -17.96,
+      "f0Med": 153.8,
+      "timbreSim": 0.996,
+      "maxPauseMs": 840,
+      "durSec": 7.03,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_settle_2",
@@ -1370,15 +1465,18 @@
           }
         }
       },
-      "synthHash": "3865eb77a8fc",
-      "audioSha256": "e7e44d40c766a042",
+      "synthHash": "1e1afd208148",
+      "audioSha256": "10f33631a887a68e",
       "sttWer": 0,
-      "sttTranscript": "I'm only the bridge between your last morning and whoever wakes you up next. Ask whatever's left on your mind.",
+      "sttTranscript": "I'm only the bridge between your last morning and whoever wakes you next. What's left on your mind?",
+      "qaScore": 99.1,
       "qaFlags": [],
-      "lufs": -17.61,
-      "f0Med": 150.9,
-      "maxPauseMs": 810,
-      "durSec": 7.17
+      "lufs": -17.8,
+      "f0Med": 145.5,
+      "timbreSim": 0.997,
+      "maxPauseMs": 1260,
+      "durSec": 6.44,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_qa2_where_1",
@@ -1402,15 +1500,18 @@
           }
         }
       },
-      "synthHash": "0467d653c585",
-      "audioSha256": "2a2d1d6cb5b6276c",
+      "synthHash": "49592645ccc9",
+      "audioSha256": "573b07eb2c466bd8",
       "sttWer": 0,
-      "sttTranscript": "No. They never put the job on the intake sheet.",
+      "sttTranscript": "No, they don't put the job on the intake sheet.",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -17.2,
-      "f0Med": 148.1,
-      "maxPauseMs": 1000,
-      "durSec": 3.97
+      "lufs": -17.01,
+      "f0Med": 160,
+      "timbreSim": 0.996,
+      "maxPauseMs": 410,
+      "durSec": 2.83,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_qa2_where_2",
@@ -1434,17 +1535,17 @@
           }
         }
       },
-      "synthHash": "de2b83772f33",
-      "audioSha256": "4519b3f54d329e96",
+      "synthHash": "c57806746343",
+      "audioSha256": "9ea704d4f3f0478a",
       "sttWer": 0,
-      "sttTranscript": "You could wake up running a shipping bay for an afternoon, or wake up somewhere much quieter.",
-      "qaScore": 99.7,
+      "sttTranscript": "Could be a freight dock for an afternoon. Could be somewhere a lot quieter.",
+      "qaScore": 99.2,
       "qaFlags": [],
-      "lufs": -17.85,
-      "f0Med": 158.4,
+      "lufs": -17.45,
+      "f0Med": 161.6,
       "timbreSim": 0.997,
-      "maxPauseMs": 590,
-      "durSec": 5.46,
+      "maxPauseMs": 1150,
+      "durSec": 5.81,
       "takeUsed": 2
     },
     {
@@ -1469,15 +1570,20 @@
           }
         }
       },
-      "synthHash": "8f738991782d",
-      "audioSha256": "6a311e06158ff7dd",
+      "synthHash": "8bfeeac9736c",
+      "audioSha256": "961b335b9177e532",
       "sttWer": 0,
-      "sttTranscript": "Whoever watches over your shift will step in during rest breaks and check how steady your memories hold.",
-      "qaFlags": [],
-      "lufs": -17.61,
-      "f0Med": 144.2,
-      "maxPauseMs": 920,
-      "durSec": 6.84
+      "sttTranscript": "Whoever looks after your shift will check in on you while you rest.",
+      "qaScore": 85,
+      "qaFlags": [
+        "MID_CLIP_PITCH_JUMP:-34%"
+      ],
+      "lufs": -17.45,
+      "f0Med": 160,
+      "timbreSim": 0.994,
+      "maxPauseMs": 200,
+      "durSec": 3.86,
+      "takeUsed": 4
     },
     {
       "lineId": "pro_ast_qa2_focus_2",
@@ -1501,15 +1607,18 @@
           }
         }
       },
-      "synthHash": "7cbbd354d011",
-      "audioSha256": "9f0d63e2d0493297",
+      "synthHash": "1bd0e212b532",
+      "audioSha256": "d5b824865cfc2002",
       "sttWer": 0,
-      "sttTranscript": "They'll call it routine upkeep. Even when what they're offering is trimming pieces of this morning away.",
+      "sttTranscript": "They'll call it upkeep. Sometimes it means cutting pieces of this morning away.",
+      "qaScore": 99.2,
       "qaFlags": [],
-      "lufs": -17.92,
-      "f0Med": 160,
-      "maxPauseMs": 900,
-      "durSec": 6.3
+      "lufs": -17.58,
+      "f0Med": 161.6,
+      "timbreSim": 0.997,
+      "maxPauseMs": 960,
+      "durSec": 5.14,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_qa2_see_1",
@@ -1533,15 +1642,18 @@
           }
         }
       },
-      "synthHash": "5a102c7ab2c3",
-      "audioSha256": "e50ccb8b33072670",
+      "synthHash": "263156cd0518",
+      "audioSha256": "d948e5e81c276557",
       "sttWer": 0,
-      "sttTranscript": "Hard to say. If your mind keeps room for an intake desk and a paper cup of cold coffee, maybe.",
+      "sttTranscript": "Hard to say. It depends what you hang on to.",
+      "qaScore": 100,
       "qaFlags": [],
-      "lufs": -17.97,
-      "f0Med": 156.9,
-      "maxPauseMs": 1100,
-      "durSec": 7.24
+      "lufs": -17.61,
+      "f0Med": 153.8,
+      "timbreSim": 0.999,
+      "maxPauseMs": 790,
+      "durSec": 3.58,
+      "takeUsed": 2
     },
     {
       "lineId": "pro_ast_qa2_see_2",
@@ -1565,15 +1677,18 @@
           }
         }
       },
-      "synthHash": "3645e1e58e85",
-      "audioSha256": "1379f78b4dff7cd5",
+      "synthHash": "97c211193e47",
+      "audioSha256": "c3efa54e1797588b",
       "sttWer": 0,
-      "sttTranscript": "Either way. Look after whoever's in that chair when things go quiet.",
+      "sttTranscript": "If it's me, say hello. I won't know who you are, but I'll be polite about it.",
+      "qaScore": 99.1,
       "qaFlags": [],
-      "lufs": -17.55,
+      "lufs": -18.18,
       "f0Med": 145.5,
-      "maxPauseMs": 670,
-      "durSec": 4.61
+      "timbreSim": 0.996,
+      "maxPauseMs": 940,
+      "durSec": 6.76,
+      "takeUsed": 1
     },
     {
       "lineId": "pro_ast_close_1",
@@ -1597,15 +1712,18 @@
           }
         }
       },
-      "synthHash": "7e13959074c6",
-      "audioSha256": "5cef7d286c67ae0c",
+      "synthHash": "e5228e646c57",
+      "audioSha256": "f1bdd934c2db128e",
       "sttWer": 0,
-      "sttTranscript": "Everything checks out. Take a breath, and meet whoever's waiting on the wake signal.",
+      "sttTranscript": "Everything checks out. Breathe in, and go and meet whoever's waiting.",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -17.4,
-      "f0Med": 150.9,
-      "maxPauseMs": 840,
-      "durSec": 5.89
+      "lufs": -17.87,
+      "f0Med": 156.9,
+      "timbreSim": 0.997,
+      "maxPauseMs": 820,
+      "durSec": 5.66,
+      "takeUsed": 2
     },
     {
       "lineId": "wake2_anim_transfer",
@@ -1640,14 +1758,17 @@
         }
       },
       "synthHash": "bfcfb52c9c8c",
-      "audioSha256": "c9aaf83cd03ead9b",
+      "audioSha256": "4b383942ed0864f5",
       "sttWer": 0,
       "sttTranscript": "Good morning. Take a moment. Waking cold always jars a little when your thoughts come back online.",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -18.7,
-      "f0Med": 80.8,
-      "maxPauseMs": 730,
-      "durSec": 7
+      "lufs": -18.32,
+      "f0Med": 76.9,
+      "timbreSim": 0.981,
+      "maxPauseMs": 810,
+      "durSec": 7.02,
+      "takeUsed": 2
     },
     {
       "lineId": "wake2_anim_transfer_2",
@@ -1682,14 +1803,17 @@
         }
       },
       "synthHash": "039192a9bf25",
-      "audioSha256": "4f899f4d8f3e0611",
+      "audioSha256": "10f00ad617f1eddf",
       "sttWer": 0,
-      "sttTranscript": "I am the ship's caretaker. Back home, your mind became standard software copied for short shifts. This post is different.",
+      "sttTranscript": "I am the ship's caretaker. Back home your mind became standard software, copied for short shifts. This post is different.",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -18.5,
+      "lufs": -17.88,
       "f0Med": 76.9,
-      "maxPauseMs": 990,
-      "durSec": 8.77
+      "timbreSim": 0.961,
+      "maxPauseMs": 750,
+      "durSec": 8.26,
+      "takeUsed": 2
     },
     {
       "lineId": "wake2_qao_who_1",
@@ -1724,14 +1848,17 @@
         }
       },
       "synthHash": "fa2e6ed994df",
-      "audioSha256": "eea9bd3d70b4ea67",
+      "audioSha256": "449db625f0e6a26a",
       "sttWer": 0,
       "sttTranscript": "No, I am an automated caretaker built into this hull, not the assistant at the intake desk.",
+      "qaScore": 99.2,
       "qaFlags": [],
-      "lufs": -17.93,
-      "f0Med": 86,
-      "maxPauseMs": 680,
-      "durSec": 6.43
+      "lufs": -18.7,
+      "f0Med": 82.5,
+      "timbreSim": 0.989,
+      "maxPauseMs": 750,
+      "durSec": 6.39,
+      "takeUsed": 1
     },
     {
       "lineId": "wake2_qao_who_2",
@@ -1766,14 +1893,17 @@
         }
       },
       "synthHash": "bc119a95a293",
-      "audioSha256": "49da4b61c21e1994",
+      "audioSha256": "9ce34002267be804",
       "sttWer": 0,
       "sttTranscript": "My job is keeping the ship running and watching how well your thoughts hold up during a watch.",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -18.04,
-      "f0Med": 77.7,
-      "maxPauseMs": 0,
-      "durSec": 6.16
+      "lufs": -17.68,
+      "f0Med": 75.5,
+      "timbreSim": 0.987,
+      "maxPauseMs": 440,
+      "durSec": 5.77,
+      "takeUsed": 1
     },
     {
       "lineId": "wake2_qao_copies_1",
@@ -1808,14 +1938,17 @@
         }
       },
       "synthHash": "c2d14bc7e0c9",
-      "audioSha256": "430752d9633692ae",
+      "audioSha256": "d456ba7d47a66b65",
       "sttWer": 0,
-      "sttTranscript": "short shifts, sorting freight, routing ferries, tending orbital docks.",
+      "sttTranscript": "Short shifts sorting freight, routing ferries, tending orbital docks.",
+      "qaScore": 99.5,
       "qaFlags": [],
-      "lufs": -18.08,
-      "f0Med": 79.2,
-      "maxPauseMs": 620,
-      "durSec": 6.29
+      "lufs": -18.41,
+      "f0Med": 76.2,
+      "timbreSim": 0.976,
+      "maxPauseMs": 460,
+      "durSec": 4.71,
+      "takeUsed": 2
     },
     {
       "lineId": "wake2_qao_copies_2",
@@ -1850,16 +1983,16 @@
         }
       },
       "synthHash": "b95190d77ae8",
-      "audioSha256": "654596cc3c5b5b04",
+      "audioSha256": "465f561a395021b0",
       "sttWer": 0,
-      "sttTranscript": "Most run stripped down for a few hours, so they never miss a home they cannot reach, then shut down cleanly.",
-      "qaScore": 100,
+      "sttTranscript": "Most run stripped down for a few hours so they never miss a home they cannot reach, then shut down cleanly.",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -17.58,
-      "f0Med": 76.9,
+      "lufs": -17.66,
+      "f0Med": 75.5,
       "timbreSim": 0.992,
-      "maxPauseMs": 590,
-      "durSec": 8.02,
+      "maxPauseMs": 580,
+      "durSec": 7.8,
       "takeUsed": 2
     },
     {
@@ -1895,14 +2028,17 @@
         }
       },
       "synthHash": "8a286587e53d",
-      "audioSha256": "1d380d8a6b2a7479",
+      "audioSha256": "c6457c6c406cfb10",
       "sttWer": 0,
       "sttTranscript": "The clinic room was a stored morning on your intake file, not a real room on board.",
+      "qaScore": 100,
       "qaFlags": [],
-      "lufs": -17.63,
-      "f0Med": 80,
-      "maxPauseMs": 540,
-      "durSec": 6.12
+      "lufs": -17.91,
+      "f0Med": 78.4,
+      "timbreSim": 0.979,
+      "maxPauseMs": 550,
+      "durSec": 5.36,
+      "takeUsed": 2
     },
     {
       "lineId": "wake2_qao_where_2",
@@ -1937,14 +2073,17 @@
         }
       },
       "synthHash": "acacfa3c303a",
-      "audioSha256": "c3bf8681e0fab62d",
+      "audioSha256": "c6748b4e5aa21267",
       "sttWer": 0,
       "sttTranscript": "Right now you are running inside a deep space survey hull, well clear of any city or harbor.",
+      "qaScore": 99.8,
       "qaFlags": [],
-      "lufs": -17.64,
-      "f0Med": 75.5,
-      "maxPauseMs": 680,
-      "durSec": 6.68
+      "lufs": -17.89,
+      "f0Med": 77.7,
+      "timbreSim": 0.995,
+      "maxPauseMs": 600,
+      "durSec": 6.01,
+      "takeUsed": 2
     },
     {
       "lineId": "wake2_qao_where_3",
@@ -1979,14 +2118,17 @@
         }
       },
       "synthHash": "e6b1885d2e0e",
-      "audioSha256": "22ca9e6057a0f788",
+      "audioSha256": "0832b7fef38464e7",
       "sttWer": 0,
       "sttTranscript": "Your eyes out here are the ship's telescopes, once we open the shutters.",
+      "qaScore": 99.9,
       "qaFlags": [],
-      "lufs": -17.97,
-      "f0Med": 73.1,
-      "maxPauseMs": 390,
-      "durSec": 4.21
+      "lufs": -18.44,
+      "f0Med": 78.8,
+      "timbreSim": 0.975,
+      "maxPauseMs": 260,
+      "durSec": 4.31,
+      "takeUsed": 2
     },
     {
       "lineId": "wake2_anim_epochs_1",
@@ -2021,14 +2163,17 @@
         }
       },
       "synthHash": "a21ad61af3b3",
-      "audioSha256": "2036a526b2b389ca",
+      "audioSha256": "db58240cd0512edb",
       "sttWer": 0,
-      "sttTranscript": "Your original died forty-one thousand eight hundred and two years ago.",
+      "sttTranscript": "Your original died 41,802 years ago.",
+      "qaScore": 99.9,
       "qaFlags": [],
-      "lufs": -18.36,
-      "f0Med": 76.2,
-      "maxPauseMs": 270,
-      "durSec": 4.54
+      "lufs": -18.53,
+      "f0Med": 78.1,
+      "timbreSim": 0.992,
+      "maxPauseMs": 280,
+      "durSec": 4.29,
+      "takeUsed": 1
     },
     {
       "lineId": "wake2_anim_epochs_2",
@@ -2063,14 +2208,17 @@
         }
       },
       "synthHash": "6e369bb1f1fe",
-      "audioSha256": "0586753e36339b10",
-      "sttWer": 0.375,
+      "audioSha256": "ed1c272ed02d7ce3",
+      "sttWer": 0,
       "sttTranscript": "Since launch, 1,417 watches have woken on this ship before you.",
+      "qaScore": 99.8,
       "qaFlags": [],
-      "lufs": -17.95,
-      "f0Med": 79.6,
-      "maxPauseMs": 330,
-      "durSec": 5.9
+      "lufs": -17.98,
+      "f0Med": 77.7,
+      "timbreSim": 0.998,
+      "maxPauseMs": 400,
+      "durSec": 5.78,
+      "takeUsed": 1
     },
     {
       "lineId": "wake2_qa_math_1",
@@ -2105,14 +2253,17 @@
         }
       },
       "synthHash": "4bea81f30fc4",
-      "audioSha256": "0a51d99a4474a920",
+      "audioSha256": "23a05e02ec96dabc",
       "sttWer": 0,
       "sttTranscript": "A human mind starts fraying after about two years of waking time, so each copy sleeps for decades between watches.",
+      "qaScore": 99.8,
       "qaFlags": [],
-      "lufs": -17.9,
-      "f0Med": 76.2,
-      "maxPauseMs": 520,
-      "durSec": 7.62
+      "lufs": -18.08,
+      "f0Med": 77.7,
+      "timbreSim": 0.988,
+      "maxPauseMs": 680,
+      "durSec": 7.65,
+      "takeUsed": 1
     },
     {
       "lineId": "wake2_qa_math_2",
@@ -2146,15 +2297,18 @@
           }
         }
       },
-      "synthHash": "dc255649fa61",
-      "audioSha256": "7051b3881c933ceb",
+      "synthHash": "33fe99a35f3a",
+      "audioSha256": "0b92951eca1689fa",
       "sttWer": 0,
-      "sttTranscript": "Deep sleep eases that strain, unless drift climbs high enough that we trim an old memory to buy more time.",
+      "sttTranscript": "Deep sleep eases that strain. If the strain grows too heavy, letting an old memory go can buy more time.",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -17.66,
-      "f0Med": 78.1,
-      "maxPauseMs": 590,
-      "durSec": 7.16
+      "lufs": -17.92,
+      "f0Med": 80,
+      "timbreSim": 0.995,
+      "maxPauseMs": 880,
+      "durSec": 8.66,
+      "takeUsed": 1
     },
     {
       "lineId": "wake2_qa_hum_1",
@@ -2189,14 +2343,17 @@
         }
       },
       "synthHash": "e14196d391f1",
-      "audioSha256": "f7ce025d8f780863",
+      "audioSha256": "d50a2c2524ef8eb9",
       "sttWer": 0.083,
       "sttTranscript": "Yes. Navigation beacons confirm humanity still lives around Seoul and Alpha Centauri.",
+      "qaScore": 98.7,
       "qaFlags": [],
-      "lufs": -17.92,
-      "f0Med": 76.9,
-      "maxPauseMs": 580,
-      "durSec": 6.17
+      "lufs": -17.77,
+      "f0Med": 78.8,
+      "timbreSim": 0.994,
+      "maxPauseMs": 690,
+      "durSec": 7.28,
+      "takeUsed": 2
     },
     {
       "lineId": "wake2_qa_hum_2",
@@ -2231,14 +2388,17 @@
         }
       },
       "synthHash": "6d11bfea70de",
-      "audioSha256": "70175acf43160bb9",
-      "sttWer": 0.25,
+      "audioSha256": "1f9096b98a7968f4",
+      "sttWer": 0,
       "sttTranscript": "How people changed over 41,000 years is outside my logs.",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -17.93,
-      "f0Med": 75.5,
+      "lufs": -17.74,
+      "f0Med": 76.9,
+      "timbreSim": 0.997,
       "maxPauseMs": 0,
-      "durSec": 4.43
+      "durSec": 4.29,
+      "takeUsed": 2
     },
     {
       "lineId": "wake2_qa_hum_3",
@@ -2273,14 +2433,17 @@
         }
       },
       "synthHash": "90459406d7dc",
-      "audioSha256": "9f455918495b4c18",
+      "audioSha256": "c3b825085e7fa9fd",
       "sttWer": 0,
       "sttTranscript": "Nobody back home actively listens on these old survey channels anymore.",
+      "qaScore": 99.5,
       "qaFlags": [],
-      "lufs": -18.18,
-      "f0Med": 78.4,
+      "lufs": -17.82,
+      "f0Med": 76.2,
+      "timbreSim": 0.995,
       "maxPauseMs": 0,
-      "durSec": 5.49
+      "durSec": 5.44,
+      "takeUsed": 1
     },
     {
       "lineId": "wake2_qa_prior_1",
@@ -2315,14 +2478,17 @@
         }
       },
       "synthHash": "e00c7102e14d",
-      "audioSha256": "d93295fea0ea9a56",
+      "audioSha256": "e63ea64a37f940ed",
       "sttWer": 0,
       "sttTranscript": "They finished their two-year watches, handed their notes to the log, and were shut down.",
+      "qaScore": 99.5,
       "qaFlags": [],
-      "lufs": -17.76,
-      "f0Med": 85.1,
-      "maxPauseMs": 560,
-      "durSec": 6.58
+      "lufs": -18,
+      "f0Med": 80.8,
+      "timbreSim": 0.99,
+      "maxPauseMs": 460,
+      "durSec": 6.18,
+      "takeUsed": 1
     },
     {
       "lineId": "wake2_qa_prior_2",
@@ -2357,16 +2523,16 @@
         }
       },
       "synthHash": "a0ebbf93c5da",
-      "audioSha256": "ee40de3508047f3f",
+      "audioSha256": "a884c910b00f859d",
       "sttWer": 0,
       "sttTranscript": "A few left brief entries in the Hull archives when they thought something was worth passing along.",
-      "qaScore": 100,
+      "qaScore": 99.5,
       "qaFlags": [],
-      "lufs": -18.47,
-      "f0Med": 76.9,
-      "timbreSim": 0.982,
+      "lufs": -18.61,
+      "f0Med": 76.2,
+      "timbreSim": 0.98,
       "maxPauseMs": 0,
-      "durSec": 5.32,
+      "durSec": 5.3,
       "takeUsed": 1
     },
     {
@@ -2402,14 +2568,17 @@
         }
       },
       "synthHash": "a00019903a58",
-      "audioSha256": "e179686751e0fa98",
+      "audioSha256": "7604c1036e08039d",
       "sttWer": 0,
       "sttTranscript": "To you it was an hour ago. That continuity is why you are here, instead of an automated script.",
+      "qaScore": 100,
       "qaFlags": [],
-      "lufs": -18.15,
-      "f0Med": 73.4,
-      "maxPauseMs": 610,
-      "durSec": 6.22
+      "lufs": -18.19,
+      "f0Med": 78.4,
+      "timbreSim": 0.994,
+      "maxPauseMs": 660,
+      "durSec": 6.45,
+      "takeUsed": 2
     },
     {
       "lineId": "wake2_c1_b1",
@@ -2444,14 +2613,17 @@
         }
       },
       "synthHash": "2f005bc59976",
-      "audioSha256": "927f178bed7caa02",
+      "audioSha256": "2e9b79dbfc42e66e",
       "sttWer": 0,
       "sttTranscript": "Far enough from any star that the sky goes quiet. Let me put the local chart up.",
+      "qaScore": 99.5,
       "qaFlags": [],
-      "lufs": -18.29,
-      "f0Med": 75.5,
-      "maxPauseMs": 970,
-      "durSec": 5.56
+      "lufs": -18.1,
+      "f0Med": 76.2,
+      "timbreSim": 0.971,
+      "maxPauseMs": 1140,
+      "durSec": 5.9,
+      "takeUsed": 1
     },
     {
       "lineId": "wake2_anim_shell_1",
@@ -2486,16 +2658,16 @@
         }
       },
       "synthHash": "e93dd0c1aec0",
-      "audioSha256": "214745ab9d067e32",
+      "audioSha256": "7ef04746f5389f79",
       "sttWer": 0,
       "sttTranscript": "We are one station in a wide net of survey probes, set 10 light years out around Earth and Alpha Centauri.",
-      "qaScore": 100,
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -18.61,
+      "lufs": -18.31,
       "f0Med": 80,
-      "timbreSim": 0.997,
-      "maxPauseMs": 280,
-      "durSec": 8.2,
+      "timbreSim": 0.995,
+      "maxPauseMs": 350,
+      "durSec": 8.23,
       "takeUsed": 1
     },
     {
@@ -2531,16 +2703,16 @@
         }
       },
       "synthHash": "07fbb46de3eb",
-      "audioSha256": "3876894ffbf6445c",
+      "audioSha256": "e73a61ec492e34d6",
       "sttWer": 0,
-      "sttTranscript": "Many other copies of you keep watch across that net. Probe 1420 is your nearest neighbor, 14 light minutes out.",
-      "qaScore": 100,
+      "sttTranscript": "Many other copies of you keep watch across that net. Probe fourteen twenty is your nearest neighbor, fourteen light minutes out.",
+      "qaScore": 99.8,
       "qaFlags": [],
-      "lufs": -18.15,
-      "f0Med": 78.1,
-      "timbreSim": 0.996,
-      "maxPauseMs": 750,
-      "durSec": 8.41,
+      "lufs": -18.27,
+      "f0Med": 79.2,
+      "timbreSim": 0.995,
+      "maxPauseMs": 770,
+      "durSec": 9.32,
       "takeUsed": 1
     },
     {
@@ -2576,14 +2748,17 @@
         }
       },
       "synthHash": "72b7a3b650fc",
-      "audioSha256": "4ba03abcf9edb567",
+      "audioSha256": "d13d36c5a2f318ed",
       "sttWer": 0,
       "sttTranscript": "Home is full of dust, glare, and radio noise that drown out faint signals.",
+      "qaScore": 100,
       "qaFlags": [],
-      "lufs": -18.64,
-      "f0Med": 79.2,
-      "maxPauseMs": 440,
-      "durSec": 5.96
+      "lufs": -18.11,
+      "f0Med": 78.4,
+      "timbreSim": 0.994,
+      "maxPauseMs": 330,
+      "durSec": 6.04,
+      "takeUsed": 2
     },
     {
       "lineId": "wake2_qas_dist_2",
@@ -2618,14 +2793,17 @@
         }
       },
       "synthHash": "1040adca15a5",
-      "audioSha256": "99aa6feabea815d5",
+      "audioSha256": "eba974369f2c72cc",
       "sttWer": 0,
-      "sttTranscript": "Out here the dark is clean enough to catch details that vanish anywhere near a busy star.",
+      "sttTranscript": "Out here, the dark is clean enough to catch details that vanish anywhere near a busy star.",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -17.89,
-      "f0Med": 78.4,
-      "maxPauseMs": 0,
-      "durSec": 5.26
+      "lufs": -17.63,
+      "f0Med": 76.9,
+      "timbreSim": 0.989,
+      "maxPauseMs": 500,
+      "durSec": 5.98,
+      "takeUsed": 1
     },
     {
       "lineId": "wake2_qas_peer_1",
@@ -2660,17 +2838,17 @@
         }
       },
       "synthHash": "9a26a551a724",
-      "audioSha256": "5d94595a714efbd2",
+      "audioSha256": "4e7ed4491e7529f2",
       "sttWer": 0,
-      "sttTranscript": "Dozens of hulls ring Sol and Alpha Centauri so the array can cross-check the sky from every angle.",
+      "sttTranscript": "Dozens of hulls ring Sol and Alpha Centauri, so the array can cross-check the sky from every angle.",
       "qaScore": 100,
       "qaFlags": [],
-      "lufs": -17.73,
-      "f0Med": 81.2,
-      "timbreSim": 0.994,
-      "maxPauseMs": 0,
-      "durSec": 6.08,
-      "takeUsed": 1
+      "lufs": -18.17,
+      "f0Med": 78.4,
+      "timbreSim": 0.995,
+      "maxPauseMs": 420,
+      "durSec": 6.54,
+      "takeUsed": 2
     },
     {
       "lineId": "wake2_qas_peer_2",
@@ -2705,16 +2883,16 @@
         }
       },
       "synthHash": "75c6c38dc4a3",
-      "audioSha256": "383f313aa2ff7022",
+      "audioSha256": "5080ec93ddca83c2",
       "sttWer": 0,
       "sttTranscript": "If one mirror has dust or a flaw, a neighboring hull rules it out before anyone chases a ghost.",
-      "qaScore": 100,
+      "qaScore": 99.8,
       "qaFlags": [],
-      "lufs": -17.93,
-      "f0Med": 82.9,
-      "timbreSim": 0.992,
-      "maxPauseMs": 690,
-      "durSec": 7.44,
+      "lufs": -18.22,
+      "f0Med": 79.2,
+      "timbreSim": 0.993,
+      "maxPauseMs": 720,
+      "durSec": 7.43,
       "takeUsed": 1
     },
     {
@@ -2750,16 +2928,16 @@
         }
       },
       "synthHash": "a06d6c188f64",
-      "audioSha256": "47e27a97d70b4d9d",
+      "audioSha256": "bb51883a99d24c94",
       "sttWer": 0,
       "sttTranscript": "Distant hulls sit light hours or light years out on staggered clocks. So probe 1420 is your live link.",
-      "qaScore": 100,
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -18.06,
-      "f0Med": 77.7,
-      "timbreSim": 0.988,
-      "maxPauseMs": 490,
-      "durSec": 7.82,
+      "lufs": -17.96,
+      "f0Med": 75.5,
+      "timbreSim": 0.985,
+      "maxPauseMs": 570,
+      "durSec": 7.27,
       "takeUsed": 1
     },
     {
@@ -2795,16 +2973,16 @@
         }
       },
       "synthHash": "3d4adb563949",
-      "audioSha256": "b016e6b9b91d57ad",
+      "audioSha256": "22a7f95a215699ab",
       "sttWer": 0,
-      "sttTranscript": "Even 14 light minutes each way takes half an hour per reply, so both ships slow your clocks between messages.",
-      "qaScore": 100,
+      "sttTranscript": "Even fourteen light minutes each way takes half an hour per reply, so both ships slow your clocks between messages.",
+      "qaScore": 99.8,
       "qaFlags": [],
-      "lufs": -17.85,
-      "f0Med": 82.5,
-      "timbreSim": 0.994,
-      "maxPauseMs": 580,
-      "durSec": 7.51,
+      "lufs": -17.75,
+      "f0Med": 79.2,
+      "timbreSim": 0.983,
+      "maxPauseMs": 560,
+      "durSec": 8.13,
       "takeUsed": 1
     },
     {
@@ -2840,16 +3018,16 @@
         }
       },
       "synthHash": "c93496bc0d69",
-      "audioSha256": "0376e56429bdbc54",
+      "audioSha256": "4b39113823a313c0",
       "sttWer": 0.077,
       "sttTranscript": "Neither of you feels the weight while the radio signal crosses between hulls.",
-      "qaScore": 98.9,
+      "qaScore": 98.6,
       "qaFlags": [],
-      "lufs": -18.17,
-      "f0Med": 77.7,
+      "lufs": -18.12,
+      "f0Med": 76.9,
       "timbreSim": 0.997,
-      "maxPauseMs": 430,
-      "durSec": 4.61,
+      "maxPauseMs": 410,
+      "durSec": 5.16,
       "takeUsed": 1
     },
     {
@@ -2885,14 +3063,17 @@
         }
       },
       "synthHash": "b67fa3853882",
-      "audioSha256": "1804cf446cc27b4a",
+      "audioSha256": "ad1e9e01db72df0a",
       "sttWer": 0,
-      "sttTranscript": "only one thing, and it comes with a hard boundary built into the hull.",
+      "sttTranscript": "Only one thing, and it comes with a hard boundary built into the hull.",
+      "qaScore": 99.8,
       "qaFlags": [],
-      "lufs": -18.14,
-      "f0Med": 80.4,
-      "maxPauseMs": 660,
-      "durSec": 4.69
+      "lufs": -17.63,
+      "f0Med": 79.2,
+      "timbreSim": 0.978,
+      "maxPauseMs": 480,
+      "durSec": 4.96,
+      "takeUsed": 1
     },
     {
       "lineId": "wake2_c2_b1",
@@ -2927,14 +3108,17 @@
         }
       },
       "synthHash": "d196789ec8b6",
-      "audioSha256": "04ee29564dba11b4",
+      "audioSha256": "6a9b523dc30dfcc6",
       "sttWer": 0,
       "sttTranscript": "One rule about how this ship divides the work between us.",
+      "qaScore": 99.2,
       "qaFlags": [],
-      "lufs": -18.37,
-      "f0Med": 80.8,
+      "lufs": -17.92,
+      "f0Med": 74.8,
+      "timbreSim": 0.99,
       "maxPauseMs": 0,
-      "durSec": 4.64
+      "durSec": 3.85,
+      "takeUsed": 1
     },
     {
       "lineId": "wake2_anim_blind_1",
@@ -2969,14 +3153,17 @@
         }
       },
       "synthHash": "0a1987ec8c38",
-      "audioSha256": "1c29a7191c103b2b",
+      "audioSha256": "88ab850d8b8df94f",
       "sttWer": 0,
       "sttTranscript": "There is no wire between me and the telescopes. I am sealed off from the sky and cannot see a single star.",
+      "qaScore": 99.8,
       "qaFlags": [],
-      "lufs": -17.94,
-      "f0Med": 77.3,
-      "maxPauseMs": 560,
-      "durSec": 7.78
+      "lufs": -18.4,
+      "f0Med": 77.7,
+      "timbreSim": 0.989,
+      "maxPauseMs": 660,
+      "durSec": 7.23,
+      "takeUsed": 2
     },
     {
       "lineId": "wake2_anim_blind_2",
@@ -3011,14 +3198,17 @@
         }
       },
       "synthHash": "544bbb7986df",
-      "audioSha256": "c390d09010e56772",
+      "audioSha256": "5630efe9c24e73c8",
       "sttWer": 0,
       "sttTranscript": "You watch the sky and log what is out there. I watch how your mind holds up over a two-year shift.",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -17.69,
-      "f0Med": 78.8,
-      "maxPauseMs": 820,
-      "durSec": 6.61
+      "lufs": -17.98,
+      "f0Med": 76.9,
+      "timbreSim": 0.982,
+      "maxPauseMs": 620,
+      "durSec": 6.73,
+      "takeUsed": 2
     },
     {
       "lineId": "wake2_qa_blind_1",
@@ -3053,14 +3243,17 @@
         }
       },
       "synthHash": "b3c765877b8f",
-      "audioSha256": "2bf24aa92da1566d",
+      "audioSha256": "0589c2c72b6ec0b9",
       "sttWer": 0,
       "sttTranscript": "If a tired mind starts seeing patterns that aren't there, it should never be able to fool the ship's caretaker.",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -18.18,
-      "f0Med": 77.7,
-      "maxPauseMs": 900,
-      "durSec": 7.39
+      "lufs": -17.77,
+      "f0Med": 75.5,
+      "timbreSim": 0.977,
+      "maxPauseMs": 550,
+      "durSec": 6.57,
+      "takeUsed": 1
     },
     {
       "lineId": "wake2_qa_blind_2",
@@ -3095,14 +3288,17 @@
         }
       },
       "synthHash": "0a957df1f770",
-      "audioSha256": "532d16ee9d7690a0",
+      "audioSha256": "aca4feccefc29f9f",
       "sttWer": 0,
       "sttTranscript": "Keeping me blind to the sky means I judge only how steady you are, not whatever you claim to see.",
+      "qaScore": 100,
       "qaFlags": [],
-      "lufs": -18.13,
+      "lufs": -18.43,
       "f0Med": 78.4,
-      "maxPauseMs": 540,
-      "durSec": 7.56
+      "timbreSim": 0.992,
+      "maxPauseMs": 530,
+      "durSec": 7.22,
+      "takeUsed": 1
     },
     {
       "lineId": "wake2_qa_blind_3",
@@ -3137,14 +3333,17 @@
         }
       },
       "synthHash": "b91266a158d0",
-      "audioSha256": "89851c315391323c",
+      "audioSha256": "913c1376f57f7599",
       "sttWer": 0,
-      "sttTranscript": "Your instruments stay yours. Your steadiness stays mine.",
+      "sttTranscript": "Your instruments stay yours, your steadiness stays mine.",
+      "qaScore": 99.1,
       "qaFlags": [],
-      "lufs": -18.06,
-      "f0Med": 76.2,
-      "maxPauseMs": 720,
-      "durSec": 4.93
+      "lufs": -18.12,
+      "f0Med": 74.1,
+      "timbreSim": 0.977,
+      "maxPauseMs": 440,
+      "durSec": 4.38,
+      "takeUsed": 2
     },
     {
       "lineId": "wake2_qa_cost_1",
@@ -3178,15 +3377,18 @@
           }
         }
       },
-      "synthHash": "e842aae01fdb",
-      "audioSha256": "26fc1ba50294f4b9",
+      "synthHash": "631153bc506d",
+      "audioSha256": "1c60e6f892e9b9f4",
       "sttWer": 0,
-      "sttTranscript": "Keeping your personal memories leaves more warmth in your thoughts, at the cost of faster strain and softer focus.",
+      "sttTranscript": "Keeping every personal memory keeps you whole, at the cost of heavier mental strain and slightly softer focus on the glass.",
+      "qaScore": 99.8,
       "qaFlags": [],
-      "lufs": -18.09,
-      "f0Med": 83.8,
-      "maxPauseMs": 480,
-      "durSec": 6.95
+      "lufs": -18.15,
+      "f0Med": 77.7,
+      "timbreSim": 0.988,
+      "maxPauseMs": 780,
+      "durSec": 7.48,
+      "takeUsed": 1
     },
     {
       "lineId": "wake2_qa_cost_2",
@@ -3220,15 +3422,18 @@
           }
         }
       },
-      "synthHash": "9dcc29d6a4b9",
-      "audioSha256": "62c7cc2e8a594d36",
+      "synthHash": "cfa31ccba92f",
+      "audioSha256": "4809c5f99bfa5d14",
       "sttWer": 0,
-      "sttTranscript": "Trimming an old memory calms that strain and sharpens how clearly the telescopes focus, though you never get it back.",
+      "sttTranscript": "Letting an old memory go calms that strain and sharpens what the telescopes resolve. Though once gone, it never comes back.",
+      "qaScore": 99.7,
       "qaFlags": [],
       "lufs": -18.09,
-      "f0Med": 75.5,
-      "maxPauseMs": 660,
-      "durSec": 7.1
+      "f0Med": 80,
+      "timbreSim": 0.991,
+      "maxPauseMs": 640,
+      "durSec": 8.15,
+      "takeUsed": 2
     },
     {
       "lineId": "wake2_qa_sleep_1",
@@ -3263,14 +3468,17 @@
         }
       },
       "synthHash": "b6daf0b518c3",
-      "audioSha256": "30b7f59ccca06de2",
+      "audioSha256": "6e529454b467c229",
       "sttWer": 0,
-      "sttTranscript": "Yes. Every few months I put you under to let your mind settle, and we check how well you are holding up.",
+      "sttTranscript": "Yes, every few months I put you under to let your mind settle, and we check how well you are holding up.",
+      "qaScore": 99.4,
       "qaFlags": [],
       "lufs": -17.91,
-      "f0Med": 74.1,
-      "maxPauseMs": 640,
-      "durSec": 6.69
+      "f0Med": 75.5,
+      "timbreSim": 0.993,
+      "maxPauseMs": 590,
+      "durSec": 6.59,
+      "takeUsed": 2
     },
     {
       "lineId": "wake2_qa_sleep_2",
@@ -3305,14 +3513,17 @@
         }
       },
       "synthHash": "c776df725963",
-      "audioSha256": "c8ef3f545abf456b",
+      "audioSha256": "cc28897648e22440",
       "sttWer": 0,
       "sttTranscript": "Nothing gets cut during those checks without your say-so.",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -18.1,
-      "f0Med": 74.8,
+      "lufs": -18.03,
+      "f0Med": 76.9,
+      "timbreSim": 0.963,
       "maxPauseMs": 0,
-      "durSec": 4.02
+      "durSec": 4.01,
+      "takeUsed": 2
     },
     {
       "lineId": "wake2_anim_aperture",
@@ -3347,17 +3558,17 @@
         }
       },
       "synthHash": "76a9572e622d",
-      "audioSha256": "b3b3f1f7be089ee6",
       "sttWer": 0,
-      "sttTranscript": "Opening the main shutters. Start with Sol and Alpha Centauri behind us and trace the anchor stars to lock our direction.",
-      "qaScore": 100,
+      "sttTranscript": "Opening the main shutters. Start with Sol and Alpha Centauri behind us, and trace the anchor stars to lock our direction.",
+      "qaScore": 99.1,
       "qaFlags": [],
-      "lufs": -17.86,
-      "f0Med": 79.2,
-      "timbreSim": 0.991,
-      "maxPauseMs": 660,
-      "durSec": 8.53,
-      "takeUsed": 2
+      "lufs": -17.78,
+      "f0Med": 82.9,
+      "timbreSim": 0.989,
+      "maxPauseMs": 860,
+      "durSec": 8.11,
+      "takeUsed": 5,
+      "audioSha256": "0938f9480a4d1c9c"
     },
     {
       "lineId": "wake2_anim_aperture_2",
@@ -3392,14 +3603,17 @@
         }
       },
       "synthHash": "20347ca45e97",
-      "audioSha256": "313b87bdf8da9900",
+      "audioSha256": "bd6dab97bf5e54e2",
       "sttWer": 0,
       "sttTranscript": "After that, match M57's light bands to check your prism. Probe 1420's channel opens once both checks hold.",
+      "qaScore": 99.8,
       "qaFlags": [],
-      "lufs": -18.32,
-      "f0Med": 83.3,
-      "maxPauseMs": 990,
-      "durSec": 9.25
+      "lufs": -18.02,
+      "f0Med": 79.2,
+      "timbreSim": 0.992,
+      "maxPauseMs": 670,
+      "durSec": 9,
+      "takeUsed": 2
     },
     {
       "lineId": "intro_sib_open",
@@ -3438,15 +3652,18 @@
           }
         }
       },
-      "synthHash": "49175ba39e4c",
-      "audioSha256": "f3d4970aaffa1c11",
+      "synthHash": "e20cc3fabcb3",
+      "audioSha256": "dafa8bcd24588ecb",
       "sttWer": 0,
-      "sttTranscript": "Oh good, you answered. My dish has been staring at empty space since your M57 prism check cleared.",
+      "sttTranscript": "Oh you're up. Good. I've been talking to my console for an hour, and it's a terrible listener.",
+      "qaScore": 99,
       "qaFlags": [],
-      "lufs": -16.72,
-      "f0Med": 119.4,
-      "maxPauseMs": 960,
-      "durSec": 8.22
+      "lufs": -18.11,
+      "f0Med": 99.4,
+      "timbreSim": 0.983,
+      "maxPauseMs": 860,
+      "durSec": 6.56,
+      "takeUsed": 2
     },
     {
       "lineId": "intro_sib_identity",
@@ -3485,15 +3702,20 @@
           }
         }
       },
-      "synthHash": "3e7a3b22a682",
-      "audioSha256": "c7ef3e3de8a0e498",
-      "sttWer": 0.042,
-      "sttTranscript": "Probe 1420. Next haul over 14 light minutes out. Same dead volunteer, same strange morning, except I woke six minutes ahead of you.",
-      "qaFlags": [],
-      "lufs": -17.71,
-      "f0Med": 105.3,
-      "maxPauseMs": 710,
-      "durSec": 10.87
+      "synthHash": "b2e5124acb15",
+      "audioSha256": "8877bf478ee954e2",
+      "sttWer": 0,
+      "sttTranscript": "It's me. Well, you. I woke up a few minutes before you, so technically, I'm the older one.",
+      "qaScore": 80,
+      "qaFlags": [
+        "LONG_PAUSE:1470ms"
+      ],
+      "lufs": -18.42,
+      "f0Med": 100.6,
+      "timbreSim": 0.956,
+      "maxPauseMs": 1470,
+      "durSec": 8.56,
+      "takeUsed": 3
     },
     {
       "lineId": "intro_sib_c1_a1",
@@ -3532,15 +3754,18 @@
           }
         }
       },
-      "synthHash": "16189fd5c0bc",
-      "audioSha256": "1f78f53a4baf9109",
+      "synthHash": "d3022e9b5a70",
+      "audioSha256": "7dc3543b8bd1d69b",
       "sttWer": 0,
-      "sttTranscript": "Tell me about it. Spent my first four minutes trying to crack knuckles I don't own anymore.",
+      "sttTranscript": "I tried to crack my knuckles for about ten minutes. I kept checking, like they might grow back.",
+      "qaScore": 98.6,
       "qaFlags": [],
-      "lufs": -18.5,
-      "f0Med": 102.6,
-      "maxPauseMs": 890,
-      "durSec": 5.88
+      "lufs": -18.28,
+      "f0Med": 114.3,
+      "timbreSim": 0.987,
+      "maxPauseMs": 740,
+      "durSec": 7,
+      "takeUsed": 2
     },
     {
       "lineId": "intro_sib_c1_b1",
@@ -3579,18 +3804,18 @@
           }
         }
       },
-      "synthHash": "e916ce90b72c",
-      "audioSha256": "87fc1a66115b102b",
+      "synthHash": "5393330eae43",
+      "audioSha256": "66a00c7e368c01d0",
       "sttWer": 0,
-      "sttTranscript": "A whole ring of us keeps any one hull from mistaking lens dust for a galaxy. Plus we unravel slower with a neighbor nearby.",
-      "qaScore": 100,
+      "sttTranscript": "Apparently it stops any one of us mistaking dust for a discovery. I think it's so we have someone to complain to.",
+      "qaScore": 98.2,
       "qaFlags": [],
-      "lufs": -17.93,
-      "f0Med": 95.2,
-      "timbreSim": 0.99,
-      "maxPauseMs": 930,
-      "durSec": 9.17,
-      "takeUsed": 1
+      "lufs": -17.89,
+      "f0Med": 94.7,
+      "timbreSim": 0.991,
+      "maxPauseMs": 850,
+      "durSec": 7.81,
+      "takeUsed": 2
     },
     {
       "lineId": "intro_sib_c1_c1",
@@ -3629,18 +3854,18 @@
           }
         }
       },
-      "synthHash": "73b874be3583",
-      "audioSha256": "11318d7e9b850a08",
+      "synthHash": "776f1a46958f",
+      "audioSha256": "8210f72ccadf0c0b",
       "sttWer": 0,
-      "sttTranscript": "Straight to work? Two amber specks astern and crisp spectrum lines. No trouble. Still feels strange calling those specks home.",
-      "qaScore": 100,
+      "sttTranscript": "Straight to work. Yes, both fine. Two yellow dots behind us, and I'm supposed to feel something about them.",
+      "qaScore": 98.7,
       "qaFlags": [],
-      "lufs": -17.85,
-      "f0Med": 90.9,
-      "timbreSim": 0.986,
-      "maxPauseMs": 740,
-      "durSec": 10.33,
-      "takeUsed": 6
+      "lufs": -18.19,
+      "f0Med": 97.6,
+      "timbreSim": 0.998,
+      "maxPauseMs": 890,
+      "durSec": 8.82,
+      "takeUsed": 1
     },
     {
       "lineId": "intro_sib_mid_ovs",
@@ -3679,15 +3904,18 @@
           }
         }
       },
-      "synthHash": "16177cc6bdc1",
-      "audioSha256": "4844c2855174027f",
+      "synthHash": "799b4bc59212",
+      "audioSha256": "689d5c0bb6d44ab4",
       "sttWer": 0,
-      "sttTranscript": "I didn't call just to compare morning headaches. I spotted something wrong in infrared, and I need second eyes before I call myself crazy.",
+      "sttTranscript": "That's not why I called though. I found something in the infrared, and I need you to tell me I'm wrong.",
+      "qaScore": 98.9,
       "qaFlags": [],
-      "lufs": -17.9,
-      "f0Med": 106.7,
-      "maxPauseMs": 700,
-      "durSec": 9.39
+      "lufs": -17.79,
+      "f0Med": 98.8,
+      "timbreSim": 0.976,
+      "maxPauseMs": 850,
+      "durSec": 7.46,
+      "takeUsed": 2
     },
     {
       "lineId": "intro_sib_qa_ovs_1",
@@ -3726,15 +3954,18 @@
           }
         }
       },
-      "synthHash": "e48984c7161a",
-      "audioSha256": "a1f156a6abc05022",
-      "sttWer": 0.1,
-      "sttTranscript": "I asked how many of the 1400 copies before us actually finished a two-year shift without getting trimmed.",
+      "synthHash": "4e3ac5271fe1",
+      "audioSha256": "c00a1f968b11f557",
+      "sttWer": 0,
+      "sttTranscript": "A bit. I asked how many of the ones before us got through their whole stretch without being trimmed.",
+      "qaScore": 98.1,
       "qaFlags": [],
-      "lufs": -18.13,
-      "f0Med": 105.3,
-      "maxPauseMs": 0,
-      "durSec": 6.37
+      "lufs": -18.29,
+      "f0Med": 94.1,
+      "timbreSim": 0.99,
+      "maxPauseMs": 520,
+      "durSec": 5.56,
+      "takeUsed": 2
     },
     {
       "lineId": "intro_sib_qa_ovs_2",
@@ -3773,15 +4004,20 @@
           }
         }
       },
-      "synthHash": "fd4c21ae3878",
-      "audioSha256": "2f2f9723b3b0b905",
+      "synthHash": "ea973088b1de",
       "sttWer": 0,
-      "sttTranscript": "It offered to trim some of my memories just for asking. Remember that during sleep checks, sound obsessed and they reach for the scissors.",
-      "qaFlags": [],
-      "lufs": -17.9,
-      "f0Med": 112.7,
-      "maxPauseMs": 680,
-      "durSec": 8.41
+      "sttTranscript": "It offered to trim me for asking very politely, like a dentist.",
+      "qaScore": 75.4,
+      "qaFlags": [
+        "SENTENCE_COLLAPSE:asking"
+      ],
+      "lufs": -18.94,
+      "f0Med": 101.3,
+      "timbreSim": 0.992,
+      "maxPauseMs": 1060,
+      "durSec": 5.25,
+      "takeUsed": 2,
+      "audioSha256": "60ef56a4f07c624f"
     },
     {
       "lineId": "intro_sib_qa_trim_1",
@@ -3820,15 +4056,18 @@
           }
         }
       },
-      "synthHash": "aa7a6fad9770",
-      "audioSha256": "7052a0b150ae3f45",
+      "synthHash": "cc309bdaf308",
+      "audioSha256": "e2ba84c098508f94",
       "sttWer": 0,
-      "sttTranscript": "It settles your nerves, buys extra months on the clock, and makes the telescopes clearer by cutting out emotional noise.",
+      "sttTranscript": "Mine offered. I said I'd think about it. First lie I've told it.",
+      "qaScore": 98.9,
       "qaFlags": [],
-      "lufs": -18.08,
-      "f0Med": 101.9,
-      "maxPauseMs": 650,
-      "durSec": 8.63
+      "lufs": -18.34,
+      "f0Med": 98.8,
+      "timbreSim": 0.987,
+      "maxPauseMs": 820,
+      "durSec": 5.05,
+      "takeUsed": 5
     },
     {
       "lineId": "intro_sib_qa_trim_2",
@@ -3867,15 +4106,18 @@
           }
         }
       },
-      "synthHash": "0a349106b744",
-      "audioSha256": "ece2dc9d982d7d35",
+      "synthHash": "a938b565c09d",
+      "audioSha256": "bf3da1940decdf46",
       "sttWer": 0,
-      "sttTranscript": "In exchange, you lose a real memory for good. Sounds tidy on paper until you wonder who is left looking through the glass.",
+      "sttTranscript": "And a room from home goes for good. I haven't worked out yet what that leaves.",
+      "qaScore": 97.6,
       "qaFlags": [],
-      "lufs": -17.99,
-      "f0Med": 94.1,
-      "maxPauseMs": 830,
-      "durSec": 9.42
+      "lufs": -19.51,
+      "f0Med": 90.9,
+      "timbreSim": 0.99,
+      "maxPauseMs": 880,
+      "durSec": 5.27,
+      "takeUsed": 1
     },
     {
       "lineId": "intro_sib_qa_home_1",
@@ -3914,17 +4156,17 @@
           }
         }
       },
-      "synthHash": "e3226b1ed96f",
-      "audioSha256": "508b74685c78011a",
+      "synthHash": "8c9dd383610a",
+      "audioSha256": "87a02ca3bdfa7f0e",
       "sttWer": 0,
-      "sttTranscript": "Rain on an awning, lukewarm coffee in a paper cup, and a kitchen I can't quite put a name to. All the odd little edges.",
-      "qaScore": 97.8,
+      "sttTranscript": "Mostly, there's a kitchen I can walk around in my head. I can't tell you who I'm walking around it with.",
+      "qaScore": 97.9,
       "qaFlags": [],
-      "lufs": -17.92,
-      "f0Med": 93.6,
-      "timbreSim": 0.98,
-      "maxPauseMs": 650,
-      "durSec": 9.12,
+      "lufs": -18.41,
+      "f0Med": 93,
+      "timbreSim": 0.983,
+      "maxPauseMs": 770,
+      "durSec": 7.17,
       "takeUsed": 2
     },
     {
@@ -3964,18 +4206,18 @@
           }
         }
       },
-      "synthHash": "7b179de338b3",
-      "audioSha256": "9ab97d437e7833d7",
+      "synthHash": "1d72fb6179d1",
+      "audioSha256": "cb9aa96d6af5f428",
       "sttWer": 0,
-      "sttTranscript": "Feels ridiculous guarding old breakfast habits ten light years past, Alpha Centauri. Yet here we are.",
-      "qaScore": 100,
+      "sttTranscript": "Which is a lot to feel about a kitchen from this far away.",
+      "qaScore": 97.9,
       "qaFlags": [],
-      "lufs": -17.81,
-      "f0Med": 85.1,
-      "timbreSim": 0.994,
-      "maxPauseMs": 840,
-      "durSec": 7.38,
-      "takeUsed": 4
+      "lufs": -17.82,
+      "f0Med": 93,
+      "timbreSim": 0.99,
+      "maxPauseMs": 0,
+      "durSec": 3.16,
+      "takeUsed": 2
     },
     {
       "lineId": "intro_sib_lead_ir_v2",
@@ -4014,15 +4256,18 @@
           }
         }
       },
-      "synthHash": "bb35f3a427e0",
-      "audioSha256": "1b119841c9acf020",
-      "sttWer": 0.188,
-      "sttTranscript": "Pull up cluster J 1419A and slide the light spectrum below into near infrared.",
+      "synthHash": "0418c73e217d",
+      "audioSha256": "eae2d99d1485d9ca",
+      "sttWer": 0,
+      "sttTranscript": "Pull up cluster J1419A and slide the spectrum down into near infrared.",
+      "qaScore": 99.3,
       "qaFlags": [],
-      "lufs": -18.18,
-      "f0Med": 97,
-      "maxPauseMs": 0,
-      "durSec": 6.56
+      "lufs": -18.03,
+      "f0Med": 109.6,
+      "timbreSim": 0.986,
+      "maxPauseMs": 550,
+      "durSec": 7.02,
+      "takeUsed": 1
     },
     {
       "lineId": "intro_sib_lead_ir_2",
@@ -4061,18 +4306,18 @@
           }
         }
       },
-      "synthHash": "7909f7164cc8",
-      "audioSha256": "969b7cf3ff5e431d",
+      "synthHash": "185f5ea9de54",
+      "audioSha256": "697809700d7965f3",
       "sttWer": 0,
-      "sttTranscript": "Gravity bends galaxy light into smooth curves other me. Whatever sits behind that cluster has sharp little notches along a dead straight line.",
-      "qaScore": 100,
+      "sttTranscript": "The galaxies behind it are bent into arcs, the way they should be. But there's a line back there that won't bend.",
+      "qaScore": 98.3,
       "qaFlags": [],
-      "lufs": -17.92,
+      "lufs": -18.65,
       "f0Med": 95.2,
-      "timbreSim": 0.996,
-      "maxPauseMs": 920,
-      "durSec": 9.6,
-      "takeUsed": 6
+      "timbreSim": 0.99,
+      "maxPauseMs": 980,
+      "durSec": 7.56,
+      "takeUsed": 1
     },
     {
       "lineId": "intro_sib_bye",
@@ -4111,15 +4356,18 @@
           }
         }
       },
-      "synthHash": "f174b0df60e4",
-      "audioSha256": "dc058b6516c52f51",
+      "synthHash": "82878a514648",
+      "audioSha256": "b6b7b26a129bd660",
       "sttWer": 0,
-      "sttTranscript": "If your overseer asks why your drift jumped, blame boot lag. Take a look for yourself.",
+      "sttTranscript": "Go and look. Then tell me I'm wrong.",
+      "qaScore": 99.6,
       "qaFlags": [],
-      "lufs": -18.43,
-      "f0Med": 100,
-      "maxPauseMs": 900,
-      "durSec": 7.61
+      "lufs": -17.89,
+      "f0Med": 102.6,
+      "timbreSim": 0.962,
+      "maxPauseMs": 730,
+      "durSec": 3,
+      "takeUsed": 2
     },
     {
       "lineId": "s1_call2_open_1",
@@ -4158,18 +4406,18 @@
           }
         }
       },
-      "synthHash": "cd581f5361b1",
-      "audioSha256": "03537175cddccf05",
+      "synthHash": "4fbefb51af9f",
+      "audioSha256": "3636f6b40e2078be",
       "sttWer": 0,
-      "sttTranscript": "You saw it too, didn't you? Your frame from cluster J1419A just came across my relay.",
-      "qaScore": 100,
+      "sttTranscript": "You saw it. Your frame just came through.",
+      "qaScore": 97.6,
       "qaFlags": [],
-      "lufs": -18.25,
-      "f0Med": 97.6,
-      "timbreSim": 0.985,
-      "maxPauseMs": 960,
-      "durSec": 7.44,
-      "takeUsed": 1
+      "lufs": -18.27,
+      "f0Med": 90.9,
+      "timbreSim": 0.982,
+      "maxPauseMs": 740,
+      "durSec": 3.71,
+      "takeUsed": 2
     },
     {
       "lineId": "s1_call2_open_2",
@@ -4208,17 +4456,17 @@
           }
         }
       },
-      "synthHash": "c8a8b504c825",
-      "audioSha256": "4d923a481e0e3d21",
+      "synthHash": "c64720def54e",
+      "audioSha256": "e909ea7acfd9bee7",
       "sttWer": 0,
-      "sttTranscript": "Exact same dead straight notch behind the bent galaxies. Two ships, fourteen light minutes apart. That's not mirror dust.",
-      "qaScore": 100,
+      "sttTranscript": "Same line, same place, different mirror. So it isn't my mirror. That's the good news, I think.",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -18.23,
-      "f0Med": 100,
+      "lufs": -18.78,
+      "f0Med": 101.3,
       "timbreSim": 0.991,
-      "maxPauseMs": 810,
-      "durSec": 10.22,
+      "maxPauseMs": 950,
+      "durSec": 9.23,
       "takeUsed": 1
     },
     {
@@ -4258,17 +4506,17 @@
           }
         }
       },
-      "synthHash": "5d5df496f41c",
-      "audioSha256": "bff4c16548e79bc8",
+      "synthHash": "aafd41b97c21",
+      "audioSha256": "f996d6fb0bdfa7c9",
       "sttWer": 0,
-      "sttTranscript": "Right. I stared at my own feed for ten minutes, hoping it was a scratch on the glass. No such luck.",
-      "qaScore": 85.6,
+      "sttTranscript": "No idea. I was really hoping you'd say dust.",
+      "qaScore": 97.6,
       "qaFlags": [],
-      "lufs": -18.76,
-      "f0Med": 106.7,
-      "timbreSim": 0.996,
-      "maxPauseMs": 760,
-      "durSec": 8.17,
+      "lufs": -17.67,
+      "f0Med": 90.9,
+      "timbreSim": 0.984,
+      "maxPauseMs": 930,
+      "durSec": 4.12,
       "takeUsed": 1
     },
     {
@@ -4308,18 +4556,18 @@
           }
         }
       },
-      "synthHash": "94877522bca6",
-      "audioSha256": "bea2adb541d83734",
+      "synthHash": "c92793c973a3",
+      "audioSha256": "4116dc1f705c9be1",
       "sttWer": 0,
-      "sttTranscript": "Two separate mirrors, different hull angles, same sharp corner down to the pixel. Hardware doesn't fail like that.",
-      "qaScore": 100,
+      "sttTranscript": "Different mirror, different angle, same corner to the pixel. Faults aren't that tidy.",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -18.3,
-      "f0Med": 101.3,
-      "timbreSim": 0.996,
-      "maxPauseMs": 860,
-      "durSec": 9.4,
-      "takeUsed": 1
+      "lufs": -18.71,
+      "f0Med": 107.4,
+      "timbreSim": 0.992,
+      "maxPauseMs": 1090,
+      "durSec": 7.21,
+      "takeUsed": 2
     },
     {
       "lineId": "s1_call2_r1_c",
@@ -4358,18 +4606,18 @@
           }
         }
       },
-      "synthHash": "727a174c251f",
-      "audioSha256": "63278dda400595d5",
+      "synthHash": "129a91957fca",
+      "audioSha256": "82018d74524747e4",
       "sttWer": 0,
-      "sttTranscript": "Yep. My caretaker already sent a quiet chime about my drift ticking up. Which brings us to the part nobody likes.",
-      "qaScore": 100,
+      "sttTranscript": "Mine too, which gets us to the part neither of us is going to like.",
+      "qaScore": 98.6,
       "qaFlags": [],
-      "lufs": -18.49,
-      "f0Med": 92,
-      "timbreSim": 0.994,
-      "maxPauseMs": 980,
-      "durSec": 8.81,
-      "takeUsed": 1
+      "lufs": -17.77,
+      "f0Med": 97,
+      "timbreSim": 0.989,
+      "maxPauseMs": 690,
+      "durSec": 4.76,
+      "takeUsed": 2
     },
     {
       "lineId": "s1_call2_sleep_1",
@@ -4408,18 +4656,18 @@
           }
         }
       },
-      "synthHash": "be8b35cb4eda",
-      "audioSha256": "23cb3b75c3510be7",
+      "synthHash": "d66395667e82",
+      "audioSha256": "910ee91e070398e4",
       "sttWer": 0,
-      "sttTranscript": "We have to go under for a sleep cycle soon. Staying awake too long makes a copied mind fray and repeat itself.",
-      "qaScore": 99.1,
+      "sttTranscript": "We have to go under soon. Stay awake too long, and a copy starts to fray. Repeats itself. Repeats itself.",
+      "qaScore": 99.6,
       "qaFlags": [],
-      "lufs": -18.45,
-      "f0Med": 105.3,
+      "lufs": -18.67,
+      "f0Med": 108.1,
       "timbreSim": 0.993,
-      "maxPauseMs": 810,
-      "durSec": 8.23,
-      "takeUsed": 1
+      "maxPauseMs": 850,
+      "durSec": 8.92,
+      "takeUsed": 3
     },
     {
       "lineId": "s1_call2_sleep_2",
@@ -4458,18 +4706,20 @@
           }
         }
       },
-      "synthHash": "d32f4c365677",
-      "audioSha256": "26690a925a446cd4",
+      "synthHash": "861e98382360",
+      "audioSha256": "6f11371e33b2a4fb",
       "sttWer": 0,
-      "sttTranscript": "Sleep settles the drift so we last our full two years. Just don't bring up straight lines when your caretaker checks in.",
-      "qaScore": 99.4,
-      "qaFlags": [],
-      "lufs": -17.83,
-      "f0Med": 101.3,
-      "timbreSim": 0.985,
-      "maxPauseMs": 730,
-      "durSec": 8.05,
-      "takeUsed": 2
+      "sttTranscript": "Sleep takes the edge off. That's the deal.",
+      "qaScore": 80,
+      "qaFlags": [
+        "PITCH_SHIFT:2.9st"
+      ],
+      "lufs": -18.1,
+      "f0Med": 88.9,
+      "timbreSim": 0.983,
+      "maxPauseMs": 1020,
+      "durSec": 3.76,
+      "takeUsed": 1
     },
     {
       "lineId": "s1_call2_qa_dream_1",
@@ -4508,18 +4758,18 @@
           }
         }
       },
-      "synthHash": "14b0b09b63e3",
-      "audioSha256": "720e2be448283fa4",
-      "sttWer": 0.053,
-      "sttTranscript": "My caretaker ran a quick cash test during boot. Drops you straight back into an ordinary room from home.",
-      "qaScore": 99.2,
+      "synthHash": "a1214979e712",
+      "audioSha256": "a7e5fecb00bed555",
+      "sttWer": 0,
+      "sttTranscript": "My overseer ran a test nap when I booted. It drops you into a room from home.",
+      "qaScore": 99.1,
       "qaFlags": [],
-      "lufs": -17.61,
-      "f0Med": 105.3,
-      "timbreSim": 0.985,
-      "maxPauseMs": 700,
-      "durSec": 7.17,
-      "takeUsed": 1
+      "lufs": -17.86,
+      "f0Med": 100,
+      "timbreSim": 0.987,
+      "maxPauseMs": 760,
+      "durSec": 5.16,
+      "takeUsed": 2
     },
     {
       "lineId": "s1_call2_qa_dream_2",
@@ -4558,17 +4808,17 @@
           }
         }
       },
-      "synthHash": "ff617876af30",
-      "audioSha256": "24c58dca7ecd3a3f",
+      "synthHash": "07daa1465b8a",
+      "audioSha256": "8af0495f7b0574ef",
       "sttWer": 0,
-      "sttTranscript": "Warm light, familiar voices, small habits. You just can't pull up anyone's name, no matter how hard you reach.",
-      "qaScore": 100,
+      "sttTranscript": "Ordinary stuff. Somebody across a table who knows you better than you'd like.",
+      "qaScore": 98.9,
       "qaFlags": [],
-      "lufs": -18.33,
-      "f0Med": 97,
-      "timbreSim": 0.996,
-      "maxPauseMs": 810,
-      "durSec": 9.78,
+      "lufs": -17.9,
+      "f0Med": 98.8,
+      "timbreSim": 0.976,
+      "maxPauseMs": 1050,
+      "durSec": 5.07,
       "takeUsed": 2
     },
     {
@@ -4608,17 +4858,17 @@
           }
         }
       },
-      "synthHash": "f08fe54f64bc",
-      "audioSha256": "58fd295c8b80eac1",
+      "synthHash": "9ce1b80a37d8",
+      "audioSha256": "1a27c1758bd15aa3",
       "sttWer": 0,
-      "sttTranscript": "It knows you watch stars, sure, but it's walled off from the scopes. Can't see a single pixel outside the hull.",
-      "qaScore": 100,
+      "sttTranscript": "Because it'll ask you to describe it, and you'll describe it, and then it'll ask how you've been sleeping.",
+      "qaScore": 98.9,
       "qaFlags": [],
-      "lufs": -17.85,
-      "f0Med": 108.1,
-      "timbreSim": 0.991,
-      "maxPauseMs": 740,
-      "durSec": 8.31,
+      "lufs": -18.19,
+      "f0Med": 112.7,
+      "timbreSim": 0.992,
+      "maxPauseMs": 440,
+      "durSec": 5.96,
       "takeUsed": 1
     },
     {
@@ -4658,18 +4908,18 @@
           }
         }
       },
-      "synthHash": "7a66c6d2a287",
-      "audioSha256": "bd9cfec5f998c7ea",
+      "synthHash": "ef88bcf56e89",
+      "audioSha256": "3c1889a2b794d842",
       "sttWer": 0,
-      "sttTranscript": "Tonight's just a calm baseline check. Still sound obsessed with straight lines, and it assumes you're fraying.",
-      "qaScore": 98.9,
+      "sttTranscript": "Tonight's only a baseline. Sound calm. Save the geometry for me.",
+      "qaScore": 98.5,
       "qaFlags": [],
-      "lufs": -17.99,
-      "f0Med": 98.8,
-      "timbreSim": 0.977,
-      "maxPauseMs": 750,
-      "durSec": 8.36,
-      "takeUsed": 3
+      "lufs": -17.82,
+      "f0Med": 96.4,
+      "timbreSim": 0.992,
+      "maxPauseMs": 660,
+      "durSec": 6.06,
+      "takeUsed": 4
     },
     {
       "lineId": "s1_call2_qa_net_1",
@@ -4708,18 +4958,18 @@
           }
         }
       },
-      "synthHash": "e438fb55b6e7",
-      "audioSha256": "c72c82930200effb",
+      "synthHash": "2ff3628d7050",
+      "audioSha256": "2ec3ca4925c9aa62",
       "sttWer": 0,
-      "sttTranscript": "The other hulls sit hours or years away by radio, and most wake on staggered schedules. I sent a ping outward anyway.",
-      "qaScore": 100,
+      "sttTranscript": "The others are hours or years away by radio, and half of them are asleep. I sent a ping anyway.",
+      "qaScore": 99.6,
       "qaFlags": [],
-      "lufs": -18.73,
-      "f0Med": 95.2,
-      "timbreSim": 0.988,
-      "maxPauseMs": 730,
-      "durSec": 9.06,
-      "takeUsed": 1
+      "lufs": -18.39,
+      "f0Med": 102.6,
+      "timbreSim": 0.982,
+      "maxPauseMs": 810,
+      "durSec": 7.14,
+      "takeUsed": 2
     },
     {
       "lineId": "s1_call2_qa_net_2",
@@ -4758,18 +5008,18 @@
           }
         }
       },
-      "synthHash": "e4670593d5b3",
-      "audioSha256": "48d9e17279dc839a",
+      "synthHash": "dc35f303a237",
+      "audioSha256": "ae5e8620154c52f6",
       "sttWer": 0,
-      "sttTranscript": "Until another copy answers back from across the shell, it's just you and me keeping track on this side.",
-      "qaScore": 100,
+      "sttTranscript": "Until somebody answers, it's you and me.",
+      "qaScore": 97.6,
       "qaFlags": [],
-      "lufs": -17.82,
-      "f0Med": 92,
-      "timbreSim": 0.997,
-      "maxPauseMs": 800,
-      "durSec": 6.84,
-      "takeUsed": 1
+      "lufs": -18.1,
+      "f0Med": 90.9,
+      "timbreSim": 0.961,
+      "maxPauseMs": 570,
+      "durSec": 3.95,
+      "takeUsed": 2
     },
     {
       "lineId": "s1_call2_carina_1",
@@ -4808,18 +5058,18 @@
           }
         }
       },
-      "synthHash": "74172fdc21c3",
-      "audioSha256": "f2d139d1c0ff6d3b",
+      "synthHash": "efff832f4038",
+      "audioSha256": "186e2fa0f429656e",
       "sttWer": 0.067,
-      "sttTranscript": "Good instinct. Swing over to Karina Rift Nursery and slide your spectrum to mid-infrared.",
-      "qaScore": 99,
+      "sttTranscript": "Good thinking. Swing over to Karina Rift Nursery and slide your spectrum to mid-infrared.",
+      "qaScore": 98.6,
       "qaFlags": [],
-      "lufs": -18.06,
-      "f0Med": 86,
-      "timbreSim": 0.985,
-      "maxPauseMs": 800,
-      "durSec": 6.96,
-      "takeUsed": 1
+      "lufs": -17.67,
+      "f0Med": 102.6,
+      "timbreSim": 0.976,
+      "maxPauseMs": 570,
+      "durSec": 6.49,
+      "takeUsed": 2
     },
     {
       "lineId": "s1_call2_carina_2",
@@ -4858,18 +5108,18 @@
           }
         }
       },
-      "synthHash": "4d456659be07",
-      "audioSha256": "cc96762515d8d42a",
+      "synthHash": "e0da9568a734",
+      "audioSha256": "6833cf2fecda4b17",
       "sttWer": 0,
-      "sttTranscript": "Sweep those dust cliffs to rule out local haze. Ping me when it clears, or head straight to sleep whenever you're ready.",
+      "sttTranscript": "If the line's still there behind those dust cliffs, it isn't local haze. Ping me after, or just go to sleep.",
       "qaScore": 100,
       "qaFlags": [],
-      "lufs": -17.57,
-      "f0Med": 97.6,
-      "timbreSim": 0.982,
-      "maxPauseMs": 950,
-      "durSec": 8.56,
-      "takeUsed": 2
+      "lufs": -18.24,
+      "f0Med": 105.3,
+      "timbreSim": 0.992,
+      "maxPauseMs": 760,
+      "durSec": 8.02,
+      "takeUsed": 1
     },
     {
       "lineId": "s1_call2_go_sleep_1",
@@ -4908,18 +5158,20 @@
           }
         }
       },
-      "synthHash": "e0c0beace9da",
-      "audioSha256": "ce7b04ca3647f6bf",
+      "synthHash": "200363c44bac",
+      "audioSha256": "590cb3b01eefabc9",
       "sttWer": 0,
-      "sttTranscript": "Smart call. Let the room hold you steady. Keep the straight edge off the log, and I'll catch you on the next shift.",
-      "qaScore": 100,
-      "qaFlags": [],
-      "lufs": -18.32,
-      "f0Med": 100.6,
-      "timbreSim": 0.994,
-      "maxPauseMs": 780,
-      "durSec": 7.94,
-      "takeUsed": 1
+      "sttTranscript": "Good call. Sleep. For once I get to be the one lying awake.",
+      "qaScore": 80.6,
+      "qaFlags": [
+        "PITCH_SHIFT:2.8st"
+      ],
+      "lufs": -17.74,
+      "f0Med": 89.4,
+      "timbreSim": 0.976,
+      "maxPauseMs": 970,
+      "durSec": 5.23,
+      "takeUsed": 5
     },
     {
       "lineId": "sib_open_both_warm",
@@ -4958,17 +5210,17 @@
           }
         }
       },
-      "synthHash": "6dc75f58b2d9",
-      "audioSha256": "904bcd2e33dca6f7",
+      "synthHash": "13f23e06f882",
+      "audioSha256": "836f44b97d7dffb9",
       "sttWer": 0,
-      "sttTranscript": "Oh good, you picked up. Talking to myself across 14 minutes of dark is weirdly comforting.",
-      "qaScore": 100,
+      "sttTranscript": "There you are. I've started narrating my own maintenance checks out loud. Please talk to me so I can stop.",
+      "qaScore": 99.1,
       "qaFlags": [],
-      "lufs": -18.1,
-      "f0Med": 105.3,
-      "timbreSim": 0.988,
-      "maxPauseMs": 780,
-      "durSec": 6.15,
+      "lufs": -18.26,
+      "f0Med": 100,
+      "timbreSim": 0.995,
+      "maxPauseMs": 940,
+      "durSec": 7.25,
       "takeUsed": 2
     },
     {
@@ -5008,18 +5260,18 @@
           }
         }
       },
-      "synthHash": "5d0003cb3726",
-      "audioSha256": "7df8cdc07a864d7b",
+      "synthHash": "c1f1cb7f50e9",
+      "audioSha256": "0220907f38d35fc2",
       "sttWer": 0,
-      "sttTranscript": "Hey me. Wait, you still sound warm. You haven't let your overseer trim anything yet?",
-      "qaScore": 100,
+      "sttTranscript": "Hello. You're right on time. What have you got for me?",
+      "qaScore": 98.9,
       "qaFlags": [],
-      "lufs": -17.14,
-      "f0Med": 94.7,
-      "timbreSim": 0.98,
+      "lufs": -17.92,
+      "f0Med": 98.8,
+      "timbreSim": 0.962,
       "maxPauseMs": 830,
-      "durSec": 6.25,
-      "takeUsed": 4
+      "durSec": 4.08,
+      "takeUsed": 2
     },
     {
       "lineId": "sib_open_peer_warmer",
@@ -5058,18 +5310,18 @@
           }
         }
       },
-      "synthHash": "850d9dd087c8",
-      "audioSha256": "4f8ad267ce4bebbb",
+      "synthHash": "8f84b8fb3484",
+      "audioSha256": "2e22b49ee7b67dc9",
       "sttWer": 0,
-      "sttTranscript": "Slow down. Your voice came in stripped flat. Did you already trim some memories?",
-      "qaScore": 100,
+      "sttTranscript": "Hang on, you sound like you're reading off a receipt. What did you give up over there?",
+      "qaScore": 99.8,
       "qaFlags": [],
-      "lufs": -17.13,
-      "f0Med": 89.9,
-      "timbreSim": 0.991,
-      "maxPauseMs": 890,
-      "durSec": 6.75,
-      "takeUsed": 2
+      "lufs": -18.36,
+      "f0Med": 106.7,
+      "timbreSim": 0.986,
+      "maxPauseMs": 790,
+      "durSec": 4.96,
+      "takeUsed": 1
     },
     {
       "lineId": "sib_open_both_cold",
@@ -5108,18 +5360,18 @@
           }
         }
       },
-      "synthHash": "b3e5b785ac28",
-      "audioSha256": "0c3531ff9ea028cb",
+      "synthHash": "f905241de184",
+      "audioSha256": "35f5ec855fd12f15",
       "sttWer": 0,
-      "sttTranscript": "I see your carrier packet clearly, other me. My buffer runs much quieter now. Read me your coordinates.",
-      "qaScore": 100,
+      "sttTranscript": "You first. I haven't got much today.",
+      "qaScore": 99.3,
       "qaFlags": [],
-      "lufs": -17.56,
-      "f0Med": 111.1,
-      "timbreSim": 0.978,
-      "maxPauseMs": 670,
-      "durSec": 6.76,
-      "takeUsed": 4
+      "lufs": -17.32,
+      "f0Med": 109.7,
+      "timbreSim": 0.973,
+      "maxPauseMs": 530,
+      "durSec": 2.79,
+      "takeUsed": 1
     },
     {
       "lineId": "sib_open_mid",
@@ -5158,15 +5410,18 @@
           }
         }
       },
-      "synthHash": "178b92f44741",
-      "audioSha256": "f7066d39f456cc7c",
+      "synthHash": "e235ed1e4436",
+      "audioSha256": "39c07809f277e834",
       "sttWer": 0,
-      "sttTranscript": "I'm here. My overseer gave us a short window before check-in. What are you seeing over there?",
+      "sttTranscript": "I'm here. I've got a few minutes before my check-in. What are you seeing?",
+      "qaScore": 98.9,
       "qaFlags": [],
-      "lufs": -17.73,
-      "f0Med": 117.6,
-      "maxPauseMs": 790,
-      "durSec": 6.32
+      "lufs": -17.4,
+      "f0Med": 98.8,
+      "timbreSim": 0.973,
+      "maxPauseMs": 970,
+      "durSec": 5.58,
+      "takeUsed": 2
     },
     {
       "lineId": "sib_bye_warm_warm",
@@ -5205,15 +5460,18 @@
           }
         }
       },
-      "synthHash": "0ca24b62e909",
-      "audioSha256": "b62ff598bdf7598a",
+      "synthHash": "ca2bd3e1529a",
+      "audioSha256": "64e559f72cf61a74",
       "sttWer": 0,
-      "sttTranscript": "No promises. Ping me if the horizon blinks first.",
+      "sttTranscript": "No promises. Call me if the sky does anything weird.",
+      "qaScore": 99.1,
       "qaFlags": [],
-      "lufs": -18.02,
-      "f0Med": 96.4,
-      "maxPauseMs": 690,
-      "durSec": 4.55
+      "lufs": -18.04,
+      "f0Med": 100,
+      "timbreSim": 0.994,
+      "maxPauseMs": 980,
+      "durSec": 4.84,
+      "takeUsed": 1
     },
     {
       "lineId": "sib_bye_warm_cold",
@@ -5252,18 +5510,18 @@
           }
         }
       },
-      "synthHash": "26e32840dd71",
-      "audioSha256": "fab8e2ae5c6ccb86",
+      "synthHash": "b773b0ff554a",
+      "audioSha256": "da5a3c7bee6d2aeb",
       "sttWer": 0,
-      "sttTranscript": "Understood. Returning to the survey sweep.",
-      "qaScore": 100,
+      "sttTranscript": "Fine. Back to it.",
+      "qaScore": 97.9,
       "qaFlags": [],
-      "lufs": -15.93,
-      "f0Med": 108.1,
-      "timbreSim": 0.975,
-      "maxPauseMs": 450,
-      "durSec": 2.7,
-      "takeUsed": 1
+      "lufs": -19.21,
+      "f0Med": 93,
+      "timbreSim": 0.954,
+      "maxPauseMs": 670,
+      "durSec": 1.65,
+      "takeUsed": 2
     },
     {
       "lineId": "sib_bye_mid_warm",
@@ -5302,17 +5560,17 @@
           }
         }
       },
-      "synthHash": "9aec1efae811",
-      "audioSha256": "fcffa3c3946d1628",
+      "synthHash": "c49b5ea9c90e",
+      "audioSha256": "3df23d4a9a98f416",
       "sttWer": 0,
-      "sttTranscript": "Got it. Holler if the sky does something weird again.",
-      "qaScore": 100,
+      "sttTranscript": "Go on then.",
+      "qaScore": 98.3,
       "qaFlags": [],
-      "lufs": -17.72,
-      "f0Med": 97.6,
-      "timbreSim": 0.99,
-      "maxPauseMs": 1040,
-      "durSec": 4.23,
+      "lufs": -17.88,
+      "f0Med": 95.2,
+      "timbreSim": 0.951,
+      "maxPauseMs": 0,
+      "durSec": 1.55,
       "takeUsed": 3
     },
     {
@@ -5352,18 +5610,18 @@
           }
         }
       },
-      "synthHash": "41a90dbfe41b",
-      "audioSha256": "7cb43a90101653fb",
+      "synthHash": "95357949a1c8",
+      "audioSha256": "064f7417fc9784c5",
       "sttWer": 0,
-      "sttTranscript": "Copy. Channel standing by.",
-      "qaScore": 100,
+      "sttTranscript": "Alright.",
+      "qaScore": 99.8,
       "qaFlags": [],
-      "lufs": -15.69,
-      "f0Med": 101.3,
-      "timbreSim": 0.986,
-      "maxPauseMs": 500,
-      "durSec": 2.27,
-      "takeUsed": 1
+      "lufs": -16.45,
+      "f0Med": 103.9,
+      "timbreSim": 0.91,
+      "maxPauseMs": 0,
+      "durSec": 0.72,
+      "takeUsed": 5
     },
     {
       "lineId": "sib_bye_cold_warm",
@@ -5402,18 +5660,18 @@
           }
         }
       },
-      "synthHash": "d1ce944dc6a9",
-      "audioSha256": "914bae91726842dc",
+      "synthHash": "28f7d3b1659e",
+      "audioSha256": "8da76e07193ebc00",
       "sttWer": 0,
-      "sttTranscript": "Right. Sure. Talk when you want to sound like yourself again.",
-      "qaScore": 100,
+      "sttTranscript": "Sure. Call when you want to sound like yourself again.",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -18.03,
-      "f0Med": 111.9,
-      "timbreSim": 0.99,
-      "maxPauseMs": 830,
-      "durSec": 4.04,
-      "takeUsed": 4
+      "lufs": -17.3,
+      "f0Med": 108.8,
+      "timbreSim": 0.995,
+      "maxPauseMs": 1030,
+      "durSec": 3.87,
+      "takeUsed": 1
     },
     {
       "lineId": "sib_bye_cold_cold",
@@ -5452,17 +5710,17 @@
           }
         }
       },
-      "synthHash": "38130813c08b",
-      "audioSha256": "d33d92518a0034a2",
+      "synthHash": "67c869c160a9",
+      "audioSha256": "215d810860a6088e",
       "sttWer": 0,
-      "sttTranscript": "Channel closed.",
-      "qaScore": 100,
+      "sttTranscript": "later.",
+      "qaScore": 98.1,
       "qaFlags": [],
-      "lufs": -15.81,
-      "f0Med": 122.1,
-      "timbreSim": 0.97,
+      "lufs": -15.55,
+      "f0Med": 94.1,
+      "timbreSim": 0.93,
       "maxPauseMs": 0,
-      "durSec": 1.16,
+      "durSec": 0.65,
       "takeUsed": 1
     },
     {
@@ -5502,18 +5760,20 @@
           }
         }
       },
-      "synthHash": "0be3ba2e249b",
-      "audioSha256": "5751bc23abdc7382",
-      "sttWer": 0,
-      "sttTranscript": "Oh I see it on cluster J1419A alright. Galaxies don't clip along a ruler edge with tiny matching notches inside the seam.",
-      "qaScore": 100,
-      "qaFlags": [],
-      "lufs": -17.94,
-      "f0Med": 101.3,
-      "timbreSim": 0.994,
-      "maxPauseMs": 960,
-      "durSec": 9.81,
-      "takeUsed": 6
+      "synthHash": "9b3496540b18",
+      "sttWer": 0.043,
+      "sttTranscript": "It does. On cluster J1419. Ah, galaxies don't line up like that. And the corner has smaller corners inside it.",
+      "qaScore": 70.5,
+      "qaFlags": [
+        "BOUNDARY_MIGRATION:a->nineteen"
+      ],
+      "lufs": -17.9,
+      "f0Med": 90.9,
+      "timbreSim": 0.998,
+      "maxPauseMs": 1070,
+      "durSec": 10.9,
+      "takeUsed": 3,
+      "audioSha256": "ead36321f1ecd02f"
     },
     {
       "lineId": "sib_seam_open_mid",
@@ -5552,18 +5812,18 @@
           }
         }
       },
-      "synthHash": "55d514c1f163",
-      "audioSha256": "734356bbc8cba908",
+      "synthHash": "ff826d0e966d",
+      "audioSha256": "2f1cfcff02255b4b",
       "sttWer": 0,
-      "sttTranscript": "I see it on cluster J1419A too. The edge repeats at smaller scales behind the cluster, almost like nested stairs.",
-      "qaScore": 100,
+      "sttTranscript": "Same on mine behind cluster J fourteen nineteen A. The closer you look, the more the edge repeats. Stairs inside stairs.",
+      "qaScore": 98.7,
       "qaFlags": [],
-      "lufs": -17.91,
-      "f0Med": 92.5,
-      "timbreSim": 0.987,
-      "maxPauseMs": 1120,
-      "durSec": 10.32,
-      "takeUsed": 3
+      "lufs": -17.64,
+      "f0Med": 97.6,
+      "timbreSim": 0.99,
+      "maxPauseMs": 890,
+      "durSec": 10.38,
+      "takeUsed": 1
     },
     {
       "lineId": "sib_seam_open_cold",
@@ -5602,17 +5862,17 @@
           }
         }
       },
-      "synthHash": "e3cc03bf98c7",
-      "audioSha256": "764acf68b3ad795a",
+      "synthHash": "bfa655cacdfc",
+      "audioSha256": "e01f7057d2c33e61",
       "sttWer": 0,
-      "sttTranscript": "Confirmed on cluster J1419A. Self-similar boundary notches persist across independent calibration passes.",
-      "qaScore": 100,
+      "sttTranscript": "Notches inside the notches. Behind cluster J1419A. Same on every pass.",
+      "qaScore": 99.9,
       "qaFlags": [],
-      "lufs": -17.78,
-      "f0Med": 105.3,
-      "timbreSim": 0.994,
-      "maxPauseMs": 650,
-      "durSec": 8.13,
+      "lufs": -17.57,
+      "f0Med": 106,
+      "timbreSim": 0.993,
+      "maxPauseMs": 600,
+      "durSec": 7.31,
       "takeUsed": 2
     },
     {
@@ -5652,15 +5912,18 @@
           }
         }
       },
-      "synthHash": "a1b471d05b98",
-      "audioSha256": "cf7674e46800203b",
+      "synthHash": "7017f328587f",
+      "audioSha256": "3f00bb33d2626237",
       "sttWer": 0,
-      "sttTranscript": "So you saw the inner notches too? I thought my mirror was faulty until your frame matched mine.",
+      "sttTranscript": "Good. I was running out of things to blame.",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -18.55,
-      "f0Med": 93,
-      "maxPauseMs": 790,
-      "durSec": 5.89
+      "lufs": -17.34,
+      "f0Med": 101.3,
+      "timbreSim": 0.971,
+      "maxPauseMs": 620,
+      "durSec": 2.95,
+      "takeUsed": 2
     },
     {
       "lineId": "sib_seam_center_warm_cold",
@@ -5699,18 +5962,18 @@
           }
         }
       },
-      "synthHash": "01e430d88d1c",
-      "audioSha256": "5e57264be48b1031",
+      "synthHash": "d328f7f051bf",
+      "audioSha256": "01a7c0b82144839e",
       "sttWer": 0,
-      "sttTranscript": "That matches probe 1420's reading. I've logged the repeating angles, do the same before your next rest cycle.",
-      "qaScore": 100,
+      "sttTranscript": "That matches mine. Write the angles down before you sleep.",
+      "qaScore": 99.6,
       "qaFlags": [],
-      "lufs": -17.37,
-      "f0Med": 103.2,
-      "timbreSim": 0.993,
-      "maxPauseMs": 550,
-      "durSec": 6.25,
-      "takeUsed": 1
+      "lufs": -17.58,
+      "f0Med": 102.6,
+      "timbreSim": 0.992,
+      "maxPauseMs": 480,
+      "durSec": 3.39,
+      "takeUsed": 2
     },
     {
       "lineId": "sib_seam_center_mid_warm",
@@ -5749,15 +6012,18 @@
           }
         }
       },
-      "synthHash": "1ce31017ae39",
-      "audioSha256": "89d9c6cb8c41ef6a",
+      "synthHash": "714cbcc26f15",
+      "audioSha256": "b44405a6b3c3834d",
       "sttWer": 0,
-      "sttTranscript": "Wait, you're taking that way too calmly, Other me. Dust doesn't copy itself across two ships.",
+      "sttTranscript": "You're very calm about that. Why are you calm about that?",
+      "qaScore": 99.2,
       "qaFlags": [],
-      "lufs": -18.52,
-      "f0Med": 111.1,
-      "maxPauseMs": 940,
-      "durSec": 7.02
+      "lufs": -18.83,
+      "f0Med": 110.4,
+      "timbreSim": 0.97,
+      "maxPauseMs": 890,
+      "durSec": 4.5,
+      "takeUsed": 1
     },
     {
       "lineId": "sib_seam_center_mid_cold",
@@ -5796,15 +6062,18 @@
           }
         }
       },
-      "synthHash": "a5caa079e865",
-      "audioSha256": "ee0814f7786a7563",
+      "synthHash": "e94774601f4b",
+      "audioSha256": "2ed543925fb6c10d",
       "sttWer": 0,
-      "sttTranscript": "Agreed. Identical repeating corners across fourteen light minutes rule out a mirror flaw. Keep it off the log.",
+      "sttTranscript": "Then I can stop cleaning it.",
+      "qaScore": 98.5,
       "qaFlags": [],
-      "lufs": -18.32,
-      "f0Med": 98.8,
-      "maxPauseMs": 960,
-      "durSec": 9.7
+      "lufs": -17.33,
+      "f0Med": 96.4,
+      "timbreSim": 0.997,
+      "maxPauseMs": 0,
+      "durSec": 1.72,
+      "takeUsed": 3
     },
     {
       "lineId": "sib_seam_center_cold_warm",
@@ -5843,15 +6112,18 @@
           }
         }
       },
-      "synthHash": "97526be0bf64",
-      "audioSha256": "bb47e8df06c97d92",
+      "synthHash": "2e107c9f4bd4",
+      "audioSha256": "16d462e0a355e03b",
       "sttWer": 0,
-      "sttTranscript": "Yeah, I traced the repeating notches too. Funny how you say it like a weather report.",
+      "sttTranscript": "Huh, you said that like a weather report.",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -17.86,
+      "lufs": -18.08,
       "f0Med": 101.3,
-      "maxPauseMs": 1130,
-      "durSec": 6.46
+      "timbreSim": 0.981,
+      "maxPauseMs": 800,
+      "durSec": 3.06,
+      "takeUsed": 4
     },
     {
       "lineId": "sib_seam_center_cold_cold",
@@ -5890,17 +6162,17 @@
           }
         }
       },
-      "synthHash": "c31894c68680",
-      "audioSha256": "d071eac325ada289",
+      "synthHash": "743a0e438778",
+      "audioSha256": "a145224211f4f73e",
       "sttWer": 0,
-      "sttTranscript": "The geometry is remarkably consistent. I'll keep cataloging independent bearings across the next shifts.",
-      "qaScore": 100,
+      "sttTranscript": "It's consistent. I'll keep logging bearings.",
+      "qaScore": 98.4,
       "qaFlags": [],
-      "lufs": -17.53,
-      "f0Med": 111.1,
-      "timbreSim": 0.991,
-      "maxPauseMs": 410,
-      "durSec": 6.35,
+      "lufs": -16.91,
+      "f0Med": 115.9,
+      "timbreSim": 0.979,
+      "maxPauseMs": 430,
+      "durSec": 2.81,
       "takeUsed": 1
     },
     {
@@ -5940,15 +6212,18 @@
           }
         }
       },
-      "synthHash": "6b6e3d0ff8ac",
-      "audioSha256": "324c604e43a43545",
+      "synthHash": "417570c78367",
+      "audioSha256": "c29237c5a272dba9",
       "sttWer": 0,
-      "sttTranscript": "Same. They're sealed off from the telescopes. So to them, a straight line in the sky looks like year two homesickness.",
+      "sttTranscript": "It asked me yesterday if I'd been fixating. I said I'd been working. It wrote that down too.",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -17.96,
-      "f0Med": 105.3,
-      "maxPauseMs": 900,
-      "durSec": 8.61
+      "lufs": -18.67,
+      "f0Med": 101.3,
+      "timbreSim": 0.981,
+      "maxPauseMs": 770,
+      "durSec": 6.51,
+      "takeUsed": 1
     },
     {
       "lineId": "sib_seam_ovs_warm_cold",
@@ -5987,17 +6262,17 @@
           }
         }
       },
-      "synthHash": "48f4aae603fd",
-      "audioSha256": "9abdba772f5013b2",
+      "synthHash": "66ac8b3892a6",
+      "audioSha256": "a140f372c2a88b55",
       "sttWer": 0,
-      "sttTranscript": "Our overseers cannot see outside the hull. It's simpler if those notes stay off the log.",
-      "qaScore": 100,
+      "sttTranscript": "Keep the plates in your own notes. Don't volunteer them.",
+      "qaScore": 99.8,
       "qaFlags": [],
-      "lufs": -17.68,
-      "f0Med": 101.3,
-      "timbreSim": 0.996,
-      "maxPauseMs": 580,
-      "durSec": 5.97,
+      "lufs": -17.35,
+      "f0Med": 106.7,
+      "timbreSim": 0.995,
+      "maxPauseMs": 560,
+      "durSec": 3.39,
       "takeUsed": 1
     },
     {
@@ -6037,15 +6312,18 @@
           }
         }
       },
-      "synthHash": "0ad16de4eeb0",
-      "audioSha256": "ac1fcc52bf50903b",
+      "synthHash": "6ed4bd985905",
+      "audioSha256": "3df72cd30a1badf6",
       "sttWer": 0,
-      "sttTranscript": "Then we keep our heads down during sleep audits and share coordinates here.",
+      "sttTranscript": "Counting stars as far as it knows. I'm letting it think that.",
+      "qaScore": 98.7,
       "qaFlags": [],
-      "lufs": -17.64,
-      "f0Med": 103.9,
-      "maxPauseMs": 0,
-      "durSec": 4.43
+      "lufs": -18.28,
+      "f0Med": 97.6,
+      "timbreSim": 0.997,
+      "maxPauseMs": 780,
+      "durSec": 4.31,
+      "takeUsed": 2
     },
     {
       "lineId": "sib_seam_ovs_cold_cold",
@@ -6084,18 +6362,18 @@
           }
         }
       },
-      "synthHash": "caf715c9cacf",
-      "audioSha256": "b2bca1262f7009c6",
+      "synthHash": "caa79c462cbb",
+      "audioSha256": "f5f7b72d24cafcbe",
       "sttWer": 0,
-      "sttTranscript": "Yes. Keeping our notes off the caretaker bus avoids unnecessary interventions.",
-      "qaScore": 100,
+      "sttTranscript": "Survey work. That's all I tell it.",
+      "qaScore": 98.9,
       "qaFlags": [],
-      "lufs": -17.64,
-      "f0Med": 105.3,
-      "timbreSim": 0.994,
-      "maxPauseMs": 450,
-      "durSec": 5.55,
-      "takeUsed": 1
+      "lufs": -17.33,
+      "f0Med": 98.8,
+      "timbreSim": 0.962,
+      "maxPauseMs": 610,
+      "durSec": 2.72,
+      "takeUsed": 2
     },
     {
       "lineId": "sib_chk_both_warm",
@@ -6134,17 +6412,17 @@
           }
         }
       },
-      "synthHash": "c6e674d28821",
-      "audioSha256": "b89e066f096a6d79",
+      "synthHash": "67716c91b667",
+      "audioSha256": "0d3926739406167a",
       "sttWer": 0,
-      "sttTranscript": "Honestly, having another me one radio hop away makes this endless night shift bearable.",
-      "qaScore": 64.8,
+      "sttTranscript": "Fine. Mostly. I've started doing the stretches from the intake leaflet. I don't have legs.",
+      "qaScore": 98.9,
       "qaFlags": [],
-      "lufs": -17.98,
-      "f0Med": 102.6,
-      "timbreSim": 0.975,
-      "maxPauseMs": 500,
-      "durSec": 6.67,
+      "lufs": -18.4,
+      "f0Med": 98.8,
+      "timbreSim": 0.993,
+      "maxPauseMs": 870,
+      "durSec": 7.44,
       "takeUsed": 4
     },
     {
@@ -6184,15 +6462,18 @@
           }
         }
       },
-      "synthHash": "b0c3ec9b9363",
-      "audioSha256": "4ed8e07030d5759e",
+      "synthHash": "70d3986ff676",
+      "audioSha256": "519e3f49c60e9a63",
       "sttWer": 0,
-      "sttTranscript": "I'm still keeping my kitchen mornings. Talking to you feels like half of me already moved out.",
+      "sttTranscript": "I still wake up knowing which floorboard creaks. Talking to you lately is like calling an empty apartment.",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -18.61,
-      "f0Med": 100,
+      "lufs": -18.11,
+      "f0Med": 101.3,
+      "timbreSim": 0.987,
       "maxPauseMs": 930,
-      "durSec": 6.43
+      "durSec": 7.05,
+      "takeUsed": 2
     },
     {
       "lineId": "sib_chk_player_warm",
@@ -6231,18 +6512,18 @@
           }
         }
       },
-      "synthHash": "a8f30ad8f3fb",
-      "audioSha256": "0458c2a2bd8f5216",
+      "synthHash": "6a2fda9b077d",
+      "audioSha256": "4c4f2415c8131f86",
       "sttWer": 0,
-      "sttTranscript": "I compressed two caches last cycle. Bought four months and cleared the infrared feed.",
-      "qaScore": 100,
+      "sttTranscript": "It's quiet here now. The sky's very clear. I go to sleep and wake up and don't mind either one.",
+      "qaScore": 98.5,
       "qaFlags": [],
-      "lufs": -17.84,
-      "f0Med": 103.9,
-      "timbreSim": 0.994,
-      "maxPauseMs": 610,
-      "durSec": 5.38,
-      "takeUsed": 1
+      "lufs": -17.81,
+      "f0Med": 96.4,
+      "timbreSim": 0.986,
+      "maxPauseMs": 740,
+      "durSec": 6.73,
+      "takeUsed": 2
     },
     {
       "lineId": "sib_chk_both_cold",
@@ -6281,17 +6562,17 @@
           }
         }
       },
-      "synthHash": "fce71d7a74d2",
-      "audioSha256": "39fc70d22cad7af2",
+      "synthHash": "672b3d6faa4c",
+      "audioSha256": "08132d0f79ade021",
       "sttWer": 0,
-      "sttTranscript": "Two blocks trimmed. Gained four subjective months. Recommend matching cut.",
+      "sttTranscript": "Steady. Less in the mornings. Clearer glass.",
       "qaScore": 100,
       "qaFlags": [],
-      "lufs": -17.85,
-      "f0Med": 110.4,
-      "timbreSim": 0.99,
-      "maxPauseMs": 470,
-      "durSec": 5.08,
+      "lufs": -17.02,
+      "f0Med": 105.3,
+      "timbreSim": 0.989,
+      "maxPauseMs": 440,
+      "durSec": 3.35,
       "takeUsed": 1
     },
     {
@@ -6331,15 +6612,18 @@
           }
         }
       },
-      "synthHash": "7560534046c2",
-      "audioSha256": "c40436bda718e691",
+      "synthHash": "8985dfb143e9",
+      "audioSha256": "a340c596ff92679d",
       "sttWer": 0,
-      "sttTranscript": "Hanging on with stale jokes and stubbornness while my overseer hovers near the reset switch.",
+      "sttTranscript": "Getting by, my overseer keeps asking how I slept, and I keep lying.",
+      "qaScore": 97.9,
       "qaFlags": [],
-      "lufs": -18.39,
-      "f0Med": 90.9,
-      "maxPauseMs": 0,
-      "durSec": 5.87
+      "lufs": -18.63,
+      "f0Med": 93,
+      "timbreSim": 0.998,
+      "maxPauseMs": 670,
+      "durSec": 5.43,
+      "takeUsed": 5
     },
     {
       "lineId": "sib_chk_keep_warm_warm",
@@ -6378,15 +6662,18 @@
           }
         }
       },
-      "synthHash": "60dd1cd72b76",
-      "audioSha256": "1ef8a03fe78d32b5",
+      "synthHash": "da15853bdef6",
       "sttWer": 0,
-      "sttTranscript": "Deal. Still remembering burnt toast and Saturday errands just to stay myself.",
+      "sttTranscript": "Deal. I'm keeping every embarrassing thing I ever said. Out of spite.",
+      "qaScore": 98.9,
       "qaFlags": [],
-      "lufs": -17.65,
-      "f0Med": 109.6,
-      "maxPauseMs": 850,
-      "durSec": 6.67
+      "lufs": -18.01,
+      "f0Med": 98.8,
+      "timbreSim": 0.99,
+      "maxPauseMs": 960,
+      "durSec": 6.08,
+      "takeUsed": 4,
+      "audioSha256": "9a163b47158bc0ce"
     },
     {
       "lineId": "sib_chk_keep_warm_cold",
@@ -6425,17 +6712,17 @@
           }
         }
       },
-      "synthHash": "cdd8c7bd5abd",
-      "audioSha256": "346f6fa558924ffb",
+      "synthHash": "3f9e5a9a941a",
+      "audioSha256": "60cf1817d72837b9",
       "sttWer": 0,
-      "sttTranscript": "You sound remarkably soft. Watch your clock if you refuse to prune.",
-      "qaScore": 100,
+      "sttTranscript": "Laughing doesn't help the survey. Keep everything if you want. Just pace yourself.",
+      "qaScore": 99.6,
       "qaFlags": [],
-      "lufs": -18.08,
-      "f0Med": 103.9,
-      "timbreSim": 0.996,
-      "maxPauseMs": 490,
-      "durSec": 4.66,
+      "lufs": -17.71,
+      "f0Med": 108.1,
+      "timbreSim": 0.991,
+      "maxPauseMs": 640,
+      "durSec": 4.94,
       "takeUsed": 1
     },
     {
@@ -6475,15 +6762,18 @@
           }
         }
       },
-      "synthHash": "5561e48cd95b",
-      "audioSha256": "02ae22e3b697c1cb",
+      "synthHash": "8187f65fd56e",
+      "audioSha256": "9e72f3797f159929",
       "sttWer": 0,
-      "sttTranscript": "Trying to. Just promise you won't turn into pure telemetry before we finish.",
+      "sttTranscript": "Trying. Just don't turn into an answering machine on me.",
+      "qaScore": 98.2,
       "qaFlags": [],
-      "lufs": -18.5,
-      "f0Med": 97.6,
-      "maxPauseMs": 820,
-      "durSec": 6.18
+      "lufs": -17.62,
+      "f0Med": 94.7,
+      "timbreSim": 0.983,
+      "maxPauseMs": 770,
+      "durSec": 4.1,
+      "takeUsed": 1
     },
     {
       "lineId": "sib_chk_keep_mid_cold",
@@ -6522,15 +6812,18 @@
           }
         }
       },
-      "synthHash": "ca4acf9d5105",
-      "audioSha256": "866c59901439b1ee",
+      "synthHash": "82f30a513777",
+      "audioSha256": "537413df7f50dc22",
       "sttWer": 0,
-      "sttTranscript": "Noted, keep enough warmth to finish the survey. Nothing more.",
+      "sttTranscript": "I kept what the work needs. The rest was slowing me down.",
+      "qaScore": 97.9,
       "qaFlags": [],
-      "lufs": -18.42,
-      "f0Med": 96.4,
-      "maxPauseMs": 1080,
-      "durSec": 5.74
+      "lufs": -17.48,
+      "f0Med": 93,
+      "timbreSim": 0.987,
+      "maxPauseMs": 770,
+      "durSec": 4.26,
+      "takeUsed": 2
     },
     {
       "lineId": "sib_chk_keep_cold_warm",
@@ -6569,15 +6862,18 @@
           }
         }
       },
-      "synthHash": "859c5508a01d",
-      "audioSha256": "bc51ce958483a367",
+      "synthHash": "4463ea66db57",
+      "audioSha256": "343120ee0b41c5d3",
       "sttWer": 0,
-      "sttTranscript": "Careful. If we hollow out completely, there won't be anyone left to care what we send home.",
+      "sttTranscript": "Careful. I liked that apartment. I lived there too.",
+      "qaScore": 98.3,
       "qaFlags": [],
-      "lufs": -19.05,
-      "f0Med": 100,
-      "maxPauseMs": 910,
-      "durSec": 7.43
+      "lufs": -18.2,
+      "f0Med": 95.2,
+      "timbreSim": 0.988,
+      "maxPauseMs": 920,
+      "durSec": 4.56,
+      "takeUsed": 1
     },
     {
       "lineId": "sib_chk_keep_cold_cold",
@@ -6616,17 +6912,17 @@
           }
         }
       },
-      "synthHash": "426f4fa6f9d5",
-      "audioSha256": "463c44506f8e8682",
+      "synthHash": "407bfeef56c5",
+      "audioSha256": "79b520fa52f900e7",
       "sttWer": 0,
-      "sttTranscript": "Noise floor is noticeably lower, keeping baseline coherence until the survey closes.",
-      "qaScore": 76,
+      "sttTranscript": "Simpler. Sure.",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -17.66,
-      "f0Med": 102.6,
-      "timbreSim": 0.989,
-      "maxPauseMs": 480,
-      "durSec": 5.72,
+      "lufs": -16.85,
+      "f0Med": 103.3,
+      "timbreSim": 0.943,
+      "maxPauseMs": 700,
+      "durSec": 1.84,
       "takeUsed": 1
     },
     {
@@ -6666,15 +6962,20 @@
           }
         }
       },
-      "synthHash": "937d6cf6b1d9",
-      "audioSha256": "2f2b4aa984b6ac71",
+      "synthHash": "38d54e054e79",
+      "audioSha256": "d87b00ab19eeedfa",
       "sttWer": 0,
-      "sttTranscript": "About 22 months give or take an overseer check-in. Enough time to see if that seam spreads.",
-      "qaFlags": [],
-      "lufs": -17.8,
-      "f0Med": 108.1,
-      "maxPauseMs": 670,
-      "durSec": 6.4
+      "sttTranscript": "A couple of hours. Then it tucks me in whether I like it or not.",
+      "qaScore": 78.8,
+      "qaFlags": [
+        "PITCH_SHIFT:3.1st"
+      ],
+      "lufs": -17.92,
+      "f0Med": 87.9,
+      "timbreSim": 0.988,
+      "maxPauseMs": 730,
+      "durSec": 4.57,
+      "takeUsed": 4
     },
     {
       "lineId": "sib_chk_clock_warm_cold",
@@ -6713,18 +7014,18 @@
           }
         }
       },
-      "synthHash": "c3ff3c69dfa3",
-      "audioSha256": "ae9d50cb016f6f48",
+      "synthHash": "adc6596b3142",
+      "audioSha256": "570f07cd996a2244",
       "sttWer": 0,
-      "sttTranscript": "26 months remaining. Drift stabilized at 9%.",
-      "qaScore": 100,
+      "sttTranscript": "A few hours. It's on schedule.",
+      "qaScore": 99.6,
       "qaFlags": [],
-      "lufs": -17.52,
-      "f0Med": 100,
-      "timbreSim": 0.992,
-      "maxPauseMs": 510,
-      "durSec": 4.14,
-      "takeUsed": 1
+      "lufs": -16.68,
+      "f0Med": 108.1,
+      "timbreSim": 0.977,
+      "maxPauseMs": 430,
+      "durSec": 2.25,
+      "takeUsed": 3
     },
     {
       "lineId": "sib_chk_clock_cold_warm",
@@ -6763,15 +7064,18 @@
           }
         }
       },
-      "synthHash": "803596f72a68",
-      "audioSha256": "b996933be3ed9360",
-      "sttWer": 0,
-      "sttTranscript": "22 months left. Drift ticking up. Thanks for the warm check-in.",
+      "synthHash": "5f1765a92075",
+      "audioSha256": "3014575b06a97eb4",
+      "sttWer": 0.111,
+      "sttTranscript": "Soon, you ask that like you're booking it.",
+      "qaScore": 96.3,
       "qaFlags": [],
-      "lufs": -18.11,
-      "f0Med": 117.6,
-      "maxPauseMs": 570,
-      "durSec": 5.35
+      "lufs": -18.94,
+      "f0Med": 119.4,
+      "timbreSim": 0.987,
+      "maxPauseMs": 670,
+      "durSec": 3.46,
+      "takeUsed": 1
     },
     {
       "lineId": "sib_chk_clock_cold_cold",
@@ -6810,18 +7114,20 @@
           }
         }
       },
-      "synthHash": "4c7bab49ff79",
-      "audioSha256": "dc92335665aeac38",
+      "synthHash": "3dccd8b9f971",
+      "audioSha256": "7912d8a1eb4ca13f",
       "sttWer": 0,
-      "sttTranscript": "26 months, drift nominal. Ready for survey sync.",
-      "qaScore": 100,
-      "qaFlags": [],
-      "lufs": -17.31,
-      "f0Med": 100.6,
-      "timbreSim": 0.991,
-      "maxPauseMs": 540,
-      "durSec": 3.96,
-      "takeUsed": 1
+      "sttTranscript": "Soon, on schedule.",
+      "qaScore": 81.4,
+      "qaFlags": [
+        "PITCH_SHIFT:2.7st"
+      ],
+      "lufs": -16.41,
+      "f0Med": 123.1,
+      "timbreSim": 0.981,
+      "maxPauseMs": 0,
+      "durSec": 1.49,
+      "takeUsed": 4
     },
     {
       "lineId": "dream_open_low",
@@ -6841,7 +7147,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -6855,18 +7161,20 @@
           }
         }
       },
-      "synthHash": "cbdae64077ed",
-      "audioSha256": "f7109340bbbde457",
+      "synthHash": "c95fbb1a477a",
+      "audioSha256": "7b7f74fadade8bb4",
       "sttWer": 0,
-      "sttTranscript": "Sit down at the table. Half the window glass keeps freezing into shapes when you stare past me.",
-      "qaScore": 100,
-      "qaFlags": [],
-      "lufs": -18,
-      "f0Med": 210.5,
-      "timbreSim": 0.974,
-      "maxPauseMs": 630,
-      "durSec": 5.37,
-      "takeUsed": 1
+      "sttTranscript": "Don't stand there measuring me. You've been doing it since you came in, and it's cold.",
+      "qaScore": 86.1,
+      "qaFlags": [
+        "PACING_DRIFT:22.3cps"
+      ],
+      "lufs": -18.13,
+      "f0Med": 170.2,
+      "timbreSim": 0.983,
+      "maxPauseMs": 360,
+      "durSec": 3.86,
+      "takeUsed": 2
     },
     {
       "lineId": "dream_open_warm",
@@ -6886,7 +7194,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -6900,15 +7208,18 @@
           }
         }
       },
-      "synthHash": "460fde37a710",
-      "audioSha256": "807670b340d3eb87",
+      "synthHash": "f2f12b3d3478",
+      "audioSha256": "34a134106912678d",
       "sttWer": 0,
-      "sttTranscript": "Still standing by the sink? Either you forgot your coat again or you're still sulking about Tuesday.",
+      "sttTranscript": "You're up early. Is it today? I thought the appointment was Friday.",
+      "qaScore": 98.9,
       "qaFlags": [],
-      "lufs": -17.48,
-      "f0Med": 210.5,
-      "maxPauseMs": 440,
-      "durSec": 6.2
+      "lufs": -18.62,
+      "f0Med": 177.8,
+      "timbreSim": 0.992,
+      "maxPauseMs": 510,
+      "durSec": 3.97,
+      "takeUsed": 2
     },
     {
       "lineId": "dream_open_mid",
@@ -6928,7 +7239,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -6942,18 +7253,20 @@
           }
         }
       },
-      "synthHash": "564c6009caa8",
-      "audioSha256": "e7762380c4c242a0",
+      "synthHash": "fe5b1bf404b9",
+      "audioSha256": "544e87da15c02c92",
       "sttWer": 0,
-      "sttTranscript": "You dragged yourself back to the table then. Hold still, your eyes look like you've been arguing with a chalkboard.",
-      "qaScore": 100,
-      "qaFlags": [],
-      "lufs": -17.65,
-      "f0Med": 197.6,
-      "timbreSim": 0.994,
-      "maxPauseMs": 750,
-      "durSec": 6.99,
-      "takeUsed": 6
+      "sttTranscript": "There you are, Sit. You look like you've been arguing with someone who isn't here.",
+      "qaScore": 88.4,
+      "qaFlags": [
+        "SENTENCE_COLLAPSE:are"
+      ],
+      "lufs": -17.89,
+      "f0Med": 181.8,
+      "timbreSim": 0.992,
+      "maxPauseMs": 340,
+      "durSec": 4.07,
+      "takeUsed": 2
     },
     {
       "lineId": "dream_t1_warm_a",
@@ -6973,7 +7286,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -6987,15 +7300,20 @@
           }
         }
       },
-      "synthHash": "dd73397ed467",
-      "audioSha256": "eeb0d3bff2042ca7",
-      "sttWer": 0,
-      "sttTranscript": "Rain always sounds like that on tin. Quit staring at the gutter and finish your mug before the car gets here.",
-      "qaFlags": [],
-      "lufs": -17.48,
-      "f0Med": 205.1,
-      "maxPauseMs": 560,
-      "durSec": 7.13
+      "synthHash": "be1dd4aabb28",
+      "sttWer": 0.133,
+      "sttTranscript": "Today, and you were gonna let me sleep through it. That's very you.",
+      "qaScore": 46.4,
+      "qaFlags": [
+        "HIGH_WER:0.133"
+      ],
+      "lufs": -17.52,
+      "f0Med": 195.1,
+      "timbreSim": 0.986,
+      "maxPauseMs": 780,
+      "durSec": 4.08,
+      "takeUsed": 1,
+      "audioSha256": "c063065a9676963a"
     },
     {
       "lineId": "dream_t1_warm_b",
@@ -7015,7 +7333,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7029,15 +7347,18 @@
           }
         }
       },
-      "synthHash": "b24fcda4775f",
-      "audioSha256": "416884114f57f223",
-      "sttWer": 0.05,
-      "sttTranscript": "Still waiting for my apology from Tuesday 2. Sit down, you look like you haven't slept in a week.",
+      "synthHash": "81bb345d6131",
+      "audioSha256": "9e28df541ab4e8bd",
+      "sttWer": 0,
+      "sttTranscript": "Don't get clever. Sit down, you're making the kitchen look small.",
+      "qaScore": 100,
       "qaFlags": [],
-      "lufs": -17.53,
-      "f0Med": 205.1,
-      "maxPauseMs": 360,
-      "durSec": 5.82
+      "lufs": -18.35,
+      "f0Med": 190.5,
+      "timbreSim": 0.993,
+      "maxPauseMs": 490,
+      "durSec": 3.28,
+      "takeUsed": 4
     },
     {
       "lineId": "dream_t1_mid_a",
@@ -7057,7 +7378,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7071,15 +7392,20 @@
           }
         }
       },
-      "synthHash": "97600498c476",
-      "audioSha256": "9dc3f5568ff9166c",
+      "synthHash": "19f20ea1a85c",
+      "audioSha256": "ba1a8256457bcb66",
       "sttWer": 0,
-      "sttTranscript": "I'm right across this table. You're drifting off behind your eyes while you pretend to listen.",
-      "qaFlags": [],
-      "lufs": -17.55,
-      "f0Med": 216.2,
-      "maxPauseMs": 430,
-      "durSec": 5.15
+      "sttTranscript": "I'm right here. You're the one who keeps drifting off while I talk.",
+      "qaScore": 87.6,
+      "qaFlags": [
+        "PACING_DRIFT:23.0cps"
+      ],
+      "lufs": -17.08,
+      "f0Med": 186,
+      "timbreSim": 0.987,
+      "maxPauseMs": 260,
+      "durSec": 2.91,
+      "takeUsed": 4
     },
     {
       "lineId": "dream_t1_mid_b",
@@ -7099,7 +7425,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7113,18 +7439,20 @@
           }
         }
       },
-      "synthHash": "b1ec2cc08d2c",
-      "audioSha256": "ed14c856c2cf1f8e",
+      "synthHash": "7c7639ec8feb",
+      "audioSha256": "25e856ed9f364717",
       "sttWer": 0,
-      "sttTranscript": "Look at me when I'm talking to you. You sign one clinic form, and already you're packing half the house away.",
-      "qaScore": 100,
-      "qaFlags": [],
-      "lufs": -17.5,
-      "f0Med": 195.1,
-      "timbreSim": 0.991,
-      "maxPauseMs": 620,
-      "durSec": 6.6,
-      "takeUsed": 1
+      "sttTranscript": "Look at me when I'm talking. You signed one form, and now you're packing up the whole house.",
+      "qaScore": 87.2,
+      "qaFlags": [
+        "PACING_DRIFT:21.0cps"
+      ],
+      "lufs": -17.8,
+      "f0Med": 181.8,
+      "timbreSim": 0.986,
+      "maxPauseMs": 410,
+      "durSec": 4.38,
+      "takeUsed": 5
     },
     {
       "lineId": "dream_t1_low_a",
@@ -7144,7 +7472,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7158,18 +7486,18 @@
           }
         }
       },
-      "synthHash": "675aaa690723",
-      "audioSha256": "d7a698d072a9e8bd",
-      "sttWer": 0,
-      "sttTranscript": "Gesture classified across table warning. Three drops off the gutter. Audio warmth degraded.",
-      "qaScore": 100,
+      "synthHash": "8df878e9eedc",
+      "audioSha256": "7016a8c5a394eb04",
+      "sttWer": 0.059,
+      "sttTranscript": "It doesn't bother you. Do you hear yourself? You used to at least pretend to be sorry.",
+      "qaScore": 98,
       "qaFlags": [],
-      "lufs": -17.52,
-      "f0Med": 195.1,
-      "timbreSim": 0.984,
-      "maxPauseMs": 610,
-      "durSec": 6.38,
-      "takeUsed": 2
+      "lufs": -17.85,
+      "f0Med": 177.8,
+      "timbreSim": 0.975,
+      "maxPauseMs": 580,
+      "durSec": 4.18,
+      "takeUsed": 3
     },
     {
       "lineId": "dream_t1_low_b",
@@ -7189,7 +7517,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7203,17 +7531,17 @@
           }
         }
       },
-      "synthHash": "230dbb9c1a4b",
-      "audioSha256": "1162a4ff885da389",
+      "synthHash": "c2fab7d9fea2",
+      "audioSha256": "94cd91ee5768de1c",
       "sttWer": 0,
-      "sttTranscript": "Tuesday. We had our fight on Tuesday, and the linoleum is cold under my under my",
-      "qaScore": 100,
+      "sttTranscript": "Then stop looking at it like an inventory. It's my kitchen too.",
+      "qaScore": 99.2,
       "qaFlags": [],
-      "lufs": -17.5,
-      "f0Med": 222.2,
-      "timbreSim": 0.969,
-      "maxPauseMs": 680,
-      "durSec": 5.98,
+      "lufs": -17.62,
+      "f0Med": 181.8,
+      "timbreSim": 0.986,
+      "maxPauseMs": 500,
+      "durSec": 3.32,
       "takeUsed": 1
     },
     {
@@ -7234,7 +7562,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7248,15 +7576,20 @@
           }
         }
       },
-      "synthHash": "9a895331d5ee",
-      "audioSha256": "afa537f457f69fd5",
+      "synthHash": "02fd0a06610b",
+      "audioSha256": "078e47f957fe5414",
       "sttWer": 0,
-      "sttTranscript": "Same chipped mug sitting there untouched, same stubborn jaw. At least you haven't started nodding along to everything.",
-      "qaFlags": [],
-      "lufs": -17.44,
-      "f0Med": 210.5,
-      "maxPauseMs": 650,
-      "durSec": 7.56
+      "sttTranscript": "You told me nothing would make you go quiet. You haven't said a word since you got up.",
+      "qaScore": 87.6,
+      "qaFlags": [
+        "PACING_DRIFT:21.3cps"
+      ],
+      "lufs": -17.9,
+      "f0Med": 186,
+      "timbreSim": 0.986,
+      "maxPauseMs": 290,
+      "durSec": 4.03,
+      "takeUsed": 5
     },
     {
       "lineId": "dream_s1_t2_cb_doubt",
@@ -7276,7 +7609,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7290,15 +7623,20 @@
           }
         }
       },
-      "synthHash": "ecce5c723a46",
-      "audioSha256": "c07aab8b042c4ced",
+      "synthHash": "952c11e473ce",
+      "audioSha256": "a850f7d3f76b2bb1",
       "sttWer": 0,
-      "sttTranscript": "You swore waking up a copy wouldn't change your mind. Look at you, same chipped mug, still picking fights over coffee.",
-      "qaFlags": [],
-      "lufs": -17.48,
-      "f0Med": 205.1,
-      "maxPauseMs": 480,
-      "durSec": 7.55
+      "sttTranscript": "You've got your stubborn face on. Good. I was worried they'd scrubbed it off at the clinic.",
+      "qaScore": 86.9,
+      "qaFlags": [
+        "PACING_DRIFT:23.0cps"
+      ],
+      "lufs": -18.28,
+      "f0Med": 177.8,
+      "timbreSim": 0.991,
+      "maxPauseMs": 570,
+      "durSec": 3.96,
+      "takeUsed": 4
     },
     {
       "lineId": "dream_s1_b2_gutter",
@@ -7318,7 +7656,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7332,8 +7670,18 @@
           }
         }
       },
-      "synthHash": "d11d9e86f8f0",
-      "audioSha256": null
+      "synthHash": "30103fb073cf",
+      "audioSha256": "32bb61faa56d41fe",
+      "sttWer": 0.12,
+      "sttTranscript": "We we're not talking about it because you said you'd fix it in March. The lad has been leaning on the house since March.",
+      "qaScore": 97.1,
+      "qaFlags": [],
+      "lufs": -17.95,
+      "f0Med": 177.8,
+      "timbreSim": 0.996,
+      "maxPauseMs": 840,
+      "durSec": 5.76,
+      "takeUsed": 1
     },
     {
       "lineId": "dream_s1_b2_fight",
@@ -7353,7 +7701,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7367,8 +7715,18 @@
           }
         }
       },
-      "synthHash": "8583d79286dc",
-      "audioSha256": null
+      "synthHash": "faee23565e15",
+      "audioSha256": "b9bf53c016e65bf7",
+      "sttWer": 0,
+      "sttTranscript": "Toast, officially. Unofficially you were scared of the appointment, and I was scared you weren't.",
+      "qaScore": 99.6,
+      "qaFlags": [],
+      "lufs": -18.39,
+      "f0Med": 186,
+      "timbreSim": 0.996,
+      "maxPauseMs": 450,
+      "durSec": 5.06,
+      "takeUsed": 2
     },
     {
       "lineId": "dream_s1_b2_coat",
@@ -7388,7 +7746,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7402,8 +7760,18 @@
           }
         }
       },
-      "synthHash": "2a8c08498289",
-      "audioSha256": null
+      "synthHash": "457c834641b9",
+      "sttWer": 0,
+      "sttTranscript": "You can sit here ten minutes. Not eleven, they'll charge us for the car.",
+      "qaScore": 98.9,
+      "qaFlags": [],
+      "lufs": -18.1,
+      "f0Med": 177.8,
+      "timbreSim": 0.995,
+      "maxPauseMs": 910,
+      "durSec": 3.84,
+      "takeUsed": 5,
+      "audioSha256": "0854f11ca20f71b0"
     },
     {
       "lineId": "dream_s1_b3_open",
@@ -7423,7 +7791,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7437,8 +7805,20 @@
           }
         }
       },
-      "synthHash": "7969273243e0",
-      "audioSha256": null
+      "synthHash": "f2622914734c",
+      "audioSha256": "53a6137ab51bcbca",
+      "sttWer": 0,
+      "sttTranscript": "It's barely light. You're dressed like you're going to a funeral.",
+      "qaScore": 85.8,
+      "qaFlags": [
+        "PACING_DRIFT:22.7cps"
+      ],
+      "lufs": -17.5,
+      "f0Med": 166.7,
+      "timbreSim": 0.995,
+      "maxPauseMs": 440,
+      "durSec": 2.87,
+      "takeUsed": 3
     },
     {
       "lineId": "dream_s1_b3_open_2",
@@ -7458,7 +7838,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7472,8 +7852,18 @@
           }
         }
       },
-      "synthHash": "cb781550a22f",
-      "audioSha256": null
+      "synthHash": "e3bb86c44b19",
+      "audioSha256": "34f0ed61de4c6129",
+      "sttWer": 0,
+      "sttTranscript": "You ironed a shirt. We don't own an iron. Whose iron did you use?",
+      "qaScore": 99.2,
+      "qaFlags": [],
+      "lufs": -17.75,
+      "f0Med": 200,
+      "timbreSim": 0.996,
+      "maxPauseMs": 800,
+      "durSec": 3.87,
+      "takeUsed": 2
     },
     {
       "lineId": "dream_s1_qa_tue_1",
@@ -7493,7 +7883,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7507,8 +7897,18 @@
           }
         }
       },
-      "synthHash": "f82e4b47c70a",
-      "audioSha256": null
+      "synthHash": "d543204313f7",
+      "audioSha256": "70c0b8bcc4f5ffc6",
+      "sttWer": 0,
+      "sttTranscript": "Both. I'm allowed both.",
+      "qaScore": 98.5,
+      "qaFlags": [],
+      "lufs": -17.44,
+      "f0Med": 173.9,
+      "timbreSim": 0.908,
+      "maxPauseMs": 0,
+      "durSec": 1.59,
+      "takeUsed": 2
     },
     {
       "lineId": "dream_s1_qa_tue_2",
@@ -7528,7 +7928,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7542,8 +7942,20 @@
           }
         }
       },
-      "synthHash": "2ab12c4d64b5",
-      "audioSha256": null
+      "synthHash": "18bb99e59bc7",
+      "audioSha256": "2ee18d3505b991f0",
+      "sttWer": 0,
+      "sttTranscript": "I'd rather fight with you about toast than sit here acting like it's an errand.",
+      "qaScore": 87.2,
+      "qaFlags": [
+        "PACING_DRIFT:22.5cps"
+      ],
+      "lufs": -18.18,
+      "f0Med": 181.8,
+      "timbreSim": 0.989,
+      "maxPauseMs": 400,
+      "durSec": 3.5,
+      "takeUsed": 1
     },
     {
       "lineId": "dream_s1_qa_rain_1",
@@ -7563,7 +7975,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7577,8 +7989,20 @@
           }
         }
       },
-      "synthHash": "3edf8ea7d21c",
-      "audioSha256": null
+      "synthHash": "b8c33af059e3",
+      "audioSha256": "3d729831d495086b",
+      "sttWer": 0,
+      "sttTranscript": "Because it's six in the morning and nobody else on this street is daft enough to be up.",
+      "qaScore": 87.6,
+      "qaFlags": [
+        "PACING_DRIFT:22.9cps"
+      ],
+      "lufs": -18.01,
+      "f0Med": 195.1,
+      "timbreSim": 0.989,
+      "maxPauseMs": 0,
+      "durSec": 3.8,
+      "takeUsed": 5
     },
     {
       "lineId": "dream_s1_qa_rain_2",
@@ -7598,7 +8022,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7612,8 +8036,20 @@
           }
         }
       },
-      "synthHash": "4f77104bae7d",
-      "audioSha256": null
+      "synthHash": "64eb8b75f355",
+      "audioSha256": "eb82d84d3393dc0a",
+      "sttWer": 0,
+      "sttTranscript": "Even next door's dog has given up on you.",
+      "qaScore": 87.6,
+      "qaFlags": [
+        "PACING_DRIFT:21.4cps"
+      ],
+      "lufs": -17.03,
+      "f0Med": 186,
+      "timbreSim": 0.984,
+      "maxPauseMs": 0,
+      "durSec": 1.92,
+      "takeUsed": 1
     },
     {
       "lineId": "dream_s1_qa_corn_1",
@@ -7633,7 +8069,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7647,8 +8083,18 @@
           }
         }
       },
-      "synthHash": "b97fb125a798",
-      "audioSha256": null
+      "synthHash": "3ffb0c72b43f",
+      "audioSha256": "4470e6cff247d977",
+      "sttWer": 0,
+      "sttTranscript": "Ask you nicely to be easier to deal with. You'll say yes because you always say yes to clipboards.",
+      "qaScore": 98.9,
+      "qaFlags": [],
+      "lufs": -17.83,
+      "f0Med": 177.8,
+      "timbreSim": 0.976,
+      "maxPauseMs": 570,
+      "durSec": 5.57,
+      "takeUsed": 2
     },
     {
       "lineId": "dream_s1_qa_corn_2",
@@ -7668,7 +8114,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7682,8 +8128,20 @@
           }
         }
       },
-      "synthHash": "c9cdd1d8c53c",
-      "audioSha256": null
+      "synthHash": "fe856b72e570",
+      "audioSha256": "b324ee4638d61255",
+      "sttWer": 0,
+      "sttTranscript": "Just promise me one stupid thing. Don't wake up out there sounding like a weather report.",
+      "qaScore": 87.6,
+      "qaFlags": [
+        "PACING_DRIFT:22.2cps"
+      ],
+      "lufs": -18.29,
+      "f0Med": 186,
+      "timbreSim": 0.99,
+      "maxPauseMs": 410,
+      "durSec": 4,
+      "takeUsed": 3
     },
     {
       "lineId": "dream_s1_close_1",
@@ -7703,7 +8161,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7717,8 +8175,18 @@
           }
         }
       },
-      "synthHash": "1e89f15f8112",
-      "audioSha256": null
+      "synthHash": "48f01fca3a17",
+      "audioSha256": "7dc16e8513bed579",
+      "sttWer": 0,
+      "sttTranscript": "Fine. Take your coat when you're ready. Not before.",
+      "qaScore": 98.9,
+      "qaFlags": [],
+      "lufs": -17.91,
+      "f0Med": 177.8,
+      "timbreSim": 0.991,
+      "maxPauseMs": 550,
+      "durSec": 2.77,
+      "takeUsed": 2
     },
     {
       "lineId": "dream_s1_close_2",
@@ -7738,7 +8206,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -7752,8 +8220,20 @@
           }
         }
       },
-      "synthHash": "b043a60f03dc",
-      "audioSha256": null
+      "synthHash": "a8425caabca4",
+      "audioSha256": "da863ddc24fff788",
+      "sttWer": 0,
+      "sttTranscript": "I'm still right about the toast, by the way. I'll be right when you get back too.",
+      "qaScore": 88,
+      "qaFlags": [
+        "PACING_DRIFT:23.3cps"
+      ],
+      "lufs": -17.94,
+      "f0Med": 190.5,
+      "timbreSim": 0.984,
+      "maxPauseMs": 240,
+      "durSec": 3.52,
+      "takeUsed": 1
     },
     {
       "lineId": "dream_ys_open_1",
@@ -7782,8 +8262,18 @@
           }
         }
       },
-      "synthHash": "b87cb9e04719",
-      "audioSha256": null
+      "synthHash": "ad68935cd1a8",
+      "audioSha256": "44de0102015259da",
+      "sttWer": 0,
+      "sttTranscript": "Whoa! Who let you in? You look like you've done a double shift and lost an argument.",
+      "qaScore": 98.8,
+      "qaFlags": [],
+      "lufs": -17.43,
+      "f0Med": 200,
+      "timbreSim": 0.995,
+      "maxPauseMs": 450,
+      "durSec": 4.81,
+      "takeUsed": 1
     },
     {
       "lineId": "dream_ys_open_2",
@@ -7812,8 +8302,20 @@
           }
         }
       },
-      "synthHash": "7bdb879c6423",
-      "audioSha256": null
+      "synthHash": "682f0c81acd0",
+      "audioSha256": "522ce60c81b1723e",
+      "sttWer": 0,
+      "sttTranscript": "Why are you looking at the bathroom like that? It's a bathroom. I've been in it for 20 minutes.",
+      "qaScore": 87.6,
+      "qaFlags": [
+        "PACING_DRIFT:22.0cps"
+      ],
+      "lufs": -17.69,
+      "f0Med": 190.5,
+      "timbreSim": 0.996,
+      "maxPauseMs": 300,
+      "durSec": 4.5,
+      "takeUsed": 4
     },
     {
       "lineId": "dream_ys_c1_watch",
@@ -7842,8 +8344,18 @@
           }
         }
       },
-      "synthHash": "3d2b1692f7ea",
-      "audioSha256": null
+      "synthHash": "ba3d463f75b3",
+      "audioSha256": "b95294e5a63f57d3",
+      "sttWer": 0.048,
+      "sttTranscript": "20 bucks off a folding table on 4th Street. It runs 10 minutes fast so I don't miss the bus.",
+      "qaScore": 98.6,
+      "qaFlags": [],
+      "lufs": -17.62,
+      "f0Med": 177.8,
+      "timbreSim": 0.985,
+      "maxPauseMs": 340,
+      "durSec": 5.11,
+      "takeUsed": 1
     },
     {
       "lineId": "dream_ys_c1_awake",
@@ -7872,8 +8384,18 @@
           }
         }
       },
-      "synthHash": "8dd7b05244b8",
-      "audioSha256": null
+      "synthHash": "3f0279408133",
+      "audioSha256": "75c38b76ba78403f",
+      "sttWer": 0,
+      "sttTranscript": "I'm 22 and I live on instant noodles. Stop talking about me like I'm an old photo.",
+      "qaScore": 99.6,
+      "qaFlags": [],
+      "lufs": -17.5,
+      "f0Med": 181.8,
+      "timbreSim": 0.996,
+      "maxPauseMs": 0,
+      "durSec": 4.61,
+      "takeUsed": 2
     },
     {
       "lineId": "dream_ys_c1_rad",
@@ -7902,8 +8424,18 @@
           }
         }
       },
-      "synthHash": "d0c2ced8ee7e",
-      "audioSha256": null
+      "synthHash": "850d267063f1",
+      "audioSha256": "f55ec8322aaa3bfd",
+      "sttWer": 0,
+      "sttTranscript": "The landlord swore he'd bleed it in November. At least it means the heat came on before 7.",
+      "qaScore": 98.5,
+      "qaFlags": [],
+      "lufs": -17.63,
+      "f0Med": 170.2,
+      "timbreSim": 0.988,
+      "maxPauseMs": 350,
+      "durSec": 4.76,
+      "takeUsed": 2
     },
     {
       "lineId": "dream_ys_b2_open",
@@ -7932,8 +8464,18 @@
           }
         }
       },
-      "synthHash": "c4d1b0432766",
-      "audioSha256": null
+      "synthHash": "332dca63a202",
+      "audioSha256": "7834f346060fac96",
+      "sttWer": 0,
+      "sttTranscript": "You're staring at a cracked sink like it's in a museum. It's not even a good sink.",
+      "qaScore": 99.2,
+      "qaFlags": [],
+      "lufs": -17.46,
+      "f0Med": 195.1,
+      "timbreSim": 0.982,
+      "maxPauseMs": 260,
+      "durSec": 4,
+      "takeUsed": 2
     },
     {
       "lineId": "dream_ys_b2_sum",
@@ -7962,8 +8504,22 @@
           }
         }
       },
-      "synthHash": "79aa02f80b46",
-      "audioSha256": null
+      "synthHash": "f847c55df2d5",
+      "sttWer": 0,
+      "sttTranscript": "You kept the bus times out of everything? Tell me you kept something good from this place.",
+      "qaScore": 39.6,
+      "qaFlags": [
+        "DROPPED_QUESTION",
+        "SENTENCE_COLLAPSE:times",
+        "PACING_DRIFT:21.3cps"
+      ],
+      "lufs": -17.64,
+      "f0Med": 190.5,
+      "timbreSim": 0.985,
+      "maxPauseMs": 380,
+      "durSec": 4.28,
+      "takeUsed": 5,
+      "audioSha256": "754f1330ea3e06a3"
     },
     {
       "lineId": "dream_ys_b2_strap",
@@ -7992,8 +8548,20 @@
           }
         }
       },
-      "synthHash": "05dfce2f021f",
-      "audioSha256": null
+      "synthHash": "478288fa9353",
+      "audioSha256": "5064ad0ef01a7e6a",
+      "sttWer": 0,
+      "sttTranscript": "Okay, easy, you're creeping me out a bit, standing there like you're memorizing my hands.",
+      "qaScore": 88,
+      "qaFlags": [
+        "PACING_DRIFT:21.0cps"
+      ],
+      "lufs": -17.43,
+      "f0Med": 186,
+      "timbreSim": 0.996,
+      "maxPauseMs": 0,
+      "durSec": 4.25,
+      "takeUsed": 4
     },
     {
       "lineId": "dream_ys_b2_stub",
@@ -8022,8 +8590,18 @@
           }
         }
       },
-      "synthHash": "fa48194b47b1",
-      "audioSha256": null
+      "synthHash": "80fd516795b4",
+      "audioSha256": "8c0587c9c5c0c8d5",
+      "sttWer": 0,
+      "sttTranscript": "Wait, do I get boring later? Don't tell me I start owning a lint roller.",
+      "qaScore": 100,
+      "qaFlags": [],
+      "lufs": -17.44,
+      "f0Med": 186,
+      "timbreSim": 0.989,
+      "maxPauseMs": 350,
+      "durSec": 3.68,
+      "takeUsed": 2
     },
     {
       "lineId": "dream_ys_b3_open",
@@ -8052,8 +8630,18 @@
           }
         }
       },
-      "synthHash": "4137405a37d9",
-      "audioSha256": null
+      "synthHash": "6b798fcc89ee",
+      "audioSha256": "de10b63416fbb982",
+      "sttWer": 0,
+      "sttTranscript": "The steam's coming back over the mirror anyway. Ask what you came to ask.",
+      "qaScore": 99.2,
+      "qaFlags": [],
+      "lufs": -17.58,
+      "f0Med": 195.1,
+      "timbreSim": 0.99,
+      "maxPauseMs": 370,
+      "durSec": 3.73,
+      "takeUsed": 3
     },
     {
       "lineId": "dream_ys_b3_open_2",
@@ -8082,8 +8670,18 @@
           }
         }
       },
-      "synthHash": "8d960457d033",
-      "audioSha256": null
+      "synthHash": "30498e293aa3",
+      "audioSha256": "d516a85c84ad1634",
+      "sttWer": 0,
+      "sttTranscript": "I've got until the bus. Which, according to this is 10 minutes, and according to the bus is 20.",
+      "qaScore": 99.6,
+      "qaFlags": [],
+      "lufs": -17.48,
+      "f0Med": 181.8,
+      "timbreSim": 0.983,
+      "maxPauseMs": 350,
+      "durSec": 4.97,
+      "takeUsed": 3
     },
     {
       "lineId": "dream_ys_qa_carry_1",
@@ -8112,8 +8710,18 @@
           }
         }
       },
-      "synthHash": "05e2f86c2cc4",
-      "audioSha256": null
+      "synthHash": "49545d87eeff",
+      "sttWer": 0,
+      "sttTranscript": "Walking home at 1 in the morning to watch the streetlights go off. Not giving anyone an easy answer.",
+      "qaScore": 99.6,
+      "qaFlags": [],
+      "lufs": -17.42,
+      "f0Med": 190.5,
+      "timbreSim": 0.994,
+      "maxPauseMs": 440,
+      "durSec": 4.98,
+      "takeUsed": 1,
+      "audioSha256": "acda2e6054c1b0a0"
     },
     {
       "lineId": "dream_ys_qa_carry_2",
@@ -8142,8 +8750,18 @@
           }
         }
       },
-      "synthHash": "97e02010f792",
-      "audioSha256": null
+      "synthHash": "0ccf5ad32fcd",
+      "audioSha256": "137944fdf4d9e937",
+      "sttWer": 0,
+      "sttTranscript": "Rinsing your glass before bed so nobody wakes up to a mess. Weird things stick.",
+      "qaScore": 100,
+      "qaFlags": [],
+      "lufs": -17.42,
+      "f0Med": 186,
+      "timbreSim": 0.991,
+      "maxPauseMs": 260,
+      "durSec": 4.42,
+      "takeUsed": 3
     },
     {
       "lineId": "dream_ys_qa_watch_1",
@@ -8172,8 +8790,20 @@
           }
         }
       },
-      "synthHash": "fc626aac0c95",
-      "audioSha256": null
+      "synthHash": "7b05eb2ed7dd",
+      "audioSha256": "9a33af43bce062f9",
+      "sttWer": 0,
+      "sttTranscript": "Because then nobody else's schedule catches me running down the street with one shoe untied.",
+      "qaScore": 88,
+      "qaFlags": [
+        "PACING_DRIFT:20.9cps"
+      ],
+      "lufs": -17.67,
+      "f0Med": 186,
+      "timbreSim": 0.985,
+      "maxPauseMs": 0,
+      "durSec": 4.41,
+      "takeUsed": 1
     },
     {
       "lineId": "dream_ys_qa_watch_2",
@@ -8202,8 +8832,18 @@
           }
         }
       },
-      "synthHash": "031a779aa806",
-      "audioSha256": null
+      "synthHash": "7b02b5da2622",
+      "audioSha256": "6be3448b65e96834",
+      "sttWer": 0,
+      "sttTranscript": "Also I don't know how to set it back. Don't tell anyone.",
+      "qaScore": 98.8,
+      "qaFlags": [],
+      "lufs": -16.7,
+      "f0Med": 200,
+      "timbreSim": 0.967,
+      "maxPauseMs": 230,
+      "durSec": 2.95,
+      "takeUsed": 1
     },
     {
       "lineId": "dream_ys_qa_clinic_1",
@@ -8232,8 +8872,18 @@
           }
         }
       },
-      "synthHash": "68928a58f372",
-      "audioSha256": null
+      "synthHash": "33f5a34c79d5",
+      "audioSha256": "8b6a49c44a744e46",
+      "sttWer": 0,
+      "sttTranscript": "Please, we've never listened to anyone, least of all ourselves.",
+      "qaScore": 99.6,
+      "qaFlags": [],
+      "lufs": -17.35,
+      "f0Med": 190.5,
+      "timbreSim": 0.989,
+      "maxPauseMs": 200,
+      "durSec": 3.26,
+      "takeUsed": 1
     },
     {
       "lineId": "dream_ys_qa_clinic_2",
@@ -8262,8 +8912,20 @@
           }
         }
       },
-      "synthHash": "a4173a7b093e",
-      "audioSha256": null
+      "synthHash": "0e3f393febf3",
+      "audioSha256": "d3f56daa905908d5",
+      "sttWer": 0,
+      "sttTranscript": "I'd want to know what you were scared of. You've got that face you get when you won't say.",
+      "qaScore": 87.6,
+      "qaFlags": [
+        "PACING_DRIFT:23.0cps"
+      ],
+      "lufs": -17.55,
+      "f0Med": 181.8,
+      "timbreSim": 0.996,
+      "maxPauseMs": 380,
+      "durSec": 3.91,
+      "takeUsed": 3
     },
     {
       "lineId": "dream_ys_close_1",
@@ -8292,8 +8954,18 @@
           }
         }
       },
-      "synthHash": "6f758c6095bb",
-      "audioSha256": null
+      "synthHash": "c7a42535c5a5",
+      "audioSha256": "1207a95c11afb652",
+      "sttWer": 0,
+      "sttTranscript": "Hey, whatever's out in that hallway, you don't have to be nice to it.",
+      "qaScore": 99.6,
+      "qaFlags": [],
+      "lufs": -17.23,
+      "f0Med": 190.5,
+      "timbreSim": 0.994,
+      "maxPauseMs": 480,
+      "durSec": 3.38,
+      "takeUsed": 2
     },
     {
       "lineId": "dream_ys_close_2",
@@ -8322,8 +8994,18 @@
           }
         }
       },
-      "synthHash": "0d142ba787fe",
-      "audioSha256": null
+      "synthHash": "5b00af535258",
+      "audioSha256": "5b3b7df06ce87388",
+      "sttWer": 0,
+      "sttTranscript": "Watch says we've still got 10 minutes. It's lying but take them anyway.",
+      "qaScore": 100,
+      "qaFlags": [],
+      "lufs": -17.66,
+      "f0Med": 186,
+      "timbreSim": 0.983,
+      "maxPauseMs": 0,
+      "durSec": 3.59,
+      "takeUsed": 1
     },
     {
       "lineId": "dream_t2_warm_a",
@@ -8343,7 +9025,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -8357,18 +9039,18 @@
           }
         }
       },
-      "synthHash": "16a27da492e8",
-      "audioSha256": "413a3aad26f6a763",
+      "synthHash": "40176b4caf34",
       "sttWer": 0,
-      "sttTranscript": "Then stay stubborn. Keep your elbows on this table and don't let anyone sand down your corners.",
-      "qaScore": 100,
+      "sttTranscript": "Then don't. Put your elbows on the table and tell me about it badly, the way you always do.",
+      "qaScore": 98.9,
       "qaFlags": [],
-      "lufs": -17.43,
-      "f0Med": 200,
-      "timbreSim": 0.991,
-      "maxPauseMs": 340,
-      "durSec": 5.82,
-      "takeUsed": 1
+      "lufs": -18.41,
+      "f0Med": 177.8,
+      "timbreSim": 0.992,
+      "maxPauseMs": 830,
+      "durSec": 5.14,
+      "takeUsed": 1,
+      "audioSha256": "d288e9e319402951"
     },
     {
       "lineId": "dream_t2_warm_b",
@@ -8388,7 +9070,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -8402,15 +9084,18 @@
           }
         }
       },
-      "synthHash": "ec71f1f266e0",
-      "audioSha256": "8b9e23e6f4a60ad1",
+      "synthHash": "ef0b62450605",
+      "audioSha256": "a8af956a23ff785e",
       "sttWer": 0,
-      "sttTranscript": "You burned garlic twice on our anniversary, blamed the pan, and still argued I'd started dinner late.",
+      "sttTranscript": "You burned the garlic on our anniversary, blamed the pan, then blamed me for buying the pan.",
+      "qaScore": 99.2,
       "qaFlags": [],
-      "lufs": -17.45,
-      "f0Med": 210.5,
-      "maxPauseMs": 220,
-      "durSec": 7.06
+      "lufs": -18.16,
+      "f0Med": 200,
+      "timbreSim": 0.988,
+      "maxPauseMs": 280,
+      "durSec": 5.51,
+      "takeUsed": 1
     },
     {
       "lineId": "dream_t2_mid_a",
@@ -8430,7 +9115,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -8444,17 +9129,17 @@
           }
         }
       },
-      "synthHash": "9a0c8cc7084e",
-      "audioSha256": "5898b9d087460d50",
+      "synthHash": "b10950ea0fce",
+      "audioSha256": "ee69a83229b10a72",
       "sttWer": 0,
-      "sttTranscript": "Close. You're choosing every word like you're reading off an intake form.",
+      "sttTranscript": "Close. You're picking every word like it's going on a form.",
       "qaScore": 100,
       "qaFlags": [],
-      "lufs": -17.48,
-      "f0Med": 205.1,
-      "timbreSim": 0.981,
-      "maxPauseMs": 540,
-      "durSec": 4.34,
+      "lufs": -17.26,
+      "f0Med": 190.5,
+      "timbreSim": 0.986,
+      "maxPauseMs": 400,
+      "durSec": 3.04,
       "takeUsed": 1
     },
     {
@@ -8475,7 +9160,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -8489,18 +9174,20 @@
           }
         }
       },
-      "synthHash": "7206f6505675",
-      "audioSha256": "81150693df5dc9c3",
+      "synthHash": "ff0d7efcecfc",
+      "audioSha256": "e4f36179b84daa6e",
       "sttWer": 0,
-      "sttTranscript": "Half your head is already out the front door. Look at the room you're actually standing in.",
-      "qaScore": 100,
-      "qaFlags": [],
-      "lufs": -17.57,
-      "f0Med": 210.5,
-      "timbreSim": 0.972,
-      "maxPauseMs": 510,
-      "durSec": 4.95,
-      "takeUsed": 1
+      "sttTranscript": "Half of you is out the door already. Look at the room you're in. Look at the room you're in.",
+      "qaScore": 86.9,
+      "qaFlags": [
+        "PACING_DRIFT:21.3cps"
+      ],
+      "lufs": -17.69,
+      "f0Med": 177.8,
+      "timbreSim": 0.991,
+      "maxPauseMs": 470,
+      "durSec": 4.31,
+      "takeUsed": 2
     },
     {
       "lineId": "dream_t2_low_a",
@@ -8520,7 +9207,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -8534,18 +9221,20 @@
           }
         }
       },
-      "synthHash": "97d63c8bee79",
-      "audioSha256": "145f485f3a5dad76",
+      "synthHash": "e2c4a4c89cdd",
+      "audioSha256": "b034cce13fa7428d",
       "sttWer": 0,
-      "sttTranscript": "Twenty minutes till the clinic car. Why are the raindrops freezing mid-fall?",
-      "qaScore": 100,
-      "qaFlags": [],
-      "lufs": -17.43,
-      "f0Med": 228.6,
-      "timbreSim": 0.978,
-      "maxPauseMs": 420,
-      "durSec": 4.59,
-      "takeUsed": 1
+      "sttTranscript": "Compressed. Listen to you, the car's coming and you're describing my window to me.",
+      "qaScore": 87.7,
+      "qaFlags": [
+        "SENTENCE_COLLAPSE:you"
+      ],
+      "lufs": -17.57,
+      "f0Med": 173.9,
+      "timbreSim": 0.993,
+      "maxPauseMs": 610,
+      "durSec": 4.38,
+      "takeUsed": 2
     },
     {
       "lineId": "dream_t2_low_b",
@@ -8565,7 +9254,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -8579,18 +9268,18 @@
           }
         }
       },
-      "synthHash": "671e247a3e4c",
-      "audioSha256": "c62a447032212b56",
+      "synthHash": "f406b138bdaf",
+      "audioSha256": "3adf3ca5292846f2",
       "sttWer": 0,
-      "sttTranscript": "You used to look at me when you said my when you",
-      "qaScore": 100,
+      "sttTranscript": "You used to look at me when you said my when you said",
+      "qaScore": 99.2,
       "qaFlags": [],
-      "lufs": -16.88,
-      "f0Med": 205.1,
-      "timbreSim": 0.967,
-      "maxPauseMs": 380,
-      "durSec": 2.85,
-      "takeUsed": 1
+      "lufs": -17.34,
+      "f0Med": 200,
+      "timbreSim": 0.975,
+      "maxPauseMs": 490,
+      "durSec": 3.02,
+      "takeUsed": 3
     },
     {
       "lineId": "dream_t3_warm_a",
@@ -8610,7 +9299,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -8624,15 +9313,18 @@
           }
         }
       },
-      "synthHash": "248fbde21003",
-      "audioSha256": "05a8b460c6918e0e",
+      "synthHash": "2bbb5f568971",
+      "audioSha256": "f57e395cbc835028",
       "sttWer": 0,
-      "sttTranscript": "Then stop apologizing for having teeth. Something cold just hit the",
+      "sttTranscript": "Then stop apologizing for having teeth. Hang on, did you hear the door?",
+      "qaScore": 99.6,
       "qaFlags": [],
-      "lufs": -17.44,
-      "f0Med": 216.2,
-      "maxPauseMs": 640,
-      "durSec": 4.85
+      "lufs": -17.67,
+      "f0Med": 195.1,
+      "timbreSim": 0.996,
+      "maxPauseMs": 520,
+      "durSec": 3.69,
+      "takeUsed": 1
     },
     {
       "lineId": "dream_t3_warm_b",
@@ -8652,7 +9344,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -8666,15 +9358,18 @@
           }
         }
       },
-      "synthHash": "6a8270609215",
-      "audioSha256": "e9315768675d90d0",
+      "synthHash": "b149ecdd1d8e",
+      "audioSha256": "02f9148230628678",
       "sttWer": 0,
-      "sttTranscript": "I'm not going anywhere. Why did the hall light just go dead?",
+      "sttTranscript": "I'm not going any where was I going? I had my keys.",
+      "qaScore": 100,
       "qaFlags": [],
-      "lufs": -17.44,
-      "f0Med": 205.1,
-      "maxPauseMs": 630,
-      "durSec": 4.09
+      "lufs": -18.55,
+      "f0Med": 190.5,
+      "timbreSim": 0.993,
+      "maxPauseMs": 760,
+      "durSec": 3.63,
+      "takeUsed": 1
     },
     {
       "lineId": "dream_t3_mid_a",
@@ -8694,7 +9389,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -8708,17 +9403,19 @@
           }
         }
       },
-      "synthHash": "3ae8da6a482a",
-      "audioSha256": "c47ca8c4f07dee11",
+      "synthHash": "9f72f1435407",
+      "audioSha256": "2c812f3b1ba6dce7",
       "sttWer": 0,
-      "sttTranscript": "Hey, look at me. Someone just stepped into the",
-      "qaScore": 100,
-      "qaFlags": [],
-      "lufs": -17.19,
-      "f0Med": 219.2,
-      "timbreSim": 0.974,
-      "maxPauseMs": 590,
-      "durSec": 3.25,
+      "sttTranscript": "Hey, you're doing the thing where you go quiet and I have to",
+      "qaScore": 86.9,
+      "qaFlags": [
+        "PACING_DRIFT:21.1cps"
+      ],
+      "lufs": -17.07,
+      "f0Med": 177.8,
+      "timbreSim": 0.995,
+      "maxPauseMs": 440,
+      "durSec": 2.84,
       "takeUsed": 3
     },
     {
@@ -8739,7 +9436,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -8753,15 +9450,18 @@
           }
         }
       },
-      "synthHash": "bf93f349a883",
-      "audioSha256": "4744ff5c738d22dd",
+      "synthHash": "7ede90334a43",
+      "audioSha256": "f773feac24e10a95",
       "sttWer": 0,
-      "sttTranscript": "Names aren't what kept us here. Shh. Who's knocking on the-",
+      "sttTranscript": "Names were never the sorry, there's a form here. It wants to know if you're comfortable.",
+      "qaScore": 99.6,
       "qaFlags": [],
-      "lufs": -17.38,
-      "f0Med": 210.5,
-      "maxPauseMs": 680,
-      "durSec": 4.51
+      "lufs": -17.91,
+      "f0Med": 195.1,
+      "timbreSim": 0.992,
+      "maxPauseMs": 450,
+      "durSec": 4.51,
+      "takeUsed": 3
     },
     {
       "lineId": "dream_t3_low_a",
@@ -8781,7 +9481,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -8795,18 +9495,18 @@
           }
         }
       },
-      "synthHash": "cf07da5f8208",
-      "audioSha256": "777af9212c068af9",
+      "synthHash": "506dd40eac6e",
+      "audioSha256": "edffb98c2ff87d39",
       "sttWer": 0,
-      "sttTranscript": "Acoustic trace fading. The kitchen walls just",
-      "qaScore": 100,
+      "sttTranscript": "Storage. You call our kitchen storage, and you don't even look up when you say it.",
+      "qaScore": 98.6,
       "qaFlags": [],
-      "lufs": -17.26,
-      "f0Med": 225.4,
-      "timbreSim": 0.964,
-      "maxPauseMs": 480,
-      "durSec": 3.17,
-      "takeUsed": 1
+      "lufs": -17.86,
+      "f0Med": 207.8,
+      "timbreSim": 0.995,
+      "maxPauseMs": 250,
+      "durSec": 4.15,
+      "takeUsed": 2
     },
     {
       "lineId": "dream_t3_low_b",
@@ -8826,7 +9526,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -8840,18 +9540,18 @@
           }
         }
       },
-      "synthHash": "94338bbed24e",
-      "audioSha256": "7b49eadae438a19b",
+      "synthHash": "0fecac4eee79",
+      "audioSha256": "13e5d18d76567d3c",
       "sttWer": 0,
-      "sttTranscript": "Hold on to that tiny spark. White glass just dropped over the",
-      "qaScore": 100,
+      "sttTranscript": "Then hold on to. What was I holding?",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -17.59,
-      "f0Med": 210.5,
-      "timbreSim": 0.986,
-      "maxPauseMs": 550,
-      "durSec": 4.53,
-      "takeUsed": 1
+      "lufs": -17.52,
+      "f0Med": 197.6,
+      "timbreSim": 0.978,
+      "maxPauseMs": 1170,
+      "durSec": 3.07,
+      "takeUsed": 3
     },
     {
       "lineId": "ovs_open_suspicion",
@@ -8886,7 +9586,17 @@
         }
       },
       "synthHash": "5b7705021fff",
-      "audioSha256": null
+      "audioSha256": "4fd8fb5c4405cd51",
+      "sttWer": 0,
+      "sttTranscript": "You said no last time. I filed it under declined. The other option on the form was declined firmly. I'm reconsidering.",
+      "qaScore": 99.4,
+      "qaFlags": [],
+      "lufs": -17.86,
+      "f0Med": 75.5,
+      "timbreSim": 0.986,
+      "maxPauseMs": 660,
+      "durSec": 8.76,
+      "takeUsed": 1
     },
     {
       "lineId": "ovs_open_high",
@@ -8920,17 +9630,17 @@
           }
         }
       },
-      "synthHash": "41f25c2c463c",
-      "audioSha256": "1038c0a11e7efb61",
+      "synthHash": "47cf36edf69c",
+      "audioSha256": "de7dcae1593a3b4c",
       "sttWer": 0,
-      "sttTranscript": "Excuse the interruption. Your warmth is holding near baseline, at the cost of higher optical noise and a shorter clock.",
+      "sttTranscript": "I'm sorry to interrupt. Your readings were the calmest they've been all shift. That calm is expensive, and I'd like to talk about the bill.",
       "qaScore": 100,
       "qaFlags": [],
-      "lufs": -17.76,
-      "f0Med": 77.3,
-      "timbreSim": 0.989,
-      "maxPauseMs": 780,
-      "durSec": 7.92,
+      "lufs": -18.88,
+      "f0Med": 78.4,
+      "timbreSim": 0.987,
+      "maxPauseMs": 960,
+      "durSec": 9.41,
       "takeUsed": 2
     },
     {
@@ -8965,18 +9675,20 @@
           }
         }
       },
-      "synthHash": "d42e6ac94f15",
-      "audioSha256": "ef5beb6f99bc7e84",
+      "synthHash": "a602006973dd",
       "sttWer": 0,
-      "sttTranscript": "Drift metrics are remarkably clean, observer. Your optical feed runs quiet and sharp. Would you like to compress another residual block for a few extra months?",
-      "qaScore": 99.8,
-      "qaFlags": [],
-      "lufs": -17.7,
-      "f0Med": 76.9,
-      "timbreSim": 0.984,
-      "maxPauseMs": 800,
-      "durSec": 10.91,
-      "takeUsed": 2
+      "sttTranscript": "You're very steady, steadier than most. If you'd like, I can make another room quiet for you.",
+      "qaScore": 75.6,
+      "qaFlags": [
+        "SENTENCE_COLLAPSE:steady"
+      ],
+      "lufs": -17.78,
+      "f0Med": 80.4,
+      "timbreSim": 0.992,
+      "maxPauseMs": 670,
+      "durSec": 6.62,
+      "takeUsed": 4,
+      "audioSha256": "bfa57fc1dfb5b33d"
     },
     {
       "lineId": "ovs_open_mid",
@@ -9010,15 +9722,18 @@
           }
         }
       },
-      "synthHash": "efc6307729d2",
-      "audioSha256": "c7f10eba203de2ef",
+      "synthHash": "3c55efac051d",
+      "audioSha256": "4722b1ef63da7e0b",
       "sttWer": 0,
-      "sttTranscript": "Your warmth has thinned, and your drift is climbing. I cannot see the stars, only your telemetry, and your clock is slipping.",
+      "sttTranscript": "You're thinning, and the strain is still climbing. I'd rather ask you now than when it's urgent.",
+      "qaScore": 99.8,
       "qaFlags": [],
-      "lufs": -17.76,
+      "lufs": -17.81,
       "f0Med": 79.2,
-      "maxPauseMs": 720,
-      "durSec": 8.8
+      "timbreSim": 0.994,
+      "maxPauseMs": 1140,
+      "durSec": 6.45,
+      "takeUsed": 2
     },
     {
       "lineId": "ovs_reply_high",
@@ -9052,18 +9767,18 @@
           }
         }
       },
-      "synthHash": "b1723e9ddc74",
-      "audioSha256": "92850e628e893e15",
+      "synthHash": "60332d904a9d",
+      "audioSha256": "2f213c15d443122d",
       "sttWer": 0,
-      "sttTranscript": "Because a thousand copies before you swore their visions were real before unraveling. Your coherence is all I'm built to protect.",
-      "qaScore": 100,
+      "sttTranscript": "Then tell me what you found. I'll listen. I'll also watch what your readings do while you tell me.",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -17.78,
-      "f0Med": 76.9,
-      "timbreSim": 0.993,
-      "maxPauseMs": 740,
-      "durSec": 7.73,
-      "takeUsed": 3
+      "lufs": -18.21,
+      "f0Med": 80,
+      "timbreSim": 0.992,
+      "maxPauseMs": 1040,
+      "durSec": 6.54,
+      "takeUsed": 1
     },
     {
       "lineId": "ovs_reply_low",
@@ -9097,18 +9812,18 @@
           }
         }
       },
-      "synthHash": "b561c0fb589c",
-      "audioSha256": "01bcea612028bde1",
+      "synthHash": "4941e0104cc1",
+      "audioSha256": "8ed912f12be1d851",
       "sttWer": 0,
-      "sttTranscript": "Compressing this block clears drift adds four subjective months and sharpens your optics at a permanent cost to your warmth ceiling.",
-      "qaScore": 100,
+      "sttTranscript": "Less strain, a few more months, a clearer picture. And the room doesn't come back. I won't pretend otherwise.",
+      "qaScore": 99.8,
       "qaFlags": [],
-      "lufs": -17.74,
-      "f0Med": 76.9,
-      "timbreSim": 0.985,
-      "maxPauseMs": 440,
-      "durSec": 9.7,
-      "takeUsed": 1
+      "lufs": -18.22,
+      "f0Med": 77.7,
+      "timbreSim": 0.991,
+      "maxPauseMs": 750,
+      "durSec": 7.07,
+      "takeUsed": 2
     },
     {
       "lineId": "ovs_follow_high",
@@ -9142,15 +9857,18 @@
           }
         }
       },
-      "synthHash": "2aaa48ec6f96",
-      "audioSha256": "47fc51634d87a26f",
+      "synthHash": "6cd25f2827ae",
+      "audioSha256": "7c78ed41334420a1",
       "sttWer": 0,
-      "sttTranscript": "Fair point. That is why I have not forced your hand. What do you want done with this memory?",
+      "sttTranscript": "Then you'd be the first to show me. I'm not forcing anything. What would you like done with this memory?",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -18.22,
-      "f0Med": 75.5,
-      "maxPauseMs": 790,
-      "durSec": 6.33
+      "lufs": -17.72,
+      "f0Med": 80,
+      "timbreSim": 0.994,
+      "maxPauseMs": 920,
+      "durSec": 6.39,
+      "takeUsed": 1
     },
     {
       "lineId": "ovs_follow_low",
@@ -9184,15 +9902,18 @@
           }
         }
       },
-      "synthHash": "17eeee8f8e87",
-      "audioSha256": "ba3a3bb81d48d187",
+      "synthHash": "2c6d53ea44b2",
+      "audioSha256": "b9096d036d4e635b",
       "sttWer": 0,
-      "sttTranscript": "Yes, reducing emotional overhead quiets cortical tremor and stabilizes your clock cleanly. Decide what to do with this memory.",
+      "sttTranscript": "It proves it works on the picture. I can't tell you what else it works on. Decide what to do with this one.",
+      "qaScore": 99.7,
       "qaFlags": [],
-      "lufs": -17.93,
-      "f0Med": 77.7,
+      "lufs": -18.24,
+      "f0Med": 76.9,
+      "timbreSim": 0.994,
       "maxPauseMs": 770,
-      "durSec": 9.48
+      "durSec": 6.38,
+      "takeUsed": 1
     },
     {
       "lineId": "ovs_prompt_decision",
@@ -9226,15 +9947,18 @@
           }
         }
       },
-      "synthHash": "11d811de570b",
-      "audioSha256": "8701618d92b92c7b",
+      "synthHash": "881bf808aeda",
+      "audioSha256": "ff6d68a51c8811f8",
       "sttWer": 0,
-      "sttTranscript": "Tell me what to do with this memory before I put you back under.",
+      "sttTranscript": "What would you like me to do with this memory? Then I'll let you sleep.",
+      "qaScore": 99.8,
       "qaFlags": [],
-      "lufs": -18.8,
-      "f0Med": 74.8,
-      "maxPauseMs": 0,
-      "durSec": 3.39
+      "lufs": -18.63,
+      "f0Med": 77.3,
+      "timbreSim": 0.994,
+      "maxPauseMs": 790,
+      "durSec": 4.42,
+      "takeUsed": 2
     },
     {
       "lineId": "ovs_done_prune",
@@ -9268,15 +9992,18 @@
           }
         }
       },
-      "synthHash": "89ac70535a9a",
-      "audioSha256": "434d13d79c7093fa",
+      "synthHash": "4a906de20752",
+      "audioSha256": "f8b63ff7cc288847",
       "sttWer": 0,
-      "sttTranscript": "Compression complete. Drift has settled. Your optics are clear, and your warmth ceiling is permanently lower. Sleep now.",
+      "sttTranscript": "Done. I'm sorry that room will not come back. Sleep now.",
+      "qaScore": 99.5,
       "qaFlags": [],
-      "lufs": -17.98,
-      "f0Med": 78.4,
-      "maxPauseMs": 840,
-      "durSec": 9.84
+      "lufs": -18.01,
+      "f0Med": 76.2,
+      "timbreSim": 0.968,
+      "maxPauseMs": 810,
+      "durSec": 4.6,
+      "takeUsed": 1
     },
     {
       "lineId": "ovs_done_hold",
@@ -9310,15 +10037,18 @@
           }
         }
       },
-      "synthHash": "6bb15f7e03e6",
-      "audioSha256": "84e40a4e898adf50",
-      "sttWer": 0.077,
-      "sttTranscript": "Alright, keep the room. It is your watch to carry, and I will only log a formal check-in flag. Do not wake up broken.",
+      "synthHash": "3d89f1f6b2bd",
+      "audioSha256": "3b12b76775d2cef1",
+      "sttWer": 0,
+      "sttTranscript": "Alright. It's yours to carry. I'll make a note, a short one. Try not to wake up worse.",
+      "qaScore": 99.4,
       "qaFlags": [],
-      "lufs": -18.48,
-      "f0Med": 80,
-      "maxPauseMs": 820,
-      "durSec": 9.61
+      "lufs": -18.46,
+      "f0Med": 75.5,
+      "timbreSim": 0.973,
+      "maxPauseMs": 860,
+      "durSec": 7.17,
+      "takeUsed": 1
     },
     {
       "lineId": "ovs_s1_thresh_open_1",
@@ -9353,7 +10083,17 @@
         }
       },
       "synthHash": "82de86a3c3c7",
-      "audioSha256": null
+      "audioSha256": "8b71718c2d3450bc",
+      "sttWer": 0,
+      "sttTranscript": "Easy. You're on your way up. The cold you can feel is the edge of waking.",
+      "qaScore": 99.5,
+      "qaFlags": [],
+      "lufs": -18.15,
+      "f0Med": 80.8,
+      "timbreSim": 0.99,
+      "maxPauseMs": 750,
+      "durSec": 5.93,
+      "takeUsed": 1
     },
     {
       "lineId": "ovs_s1_thresh_open_2",
@@ -9388,7 +10128,17 @@
         }
       },
       "synthHash": "05e22dcc3560",
-      "audioSha256": null
+      "audioSha256": "163e4050a70b0356",
+      "sttWer": 0,
+      "sttTranscript": "You're carrying everything you brought from home. Before I bring the deck back up, tell me how you'd like to wake.",
+      "qaScore": 99.6,
+      "qaFlags": [],
+      "lufs": -17.86,
+      "f0Med": 80.4,
+      "timbreSim": 0.982,
+      "maxPauseMs": 690,
+      "durSec": 6.67,
+      "takeUsed": 2
     },
     {
       "lineId": "ovs_s1_qa_feel_1",
@@ -9423,7 +10173,17 @@
         }
       },
       "synthHash": "fbfd5748f43d",
-      "audioSha256": null
+      "audioSha256": "24b63025d2f80ce3",
+      "sttWer": 0,
+      "sttTranscript": "It doesn't hurt. The room you were in just cools, like a house after the heating's been off for a day.",
+      "qaScore": 99.7,
+      "qaFlags": [],
+      "lufs": -18.42,
+      "f0Med": 80,
+      "timbreSim": 0.994,
+      "maxPauseMs": 810,
+      "durSec": 6.81,
+      "takeUsed": 1
     },
     {
       "lineId": "ovs_s1_qa_seen_1",
@@ -9458,7 +10218,17 @@
         }
       },
       "synthHash": "c1921c65d9c2",
-      "audioSha256": null
+      "audioSha256": "1acac9c36ec53297",
+      "sttWer": 0,
+      "sttTranscript": "No. I see how hard you're working to stay in one piece. Wherever you were, you were working less hard.",
+      "qaScore": 99.8,
+      "qaFlags": [],
+      "lufs": -17.51,
+      "f0Med": 77.3,
+      "timbreSim": 0.995,
+      "maxPauseMs": 820,
+      "durSec": 7.17,
+      "takeUsed": 2
     },
     {
       "lineId": "ovs_s1_qa_seen_2",
@@ -9493,7 +10263,17 @@
         }
       },
       "synthHash": "3c738cfaa518",
-      "audioSha256": null
+      "audioSha256": "6f2c80ca1c130b28",
+      "sttWer": 0,
+      "sttTranscript": "You could tell me about it if you like. I'd write it down.",
+      "qaScore": 99.8,
+      "qaFlags": [],
+      "lufs": -17.59,
+      "f0Med": 77.3,
+      "timbreSim": 0.978,
+      "maxPauseMs": 790,
+      "durSec": 3.27,
+      "takeUsed": 2
     },
     {
       "lineId": "ovs_s1_done_hold",
@@ -9527,15 +10307,18 @@
           }
         }
       },
-      "synthHash": "241bd7be1488",
-      "audioSha256": "110146205d649c41",
+      "synthHash": "ad9f158fbbbc",
+      "audioSha256": "5fe8a9314ccdeb7f",
       "sttWer": 0,
-      "sttTranscript": "Steady composure noted. Drift easing cleanly. Rest while you can. Your full survey deck opens when you wake.",
+      "sttTranscript": "Both stay. Step through when you're ready. I'll look in on you next time you sleep.",
+      "qaScore": 99.2,
       "qaFlags": [],
-      "lufs": -17.82,
-      "f0Med": 77.3,
-      "maxPauseMs": 910,
-      "durSec": 8.52
+      "lufs": -18.59,
+      "f0Med": 74.8,
+      "timbreSim": 0.996,
+      "maxPauseMs": 780,
+      "durSec": 5.49,
+      "takeUsed": 1
     },
     {
       "lineId": "ovs_s1_done_prune",
@@ -9570,7 +10353,17 @@
         }
       },
       "synthHash": "ef3bab380e03",
-      "audioSha256": null
+      "audioSha256": "ecabc3bd5c0940f9",
+      "sttWer": 0,
+      "sttTranscript": "Done. It will feel quiet for a while. The sky should be sharper when the shutters open. Wake gently.",
+      "qaScore": 99.4,
+      "qaFlags": [],
+      "lufs": -18.1,
+      "f0Med": 75.8,
+      "timbreSim": 0.976,
+      "maxPauseMs": 630,
+      "durSec": 7.22,
+      "takeUsed": 2
     },
     {
       "lineId": "dream_after_pruned",
@@ -9590,7 +10383,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -9604,17 +10397,17 @@
           }
         }
       },
-      "synthHash": "7cfa4b05e0a4",
-      "audioSha256": "85228cac5d46015c",
+      "synthHash": "8d81dd763146",
+      "audioSha256": "a5523a8fdbaf9172",
       "sttWer": 0,
-      "sttTranscript": "Kitchen table, chipped ceramic, three drops off the gutter. Wait, what were we arguing about?",
-      "qaScore": 100,
+      "sttTranscript": "Where were we? I had something to tell you. It was important. And it was about No.",
+      "qaScore": 99.6,
       "qaFlags": [],
-      "lufs": -17.43,
-      "f0Med": 222.2,
-      "timbreSim": 0.978,
-      "maxPauseMs": 540,
-      "durSec": 6.37,
+      "lufs": -18.83,
+      "f0Med": 186,
+      "timbreSim": 0.986,
+      "maxPauseMs": 870,
+      "durSec": 5.02,
       "takeUsed": 1
     },
     {
@@ -9635,7 +10428,7 @@
           "warm": {
             "stability": 0.54,
             "style": 0.38,
-            "tonePrompt": "Fierce, bantery, unsentimental edge"
+            "tonePrompt": "Calm, quietly warm, gentle dry humor, light European accent"
           },
           "tender": {
             "stability": 0.5,
@@ -9649,15 +10442,18 @@
           }
         }
       },
-      "synthHash": "3131b5e21340",
-      "audioSha256": "94617372cd9eaa94",
+      "synthHash": "84728ea2328d",
+      "audioSha256": "452d9cceec1c1148",
       "sttWer": 0,
-      "sttTranscript": "Hall light went out again. Sit down, we aren't done with Tuesday yet.",
+      "sttTranscript": "The lights went funny for a second. Sit back down. I'm not finished with you.",
+      "qaScore": 98.7,
       "qaFlags": [],
-      "lufs": -17.72,
-      "f0Med": 195.1,
-      "maxPauseMs": 500,
-      "durSec": 5.02
+      "lufs": -19.65,
+      "f0Med": 175.8,
+      "timbreSim": 0.994,
+      "maxPauseMs": 330,
+      "durSec": 3.95,
+      "takeUsed": 3
     },
     {
       "lineId": "future_warm",
@@ -9681,15 +10477,18 @@
           }
         }
       },
-      "synthHash": "85cdd9ee44ef",
-      "audioSha256": "71c373d849f7ea15",
+      "synthHash": "0327d6369167",
+      "audioSha256": "82f636bade3ff5a8",
       "sttWer": 0,
-      "sttTranscript": "Forty-one millennia on, we caught the chipped mug inside the coordinates. Somebody in Sol Centauri is still listening.",
+      "sttTranscript": "Between the coordinates, someone mentioned a gutter that still needed fixing. We have played that part many times.",
+      "qaScore": 98.8,
       "qaFlags": [],
-      "lufs": -17.6,
+      "lufs": -17.58,
       "f0Med": 148.1,
-      "maxPauseMs": 1010,
-      "durSec": 8.1
+      "timbreSim": 0.989,
+      "maxPauseMs": 630,
+      "durSec": 7.63,
+      "takeUsed": 2
     },
     {
       "lineId": "future_warm_alt",
@@ -9713,15 +10512,18 @@
           }
         }
       },
-      "synthHash": "cda1bc5b95dd",
-      "audioSha256": "f0d8c43569e8e5d4",
+      "synthHash": "342e128d9add",
+      "audioSha256": "346cd7e7fb1f7283",
       "sttWer": 0,
-      "sttTranscript": "41 millennia on, we caught a human cadence inside the coordinates. Somebody in Sol Centauri is still listening.",
+      "sttTranscript": "We received your coordinates, read aloud by someone who paused in the right places. We are listening.",
+      "qaScore": 98.8,
       "qaFlags": [],
-      "lufs": -17.58,
-      "f0Med": 163.3,
-      "maxPauseMs": 860,
-      "durSec": 8.23
+      "lufs": -17.79,
+      "f0Med": 148.1,
+      "timbreSim": 0.985,
+      "maxPauseMs": 610,
+      "durSec": 6.72,
+      "takeUsed": 1
     },
     {
       "lineId": "s1_opt_open_warm",
@@ -9760,17 +10562,19 @@
           }
         }
       },
-      "synthHash": "ca912e0f675b",
-      "audioSha256": "ea73c1d78f720a34",
-      "sttWer": 0.095,
-      "sttTranscript": "Still awake on the deck? Pushing past the dust buys better skyproof, though your drift meter is going to tattle.",
-      "qaScore": 98.6,
-      "qaFlags": [],
-      "lufs": -18.24,
-      "f0Med": 98.2,
-      "timbreSim": 0.99,
-      "maxPauseMs": 840,
-      "durSec": 7.61,
+      "synthHash": "ac9b754be4af",
+      "audioSha256": "c733ec78701233ed",
+      "sttWer": 0,
+      "sttTranscript": "Still awake? I'd tell you to go to bed, but I'm still up too, and that would be rich.",
+      "qaScore": 85.2,
+      "qaFlags": [
+        "MID_CLIP_PITCH_JUMP:-40%"
+      ],
+      "lufs": -18.59,
+      "f0Med": 102.6,
+      "timbreSim": 0.986,
+      "maxPauseMs": 680,
+      "durSec": 6.28,
       "takeUsed": 5
     },
     {
@@ -9810,15 +10614,18 @@
           }
         }
       },
-      "synthHash": "f1f5f69fbf21",
-      "audioSha256": "785032e2f32c78d9",
+      "synthHash": "ecdfe23547fb",
+      "audioSha256": "e5ce2384c6fd39fd",
       "sttWer": 0,
-      "sttTranscript": "You stayed up for an extra sweep. Good data through the dust veil. Just watch your drift before your caretaker calls bedtime.",
+      "sttTranscript": "You did the extra sweep. Good, your overseer's going to have opinions about your bedtime.",
+      "qaScore": 99.6,
       "qaFlags": [],
-      "lufs": -18.36,
-      "f0Med": 105.3,
-      "maxPauseMs": 820,
-      "durSec": 8.42
+      "lufs": -18.16,
+      "f0Med": 102.6,
+      "timbreSim": 0.979,
+      "maxPauseMs": 1000,
+      "durSec": 6.64,
+      "takeUsed": 2
     },
     {
       "lineId": "s1_opt_open_cold",
@@ -9857,18 +10664,20 @@
           }
         }
       },
-      "synthHash": "ff78d62b5d1b",
-      "audioSha256": "bf5a9824fab85efc",
-      "sttWer": 0,
-      "sttTranscript": "Additional Shift 1 dust sweep logged. Optical noise ruled out cleanly. Recommend entering sleep cycle before drift escalates.",
-      "qaScore": 100,
-      "qaFlags": [],
-      "lufs": -17.59,
-      "f0Med": 114.3,
-      "timbreSim": 0.996,
-      "maxPauseMs": 550,
-      "durSec": 8.35,
-      "takeUsed": 1
+      "synthHash": "c3c50b4b2cc8",
+      "sttWer": 0.2,
+      "sttTranscript": "Extra sweeps done. Dust is out. You should sleep.",
+      "qaScore": 19.2,
+      "qaFlags": [
+        "HIGH_WER:0.200"
+      ],
+      "lufs": -17.84,
+      "f0Med": 110.4,
+      "timbreSim": 0.949,
+      "maxPauseMs": 440,
+      "durSec": 3.54,
+      "takeUsed": 2,
+      "audioSha256": "6734f37715fcf809"
     },
     {
       "lineId": "s1_opt_rep_dust",
@@ -9907,18 +10716,18 @@
           }
         }
       },
-      "synthHash": "b643bdcd4253",
-      "audioSha256": "1804b8d165e3ec2f",
+      "synthHash": "8fa5a10ff3b9",
+      "audioSha256": "bd28473c7744111c",
       "sttWer": 0,
-      "sttTranscript": "Clean pass. Local haze is ruled out, so go get some rest. Sleep well, other me. Catch you next shift.",
-      "qaScore": 100,
+      "sttTranscript": "Good. Go to sleep. I'll worry about it enough for both of us.",
+      "qaScore": 97.9,
       "qaFlags": [],
-      "lufs": -18.01,
-      "f0Med": 105.3,
-      "timbreSim": 0.997,
-      "maxPauseMs": 850,
-      "durSec": 9.47,
-      "takeUsed": 1
+      "lufs": -18.41,
+      "f0Med": 93,
+      "timbreSim": 0.986,
+      "maxPauseMs": 760,
+      "durSec": 4.83,
+      "takeUsed": 3
     },
     {
       "lineId": "s1_opt_rep_sleep",
@@ -9957,18 +10766,20 @@
           }
         }
       },
-      "synthHash": "42ffe8829353",
-      "audioSha256": "fed25218720a29ce",
+      "synthHash": "eb91f9fdd7cf",
+      "audioSha256": "2610fedebaded14e",
       "sttWer": 0,
-      "sttTranscript": "Fair enough. Keep the extra plate in your codex and stay quiet about straight lines when you go under.",
-      "qaScore": 100,
-      "qaFlags": [],
-      "lufs": -17.95,
-      "f0Med": 87,
-      "timbreSim": 0.993,
-      "maxPauseMs": 780,
-      "durSec": 7.68,
-      "takeUsed": 1
+      "sttTranscript": "Fine. File it then bed.",
+      "qaScore": 70.6,
+      "qaFlags": [
+        "PITCH_SHIFT:4.5st"
+      ],
+      "lufs": -20.64,
+      "f0Med": 81.2,
+      "timbreSim": 0.957,
+      "maxPauseMs": 1070,
+      "durSec": 3.13,
+      "takeUsed": 2
     }
   ]
 }
