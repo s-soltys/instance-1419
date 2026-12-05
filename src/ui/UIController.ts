@@ -50,6 +50,7 @@ import {
   stripInlineHighlights,
 } from './views/DialogueFeedView';
 import { EndingView } from './views/EndingView';
+import { EndgameCinematicView } from './endgame/EndgameCinematicView';
 import { MinigameHostView } from './views/MinigameHostView';
 import { OpticalIrisStageView } from './views/OpticalIrisStageView';
 import { SettingsView } from './views/SettingsView';
@@ -230,6 +231,7 @@ export class UIController {
   private readonly dreamDirector: DreamDirector;
   private readonly commsDirector: CommsDirector;
   private readonly signalComposerView: SignalComposerView;
+  private readonly endgameCinema: EndgameCinematicView;
   private readonly endingView: EndingView;
 
   private optics!: OpticsScene;
@@ -451,26 +453,42 @@ export class UIController {
     });
     this.signalComposerView = new SignalComposerView(stageEl, store, audio, {
       onTransmit: () => {
-        const s = this.store.getState();
         const detail = this.store.evaluateEndingDetail();
-        void this.hibernationInterlude
-          .play({
-            yearsSlept: 20.0,
-            totalYearsElapsed: s.elapsedRealYears + 20.0,
-            nextShift: 6,
-            nextTitle: 'SOL–CENTAURI REPLY',
-            monthsLeft: s.subjectiveMonthsLeft,
-            humanity: s.humanity,
-            isFinalFreeze: true,
-          })
-          .then(() => {
-            this.store.recordEnding(detail.id, detail.variant);
+        this.store.recordEnding(detail.id, detail.variant);
+        const latest = this.store.getState();
+        const showDev =
+          typeof window !== 'undefined' && window.location.search.includes('dev=1');
+        this.endgameCinema.play({
+          state: latest,
+          endingId: detail.id,
+          phase: 'both',
+          showDevControls: showDev,
+          onComplete: () => {
             this.endingView.show(this.store.getState(), detail.id);
-          });
+          },
+        });
       },
       onClose: () => {},
     });
+    this.endgameCinema = new EndgameCinematicView(stageEl, audio);
     this.endingView = new EndingView(stageEl, audio, {
+      onReplayFinale: () => {
+        const st = this.store.getState();
+        const showDev =
+          typeof window !== 'undefined' && window.location.search.includes('dev=1');
+        this.endgameCinema.play({
+          state: st,
+          endingId: st.endingId ?? undefined,
+          phase: 'reply',
+          showDevControls: showDev,
+          onComplete: () => {
+            this.endingView.show(
+              this.store.getState(),
+              st.endingId ?? 'ending_sweet_spot'
+            );
+          },
+        });
+      },
       onReturnToTitle: () => {
         this.store.patch({ mode: 'boot', introStage: 'title' });
         this.enterTitleOverlay(true);
@@ -880,7 +898,14 @@ export class UIController {
 
   private isSkyOverlayOpen(): boolean {
     const commsOpen = !this.root.querySelector('#comms-panel')?.classList.contains('hidden');
-    return this.settingsView.isOpen() || this.codexView.isOpen() || commsOpen;
+    return (
+      this.settingsView.isOpen() ||
+      this.codexView.isOpen() ||
+      this.signalComposerView.isOpen() ||
+      this.endgameCinema.isOpen() ||
+      this.endingView.isOpen() ||
+      commsOpen
+    );
   }
 
   private cancelAutoDive(markHeld = false): void {
@@ -1297,6 +1322,9 @@ export class UIController {
   private enterTitleOverlay(isReturningBoot: boolean): void {
     this.prologuePhase = 'title';
     this.activePrologueSnap = null;
+    this.signalComposerView.close();
+    this.endgameCinema.hide();
+    this.endingView.hide();
     this.wakeupCanvas.setActive(false);
     this.dream.setHumanityOscillation?.(null);
     this.dream.setDrowsyPeek?.(false);
@@ -1554,6 +1582,7 @@ export class UIController {
       onSelectShift: (shiftNum) => {
         this.audio.playCue('boot_click');
         this.endingView.hide();
+        this.endgameCinema.hide();
         this.signalComposerView.close();
         this.store.startFromShift(shiftNum);
         this.enterTitleOverlay(true);
@@ -1695,6 +1724,7 @@ export class UIController {
         void this.feedbackOverlay?.openCapture('capture');
         return;
       }
+      if (this.endgameCinema.handleKeyDown(e)) return;
       if (this.hibernationInterlude.handleKeyDown(e)) return;
       if (this.dreamRitual.isActive()) return;
       if (e.key === 'Escape') {
@@ -1767,6 +1797,10 @@ export class UIController {
       if (selector) {
         handleChoiceKeyboardNav(e, this.root.querySelector<HTMLElement>(selector));
       }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      this.endgameCinema.handleKeyUp(e);
     });
   }
 
@@ -3613,7 +3647,7 @@ export class UIController {
       this.devAnomalyOverride?.dreamCrackBleed ?? shiftDef?.anomalyPhase?.dreamCrackBleed ?? 0;
     const guideAlpha = shiftDef?.skyRevealTier?.constellationGuideAlpha ?? 0.3;
 
-    const opticsParamSig = `${state.wavelengthNm}|${state.opticalFidelity.toFixed(2)}|${state.anomalyProgress}|${state.shift}|${fractalStage}|${anomalyBleed.toFixed(2)}|${skyShellCoverage.toFixed(2)}`;
+    const opticsParamSig = `${state.wavelengthNm}|${state.opticalFidelity.toFixed(2)}|${state.anomalyProgress}|${state.shift}|${fractalStage}|${anomalyBleed.toFixed(2)}|${skyShellCoverage.toFixed(2)}|${state.humanity}`;
     if (opticsParamSig !== this.lastOpticsParamSig) {
       this.lastOpticsParamSig = opticsParamSig;
       this.optics.setParameters(
@@ -3624,7 +3658,8 @@ export class UIController {
         fractalStage,
         anomalyBleed,
         skyShellCoverage,
-        guideAlpha
+        guideAlpha,
+        state.humanity
       );
     }
 
@@ -3888,6 +3923,7 @@ export class UIController {
     this.dream.setDrowsyPeek?.(false);
     this.dream.setWakeProgress?.(1.0);
     this.signalComposerView.close();
+    this.endgameCinema.hide();
     this.endingView.hide();
     this.root.querySelector('#future-panel')?.classList.add('hidden');
     this.root.querySelector('#minigame-layer')?.classList.add('hidden');

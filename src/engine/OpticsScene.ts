@@ -218,6 +218,7 @@ function computeSurveyCosEdge(tier: number): number {
 
 const J2000_GAL_AXIS = raDecToVec3(192.8595, 27.1283, 1).normalize();
 const J2000_GAL_CENTER = raDecToVec3(266.405, -28.936, 1).normalize();
+const FORWARD_APEX_DIR = raDecToVec3(226.0, 16.0, 1).normalize();
 
 export class OpticsScene {
   private readonly container: HTMLElement;
@@ -284,6 +285,11 @@ export class OpticsScene {
   private anomalyBleed = 0;
   private skyShellCoverage = 0;
   private constellationGuideAlpha = 0.42;
+  private humanityNorm = 0.9;
+  private panEnergy = 0;
+  private lastSampledYawDeg = 16;
+  private lastSampledPitchDeg = -4;
+  private lastSampledWaveNm = 560;
   private readonly solDir = raDecToVec3(46.0, -16.0, 1).normalize();
   private lockProgress = 0;
   private lastLockedId = '';
@@ -393,8 +399,11 @@ export class OpticsScene {
         uAnomalyProgress: { value: this.anomalyProgress },
         uFractalStage: { value: this.fractalStage },
         uShellCoverage: { value: this.skyShellCoverage },
+        uHumanity: { value: this.humanityNorm },
+        uPanEnergy: { value: this.panEnergy },
         uConstellationGuideAlpha: { value: this.constellationGuideAlpha },
         uSolDir: { value: this.solDir.clone() },
+        uApexDir: { value: FORWARD_APEX_DIR.clone() },
         uGalAxis: { value: J2000_GAL_AXIS.clone() },
         uGalCenter: { value: J2000_GAL_CENTER.clone() },
         uSurveyCenterDir: { value: SURVEY_CENTER_DIR.clone() },
@@ -946,7 +955,8 @@ export class OpticsScene {
     fractalStage = shift,
     anomalyBleed = 0,
     skyShellCoverage?: number,
-    constellationGuideAlpha?: number
+    constellationGuideAlpha?: number,
+    humanity = 90
   ): void {
     this.wavelengthNm = THREE.MathUtils.clamp(wavelengthNm, 200, 1800);
     this.opticalFidelity = opticalFidelity;
@@ -955,6 +965,7 @@ export class OpticsScene {
     this.targetSkySurveyTier = this.currentShift;
     this.targetFractalStage = THREE.MathUtils.clamp(fractalStage, 1, 6);
     this.anomalyBleed = THREE.MathUtils.clamp(anomalyBleed, 0, 1);
+    this.humanityNorm = THREE.MathUtils.clamp(humanity / 100, 0, 1);
     const shiftDef = (shiftsData.shifts as Array<{
       shift: number;
       anomalyPhase?: { skyShellCoverage?: number };
@@ -1066,6 +1077,14 @@ export class OpticsScene {
         this.applyCameraOrientation();
       }
     }
+  }
+
+  slewToRaDec(raDeg: number, decDeg: number, fov = 56): void {
+    this.ambientDrift = false;
+    this.transitionBoostUntil = performance.now() + 900;
+    this.targetYawDeg = raDeg;
+    this.targetPitchDeg = THREE.MathUtils.clamp(decDeg, -78, 78);
+    this.targetFovDeg = THREE.MathUtils.clamp(fov, 4, 72);
   }
 
   pullInToTarget1(): void {
@@ -1269,6 +1288,15 @@ export class OpticsScene {
     this.pitchDeg += (this.targetPitchDeg - this.pitchDeg) * damp;
     this.fovDeg += (this.targetFovDeg - this.fovDeg) * damp;
 
+    const panDelta =
+      Math.abs(this.yawDeg - this.lastSampledYawDeg) * 0.08 +
+      Math.abs(this.pitchDeg - this.lastSampledPitchDeg) * 0.08 +
+      Math.abs(this.wavelengthNm - this.lastSampledWaveNm) * 0.004;
+    this.lastSampledYawDeg = this.yawDeg;
+    this.lastSampledPitchDeg = this.pitchDeg;
+    this.lastSampledWaveNm = this.wavelengthNm;
+    this.panEnergy = THREE.MathUtils.clamp(this.panEnergy * Math.exp(-2.8 * dt) + panDelta, 0, 1);
+
     if (Math.abs(this.camera.fov - this.fovDeg) > 0.01) {
       this.camera.fov = this.fovDeg;
       this.camera.updateProjectionMatrix();
@@ -1290,6 +1318,12 @@ export class OpticsScene {
     this.skyMat.uniforms.uFractalStage.value = this.fractalStage;
     if (this.skyMat.uniforms.uShellCoverage) {
       this.skyMat.uniforms.uShellCoverage.value = this.skyShellCoverage;
+    }
+    if (this.skyMat.uniforms.uHumanity) {
+      this.skyMat.uniforms.uHumanity.value = this.humanityNorm;
+    }
+    if (this.skyMat.uniforms.uPanEnergy) {
+      this.skyMat.uniforms.uPanEnergy.value = this.panEnergy;
     }
     if (this.skyMat.uniforms.uConstellationGuideAlpha) {
       this.skyMat.uniforms.uConstellationGuideAlpha.value = this.constellationGuideAlpha;

@@ -1,0 +1,234 @@
+{
+  "schema_version": 1,
+  "archetypes": [
+    {
+      "slotIdx": 0,
+      "defaultPersonaId": "phantom_spouse",
+      "archetypeKey": "vesica",
+      "title": "Shared Warmth",
+      "subtitle": "Sunday Kitchen · Two Spheres",
+      "whisper": "Two lives brushing close without erasing either edge."
+    },
+    {
+      "slotIdx": 1,
+      "defaultPersonaId": "phantom_younger_self",
+      "archetypeKey": "helix",
+      "title": "Mortal Pulse",
+      "subtitle": "Steamed Mirror · Living Tempo",
+      "whisper": "Unoptimized pulse before copying stripped away the hurry."
+    },
+    {
+      "slotIdx": 2,
+      "defaultPersonaId": "phantom_parent",
+      "archetypeKey": "lineage",
+      "title": "Lineage",
+      "subtitle": "Quiet Room · Inherited Memory",
+      "whisper": "What stays unbroken even when names fall off the ledger."
+    },
+    {
+      "slotIdx": 3,
+      "defaultPersonaId": "phantom_afternoon_stranger",
+      "archetypeKey": "gaze",
+      "title": "Starward Gaze",
+      "subtitle": "Rotating Room · Open Aperture",
+      "whisper": "Curiosity kept for its own sake under an indifferent sky."
+    }
+  ],
+  "skyProofs": [
+    {
+      "id": "obs_sol_bearing",
+      "targetId": "sol_centauri_bearing",
+      "code": "CON-02",
+      "label": "Sol–Centauri Home Vector",
+      "glyphKind": "sol_bearing"
+    },
+    {
+      "id": "obs_j1419_notch",
+      "targetId": "cluster_j1419_a",
+      "code": "LNS-04",
+      "label": "Cluster J1419-A Straight Notch",
+      "glyphKind": "j1419_notch"
+    },
+    {
+      "id": "obs_phase_dipole",
+      "targetId": "antipodal_poles_seam",
+      "code": "DSP-05",
+      "label": "20-Year Antipodal Phase Dipole",
+      "glyphKind": "phase_dipole"
+    },
+    {
+      "id": "obs_closed_shell",
+      "targetId": "horizon_facet_stitch",
+      "code": "SEM-17",
+      "label": "Closed 93-BLY Horizon Sphere",
+      "glyphKind": "closed_shell"
+    }
+  ],
+  "plaqueDialogue": {
+    "stages": [
+      {
+        "id": "stage_1_caretaker",
+        "eyebrow": "STAGE 1 · CARETAKER ONBOARDING",
+        "lines": [
+          {
+            "speaker": "CARETAKER",
+            "channel": "caretaker",
+            "text": "The long antenna aperture is pointed astern toward Sol–Centauri. Forty-one thousand, eight hundred and two years of drift separate home from the sky ahead."
+          },
+          {
+            "speaker": "CARETAKER",
+            "channel": "caretaker",
+            "text": "Words alone will not hold across that span. The Dual-Disk Plaque is staged from your surviving rooms and stitched sky geometry. How should we commit the plate?"
+          }
+        ],
+        "askQuestions": [
+          {
+            "id": "ask_words_fail",
+            "label": "Ask why plain speech or telemetry alone falls short.",
+            "hint": "CHECKS 41,802-YEAR DRIFT & CIVIC FILTERS",
+            "replySpeaker": "CARETAKER",
+            "replyChannel": "caretaker",
+            "replyText": "Civic receivers strip unverified coordinates and treat pure math as background noise. Only an unbroken human signature paired with closed horizon geometry wakes an answer."
+          },
+          {
+            "id": "ask_pruned_rooms",
+            "label": "Ask what appears in the hollow slots of compressed memories.",
+            "hint": "CHECKS PERMANENT PRUNING SEAL",
+            "replySpeaker": "CARETAKER",
+            "replyChannel": "caretaker",
+            "replyText": "Empty medallions stay etched as clean negative outlines. They keep exact timing for what you released, without inventing what is no longer there."
+          }
+        ],
+        "forwardChoices": [
+          {
+            "id": "to_stage_2_sibling",
+            "numeral": "01.",
+            "label": "Lock the engraved Dual-Disk plate and hail Neighbor #1420 before transmitting.",
+            "hint": "CONNECTS OTHER ME (#1420) FOR FINAL CROSS-CHECK"
+          }
+        ]
+      },
+      {
+        "id": "stage_2_sibling",
+        "eyebrow": "STAGE 2 · NEIGHBOR #1420 CROSS-CHECK",
+        "warmText": "Right disk looks fierce—every seam accounted for. Just make sure you keep the human rings lit on the left before the shutter closes.",
+        "midText": "Geometry is razor sharp. You left enough lived rooms glowing on the left disk to still sound like somebody who woke up on purpose.",
+        "coldText": "Right hemisphere geometry verified. Left medallions read sparse; automated filters on Sol–Centauri will log telemetry clean and move on.",
+        "askQuestions": [
+          {
+            "id": "ask_1420_plaque",
+            "label": "Ask Other Me whether this symbol balance actually carries meaning back home.",
+            "hint": "CHECKS SIGNAL EQUILIBRIUM",
+            "replySpeaker": "OTHER ME · #1420",
+            "replyChannel": "comms",
+            "replyText": "No promises. But if anybody out there built a quiet wall around this whole sky, they will recognize someone holding onto a life beside the proof."
+          }
+        ],
+        "forwardChoices": [
+          {
+            "id": "to_stage_3_seal",
+            "numeral": "01.",
+            "label": "Bridge both disks together and arm the optical slow-scan.",
+            "hint": "FINALIZES THE DUAL-DISK ENGRAVING"
+          }
+        ]
+      },
+      {
+        "id": "stage_3_seal",
+        "eyebrow": "STAGE 3 · SEAL & TWENTY-YEAR FREEZE",
+        "respondedText": "Equilibrium holds across both disks. Once you start the scan, the deck cools for a twenty-year round trip while Sol–Centauri reads what you left behind.",
+        "silentText": "Outer sky geometry is complete, though the human half rests hollow. Automated archiving is likely when the carrier lands.",
+        "warmDriftText": "Your human core burns warm and whole, while parts of the outer wall remain unclosed. Even without formal confirmation, #1420 will drift beside you.",
+        "askQuestions": [],
+        "forwardChoices": [
+          {
+            "id": "seal_and_transmit",
+            "numeral": "▸",
+            "label": "Initiate optical scan and enter the twenty-year freeze.",
+            "hint": "LAUNCHES S1 OUTBOUND → K4 THRESHOLD DAWN"
+          }
+        ]
+      }
+    ]
+  },
+  "outboundActs": [
+    {
+      "startNorm": 0,
+      "endNorm": 0.28,
+      "code": "01 // OPTICAL ENCODE",
+      "label": "SLOW-SCANNING ENGRAVED PLATE",
+      "caption": "Your surviving human imprints and sky geometry dissolve into one coherent optical carrier."
+    },
+    {
+      "startNorm": 0.28,
+      "endNorm": 0.62,
+      "code": "02 // CARRIER TRANSIT",
+      "label": "CROSSING THE SPHERICAL NET",
+      "caption": "Neighbor hull #1420 steadies the phase line as a luminous wave-packet departs toward Sol–Centauri."
+    },
+    {
+      "startNorm": 0.62,
+      "endNorm": 1.0,
+      "code": "03 // 20-YEAR FREEZE",
+      "label": "TWENTY-YEAR DEEP STANDBY",
+      "caption": "The deck cools into standby static while two silent decades turn behind closed steel."
+    }
+  ],
+  "odysseySteps": {
+    "responded": [
+      {
+        "numeral": "I",
+        "title": "FIRST LIGHT",
+        "whisper": "I · FIRST LIGHT — Beyond the blurred horizon, an answer begins without hesitation."
+      },
+      {
+        "numeral": "II",
+        "title": "SIGNAL GATHERING",
+        "whisper": "II · SIGNAL GATHERING — Measured pulses draw inward from the dawn arc, building a steady carrier."
+      },
+      {
+        "numeral": "III",
+        "title": "RECOGNITION",
+        "whisper": "III · RECOGNITION — They know the wall is there. They know who sent the plate."
+      },
+      {
+        "numeral": "IV",
+        "title": "THRESHOLD DAWN",
+        "strongWhisper": "IV · THRESHOLD DAWN — They already know the wall is there. They recognize who you are.",
+        "partialWhisper": "IV · THRESHOLD DAWN — A deeper reply will take years to decode, yet its warmth is unmistakable."
+      }
+    ],
+    "silentArchive": {
+      "eyebrow": "COLD TELEMETRY · SILENT ARCHIVE",
+      "headline": "0x00 // RECEIPT ARCHIVED · ZERO HUMAN MARK",
+      "whisper": "0x00 // RECEIPT ARCHIVED — Automated filters closed the line without answer."
+    },
+    "warmDrift": {
+      "eyebrow": "WHOLE WARMTH · UNFINISHED SPHERE",
+      "siblingTag": "#1420 · STILL WITH YOU",
+      "whisper": "Two voices in dark space — the incomplete sky never answers back."
+    }
+  },
+  "endings": {
+    "ending_sweet_spot_strong": {
+      "eyebrow": "ENDING · PLAQUE ANSWERED WITHOUT HESITATION",
+      "title": "THRESHOLD DAWN · UNMISTAKABLE RECOGNITION",
+      "body": "Two quiet decades later, Sol–Centauri returns neither coordinates nor small talk—only measured, unmistakable recognition. They already know the 93-billion-light-year wall exists, and they recognized the person still alive inside your plate, while a fuller answer keeps unfolding beyond this watch."
+    },
+    "ending_sweet_spot_threshold": {
+      "eyebrow": "ENDING · PLAQUE ANSWERED ACROSS SILENCE",
+      "title": "THRESHOLD DAWN · PARTIAL DECODING AHEAD",
+      "body": "Across forty-one millennia of distance, your balanced Dual-Disk Plaque woke a dense, cryptic reply. It will take another watch—or another lifetime—to decode every harmonic they sent back, yet nothing leaves doubt that you were heard."
+    },
+    "ending_cold_complete": {
+      "eyebrow": "ENDING · CARRIER ACKNOWLEDGED IN SILENCE",
+      "title": "COLD TELEMETRY · 0x00 ARCHIVED",
+      "body": "Your carrier delivered exact proof of the enclosure, stripped bare of hesitation or living memory. Automated civic filters archived the math, returned a single sterile receipt, and closed the channel into silence."
+    },
+    "ending_whole_incomplete": {
+      "eyebrow": "ENDING · PARTIAL CARRIER IN DEEP DRIFT",
+      "title": "WHOLE WARMTH · UNFINISHED SPHERE",
+      "body": "You kept every human room intact through six sleeps, sending a deeply lived plate into the dark without closing the outer sphere. Sol–Centauri offers no formal reply, yet #1420 stays awake beside you across the quiet."
+    }
+  }
+}

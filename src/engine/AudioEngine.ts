@@ -36,6 +36,9 @@ export type AudioCueName =
   | 'dream_hover'
   | 'dream_melt'
   | 'overseer_slice'
+  | 'plaque_etch'
+  | 'transmit_surge'
+  | 'freeze_tick'
   | 'zoom_in'
   | 'zoom_out'
   | 'slew'
@@ -1331,6 +1334,14 @@ export class AudioEngine {
       this.shortClick(210, 0.12, 0.105, now + 0.015, 'sawtooth');
       this.playGlassNote(880.0, 0.058, 0.01, 0.65, now + 0.04, 'sine', this.sfxGain);
       this.playGlassNote(1174.66, 0.035, 0.02, 0.58, now + 0.08, 'sine', this.sfxGain);
+    } else if (cue === 'plaque_etch') {
+      this.playGlassNote(660.0, 0.072, 0.02, 0.35, now, 'sine', this.sfxGain);
+      this.playGlassNote(990.0, 0.045, 0.05, 0.42, now + 0.06, 'sine', this.sfxGain);
+    } else if (cue === 'transmit_surge') {
+      this.sweepTone(146.83, 293.66, 0.9, 0.09, now);
+      this.playGlassNote(440.0, 0.065, 0.14, 1.0, now + 0.14, 'triangle', this.sfxGain);
+    } else if (cue === 'freeze_tick') {
+      this.shortClick(1320, 0.03, 0.036, now, 'sine');
     } else if (cue === 'zoom_in') {
       this.sweepTone(320, 480, 0.11, 0.045, now);
     } else if (cue === 'zoom_out') {
@@ -1524,5 +1535,53 @@ export class AudioEngine {
       this.playGlassNote(440.0, 0.07, 0.04, 1.4, now + 0.11, 'triangle', this.sfxGain);
       this.playGlassNote(587.33, 0.055, 0.06, 1.6, now + 0.2, 'sine', this.sfxGain);
     }
+  }
+
+  playTransmissionSwell(durationSec: number, warmth01: number): void {
+    this.unlock();
+    if (!this.ctx || !this.sfxGain || this.isOutputMuted()) return;
+    const now = this.ctx.currentTime;
+    const dur = Math.max(0.8, Math.min(2.4, durationSec));
+    const w = Math.max(0, Math.min(1, warmth01));
+    this.sweepTone(220, 440, dur, 0.068, now);
+    if (w >= 0.3) {
+      this.playGlassNote(293.66, 0.055 * w, 0.18, dur * 0.9, now + 0.12, 'sine', this.sfxGain);
+    }
+  }
+
+  playOdysseyStepTone(
+    stepNum: 1 | 2 | 3 | 4,
+    replyState: 'responded' | 'silent_archive' | 'warm_drift'
+  ): void {
+    this.unlock();
+    if (!this.ctx || !this.sfxGain || this.isOutputMuted()) return;
+    const now = this.ctx.currentTime;
+    const dest = this.sfxGain;
+
+    if (replyState === 'silent_archive') {
+      if (stepNum === 1) {
+        this.playGlassNote(880.0, 0.05, 0.05, 0.9, now, 'sine', dest);
+      }
+      return;
+    }
+
+    if (replyState === 'warm_drift') {
+      if (stepNum === 3) {
+        this.playGlassNote(246.94, 0.06, 0.42, 2.8, now, 'sine', dest);
+        this.playGlassNote(196.0, 0.052, 0.48, 3.0, now + 0.25, 'sine', dest);
+      }
+      return;
+    }
+
+    const pairs: Record<1 | 2 | 3 | 4, [number, number, number]> = {
+      1: [146.83, 293.66, 440.0],
+      2: [164.81, 329.63, 493.88],
+      3: [196.0, 392.0, 587.33],
+      4: [220.0, 440.0, 659.25],
+    };
+    const [bass, mid, over] = pairs[stepNum];
+    this.playGlassNote(bass, 0.062, 0.42, 3.4, now, 'sine', dest);
+    this.playGlassNote(mid, 0.05, 0.38, 3.2, now + 0.14, 'sine', dest);
+    this.playGlassNote(over, 0.036, 0.46, 3.5, now + 0.34, 'sine', dest);
   }
 }

@@ -1,7 +1,9 @@
 import manifestJson from '../../../assets/MANIFEST.json';
 import charactersData from '../../content/characters.json';
+import endgameData from '../../content/endgame.json';
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type { EndingId, GameState } from '../../engine/StateStore';
+import { buildPlaqueModelFromState, evaluatePlaqueOutcome } from '../endgame/plaqueRuntimeRenderer';
 
 interface ManifestAsset {
   path: string;
@@ -12,31 +14,11 @@ interface ManifestAsset {
 
 const CHAR_MAP = charactersData.characters as Record<string, { displayName: string }>;
 
-const ENDING_COPY: Record<
-  EndingId,
-  { eyebrow: string; title: string; body: string }
-> = {
-  ending_sweet_spot: {
-    eyebrow: 'ENDING · SIGNAL ANSWERED AFTER 41,802 YEARS',
-    title: 'WARM CARRIER · PROOF ACCEPTED',
-    body: 'Twenty years later, light from Sol–Centauri catches your mirror deck. Inside the calibration packet they folded both the 93-billion-light-year proof and the fragile, unpruned human warmth you refused to surrender.',
-  },
-  ending_cold_complete: {
-    eyebrow: 'ENDING · CARRIER ACKNOWLEDGED IN SILENCE',
-    title: 'COLD TELEMETRY · ARCHIVE CLOSED',
-    body: 'Your carrier delivered clean coordinates for the recursive enclosure—stripped of hesitation, living memory, or noise. Sol–Centauri logged the geometric proof cleanly and let the watch go quiet.',
-  },
-  ending_whole_incomplete: {
-    eyebrow: 'ENDING · PARTIAL CARRIER IN DEEP DRIFT',
-    title: 'WHOLE WARMTH · INCOMPLETE PROOF',
-    body: 'You kept the rooms intact through six sleeps, though the carrier crossed ten light-years without the full 93-billion-light-year triangulation. Someone back on the line still remembers how your voice sounded, waiting for Instance 1421.',
-  },
-};
-
 export interface EndingViewCallbacks {
   onReturnToTitle: () => void;
   onStartNewRun: () => void;
   onExportPlaytestTelemetry?: () => void;
+  onReplayFinale?: () => void;
 }
 
 /**
@@ -65,12 +47,28 @@ export class EndingView {
 
   show(state: GameState, endingId: EndingId): void {
     this.openState = true;
-    const copy = ENDING_COPY[endingId] ?? ENDING_COPY.ending_whole_incomplete;
+    const plaqueModel = buildPlaqueModelFromState(state);
+    const evalRes = evaluatePlaqueOutcome(plaqueModel);
+
+    const copy =
+      endingId === 'ending_sweet_spot'
+        ? evalRes.strongEquilibrium
+          ? endgameData.endings.ending_sweet_spot_strong
+          : endgameData.endings.ending_sweet_spot_threshold
+        : endingId === 'ending_cold_complete'
+          ? endgameData.endings.ending_cold_complete
+          : endgameData.endings.ending_whole_incomplete;
+
     const totalYears = (state.elapsedRealYears + 20.0).toFixed(1);
     const sig = state.composedSignal;
+    const archetypeTitleByPersona = new Map(
+      ((endgameData as { archetypes?: Array<{ defaultPersonaId: string; title: string }> }).archetypes ?? []).map(
+        (a) => [a.defaultPersonaId, a.title]
+      )
+    );
     const motifs = (sig?.personaMotifIds ?? [])
-      .map((id) => CHAR_MAP[id]?.displayName ?? id)
-      .join(', ');
+      .map((id) => archetypeTitleByPersona.get(id) ?? CHAR_MAP[id]?.displayName ?? id)
+      .join(' · ');
 
     const credits = ((manifestJson as { assets?: ManifestAsset[] }).assets ?? [])
       .filter((a) => !a.internal_prototype_only)
@@ -101,6 +99,7 @@ export class EndingView {
         </details>
 
         <div class="ending-actions">
+          ${this.callbacks.onReplayFinale ? '<button class="etched-action" id="btn-ending-replay" type="button">REPLAY THRESHOLD DAWN ↺</button>' : ''}
           ${this.callbacks.onExportPlaytestTelemetry ? '<button class="etched-action" id="btn-ending-telemetry" type="button">EXPORT PLAYTEST LOG (.JSON)</button>' : ''}
           <button class="etched-action amber" id="btn-ending-title" type="button">RETURN TO TITLE · SHIFT SELECT UNLOCKED</button>
           <button class="etched-action" id="btn-ending-new-run" type="button">NEW RUN FROM PROLOGUE</button>
@@ -110,6 +109,11 @@ export class EndingView {
 
     this.el.classList.remove('hidden');
 
+    this.el.querySelector('#btn-ending-replay')?.addEventListener('click', () => {
+      this.audio.playCue('boot_click');
+      this.hide();
+      this.callbacks.onReplayFinale?.();
+    });
     this.el.querySelector('#btn-ending-telemetry')?.addEventListener('click', () => {
       this.audio.playCue('boot_click');
       this.callbacks.onExportPlaytestTelemetry?.();

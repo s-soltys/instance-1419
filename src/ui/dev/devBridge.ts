@@ -29,6 +29,7 @@ interface DevBridgeHost {
   dreamDialogue: UIController['dreamDialogue'];
   dreamSubmode: UIController['dreamSubmode'];
   dreamWorld: UIController['dreamWorld'];
+  endgameCinema: UIController['endgameCinema'];
   endingView: UIController['endingView'];
   enterDreamCloudSequence: UIController['enterDreamCloudSequence'];
   enterDreamVariant: UIController['enterDreamVariant'];
@@ -87,6 +88,7 @@ function haltActiveSurfaces(c: DevBridgeHost): void {
   c.hideCommsToast();
   c.hideInstrumentBrief();
   c.wakeupCanvas.setActive(false);
+  c.endgameCinema.hide();
 }
 
 type EndgamePresetId = 'sweet_spot' | 'cold_complete' | 'whole_incomplete';
@@ -458,8 +460,37 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       });
       c.optics.slewToAnomaly(targetId);
     },
+    slewToRaDec: (raDeg, decDeg) => {
+      haltActiveSurfaces(c);
+      c.endingView.hide();
+      c.signalComposerView.close();
+      c.optics.setAmbientDrift(false);
+      c.store.patch({
+        mode: 'waking_3d',
+        introStage: 'complete',
+        activeTargetId: null,
+        overseerAuditActive: false,
+      });
+      c.optics.slewToRaDec(raDeg, decDeg, 58);
+    },
     loadEndgamePreset: (preset, openComposerImmediately = false) => {
       applyEndgamePreset(c, preset, openComposerImmediately);
+    },
+    playEndgameCinema: (preset, phase = 'both') => {
+      applyEndgamePreset(c, preset, false);
+      c.signalComposerView.close();
+      const st = c.store.getState();
+      const detail = c.store.evaluateEndingDetail();
+      c.store.recordEnding(detail.id, detail.variant);
+      c.endgameCinema.play({
+        state: st,
+        endingId: detail.id,
+        phase,
+        showDevControls: true,
+        onComplete: () => {
+          c.endingView.show(c.store.getState(), detail.id);
+        },
+      });
     },
     openSignalComposer: () => {
       if (c.store.getState().proofDossier.length === 0) {

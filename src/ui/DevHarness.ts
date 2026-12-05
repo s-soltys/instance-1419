@@ -29,9 +29,14 @@ export interface DevHarnessBridge {
     override: { fractalStage: number; skyShellCoverage: number; dreamCrackBleed: number } | null
   ): void;
   slewToSkyTarget?(targetId: string): void;
+  slewToRaDec?(raDeg: number, decDeg: number): void;
   loadEndgamePreset?(
     preset: 'sweet_spot' | 'cold_complete' | 'whole_incomplete',
     openComposerImmediately?: boolean
+  ): void;
+  playEndgameCinema?(
+    preset: 'sweet_spot' | 'cold_complete' | 'whole_incomplete',
+    phase?: 'both' | 'reply'
   ): void;
   launchMinigame(
     minigameId: string,
@@ -245,13 +250,21 @@ export class DevHarness {
                 </div>
                 <div class="qa-card-title" style="margin-top:12px;">SHIFT 6 SIGNAL &amp; ENDINGS</div>
                 <div class="qa-btn-row">
-                  <button class="qa-btn primary" id="qa-open-signal-composer" type="button">Signal Composer</button>
-                  <button class="qa-btn primary" data-endgame-preset="sweet_spot" type="button">Play Shift 6 · Sweet Spot</button>
-                  <button class="qa-btn primary" data-endgame-preset="cold_complete" type="button">Play Shift 6 · Cold Complete</button>
-                  <button class="qa-btn primary" data-endgame-preset="whole_incomplete" type="button">Play Shift 6 · Whole Incomplete</button>
-                  <button class="qa-btn" data-preview-ending="ending_sweet_spot" type="button">Warm Proof</button>
-                  <button class="qa-btn" data-preview-ending="ending_cold_complete" type="button">Cold Proof</button>
-                  <button class="qa-btn" data-preview-ending="ending_whole_incomplete" type="button">Incomplete</button>
+                  <button class="qa-btn primary" id="qa-open-signal-composer" type="button">Dual-Disk Plaque</button>
+                  <button class="qa-btn primary" data-endgame-preset="sweet_spot" type="button">Shift 6 · Sweet Spot</button>
+                  <button class="qa-btn primary" data-endgame-preset="cold_complete" type="button">Shift 6 · Cold Complete</button>
+                  <button class="qa-btn primary" data-endgame-preset="whole_incomplete" type="button">Shift 6 · Whole Incomplete</button>
+                </div>
+                <div class="qa-btn-row" style="margin-top:6px;">
+                  <button class="qa-btn" data-finale-cinema="sweet_spot" type="button">Finale (S1→K4) · Sweet</button>
+                  <button class="qa-btn" data-finale-cinema="cold_complete" type="button">Finale · Cold 0x00</button>
+                  <button class="qa-btn" data-finale-cinema="whole_incomplete" type="button">Finale · Warm Drift</button>
+                  <button class="qa-btn" id="qa-replay-k4-sweet" type="button">K4 Reply Only</button>
+                </div>
+                <div class="qa-btn-row" style="margin-top:6px;">
+                  <button class="qa-btn" data-preview-ending="ending_sweet_spot" type="button">Warm Proof Card</button>
+                  <button class="qa-btn" data-preview-ending="ending_cold_complete" type="button">Cold Proof Card</button>
+                  <button class="qa-btn" data-preview-ending="ending_whole_incomplete" type="button">Incomplete Card</button>
                 </div>
                 <div class="qa-card-title" style="margin-top:12px;">ARBITRARY INK KNOT LAUNCHER</div>
                 <div class="qa-btn-row">
@@ -300,8 +313,9 @@ export class DevHarness {
                 </div>
                 <div class="qa-btn-row" style="margin-top:8px;">
                   <button class="qa-btn" id="qa-anomaly-reset" type="button">Follow Shift</button>
+                  <button class="qa-btn" id="qa-slew-v2-apex" type="button">Slew: V2 Apex (226°)</button>
                   <button class="qa-btn" data-slew-target="sol_centauri_bearing" type="button">Slew: Sol–Centauri</button>
-                  <button class="qa-btn" data-slew-target="horizon_facet_stitch" type="button">Slew: 93-BLY Apex</button>
+                  <button class="qa-btn" data-slew-target="horizon_facet_stitch" type="button">Slew: 93-BLY Horizon</button>
                   <button class="qa-btn" data-slew-target="cluster_j1419_a" type="button">Slew: J1419-A</button>
                 </div>
               </div>
@@ -700,10 +714,25 @@ export class DevHarness {
         this.anomalyOverrideActive = false;
         this.bridge.loadEndgamePreset?.(
           btn.dataset.endgamePreset as 'sweet_spot' | 'cold_complete' | 'whole_incomplete',
-          false
+          true
         );
         this.maybeAutoHide();
       });
+    });
+    this.host.querySelectorAll<HTMLButtonElement>('[data-finale-cinema]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.anomalyOverrideActive = false;
+        this.bridge.playEndgameCinema?.(
+          btn.dataset.finaleCinema as 'sweet_spot' | 'cold_complete' | 'whole_incomplete',
+          'both'
+        );
+        this.maybeAutoHide();
+      });
+    });
+    this.host.querySelector('#qa-replay-k4-sweet')?.addEventListener('click', () => {
+      this.anomalyOverrideActive = false;
+      this.bridge.playEndgameCinema?.('sweet_spot', 'reply');
+      this.maybeAutoHide();
     });
     this.host.querySelectorAll<HTMLButtonElement>('[data-preview-ending]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -782,6 +811,11 @@ export class DevHarness {
       this.anomalyOverrideActive = false;
       this.bridge.setAnomalyOverride?.(null);
       this.syncAnomalySlidersToShift(this.store.getState().shift);
+    });
+
+    this.host.querySelector('#qa-slew-v2-apex')?.addEventListener('click', () => {
+      this.bridge.slewToRaDec?.(226, 16);
+      this.maybeAutoHide();
     });
 
     this.host.querySelectorAll<HTMLButtonElement>('[data-slew-target]').forEach((btn) => {
