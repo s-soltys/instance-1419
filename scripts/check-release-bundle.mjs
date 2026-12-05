@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // Asserts a release build (VITE_DEV_TOOLS=0) shipped no Director tooling:
-// no DevHarness / studio chunks and no studio entry points left in any JS file.
+// no DevHarness / studio chunks, no studio entry points, and no `window.__i1419` playtest console.
 const ROOT = path.resolve(process.cwd());
 const outDir = path.join(ROOT, process.argv[2] ?? 'dist-release');
 const assetsDir = path.join(outDir, 'assets');
@@ -13,7 +13,7 @@ if (!fs.existsSync(assetsDir)) {
 }
 
 const FORBIDDEN_CHUNKS = [/^DevHarness-/, /^DreamStudioApp-/, /^CastStudioApp-/, /^EndgameStudioApp-/];
-const FORBIDDEN_SYMBOLS = ['mountDreamStudio', 'mountCastStudio', 'mountEndgameStudio', 'class DevHarness'];
+const FORBIDDEN_SYMBOLS = ['mountDreamStudio', 'mountCastStudio', 'mountEndgameStudio', 'class DevHarness', '__i1419'];
 
 let errors = 0;
 for (const file of fs.readdirSync(assetsDir)) {
