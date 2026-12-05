@@ -81,6 +81,18 @@ const isSmoke = args.has('--smoke');
 const isRelease = args.has('--release');
 
 run('node scripts/compile-ink.mjs');
+// The compiled story is committed (tests and tools import it) and rebuilt by every build. In CI,
+// fail if the committed copy is stale, so it can never silently differ from the .ink sources.
+if (process.env.CI) {
+  try {
+    execSync('git diff --exit-code --stat -- src/content/dialogue/compiled/story.ink.json', { stdio: 'inherit', cwd: ROOT });
+  } catch {
+    console.error(
+      '\n[verify] src/content/dialogue/compiled/story.ink.json is out of date with the .ink sources. Run `npm run compile:ink` and commit the result.'
+    );
+    process.exit(1);
+  }
+}
 run('./node_modules/.bin/tsc --noEmit');
 run('./node_modules/.bin/tsc --noEmit -p tsconfig.tests.json');
 run('./node_modules/.bin/vitest run');
