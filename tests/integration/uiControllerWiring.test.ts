@@ -772,7 +772,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     appRoot.querySelector<HTMLButtonElement>('#btn-codex-close')!.click();
 
     // #13 Guided comms -> Dream handoff when dialogue emits enterDream: true
-    const commsCtrl = ui as unknown as {
+    const commsCtrl = (ui as unknown as { comms: unknown }).comms as {
       activeCommsSnapshot: {
         knot: string;
         entries: Array<{ speaker: string; text: string; enterDream?: boolean }>;
