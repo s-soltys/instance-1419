@@ -710,7 +710,7 @@ VAR visited_younger_self = false
 -> DONE
 `;
     const compiled = new Compiler(inkSrc).Compile();
-    const storyJson = JSON.parse(compiled.ToJson()) as Record<string, unknown>;
+    const storyJson = JSON.parse(compiled.ToJson() ?? '') as Record<string, unknown>;
 
     const runner = new DialogueRunner(store, () => {}, storyJson);
     const snap1 = runner.startKnot('sleep_test');

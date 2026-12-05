@@ -153,7 +153,7 @@ export function createMockOpticsScene() {
   const specs: AnomalySpec[] = anomaliesData.anomalies.map((a) => ({
     ...a,
     showcaseType: a.showcaseType as AnomalySpec['showcaseType'],
-  }));
+  })) as AnomalySpec[];
   return {
     getAnomalySpecs: vi.fn(() => specs),
     setActive: vi.fn(),

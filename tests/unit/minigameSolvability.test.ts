@@ -110,7 +110,7 @@ describe('Minigame solvability matrix (all 21 cosmic games x 4 curated iteration
 
         const audio = createMockAudioEngine();
         const showcase = createMockShowcaseScene();
-        let completed: MinigameResult | null = null;
+        let completed = null as MinigameResult | null;
 
         const inst = await reg.createAsync(meta.id);
         inst.mount({
@@ -161,7 +161,7 @@ describe('Minigame solvability matrix (all 21 cosmic games x 4 curated iteration
 
           const audio = createMockAudioEngine();
           const showcase = createMockShowcaseScene();
-          let completed: MinigameResult | null = null;
+          let completed = null as MinigameResult | null;
 
           const inst = await reg.createAsync(meta.id);
           inst.mount({
@@ -240,7 +240,7 @@ describe('Minigame solvability matrix (all 21 cosmic games x 4 curated iteration
       document.body.appendChild(mountEl);
       const audio = createMockAudioEngine();
       const showcase = createMockShowcaseScene();
-      let completed: MinigameResult | null = null;
+      let completed = null as MinigameResult | null;
       const shift = (s % 6) + 1;
       const regime = s % 2 === 0 ? VARIANT_REGIMES[0].vec : VARIANT_REGIMES[1].vec;
 

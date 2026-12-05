@@ -9,7 +9,6 @@ import voiceScriptData from '../../src/content/dialogue/compiled/voice_script.js
 import { createInitialState } from '../../src/engine/StateStore';
 import { TelemetryLogger } from '../../src/engine/TelemetryLogger';
 import { EndingView } from '../../src/ui/views/EndingView';
-// @ts-expect-error -- plain ESM helper script shared across Node verification tools
 import {
   analyzePunctuationAlignment,
   computeWer,
