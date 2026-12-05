@@ -232,8 +232,7 @@ export class DialogueRunner {
     story.BindExternalFunction(
       'shift_chaos',
       (delta: number) => {
-        const curr = this.store.getState();
-        this.store.patch({ chaosDrift: curr.chaosDrift + Number(delta) });
+        this.store.shiftChaos(Number(delta));
         this.syncVarsToInk(story);
       },
       false
@@ -241,8 +240,7 @@ export class DialogueRunner {
     story.BindExternalFunction(
       'record_suspicion',
       (delta: number) => {
-        const curr = this.store.getState();
-        this.store.patch({ overseerSuspicion: curr.overseerSuspicion + Number(delta) });
+        this.store.recordSuspicion(Number(delta));
         this.syncVarsToInk(story);
       },
       false
@@ -399,7 +397,7 @@ export class DialogueRunner {
     this.syncVarsToInk();
     this.currentKnot = knotName;
     this.entries = [];
-    this.store.patch({ overseerAuditActive: false });
+    this.store.setOverseerAuditActive(false);
     story.ChoosePathString(knotName);
     return this.advance();
   }
@@ -482,9 +480,9 @@ export class DialogueRunner {
       }
 
       if (meta.auditState === 'active') {
-        this.store.patch({ overseerAuditActive: true });
+        this.store.setOverseerAuditActive(true);
       } else if (meta.auditState === 'inactive') {
-        this.store.patch({ overseerAuditActive: false });
+        this.store.setOverseerAuditActive(false);
       }
 
       if (meta.audioCue) {

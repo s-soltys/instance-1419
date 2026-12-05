@@ -123,7 +123,7 @@ describe('StateStore invariants & economy', () => {
     expect(afterPrune1.lastAuditOutcome).toBe('pruned');
 
     // Empty personaId defaults to activeDreamPersonaId; patch cannot climb above maxHumanity
-    store.patch({ humanity: 90, activeDreamPersonaId: 'phantom_younger_self' });
+    store.devPatch({ humanity: 90, activeDreamPersonaId: 'phantom_younger_self' });
     expect(store.getState().humanity).toBe(72);
 
     store.pruneHumanity(18, '');
@@ -225,19 +225,19 @@ describe('StateStore invariants & economy', () => {
   it('evaluates all three narrative endings deterministically', () => {
     const store = new StateStore();
 
-    store.patch({ anomalyProgress: 40, humanity: 80 });
+    store.devPatch({ anomalyProgress: 40, humanity: 80 });
     expect(store.evaluateEnding()).toBe('ending_whole_incomplete');
     expect(store.evaluateEndingDetail()).toEqual({ id: 'ending_whole_incomplete', variant: 'standard' });
 
-    store.patch({ anomalyProgress: 40, humanity: 30 });
+    store.devPatch({ anomalyProgress: 40, humanity: 30 });
     expect(store.evaluateEnding()).toBe('ending_whole_incomplete');
     expect(store.evaluateEndingDetail()).toEqual({ id: 'ending_whole_incomplete', variant: 'cold_incomplete' });
 
-    store.patch({ anomalyProgress: 80, humanity: 30 });
+    store.devPatch({ anomalyProgress: 80, humanity: 30 });
     expect(store.evaluateEnding()).toBe('ending_cold_complete');
     expect(store.evaluateEndingDetail()).toEqual({ id: 'ending_cold_complete', variant: 'standard' });
 
-    store.patch({ anomalyProgress: 80, humanity: 68 });
+    store.devPatch({ anomalyProgress: 80, humanity: 68 });
     expect(store.evaluateEnding()).toBe('ending_sweet_spot');
     expect(store.evaluateEndingDetail()).toEqual({ id: 'ending_sweet_spot', variant: 'standard' });
   });
@@ -245,7 +245,7 @@ describe('StateStore invariants & economy', () => {
   it('advances shift cleanly, expires uncompleted optionals, evolves sibling counterweight, and unlocks Shift Select meta', () => {
     const store = new StateStore();
     const base = createInitialState(1419);
-    store.patch({ ...base, chaosDrift: 10, humanity: 82 });
+    store.devPatch({ ...base, chaosDrift: 10, humanity: 82 });
     store.advanceShift();
     const s = store.getState();
     expect(s.shift).toBe(2);

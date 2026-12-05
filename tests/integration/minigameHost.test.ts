@@ -174,11 +174,11 @@ describe('MinigameHostView lifecycle & crash regressions', () => {
     await host.launch(spec, 'wave_shaper');
     const firstCanvas = root.querySelector('#minigame-mount canvas');
 
-    store.patch({ wavelengthNm: 1580 });
+    store.devPatch({ wavelengthNm: 1580 });
     host.updateSignalProfile(store.getState().humanity, store.getState().opticalFidelity);
     expect(root.querySelector('#minigame-mount canvas')).toBe(firstCanvas);
 
-    store.patch({ humanity: 28, opticalFidelity: 0.88 });
+    store.devPatch({ humanity: 28, opticalFidelity: 0.88 });
     host.updateSignalProfile(28, 0.88);
     expect(root.querySelector<HTMLElement>('#minigame-overlay')?.dataset.vibe).toBe('cold');
     expect(root.querySelector('#minigame-mount canvas')).toBe(firstCanvas);
@@ -287,7 +287,7 @@ describe('MinigameHostView lifecycle & crash regressions', () => {
       const mockAudio = createMockAudioEngine();
       const reg = new MinigameRegistry();
       const spec = anomaliesData.anomalies.find((a) => a.id === 'sol_centauri_bearing') as AnomalySpec;
-      store.patch({ shift: 1, introStage: 'complete' });
+      store.devPatch({ shift: 1, introStage: 'complete' });
 
       host = new MinigameHostView(
         root,

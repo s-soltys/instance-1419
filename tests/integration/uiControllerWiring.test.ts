@@ -173,12 +173,12 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(appRoot.querySelector('#settings-overlay')?.classList.contains('hidden')).toBe(true);
 
     // Enter Wake World (complete intro) and open Survey Codex
-    store.patch({ mode: 'waking_3d', introStage: 'complete' });
+    store.devPatch({ mode: 'waking_3d', introStage: 'complete' });
     appRoot.querySelector<HTMLButtonElement>('#btn-codex')!.click();
     expect(appRoot.querySelector('#codex-overlay')?.classList.contains('hidden')).toBe(false);
 
     // Entering Dream View automatically closes Codex and keeps Dream View free of Codex buttons
-    store.patch({ mode: 'dream_2d' });
+    store.devPatch({ mode: 'dream_2d' });
     expect(appRoot.querySelector('#codex-overlay')?.classList.contains('hidden')).toBe(true);
     expect(appRoot.querySelector('#dream-layer #btn-codex')).toBeNull();
     store.dispose();
@@ -470,7 +470,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(optics.slewToAnomaly).toHaveBeenCalledWith(INTRO_TARGET_2_ID);
 
     // 4b. Shift 1 mg_2_done keeps shift === 1 and unlocks Shift 1 optional targets until Dream 1 wake advances to Shift 2
-    store.patch({
+    store.devPatch({
       introStage: 'mg_2_done',
       decodedMinigameTargets: [INTRO_TARGET_1_ID, INTRO_TARGET_CALIB2_ID, INTRO_TARGET_2_ID],
     });
@@ -741,7 +741,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(appRoot.querySelector<HTMLElement>('#boot-screen')?.dataset.bootVisual).toBe('prologue_wakeup');
 
     // #13: Shift 1 mg_2_done hides Sleep CTA until shift1_sleep_explained is true
-    store.patch({
+    store.devPatch({
       mode: 'waking_3d',
       shift: 1,
       introStage: 'mg_2_done',
@@ -758,10 +758,10 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(appRoot.querySelector<HTMLElement>('.stage')?.dataset.sleepExplained).toBe('1');
 
     // #12: Quiet Codex-only archive indicator stays hidden in Shift 1, appears in Shift 2+ when archive unlocks, and opens inst_prior_copies
-    store.patch({ codexUnlocks: ['archive_1406_echo'] });
+    store.devPatch({ codexUnlocks: ['archive_1406_echo'] });
     expect(appRoot.querySelector('#btn-archive-codex-hint')?.classList.contains('hidden')).toBe(true);
 
-    store.patch({ shift: 2, introStage: 'complete' });
+    store.devPatch({ shift: 2, introStage: 'complete' });
     const archiveHintBtn = appRoot.querySelector<HTMLButtonElement>('#btn-archive-codex-hint')!;
     expect(archiveHintBtn.classList.contains('hidden')).toBe(false);
     archiveHintBtn.click();
@@ -805,7 +805,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     document.querySelector<HTMLButtonElement>('[data-overseer-h="84"]')!.click();
     await vi.advanceTimersByTimeAsync(1400);
     expect(appRoot.querySelector('#overseer-header-glyph svg')).not.toBeNull();
-    store.patch({ crudeSmileyForced: true });
+    store.devPatch({ crudeSmileyForced: true });
     expect(appRoot.querySelector<HTMLElement>('#overseer-header-glyph')?.dataset.overseerVariant).toBe('crude_smiley');
 
     // #9 Bonus Bug A: New Run / reset clears OpticsScene decodedTargetIds explicitly

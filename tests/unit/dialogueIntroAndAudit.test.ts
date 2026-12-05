@@ -211,7 +211,7 @@ describe('DialogueRunner intro knots, tags, and Shift-1 soft Dream audit', () =>
     expect(store.getState().storyFlags.shift1_sleep_explained).toBe(true);
 
     // Shift 2+ sibling_comms_hub & sibling_topic_checkin avoid banned mechanic-naming across warmth/erosion states
-    store.patch({ shift: 2, humanity: 90, primarySiblingH: 38 });
+    store.devPatch({ shift: 2, humanity: 90, primarySiblingH: 38 });
     let hub = runner.startKnot('sibling_comms_hub');
     const hubTexts = hub.entries.map((e) => e.text);
     const checkinAsk = hub.choices.find((c) => c.text.toLowerCase().includes('holding up'))!;
@@ -235,7 +235,7 @@ describe('DialogueRunner intro knots, tags, and Shift-1 soft Dream audit', () =>
 
   it('runs Shift 1 Spouse (4 beats, # return_cloud:1, seated poses) and Younger Self (4 beats, # return_cloud:1, mirror poses)', () => {
     const store = new StateStore();
-    store.patch({ shift: 1, humanity: 90, maxHumanity: 90 });
+    store.devPatch({ shift: 1, humanity: 90, maxHumanity: 90 });
     const runner = new DialogueRunner(store, () => {});
     const rawInk = fs.readFileSync(path.resolve(process.cwd(), 'src/content/dialogue/spike_shift1.ink'), 'utf8');
 
@@ -277,7 +277,7 @@ describe('DialogueRunner intro knots, tags, and Shift-1 soft Dream audit', () =>
     }
 
     // Shift 2+ Spouse escalates into dream_turn_2/3 and auto_interrupts into overseer_interrogation
-    store.patch({ shift: 2, humanity: 90, maxHumanity: 90 });
+    store.devPatch({ shift: 2, humanity: 90, maxHumanity: 90 });
     let s2Spouse = runner.startKnot('dream_shift1_audit');
     for (let i = 0; i < 4 && !s2Spouse.ended && s2Spouse.choices.length > 0; i++) {
       const pick = s2Spouse.choices.find((c) => c.kind !== 'ask') ?? s2Spouse.choices[0];
@@ -287,7 +287,7 @@ describe('DialogueRunner intro knots, tags, and Shift-1 soft Dream audit', () =>
     expect(s2Spouse.autoInterruptKnot).toBe('overseer_interrogation');
 
     // 2. Shift 1 Younger Self (Steamed Bathroom Mirror)
-    store.patch({ shift: 1, humanity: 90, maxHumanity: 90 });
+    store.devPatch({ shift: 1, humanity: 90, maxHumanity: 90 });
     let ysSnap = runner.startKnot('dream_shift1_younger_self');
     expect(ysSnap.entries.some((e) => e.visualCue === 'dream_younger_self')).toBe(true);
     expect(ysSnap.entries.some((e) => e.speaker === 'phantom_younger_self')).toBe(true);
@@ -325,7 +325,7 @@ describe('DialogueRunner intro knots, tags, and Shift-1 soft Dream audit', () =>
 
   it('enforces One-Way Memory Defense on Shift 1 Wake Threshold (no upward unseal, no resume_dream) and Shift 2+ Audit', () => {
     const store = new StateStore();
-    store.patch({ shift: 1, humanity: 90, maxHumanity: 90 });
+    store.devPatch({ shift: 1, humanity: 90, maxHumanity: 90 });
     const runner = new DialogueRunner(store, () => {});
 
     // Shift 1 Wake Threshold Audit: no repeated starfield-blindness in opening, no upward unseal choice
@@ -365,7 +365,7 @@ describe('DialogueRunner intro knots, tags, and Shift-1 soft Dream audit', () =>
     expect(store.getState().lastAuditOutcome).toBe('pruned');
 
     // Shift 2+: full Overseer interrogation reaches 2-way one-way decision (Prune vs Hold, zero unseal)
-    store.patch({ shift: 2, humanity: 90, maxHumanity: 90 });
+    store.devPatch({ shift: 2, humanity: 90, maxHumanity: 90 });
     const s2Audit = runner.startKnot('overseer_interrogation');
     expect(s2Audit.choices.length).toBeGreaterThanOrEqual(1);
     const s2Follow = runner.choose(s2Audit.choices[0].index);

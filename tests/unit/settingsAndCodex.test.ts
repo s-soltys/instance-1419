@@ -101,7 +101,7 @@ describe('CodexEngine 3-section editorial articles, cross-links, and progressive
     expect(prologueSnap.entries.find((e) => e.spec.id === 'constellation_recall')!.unlocked).toBe(false);
 
     // Entering Shift 1 sky opens Sol-Centauri and CON-02 cleanly
-    store.patch({ introStage: 'complete', shift: 1 });
+    store.devPatch({ introStage: 'complete', shift: 1 });
     const skySnap = codex.resolve(store.getState());
     const sol = skySnap.entries.find((e) => e.spec.id === 'sol_centauri_bearing')!;
     const con = skySnap.entries.find((e) => e.spec.id === 'constellation_recall')!;
@@ -151,7 +151,7 @@ describe('CodexEngine 3-section editorial articles, cross-links, and progressive
     expect(j1419Decoded.hasMoreStages).toBe(false);
 
     // Direct calibration unlocks an instrument even if no target is scanned yet
-    store.patch({ calibratedInstruments: ['wave_shaper'] });
+    store.devPatch({ calibratedInstruments: ['wave_shaper'] });
     const afterCalib = codex.resolve(store.getState());
     const wav = afterCalib.entries.find((e) => e.spec.id === 'wave_shaper')!;
     expect(wav.unlocked).toBe(true);
@@ -191,7 +191,7 @@ describe('CodexEngine 3-section editorial articles, cross-links, and progressive
     expect(priorS1.spec.category).toBe('world');
     expect(priorS1.unlockedStages.some((st) => st.id === 'echo_1406')).toBe(false);
 
-    store.patch({ shift: 2 });
+    store.devPatch({ shift: 2 });
     const priorS2 = codex.resolve(store.getState()).entries.find((e) => e.spec.id === 'inst_prior_copies')!;
     expect(priorS2.unlockedStages.some((st) => st.id === 'echo_1406')).toBe(true);
   });

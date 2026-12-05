@@ -62,6 +62,7 @@ Core serializable state persisted automatically between beats (`saveSchemaVersio
 * `proofFragments: string[]`, `proofDossier: ProofDossierEntry[]`, `completedStorylets: string[]`
 * `overseerAuditActive: boolean`, `lastAuditOutcome: AuditOutcome`, `wavelengthNm: number`, `codexUnlocks: string[]`, `codexSeenStages: Record<string, number>`
 * Multi-shift & Ending v8 fields: `storyFlags: Record<string, boolean>`, `elapsedRealYears: number`, `overseerDesynced: boolean`, `crudeSmileyForced: boolean`, `dreamVisitedRoomsThisShift: string[]`, `personaBeatIndex: Record<string, number>`, `expiredOptionalTargets: string[]`, `composedSignal: ComposedSignalState | null`, `endingId: EndingId | null`, `endingVariant: string | null`
+* **Writes go through named actions.** Game code changes state only through `StateStore` methods (`engageTarget`, `enterDream`, `wakeToSky`, `setWavelength`, `pruneHumanity`, `recordMinigameCompletion`, ...). `devPatch()` writes raw fields and is for the Director tools and test setup only.
 * **Ink runtime state is not saved.** Each conversation entry point resets the story, so reloading mid-scene restarts that scene; durable progress lives in the fields above. Legacy `inkStateJson` blobs are dropped on load.
 * `TelemetryLogger` (`schemaVersion: 2`) exports `endingId`, `shiftDurationsSec`, `requiredScansCount`, `optionalScansCount`, `prunedCount`, `dialogueChoiceCount`, and `humanityTrajectory` (`{ min, max, final }`) via the Ending screen's 1-click JSON export.
 

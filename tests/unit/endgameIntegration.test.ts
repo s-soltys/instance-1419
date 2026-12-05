@@ -60,7 +60,7 @@ describe('Live Game Endgame Integration (V2 Sky, D3 Hybrid Plaque, S1->K4 Cinema
 
   it('opens SignalComposerView D3 Hybrid plaque + dialogue and transmits ComposedSignalState', () => {
     const store = new StateStore();
-    store.patch({
+    store.devPatch({
       shift: 6,
       humanity: 72,
       maxHumanity: 72,

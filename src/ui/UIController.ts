@@ -478,7 +478,7 @@ export class UIController {
         });
       },
       onReturnToTitle: () => {
-        this.store.patch({ mode: 'boot', introStage: 'title' });
+        this.store.returnToTitle();
         this.enterTitleOverlay(true);
       },
       onStartNewRun: () => this.resetRunState(),
@@ -570,7 +570,7 @@ export class UIController {
     if (this.store.hasSavedProgress() && state.introStage !== 'prologue') {
       this.resumeModeAfterTitle = state.mode === 'dream_2d' ? 'dream_2d' : 'waking_3d';
       if (state.mode !== 'boot') {
-        this.store.patch({ mode: 'boot' });
+        this.store.setMode('boot');
       }
       this.enterTitleOverlay(true);
       return;
@@ -1357,7 +1357,7 @@ export class UIController {
         toSelector: '#optics-layer',
         onMidpoint: () => {
           this.optics.pullInToTarget1();
-          this.store.patch({ mode: 'waking_3d', introStage: 'scan_target_1' });
+          this.store.beginFirstScan();
         },
         onComplete: () => {
           this.startIdleDragHintTimer();
@@ -1381,7 +1381,7 @@ export class UIController {
             this.optics.pullInToTarget1();
             this.startIdleDragHintTimer();
           }
-          this.store.patch({ mode: 'waking_3d' });
+          this.store.setMode('waking_3d');
         },
       });
     }
@@ -1479,7 +1479,7 @@ export class UIController {
       const nm = Math.round((MIN_WAVE + ratio * (MAX_WAVE - MIN_WAVE)) / 10) * 10;
       if (nm !== this.store.getState().wavelengthNm) {
         this.audio.playVernierDetent(nm);
-        this.store.patch({ wavelengthNm: nm });
+        this.store.setWavelength(nm);
         if (this.vernierNudgeActive && nm >= 850) {
           this.vernierNudgeActive = false;
           this.root.querySelector('#vernier-dock')?.classList.remove('is-ir-nudge');
@@ -1507,7 +1507,7 @@ export class UIController {
       if (e.key === 'ArrowRight') {
         const next = Math.min(MAX_WAVE, curr + 30);
         this.audio.playVernierDetent(next);
-        this.store.patch({ wavelengthNm: next });
+        this.store.setWavelength(next);
         if (this.vernierNudgeActive && next >= 850) {
           this.vernierNudgeActive = false;
           this.root.querySelector('#vernier-dock')?.classList.remove('is-ir-nudge');
@@ -1516,7 +1516,7 @@ export class UIController {
       if (e.key === 'ArrowLeft') {
         const next = Math.max(MIN_WAVE, curr - 30);
         this.audio.playVernierDetent(next);
-        this.store.patch({ wavelengthNm: next });
+        this.store.setWavelength(next);
       }
     });
   }
@@ -1632,7 +1632,7 @@ export class UIController {
       this.settingsView.close();
       if (this.store.getState().mode !== 'waking_3d') {
         this.optics.setAmbientDrift(false);
-        this.store.patch({ mode: 'waking_3d' });
+        this.store.setMode('waking_3d');
       }
       this.openSiblingComms();
     });
@@ -2207,7 +2207,7 @@ export class UIController {
       onMidpoint: () => {
         this.activeMinigameTargetId = spec.id;
         this.lastMinigameDecodedSpec = null;
-        this.store.patch({ mode: 'waking_3d', activeTargetId: spec.id });
+        this.store.engageTarget(spec.id);
 
         this.showcase.enterTarget(spec, this.store.getState().opticalFidelity);
         this.suppressMinigamePullback = true;
@@ -2258,7 +2258,7 @@ export class UIController {
       onMidpoint: () => {
         this.optics.setAmbientDrift(false);
         this.optics.triggerPullbackArrival?.();
-        this.store.patch({ mode: 'waking_3d', activeTargetId: null });
+        this.store.disengageTarget();
         this.renderBearingIndex();
 
         const updatedState = this.store.getState();
@@ -2412,7 +2412,7 @@ export class UIController {
     const state = this.store.getState();
     if (state.mode !== 'waking_3d') {
       this.optics.setAmbientDrift(false);
-      this.store.patch({ mode: 'waking_3d' });
+      this.store.setMode('waking_3d');
     }
     if (this.getUnlockedAnomalyIds(state).includes(targetId)) {
       this.optics.slewToAnomaly(targetId);
@@ -2744,7 +2744,7 @@ export class UIController {
     this.dream.setWakeProgress?.(0.55);
     this.dream.setActive(true);
     this.dream.setState(st.humanity, st.prunedPersonas.includes(pid), true, pid, 'base');
-    this.store.patch({ overseerAuditActive: true });
+    this.store.setOverseerAuditActive(true);
     this.activeDreamSnapshot = null;
     const dreamScroll = this.root.querySelector<HTMLElement>('#dream-scroll');
     const dreamChoices = this.root.querySelector<HTMLElement>('#dream-choices');
@@ -2870,11 +2870,7 @@ export class UIController {
         this.hideOverseerPanel();
         this.optics?.setAmbientDrift(false);
         this.setDreamSubmode('cloud');
-        this.store.patch({
-          mode: 'dream_2d',
-          overseerAuditActive: false,
-          lastAuditOutcome: 'none',
-        });
+        this.store.enterDream();
         this.lastDreamCloudConfigSig = '';
         this.configureDreamWorldFromState(this.store.getState());
         this.dreamWorld.setActive(true);
@@ -2899,7 +2895,7 @@ export class UIController {
     const curr = this.store.getState();
     const resolvedPersonaId = personaId || curr.activeDreamPersonaId || 'phantom_spouse';
     if (resolvedPersonaId !== curr.activeDreamPersonaId) {
-      this.store.patch({ activeDreamPersonaId: resolvedPersonaId });
+      this.store.setActiveDreamPersona(resolvedPersonaId);
     }
     const personaRooms = dreamPersonaRooms;
     const roomSpec = personaRooms[resolvedPersonaId] ?? personaRooms.phantom_spouse;
@@ -3001,8 +2997,9 @@ export class UIController {
         this.isEnteringDream = false;
         this.hideInstrumentBrief();
         this.optics?.setAmbientDrift(false);
+        // Director preview variants force a warm or cold snapshot (dev-only entry point).
         if (variant === 'high') {
-          this.store.patch({
+          this.store.devPatch({
             mode: 'dream_2d',
             maxHumanity: 90,
             humanity: 84,
@@ -3012,7 +3009,7 @@ export class UIController {
             lastAuditOutcome: 'none',
           });
         } else if (variant === 'low') {
-          this.store.patch({
+          this.store.devPatch({
             mode: 'dream_2d',
             maxHumanity: 48,
             humanity: 24,
@@ -3023,11 +3020,7 @@ export class UIController {
             lastAuditOutcome: 'none',
           });
         } else {
-          this.store.patch({
-            mode: 'dream_2d',
-            overseerAuditActive: false,
-            lastAuditOutcome: 'none',
-          });
+          this.store.enterDream();
         }
 
         this.dream.triggerEntranceReveal?.(2.45);
@@ -3069,7 +3062,7 @@ export class UIController {
     const st = this.store.getState();
     const targetPersona = inferredPersona ?? (st.activeDreamPersonaId || 'phantom_spouse');
     if (inferredPersona && st.activeDreamPersonaId !== inferredPersona) {
-      this.store.patch({ activeDreamPersonaId: inferredPersona });
+      this.store.setActiveDreamPersona(inferredPersona);
     }
     const latest = this.store.getState();
     const firstTableau =
@@ -3123,7 +3116,7 @@ export class UIController {
         }
         this.optics.setAmbientDrift(false);
         this.optics.triggerPullbackArrival?.();
-        this.store.patch({ mode: 'waking_3d', overseerAuditActive: false });
+        this.store.wakeToSky();
       },
       onComplete: () => {
         this.isWakingFromDream = false;
@@ -3307,7 +3300,7 @@ export class UIController {
   private resumeDreamAfterOverseer(knot: string): void {
     this.hideOverseerPanel();
     this.dream.setWakeProgress?.(1.0);
-    this.store.patch({ overseerAuditActive: false });
+    this.store.setOverseerAuditActive(false);
     this.activeDreamSnapshot = this.dreamDialogue.appendKnot(knot);
     this.dialogueFeed.speakEntriesIfImmediate(this.activeDreamSnapshot.lastAddedEntries);
     this.renderDreamDialogue();
