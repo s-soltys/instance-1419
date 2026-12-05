@@ -105,7 +105,7 @@ instance-1419/
 ├── .agents/
 │   ├── hooks.json                   # SessionStart, PreToolUse & Stop lifecycle guards
 │   ├── personas/                    # 6 lean role mandates pointing to SSOT docs
-│   └── skills/                      # 10 modular domain skills (incl. prose-critic, voice-critic)
+│   └── skills/                      # 11 modular domain skills (incl. prose-critic, voice-critic, ai-playtest)
 ├── scripts/                         # Verification, export, voice, hooks & run_workflow scripts
 │   ├── hooks/                       # session-start.mjs, pre-tool-guard.mjs, stop-verify.mjs
 │   ├── workflows/                   # shift_factory.py, playtest_personas.py
@@ -140,7 +140,7 @@ instance-1419/
 
 ---
 
-## 5. The 10 Modular Skills (`.agents/skills/*/SKILL.md`)
+## 5. The 11 Modular Skills (`.agents/skills/*/SKILL.md`)
 
 1. **`plot-architect`** — 2-hour pacing (`105–135 min`, `12k–16k` words), Shift 1 (`3+1`) & Shifts 2–6 (`2+1..2`) scans, `1+8` Dream Personas (`2 Fixed + 2 rotating`), Overseer desync, `balance.json` & `sim-playthroughs.mjs`.
 2. **`ink-dialogue-writer`** — Non-abrupt `.ink` authoring per `docs/VOICE_GUIDE.md`, `◇` Q&A hubs, choice tags, `# tableau:<pose>` dream posture choreography (`docs/ART_DIRECTION.md` §3), `150..8,000` module word bounds, HTML Review Pack export, mandatory `prose-critic`, ask-before-VO-gen.
@@ -152,3 +152,4 @@ instance-1419/
 8. **`engine-builder`** — Pure-HTML TypeScript architecture, Lean 3-Axis `BaseCosmicMinigame`, `3.6s` dive handover, Layout A & choice-plate UI per `docs/ART_DIRECTION.md`, `PlatformAdapter`, and `?dev=1`.
 9. **`consistency-auditor`** — Runs `npm run verify:fast` (Gates 1–8b incl. `audit:voices`) + targeted Playwright checks during dev + qualitative SSOT audit returning line-referenced fix tickets.
 10. **`playtest-verifier`** — Headless Playwright verification (`npm run test:visual:smoke` / `--flows=` for dev; full `1280x720` & `844x390` suite in CI) + 1-click Ending JSON telemetry synthesis.
+11. **`ai-playtest`** — Outside-model first-time playthrough (OpenCode + DeepSeek via Playwright MCP, video + tagged `notes.md`), with the dev-only `window.__i1419` console (`status`/`solveStage`/`solveMinigame`/`jump`) as a stuck-minigame safety net; every claim is verified against code and canon before reporting.

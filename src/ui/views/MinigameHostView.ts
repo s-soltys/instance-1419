@@ -12,6 +12,7 @@ import type {
   Minigame3DConfig,
   MinigameResult,
   MinigameStateVector,
+  SolvabilityHarness,
 } from '../../engine/minigames/types';
 import type { AnomalySpec } from '../../engine/OpticsScene';
 import type { MinigameGradeTier, StateStore } from '../../engine/StateStore';
@@ -88,6 +89,25 @@ export class MinigameHostView {
 
   getActiveMinigameId(): string | null {
     return this.activeMinigame?.id ?? null;
+  }
+
+  /**
+   * Director-tooling hook (`?dev=1` playtest console only): the live instrument's solvability
+   * harness plus whether its instrument brief is still holding input. Null when no instrument is up.
+   */
+  getActiveDevHandle(): {
+    minigameId: string;
+    targetId: string | null;
+    briefingHold: boolean;
+    harness: SolvabilityHarness | null;
+  } | null {
+    if (!this.isActive() || !this.activeMinigame) return null;
+    return {
+      minigameId: this.activeMinigame.id,
+      targetId: this.activeSpec?.id ?? null,
+      briefingHold: this.briefingHoldActive,
+      harness: this.activeMinigame.getSolvabilityHarness?.() ?? null,
+    };
   }
 
   getFeedbackInfo(): {

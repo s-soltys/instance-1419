@@ -10,9 +10,11 @@ on:
 permissions:
   contents: write
 
-# Shared with pr-preview.yml so pushes to gh-pages never race.
+# Own group: GitHub keeps only one pending run per group, so sharing a group with
+# pr-preview.yml let a queued preview cancel a queued main deploy. Pushes to gh-pages
+# from different groups are safe: the deploy action rebases and retries on a rejected push.
 concurrency:
-  group: pages
+  group: pages-main
   cancel-in-progress: false
 
 jobs:

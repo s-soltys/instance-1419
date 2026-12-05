@@ -8,6 +8,7 @@ import { isColdBand } from '../../engine/warmthBand';
 import type { DevHarnessBridge } from '../DevHarness';
 import type { TransitionKind } from '../TransitionDirector';
 import type { UIController } from '../UIController';
+import { installPlaytestConsole } from './playtestConsole';
 
 /**
  * Typed view of the UIController internals that the Director Overlay (`?dev=1`) drives.
@@ -253,7 +254,7 @@ function applyEndgamePreset(
 
 export function createDevBridge(controller: UIController): DevHarnessBridge {
   const c = controller as unknown as DevBridgeHost;
-  return {
+  const bridge: DevHarnessBridge = {
     openMode: (mode) => {
       c.audio.playCue('boot_click');
       haltActiveSurfaces(c);
@@ -772,4 +773,10 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
     resetAll: () => c.resetRunState(),
     getPerfSnapshot: () => c.getPerfSnapshotData(),
   };
+  installPlaytestConsole({
+    store: c.store,
+    minigameHost: c.minigameHost,
+    jumpToIntroStage: (stage) => bridge.jumpToIntroStage(stage),
+  });
+  return bridge;
 }
