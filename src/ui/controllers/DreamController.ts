@@ -2,8 +2,8 @@ import { dreamPersonaRooms, dreamWorld as dreamWorldData, shiftsData } from '../
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type { DialogueRunner, DialogueSnapshot } from '../../engine/DialogueRunner';
 import type { DreamCanvas } from '../../engine/DreamCanvas';
-import type { DreamRitualOverlay } from '../../engine/DreamRitualOverlay';
-import type { DreamFlashEvent, DreamWorldScene } from '../../engine/DreamWorldScene';
+import type { DreamRitualOverlay } from '../dream/DreamRitualOverlay';
+import type { DreamFlashEvent, DreamWorldScene } from '../dream/DreamWorldScene';
 import type { OpticsScene } from '../../engine/OpticsScene';
 import type { GameMode, GameState, StateStore } from '../../engine/StateStore';
 import type { StoryletScheduler } from '../../engine/StoryletScheduler';
