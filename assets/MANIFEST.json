@@ -350,6 +350,15 @@
       "ai_generated": true,
       "internal_prototype_only": false,
       "notes": "15 full-length scenario cues + 3 key-matched beatless Frozen Frost / Glass Harmonica cold stems normalized to -16 LUFS (96 kbps stereo MP3)."
+    },
+    {
+      "path": "assets/studio/*.png",
+      "source_url": "internal:generated",
+      "license": "Project Original (Internal AI Prototype Draft)",
+      "attribution": "Instance-1419 Visual Studio (copperplate line engraving prototypes for Endgame Casting Studio; replace with final artist engravings pre-launch)",
+      "ai_generated": true,
+      "internal_prototype_only": true,
+      "notes": "Bespoke gold-on-black copperplate line engravings used exclusively inside dev-only Endgame Studio (?endgamestudio=1) for Dual-Disk Diptych compositions D1-D4 and Kubrickian Return Marks; stripped from release builds."
     }
   ]
 }

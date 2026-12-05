@@ -294,6 +294,11 @@ export class UIController {
   private lastOpticsFidelity = -1;
   private lastDreamStateSig = '';
   private lastDreamAnomalySig = '';
+  private devAnomalyOverride: {
+    fractalStage: number;
+    skyShellCoverage: number;
+    dreamCrackBleed: number;
+  } | null = null;
   private lastHorizonArcPct = -1;
   private lastReticleScaleClass = '';
   private lastReticleTargetState = '';
@@ -2633,9 +2638,20 @@ export class UIController {
     this.lastVisSig = '';
   }
 
+  private setDevAnomalyOverride(
+    override: { fractalStage: number; skyShellCoverage: number; dreamCrackBleed: number } | null
+  ): void {
+    this.devAnomalyOverride = override;
+    this.lastOpticsParamSig = '';
+    this.lastDreamAnomalySig = '';
+    this.syncStateToUI(this.store.getState());
+  }
+
   private computeDreamAnomalyBleed(state: GameState): number {
     const shiftDef = shiftsData.shifts.find((sh) => sh.shift === state.shift) ?? shiftsData.shifts[0];
-    const crackPct = Math.round((shiftDef?.anomalyPhase?.dreamCrackBleed ?? 0) * 100);
+    const crackPct = Math.round(
+      (this.devAnomalyOverride?.dreamCrackBleed ?? shiftDef?.anomalyPhase?.dreamCrackBleed ?? 0) * 100
+    );
     return Math.max(0, Math.min(100, Math.max(state.anomalyProgress, crackPct)));
   }
 
@@ -3585,13 +3601,19 @@ export class UIController {
     }
 
     const shiftDef = shiftsData.shifts.find((sh) => sh.shift === state.shift) ?? shiftsData.shifts[0];
-    const fractalStage = shiftDef?.anomalyPhase?.fractalStage ?? shiftDef?.fractalStage ?? state.shift;
+    const fractalStage =
+      this.devAnomalyOverride?.fractalStage ??
+      shiftDef?.anomalyPhase?.fractalStage ??
+      shiftDef?.fractalStage ??
+      state.shift;
     const anomalyBleed = shiftDef?.anomalyPhase?.skyShellOpacity ?? 0;
-    const skyShellCoverage = shiftDef?.anomalyPhase?.skyShellCoverage ?? 0;
-    const dreamCrackBleed = shiftDef?.anomalyPhase?.dreamCrackBleed ?? 0;
+    const skyShellCoverage =
+      this.devAnomalyOverride?.skyShellCoverage ?? shiftDef?.anomalyPhase?.skyShellCoverage ?? 0;
+    const dreamCrackBleed =
+      this.devAnomalyOverride?.dreamCrackBleed ?? shiftDef?.anomalyPhase?.dreamCrackBleed ?? 0;
     const guideAlpha = shiftDef?.skyRevealTier?.constellationGuideAlpha ?? 0.3;
 
-    const opticsParamSig = `${state.wavelengthNm}|${state.opticalFidelity.toFixed(2)}|${state.anomalyProgress}|${state.shift}|${fractalStage}|${anomalyBleed.toFixed(2)}`;
+    const opticsParamSig = `${state.wavelengthNm}|${state.opticalFidelity.toFixed(2)}|${state.anomalyProgress}|${state.shift}|${fractalStage}|${anomalyBleed.toFixed(2)}|${skyShellCoverage.toFixed(2)}`;
     if (opticsParamSig !== this.lastOpticsParamSig) {
       this.lastOpticsParamSig = opticsParamSig;
       this.optics.setParameters(
@@ -3895,6 +3917,7 @@ export class UIController {
     this.lastInspectLabel = '';
     this.resumeModeAfterTitle = 'waking_3d';
     this.optics.setDecodedTargetIds?.(new Set());
+    this.setDevAnomalyOverride(null);
     this.store.reset();
     this.renderBearingIndex();
     this.enterPrologueBreath();
