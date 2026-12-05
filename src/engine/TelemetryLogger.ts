@@ -1,4 +1,4 @@
-import shiftsData from '../content/shifts.json';
+import { shiftsData } from '../content';
 import { platform } from '../platform/PlatformAdapter';
 import type { GameMode, GameState } from './StateStore';
 

@@ -1,6 +1,4 @@
-import charactersData from '../content/characters.json';
-import musicCatalogData from '../content/music_catalog.json';
-import voiceProfilesData from '../content/voice_profiles.json';
+import { characters, musicCatalog as musicCatalogData, voiceProfilesData } from '../content';
 import type { OverseerAvatarVariant } from '../ui/SpeakerAvatar';
 
 export interface StudioArcBeat {
@@ -48,22 +46,9 @@ export interface AuditionsManifest {
   auditions: Record<string, AuditionClip[]>;
 }
 
-const CHARS = charactersData.characters as Record<
-  string,
-  {
-    displayName: string;
-    role: string;
-    tier?: string;
-    accentColor: string;
-    avatarKind: string;
-    objectGlyph?: string;
-    tableau?: string | null;
-    roomTitle?: string;
-    musicCue?: string;
-  }
->;
+const CHARS = characters;
 
-const CUES = musicCatalogData.cues as Record<string, { label: string }>;
+const CUES = musicCatalogData.cues;
 const PROFILES = voiceProfilesData.profiles as Record<
   string,
   {

@@ -1,4 +1,4 @@
-import charactersData from '../content/characters.json';
+import { characters } from '../content';
 import { isColdBand } from '../engine/warmthBand';
 
 export type OverseerAvatarVariant =
@@ -7,12 +7,7 @@ export type OverseerAvatarVariant =
   | 'reticle_fractured'
   | 'crude_smiley';
 
-interface CharacterEntry {
-  accentColor?: string;
-  objectGlyph?: string;
-}
-
-const CHAR_MAP = charactersData.characters as Record<string, CharacterEntry>;
+const CHAR_MAP = characters;
 
 function getCharColor(speakerId: string, fallback: string): string {
   return CHAR_MAP[speakerId]?.accentColor ?? fallback;

@@ -1,4 +1,4 @@
-import endgameData from '../../content/endgame.json';
+import { endgame as endgameData } from '../../content';
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type { ComposedSignalState, GameState, StateStore } from '../../engine/StateStore';
 import { resolveWarmthBand } from '../../engine/warmthBand';

@@ -1,6 +1,4 @@
-import balance from '../content/balance.json';
-import shiftsData from '../content/shifts.json';
-import uiCopy from '../content/ui_copy.json';
+import { balance, shiftsData, uiCopy } from '../content';
 import { platform } from '../platform/PlatformAdapter';
 import {
   applyDeeperScan,

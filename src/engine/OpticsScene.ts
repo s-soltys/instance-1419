@@ -1,8 +1,6 @@
+import { anomalies, pacing, shifts } from '../content';
 import * as THREE from 'three';
 import starCatalogUrl from '../../assets/astro/star_catalog_10ly.bin?url';
-import anomaliesData from '../content/anomalies.json';
-import pacing from '../content/pacing.json';
-import shiftsData from '../content/shifts.json';
 import {
   ANOMALY_FRAGMENT,
   ANOMALY_VERTEX,
@@ -193,14 +191,14 @@ const SCALE_CLASS_SIZE: Record<ScaleClass, number> = {
 };
 
 const SHIFT_REQUIRED_MAP: Map<number, Set<string>> = new Map(
-  (shiftsData.shifts as Array<{ shift: number; requiredTargets?: string[] }>).map((s) => [
+  shifts.map((s) => [
     s.shift,
     new Set(s.requiredTargets ?? []),
   ])
 );
 
 const SHIFT_ALL_MAP: Map<number, Set<string>> = new Map(
-  (shiftsData.shifts as Array<{ shift: number; targetAnomalies?: string[] }>).map((s) => [
+  shifts.map((s) => [
     s.shift,
     new Set(s.targetAnomalies ?? []),
   ])
@@ -318,7 +316,7 @@ export class OpticsScene {
     this.container = container;
     this.onTelemetry = onTelemetry;
     this.onScanComplete = onScanComplete;
-    this.anomalySpecs = anomaliesData.anomalies as AnomalySpec[];
+    this.anomalySpecs = [...anomalies];
     this.projectedMarkers = this.anomalySpecs.map((spec) => {
       const pos = raDecToVec3(spec.raDeg, spec.decDeg, 120);
       this.anomalyPositions.set(spec.id, pos);
@@ -966,11 +964,7 @@ export class OpticsScene {
     this.targetFractalStage = THREE.MathUtils.clamp(fractalStage, 1, 6);
     this.anomalyBleed = THREE.MathUtils.clamp(anomalyBleed, 0, 1);
     this.humanityNorm = THREE.MathUtils.clamp(humanity / 100, 0, 1);
-    const shiftDef = (shiftsData.shifts as Array<{
-      shift: number;
-      anomalyPhase?: { skyShellCoverage?: number };
-      skyRevealTier?: { constellationGuideAlpha?: number };
-    }>).find((s) => s.shift === this.currentShift);
+    const shiftDef = shifts.find((s) => s.shift === this.currentShift);
     this.skyShellCoverage =
       skyShellCoverage ?? shiftDef?.anomalyPhase?.skyShellCoverage ?? 0;
     this.constellationGuideAlpha =

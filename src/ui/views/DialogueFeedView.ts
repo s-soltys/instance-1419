@@ -1,4 +1,4 @@
-import charactersData from '../../content/characters.json';
+import { characters } from '../../content';
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type {
   DialogueChoice,
@@ -11,14 +11,7 @@ import type { StateStore } from '../../engine/StateStore';
 import type { TelemetryLogger } from '../../engine/TelemetryLogger';
 import type { VoiceEngine, VoiceRequest } from '../../engine/voice/VoiceEngine';
 
-interface CharacterInfo {
-  displayName: string;
-  whisperLabel?: string;
-  role: string;
-  accentColor: string;
-}
-
-const CHAR_MAP = charactersData.characters as Record<string, CharacterInfo>;
+const CHAR_MAP = characters;
 
 export type DialogueChannel = 'dream' | 'comms' | 'overseer' | 'future' | 'prologue';
 

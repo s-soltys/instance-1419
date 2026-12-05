@@ -1,7 +1,6 @@
+import { anomalies, pacing } from '../content';
 import { Story } from 'inkjs';
-import anomaliesData from '../content/anomalies.json';
 import compiledSpikeStory from '../content/dialogue/compiled/story.ink.json';
-import pacing from '../content/pacing.json';
 import type { AuditOutcome, StateStore } from './StateStore';
 
 export type ChoiceAffinity = 'warm' | 'cold';
@@ -374,7 +373,7 @@ export class DialogueRunner {
       this.setInkVarIfDeclared(story, `flag_${flagKey}`, flagVal);
     }
 
-    for (const anomaly of anomaliesData.anomalies) {
+    for (const anomaly of anomalies) {
       const flag = anomaly.postScanEcho?.storyFlag;
       if (flag) {
         this.setInkVarIfDeclared(story, flag, s.decodedMinigameTargets.includes(anomaly.id));

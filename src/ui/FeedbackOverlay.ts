@@ -1,4 +1,4 @@
-import pkgVersion from '../content/ui_copy.json';
+import { uiCopy as pkgVersion } from '../content';
 import { FeedbackStore } from '../engine/feedback/FeedbackStore';
 import {
   blobToDataUrl,

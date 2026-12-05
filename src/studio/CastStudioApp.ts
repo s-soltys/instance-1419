@@ -1,6 +1,5 @@
+import { characters, musicCatalog as musicCatalogData } from '../content';
 import './castStudio.css';
-import charactersData from '../content/characters.json';
-import musicCatalogData from '../content/music_catalog.json';
 import { DreamCanvas } from '../engine/DreamCanvas';
 import {
   renderObjectGlyph,
@@ -393,12 +392,7 @@ export async function mountCastStudio(appRoot: HTMLElement): Promise<void> {
   }
 
   function getTableauEntries(charId: string): { key: string; label: string }[] {
-    const entry = (
-      charactersData.characters as Record<
-        string,
-        { tableaus?: Record<string, { image: string; label?: string }> }
-      >
-    )[charId];
+    const entry = characters[charId];
     if (!entry?.tableaus) {
       return [{ key: 'base', label: 'Beat 1 · Base' }];
     }
@@ -628,9 +622,7 @@ export async function mountCastStudio(appRoot: HTMLElement): Promise<void> {
     const c = getSelected();
     const d = decisions[c.id] ?? {};
     const clips = manifest.auditions[c.id] ?? [];
-    const cueObj = (musicCatalogData.cues as Record<string, { file: string; label: string }>)[
-      c.musicCueId
-    ];
+    const cueObj = musicCatalogData.cues[c.musicCueId];
     const playingClip = audio.getPlayingClipId();
     const playingMusic = audio.getPlayingMusicCueId();
 

@@ -1,4 +1,4 @@
-import balance from '../content/balance.json';
+import { balance } from '../content';
 
 /**
  * Single source for the Warmth (H%) bands used across HUD, dream, codex, comms and minigames.

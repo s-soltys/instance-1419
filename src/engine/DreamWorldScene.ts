@@ -1,4 +1,4 @@
-import dreamWorldRaw from '../content/dream_world.json';
+import { dreamWorld as dreamWorldRaw } from '../content';
 
 // ---------------------------------------------------------------------------
 // Public Contracts (shared with UIController & DevHarness)

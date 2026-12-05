@@ -1,5 +1,4 @@
-import anomaliesData from '../../content/anomalies.json';
-import uiCopy from '../../content/ui_copy.json';
+import { anomalies, uiCopy } from '../../content';
 import type { AudioEngine } from '../../engine/AudioEngine';
 import {
   CodexEngine,
@@ -237,7 +236,7 @@ export class CodexView {
     const overlay = this.root.querySelector<HTMLElement>('#codex-overlay');
     if (!overlay) return;
 
-    const totalTargets = anomaliesData.anomalies.length;
+    const totalTargets = anomalies.length;
     const decodedCount = state.decodedMinigameTargets.length;
     const pill = overlay.querySelector<HTMLElement>('#codex-progress-pill');
     if (pill) {
@@ -462,7 +461,7 @@ export class CodexView {
       horizonDossierHtml = `
         <hr class="codex-divider" />
         <section class="codex-article-section" aria-label="${escapeHtml(snap.uiLabels.proofSummaryHeading)}">
-          <h3 class="codex-section-heading">${escapeHtml(snap.uiLabels.proofSummaryHeading)} · ${state.proofDossier.length}/${anomaliesData.anomalies.length}</h3>
+          <h3 class="codex-section-heading">${escapeHtml(snap.uiLabels.proofSummaryHeading)} · ${state.proofDossier.length}/${anomalies.length}</h3>
           ${itemsHtml}
           ${capstoneBtn}
         </section>

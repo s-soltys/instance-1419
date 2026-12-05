@@ -1,4 +1,4 @@
-import uiCopy from '../../content/ui_copy.json';
+import { uiCopy } from '../../content';
 import type { DialogueSnapshot } from '../../engine/DialogueRunner';
 import type { AnomalySpec } from '../../engine/OpticsScene';
 import type { StoryletSpec } from '../../engine/StoryletScheduler';

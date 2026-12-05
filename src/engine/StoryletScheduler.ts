@@ -1,6 +1,4 @@
-import anomaliesData from '../content/anomalies.json';
-import shiftsData from '../content/shifts.json';
-import storyletsData from '../content/storylets.json';
+import { anomalies, shiftsData, storylets } from '../content';
 import type { GameMode, GameState } from './StateStore';
 
 export interface StoryletSpec {
@@ -36,7 +34,7 @@ function hasStoryletFlag(state: GameState, flag: string): boolean {
     const targetId = flag.slice('decoded_'.length);
     if (state.decodedMinigameTargets.includes(targetId)) return true;
   }
-  return anomaliesData.anomalies.some(
+  return anomalies.some(
     (a) => a.postScanEcho?.storyFlag === flag && state.decodedMinigameTargets.includes(a.id)
   );
 }
@@ -45,7 +43,7 @@ export class StoryletScheduler {
   private readonly specs: StoryletSpec[];
 
   constructor() {
-    this.specs = storyletsData.storylets as StoryletSpec[];
+    this.specs = [...storylets];
   }
 
   getById(id: string): StoryletSpec | null {

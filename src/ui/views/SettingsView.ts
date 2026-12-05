@@ -1,5 +1,5 @@
+import { uiCopy } from '../../content';
 import manifestJson from '../../../assets/MANIFEST.json';
-import uiCopy from '../../content/ui_copy.json';
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type { DialoguePacingSetting, SettingsStore, UserSettings } from '../../engine/SettingsStore';
 

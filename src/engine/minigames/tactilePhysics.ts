@@ -1,4 +1,4 @@
-import balance from '../../content/balance.json';
+import { balance } from '../../content';
 import {
   CognitiveInstrumentProfile,
   MinigameGrade,

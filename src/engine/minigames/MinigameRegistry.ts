@@ -1,4 +1,4 @@
-import minigamesContent from '../../content/minigames.json';
+import { minigamesData as minigamesContent } from '../../content';
 import { resolveMinigame3DConfig } from './render/Minigame3DBridge';
 import type {
   CosmicPlateId,

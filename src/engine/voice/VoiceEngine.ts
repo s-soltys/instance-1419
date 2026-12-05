@@ -1,6 +1,4 @@
-import pacing from '../../content/pacing.json';
-import pronunciationJson from '../../content/pronunciation.json';
-import voiceProfilesJson from '../../content/voice_profiles.json';
+import { pacing, pronunciation as pronunciationJson, voiceProfilesData as voiceProfilesJson } from '../../content';
 import voiceRuntimeJson from '../../content/dialogue/compiled/voice_runtime.json';
 import type { AudioEngine } from '../AudioEngine';
 

@@ -1,8 +1,4 @@
-import charactersData from '../content/characters.json';
-import dreamWorldData from '../content/dream_world.json';
-import pacing from '../content/pacing.json';
-import shiftsData from '../content/shifts.json';
-import uiCopy from '../content/ui_copy.json';
+import { characters, dreamPersonaRooms, dreamWorld as dreamWorldData, pacing, shiftsData, uiCopy } from '../content';
 import type { AudioEngine } from '../engine/AudioEngine';
 import { CodexEngine } from '../engine/CodexEngine';
 import { DialogueRunner, type DialogueSnapshot } from '../engine/DialogueRunner';
@@ -58,15 +54,7 @@ import { SignalComposerView } from './views/SignalComposerView';
 import { WakeupBriefingCanvas } from './views/WakeupBriefingCanvas';
 import { isColdBand, isWarmBand, resolveWarmthBand } from '../engine/warmthBand';
 
-interface CharacterInfo {
-  displayName: string;
-  role: string;
-  accentColor: string;
-  roomTitle?: string;
-  blurredSubtitle?: string;
-}
-
-const CHAR_MAP = charactersData.characters as Record<string, CharacterInfo>;
+const CHAR_MAP = characters;
 const MIN_WAVE = 200;
 const MAX_WAVE = 1800;
 
@@ -1086,9 +1074,7 @@ export class UIController {
     this.bootView.dissolvePrologueRibbon();
     this.audio.playCue('handoff_static');
 
-    const prologuePacing = (pacing as unknown as {
-      prologue?: { handoffStaticMs?: number; transferRampMs?: number };
-    }).prologue;
+    const prologuePacing = pacing.prologue;
     const handoffStaticMs = prologuePacing?.handoffStaticMs ?? 5200;
     const transferRampMs = prologuePacing?.transferRampMs ?? 15000;
 
@@ -2776,10 +2762,7 @@ export class UIController {
 
     const curr = this.store.getState();
     const resolvedPersonaId = curr.activeDreamPersonaId || 'phantom_spouse';
-    const personaRooms = dreamWorldData.personaRooms as Record<
-      string,
-      { roomLabel: string; objectCue: string; imageKey: string; surfaceKind: string }
-    >;
+    const personaRooms = dreamPersonaRooms;
     const roomSpec = personaRooms[resolvedPersonaId] ?? personaRooms.phantom_spouse;
     const anomalyBleed = this.computeDreamAnomalyBleed(curr);
 
@@ -2918,10 +2901,7 @@ export class UIController {
     if (resolvedPersonaId !== curr.activeDreamPersonaId) {
       this.store.patch({ activeDreamPersonaId: resolvedPersonaId });
     }
-    const personaRooms = dreamWorldData.personaRooms as Record<
-      string,
-      { roomLabel: string; objectCue: string; imageKey: string; surfaceKind: string }
-    >;
+    const personaRooms = dreamPersonaRooms;
     const roomSpec = personaRooms[resolvedPersonaId] ?? personaRooms.phantom_spouse;
     const anomalyBleed = this.computeDreamAnomalyBleed(curr);
 

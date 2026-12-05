@@ -1,4 +1,4 @@
-import endgameData from '../../content/endgame.json';
+import { endgame as endgameData } from '../../content';
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type { EndingId, GameState } from '../../engine/StateStore';
 import {

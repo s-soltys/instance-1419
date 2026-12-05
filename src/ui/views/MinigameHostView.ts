@@ -1,5 +1,4 @@
-import pacing from '../../content/pacing.json';
-import shiftsData from '../../content/shifts.json';
+import { pacing, shiftsData } from '../../content';
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type { MinigameRegistry } from '../../engine/minigames/MinigameRegistry';
 import { preloadCosmicPlateReady, setGlobal3DBackdropComposite } from '../../engine/minigames/render/BackdropCachePipeline';

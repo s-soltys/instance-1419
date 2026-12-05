@@ -1,6 +1,5 @@
+import { characters, endgame as endgameData } from '../../content';
 import manifestJson from '../../../assets/MANIFEST.json';
-import charactersData from '../../content/characters.json';
-import endgameData from '../../content/endgame.json';
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type { EndingId, GameState } from '../../engine/StateStore';
 import { buildPlaqueModelFromState, evaluatePlaqueOutcome } from '../endgame/plaqueRuntimeRenderer';
@@ -12,7 +11,7 @@ interface ManifestAsset {
   internal_prototype_only?: boolean;
 }
 
-const CHAR_MAP = charactersData.characters as Record<string, { displayName: string }>;
+const CHAR_MAP = characters;
 
 export interface EndingViewCallbacks {
   onReturnToTitle: () => void;

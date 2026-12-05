@@ -1,4 +1,4 @@
-import pacing from '../content/pacing.json';
+import { pacing } from '../content';
 import { MusicDirector, type MusicContext } from './audio/MusicDirector';
 import type { GameMode } from './StateStore';
 import type { BeatSynthParams, InstrumentAudioHandle, MinigameGrade } from './minigames/types';

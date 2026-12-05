@@ -1,17 +1,9 @@
-import charactersData from '../../content/characters.json';
+import { characters } from '../../content';
 import type { GameState, StateStore } from '../../engine/StateStore';
 import { renderSpeakerAvatar, type OverseerAvatarVariant } from '../SpeakerAvatar';
 import { isColdBand, isWarmBand } from '../../engine/warmthBand';
 
-interface PersonaMeta {
-  displayName: string;
-  role: string;
-  accentColor: string;
-  roomTitle?: string;
-  blurredSubtitle?: string;
-}
-
-const CHAR_MAP = charactersData.characters as Record<string, PersonaMeta>;
+const CHAR_MAP = characters;
 const MAX_ROOMS_PER_DREAM = 2;
 
 /**
