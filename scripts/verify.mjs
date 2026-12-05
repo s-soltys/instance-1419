@@ -95,6 +95,7 @@ if (process.env.CI) {
 }
 run('./node_modules/.bin/tsc --noEmit');
 run('./node_modules/.bin/tsc --noEmit -p tsconfig.tests.json');
+run('./node_modules/.bin/eslint src');
 run('./node_modules/.bin/vitest run');
 run('node scripts/sim-playthroughs.mjs');
 run(isRelease ? 'node scripts/lint-narrative.mjs --release' : 'node scripts/lint-narrative.mjs');

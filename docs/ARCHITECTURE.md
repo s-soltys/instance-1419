@@ -7,6 +7,7 @@
    * `src/content/` — Pure data (`balance.json`, `shifts.json`, `characters.json`, `storylets.json`, `anomalies.json`, `minigames.json`, `ui_copy.json`, `dialogue/*.ink`).
    * `src/content/index.ts` — Typed content layer and the only way code reads content JSON (`import { shifts, characters } from '../content'`). All JSON-to-type casts live there; `tests/unit/contentContracts.test.ts` checks the JSON against them. The one exception is `src/engine/rules/economy.ts`, which uses type-only JSON imports so Node can run it directly.
    * `src/engine/rules/economy.ts` — Pure economy rules (pruning, scan payouts, shift advance, endings, stat clamps). `StateStore` and `scripts/sim-playthroughs.mjs` both call it, so the 500-run simulation always tests the live rules. It takes content as parameters and uses only erasable TypeScript, so Node can import it directly.
+   * **Enforced by ESLint** (`npm run lint`, part of `verify`): `src/engine` never imports `src/ui` or `src/studio`; only `src/main.ts` loads the studios; content JSON is read only through `src/content`; `localStorage` / `sessionStorage` / `indexedDB` are used only in `src/platform` (and the dev-only studios).
    * `src/platform/PlatformAdapter.ts` — Thin boundary (one interface + web implementation) for persistence (`localStorage` → Steam Cloud/File), achievements (no-op → `steamworks.js`), haptics (no-op → Capacitor), and fullscreen/quit.
 
 ## 2. Core Runtime Modules
