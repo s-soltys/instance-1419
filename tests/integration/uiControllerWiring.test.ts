@@ -556,7 +556,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(appRoot.querySelector('#dream-choices')?.classList.contains('is-locked')).toBe(false);
 
     // Return to Mist -> visit Room 2 (phantom_younger_self) -> Return to Mist -> Wake Threshold unlocks -> Overseer Audit
-    const uiPriv = ui as unknown as {
+    const uiPriv = (ui as unknown as { dreamCtl: unknown }).dreamCtl as {
       activeDreamSnapshot: {
         knot: string;
         entries: Array<{ speaker: string; text: string }>;
@@ -620,7 +620,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     // 7. Waking from Dream 1 (including direct #btn-return-3d inside Overseer when no resumeDreamKnot) runs R2-A Sleep Exit
     const shiftStatusEvents: unknown[] = [];
     store.subscribeStatusShift((ev) => shiftStatusEvents.push(ev));
-    const uiOvPriv = ui as unknown as {
+    const uiOvPriv = (ui as unknown as { dreamCtl: unknown }).dreamCtl as {
       activeOverseerSnapshot: {
         knot: string;
         entries: Array<{ speaker: string; text: string }>;
