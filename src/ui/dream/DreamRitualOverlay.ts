@@ -1,4 +1,4 @@
-import { dreamWorld as dreamWorldData } from '../content';
+import { dreamWorld as dreamWorldData } from '../../content';
 
 export interface DreamSleepEntryOptions {
   durationSec?: number;
