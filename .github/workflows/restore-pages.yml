@@ -1,0 +1,54 @@
+name: Restore main site from a past build
+
+# Re-publishes the github-pages artifact of an earlier successful "Deploy to GitHub Pages"
+# run to the root of gh-pages, keeping PR previews. Use when main's own deploy is blocked
+# (e.g. a failing gate) and the root of the site needs a known-good build.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Run id of a successful "Deploy to GitHub Pages" run (its github-pages artifact must not be expired)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download past Pages artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: restore-artifact
+
+      - name: Unpack
+        run: |
+          mkdir -p restore-site
+          tar -xf restore-artifact/artifact.tar -C restore-site
+          touch restore-site/.nojekyll
+          ls restore-site | head
+
+      - name: Publish to gh-pages root (keeping PR previews)
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: restore-site
+          branch: gh-pages
+          clean: true
+          clean-exclude: pr-preview/
+          force: false
+          commit-message: Restore main site from run ${{ inputs.run_id }}

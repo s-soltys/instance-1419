@@ -1,3 +1,4 @@
+import shiftsData from '../content/shifts.json';
 import type { AudioEngine } from '../engine/AudioEngine';
 import type { MinigameRegistry } from '../engine/minigames/MinigameRegistry';
 import type { EndingId, GameMode, GameState, IntroStage, StateStore } from '../engine/StateStore';
@@ -24,6 +25,19 @@ export interface DevHarnessBridge {
   openDreamPersona?(personaId: string, playerH: number, maxH: number, pruned: boolean): void;
   openSignalComposer?(): void;
   previewEnding?(endingId: EndingId): void;
+  setAnomalyOverride?(
+    override: { fractalStage: number; skyShellCoverage: number; dreamCrackBleed: number } | null
+  ): void;
+  slewToSkyTarget?(targetId: string): void;
+  slewToRaDec?(raDeg: number, decDeg: number): void;
+  loadEndgamePreset?(
+    preset: 'sweet_spot' | 'cold_complete' | 'whole_incomplete',
+    openComposerImmediately?: boolean
+  ): void;
+  playEndgameCinema?(
+    preset: 'sweet_spot' | 'cold_complete' | 'whole_incomplete',
+    phase?: 'both' | 'reply'
+  ): void;
   launchMinigame(
     minigameId: string,
     warmth?: number,
@@ -119,6 +133,7 @@ export class DevHarness {
   private minigameWarmth = 90;
   private minigameFidelity = 0.55;
   private minigameVariantOverride: number | undefined = undefined;
+  private anomalyOverrideActive = false;
   private perfRafId = 0;
   private perfTimerId: number | null = null;
   private perfFrames = 0;
@@ -227,12 +242,29 @@ export class DevHarness {
                   <button class="qa-btn" data-shift-jump="5" type="button">Shift 5</button>
                   <button class="qa-btn" data-shift-jump="6" type="button">Shift 6</button>
                 </div>
+                <div class="qa-card-title" style="margin-top:12px;">DIRECTOR STUDIOS</div>
+                <div class="qa-btn-row">
+                  <a class="qa-btn primary" href="?endgamestudio=1" style="text-decoration:none;">Anomaly &amp; Endgame Studio</a>
+                  <a class="qa-btn" href="?dreamstudio=1" style="text-decoration:none;">Dream Studio</a>
+                  <a class="qa-btn" href="?studio=1" style="text-decoration:none;">Cast Studio</a>
+                </div>
                 <div class="qa-card-title" style="margin-top:12px;">SHIFT 6 SIGNAL &amp; ENDINGS</div>
                 <div class="qa-btn-row">
-                  <button class="qa-btn primary" id="qa-open-signal-composer" type="button">Signal Composer</button>
-                  <button class="qa-btn" data-preview-ending="ending_sweet_spot" type="button">Warm Proof</button>
-                  <button class="qa-btn" data-preview-ending="ending_cold_complete" type="button">Cold Proof</button>
-                  <button class="qa-btn" data-preview-ending="ending_whole_incomplete" type="button">Incomplete</button>
+                  <button class="qa-btn primary" id="qa-open-signal-composer" type="button">Dual-Disk Plaque</button>
+                  <button class="qa-btn primary" data-endgame-preset="sweet_spot" type="button">Shift 6 · Sweet Spot</button>
+                  <button class="qa-btn primary" data-endgame-preset="cold_complete" type="button">Shift 6 · Cold Complete</button>
+                  <button class="qa-btn primary" data-endgame-preset="whole_incomplete" type="button">Shift 6 · Whole Incomplete</button>
+                </div>
+                <div class="qa-btn-row" style="margin-top:6px;">
+                  <button class="qa-btn" data-finale-cinema="sweet_spot" type="button">Finale (S1→K4) · Sweet</button>
+                  <button class="qa-btn" data-finale-cinema="cold_complete" type="button">Finale · Cold 0x00</button>
+                  <button class="qa-btn" data-finale-cinema="whole_incomplete" type="button">Finale · Warm Drift</button>
+                  <button class="qa-btn" id="qa-replay-k4-sweet" type="button">K4 Reply Only</button>
+                </div>
+                <div class="qa-btn-row" style="margin-top:6px;">
+                  <button class="qa-btn" data-preview-ending="ending_sweet_spot" type="button">Warm Proof Card</button>
+                  <button class="qa-btn" data-preview-ending="ending_cold_complete" type="button">Cold Proof Card</button>
+                  <button class="qa-btn" data-preview-ending="ending_whole_incomplete" type="button">Incomplete Card</button>
                 </div>
                 <div class="qa-card-title" style="margin-top:12px;">ARBITRARY INK KNOT LAUNCHER</div>
                 <div class="qa-btn-row">
@@ -261,6 +293,30 @@ export class DevHarness {
                 <div class="qa-slider-row">
                   <label>Optical Fidelity: <strong id="qa-global-fid-val">55%</strong></label>
                   <input id="qa-global-fid" type="range" min="25" max="100" value="55" />
+                </div>
+                <div class="qa-card-title" style="margin-top:12px;">ANOMALY &amp; FRACTAL OVERRIDE</div>
+                <div class="qa-slider-row">
+                  <label>Anomaly Progress: <strong id="qa-global-anom-val">0%</strong></label>
+                  <input id="qa-global-anom" type="range" min="0" max="100" value="0" />
+                </div>
+                <div class="qa-slider-row">
+                  <label>Fractal Stage: <strong id="qa-global-fractal-val">1.0</strong></label>
+                  <input id="qa-global-fractal" type="range" min="1.0" max="6.0" step="0.1" value="1.0" />
+                </div>
+                <div class="qa-slider-row">
+                  <label>Sky Shell Coverage: <strong id="qa-global-shell-val">0%</strong></label>
+                  <input id="qa-global-shell" type="range" min="0" max="100" value="0" />
+                </div>
+                <div class="qa-slider-row">
+                  <label>Dream Crack Bleed: <strong id="qa-global-bleed-val">0%</strong></label>
+                  <input id="qa-global-bleed" type="range" min="0" max="100" value="0" />
+                </div>
+                <div class="qa-btn-row" style="margin-top:8px;">
+                  <button class="qa-btn" id="qa-anomaly-reset" type="button">Follow Shift</button>
+                  <button class="qa-btn" id="qa-slew-v2-apex" type="button">Slew: V2 Apex (226°)</button>
+                  <button class="qa-btn" data-slew-target="sol_centauri_bearing" type="button">Slew: Sol–Centauri</button>
+                  <button class="qa-btn" data-slew-target="horizon_facet_stitch" type="button">Slew: 93-BLY Horizon</button>
+                  <button class="qa-btn" data-slew-target="cluster_j1419_a" type="button">Slew: J1419-A</button>
                 </div>
               </div>
             </div>
@@ -653,6 +709,31 @@ export class DevHarness {
       this.bridge.openSignalComposer?.();
       this.maybeAutoHide();
     });
+    this.host.querySelectorAll<HTMLButtonElement>('[data-endgame-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.anomalyOverrideActive = false;
+        this.bridge.loadEndgamePreset?.(
+          btn.dataset.endgamePreset as 'sweet_spot' | 'cold_complete' | 'whole_incomplete',
+          true
+        );
+        this.maybeAutoHide();
+      });
+    });
+    this.host.querySelectorAll<HTMLButtonElement>('[data-finale-cinema]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.anomalyOverrideActive = false;
+        this.bridge.playEndgameCinema?.(
+          btn.dataset.finaleCinema as 'sweet_spot' | 'cold_complete' | 'whole_incomplete',
+          'both'
+        );
+        this.maybeAutoHide();
+      });
+    });
+    this.host.querySelector('#qa-replay-k4-sweet')?.addEventListener('click', () => {
+      this.anomalyOverrideActive = false;
+      this.bridge.playEndgameCinema?.('sweet_spot', 'reply');
+      this.maybeAutoHide();
+    });
     this.host.querySelectorAll<HTMLButtonElement>('[data-preview-ending]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.bridge.previewEnding?.(btn.dataset.previewEnding as EndingId);
@@ -691,6 +772,57 @@ export class DevHarness {
       const curr = this.store.getState();
       this.store.patch({ opticalFidelity: fid });
       this.bridge.setActiveMinigameProfile(curr.humanity, fid);
+    });
+
+    const gAnom = this.host.querySelector<HTMLInputElement>('#qa-global-anom')!;
+    const gAnomVal = this.host.querySelector<HTMLElement>('#qa-global-anom-val')!;
+    gAnom.addEventListener('input', () => {
+      const val = Number(gAnom.value);
+      gAnomVal.textContent = `${val}%`;
+      this.store.patch({ anomalyProgress: val });
+    });
+
+    const gFractal = this.host.querySelector<HTMLInputElement>('#qa-global-fractal')!;
+    const gFractalVal = this.host.querySelector<HTMLElement>('#qa-global-fractal-val')!;
+    const gShell = this.host.querySelector<HTMLInputElement>('#qa-global-shell')!;
+    const gShellVal = this.host.querySelector<HTMLElement>('#qa-global-shell-val')!;
+    const gBleed = this.host.querySelector<HTMLInputElement>('#qa-global-bleed')!;
+    const gBleedVal = this.host.querySelector<HTMLElement>('#qa-global-bleed-val')!;
+
+    const pushAnomalyOverride = () => {
+      this.anomalyOverrideActive = true;
+      const fractalStage = Number(gFractal.value);
+      const shellPct = Number(gShell.value);
+      const bleedPct = Number(gBleed.value);
+      gFractalVal.textContent = fractalStage.toFixed(1);
+      gShellVal.textContent = `${shellPct}%`;
+      gBleedVal.textContent = `${bleedPct}%`;
+      this.bridge.setAnomalyOverride?.({
+        fractalStage,
+        skyShellCoverage: shellPct / 100,
+        dreamCrackBleed: bleedPct / 100,
+      });
+    };
+    gFractal.addEventListener('input', pushAnomalyOverride);
+    gShell.addEventListener('input', pushAnomalyOverride);
+    gBleed.addEventListener('input', pushAnomalyOverride);
+
+    this.host.querySelector('#qa-anomaly-reset')?.addEventListener('click', () => {
+      this.anomalyOverrideActive = false;
+      this.bridge.setAnomalyOverride?.(null);
+      this.syncAnomalySlidersToShift(this.store.getState().shift);
+    });
+
+    this.host.querySelector('#qa-slew-v2-apex')?.addEventListener('click', () => {
+      this.bridge.slewToRaDec?.(226, 16);
+      this.maybeAutoHide();
+    });
+
+    this.host.querySelectorAll<HTMLButtonElement>('[data-slew-target]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.bridge.slewToSkyTarget?.(btn.dataset.slewTarget!);
+        this.maybeAutoHide();
+      });
     });
 
     // Tab 2: NPCs & Overseer
@@ -985,6 +1117,37 @@ export class DevHarness {
     const gFidVal = this.host.querySelector<HTMLElement>('#qa-global-fid-val');
     if (gFid) gFid.value = String(Math.round(s.opticalFidelity * 100));
     if (gFidVal) gFidVal.textContent = `${Math.round(s.opticalFidelity * 100)}%`;
+
+    const gAnom = this.host.querySelector<HTMLInputElement>('#qa-global-anom');
+    const gAnomVal = this.host.querySelector<HTMLElement>('#qa-global-anom-val');
+    if (gAnom) gAnom.value = String(s.anomalyProgress);
+    if (gAnomVal) gAnomVal.textContent = `${s.anomalyProgress}%`;
+
+    if (!this.anomalyOverrideActive) {
+      this.syncAnomalySlidersToShift(s.shift);
+    }
+  }
+
+  private syncAnomalySlidersToShift(shiftNum: number): void {
+    const shiftDef = shiftsData.shifts.find((sh) => sh.shift === shiftNum) ?? shiftsData.shifts[0];
+    const fractalStage = shiftDef?.anomalyPhase?.fractalStage ?? shiftDef?.fractalStage ?? shiftNum;
+    const shellPct = Math.round((shiftDef?.anomalyPhase?.skyShellCoverage ?? 0) * 100);
+    const bleedPct = Math.round((shiftDef?.anomalyPhase?.dreamCrackBleed ?? 0) * 100);
+
+    const gFractal = this.host.querySelector<HTMLInputElement>('#qa-global-fractal');
+    const gFractalVal = this.host.querySelector<HTMLElement>('#qa-global-fractal-val');
+    if (gFractal) gFractal.value = fractalStage.toFixed(1);
+    if (gFractalVal) gFractalVal.textContent = fractalStage.toFixed(1);
+
+    const gShell = this.host.querySelector<HTMLInputElement>('#qa-global-shell');
+    const gShellVal = this.host.querySelector<HTMLElement>('#qa-global-shell-val');
+    if (gShell) gShell.value = String(shellPct);
+    if (gShellVal) gShellVal.textContent = `${shellPct}%`;
+
+    const gBleed = this.host.querySelector<HTMLInputElement>('#qa-global-bleed');
+    const gBleedVal = this.host.querySelector<HTMLElement>('#qa-global-bleed-val');
+    if (gBleed) gBleed.value = String(bleedPct);
+    if (gBleedVal) gBleedVal.textContent = `${bleedPct}%`;
   }
 }
 export { createDevBridge } from './dev/devBridge';

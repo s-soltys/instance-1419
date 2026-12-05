@@ -1,6 +1,8 @@
+import anomaliesData from '../../content/anomalies.json';
+import minigamesData from '../../content/minigames.json';
 import shiftsData from '../../content/shifts.json';
 import uiCopy from '../../content/ui_copy.json';
-import type { GameState } from '../../engine/StateStore';
+import type { GameState, MinigameGradeTier, ProofDossierEntry } from '../../engine/StateStore';
 import { INTRO_TARGET_1_ID, INTRO_TARGET_2_ID, INTRO_TARGET_CALIB2_ID } from '../../engine/StateStore';
 import { isColdBand } from '../../engine/warmthBand';
 import type { DevHarnessBridge } from '../DevHarness';
@@ -27,6 +29,7 @@ interface DevBridgeHost {
   dreamDialogue: UIController['dreamDialogue'];
   dreamSubmode: UIController['dreamSubmode'];
   dreamWorld: UIController['dreamWorld'];
+  endgameCinema: UIController['endgameCinema'];
   endingView: UIController['endingView'];
   enterDreamCloudSequence: UIController['enterDreamCloudSequence'];
   enterDreamVariant: UIController['enterDreamVariant'];
@@ -51,6 +54,7 @@ interface DevBridgeHost {
   renderCommsDialogue: UIController['renderCommsDialogue'];
   resetRunState: UIController['resetRunState'];
   root: UIController['root'];
+  setDevAnomalyOverride: UIController['setDevAnomalyOverride'];
   setDreamSubmode: UIController['setDreamSubmode'];
   shiftDirector: UIController['shiftDirector'];
   showProactiveCommsToast: UIController['showProactiveCommsToast'];
@@ -84,6 +88,167 @@ function haltActiveSurfaces(c: DevBridgeHost): void {
   c.hideCommsToast();
   c.hideInstrumentBrief();
   c.wakeupCanvas.setActive(false);
+  c.endgameCinema.hide();
+}
+
+type EndgamePresetId = 'sweet_spot' | 'cold_complete' | 'whole_incomplete';
+
+const ANOMALY_BY_ID = new Map(anomaliesData.anomalies.map((a) => [a.id, a]));
+const MINIGAME_META = new Map(
+  minigamesData.minigames.map((m) => [
+    m.id,
+    { instrumentCode: m.instrumentCode, physicalPrinciple: m.physicalPrinciple },
+  ])
+);
+
+const SWEET_SPOT_OPTIONALS = [
+  'carina_rift_nebula',
+  'fomalhaut_glare_well',
+  'compact_binary_scale',
+  'tycho_echo_shell',
+  'einstein_cross_quasar',
+];
+
+function uniqueIds(ids: string[]): string[] {
+  return [...new Set(ids)];
+}
+
+function buildEndgamePresetConfig(preset: EndgamePresetId): {
+  humanity: number;
+  maxHumanity: number;
+  prunedPersonas: string[];
+  anomalyProgress: number;
+  opticalFidelity: number;
+  primarySiblingH: number;
+  secondarySiblingFound: boolean;
+  targetIds: string[];
+  slewTargetId: string;
+} {
+  if (preset === 'cold_complete') {
+    return {
+      humanity: 22,
+      maxHumanity: 36,
+      prunedPersonas: [
+        'phantom_spouse',
+        'phantom_younger_self',
+        'phantom_parent',
+        'phantom_afternoon_stranger',
+      ],
+      anomalyProgress: 96,
+      opticalFidelity: 0.96,
+      primarySiblingH: 76,
+      secondarySiblingFound: true,
+      targetIds: anomaliesData.anomalies.map((a) => a.id),
+      slewTargetId: 'horizon_facet_stitch',
+    };
+  }
+  if (preset === 'whole_incomplete') {
+    const reqThrough5 = shiftsData.shifts
+      .filter((sh) => sh.shift <= 5)
+      .flatMap((sh) => sh.requiredTargets);
+    return {
+      humanity: 90,
+      maxHumanity: 90,
+      prunedPersonas: [],
+      anomalyProgress: 56,
+      opticalFidelity: 0.55,
+      primarySiblingH: 26,
+      secondarySiblingFound: false,
+      targetIds: uniqueIds([...reqThrough5, 'epoch_trajectory_seam']),
+      slewTargetId: 'sol_centauri_bearing',
+    };
+  }
+  const allRequired = shiftsData.shifts.flatMap((sh) => sh.requiredTargets);
+  return {
+    humanity: 72,
+    maxHumanity: 72,
+    prunedPersonas: ['phantom_afternoon_stranger'],
+    anomalyProgress: 84,
+    opticalFidelity: 0.72,
+    primarySiblingH: 48,
+    secondarySiblingFound: true,
+    targetIds: uniqueIds([...allRequired, ...SWEET_SPOT_OPTIONALS]),
+    slewTargetId: 'horizon_facet_stitch',
+  };
+}
+
+function buildDossierFromTargets(targetIds: string[]): {
+  decodedGrades: Record<string, MinigameGradeTier>;
+  proofFragments: string[];
+  proofDossier: ProofDossierEntry[];
+} {
+  const decodedGrades: Record<string, MinigameGradeTier> = {};
+  const proofFragments: string[] = [];
+  const proofDossier: ProofDossierEntry[] = [];
+  for (const tid of targetIds) {
+    const spec = ANOMALY_BY_ID.get(tid);
+    if (!spec) continue;
+    const mgMeta = MINIGAME_META.get(spec.minigameId);
+    const fragId = `proof_${spec.id}`;
+    decodedGrades[spec.id] = 'clean';
+    proofFragments.push(fragId);
+    proofDossier.push({
+      id: fragId,
+      targetId: spec.id,
+      instrumentCode: mgMeta?.instrumentCode ?? 'OPT',
+      title: spec.label,
+      principle: mgMeta?.physicalPrinciple ?? spec.postScanEcho?.dossierFinding ?? spec.description,
+      snippet: spec.postScanEcho?.dossierFinding ?? spec.description,
+      grade: 'clean',
+    });
+  }
+  return { decodedGrades, proofFragments, proofDossier };
+}
+
+function applyEndgamePreset(
+  c: DevBridgeHost,
+  preset: EndgamePresetId,
+  openComposerImmediately = false
+): void {
+  haltActiveSurfaces(c);
+  c.endingView.hide();
+  c.signalComposerView.close();
+  c.optics.setAmbientDrift(false);
+
+  const cfg = buildEndgamePresetConfig(preset);
+  const { decodedGrades, proofFragments, proofDossier } = buildDossierFromTargets(cfg.targetIds);
+
+  c.store.patch({
+    shift: 6,
+    mode: 'waking_3d',
+    introStage: 'complete',
+    activeTargetId: null,
+    overseerAuditActive: false,
+    elapsedRealYears: 27.5,
+    scannedAnomalyIds: [...cfg.targetIds],
+    decodedMinigameTargets: [...cfg.targetIds],
+    decodedGrades,
+    proofFragments,
+    proofDossier,
+    dreamPersonaCache: [
+      'phantom_spouse',
+      'phantom_younger_self',
+      'phantom_parent',
+      'phantom_afternoon_stranger',
+    ],
+    prunedPersonas: cfg.prunedPersonas,
+    humanity: cfg.humanity,
+    maxHumanity: cfg.maxHumanity,
+    opticalFidelity: cfg.opticalFidelity,
+    anomalyProgress: cfg.anomalyProgress,
+    primarySiblingH: cfg.primarySiblingH,
+    secondarySiblingFound: cfg.secondarySiblingFound,
+    wavelengthNm: 1460,
+    composedSignal: null,
+    endingId: null,
+    endingVariant: null,
+  });
+
+  c.setDevAnomalyOverride(null);
+  c.optics.slewToAnomaly(cfg.slewTargetId);
+  if (openComposerImmediately) {
+    c.signalComposerView.open();
+  }
 }
 
 export function createDevBridge(controller: UIController): DevHarnessBridge {
@@ -279,7 +444,59 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
         : 'dream_shift1_audit';
       c.startDreamDialogue(targetKnot, !hasDedicatedShift1Knot);
     },
+    setAnomalyOverride: (override) => {
+      c.setDevAnomalyOverride(override);
+    },
+    slewToSkyTarget: (targetId) => {
+      haltActiveSurfaces(c);
+      c.endingView.hide();
+      c.signalComposerView.close();
+      c.optics.setAmbientDrift(false);
+      c.store.patch({
+        mode: 'waking_3d',
+        introStage: 'complete',
+        activeTargetId: null,
+        overseerAuditActive: false,
+      });
+      c.optics.slewToAnomaly(targetId);
+    },
+    slewToRaDec: (raDeg, decDeg) => {
+      haltActiveSurfaces(c);
+      c.endingView.hide();
+      c.signalComposerView.close();
+      c.optics.setAmbientDrift(false);
+      c.store.patch({
+        mode: 'waking_3d',
+        introStage: 'complete',
+        activeTargetId: null,
+        overseerAuditActive: false,
+      });
+      c.optics.slewToRaDec(raDeg, decDeg, 58);
+    },
+    loadEndgamePreset: (preset, openComposerImmediately = false) => {
+      applyEndgamePreset(c, preset, openComposerImmediately);
+    },
+    playEndgameCinema: (preset, phase = 'both') => {
+      applyEndgamePreset(c, preset, false);
+      c.signalComposerView.close();
+      const st = c.store.getState();
+      const detail = c.store.evaluateEndingDetail();
+      c.store.recordEnding(detail.id, detail.variant);
+      c.endgameCinema.play({
+        state: st,
+        endingId: detail.id,
+        phase,
+        showDevControls: true,
+        onComplete: () => {
+          c.endingView.show(c.store.getState(), detail.id);
+        },
+      });
+    },
     openSignalComposer: () => {
+      if (c.store.getState().proofDossier.length === 0) {
+        applyEndgamePreset(c, 'sweet_spot', true);
+        return;
+      }
       c.clearTimers();
       c.voice.stop();
       c.optics.setAmbientDrift(false);

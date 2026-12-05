@@ -350,6 +350,24 @@
       "ai_generated": true,
       "internal_prototype_only": false,
       "notes": "15 full-length scenario cues + 3 key-matched beatless Frozen Frost / Glass Harmonica cold stems normalized to -16 LUFS (96 kbps stereo MP3)."
+    },
+    {
+      "path": "assets/endgame/plaque_human_contour.png",
+      "source_url": "internal:generated",
+      "license": "Project Original (AI Prototype Placeholder — Replace Pre-Launch)",
+      "attribution": "Instance-1419 Visual Studio (copperplate line contour placeholder for Shift 6 Dual-Disk Plaque; replace with final artist engraving pre-launch)",
+      "ai_generated": true,
+      "internal_prototype_only": false,
+      "notes": "Sobel-contoured copperplate human figure used on the live Shift 6 D3 Hybrid Dual-Disk Plaque and blurred K4 Threshold Dawn palimpsest."
+    },
+    {
+      "path": "assets/studio/*.png",
+      "source_url": "internal:generated",
+      "license": "Project Original (Internal AI Prototype Draft)",
+      "attribution": "Instance-1419 Visual Studio (copperplate line engraving prototypes for Endgame Casting Studio; replace with final artist engravings pre-launch)",
+      "ai_generated": true,
+      "internal_prototype_only": true,
+      "notes": "Bespoke gold-on-black copperplate line engravings used exclusively inside dev-only Endgame Studio (?endgamestudio=1) for Dual-Disk Diptych compositions D1-D4 and Kubrickian Return Marks; stripped from release builds."
     }
   ]
 }

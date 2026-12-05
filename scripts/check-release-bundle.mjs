@@ -12,8 +12,8 @@ if (!fs.existsSync(assetsDir)) {
   process.exit(1);
 }
 
-const FORBIDDEN_CHUNKS = [/^DevHarness-/, /^DreamStudioApp-/, /^CastStudioApp-/];
-const FORBIDDEN_SYMBOLS = ['mountDreamStudio', 'mountCastStudio', 'class DevHarness'];
+const FORBIDDEN_CHUNKS = [/^DevHarness-/, /^DreamStudioApp-/, /^CastStudioApp-/, /^EndgameStudioApp-/];
+const FORBIDDEN_SYMBOLS = ['mountDreamStudio', 'mountCastStudio', 'mountEndgameStudio', 'class DevHarness'];
 
 let errors = 0;
 for (const file of fs.readdirSync(assetsDir)) {

@@ -73,33 +73,97 @@ uniform float uTime;
 uniform float uWavelengthNorm;   // 0.0 = 200nm (UV/X-ray), 0.225 = Visible, 0.61 = Near-IR, 1.0 = 1800nm (Mid-IR)
 uniform float uOpticalFidelity;  // 0.3..1.0 (higher when pruned)
 uniform float uAnomalyProgress;  // 0.0..1.0
-uniform float uFractalStage;     // 1.0..6.0 (6-stage filigree fractal progression)
+uniform float uHumanity;         // 0.0..1.0
+uniform float uFractalStage;     // 1.0..6.0
 uniform float uShellCoverage;    // 0.0..1.0 (shifts.json anomalyPhase.skyShellCoverage)
-uniform vec3 uSolDir;            // Bearing toward Sol (10 ly astern)
+uniform float uPanEnergy;        // 0.0..1.0 camera/wavelength sweep energy
+uniform vec3 uSolDir;            // Bearing toward Sol-Centauri
+uniform vec3 uApexDir;           // Forward Horizon Apex (RA 226°, Dec +16°)
 uniform vec3 uGalAxis;           // True J2000 Galactic North Pole (RA 192.8595°, Dec +27.1283°)
 uniform vec3 uGalCenter;         // True J2000 Galactic Center (RA 266.405°, Dec -28.936°)
 uniform vec3 uSurveyCenterDir;   // Shift 1 active hemisphere center
 uniform float uSurveyCosEdge;    // Lateral expansion cosine threshold (widens Shift 1 -> 6)
 
-void main() {
-  vec3 d = normalize(vDir);
+vec2 dirToEquirectUv(vec3 dir) {
+  return vec2(
+    atan(dir.z, dir.x) * 0.15915494309 + 0.5,
+    asin(clamp(dir.y, -0.99999, 0.99999)) * 0.31830988618 + 0.5
+  );
+}
 
-  // Physical regime weights across 200nm -> 1800nm
+vec3 hash33(vec3 p3) {
+  p3 = fract(p3 * vec3(0.1031, 0.1030, 0.0973));
+  p3 += dot(p3, p3.yxz + 33.33);
+  return fract((p3.xxy + p3.yxx) * p3.zyx);
+}
+
+vec4 voronoi3Ex(vec3 p, out vec3 cellOffset, out vec3 seamNormal) {
+  vec3 n = floor(p);
+  vec3 f = fract(p);
+
+  float d1 = 8.0;
+  float d2 = 8.0;
+  vec3 mr1 = vec3(0.0);
+  vec3 mr2 = vec3(0.0);
+  vec3 bestRand = vec3(0.0);
+
+  for (int k = -1; k <= 1; k++) {
+    for (int j = -1; j <= 1; j++) {
+      for (int i = -1; i <= 1; i++) {
+        vec3 g = vec3(float(i), float(j), float(k));
+        vec3 o = hash33(n + g);
+        vec3 r = g + (0.16 + 0.68 * o) - f;
+        float d = dot(r, r);
+        if (d < d1) {
+          d2 = d1;
+          mr2 = mr1;
+          d1 = d;
+          mr1 = r;
+          bestRand = o;
+        } else if (d < d2) {
+          d2 = d;
+          mr2 = r;
+        }
+      }
+    }
+  }
+
+  vec3 diff = mr2 - mr1;
+  float diffLen = max(length(diff), 0.0001);
+  vec3 dirNorm = diff / diffLen;
+  float edgeDist = max(0.0, dot(0.5 * (mr1 + mr2), dirNorm));
+  float cellDist = sqrt(max(d1, 0.0));
+  cellOffset = bestRand;
+  seamNormal = dirNorm;
+  return vec4(edgeDist, cellDist, bestRand.x, bestRand.y);
+}
+
+float hexLatticeWave(vec2 uv, float freq, float rotAngle, float phaseOffset) {
+  float c = cos(rotAngle);
+  float s = sin(rotAngle);
+  vec2 ruv = vec2(c * uv.x - s * uv.y, s * uv.x + c * uv.y);
+
+  vec2 k1 = vec2(1.0, 0.0);
+  vec2 k2 = vec2(0.5, 0.8660254);
+  vec2 k3 = vec2(-0.5, 0.8660254);
+
+  float w1 = 0.5 + 0.5 * cos(dot(ruv, k1) * freq + phaseOffset);
+  float w2 = 0.5 + 0.5 * cos(dot(ruv, k2) * freq - phaseOffset * 0.5);
+  float w3 = 0.5 + 0.5 * cos(dot(ruv, k3) * freq + phaseOffset * 0.75);
+  return (w1 + w2 + w3) * 0.3333333;
+}
+
+vec3 sampleMultiBandSky(vec3 dSample, vec3 galAxis, vec3 galCenter) {
   float uvWeight     = 1.0 - smoothstep(0.05, 0.24, uWavelengthNorm);
   float visWeight    = smoothstep(0.10, 0.22, uWavelengthNorm) * (1.0 - smoothstep(0.36, 0.54, uWavelengthNorm));
   float nearIrWeight = smoothstep(0.35, 0.56, uWavelengthNorm) * (1.0 - smoothstep(0.74, 0.90, uWavelengthNorm));
   float midIrWeight  = smoothstep(0.66, 0.92, uWavelengthNorm);
 
-  vec3 galAxis = normalize(uGalAxis);
-  float planeDist = abs(dot(d, galAxis));
+  float planeDist = abs(dot(dSample, galAxis));
   float band = exp(-planeDist * 5.2);
-  float bulge = exp(-length(d - normalize(uGalCenter)) * 3.8);
+  float bulge = exp(-length(dSample - galCenter) * 3.8);
 
-  vec2 eqUv = vec2(
-    atan(d.z, d.x) * 0.15915494309 + 0.5,
-    asin(clamp(d.y, -1.0, 1.0)) * 0.31830988618 + 0.5
-  );
-  vec4 nTex = texture2D(uSkyNoiseTex, eqUv);
+  vec4 nTex = texture2D(uSkyNoiseTex, dirToEquirectUv(dSample));
   float cloud1 = nTex.r;
   float cloud2 = nTex.g;
   float filament = nTex.b;
@@ -117,7 +181,7 @@ void main() {
   // 1. UV / X-RAY: Violent sapphire-violet pulsar shocks & hot ionized knots
   if (uvWeight > 0.005) {
     vec3 pulsarDir = normalize(vec3(-0.63, -0.31, -0.71));
-    float dPulsar = length(d - pulsarDir);
+    float dPulsar = length(dSample - pulsarDir);
     float shockRing = exp(-pow(abs(dPulsar - 0.12) * 34.0, 2.0)) * 0.55 + exp(-dPulsar * 18.0) * 0.45;
     col += vec3(0.26, 0.52, 0.98) * uvKnots * uvWeight * 0.52;
     col += vec3(0.48, 0.72, 1.0) * shockRing * uvWeight * 0.55;
@@ -136,79 +200,197 @@ void main() {
   col += dustGlowCol * (filament * band * 1.15 + dustLane * 0.72) * midIrWeight;
 
   // Unresolved deep-sky star clouds & faint background mist (brightens gently inside expanding lateral survey swath)
-  float surveySwath = smoothstep(uSurveyCosEdge - 0.22, uSurveyCosEdge + 0.18, dot(d, normalize(uSurveyCenterDir)));
+  float surveySwath = smoothstep(uSurveyCosEdge - 0.22, uSurveyCosEdge + 0.18, dot(dSample, normalize(uSurveyCenterDir)));
   float neb = pow(clamp(cloud1 * 0.58 + cloud2 * 0.42, 0.0, 1.0), 2.8);
   vec3 nebTint = mix(vec3(0.09, 0.17, 0.34), vec3(0.28, 0.12, 0.08), uWavelengthNorm);
   col += nebTint * neb * mix(0.26, 0.46, surveySwath);
   col += vec3(0.012, 0.018, 0.030) * band * surveySwath * visWeight;
 
-  // 5. 93-billion-light-year 6-stage razor-thin mathematical astrometric filigree fractal
-  // Shift 1 (uFractalStage <= 1.1) stays completely invisible on the wide sky.
-  float stageEnable = smoothstep(1.10, 1.35, uFractalStage);
-  if (stageEnable > 0.002) {
-    vec3 solN = normalize(uSolDir);
-    vec3 nc = vec3(-0.5, -0.809016994375, 0.309016994375);
-    vec3 p = d;
-    float octProgress = clamp(uFractalStage - 1.0, 0.0, 5.0);
-    float lineW = mix(0.0038, 0.0014, uOpticalFidelity);
-    float filigree = 0.0;
-    float recursiveDist = 0.0;
+  return col;
+}
 
-    for (int k = 0; k < 5; k++) {
-      float fk = float(k);
-      float octGain = clamp(octProgress - fk, 0.0, 1.0);
+void main() {
+  vec3 d = normalize(vDir);
+  vec3 galAxis = normalize(uGalAxis);
+  vec3 galCenter = normalize(uGalCenter);
+  vec3 apexN = normalize(uApexDir);
+  vec3 solN = normalize(uSolDir);
 
-      // Branch-free icosahedral/hexagonal kaleidoscopic fold
-      p = abs(p);
-      p -= 2.0 * min(0.0, dot(p, nc)) * nc;
-      p = abs(p);
-      p -= 2.0 * min(0.0, dot(p, nc.yzx)) * nc.yzx;
+  // 5. Locked Round 5 V2 Deep Refraction & Silk Moire + FR2 Localized Growth
+  // Shift 1 (uFractalStage <= 1.1 && uShellCoverage < 0.02) stays clean on wide sky;
+  // Shifts 2-6 expand cleanly outward from Forward Horizon Apex (RA 226, Dec +16).
+  float stageDrive = max(smoothstep(1.10, 1.35, uFractalStage), smoothstep(0.02, 0.08, uShellCoverage));
+  float covRaw = clamp(uShellCoverage, 0.0, 1.0);
+  float stageEnable = stageDrive * smoothstep(0.005, 0.03, max(covRaw, max(0.0, uFractalStage - 1.0) * 0.16));
+  float expandCov = max(covRaw, smoothstep(1.2, 6.0, uFractalStage) * 0.08);
+  float expandAngle = mix(0.16, 3.16, pow(expandCov, 1.55));
+  float expandCos = cos(min(expandAngle, 3.14159)) - smoothstep(0.96, 1.0, expandCov) * 0.06;
+  float apexDot = clamp(dot(d, apexN), -1.0, 1.0);
 
-      float edge = min(abs(dot(p, nc)), min(p.x, p.y));
-      float w = lineW * pow(0.76, fk);
-      float hairline = exp(-pow(edge / w, 2.0));
+  if (stageEnable <= 0.002 || apexDot <= expandCos - 0.14) {
+    gl_FragColor = vec4(sampleMultiBandSky(d, galAxis, galCenter), 1.0);
+    return;
+  }
 
-      filigree += hairline * octGain * pow(0.74, fk);
-      recursiveDist += edge * pow(0.55, fk) * octGain;
+  float apexTheta = acos(clamp(apexDot, -0.99999, 0.99999));
+  float nearMidIr = smoothstep(0.36, 0.90, uWavelengthNorm);
+  float visWeight = smoothstep(0.10, 0.22, uWavelengthNorm) * (1.0 - smoothstep(0.36, 0.54, uWavelengthNorm));
 
-      p = normalize(p * 1.72 - vec3(0.48, 0.34, 0.22));
+  // Orthonormal frame anchored at Forward Horizon Apex
+  vec3 apexRef = abs(apexN.y) < 0.92 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+  vec3 apexU = normalize(cross(apexRef, apexN));
+  vec3 apexV = cross(apexN, apexU);
+  float apexPhi = atan(dot(d, apexV), dot(d, apexU));
+  vec2 apexDiscUv = vec2(dot(d, apexU), dot(d, apexV));
+
+  // Local tangent frame around pixel direction d
+  vec3 dRef = abs(d.y) < 0.92 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+  vec3 tanU = normalize(cross(dRef, d));
+  vec3 tanV = cross(d, tanU);
+
+  // V2 Locked Tuning Parameters (Deep Refraction & Silk Moire)
+  float refStr = 0.98 * stageEnable;
+  float moireGain = 1.18;
+  float voidDarkening = 0.56 * stageEnable;
+  float phaseTime = uTime * 0.57 * 1.05;
+  float energyLift = 0.92 + 0.18 * clamp(uPanEnergy, 0.0, 1.0);
+  float breathPulse = (0.74 + 0.30 * sin(phaseTime + apexTheta * 0.65)) * energyLift;
+
+  vec3 cellRand = vec3(0.0);
+  vec3 seamNormal3 = vec3(0.0);
+  vec4 voro = voronoi3Ex(d * 5.6, cellRand, seamNormal3);
+  float edgeDist = voro.x;
+  float cellDist = voro.y;
+  float cellHash = voro.z;
+  float cellHash2 = voro.w;
+
+  float shift6Seal = smoothstep(5.55, 5.98, uFractalStage);
+  float cellThresh = expandCos + (cellHash - 0.5) * 0.145;
+  float capMask = smoothstep(cellThresh - 0.012, cellThresh + 0.012, apexDot);
+  capMask = mix(capMask, 1.0, shift6Seal);
+
+  float boundaryZone = exp(-pow(max(abs(apexDot - cellThresh) / 0.044, 0.0), 2.0));
+  float leadCracks = smoothstep(cellThresh - 0.115, cellThresh + 0.010, apexDot) * (1.0 - capMask);
+  float snapOsc = 0.52 + 0.48 * sin(phaseTime * 2.25 + cellHash * 12.56637);
+  float frontierEdge = exp(-edgeDist * 30.0);
+  float leadCreepEdge = exp(-edgeDist * 46.0);
+  float snapFlash = boundaryZone * snapOsc * (1.0 - shift6Seal);
+
+  // C2 Causal Wave Sweeps (Apex -> Frontier)
+  float sweepSpan = min(max(1.0 - expandCos + 0.18, 0.24), 2.12);
+  float progA = fract(phaseTime * 0.21);
+  float progB = fract(phaseTime * 0.21 + 0.50);
+  float waveDotA = 1.03 - progA * sweepSpan;
+  float waveDotB = 1.03 - progB * sweepSpan;
+  float hitA = exp(-pow(max((apexDot - waveDotA) / 0.088, 0.0), 2.0));
+  float hitB = exp(-pow(max((apexDot - waveDotB) / 0.094, 0.0), 2.0)) * 0.62;
+  float totalWaveHit = clamp(hitA + hitB, 0.0, 1.45);
+  float cellWaveHit = clamp(totalWaveHit + 0.24, 0.0, 1.50);
+
+  float frontierGlow = (
+    frontierEdge * boundaryZone * (1.10 + 0.40 * snapOsc) +
+    leadCreepEdge * leadCracks * 1.05
+  ) * (1.0 - shift6Seal);
+
+  // Spectral visibility: crisp in Near/Mid-IR from Shift 2+, subtle visible-band bleed in Shifts 4-6
+  float irWindow = smoothstep(0.32, 0.88, uWavelengthNorm);
+  float visLeak = smoothstep(3.1, 5.0, uFractalStage) * smoothstep(0.28, 0.92, uOpticalFidelity) * 0.52;
+  float fullShellBoost = smoothstep(5.0, 6.0, uFractalStage) * 0.42;
+  float spectralGain = clamp(max(irWindow, max(visWeight * visLeak, fullShellBoost)), 0.14 * smoothstep(1.8, 4.5, uFractalStage), 1.0);
+
+  float fidelityGain = clamp(0.66 + 0.44 * uOpticalFidelity, 0.35, 1.25) * (0.94 + 0.16 * clamp(uPanEnergy, 0.0, 1.0));
+  float progressGain = 0.54 + 0.46 * clamp(uAnomalyProgress, 0.0, 1.0);
+  float activeMask = clamp(capMask * progressGain * stageEnable * spectralGain, 0.0, 1.0);
+  float humanityWarmth = clamp(uHumanity, 0.0, 1.0);
+
+  // V2 Plate Refraction & Shear Across Voronoi Seams
+  vec3 dSample = d;
+  vec2 plateShift = (cellRand.xy - 0.5) * 2.0;
+  vec2 seamDir2 = vec2(dot(seamNormal3, tanU), dot(seamNormal3, tanV));
+  float seamShearBand = exp(-edgeDist * 20.0);
+
+  if (capMask > 0.002) {
+    float plateTilt = (0.014 + 0.036 * seamShearBand) * refStr * capMask * spectralGain;
+    vec2 combinedVec = mix(plateShift, seamDir2 * sign(cellHash - 0.5 + 0.001), 0.45 * seamShearBand);
+    dSample = normalize(d + (tanU * combinedVec.x + tanV * combinedVec.y) * plateTilt);
+  }
+
+  vec3 col = sampleMultiBandSky(dSample, galAxis, galCenter);
+
+  // V2 Secondary Refractive Ghost Across Voronoi Seams
+  if (capMask > 0.01 && spectralGain > 0.18) {
+    float ghostBand = exp(-edgeDist * 21.0) * capMask * spectralGain;
+    if (ghostBand > 0.025) {
+      vec3 dGhost = normalize(d - (tanU * plateShift.y - tanV * plateShift.x) * (0.035 * refStr));
+      vec3 ghostCol = sampleMultiBandSky(dGhost, galAxis, galCenter);
+      vec3 iceRefractTint = vec3(0.84, 0.94, 1.06);
+      col = mix(col, max(col, ghostCol * 1.38 * iceRefractTint), ghostBand * 0.68);
     }
+  }
 
-    // Spatial envelope: Shifts 2-3 hug antipodal poles & bridge opposing sectors; Shifts 4-6 enclose 360°
-    float poleAlign = abs(dot(d, solN));
-    float polarGhost = smoothstep(0.66, 0.94, poleAlign);
-    float sectorBridge = smoothstep(0.28, 0.78, poleAlign);
-    float spatialMask = mix(polarGhost, sectorBridge, smoothstep(2.0, 3.0, uFractalStage));
-    spatialMask = mix(spatialMask, 1.0, smoothstep(3.1, 4.6, uFractalStage));
-    spatialMask = max(spatialMask, smoothstep(0.04, 0.96, uShellCoverage));
+  // Per-plate smoked obsidian interiors inside localized cap
+  if (capMask > 0.002) {
+    float facetInterior = smoothstep(0.009, 0.062, edgeDist);
+    col *= 1.0 + (cellHash - 0.5) * 0.16 * activeMask;
+    vec3 obsidian = vec3(0.0016, 0.0024, 0.0052);
+    float darkMix = facetInterior * activeMask * voidDarkening * (1.0 - 0.30 * clamp(totalWaveHit, 0.0, 1.0));
+    col = mix(col, obsidian, darkMix);
+  }
 
-    // Spectral envelope: Near/Mid-IR in Shifts 2-3, leaking into Visible at higher fidelity in Shifts 4-6
-    float irWindow = smoothstep(0.46, 0.92, uWavelengthNorm);
-    float visLeak = smoothstep(3.2, 4.8, uFractalStage) * smoothstep(0.32, 0.95, uOpticalFidelity) * 0.42;
-    float fullShellBoost = smoothstep(5.0, 6.0, uFractalStage) * 0.45;
-    float spectralMask = max(irWindow, max(visWeight * visLeak, fullShellBoost));
+  // Zeiss Ice & Gold Dual-Octave Breathing Silk Moire
+  vec3 iceCol = vec3(0.47, 0.82, 0.96);
+  vec3 goldCol = mix(vec3(0.95, 0.72, 0.39), vec3(0.98, 0.76, 0.44), humanityWarmth * 0.5 + nearMidIr * 0.35);
 
-    // 20-year causal phase lag wave (10 ly off-center astern toward Sol)
-    float causalWave = 0.72 + 0.28 * sin(uTime * 0.45 + dot(d, solN) * 3.14159 - recursiveDist * 14.0);
-    float stageIntensity = mix(0.22, 0.78, smoothstep(1.5, 6.0, uFractalStage));
-    float strength = stageEnable * spatialMask * spectralMask * stageIntensity * (0.45 + 0.35 * uAnomalyProgress + 0.28 * uOpticalFidelity);
+  float seamW = mix(0.0185, 0.0072, clamp(uOpticalFidelity, 0.0, 1.0));
+  float seamT = edgeDist / max(seamW, 0.0005);
+  float primarySeam = exp(-(seamT * seamT));
+  float vtxProx = exp(-(edgeDist * edgeDist) / max(seamW * seamW * 3.0, 0.00005)) * smoothstep(0.24, 0.52, cellDist);
 
-    vec3 filigreeCol = mix(
-      vec3(0.48, 0.80, 0.96),
-      vec3(0.96, 0.78, 0.52),
-      0.34 + 0.26 * sin(recursiveDist * 10.0 + uTime * 0.22)
+  vec3 anomalyAdd = vec3(0.0);
+  if (capMask > 0.001) {
+    float ringGlobalA = 0.5 + 0.5 * cos(apexTheta * 34.0 - phaseTime * 1.90);
+    float ringGlobalB = 0.5 + 0.5 * cos(apexTheta * 40.5 + apexPhi * 3.0 - phaseTime * 1.35);
+    float fpCell = 0.5 + 0.5 * cos(cellDist * 38.0 - phaseTime * 2.45 + cellHash * 6.2831853);
+    float fpMoire = pow(max(fpCell * ringGlobalA, 0.0001), 1.70);
+
+    float hexA = hexLatticeWave(
+      apexDiscUv + vec2(cellHash * 0.09, cellHash2 * 0.09),
+      31.0,
+      phaseTime * 0.06,
+      phaseTime * 0.68
     );
-    col += filigreeCol * filigree * strength * causalWave;
+    float hexB = hexLatticeWave(
+      apexDiscUv,
+      33.8,
+      -phaseTime * 0.045 + 0.12,
+      -phaseTime * 0.50
+    );
+    float dualOctave = pow(max(hexA * hexB, 0.0001), 1.68) * (0.58 + 0.42 * ringGlobalB);
+    float moirePattern = mix(fpMoire, dualOctave, 0.56);
 
-    // Shift 5–6 Sol–Centauri Antipode Axis subtle meridian etch
-    if (uFractalStage >= 4.5) {
-      float meridianGain =
-        smoothstep(4.5, 5.6, uFractalStage) *
-        smoothstep(0.28, 0.92, max(uWavelengthNorm, uOpticalFidelity));
-      float eqDist = abs(dot(d, solN));
-      float meridian = exp(-pow(eqDist / 0.0024, 2.0));
-      col += vec3(0.92, 0.78, 0.56) * meridian * meridianGain * 0.32;
-    }
+    vec3 waveCol = mix(iceCol, goldCol, smoothstep(0.05, 0.92, hitA));
+    vec3 seamCol = mix(iceCol, goldCol, 0.42 + 0.32 * smoothstep(0.1, 0.9, hitA));
+
+    anomalyAdd += waveCol * moirePattern * cellWaveHit * 0.72 * moireGain * breathPulse * fidelityGain;
+    anomalyAdd += seamCol * primarySeam * (0.44 + 0.92 * totalWaveHit) * fidelityGain;
+    anomalyAdd += vec3(0.96, 0.93, 0.86) * vtxProx * (0.20 + 0.60 * totalWaveHit);
+
+    float bevelGlint = exp(-edgeDist * 28.0) * (1.0 - primarySeam) * (0.35 + 0.65 * totalWaveHit);
+    anomalyAdd += mix(iceCol, goldCol, cellHash2) * bevelGlint * 0.40 * refStr;
+  }
+
+  col += anomalyAdd * activeMask;
+  col += mix(iceCol, goldCol, 0.45) * frontierGlow * stageEnable * spectralGain * progressGain * fidelityGain * breathPulse;
+  col += mix(goldCol, iceCol, 0.35) * snapFlash * primarySeam * stageEnable * spectralGain * progressGain * 0.88;
+
+  // Shift 5-6 Sol-Centauri Antipode Axis subtle meridian etch
+  if (uFractalStage >= 4.5) {
+    float meridianGain =
+      smoothstep(4.5, 5.6, uFractalStage) *
+      smoothstep(0.28, 0.92, max(uWavelengthNorm, uOpticalFidelity));
+    float eqDist = abs(dot(d, solN));
+    float meridian = exp(-pow(eqDist / 0.0024, 2.0));
+    col += vec3(0.92, 0.78, 0.56) * meridian * meridianGain * 0.28;
   }
 
   gl_FragColor = vec4(col, 1.0);

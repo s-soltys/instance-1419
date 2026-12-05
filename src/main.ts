@@ -20,6 +20,10 @@ function bootstrap(): void {
   const params = new URLSearchParams(window.location.search);
   // Director studios are stripped from release builds (VITE_DEV_TOOLS=0 → dead branch, no chunk emitted).
   if (import.meta.env.VITE_DEV_TOOLS !== '0') {
+    if (params.get('endgamestudio') === '1' || params.get('studio') === 'endgame') {
+      void import('./studio/endgame/EndgameStudioApp').then((m) => m.mountEndgameStudio(appRoot));
+      return;
+    }
     if (params.get('dreamstudio') === '1' || params.get('studio') === 'dream') {
       void import('./studio/dream/DreamStudioApp').then((m) => m.mountDreamStudio(appRoot));
       return;

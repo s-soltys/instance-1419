@@ -1,0 +1,134 @@
+name: PR Preview
+
+# Publishes each same-repo PR to https://s-soltys.github.io/instance-1419/pr-preview/pr-<N>/
+# (gh-pages:/pr-preview/pr-<N>/) and removes it when the PR closes. Main lives at the root of
+# gh-pages (deploy-pages.yml). Fork PRs are skipped: their token is read-only, and running an
+# outside build with write access to gh-pages would let it change the live site.
+# The 9-gate checks run separately in ci.yml; previews only build. Each preview builds the PR
+# merged onto main, like ci.yml does.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: PR number to (re)deploy a preview for
+        required: true
+        type: number
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# Shared with deploy-pages.yml so pushes to gh-pages never race.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    name: Deploy / remove preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+      PREVIEW_ACTION: ${{ github.event.action == 'closed' && 'remove' || 'deploy' }}
+    steps:
+      - name: Resolve PR (manual runs)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr_json=$(gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}")
+          head_repo=$(jq -r '.head.repo.full_name' <<<"$pr_json")
+          state=$(jq -r '.state' <<<"$pr_json")
+          if [ "$head_repo" != "${{ github.repository }}" ]; then
+            echo "::error::PR #${PR_NUMBER} comes from a fork ($head_repo); previews are same-repo only."
+            exit 1
+          fi
+          if [ "$state" != "open" ]; then
+            echo "PREVIEW_ACTION=remove" >> "$GITHUB_ENV"
+          fi
+          echo "HEAD_SHA=$(jq -r '.head.sha' <<<"$pr_json")" >> "$GITHUB_ENV"
+          # Build the PR merged onto main, same as pull_request runs do.
+          merge_sha=$(jq -r '.merge_commit_sha // empty' <<<"$pr_json")
+          if [ "$state" = "open" ] && [ -z "$merge_sha" ]; then
+            echo "::error::PR #${PR_NUMBER} has no merge commit yet (conflicts with main?)."
+            exit 1
+          fi
+          echo "MERGE_SHA=$merge_sha" >> "$GITHUB_ENV"
+
+      # Builds the PR merged onto main (pull_request's default ref), so previews pick up
+      # main's fixes such as the per-preview save keys.
+      - name: Checkout PR (merged onto main)
+        if: env.PREVIEW_ACTION == 'deploy'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.MERGE_SHA || '' }}
+
+      # Removal still needs a git checkout for the deploy action to work in.
+      - name: Checkout main (removal)
+        if: env.PREVIEW_ACTION == 'remove'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: List LFS objects for cache key
+        if: env.PREVIEW_ACTION == 'deploy'
+        run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-assets-id
+
+      - name: Restore Git LFS cache
+        if: env.PREVIEW_ACTION == 'deploy'
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+          restore-keys: lfs-
+
+      - name: Pull Git LFS objects
+        if: env.PREVIEW_ACTION == 'deploy'
+        run: git lfs pull
+
+      - name: Setup Node.js
+        if: env.PREVIEW_ACTION == 'deploy'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        if: env.PREVIEW_ACTION == 'deploy'
+        run: npm ci --ignore-scripts
+
+      - name: Build
+        if: env.PREVIEW_ACTION == 'deploy'
+        run: |
+          npm run build
+          touch dist/.nojekyll
+          # Keep previews out of search results.
+          sed -i 's#<head>#<head>\n    <meta name="robots" content="noindex" />#' dist/index.html
+
+      - name: Deploy or remove preview
+        uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: dist
+          umbrella-dir: pr-preview
+          pr-number: ${{ env.PR_NUMBER }}
+          action: ${{ env.PREVIEW_ACTION }}
+          comment: ${{ github.event_name == 'pull_request' }}
+          qr-code: 'false'
+          deploy-commit-message: Deploy preview for PR ${{ env.PR_NUMBER }}
+          remove-commit-message: Remove preview for PR ${{ env.PR_NUMBER }}
+
+      - name: Comment preview link (manual runs)
+        if: github.event_name == 'workflow_dispatch' && env.PREVIEW_ACTION == 'deploy'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${PR_NUMBER}/"
+          gh api "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments" \
+            -f body="PR preview deployed for ${HEAD_SHA::7}: ${url}"
