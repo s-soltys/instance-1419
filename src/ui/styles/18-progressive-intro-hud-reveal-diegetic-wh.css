@@ -1,0 +1,169 @@
+/* ==================== PROGRESSIVE INTRO HUD REVEAL & DIEGETIC WHISPERS ==================== */
+.top-telemetry .telemetry-readout,
+.top-telemetry #btn-settings,
+.optics-layer .reticle,
+.optics-layer .reticle-readout,
+.optics-layer .ra-ruler,
+.optics-layer .dec-ruler,
+.optics-layer .sky-markers,
+.optics-layer .vernier-dock,
+.optics-layer .bearing-index,
+.optics-layer .zoom-ladder,
+.optics-layer #btn-archive-codex-hint,
+.optics-layer #btn-codex,
+.optics-layer #btn-open-comms,
+.optics-layer #btn-enter-dream {
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+
+/* Prologue: pure cinema, zero chrome */
+.stage[data-intro-stage='prologue'] .top-telemetry,
+.stage[data-intro-stage='prologue'] .optics-layer .reticle,
+.stage[data-intro-stage='prologue'] .optics-layer .reticle-readout,
+.stage[data-intro-stage='prologue'] .optics-layer .ra-ruler,
+.stage[data-intro-stage='prologue'] .optics-layer .dec-ruler,
+.stage[data-intro-stage='prologue'] .optics-layer .sky-markers,
+.stage[data-intro-stage='prologue'] .optics-layer .vernier-dock,
+.stage[data-intro-stage='prologue'] .optics-layer .bearing-index,
+.stage[data-intro-stage='prologue'] .optics-layer .optics-commands {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Integrated Title Beat & Any Returning-Save Boot Overlay: live drifting cosmos + whisper-quiet corner Settings only */
+.stage[data-mode='boot'] .top-telemetry .telemetry-readout,
+.stage[data-mode='boot'] .optics-layer .reticle,
+.stage[data-mode='boot'] .optics-layer .reticle-readout,
+.stage[data-mode='boot'] .optics-layer .ra-ruler,
+.stage[data-mode='boot'] .optics-layer .dec-ruler,
+.stage[data-mode='boot'] .optics-layer .sky-markers,
+.stage[data-mode='boot'] .optics-layer .vernier-dock,
+.stage[data-mode='boot'] .optics-layer .bearing-index,
+.stage[data-mode='boot'] .optics-layer .optics-commands,
+.stage[data-intro-stage='title'] .top-telemetry .telemetry-readout,
+.stage[data-intro-stage='title'] .optics-layer .reticle,
+.stage[data-intro-stage='title'] .optics-layer .reticle-readout,
+.stage[data-intro-stage='title'] .optics-layer .ra-ruler,
+.stage[data-intro-stage='title'] .optics-layer .dec-ruler,
+.stage[data-intro-stage='title'] .optics-layer .sky-markers,
+.stage[data-intro-stage='title'] .optics-layer .vernier-dock,
+.stage[data-intro-stage='title'] .optics-layer .bearing-index,
+.stage[data-intro-stage='title'] .optics-layer .optics-commands {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.stage[data-mode='boot']:not([data-intro-stage='prologue']) #btn-settings,
+.stage[data-intro-stage='title'] #btn-settings {
+  opacity: 0.45;
+}
+
+.stage[data-mode='boot']:not([data-intro-stage='prologue']) #btn-settings:hover,
+.stage[data-intro-stage='title'] #btn-settings:hover {
+  opacity: 1;
+}
+
+/* Title overlay already provides its own Settings control; avoid showing two Settings buttons */
+.stage[data-mode='boot'][data-boot-visual='title'] #btn-settings,
+.stage[data-intro-stage='title'][data-boot-visual='title'] #btn-settings {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Scan Target #1: pan + zoom only; hide telemetry, vernier, bearings, codex, comms, dream */
+.stage[data-intro-stage='scan_target_1'] .top-telemetry .telemetry-readout,
+.stage[data-intro-stage='scan_target_1'] .vernier-dock,
+.stage[data-intro-stage='scan_target_1'] .bearing-index,
+.stage[data-intro-stage='scan_target_1'] #btn-archive-codex-hint,
+.stage[data-intro-stage='scan_target_1'] #btn-codex,
+.stage[data-intro-stage='scan_target_1'] #btn-open-comms,
+.stage[data-intro-stage='scan_target_1'] #btn-enter-dream {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(10px);
+}
+
+.stage[data-intro-stage='scan_target_1']:not(.is-zoom-hint-ready) .zoom-ladder {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(10px);
+}
+
+.stage[data-intro-stage='scan_target_1'].is-zoom-hint-ready #btn-zoom-in {
+  color: var(--amber);
+  animation: gentleBreathPulse 1.8s ease-in-out infinite;
+}
+
+/* Scan Target #2 Baseline (M57 Prism): keep codex, vernier, bearings, comms, dream tucked away */
+.stage[data-intro-stage='scan_target_calib2'] .vernier-dock,
+.stage[data-intro-stage='scan_target_calib2'] .bearing-index,
+.stage[data-intro-stage='scan_target_calib2'] #btn-archive-codex-hint,
+.stage[data-intro-stage='scan_target_calib2'] #btn-codex,
+.stage[data-intro-stage='scan_target_calib2'] #btn-open-comms,
+.stage[data-intro-stage='scan_target_calib2'] #btn-enter-dream {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(10px);
+}
+
+/* Post-MG #1/#2: Warmth filament + unlocked dots + Talk to Other Me revealed */
+.stage[data-intro-stage='mg_1_done'] .vernier-dock,
+.stage[data-intro-stage='mg_1_done'] .bearing-index,
+.stage[data-intro-stage='mg_1_done'] #btn-archive-codex-hint,
+.stage[data-intro-stage='mg_1_done'] #btn-codex,
+.stage[data-intro-stage='mg_1_done'] #btn-enter-dream {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(10px);
+}
+
+/* Scan Target #2: Spectral Vernier slides up; keep codex, bearings, dream tucked away */
+.stage[data-intro-stage='scan_target_2'] .bearing-index,
+.stage[data-intro-stage='scan_target_2'] #btn-archive-codex-hint,
+.stage[data-intro-stage='scan_target_2'] #btn-codex,
+.stage[data-intro-stage='scan_target_2'] #btn-enter-dream {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(10px);
+}
+
+.stage[data-intro-stage='scan_target_2'] .vernier-dock.is-ir-nudge .vernier-header strong {
+  color: var(--amber);
+  animation: gentleBreathPulse 1.8s ease-in-out infinite;
+}
+
+.stage[data-intro-stage='scan_target_2'] .vernier-dock.is-ir-nudge .vernier-scale-labels span:nth-child(3) {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+/* Post-MG #2: Hide Sleep CTA until Sibling 1420 explains sleep; once explained, glow warm amber */
+.stage[data-intro-stage='mg_2_done'][data-sleep-explained='0'] #btn-enter-dream {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(10px);
+}
+
+.stage[data-intro-stage='mg_2_done'][data-sleep-explained='1'] #btn-enter-dream {
+  color: #ffe2b3;
+  border-bottom-color: rgba(235, 176, 98, 0.72);
+  text-shadow: 0 0 18px rgba(235, 176, 98, 0.55), 0 1px 10px rgba(0, 0, 0, 0.96);
+  animation: gentleBreathPulse 2.1s ease-in-out infinite;
+}
+
+/* Breathing target beacon during first scans */
+.stage[data-intro-stage='scan_target_1'] .sky-marker .sky-glyph,
+.stage[data-intro-stage='scan_target_calib2'] .sky-marker:not(.decoded) .sky-glyph,
+.stage[data-intro-stage='scan_target_2'] .sky-marker:not(.scanned) .sky-glyph {
+  filter: drop-shadow(0 0 8px rgba(235, 176, 98, 0.6));
+  animation: gentleBreathPulse 2.2s ease-in-out infinite;
+}

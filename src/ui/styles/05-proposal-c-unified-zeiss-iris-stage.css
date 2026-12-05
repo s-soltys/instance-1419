@@ -1,0 +1,965 @@
+/* ==================== PROPOSAL C: UNIFIED ZEISS IRIS STAGE (ENTRY & EXIT MIRROR) ==================== */
+.iris-stage {
+  --iris-r: clamp(224px, 31.5vh, 336px);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(3, 6, 12, 0.26) 0%,
+    rgba(3, 6, 12, 0.46) calc(var(--iris-r) * 0.75),
+    rgba(3, 6, 12, 0.56) calc(var(--iris-r) - 1px),
+    rgba(2, 5, 11, 0.76) calc(var(--iris-r) + 18px),
+    rgba(2, 4, 9, 0.88) 100%
+  );
+  border: none;
+  box-shadow: none;
+  text-align: center;
+  overflow: hidden;
+}
+
+.iris-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  backdrop-filter: blur(5px) saturate(0.72) contrast(1.1);
+  -webkit-backdrop-filter: blur(5px) saturate(0.72) contrast(1.1);
+  -webkit-mask-image: radial-gradient(
+    circle at 50% 50%,
+    transparent calc(var(--iris-r) - 2px),
+    rgba(0, 0, 0, 0.55) calc(var(--iris-r) + 12px),
+    #000 calc(var(--iris-r) + 46px)
+  );
+  mask-image: radial-gradient(
+    circle at 50% 50%,
+    transparent calc(var(--iris-r) - 2px),
+    rgba(0, 0, 0, 0.55) calc(var(--iris-r) + 12px),
+    #000 calc(var(--iris-r) + 46px)
+  );
+  transition: opacity 0.22s ease;
+}
+
+.reticle-brief[data-brief-phase='diving']::before,
+.reticle-brief[data-brief-phase='fading']::before {
+  opacity: 0;
+}
+
+.iris-stage-canvas-mount {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.iris-stage-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.iris-stage-content {
+  position: relative;
+  z-index: 2;
+  width: calc(var(--iris-r) * 2);
+  height: calc(var(--iris-r) * 2);
+  pointer-events: none;
+  transition: opacity 0.26s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.iris-meridian-top {
+  position: absolute;
+  top: 12.5%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 78%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.iris-meridian-top-exit {
+  top: 15.5%;
+  gap: 4px;
+}
+
+.iris-lens-window {
+  position: absolute;
+  inset: 31% 18% 34% 18%;
+  pointer-events: none;
+}
+
+.iris-meridian-bottom {
+  position: absolute;
+  bottom: 15.5%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 78%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.iris-meridian-bottom-exit {
+  bottom: 13%;
+  gap: 9px;
+}
+
+/* Integrated Zeiss Shutter-Latch CTA woven directly onto the lower chord inside the circle */
+.iris-shutter-cta {
+  position: relative;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: min(244px, 84%);
+  max-width: min(320px, 78%);
+  height: 40px;
+  padding: 0 20px;
+  background: rgba(232, 170, 94, 0.11);
+  border: none;
+  border-top: 1px solid rgba(232, 170, 94, 0.85);
+  border-bottom: 1px solid rgba(232, 170, 94, 0.85);
+  color: #ffe4ba;
+  font-family: var(--font-mono);
+  font-size: clamp(12px, 0.98vw, 14px);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.iris-shutter-cta::before,
+.iris-shutter-cta::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  pointer-events: none;
+  background:
+    linear-gradient(currentColor, currentColor) top / 1px 6px no-repeat,
+    linear-gradient(currentColor, currentColor) bottom / 1px 6px no-repeat;
+  opacity: 0.82;
+}
+
+.iris-shutter-cta::before {
+  left: 0;
+  background-position: left top, left bottom;
+}
+
+.iris-shutter-cta::after {
+  right: 0;
+  background-position: right top, right bottom;
+}
+
+.iris-shutter-cta:hover,
+.iris-shutter-cta:focus-visible {
+  background: rgba(232, 170, 94, 0.22);
+  border-top-color: #ffffff;
+  border-bottom-color: #ffffff;
+  color: #ffffff;
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.iris-shutter-cta.is-mint {
+  background: rgba(122, 212, 182, 0.1);
+  border-top-color: rgba(122, 212, 182, 0.88);
+  border-bottom-color: rgba(122, 212, 182, 0.88);
+  color: #d4ffef;
+}
+
+.iris-shutter-cta.is-mint:hover,
+.iris-shutter-cta.is-mint:focus-visible {
+  background: rgba(122, 212, 182, 0.24);
+  border-top-color: #ffffff;
+  border-bottom-color: #ffffff;
+  color: #ffffff;
+}
+
+.iris-shutter-cta.is-slate {
+  background: rgba(158, 198, 220, 0.1);
+  border-top-color: rgba(158, 198, 220, 0.82);
+  border-bottom-color: rgba(158, 198, 220, 0.82);
+  color: #e4f2fb;
+}
+
+.iris-shutter-cta.is-slate:hover,
+.iris-shutter-cta.is-slate:focus-visible {
+  background: rgba(158, 198, 220, 0.24);
+  border-top-color: #ffffff;
+  border-bottom-color: #ffffff;
+  color: #ffffff;
+}
+
+.iris-shutter-cta.hidden {
+  display: none;
+}
+
+/* Entry Zeiss Iris Stage (3D Sky Target Lock) */
+.reticle-brief {
+  z-index: 16;
+  pointer-events: none;
+  animation: fadeInLine 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), background 0.28s ease;
+}
+
+.reticle-brief.hidden,
+.stage:not([data-mode='waking_3d']) .reticle-brief {
+  display: none !important;
+}
+
+/* Fade center 3D reticle smoothly while Entry Zeiss Iris Stage is open so there is zero double-ring overlap */
+.stage:has(#reticle-brief:not(.hidden)) .optics-layer .reticle,
+.stage:has(#reticle-brief:not(.hidden)) .optics-layer .reticle-readout {
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.reticle-brief[data-brief-phase='diving'] {
+  z-index: 72;
+  pointer-events: none;
+  background: transparent;
+}
+
+.reticle-brief[data-brief-phase='diving'] .iris-stage-content {
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 0.2s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reticle-brief[data-brief-phase='fading'] {
+  z-index: 72;
+  pointer-events: none;
+  background: transparent;
+  opacity: 0;
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reticle-brief[data-brief-phase='fading'] .iris-stage-content {
+  opacity: 0;
+}
+
+#reticle-target.is-completed {
+  color: rgba(132, 224, 194, 0.92);
+  text-shadow: 0 0 14px rgba(111, 214, 182, 0.34);
+}
+
+.reticle-brief-meta {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(122, 212, 228, 0.88);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.92);
+  white-space: nowrap;
+}
+
+.reticle-brief-title {
+  font-family: var(--font-serif);
+  font-size: clamp(17px, 2.05vw, 22px);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  color: #f4f8fd;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.92);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reticle-brief-why {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 12.5px;
+  line-height: 1.32;
+  letter-spacing: 0.015em;
+  color: rgba(218, 234, 248, 0.74);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.92);
+  max-width: 96%;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.reticle-brief-how {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.38;
+  color: rgba(226, 238, 250, 0.88);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.95);
+  text-wrap: balance;
+  max-width: 96%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.reticle-brief-countdown {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: -2px;
+  pointer-events: auto;
+}
+
+.reticle-brief-countdown.hidden {
+  display: none;
+}
+
+.reticle-auto-label {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  color: rgba(122, 212, 228, 0.88);
+}
+
+.reticle-auto-hold {
+  background: transparent;
+  border: 1px solid rgba(160, 200, 230, 0.34);
+  color: rgba(215, 234, 248, 0.86);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.15em;
+  padding: 2px 7px;
+  cursor: pointer;
+}
+
+.reticle-auto-hold:hover {
+  border-color: var(--cyan);
+  color: #ffffff;
+}
+
+.reticle-auto-hold.hidden {
+  display: none;
+}
+
+@media (max-height: 520px), (max-width: 820px) {
+  .iris-stage {
+    --iris-r: clamp(132px, 41.5vh, 168px);
+  }
+  .iris-meridian-top {
+    top: 13.5%;
+    gap: 2px;
+  }
+  .iris-meridian-top-exit {
+    top: 15.5%;
+    gap: 2px;
+  }
+  .iris-meridian-bottom,
+  .iris-meridian-bottom-exit {
+    bottom: 11.5%;
+    width: 82%;
+    gap: 5px;
+  }
+  .reticle-brief-meta {
+    font-size: 8px;
+    letter-spacing: 0.13em;
+  }
+  .reticle-brief-title {
+    font-size: 14.5px;
+  }
+  .reticle-brief-why {
+    display: none;
+  }
+  .reticle-brief-how {
+    font-size: 10.5px;
+    line-height: 1.28;
+  }
+  .iris-shutter-cta {
+    min-width: min(190px, 80%);
+    max-width: min(230px, 88%);
+    height: 32px;
+    padding: 0 12px;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+  .stage:has(#reticle-brief:not(.hidden)[data-brief-phase='locked']) .vernier-dock,
+  .stage:has(#reticle-brief:not(.hidden)[data-brief-phase='locked']) .optics-commands {
+    opacity: 0.2;
+    pointer-events: none;
+  }
+}
+
+@media (max-height: 460px) {
+  .reticle-readout {
+    top: calc(50% + min(86px, 20vh));
+  }
+}
+
+.reticle-sub {
+  margin-top: 4px;
+  color: var(--amber);
+  letter-spacing: 0.14em;
+}
+
+.reticle-main {
+  color: rgba(225, 238, 248, 0.85);
+}
+
+.bearing-link.decoded {
+  border-left-color: var(--mint);
+  color: var(--mint);
+}
+
+/* In-world 3D projected diamond markers directly over deep-space targets */
+.sky-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.sky-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  will-change: transform;
+  pointer-events: auto;
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  color: rgba(220, 235, 248, 0.78);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+  transition: color 0.2s, opacity 0.2s;
+}
+
+.sky-marker:hover {
+  color: #ffffff;
+}
+
+.sky-marker .sky-glyph {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  overflow: visible;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.sky-marker .glyph-ring {
+  stroke: rgba(190, 224, 246, 0.56);
+  stroke-width: 1;
+  transition: stroke 0.2s ease;
+}
+
+.sky-marker.is-optional .glyph-ring {
+  stroke-dasharray: 2 2;
+  stroke: rgba(190, 224, 246, 0.4);
+}
+
+.sky-marker .glyph-core {
+  stroke: rgba(220, 238, 252, 0.85);
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sky-marker .glyph-bleed-hex {
+  opacity: 0;
+  stroke: rgba(126, 200, 232, 0.78);
+  stroke-width: 0.9;
+  stroke-dasharray: 2.5 2;
+  transition: opacity 0.25s ease;
+}
+
+.sky-marker.is-anomaly-bleed .glyph-bleed-hex {
+  opacity: 1;
+}
+
+.sky-marker .glyph-decoded-arc,
+.sky-marker .glyph-decoded-check {
+  opacity: 0;
+  stroke: var(--mint);
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 0.25s ease;
+}
+
+.sky-marker.scanned .glyph-ring {
+  stroke: var(--amber);
+}
+
+.sky-marker.scanned .glyph-core {
+  stroke: #ffe4ba;
+}
+
+.sky-marker.decoded {
+  opacity: 0.45;
+}
+
+.sky-marker.decoded .glyph-ring {
+  stroke: var(--mint);
+}
+
+.sky-marker.decoded .glyph-decoded-arc,
+.sky-marker.decoded .glyph-decoded-check {
+  opacity: 1;
+}
+
+.sky-marker.offscreen {
+  opacity: 0.52;
+}
+
+.sky-marker .m-tag {
+  white-space: nowrap;
+}
+
+.sky-marker .m-nm {
+  color: var(--amber);
+  margin-left: 4px;
+}
+
+/* Whisper-thin bare target index (bottom-left) */
+.bearing-index {
+  position: absolute;
+  left: max(22px, env(safe-area-inset-left));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: min(310px, 30vw);
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(180, 208, 232, 0.28) transparent;
+}
+
+.bearing-index-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 0 6px 10px;
+  margin-bottom: 3px;
+  border-left: 1px solid rgba(180, 208, 232, 0.22);
+}
+
+.bearing-shift-tag {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.18em;
+  color: var(--cyan);
+}
+
+.bearing-mandate {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: rgba(196, 214, 230, 0.66);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+}
+
+.bearing-link {
+  background: none;
+  border: none;
+  border-left: 1.5px solid rgba(180, 208, 232, 0.32);
+  padding: 4px 0 4px 10px;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  color: rgba(198, 218, 236, 0.7);
+  min-height: 26px;
+  flex-shrink: 0;
+  transition: border-color 0.2s, color 0.2s, padding-left 0.2s;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+}
+
+.bearing-link.is-optional {
+  border-left-style: dashed;
+  border-left-color: rgba(180, 208, 232, 0.22);
+}
+
+.sky-psyche-whisper {
+  position: absolute;
+  left: max(22px, env(safe-area-inset-left));
+  top: max(68px, calc(env(safe-area-inset-top) + 56px));
+  max-width: min(360px, 34vw);
+  z-index: 17;
+  pointer-events: none;
+  padding-left: 12px;
+  border-left: 1.5px solid rgba(235, 176, 98, 0.52);
+  animation: fadeInLine 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sky-psyche-whisper.hidden {
+  display: none;
+}
+
+.sky-psyche-whisper:has(.dialogue-target-link) {
+  pointer-events: auto;
+}
+
+.sky-psyche-whisper[data-psyche-voice='psyche_clinical'] {
+  border-left-color: rgba(126, 200, 232, 0.6);
+}
+
+.sky-psyche-whisper[data-psyche-voice='psyche_horizon'] {
+  border-left-color: rgba(122, 212, 182, 0.6);
+}
+
+.sky-psyche-voice {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(214, 228, 240, 0.64);
+  margin-bottom: 3px;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+}
+
+.sky-psyche-line {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 13px;
+  line-height: 1.48;
+  color: rgba(238, 234, 226, 0.9);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.98);
+}
+
+.bearing-link:hover {
+  border-left-color: var(--cyan);
+  color: #ffffff;
+  padding-left: 14px;
+}
+
+.bearing-link.scanned {
+  border-left-color: var(--mint);
+  color: var(--mint);
+}
+
+.bearing-link span {
+  opacity: 0.55;
+  margin-left: 6px;
+}
+
+/* Custom Diegetic Spectral Vernier (Replaces browser <input type="range">) */
+.vernier-dock {
+  position: absolute;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 18;
+  width: min(440px, 46vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.28s ease;
+}
+
+.vernier-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--text-dim);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+}
+
+.vernier-header strong {
+  color: var(--cyan);
+  font-weight: 500;
+  font-size: 11px;
+}
+
+.vernier-track {
+  position: relative;
+  width: 100%;
+  height: 36px;
+  cursor: ew-resize;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+}
+
+/* True-spectrum UV -> Visible -> Near-IR -> Mid-IR hairline thread */
+.vernier-spectrum {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(138, 128, 248, 0.85) 0%,
+    rgba(116, 172, 245, 0.75) 18%,
+    rgba(232, 238, 246, 0.72) 32%,
+    rgba(235, 176, 98, 0.82) 66%,
+    rgba(218, 86, 68, 0.82) 100%
+  );
+}
+
+/* Fine graduated ruler ticks under the spectrum line */
+.vernier-ticks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 17px;
+  height: 9px;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(205, 224, 242, 0.35) 0px,
+    rgba(205, 224, 242, 0.35) 1px,
+    transparent 1px,
+    transparent 10%
+  );
+}
+
+.vernier-needle {
+  position: absolute;
+  top: 5px;
+  width: 1px;
+  height: 26px;
+  background: #ffffff;
+  box-shadow: 0 0 10px rgba(126, 200, 232, 0.95);
+  pointer-events: none;
+  transform: translateX(-0.5px);
+}
+
+.vernier-needle::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--cyan);
+  transform: rotate(45deg);
+  background: #04070d;
+}
+
+.vernier-scale-labels {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: rgba(164, 184, 204, 0.48);
+  pointer-events: none;
+}
+
+/* Bottom-Right Bare Optical Command Column */
+.optics-commands {
+  position: absolute;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.zoom-inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: var(--text-dim);
+}
+
+/* Proactive Incoming Sibling Ping Toast (renders across all screens including Boot) */
+.comms-toast {
+  position: absolute;
+  right: max(22px, env(safe-area-inset-right));
+  top: max(54px, calc(env(safe-area-inset-top) + 44px));
+  width: min(340px, 38vw);
+  z-index: 52;
+  background: rgba(5, 14, 18, 0.72);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(122, 212, 182, 0.22);
+  border-left: 2px solid var(--mint);
+  padding: 12px 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+
+.comms-toast.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(18px, -10px, 0);
+  transition: opacity 0.22s ease, transform 0.22s ease, visibility 0s linear 0.22s;
+}
+
+.comms-toast-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.comms-toast-title {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: var(--mint);
+}
+
+.comms-toast-top .etched-action {
+  min-height: 22px;
+  padding: 0 4px;
+}
+
+.comms-toast-preview {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: rgba(226, 240, 236, 0.9);
+  margin-bottom: 8px;
+}
+
+.comms-toast-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Animated 5-bar signal carrier */
+.signal-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+
+.signal-bars i {
+  display: block;
+  width: 2px;
+  background: var(--mint);
+  animation: carrierPulse 1.3s infinite ease-in-out;
+}
+
+.signal-bars i:nth-child(1) { height: 4px; animation-delay: 0s; }
+.signal-bars i:nth-child(2) { height: 7px; animation-delay: 0.15s; }
+.signal-bars i:nth-child(3) { height: 10px; animation-delay: 0.3s; }
+.signal-bars i:nth-child(4) { height: 6px; animation-delay: 0.45s; }
+.signal-bars i:nth-child(5) { height: 9px; animation-delay: 0.6s; }
+
+@keyframes carrierPulse {
+  0%, 100% { opacity: 0.38; }
+  50% { opacity: 1; }
+}
+
+/* Feathered Optical Cluster Relay Communicator Panel */
+.comms-panel {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: min(490px, 42vw);
+  z-index: 26;
+  background: linear-gradient(
+    90deg,
+    rgba(4, 11, 14, 0) 0%,
+    rgba(5, 14, 18, 0.78) 12%,
+    rgba(4, 11, 15, 0.90) 42%,
+    rgba(4, 10, 14, 0.94) 100%
+  );
+  backdrop-filter: blur(14px);
+  border: none;
+  padding: max(56px, calc(env(safe-area-inset-top) + 44px)) max(26px, env(safe-area-inset-right))
+    max(22px, env(safe-area-inset-bottom)) 46px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0);
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+
+.comms-panel.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(34px);
+  transition: opacity 0.22s ease, transform 0.22s ease, visibility 0s linear 0.22s;
+}
+
+.comms-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(122, 212, 182, 0.25);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--mint);
+}
+
+.comms-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.comms-status-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px dashed rgba(122, 212, 182, 0.2);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  color: rgba(182, 214, 206, 0.72);
+}
+
+.comms-status-strip strong {
+  color: #effaf6;
+}
+
+.comms-tone-tag {
+  color: var(--mint);
+}
+
+.comms-scroll .dialogue-text {
+  font-family: var(--font-serif);
+  font-size: clamp(14px, 1.25vw, 15.8px);
+  line-height: 1.58;
+  color: rgba(232, 243, 240, 0.94);
+}
+
+.comms-choices {
+  border-top-color: rgba(235, 176, 98, 0.22);
+}

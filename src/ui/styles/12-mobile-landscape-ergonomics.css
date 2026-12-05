@@ -1,0 +1,156 @@
+/* ==================== MOBILE LANDSCAPE ERGONOMICS (844x390) ==================== */
+@media (max-height: 480px) {
+  .top-telemetry {
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+  }
+
+  .telemetry-readout {
+    gap: 8px;
+  }
+
+  .ra-ruler {
+    top: 30px;
+    height: 11px;
+  }
+
+  .reticle {
+    width: 164px;
+    height: 164px;
+  }
+
+  .reticle-readout {
+    top: calc(50% + 84px);
+    font-size: 9px;
+  }
+
+  .vernier-dock {
+    bottom: 10px;
+    width: min(320px, 44vw);
+    gap: 2px;
+  }
+
+  .vernier-track {
+    height: 28px;
+  }
+
+  .bearing-index,
+  .optics-commands {
+    bottom: 10px;
+  }
+
+  .bearing-index {
+    max-height: calc(100vh - 96px);
+  }
+
+  .bearing-link {
+    font-size: 9px;
+    min-height: 22px;
+    padding: 2px 0 2px 8px;
+  }
+
+  .dream-ribbon {
+    width: 52vw;
+    padding: 40px 18px 12px 34px;
+  }
+
+  .comms-panel {
+    width: min(410px, 52vw);
+    top: 40px;
+    bottom: 10px;
+    padding: 12px 14px;
+  }
+
+  .comms-toast {
+    width: min(300px, 44vw);
+    top: 40px;
+    padding: 9px 11px;
+  }
+
+  .overseer-panel {
+    width: min(560px, 90vw);
+    max-height: 82vh;
+    padding: 12px 16px;
+  }
+
+  .minigame-overlay {
+    inset: 0;
+    padding: 0;
+  }
+
+  .mg-top-hud {
+    padding: 6px 10px;
+    gap: 6px;
+  }
+
+  .mg-top-left,
+  body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
+    max-width: calc(50% - 102px);
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .mg-title-inline,
+  .mg-instrument-sub {
+    display: none;
+  }
+
+  .mg-stage-group {
+    padding: 0 0 0 7px;
+    gap: 6px;
+  }
+
+  .mg-stage-label {
+    font-size: 9px;
+  }
+
+  .mg-bottom-console {
+    padding: 6px 12px max(8px, env(safe-area-inset-bottom));
+    gap: 4px;
+  }
+
+  .mg-cue-line {
+    font-size: 10px;
+    max-width: 92vw;
+  }
+
+  .mg-console-btn {
+    font-size: 9.5px;
+    min-height: 26px;
+    padding: 3px 2px;
+  }
+
+  .mg-helper-btn {
+    padding: 4px 10px;
+  }
+
+  .zoom-ladder-body {
+    height: 68px;
+  }
+
+  .dialogue-scroll {
+    gap: 11px;
+  }
+
+  .dialogue-text {
+    font-size: 13px;
+    line-height: 1.46;
+  }
+
+  .dialogue-choices {
+    margin-top: 8px;
+    padding-top: 8px;
+    gap: 4px;
+  }
+
+  .choice-line {
+    font-size: 12.2px;
+    min-height: 32px;
+    padding: 6px 10px;
+  }
+
+  .prologue-continue-bar {
+    font-size: 12.2px;
+    padding: 7px 10px;
+  }
+}

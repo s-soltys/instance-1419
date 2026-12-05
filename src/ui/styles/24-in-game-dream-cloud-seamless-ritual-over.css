@@ -1,0 +1,194 @@
+/* ==================== IN-GAME DREAM CLOUD & SEAMLESS RITUAL OVERLAY ==================== */
+
+#dream-ritual-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 68;
+  pointer-events: none;
+  background: transparent;
+  overflow: hidden;
+}
+
+#dream-ritual-overlay .dream-ritual-fastpass:hover {
+  color: rgba(242, 214, 158, 0.94) !important;
+}
+
+/* Fade ALL waking 3D HUD & telemetry completely during R2-A sleep rituals so starfield breathes cleanly */
+.stage .top-telemetry,
+.stage #comms-toast,
+.stage #reticle-brief,
+.stage #optics-layer > :not(#optics-mount):not(.lens-vignette) {
+  transition: opacity 0.7s ease;
+}
+
+.stage.is-dream-ritual-active .top-telemetry,
+.stage.is-dream-ritual-active #comms-toast,
+.stage.is-dream-ritual-active #reticle-brief,
+.stage.is-dream-ritual-active #optics-layer > :not(#optics-mount):not(.lens-vignette) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Dream Cloud Exploration Mount & Minimal Diegetic HUD inside #dream-layer */
+#dream-cloud-mount {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: none;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  background: #070912;
+}
+
+#dream-cloud-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  display: none;
+  pointer-events: none;
+}
+
+#dream-layer[data-dream-submode='cloud'] #dream-cloud-mount,
+#dream-layer[data-dream-submode='cloud'] #dream-cloud-hud {
+  display: block;
+}
+
+#dream-layer[data-dream-submode='cloud'] .dream-visual-pane,
+#dream-layer[data-dream-submode='cloud'] #dream-ribbon,
+#dream-layer[data-dream-submode='cloud'] #dream-caption {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.dream-cloud-eyebrow {
+  position: absolute;
+  top: max(56px, calc(env(safe-area-inset-top) + 46px));
+  left: max(24px, env(safe-area-inset-left));
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(196, 210, 232, 0.62);
+  text-shadow: 0 2px 12px rgba(4, 6, 12, 0.9);
+}
+
+.dream-wake-threshold-btn {
+  position: absolute;
+  top: max(82px, calc(env(safe-area-inset-top) + 72px));
+  left: max(24px, env(safe-area-inset-left));
+  pointer-events: auto;
+  color: rgba(216, 236, 250, 0.92);
+  border-bottom: 1px solid rgba(196, 224, 248, 0.42);
+}
+
+.dream-wake-threshold-btn:hover {
+  color: #ffffff;
+  border-bottom-color: rgba(216, 236, 250, 0.92);
+}
+
+.dream-wake-threshold-btn.hidden {
+  display: none;
+}
+
+.dream-cloud-explore-hint {
+  position: absolute;
+  left: 50%;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  max-width: min(540px, 84vw);
+  text-align: center;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 13.5px;
+  letter-spacing: 0.02em;
+  color: rgba(224, 229, 238, 0.68);
+  text-shadow: 0 2px 14px rgba(4, 6, 12, 0.94);
+  opacity: 1;
+  transition: opacity 0.85s ease;
+}
+
+.dream-cloud-explore-hint.is-faded {
+  opacity: 0;
+}
+
+.dream-cloud-flash-toast {
+  position: absolute;
+  right: max(26px, env(safe-area-inset-right));
+  bottom: max(30px, env(safe-area-inset-bottom));
+  width: min(360px, calc(100vw - 44px));
+  padding: 11px 15px 12px 14px;
+  border-left: 1.5px solid rgba(235, 176, 98, 0.72);
+  background: linear-gradient(
+    90deg,
+    rgba(9, 12, 22, 0.86) 0%,
+    rgba(9, 12, 22, 0.64) 76%,
+    rgba(9, 12, 22, 0) 100%
+  );
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.dream-cloud-flash-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.dream-cloud-flash-tag {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(235, 176, 98, 0.86);
+}
+
+.dream-cloud-flash-title {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: rgba(196, 214, 236, 0.76);
+}
+
+.dream-cloud-flash-whisper {
+  margin-top: 5px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 13.5px;
+  line-height: 1.44;
+  color: #f3ece0;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.85);
+}
+
+@media (max-width: 900px), (max-height: 480px) {
+  .dream-cloud-eyebrow {
+    top: max(42px, calc(env(safe-area-inset-top) + 34px));
+    left: max(14px, env(safe-area-inset-left));
+    font-size: 8.5px;
+  }
+
+  .dream-wake-threshold-btn {
+    top: max(62px, calc(env(safe-area-inset-top) + 54px));
+    left: max(14px, env(safe-area-inset-left));
+    font-size: 9.5px;
+  }
+
+  .dream-cloud-explore-hint {
+    bottom: max(14px, env(safe-area-inset-bottom));
+    font-size: 12px;
+  }
+
+  .dream-cloud-flash-toast {
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    width: min(300px, calc(100vw - 28px));
+    padding: 8px 11px;
+  }
+
+  .dream-cloud-flash-whisper {
+    font-size: 12px;
+  }
+}

@@ -1,0 +1,165 @@
+/* ==================== 3D DIEGETIC OBSERVATORY LENS ==================== */
+.optics-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+
+.optics-layer.hidden {
+  display: none;
+}
+
+.optics-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* Circular physical telescope vignette + ultra-thin etched glass overlay */
+.lens-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 11;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(0, 0, 0, 0) 56%,
+    rgba(2, 4, 8, 0.42) 84%,
+    rgba(1, 2, 5, 0.82) 100%
+  );
+}
+
+/* Live scrolling RA azimuth & DEC elevation glass scales */
+.ra-ruler {
+  position: absolute;
+  top: max(36px, calc(env(safe-area-inset-top) + 28px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, 58vw);
+  height: 16px;
+  pointer-events: none;
+  z-index: 13;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+}
+
+.ra-ruler-ticks {
+  width: calc(100% + 140px);
+  height: 100%;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(195, 220, 240, 0.36) 0px,
+    rgba(195, 220, 240, 0.36) 1px,
+    transparent 1px,
+    transparent 14px
+  );
+  background-size: 140px 8px;
+  background-repeat: repeat-x;
+  background-position-y: top;
+  will-change: transform;
+}
+
+.dec-ruler {
+  position: absolute;
+  left: max(18px, env(safe-area-inset-left));
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: min(320px, 46vh);
+  pointer-events: none;
+  z-index: 13;
+  overflow: hidden;
+  mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
+}
+
+.dec-ruler-ticks {
+  width: 100%;
+  height: calc(100% + 140px);
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgba(195, 220, 240, 0.34) 0px,
+    rgba(195, 220, 240, 0.34) 1px,
+    transparent 1px,
+    transparent 14px
+  );
+  background-size: 8px 140px;
+  background-repeat: repeat-y;
+  will-change: transform;
+}
+
+/* Curved optical vernier reticle */
+.reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(260px, 44vh);
+  height: min(260px, 44vh);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 14;
+}
+
+.reticle-scale-ticks {
+  opacity: 0;
+  stroke: rgba(195, 224, 248, 0.42);
+  stroke-width: 0.9;
+  transition: opacity 0.24s ease;
+}
+
+.reticle[data-scale-class='planet'] .reticle-scale-planet,
+.reticle[data-scale-class='star_system'] .reticle-scale-star_system,
+.reticle[data-scale-class='nebula'] .reticle-scale-nebula,
+.reticle[data-scale-class='galaxy'] .reticle-scale-galaxy,
+.reticle[data-scale-class='galaxy_cluster'] .reticle-scale-galaxy_cluster,
+.reticle[data-scale-class='horizon_anomaly'] .reticle-scale-horizon_anomaly {
+  opacity: 1;
+}
+
+.reticle[data-scale-class='horizon_anomaly'] .reticle-scale-horizon_anomaly {
+  stroke: rgba(126, 200, 232, 0.65);
+}
+
+.reticle-scale-etch {
+  font-family: var(--font-mono);
+  font-size: 7.2px;
+  letter-spacing: 0.2em;
+  fill: rgba(198, 224, 244, 0.72);
+  text-transform: uppercase;
+}
+
+.reticle[data-target-state='completed'] #reticle-lock-ring {
+  opacity: 0;
+  stroke-dashoffset: 477.52;
+  animation: none;
+}
+
+.reticle[data-target-state='completed'] .reticle-base-ring {
+  stroke: rgba(122, 212, 182, 0.55);
+  stroke-width: 1.15;
+  stroke-dasharray: 2 6;
+  animation: none;
+}
+
+.reticle[data-target-state='completed'] .reticle-center-dot {
+  fill: rgba(122, 212, 182, 0.72);
+}
+
+.reticle-readout {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + min(108px, 18vh));
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  z-index: 22;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: rgba(215, 232, 246, 0.78);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.95);
+  white-space: nowrap;
+}
