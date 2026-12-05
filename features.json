@@ -87,6 +87,18 @@
       ]
     },
     {
+      "id": "H0-07",
+      "phase": "Harness",
+      "title": "AI playtest skill + dev-only window.__i1419 playtest console",
+      "owner": "game-systems-engineer",
+      "status": "passing",
+      "acceptance_criteria": [
+        ".agents/skills/ai-playtest/ (SKILL.md, PROMPT.md, run.sh) runs an OpenCode + Playwright MCP playthrough with video, tagged notes, memory guard and run stats",
+        "?dev=1 exposes window.__i1419 status/solveStage/solveMinigame/jump; solving uses each instrument's SolvabilityHarness and the normal completion path",
+        "Release bundle check fails if __i1419 ships (scripts/check-release-bundle.mjs)"
+      ]
+    },
+    {
       "id": "P0-01",
       "phase": "Phase 0",
       "title": "Pure HTML Vite + TypeScript + Three.js + inkjs scaffold & PlatformAdapter stub",
