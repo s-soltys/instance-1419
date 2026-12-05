@@ -24,9 +24,7 @@ interface DevBridgeHost {
   dreamWorld: UIController['dreamWorld'];
   endgameCinema: UIController['endgameCinema'];
   endingView: UIController['endingView'];
-  enterPrologueBreath: UIController['enterPrologueBreath'];
   enterTargetMinigame: UIController['enterTargetMinigame'];
-  enterTitleOverlay: UIController['enterTitleOverlay'];
   feedbackOverlay: UIController['feedbackOverlay'];
   getPerfSnapshotData: UIController['getPerfSnapshotData'];
   hasDraggedSkyInIntro: UIController['hasDraggedSkyInIntro'];
@@ -34,6 +32,7 @@ interface DevBridgeHost {
   minigameHost: UIController['minigameHost'];
   modeToSelector: UIController['modeToSelector'];
   optics: UIController['optics'];
+  prologue: UIController['prologue'];
   resetRunState: UIController['resetRunState'];
   root: UIController['root'];
   setDevAnomalyOverride: UIController['setDevAnomalyOverride'];
@@ -238,7 +237,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
         c.dreamCtl.enterDreamVariant('current');
       } else if (mode === 'boot') {
         c.store.devPatch({ mode: 'boot', activeTargetId: null, overseerAuditActive: false });
-        c.enterTitleOverlay(true);
+        c.prologue.enterTitleOverlay(true);
       } else {
         c.optics.setAmbientDrift(false);
         c.store.devPatch({ mode, activeTargetId: null, overseerAuditActive: false });
@@ -249,10 +248,10 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
 
       if (stage === 'prologue') {
         c.store.devPatch({ mode: 'boot', introStage: 'prologue', activeTargetId: null });
-        c.enterPrologueBreath();
+        c.prologue.enterPrologueBreath();
       } else if (stage === 'title') {
         c.store.devPatch({ mode: 'boot', introStage: 'title', activeTargetId: null });
-        c.enterTitleOverlay(true);
+        c.prologue.enterTitleOverlay(true);
       } else if (stage === 'scan_target_1') {
         c.hasDraggedSkyInIntro = false;
         c.zoomHintUnlocked = false;
