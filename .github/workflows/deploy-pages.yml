@@ -48,7 +48,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
+      # Voice-audio sync is advisory here so main deploys even when voice generation lags
+      # behind text changes (lines without fresh audio play as text). PR CI still enforces it.
       - name: Run 9-gate verification & build
+        env:
+          VOICE_SYNC_ADVISORY: '1'
         run: npm run verify
 
       - name: Upload E2E screenshots on failure
