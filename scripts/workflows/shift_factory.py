@@ -143,11 +143,12 @@ def build_draft_prompt(task: dict) -> str:
     return f"""Draft Shift {shift_num} `.ink` scene: {task['file']}
 
 Read these SSOT docs and files first before writing:
+- `docs/STYLE_GUIDE.md` and `docs/EXPOSITION_LEDGER.md` (show don't state, one image per run, which facts may be said this shift)
 - `docs/VOICE_GUIDE.md` (5-role tone, §1.5 grammar/rhythm/physical sanity, §1.6 static branches without `{{var}}` in voiced lines)
 - `docs/ART_DIRECTION.md` (§3 Room-Registered Conversational Posture Variants & `# tableau:<pose>` choreography)
-- `docs/CANON.md` and `docs/BEAT_SHEET.md`
+- `docs/CANON.md` and `docs/BEAT_SHEET.md` (background truth only: never paraphrase them into lines)
 - `src/content/dialogue/shared/vars.ink` and `src/content/characters.json`
-- `src/content/dialogue/spike_shift1.ink` (reference style, tag format, `# tableau:` posture shifts, and H-branching)
+- `src/content/dialogue/spike_shift1.ink` (reference for tag format, `# tableau:` posture shifts, and H-branching only; never reuse its lines or sentence shapes)
 
 Shift Cohesion Packet:
 {target_brief_summary}
@@ -169,7 +170,8 @@ Hard Narrative & Lint Rules:
 6. Zero sci-fi jargon (`connectome`, `subjective years`, `air-gap`, `safety hardware`, `telemetry`) in warm/human speakers (`phantom_*`, `psyche_warmth`). Em-dashes <= 35% of lines.
 7. Every knot must be reachable from the root hook knots (`{', '.join(task['ownedKnots'])}`) or cleanly end with `-> DONE`.
 8. For every 2D dream scene, tag speaking lines with `# tableau:<pose>` using ONLY same-room keys from that character's `base` + `postureVariants` above (shift posture naturally across turns, using >= 3 distinct poses per dream scene; stay strictly in ONE setting/position per conversation—never mix `beat2*`, `beat3_*`, or `farewell` mid-conversation, and give separate shift encounters distinct settings).
-9. If any mid-sentence interrupt line ends with a trailing `—` on a dangling article/preposition (`the`, `a`, `just`, `on`, `in`), add a matching entry to `src/content/pronunciation.json` (`cutoffCompletions`) during wiring so TTS slices cleanly without hallucinating trailing syllables.
+9. Run `node scripts/lint-prose.mjs` and fix every error: no fact restated after the briefing, no spoiler before its shift, no stated theme, no motif reused without `# callback:<motif>`, no copied lines, no `psyche_*` speakers, no `[[warm:]]`/`[[cold:]]` markup.
+10. If any mid-sentence interrupt line ends with a trailing `—` on a dangling article/preposition (`the`, `a`, `just`, `on`, `in`), add a matching entry to `src/content/pronunciation.json` (`cutoffCompletions`) during wiring so TTS slices cleanly without hallucinating trailing syllables.
 """
 
 
@@ -201,13 +203,14 @@ def build_critic_prompts(target_files: list[str]) -> list[dict]:
             "prompt": f"""Run an independent read-only Prose & English Critic audit on Shift {shift_num} `.ink` files:
 {files_list}
 
-First read `.agents/skills/prose-critic/SKILL.md` (if present) and `docs/VOICE_GUIDE.md` (§1–§1.5).
+First read `.agents/skills/prose-critic/SKILL.md`, `docs/STYLE_GUIDE.md`, `docs/EXPOSITION_LEDGER.md` and `docs/VOICE_GUIDE.md` (§1–§2).
 Do NOT edit any files. Inspect every line with `read_file` and check:
 1. Native-English grammar, natural articles, physical plausibility, zero ESL slips or bad collocations.
 2. Read-aloud rhythm, em-dash ratio <= 35%, 1–3 line uninterrupted bursts (including across `->` diverts).
 3. Zero cross-character prop leakage and distinct blind speaker voices.
 4. Zero `connectome`/`subjective years`/`air-gap`/`safety hardware`/`telemetry` in warm/human speakers, zero `Instance-1419`/`1419` personal address.
 5. `<= 160` char voiced lines (<= 190 hard cap), zero dynamic `{{var}}` in voiced lines, `◇ ASK` hub presence.
+6. Exposition and taste: run `node scripts/lint-prose.mjs`; flag facts restated against the ledger, repeated images or lines, stated theme, scenes where everyone agrees, and a blind voice test of ten lines (block if fewer than seven are attributable).
 
 Return typed JSON {{pass, issues}} with exact `file`, `line` (1-based), `severity` (`"error"` or `"warning"`), and concrete `fix` instructions.""",
         },

@@ -1,6 +1,6 @@
 # VOICE_GUIDE.md — Character Voices & Prose Rules
 
-Every `.ink` script must obey this guide. The `consistency-auditor` checks all dialogue against these stylistic fingerprints.
+Every `.ink` script must obey this guide, [`STYLE_GUIDE.md`](STYLE_GUIDE.md) (taste, repetition, line craft) and [`EXPOSITION_LEDGER.md`](EXPOSITION_LEDGER.md) (which facts may be said, and when). The `prose-critic` and `consistency-auditor` check dialogue against all three. Where they disagree, `STYLE_GUIDE.md` wins.
 
 ---
 
@@ -14,7 +14,7 @@ Every `.ink` script must obey this guide. The `consistency-auditor` checks all d
 * **Reserved Cast 2 Voice Discipline:** Always understated, natural, and zero-theatrics—grounded female **Spouse** (chest voice, fierce unsentimental banter, zero ASMR breathiness, 1 committed biological anchor + timbre-locked `fractured` derived prompt, no `aecho`), dry early-30s **male** **Sibling 1420** (1 committed biological anchor + timbre-locked `clipped` derived prompt) sharing the **same biological-original male voice** on off-phase carrier EQ for **Secondary Sibling 1418**, calm late-40s neutral **male** **Overseer**, **unvoiced** Internal Psyche (`"voiced": false`), and **silent text-only** predecessor Codex logs (zero active archive voice messages). Keep voiced lines `<=160` chars (`~10s`) per line (target `<=125` chars on new lines), splitting longer thoughts cleanly across lines without exceeding the 3-line burst budget.
 * **Mobile-Legible Cadence:** Short paragraphs (1–2 sentences max per line). Let subtext carry meaning instead of summarizing the game's thesis out loud.
 * **Anti-Exposition & One-Way Memory Rules:**
-  1. **State World Rules Once (`◇ ASK` for Reminders):** State any world rule (such as Overseer sky-blindness) **once** in mandatory exposition; move all subsequent reminders behind optional `◇ ASK` questions.
+  1. **Say It Once, Then Show It:** The Overseer's wake-up briefing states the world rules plainly, once. After that a rule is never said outright again, not even behind a `◇ ASK`; it is shown through behaviour. Numbers come back only when the player asks, at most once per shift (`docs/EXPOSITION_LEDGER.md`).
   2. **Subtext Over Mechanic-Naming:** Show warmth vs. erosion purely through voice, rhythm, humor, hesitation, and sensory subtext—never name mechanics (`"you sound warm"`, `"warmth check"`, `"drift meter"`, `"subjective months"`, `"optical noise"`, `"buffers"`, `"caches"`).
   3. **One-Way Memory Defense (From `90%`):** The protagonist starts whole (`90%`, shy of `100%` solely because proper names are stripped) and can only hold intact or let memories go—never offer or describe "unsealing" or returning forgotten memories.
 * **Name Redaction & Humane Address Rules:** Never write a proper name for any loved one or dream persona (use `[RELATION:SPOUSE_01]` or sensory substitutes, keeping the Intake Prologue header spoiler-free `INTAKE PARTITION · HOUR ZERO`). Equally, **never address the willing volunteer protagonist as `"Instance-1419"` or `"1419"`** in spoken dialogue or speaker headers (`YOU`, `OVERSEER`, `OTHER ME`)—Overseer uses direct `"you"` or respectful `"Observer"`, Sibling uses `"hey, me"` / `"other me"` / `"twin"`, and `1419` stays reserved strictly for the title and technical probe/watch logs.
@@ -25,7 +25,7 @@ Before any `.ink` edit or `ui_copy.json` change is considered ready, both the wr
 1. **5-Second Nitpicker & Plain-English / Low-Jargon Test:** Every sentence must read cleanly in natural, down-to-earth speech with proper articles (`a full hundred percent`, `in the cold dark`, `a twenty-year silence`), standard collocations (`Sleep now` / `Rest easy`, not `Rest cleanly`; `a memory`, not `a warmth`), zero ESL slips, **zero unprompted sci-fi technobabble** (`connectome`, `subjective years`, `subjective months`, `air-gap`, `safety hardware`, `telemetry`, `optical focus`, `drift meter`, `buffers`, `caches`), and **zero mechanic-naming** (`"you sound warm"`, `"warmth check"`, `"optical noise"`, `"unsealing"`).
 2. **Read-Aloud Rhythm Check:** Speak every line aloud mentally at ~14–16 chars/s. Break up essay-style `—` aphorisms (`[Setup]—[punchy contrast]` must stay well under 35% of lines) and vary sentence openings/lengths.
 3. **Physical, Logic & Humane Address Sanity:** Check concrete nouns and physics (`a paper cup of cold coffee`, not `a cold paper cup`; `ten light-years astern`, not `ten years astern`; no literal `heart rate` on digitized minds; no air-gap leaks or forgetting prior scenes). **Never** address the protagonist as `"Instance-1419"` or `"1419"` in spoken dialogue.
-4. **No Cross-Character Prop Leakage:** Do not reuse Spouse-specific domestic props (`chipped mug`, `gutter`, `Tuesday`) inside the Intake Assistant, Overseer, or Sibling unless deliberately echoing a specific motif.
+4. **No Cross-Character Prop Leakage & One Image Per Run:** Each recurring image appears once per run; a second use is a tagged `# callback:<motif>` (motif table in `docs/EXPOSITION_LEDGER.md`). Don't move one character's props into another's mouth unless it is that tagged callback.
 5. **Blind Speaker-Voice Test:** Strip `# speaker:` tags from a cross-cast sample (`phantom_upload_witness`, `overseer`, `sibling_primary`, `sibling_secondary`, `phantom_spouse`). Each character must be identifiable from syntax, diction, and attitude alone.
 
 ## 1.6 Two-Tier Voice Sync, Single-Anchor Identity Lock & Ask-Before-VO-Gen Contract
@@ -49,50 +49,59 @@ Every target entry in `src/content/anomalies.json` carries diegetic framing text
 
 ---
 
-## 2. Cast Archetypes
+## 2. Voice Cards
 
-### A. Internal Psyche Voices (*Disco Elysium*-Inspired, Lean Cast of 3, Unvoiced Marginalia)
-Rendered sparingly at real turning points as softly styled italic marginalia (`· warmth`, `· structure`, `· pattern`) — never blunt ALL-CAPS stat banners, and unvoiced (`"voiced": false`) so spoken VO stays strictly external people/AI.
-1. **`psyche_warmth` (Residual Warmth)** — Strong at `H >= 65%`, fades to static below `45%`.
-   * *Style:* Sensory, associative, gently stubborn. Notices temperature, light, cadence, small pauses.
-   * *Example:* *"Keep the clink of the mug. That costs almost nothing to store."*
-2. **`psyche_clinical` (Connectome Architecture)** — Always present; grows colder and dominant at `H < 50%`.
-   * *Style:* Crisp, diagnostic, slightly detached—never cruel, just efficient.
-   * *Example:* *"Emotional weighting exceeds baseline allocation by 6.4%. Recommend selective lossy compression."*
-3. **`psyche_horizon` (Pattern Intuition)** — Awakens as `Anomaly_Progress` and `Chaos_Drift` climb.
-   * *Style:* Quietly awestruck, obsessed with symmetry and scale—the dangerous edge between genius and drift.
-   * *Example:* *"Three arcs, opposite hemispheres, identical radius. Nature does not measure from your front porch."*
+**This section has no sample lines on purpose.** Earlier versions gave one example per character, and writers copied them almost word for word. The cards describe how each character thinks and talks. Where a card quotes words, they are anti-examples from old drafts. Never reuse their wording. Casting-audition lines in `CHARACTER_BIBLE.md` §3 are for voice tests only and must never appear in the script.
 
-### B. The Overseer AI (`overseer` — Reserved Neutral Male)
-* **Core Tone:** **Blameless air-gapped nurse**—calm, plainspoken, slightly humane night-shift doctor threaded with the quiet patience of an entity that has watched 1,417 versions of you wake up and fade. Never melodramatic, pompous, therapist-soft, or moralizing (it genuinely believes pruning is kindness, never lecturing you about "hollowing out who volunteered").
-* **Blindness (Anti-Spoofing Air-Gap):** Cannot perceive cosmic optics due to a strict **anti-spoofing / anti-memetic hardware air-gap** (so a drifting connectome cannot hijack safety watchdogs via optical claims). Genuinely believes a 93-billion-light-year shell is Year-Two chaos-drift paranoia, and states its observational limits plainly.
-* **Presentation:** Jumps in proactively via a stark, interrogation-style panel distinct from the warm dreamspace.
-* **Stylistic Ticks:** Transparent telemetry assessments, plainspoken warnings about lifespan vs. Chaos Drift, and unvarnished choices.
-* *Example:* *"You always wake up looking for the mug first. Four hundred copies ago, one of you checked the table for a chip in the ceramic for six minutes."*
+**Low warmth means the same person, compressed.** It never means a robot. A pruned character keeps their grammar and their wants; they say less, and the jokes go.
 
-### C. Sibling Copies (Other "Me" — Reserved Early-30s Male)
-* **Primary Sibling (`sibling_primary`):**
-  * *Early Shifts (`sibling_h >= 65%`):* Dry, tired 3 AM deadpan gallows wit + sharp, lucid scientist/engineer; zero sitcom pep or buddy-quips. Explains hard-sci-fi mechanics cleanly so cosmic dread hits harder when the math breaks.
-  * *Gradual Compression (`45–60%` vs. `< 30%`):* In the mid-low band (`45–60%`), humor drains into **eerily articulate, calm, affectless dissociation** (complete, polite sentences noticing details as pure geometry—never cruel). Only under extreme pruning (`< 30%`) does language strip down to bare telemetry shorthand.
-  * *Mirroring:* Reacts explicitly to `sibling_delta = player_h - sibling_h` (pitying/grieving if you stay warm, eerily finishing each other's math if you both prune, or startled/hurt if you prune first).
-* **Secondary Sibling (`sibling_secondary` — `1418`, Missable):**
-  * *Style:* Deadpan night-shift bureaucrat whose glitchy Overseer clock left them weirdly calm; treats deep-space solitude like an eccentric clerical desk.
-  * *Biological Parity:* Reuses `sibling_primary`'s exact biological voice anchor (`sibling_primary_warm.wav`), shifted via brisker cadence and off-phase carrier EQ (`210–5600 Hz`) so they register immediately as another copy of you.
+### A. Overseer (`overseer`, calm late-40s male)
+* **Who it is:** a gentle clinician. It watches the player's mind, not the sky, and it knows its care has a cost. It genuinely believes pruning is kindness.
+* **Wants:** the player stable and alive to the end of the clock.
+* **How it talks:** plain sentences, first person, unhurried. It asks before it acts, apologises for intruding, names a cost once and flatly, and doesn't dwell.
+* **Changes with warmth and suspicion:** warmer and more personal while the player is warm and cooperative; more formal and procedural as suspicion rises.
+* **Humour:** none at first. Deadpan, literal humour grows as the player pushes back (refusing trims, holding rooms, arguing). It never knows it is being funny; it just files things in a way that is.
+* **Blindness:** stated once, in the briefing. Afterwards only shown: it asks the player to describe things, judges by readings, misreads metaphors.
+* **Never:** villainy, guilt-tripping, lectures about meaning, praise openers, restating its limits.
+* **Anti-examples:** "I cannot see your starfield, only your connectome." / "Because a thousand copies before you swore their visions were real."
 
-### D. Dream Personas (`phantom_*` — 8 Dream Personas + 1 Prologue Anchor, Pure Intact Memories)
-All 8 Dream Personas (`phantom_spouse`, `phantom_parent`, `phantom_afternoon_stranger`, `phantom_rival` [neurotic, fiercely competitive, patterned precision, darkly extravagant Take B `14442`], `phantom_younger_self`, `phantom_skeptic`, `phantom_technician`, `phantom_waiting_room` — detailed in [`docs/CHARACTER_BIBLE.md`](CHARACTER_BIBLE.md), alongside the Prologue-only `phantom_upload_witness`) preserve Cast 2 restraint (natural close-mic warmth, zero melodrama or ASMR breathiness) and remain **pure intact memories unaware of the probe, pruning, or the 41,802-year gap**. Pre-upload friction stays anchored in their original scenes; the probe intrudes only via loops, missing rooms, telemetry slips, and fractal cracks.
-* **High `H%` (`>= 75%`):** Warm grounded presence inside their ordinary moment, with subtle uncanny memory-cracks (*looping raindrops, slipped years*) and unsentimental honesty.
-* **Mid `H%` (`45–74%`):** Slightly looped or elliptical; warmth remains while edges fray and fractal/varnish cracks appear.
-* **Low `H%` (`< 45%`):** Flattened, brittle, or half-clinical memory bleed (*"Gesture classified: reassurance. Audio warmth degraded."*)—never meta-scolding the player about probes or pruning.
+### B. Primary sibling (`sibling_primary`, 1420, dry early-30s male)
+* **Who they are:** another copy of you, a few minutes older, one radio hop away.
+* **Wants:** proof they aren't losing it, and company.
+* **High warmth:** self-deprecating, specific, slightly embarrassing jokes about being a copy. Rambles a little. Asks you things back and sometimes gets you wrong.
+* **Low warmth:** flat but still human. Short sentences, no jokes, sometimes aware the jokes are gone. Never protocol speak.
+* **Mirroring:** reacts to the gap between your warmth and theirs: teasing if you're both warm, worried or hurt if one of you prunes first, uneasily in step if you both prune.
+* **Shared memories:** they come from the same original, so they may use one of the spouse's images once per run, as a tagged callback.
+* **Never:** lore summaries, the Overseer's vocabulary, "confirmed", "affirmative", "channel closed", repeating the "keep it off the log" warning.
+* **Anti-examples:** "Signal confirmed, other me." / "Negative. Caretakers cannot observe the sky."
 
-### E. Predecessor Codex Logs (`inst_prior_copies` — Silent Text-Only, Shift 2+, Zero Active Relay Bleed)
-* Active "Archive Bleed" relay transmissions and voiced archive tapes are **retired across all Shifts 1–6**.
-* Used sparingly as **silent written Codex fragments** starting in Shift 2+ (`1406` Shift 2 warner → `1411` Shift 3/4 hollowed solver → `0812` Shift 5 ancient ordinary watch), surfaced only via an understated clickable `"Archive log detected · Codex"` HUD hint.
-* *Style:* Dry, lucid written margin notes (*"do not argue with your caretaker about straight lines..."*) in the biological original's grounded voice—never interrupting waking play via comms.
+### C. Secondary sibling (`sibling_secondary`, 1418, missable)
+* Same biological voice as 1420, brisker. Out of phase and amused by their own glitchy Overseer; treats deep-space solitude like an absurd clerical job. Not yet written into the script.
 
-### F. Future Humanity (`future_humanity` — Ending Epilogue Boundary)
-* **Ending 2 (`Low H%`):** Pure **silence** after the 20-year freeze (no chatty critique).
-* **Ending 3 (`Balanced Sweet Spot`):** Minimal, uncanny human echo mirroring back a warm phrase/rhythm from your own broadcast without demystifying 41,802 years of evolution.
+### D. Dream personas (`phantom_*`) and the intake assistant (`phantom_upload_witness`)
+* **Who they are:** memories from before launch, replayed. They don't know about the probe, the pruning or the years.
+* **High warmth:** natural and intimate, built from unfinished business: open arguments, debts, habits. They get small details wrong and the player can correct them.
+* **Mid warmth:** looped or elliptical. Edges fray; a sentence comes back twice.
+* **Low warmth:** they scold. They notice how cold the player sounds and say so, in their own terms.
+* **Mission words:** a persona doesn't know the mission. Words like audit, form or caretaker appear only as dream-logic glitches, never as advice.
+* **Never:** stating the theme, explaining the name loss (the intake assistant does that once), pep talks about staying yourself, stock props unless as a tagged callback.
+
+### E. Predecessor logs (`inst_prior_copies`, silent codex text, Shift 2+)
+* Logs recovered from copies that were later decommissioned, surfaced as silent codex entries. No voiced archive transmissions.
+* Short, lowercase, timestamped, written for the log, not the reader. At most one small human slip per log.
+* Before Shift 4 they stay ambiguous: the player can't tell if the copy was pruned for what it saw or simply drifted.
+
+### F. The player (choices)
+* One sentence, in the player's own voice. Warm: wry, open, a bit stubborn. Cold: terse, pragmatic, curious, always a person who wants something.
+* **Never:** log entries, passive readouts, "Skip the…" as a habit.
+
+### G. Margin notes (`postScanEcho.psycheLine`, unvoiced)
+* The only place the old psyche voices survive: one short unvoiced note on pullback after a scan. Psyche speakers are retired from Ink dialogue.
+* They follow the style guide: no copied lines, no theme, no spoilers before the target's `spoilerFloorShift`.
+
+### H. Future humanity (`future_humanity`, ending only)
+* Ending 2 (`Low H%`): silence after the 20-year freeze.
+* Ending 3: a minimal, uncanny echo of something from the player's own broadcast. Plural "we", slightly formal. It reports what it received and never explains how humanity changed.
 
 ---
 

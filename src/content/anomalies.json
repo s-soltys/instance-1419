@@ -83,7 +83,7 @@
       },
       "preScanBrief": {
         "objective": "Inspect the faint straight notch behind Cluster J1419-A's distorted galaxy arcs.",
-        "instrumentAction": "Rotate concentric lens shells until the warped background snaps into crisp focus.",
+        "instrumentAction": "Rotate concentric lens shells until the warped background snaps into sharp focus.",
         "whyNow": "Probe 1420 flagged an unbent line here; rule out mirror error."
       },
       "postScanEcho": {
@@ -464,7 +464,7 @@
       "anomalyGain": 1,
       "kind": "nebula_cloud",
       "accentHex": "#9ee8ff",
-      "description": "An expanding planetary nebula glows in crisp atomic emission lines. Reconstruct its elemental barcode to verify your spectrograph wavelength zero-point.",
+      "description": "An expanding planetary nebula glows in sharp atomic emission lines. Reconstruct its elemental barcode to verify your spectrograph wavelength zero-point.",
       "realCatalogRef": {
         "catalog": "ESA/Webb NASA/CSA",
         "designation": "M57 / NGC 6720 (Ring Nebula)",
@@ -807,7 +807,7 @@
       "anomalyGain": 1,
       "kind": "einstein_ring",
       "accentHex": "#9ee8ff",
-      "description": "Twin optical delay rails split faint boundary photons across the probe bench. Equalize path lengths until Haidinger interference rings lock crisp and silent.",
+      "description": "Twin optical delay rails split faint boundary photons across the probe bench. Equalize path lengths until Haidinger interference rings lock sharp and still.",
       "realCatalogRef": {
         "catalog": "NASA/ESA JWST",
         "designation": "ESO 350-40 (Cartwheel Wide Baseline)",

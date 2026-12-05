@@ -84,7 +84,7 @@
       "portrait": "assets/characters/dream_spouse_impasto.webp",
       "tableau": "assets/characters/dream_spouse_impasto.webp",
       "faceAnchor": [0.40, 0.73],
-      "roomTitle": "SUNDAY KITCHEN MEMORY",
+      "roomTitle": "KITCHEN MEMORY",
       "blurredSubtitle": "FEATURES BLURRED · DISTORTED",
       "musicCue": "dream_wurlitzer_rain",
       "postureVariants": ["lean", "mug", "window"],

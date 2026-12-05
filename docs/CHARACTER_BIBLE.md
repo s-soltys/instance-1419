@@ -28,7 +28,7 @@ Authoritative character design specification for *Instance-1419* (7 Waking/Inter
 2. **Primary Sibling `1420` (Dynamic Counterweight — Nearest Neighbor in the 10-ly Probe Net):** One hull among a whole spherical net of deployed sibling probes encircling Sol–Centauri, `1420` simply happens to be your **nearest neighbor** (14 light-minutes away) and **more talkative than quieter peers across the shell** (*never reveal talkativeness during wakeup/Shift 1*). In Shift 1, `1420` handles both initial contact (after M57) and the post-`J1419-A` debrief explaining why sleep/dream maintenance is necessary while suggesting the optional Mid-IR Carina dust check. Shifts 1–3 build 3 AM deadpan camaraderie and 1–2 mundane running jokes. In Shift 4's desync, `1420` becomes your counterweight: if you stay warm, `1420` prunes hard to carry the razor-sharp math for both of you (forgetting your shared joke); if you prune first, `1420` clings stubbornly to warmth to remember what you cut. Gradually compresses from eerie articulate dissociation (`45–60%`) to bare telemetry shorthand (`<30%`). Resolves in Shift 5's climax across *One-Sided Grief*, *Eerie Sync*, or *Role Reversal*.
 3. **Secondary Sibling `1418` (Missable Shift 3 — Wider Net Night-Shift Bureaucrat):** Another node in the wider 10-ly spherical probe net whose glitchy Overseer clock left them off-phase and weirdly calm. Treats deep space like an eccentric clerical desk, teaches you a verbal loophole to defuse Overseer audits, and returns in Shift 5 for a quiet farewell before their own clock runs down.
 4. **Predecessor Codex Logs (Silent Codex-Only, Shift 2+ — Zero Active Relay Bleed):** Active archive messaging/voice tapes are retired across Shifts 1–6. Predecessor fragments (`1406` in Shift 2 ~400 yrs back → `1411` in Shift 3/4 hollowed `<30%` solver → `0812` in Shift 5 ~18,000-year-old ordinary watch log) surface **strictly as silent Codex text logs (`inst_prior_copies`)** announced only by a quiet clickable `"Archive log detected · Codex"` HUD hint.
-5. **Internal Psyche ×3:** Occasional 2-line crosstalk at major optical/prune turns (`· warmth` frays into gaps when pruned; `· pattern` escalates toward seductive awe; `· structure` turns quietly poignant at low `H%`).
+5. **Internal Psyche ×3 (Margin Notes Only):** Retired from Ink dialogue (Creative Director, 2026-12-05). They survive only as the single unvoiced `postScanEcho.psycheLine` margin note after a scan (`· warmth` frays when pruned; `· pattern` leans toward awe; `· structure` turns quietly poignant at low `H%`).
 6. **Future Humanity:** Ending 2 (`Low H%`) wakes after the 20-year freeze to **silence**. Ending 3 (`Balanced Sweet Spot`) receives a minimal, uncanny human echo mirroring back a warm rhythm/phrase from your own broadcast—preserving the 41,802-year mystery.
 
 ---
@@ -54,6 +54,8 @@ Every cached Dream Persona stays **strictly unaware of the probe, pruning, or 41
 ---
 
 ## 3. Signature Audition Lines (All `<= 160` Chars, VoxCPM2-8bit)
+
+> **Casting tests only.** These lines exist to audition voices. They must never be copied or paraphrased into the script (`docs/STYLE_GUIDE.md` §1), and `lint-prose` flags any overlap.
 
 * **`sibling_secondary` (`1418`):** `"Channel four-eighteen, if anyone's listening. My Overseer thinks Thursday happened twice, so I'm taking an early lunch."`
 * **`phantom_parent` (warm):** `"Hand me my glasses off the nightstand, would you? The room blurs together by dusk, and I still want to see who they left sitting here."`

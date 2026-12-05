@@ -73,6 +73,20 @@
       ]
     },
     {
+      "id": "H0-06",
+      "phase": "Harness",
+      "title": "Harness 5.0: Creative Director taste interview, style guide, exposition ledger, prose lint & Shift 1 rewrite",
+      "owner": "showrunner",
+      "status": "passing",
+      "acceptance_criteria": [
+        "docs/STYLE_GUIDE.md, docs/EXPOSITION_LEDGER.md and docs/TONE_ANCHORS.md exist and are linked from AGENTS.md, HARNESS.md and the writer/critic skills",
+        "VOICE_GUIDE.md section 2 is voice cards with no copyable sample lines; psyche speakers retired from Ink",
+        "scripts/lint-prose.mjs (limits in src/content/narrative_rules.json) runs in npm run verify and blocks restated ledger facts, early spoilers, stated theme, untagged motif reuse, copied lines, psyche speakers and [[warm/cold]] markup",
+        "spike_shift1.ink and codex.json pass lint-prose with the Overseer briefing kept as written",
+        "Independent prose-critic pass on the rewrite"
+      ]
+    },
+    {
       "id": "P0-01",
       "phase": "Phase 0",
       "title": "Pure HTML Vite + TypeScript + Three.js + inkjs scaffold & PlatformAdapter stub",
