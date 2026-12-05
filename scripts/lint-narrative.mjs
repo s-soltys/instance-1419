@@ -137,6 +137,13 @@ const strictVoiceSync =
   process.env.GITHUB_REF_NAME === 'main' ||
   process.env.GITHUB_EVENT_NAME === 'release';
 
+// VOICE_SYNC_ADVISORY=1 (set by the main deploy) downgrades only the voice-audio checks
+// (missing/stale MP3s, anchors, Voice QA, MP3 format) to warnings, so text changes can ship
+// before `npm run generate:voices` catches up. Strict style gates stay blocking, and PR CI
+// (ci.yml) still enforces strict voice-sync.
+const voiceSyncAdvisory = process.env.VOICE_SYNC_ADVISORY === '1';
+const strictVoiceAudio = strictVoiceSync && !voiceSyncAdvisory;
+
 const warnings = [];
 function warn(msg) {
   warnings.push(msg);
@@ -1271,18 +1278,18 @@ if (fs.existsSync(VOICE_PROFILES_PATH) && fs.existsSync(VOICE_SCRIPT)) {
     }
     const mp3Path = path.join(ROOT, 'public', line.audioFile);
     if (!fs.existsSync(mp3Path) || fs.statSync(mp3Path).size <= 512) {
-      if (strictVoiceSync) {
+      if (strictVoiceAudio) {
         console.error(`[lint-narrative] Missing or corrupt voice audio for lineId "${line.lineId}": ${line.audioFile}`);
         errors++;
       } else {
         syncIssues.push(`missing voice MP3 for "${line.lineId}" (${line.audioFile})`);
       }
-    } else if (strictVoiceSync && line.audioSha256 && sha256File(mp3Path) !== line.audioSha256) {
+    } else if (strictVoiceAudio && line.audioSha256 && sha256File(mp3Path) !== line.audioSha256) {
       syncIssues.push(`MP3 file sha256 mismatch on disk for "${line.lineId}"`);
     }
   }
 
-  if (strictVoiceSync) {
+  if (strictVoiceAudio) {
     if (!fs.existsSync(VOICE_RUNTIME)) {
       console.error('[lint-narrative] Missing compiled voice_runtime.json (--release gate). Run `npm run generate:voices`.');
       errors++;
@@ -1403,11 +1410,11 @@ if (fs.existsSync(VOICE_PROFILES_PATH) && fs.existsSync(VOICE_SCRIPT)) {
   if (syncIssues.length > 0) {
     const sample = syncIssues.slice(0, 6).join('; ') + (syncIssues.length > 6 ? ` (+${syncIssues.length - 6} more)` : '');
     const msg = `Voice-sync drift (${syncIssues.length} issue(s)): ${sample}. Run \`npm run generate:voices\`.`;
-    if (strictVoiceSync) {
+    if (strictVoiceAudio) {
       console.error(`[lint-narrative] ERROR (strict voice-sync): ${msg}`);
       errors++;
     } else {
-      warn(`Draft voice-sync drift (allowed on draft branches; hard-blocked on main): ${msg}`);
+      warn(`Draft voice-sync drift (allowed on draft branches and in the main deploy; hard-blocked in PR CI): ${msg}`);
     }
   }
 }
