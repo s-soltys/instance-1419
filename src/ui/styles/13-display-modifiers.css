@@ -1,0 +1,16 @@
+/* ==================== DISPLAY MODIFIERS ==================== */
+.stage[data-text-size='large'] .dialogue-text {
+  font-size: clamp(18px, 1.55vw, 20px);
+  line-height: 1.62;
+}
+
+.stage[data-text-size='large'] .choice-line {
+  font-size: clamp(16px, 1.35vw, 17.5px);
+}
+
+.stage[data-text-size='large'] .codex-article-body p,
+.stage[data-text-size='large'] .codex-annotation p,
+.stage[data-text-size='large'] .settings-meta span {
+  font-size: 15px;
+  line-height: 1.72;
+}

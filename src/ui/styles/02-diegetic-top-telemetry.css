@@ -1,0 +1,190 @@
+/* ==================== DIEGETIC TOP TELEMETRY (ZERO BOXED CHIPS) ==================== */
+.top-telemetry {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(20px, env(safe-area-inset-left));
+  right: max(20px, env(safe-area-inset-right));
+  z-index: 45;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.95);
+}
+
+.telemetry-readout {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--text-dim);
+  pointer-events: auto;
+}
+
+.warmth-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: default;
+}
+
+.warmth-label {
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: rgba(205, 222, 236, 0.54);
+  transition: color 0.25s ease;
+}
+
+.warmth-track {
+  width: 82px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: visible;
+  display: inline-block;
+  position: relative;
+}
+
+.warmth-track i {
+  display: block;
+  height: 100%;
+  background: var(--amber);
+  box-shadow: 0 0 10px rgba(235, 176, 98, 0.55);
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.55s ease, box-shadow 0.55s ease;
+}
+
+.warmth-pill[data-band='mid'] .warmth-track i {
+  box-shadow: 0 0 8px rgba(168, 183, 198, 0.45);
+}
+
+.warmth-pill[data-band='low'] .warmth-track i {
+  box-shadow: 0 0 10px rgba(126, 200, 232, 0.6);
+}
+
+.warmth-qual {
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  color: rgba(226, 236, 244, 0.64);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  pointer-events: none;
+}
+
+.warmth-pill:hover .warmth-qual {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.warmth-pill:hover .warmth-label {
+  color: rgba(226, 236, 244, 0.85);
+}
+
+.horizon-arc-hud {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.hud-arc-track {
+  stroke: rgba(190, 220, 245, 0.22);
+  stroke-width: 1.5;
+}
+
+.hud-arc-fill {
+  stroke: var(--mint);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 0 4px rgba(122, 212, 182, 0.55));
+}
+
+.survey-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.s-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid rgba(190, 220, 245, 0.5);
+  background: transparent;
+  transition: background-color 0.3s, border-color 0.3s;
+}
+
+.s-dot.is-optional {
+  border-style: dashed;
+  border-color: rgba(190, 220, 245, 0.38);
+}
+
+.s-dot.scanned {
+  border-color: var(--amber);
+  background: rgba(235, 176, 98, 0.4);
+}
+
+.s-dot.decoded {
+  border-color: var(--mint);
+  background: var(--mint);
+  box-shadow: 0 0 8px rgba(122, 212, 182, 0.7);
+}
+
+.drift-flag {
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  color: var(--danger);
+  border-left: 1px solid rgba(226, 120, 128, 0.5);
+  padding-left: 8px;
+}
+
+.drift-flag.hidden {
+  display: none;
+}
+
+.telemetry-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  pointer-events: auto;
+}
+
+/* Bare typographic etched link (NO boxes, NO rounded pills) */
+.etched-action {
+  background: none;
+  border: none;
+  border-bottom: 1px solid transparent;
+  color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 6px 2px;
+  min-height: 36px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, opacity 0.2s;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.95);
+}
+
+.etched-action:hover {
+  color: #ffffff;
+  border-bottom-color: var(--hairline-strong);
+}
+
+.etched-action.amber {
+  color: var(--amber);
+}
+
+.etched-action.amber:hover {
+  color: #ffd394;
+  border-bottom-color: var(--amber);
+}
+
+.etched-action.mint {
+  color: var(--mint);
+}

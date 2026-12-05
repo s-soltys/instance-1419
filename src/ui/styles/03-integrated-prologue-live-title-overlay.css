@@ -1,0 +1,394 @@
+/* ==================== INTEGRATED PROLOGUE & LIVE TITLE OVERLAY ==================== */
+.boot-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: max(28px, env(safe-area-inset-top)) max(36px, env(safe-area-inset-right))
+    max(28px, env(safe-area-inset-bottom)) max(36px, env(safe-area-inset-left));
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), background 0.6s ease;
+}
+
+.boot-screen.hidden {
+  display: none;
+}
+
+.boot-screen[data-boot-visual='breath'] {
+  background: radial-gradient(circle at 48% 50%, rgba(16, 11, 7, 0.42) 0%, rgba(4, 6, 10, 0.84) 100%);
+  cursor: pointer;
+}
+
+.boot-screen[data-boot-visual='prologue_assistant'],
+.boot-screen[data-boot-visual='prologue_handoff'],
+.boot-screen[data-boot-visual='prologue_wakeup'] {
+  background: transparent;
+  padding: 0;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.boot-screen[data-boot-visual='title'] {
+  background: radial-gradient(circle at 50% 48%, rgba(4, 7, 13, 0.36) 0%, rgba(3, 5, 9, 0.12) 56%, rgba(2, 4, 8, 0.44) 100%);
+  cursor: pointer;
+}
+
+/* Pure GPU-composited breath & wake-up framing (zero live-canvas filter: blur!) */
+.stage[data-boot-visual='breath'] #dream-layer .dream-visual-pane {
+  opacity: 0.72;
+  transform: scale(1.045);
+  transition: opacity 2.2s ease, transform 2.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stage[data-boot-visual='prologue_assistant'] #dream-layer .dream-visual-pane {
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 2.2s ease, transform 2.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stage[data-mode='boot'] #dream-layer .dream-ribbon,
+.stage[data-mode='boot'] #dream-layer .dream-caption {
+  display: none;
+}
+
+/* 5-Phase Zeiss-Glass Wake-Up Briefing Schematic Canvas */
+.wakeup-canvas-mount {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.65s ease, visibility 0s;
+}
+
+.wakeup-canvas-mount.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.55s ease, visibility 0s linear 0.55s;
+}
+
+.wakeup-briefing-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Frame 0 Sensory Breath (Audio Unlock + Synchronized Eyelid-Slit Breathing Cue) */
+.prologue-breath-panel {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  max-width: 640px;
+  opacity: 1;
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: arriveGlideUp 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.prologue-breath-panel.is-waking {
+  opacity: 0;
+  transform: translateY(-6px) scale(1.03);
+  pointer-events: none;
+}
+
+.prologue-breath-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(212, 224, 236, 0.58);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.95);
+}
+
+.breath-iris-line {
+  width: 84px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(235, 198, 146, 0.72) 50%, transparent 100%);
+  transform-origin: center;
+  animation: breathLidLine 5.2s ease-in-out infinite;
+}
+
+@keyframes breathLidLine {
+  0%, 100% { transform: scaleX(0.45); opacity: 0.32; }
+  34% { transform: scaleX(1.15); opacity: 0.88; }
+  56% { transform: scaleX(0.88); opacity: 0.64; }
+}
+
+.prologue-breath-panel.hidden {
+  display: none;
+}
+
+.prologue-breath-line {
+  font-family: var(--font-serif);
+  font-size: clamp(20px, 2.5vw, 30px);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  color: rgba(248, 232, 206, 0.94);
+  text-shadow: 0 2px 26px rgba(0, 0, 0, 0.9), 0 0 36px rgba(235, 176, 98, 0.25);
+}
+
+.prologue-advance-cue {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(235, 206, 162, 0.58);
+  animation: gentleBreathPulse 2.8s ease-in-out infinite;
+}
+
+@keyframes gentleBreathPulse {
+  0%, 100% { opacity: 0.42; }
+  50% { opacity: 0.92; }
+}
+
+/* Interactive Prologue Editorial Conversation Ribbon (Kitchen & Overseer Wake-Up) */
+.prologue-convo-ribbon {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(510px, 45vw);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(
+    90deg,
+    rgba(6, 8, 14, 0) 0%,
+    rgba(8, 10, 16, 0.74) 13%,
+    rgba(8, 10, 16, 0.91) 36%,
+    rgba(7, 9, 15, 0.96) 100%
+  );
+  padding: max(46px, calc(env(safe-area-inset-top) + 34px)) max(28px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) 54px;
+  overflow: hidden;
+  opacity: 1;
+  transform: translateX(0);
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: arriveFadeSlideRight 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.prologue-convo-ribbon.hidden {
+  display: none;
+}
+
+.prologue-convo-ribbon.is-dissolving {
+  opacity: 0;
+  transform: translateX(22px);
+  pointer-events: none;
+}
+
+.boot-screen[data-boot-visual='prologue_wakeup'] .prologue-convo-ribbon {
+  background: linear-gradient(
+    90deg,
+    rgba(4, 9, 16, 0) 0%,
+    rgba(5, 11, 19, 0.8) 12%,
+    rgba(5, 10, 18, 0.92) 38%,
+    rgba(4, 9, 16, 0.96) 100%
+  );
+}
+
+.boot-screen[data-boot-visual='prologue_wakeup'] .prologue-scroll .dialogue-text {
+  color: rgba(224, 238, 250, 0.94);
+}
+
+.prologue-continue-bar {
+  width: 100%;
+  background: rgba(154, 176, 198, 0.06);
+  border: 1px solid rgba(154, 176, 198, 0.22);
+  border-radius: 3px;
+  padding: 10px 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: rgba(235, 212, 178, 0.9);
+  font-family: var(--font-serif);
+  font-size: clamp(13.5px, 1.2vw, 15px);
+  text-align: left;
+  transition: background-color 0.18s, border-color 0.18s, color 0.18s, transform 0.18s;
+}
+
+.prologue-continue-bar:hover {
+  background: rgba(235, 176, 98, 0.08);
+  border-color: rgba(235, 176, 98, 0.42);
+  color: #fff6e6;
+  transform: translateX(3px);
+}
+
+.prologue-continue-glyph {
+  font-size: 12px;
+  color: var(--amber);
+  animation: gentleBreathPulse 2.2s ease-in-out infinite;
+}
+
+.prologue-key-hint {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.18em;
+  color: rgba(186, 206, 224, 0.45);
+}
+
+/* Subtle Literary Inline Temperature Highlights (no hyperlink underlines) */
+.hl-warm {
+  color: #f6cfa0;
+  font-style: italic;
+  text-shadow: 0 0 16px rgba(235, 176, 98, 0.28);
+}
+
+.hl-cold {
+  color: #bde6f8;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-shadow: 0 0 14px rgba(126, 200, 232, 0.24);
+}
+
+/* Diegetic Star-System Hyperlinks inside Dialogue & Guidance Whispers */
+.dialogue-target-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 5px 1px;
+  margin: 0 1px;
+  border: 0;
+  border-bottom: 1px solid rgba(139, 228, 255, 0.55);
+  border-radius: 3px;
+  background: rgba(126, 200, 232, 0.09);
+  color: #8be4ff;
+  font-family: inherit;
+  font-size: inherit;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.dialogue-target-link .dtl-glyph,
+.dialogue-target-link .dtl-arrow {
+  font-size: 0.85em;
+  opacity: 0.85;
+}
+
+.dialogue-target-link:hover,
+.dialogue-target-link:focus-visible {
+  background: rgba(235, 176, 98, 0.18);
+  border-bottom-color: rgba(246, 207, 160, 0.88);
+  color: #ffe2b3;
+  box-shadow: 0 0 14px rgba(235, 176, 98, 0.22);
+  outline: none;
+}
+
+/* Integrated Live-Cosmos Title Overlay */
+.title-overlay {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 720px;
+  gap: 14px;
+  animation: arriveGlideUp 2.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.title-overlay.hidden {
+  display: none;
+}
+
+.boot-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(218, 232, 244, 0.72);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.96);
+}
+
+.boot-title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(34px, 5vw, 58px);
+  letter-spacing: 0.22em;
+  color: #f7f9fc;
+  text-shadow: 0 4px 32px rgba(0, 0, 0, 0.92), 0 0 42px rgba(126, 200, 232, 0.2);
+  margin: 4px 0 22px;
+}
+
+.title-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.title-primary-cta {
+  background: rgba(6, 12, 20, 0.42);
+  border: none;
+  border-top: 1px solid rgba(235, 176, 98, 0.45);
+  border-bottom: 1px solid rgba(235, 176, 98, 0.45);
+  padding: 12px 30px;
+  color: #fae6c4;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  cursor: pointer;
+  min-height: 44px;
+  backdrop-filter: blur(6px);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.95);
+  transition: color 0.24s ease, border-color 0.24s ease, background 0.24s ease, letter-spacing 0.28s ease;
+}
+
+.title-primary-cta:hover {
+  color: #ffffff;
+  border-color: var(--amber);
+  background: rgba(235, 176, 98, 0.14);
+  letter-spacing: 0.28em;
+}
+
+.title-secondary-link {
+  background: none;
+  border: none;
+  color: rgba(186, 204, 222, 0.56);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 6px 10px;
+  transition: color 0.2s ease;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.95);
+}
+
+.title-secondary-link:hover {
+  color: rgba(242, 198, 134, 0.92);
+}
+
+.title-secondary-link.confirming {
+  color: var(--amber);
+}
+
+.title-secondary-link.hidden {
+  display: none;
+}
+
+.etched-action:focus-visible,
+.title-primary-cta:focus-visible,
+.title-secondary-link:focus-visible,
+.choice-line:focus-visible,
+.bearing-link:focus-visible,
+.vernier-track:focus-visible {
+  outline: 1px solid rgba(126, 200, 232, 0.75);
+  outline-offset: 3px;
+}

@@ -1,0 +1,54 @@
+/* ==================== CODEX TRIGGER & UNREAD BADGE ==================== */
+.codex-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(164, 194, 218, 0.62);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+}
+
+.codex-trigger:hover {
+  color: rgba(215, 238, 252, 0.92);
+  border-bottom-color: rgba(126, 200, 232, 0.6);
+}
+
+.codex-unread-dot {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(126, 200, 232, 0.65);
+}
+
+.codex-unread-dot.hidden {
+  display: none;
+}
+
+.archive-codex-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: rgba(196, 184, 166, 0.76);
+  border-bottom-color: rgba(168, 159, 145, 0.28);
+  transition: color 0.2s ease, border-bottom-color 0.2s ease, opacity 0.25s ease;
+}
+
+.archive-codex-hint:hover {
+  color: rgba(236, 226, 210, 0.96);
+  border-bottom-color: rgba(212, 198, 176, 0.65);
+}
+
+.archive-codex-hint.hidden {
+  display: none;
+}
+
+.archive-hint-dot {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #a89f91;
+}

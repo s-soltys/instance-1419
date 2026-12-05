@@ -1,0 +1,95 @@
+/* ==================== WHISPER-THIN DIEGETIC ZOOM RAILS & BREADCRUMB ==================== */
+.zoom-ladder {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  margin-bottom: 8px;
+  font-family: var(--font-mono);
+  opacity: 0.78;
+}
+
+.zoom-ladder-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--text-dim);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+}
+
+.zoom-ladder-head strong {
+  color: var(--cyan);
+  font-weight: 500;
+}
+
+.zoom-ladder-body {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  height: 92px;
+}
+
+.zoom-ladder-labels {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  color: rgba(176, 200, 222, 0.45);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+}
+
+.zoom-ladder-track {
+  position: relative;
+  width: 1px;
+  height: 100%;
+  background: rgba(186, 212, 235, 0.2);
+}
+
+.zoom-ladder-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 100%;
+  background: rgba(126, 200, 232, 0.7);
+  transform-origin: bottom;
+  transform: scaleY(0.26);
+  transition: transform 0.12s linear;
+  will-change: transform;
+}
+
+.zoom-ladder-needle {
+  position: absolute;
+  left: -4px;
+  bottom: 0;
+  width: 9px;
+  height: 1.5px;
+  background: #ffffff;
+  box-shadow: 0 0 6px rgba(126, 200, 232, 0.9);
+  transform: translate3d(0, -24px, 0);
+  transition: transform 0.12s linear;
+  will-change: transform;
+}
+
+.sky-marker.offscreen {
+  opacity: 0.44;
+}
+
+.sky-marker.offscreen .glyph-ring {
+  stroke-dasharray: 2 2;
+}
+
+@keyframes fadeInLine {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

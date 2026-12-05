@@ -1,0 +1,553 @@
+/* ==================== SEAMLESS TWO-LAYER CROSS-MORPH (GPU COMPOSITOR-ONLY) ==================== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.stage > section.is-leaving {
+  z-index: 30 !important;
+  pointer-events: none !important;
+  will-change: transform, opacity;
+}
+
+.stage > section.is-arriving {
+  z-index: 35 !important;
+  will-change: transform, opacity, clip-path;
+}
+
+/* --- 1. Boot -> 3D Sky (aperture_boot: zero-blackout optical exhale over live sky) --- */
+@keyframes leaveApertureBoot {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.045); }
+}
+
+@keyframes arriveApertureBoot {
+  0% {
+    opacity: 1;
+    transform: scale(1.028);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.stage > section.is-leaving[data-leave-kind='aperture_boot'] {
+  animation: leaveApertureBoot var(--ts-leave, 1750ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stage > section.is-arriving[data-arrive-kind='aperture_boot'] {
+  animation: arriveApertureBoot var(--ts-arrive, 2150ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* --- 2. 3D Sky -> Direct Minigame (optical_dive: overlapping cross-dissolve, zero dark valley) --- */
+@keyframes leaveOpticalDive {
+  0% { opacity: 1; transform: scale(1); }
+  58% { opacity: 0.78; transform: scale(1.13); }
+  100% { opacity: 0; transform: scale(1.22); }
+}
+
+@keyframes arriveOpticalDive {
+  0% {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  52% {
+    opacity: 0.96;
+    transform: scale(1.008);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.stage > section.is-leaving[data-leave-kind='optical_dive'] {
+  animation: leaveOpticalDive var(--ts-leave, 1650ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stage > section.is-arriving[data-arrive-kind='optical_dive'] {
+  animation: arriveOpticalDive var(--ts-arrive, 1750ms) cubic-bezier(0.18, 0.9, 0.28, 1) both;
+}
+
+/* --- 3. Direct Minigame -> 3D Sky (optical_pullback) --- */
+@keyframes leaveOpticalPullback {
+  0% { opacity: 1; transform: scale(1); }
+  55% { opacity: 0.62; transform: scale(0.93); }
+  100% { opacity: 0; transform: scale(0.88); }
+}
+
+@keyframes arriveOpticalPullback {
+  0% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.stage > section.is-leaving[data-leave-kind='optical_pullback'] {
+  animation: leaveOpticalPullback var(--ts-leave, 1350ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stage > section.is-arriving[data-arrive-kind='optical_pullback'] {
+  animation: arriveOpticalPullback var(--ts-arrive, 1650ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* --- 4. 3D Sky / Boot -> 2D Dream Cache (dream_submerge: starlight-to-impasto melt) --- */
+@keyframes leaveDreamSubmergeWarm {
+  0% { opacity: 1; transform: scale(1); }
+  52% { opacity: 0.68; transform: scale(1.035); }
+  100% { opacity: 0; transform: scale(1.07); }
+}
+
+@keyframes leaveDreamSubmergeCold {
+  0% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.62; transform: scale(1.03); }
+  100% { opacity: 0; transform: scale(1.06); }
+}
+
+@keyframes arriveDreamSubmerge {
+  0% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+  48% {
+    opacity: 0.95;
+    transform: scale(1.008);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.stage > section.is-leaving[data-leave-kind='dream_submerge'][data-leave-tone='warm'] {
+  animation: leaveDreamSubmergeWarm var(--ts-leave, 2100ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stage > section.is-leaving[data-leave-kind='dream_submerge'][data-leave-tone='cold'] {
+  animation: leaveDreamSubmergeCold var(--ts-leave, 2100ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stage > section.is-arriving[data-arrive-kind='dream_submerge'] {
+  animation: arriveDreamSubmerge var(--ts-arrive, 2450ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* --- 5. 2D Dream -> 3D Sky (dream_wake: synchronized cryo shutter split) --- */
+@keyframes leaveDreamWake {
+  0% { opacity: 1; transform: scale(1); }
+  55% { opacity: 0.56; transform: scale(1.025); }
+  100% { opacity: 0; transform: scale(1.05); }
+}
+
+@keyframes arriveDreamWake {
+  0% {
+    opacity: 0.55;
+    clip-path: inset(48% 0 48% 0);
+  }
+  48% {
+    opacity: 1;
+    clip-path: inset(12% 0 12% 0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.stage > section.is-leaving[data-leave-kind='dream_wake'] {
+  animation: leaveDreamWake var(--ts-leave, 1850ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stage > section.is-arriving[data-arrive-kind='dream_wake'] {
+  animation: arriveDreamWake var(--ts-arrive, 2100ms) cubic-bezier(0.18, 0.92, 0.25, 1) both;
+}
+
+/* --- Pure Additive Optical Light-Leak / Lens-Flare Stage (Zero Opaque Backdrop!) --- */
+.transition-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.transition-stage.is-active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.transition-stage.is-dive-brief.is-active {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.transition-stage.is-dive-brief .transition-label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  max-width: min(560px, 84vw);
+  pointer-events: none;
+  z-index: 4;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.96), 0 0 36px rgba(4, 9, 16, 0.9);
+  animation: fadeInLine 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ts-dive-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(196, 224, 244, 0.78);
+}
+
+.ts-dive-instrument {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(20px, 2.3vw, 26px);
+  letter-spacing: 0.08em;
+  color: #f7fafd;
+}
+
+.ts-dive-sublabel {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(232, 241, 250, 0.88);
+  text-wrap: balance;
+}
+
+.transition-stage.is-dive-brief .transition-label::before {
+  content: '';
+  position: absolute;
+  inset: -44px -68px;
+  z-index: -1;
+  background: radial-gradient(ellipse at center, rgba(4, 9, 16, 0.72) 0%, rgba(4, 9, 16, 0.36) 52%, transparent 78%);
+  pointer-events: none;
+}
+
+.ts-dive-progress {
+  width: min(220px, 52vw);
+  height: 1.5px;
+  margin-top: 4px;
+  background: rgba(160, 200, 230, 0.22);
+  overflow: hidden;
+  display: block;
+}
+
+.ts-dive-progress > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(140, 210, 245, 0.78), rgba(235, 176, 98, 0.92));
+  transform-origin: left center;
+  animation: diveBriefFill var(--ts-dur, 2600ms) linear both;
+}
+
+@keyframes diveBriefFill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.ts-dive-skip-hint {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: rgba(235, 176, 98, 0.82);
+  text-transform: uppercase;
+}
+
+@keyframes fxBloomPulse {
+  0% { opacity: 0; transform: scale(0.76); }
+  34% { opacity: 0.88; transform: scale(1.04); }
+  100% { opacity: 0; transform: scale(1.32); }
+}
+
+.ts-bloom {
+  position: absolute;
+  inset: -12%;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, rgba(140, 218, 255, 0.34) 0%, rgba(92, 174, 232, 0.12) 38%, transparent 68%);
+}
+
+.transition-stage[data-kind='dream_submerge'][data-tone='warm'] .ts-bloom,
+.transition-stage[data-kind='optical_dive'][data-tone='warm'] .ts-bloom,
+.transition-stage[data-kind='optical_pullback'][data-tone='warm'] .ts-bloom {
+  background: radial-gradient(circle at 44% 50%, rgba(255, 184, 96, 0.42) 0%, rgba(224, 128, 52, 0.16) 42%, transparent 72%);
+}
+
+.transition-stage[data-kind='dream_submerge'][data-tone='cold'] .ts-bloom,
+.transition-stage[data-kind='dream_wake'] .ts-bloom {
+  background: radial-gradient(circle at 50% 50%, rgba(154, 224, 255, 0.36) 0%, rgba(84, 160, 220, 0.12) 40%, transparent 70%);
+}
+
+.transition-stage[data-kind='overseer_slice'] .ts-bloom {
+  background: linear-gradient(180deg, transparent 22%, rgba(182, 232, 255, 0.28) 50%, transparent 78%);
+}
+
+.transition-stage.is-active .ts-bloom {
+  animation: fxBloomPulse var(--ts-dur, 2600ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fxFlareStreak {
+  0% { opacity: 0; transform: translate(-50%, -50%) scaleX(0.15) scaleY(0.7); }
+  26% { opacity: 0.92; transform: translate(-50%, -50%) scaleX(1) scaleY(1.12); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scaleX(1.36) scaleY(0.45); }
+}
+
+.ts-flare {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 88vw;
+  height: 3px;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(148, 222, 255, 0.72) 32%, #ffffff 50%, rgba(148, 222, 255, 0.72) 68%, transparent 100%);
+  box-shadow: 0 0 28px rgba(126, 200, 232, 0.85), 0 0 90px rgba(126, 200, 232, 0.42);
+}
+
+.transition-stage[data-kind='dream_submerge'][data-tone='warm'] .ts-flare,
+.transition-stage[data-kind='optical_dive'][data-tone='warm'] .ts-flare,
+.transition-stage[data-kind='optical_pullback'][data-tone='warm'] .ts-flare {
+  height: 4px;
+  background: linear-gradient(90deg, transparent 0%, rgba(235, 176, 98, 0.68) 30%, #ffebc4 50%, rgba(235, 176, 98, 0.68) 70%, transparent 100%);
+  box-shadow: 0 0 36px rgba(235, 176, 98, 0.85), 0 0 110px rgba(235, 176, 98, 0.42);
+}
+
+.transition-stage[data-kind='overseer_slice'] .ts-flare {
+  width: 98vw;
+  background: linear-gradient(90deg, transparent 0%, #bce6ff 24%, #ffffff 50%, #bce6ff 76%, transparent 100%);
+  box-shadow: 0 0 34px rgba(214, 240, 255, 0.95), 0 0 90px rgba(126, 200, 232, 0.6);
+}
+
+.transition-stage.is-active .ts-flare {
+  animation: fxFlareStreak calc(var(--ts-dur, 2600ms) * 0.88) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fxIrisBoot {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.36) rotate(0deg); }
+  24% { opacity: 0.84; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.92) rotate(32deg); }
+}
+
+@keyframes fxIrisDive {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(1.64) rotate(-14deg); }
+  28% { opacity: 0.86; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.26) rotate(22deg); }
+}
+
+@keyframes fxIrisPullback {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.36) rotate(14deg); }
+  26% { opacity: 0.84; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.86) rotate(-16deg); }
+}
+
+@keyframes fxIrisCounterSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(-42deg); }
+}
+
+.ts-iris-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(360px, 60vh);
+  height: min(360px, 60vh);
+  border-radius: 50%;
+  border: 1.5px solid rgba(146, 218, 250, 0.72);
+  color: rgba(164, 224, 252, 0.85);
+  box-shadow: 0 0 48px rgba(126, 200, 232, 0.32), inset 0 0 40px rgba(126, 200, 232, 0.2);
+  opacity: 0;
+  transform: translate(-50%, -50%);
+}
+
+.ts-iris-svg {
+  position: absolute;
+  inset: -8%;
+  width: 116%;
+  height: 116%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.ts-iris-arc-inner {
+  transform-origin: 120px 120px;
+}
+
+.transition-stage.is-active .ts-iris-arc-inner {
+  animation: fxIrisCounterSpin var(--ts-dur, 2600ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ts-iris-inner {
+  position: absolute;
+  inset: 20%;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(235, 176, 98, 0.65);
+}
+
+.ts-iris-crosshair {
+  position: absolute;
+  inset: -18px;
+  border-radius: 50%;
+  border-top: 2px solid rgba(226, 242, 255, 0.72);
+  border-bottom: 2px solid rgba(226, 242, 255, 0.72);
+}
+
+.transition-stage[data-kind='aperture_boot'].is-active .ts-iris-ring {
+  animation: fxIrisBoot var(--ts-dur, 2800ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.transition-stage[data-kind='optical_dive'][data-tone='warm'] .ts-iris-ring,
+.transition-stage[data-kind='optical_pullback'][data-tone='warm'] .ts-iris-ring {
+  border-color: rgba(255, 184, 108, 0.72);
+  color: rgba(255, 206, 142, 0.86);
+  box-shadow: 0 0 48px rgba(255, 184, 108, 0.32), inset 0 0 40px rgba(255, 184, 108, 0.18);
+}
+
+.transition-stage[data-kind='optical_dive'].is-active .ts-iris-ring {
+  animation: fxIrisDive var(--ts-dur, 2600ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.transition-stage[data-kind='optical_pullback'].is-active .ts-iris-ring {
+  animation: fxIrisPullback var(--ts-dur, 2200ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fxScanTop {
+  0% { opacity: 0; transform: translateY(0) scaleX(0.25); }
+  22% { opacity: 0.95; transform: translateY(-22vh) scaleX(1); }
+  100% { opacity: 0; transform: translateY(-50vh) scaleX(1.12); }
+}
+
+@keyframes fxScanBottom {
+  0% { opacity: 0; transform: translateY(0) scaleX(0.25); }
+  22% { opacity: 0.95; transform: translateY(22vh) scaleX(1); }
+  100% { opacity: 0; transform: translateY(50vh) scaleX(1.12); }
+}
+
+/* Cryo shutter blades locked to arriveDreamWake clip-path inset(48% -> 12% -> 0%) */
+@keyframes fxCryoShutterTop {
+  0% { opacity: 0.95; transform: translateY(-2vh) scaleX(0.92); }
+  48% { opacity: 0.92; transform: translateY(-38vh) scaleX(1.04); }
+  100% { opacity: 0; transform: translateY(-50vh) scaleX(1.1); }
+}
+
+@keyframes fxCryoShutterBottom {
+  0% { opacity: 0.95; transform: translateY(2vh) scaleX(0.92); }
+  48% { opacity: 0.92; transform: translateY(38vh) scaleX(1.04); }
+  100% { opacity: 0; transform: translateY(50vh) scaleX(1.1); }
+}
+
+.ts-scan-top,
+.ts-scan-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 2%, #d8f0ff 50%, transparent 98%);
+  box-shadow: 0 0 24px rgba(146, 218, 255, 0.92), 0 0 54px rgba(126, 200, 232, 0.5);
+  opacity: 0;
+}
+
+.transition-stage[data-kind='overseer_slice'].is-active .ts-scan-top {
+  animation: fxScanTop calc(var(--ts-dur, 1350ms) * 0.92) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.transition-stage[data-kind='overseer_slice'].is-active .ts-scan-bottom {
+  animation: fxScanBottom calc(var(--ts-dur, 1350ms) * 0.92) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.transition-stage[data-kind='dream_wake'].is-active .ts-scan-top {
+  animation: fxCryoShutterTop var(--ts-arrive, 2100ms) cubic-bezier(0.18, 0.92, 0.25, 1) var(--ts-switch, 750ms) both;
+}
+
+.transition-stage[data-kind='dream_wake'].is-active .ts-scan-bottom {
+  animation: fxCryoShutterBottom var(--ts-arrive, 2100ms) cubic-bezier(0.18, 0.92, 0.25, 1) var(--ts-switch, 750ms) both;
+}
+
+/* Layer Arrival Choreography */
+@keyframes arriveGlideUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes arriveFadeSlideRight {
+  from { opacity: 0; transform: translateX(30px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes arriveReticleFocus {
+  from { opacity: 0; filter: blur(6px); transform: translate(-50%, -50%) scale(1.14); }
+  to { opacity: 1; filter: blur(0); transform: translate(-50%, -50%) scale(1); }
+}
+
+.optics-layer.is-entering .reticle {
+  animation: arriveReticleFocus 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.optics-layer.is-entering .vernier-dock,
+.optics-layer.is-entering .bearing-index,
+.optics-layer.is-entering .optics-commands {
+  animation: arriveGlideUp 0.64s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+.dream-layer.is-entering .dream-ribbon {
+  animation: arriveFadeSlideRight 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+@keyframes arriveGlideDown {
+  from { opacity: 0; transform: translateY(-14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.minigame-layer.is-entering .mg-top-hud {
+  animation: arriveGlideDown 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.minigame-layer.is-entering .mg-bottom-console {
+  animation: arriveGlideUp 0.64s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.minigame-layer.is-leaving .mg-top-hud,
+.minigame-layer.is-leaving .mg-bottom-console {
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+@keyframes promptMorph {
+  0% { opacity: 0.15; transform: translateY(6px); filter: blur(3px); text-shadow: 0 0 18px rgba(126, 200, 232, 0.85); color: #ffffff; }
+  100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+.is-prompt-morph {
+  animation: promptMorph 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes stageBump {
+  0% { transform: scale(1.16); color: #ffffff; text-shadow: 0 0 16px rgba(235, 176, 98, 0.9); }
+  100% { transform: scale(1); }
+}
+
+.is-stage-bump {
+  animation: stageBump 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}

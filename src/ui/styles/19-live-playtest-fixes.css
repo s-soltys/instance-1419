@@ -1,0 +1,81 @@
+/* ==================== LIVE PLAYTEST FIXES (#9) ==================== */
+/* Fix #2: Never clip Light Spectrum vernier or leave reticle CTA behind open Comms drawer */
+.stage.is-comms-open .vernier-dock,
+.stage.is-comms-open .reticle-readout,
+.stage.is-comms-open .optics-commands {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Fix #3: Zero duplicate chrome in Dream View (hide global warmth/dots & bottom-left duplicate caption) */
+.stage[data-mode='dream_2d'] .top-telemetry .telemetry-readout,
+.stage[data-mode='dream_2d'] .dream-caption {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Subtle organic warmth register in Dream Ribbon (no numeric %) */
+.dream-layer .humanity-register .register-head {
+  font-size: 8.5px;
+  letter-spacing: 0.2em;
+  opacity: 0.72;
+}
+
+/* Keep StatusShiftOverlay serene & organic without loud % figures */
+.status-shift-overlay .ss-values {
+  display: none;
+}
+
+/* Fix #4: Subtle dark edge-scrim & reinforced shadows so bright nebulae never wash out bare HUD text */
+.optics-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+  background:
+    linear-gradient(180deg, rgba(2, 5, 10, 0.52) 0%, rgba(2, 5, 10, 0) 14%, rgba(2, 5, 10, 0) 76%, rgba(2, 5, 10, 0.68) 100%),
+    radial-gradient(ellipse at 50% 50%, rgba(2, 5, 10, 0) 56%, rgba(2, 5, 10, 0.42) 100%);
+}
+
+.bearing-link,
+.vernier-header,
+.vernier-scale-labels,
+.optics-commands .etched-action,
+.reticle-readout,
+.sky-marker {
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98), 0 2px 14px rgba(0, 0, 0, 0.92);
+}
+
+.vernier-scale-labels {
+  color: rgba(198, 216, 232, 0.72);
+}
+
+@media (max-height: 480px) {
+  .prologue-convo-ribbon {
+    width: 54vw;
+    padding: 36px 18px 14px 36px;
+  }
+
+  .boot-title {
+    font-size: 30px;
+    margin: 2px 0 12px;
+  }
+}
+
+/* Cap heavy backdrop-filter blur radius on coarse-pointer / mobile devices for 60fps compositing */
+@media (pointer: coarse) {
+  .comms-toast,
+  .comms-panel,
+  .overseer-panel,
+  .dream-ribbon,
+  .status-shift-overlay,
+  .status-shift-card,
+  .future-panel,
+  .modal-glass,
+  .mg-field-guide-card {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+}
