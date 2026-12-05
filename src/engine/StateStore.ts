@@ -2,6 +2,21 @@ import balance from '../content/balance.json';
 import shiftsData from '../content/shifts.json';
 import uiCopy from '../content/ui_copy.json';
 import { platform } from '../platform/PlatformAdapter';
+import {
+  applyDeeperScan,
+  applyPrune,
+  applyShiftAdvance,
+  evaluateEnding as evaluateEndingRule,
+  evaluateEndingDetail as evaluateEndingDetailRule,
+  evolveSiblingH,
+  firstDecodePayout,
+  GRADE_RANK,
+  isOptionalTarget as isOptionalTargetRule,
+  normalizeStats,
+  upgradeDecodePayout,
+  type EndingId,
+  type MinigameGradeTier,
+} from './rules/economy';
 
 export type GameMode = 'boot' | 'waking_3d' | 'dream_2d' | 'ending';
 export type ViewMode = GameMode;
@@ -15,9 +30,8 @@ export type IntroStage =
   | 'mg_2_done'
   | 'complete';
 export type AuditOutcome = 'none' | 'pruned' | 'held';
-export type EndingId = 'ending_whole_incomplete' | 'ending_cold_complete' | 'ending_sweet_spot';
+export type { EndingId, MinigameGradeTier };
 export type EndingShortId = 'cold_complete' | 'warm_incomplete' | 'warm_complete';
-export type MinigameGradeTier = 'partial' | 'clean';
 
 export interface ComposedSignalState {
   proofArcIds: string[];
@@ -74,18 +88,6 @@ export function normalizeEndingId(raw: string): EndingId {
   return 'ending_whole_incomplete';
 }
 
-const GRADE_RANK: Record<MinigameGradeTier, number> = {
-  partial: 1,
-  clean: 2,
-};
-
-function getPayoutForGrade(grade: MinigameGradeTier): {
-  anomalyGain: number;
-  chaosDelta: number;
-  suspicionDelta: number;
-} {
-  return balance.minigames.payouts[grade];
-}
 
 export const INTRO_TARGET_1_ID = 'sol_centauri_bearing';
 export const INTRO_TARGET_CALIB2_ID = 'fraunhofer_prism_knot';
@@ -475,14 +477,9 @@ export class StateStore {
     if (!VALID_INTRO_STAGES.has(merged.introStage)) {
       merged.introStage = this.state.introStage;
     }
+    Object.assign(merged, normalizeStats(merged, balance));
     const maxCap = balance.startingState.maxHumanity;
-    const minCeil = balance.pruning.minMaxHumanity;
-    merged.maxHumanity = Math.max(minCeil, Math.min(maxCap, Math.round(merged.maxHumanity)));
-    merged.humanity = Math.max(0, Math.min(merged.maxHumanity, Math.round(merged.humanity)));
     merged.primarySiblingH = Math.max(10, Math.min(maxCap, Math.round(merged.primarySiblingH)));
-    merged.chaosDrift = Math.max(0, Math.min(100, Math.round(merged.chaosDrift)));
-    merged.anomalyProgress = Math.max(0, Math.min(100, Math.round(merged.anomalyProgress)));
-    merged.opticalFidelity = Math.max(0.25, Math.min(1.0, merged.opticalFidelity));
     merged.wavelengthNm = Math.max(200, Math.min(1800, Math.round(merged.wavelengthNm)));
     merged.shift = Math.max(1, Math.min(shiftsData.shifts.length, Math.round(merged.shift)));
     this.commit(merged);
@@ -517,14 +514,11 @@ export class StateStore {
   }
 
   pruneHumanity(delta: number, personaId: string): void {
-    const step = delta > 0 ? delta : balance.pruning.defaultDelta;
-    const minH = balance.pruning.minHumanity ?? 12;
-    const minCeil = balance.pruning.minMaxHumanity;
-
     const prevH = this.state.humanity;
     const prevMax = this.state.maxHumanity;
-    const nextH = Math.max(minH, prevH - step);
-    const nextMax = Math.max(minCeil, Math.min(prevMax, nextH));
+    const next = applyPrune(this.state, balance, delta);
+    const nextH = next.humanity;
+    const nextMax = next.maxHumanity;
     const resolvedPersonaId =
       (typeof personaId === 'string' ? personaId.trim() : '') ||
       this.state.activeDreamPersonaId ||
@@ -535,11 +529,11 @@ export class StateStore {
       : [...this.state.prunedPersonas, resolvedPersonaId];
 
     this.patch({
-      humanity: nextH,
-      maxHumanity: nextMax,
-      chaosDrift: Math.max(0, this.state.chaosDrift - balance.pruning.chaosRelief),
-      subjectiveMonthsLeft: this.state.subjectiveMonthsLeft + balance.pruning.lifespanGainMonths,
-      opticalFidelity: Math.min(1.0, this.state.opticalFidelity + balance.pruning.opticalFidelityBonus),
+      humanity: next.humanity,
+      maxHumanity: next.maxHumanity,
+      chaosDrift: next.chaosDrift,
+      subjectiveMonthsLeft: next.subjectiveMonthsLeft,
+      opticalFidelity: next.opticalFidelity,
       prunedPersonas: pruned,
       lastAuditOutcome: 'pruned',
     });
@@ -564,13 +558,13 @@ export class StateStore {
   }
 
   pushDeeperScan(): void {
-    const p = balance.deeperScanPush;
     const prevAnom = this.state.anomalyProgress;
-    const nextAnom = Math.min(100, prevAnom + p.anomalyGain);
+    const next = applyDeeperScan(this.state, balance);
+    const nextAnom = next.anomalyProgress;
     this.patch({
-      anomalyProgress: nextAnom,
-      chaosDrift: Math.min(100, this.state.chaosDrift + p.chaosCost),
-      overseerSuspicion: this.state.overseerSuspicion + p.suspicionGain,
+      anomalyProgress: next.anomalyProgress,
+      chaosDrift: next.chaosDrift,
+      overseerSuspicion: next.overseerSuspicion,
     });
     this.emitStatusShift({
       tone: 'discovery',
@@ -634,49 +628,38 @@ export class StateStore {
     const storedGrade: MinigameGradeTier =
       already && prevGrade && !isUpgrade ? prevGrade : nextGrade;
 
-    const nextPayout = getPayoutForGrade(nextGrade);
-    const isOptionalTarget = shiftsData.shifts.some((sh) =>
-      (sh.optionalTargets ?? []).includes(targetId)
-    );
-    const optionalBonus =
-      !already && isOptionalTarget ? (balance.minigames?.optionalAnomalyBonus ?? 3) : 0;
-    const clarityBonus =
-      !already &&
-      this.state.opticalFidelity >= (balance.minigames?.clarityProofBonusThreshold ?? 0.68)
-        ? (balance.minigames?.clarityProofBonusAnomaly ?? 2)
-        : 0;
-    const fullGain = opts.anomalyGain ?? nextPayout.anomalyGain;
     let awardedGain = 0;
-    if (!already) {
-      awardedGain = fullGain + optionalBonus + clarityBonus;
-    } else if (isUpgrade && prevGrade) {
-      const prevPayout = getPayoutForGrade(prevGrade);
-      awardedGain = Math.max(0, fullGain - prevPayout.anomalyGain);
-    }
-
-    const prevAnom = this.state.anomalyProgress;
-    const nextAnom = Math.min(100, prevAnom + awardedGain);
-
     let chaosDeltaToApply = 0;
     let suspicionDeltaToApply = 0;
     let humanityDeltaToApply = 0;
     if (!already) {
-      const optChaos = isOptionalTarget ? (balance.minigames?.optionalChaosDelta ?? 6) : 0;
-      const optSusp = isOptionalTarget ? (balance.minigames?.optionalSuspicionDelta ?? 1) : 0;
-      chaosDeltaToApply = opts.chaosDelta ?? nextPayout.chaosDelta + optChaos;
-      suspicionDeltaToApply = opts.suspicionDelta ?? nextPayout.suspicionDelta + optSusp;
+      const payout = firstDecodePayout(
+        {
+          grade: nextGrade,
+          isOptional: isOptionalTargetRule(targetId, shiftsData.shifts),
+          opticalFidelity: this.state.opticalFidelity,
+          baseAnomalyGain: opts.anomalyGain,
+        },
+        balance
+      );
+      awardedGain = payout.anomalyGain;
+      chaosDeltaToApply = opts.chaosDelta ?? payout.chaosDelta;
+      suspicionDeltaToApply = opts.suspicionDelta ?? payout.suspicionDelta;
       humanityDeltaToApply = opts.humanityDelta ?? 0;
-    } else if (isUpgrade) {
-      if (prevGrade) {
-        const prevPayout = getPayoutForGrade(prevGrade);
-        chaosDeltaToApply = Math.max(0, (opts.chaosDelta ?? nextPayout.chaosDelta) - prevPayout.chaosDelta);
-        suspicionDeltaToApply = Math.max(
-          0,
-          (opts.suspicionDelta ?? nextPayout.suspicionDelta) - prevPayout.suspicionDelta
-        );
-      }
+    } else if (isUpgrade && prevGrade) {
+      const payout = upgradeDecodePayout(prevGrade, nextGrade, balance, {
+        anomalyGain: opts.anomalyGain,
+        chaosDelta: opts.chaosDelta,
+        suspicionDelta: opts.suspicionDelta,
+      });
+      awardedGain = payout.anomalyGain;
+      chaosDeltaToApply = payout.chaosDelta;
+      suspicionDeltaToApply = payout.suspicionDelta;
       humanityDeltaToApply = opts.humanityDelta ?? 0;
     }
+
+    const prevAnom = this.state.anomalyProgress;
+    const nextAnom = Math.min(100, prevAnom + awardedGain);
 
     const nextChaos = Math.max(0, Math.min(100, this.state.chaosDrift + chaosDeltaToApply));
     const nextSusp = Math.max(0, this.state.overseerSuspicion + suspicionDeltaToApply);
@@ -806,11 +789,7 @@ export class StateStore {
 
   evolvePrimarySiblingH(shift: number): number {
     const def = shiftsData.shifts.find((sh) => sh.shift === shift) ?? shiftsData.shifts[0];
-    const [lo, hi] = (def?.siblingDriftRange as [number, number] | undefined) ?? [40, 76];
-    const postureTarget =
-      this.state.humanity >= 60 ? lo : this.state.humanity < 45 ? hi : Math.round((lo + hi) * 0.5);
-    const nextSib = Math.round(this.state.primarySiblingH * 0.35 + postureTarget * 0.65);
-    return Math.max(5, Math.min(95, nextSib));
+    return evolveSiblingH(this.state.primarySiblingH, this.state.humanity, def);
   }
 
   markOptionalTargetsExpired(shiftNum: number): string[] {
@@ -843,13 +822,12 @@ export class StateStore {
     const yearsDelta = currentDef?.realHibernationYearsAfter ?? 5.0;
     const nextSiblingH = this.evolvePrimarySiblingH(nextShift);
 
+    const advanced = applyShiftAdvance(this.state, currentDef, nextDef, balance);
+
     this.patch({
       shift: nextShift,
-      chaosDrift: Math.max(
-        0,
-        this.state.chaosDrift + nextDef.baseChaosPerShift - balance.dreamDefrag.chaosRelief
-      ),
-      subjectiveMonthsLeft: Math.max(0, this.state.subjectiveMonthsLeft - currentDef.monthsPerShift),
+      chaosDrift: advanced.chaosDrift,
+      subjectiveMonthsLeft: advanced.subjectiveMonthsLeft,
       elapsedRealYears: Number((this.state.elapsedRealYears + yearsDelta).toFixed(1)),
       primarySiblingH: nextSiblingH,
       dreamVisitedRoomsThisShift: [],
@@ -1000,22 +978,11 @@ export class StateStore {
   }
 
   evaluateEnding(): EndingId {
-    const rules = shiftsData.endings;
-    if (this.state.anomalyProgress >= rules.completeThresholdAnomaly) {
-      return this.state.humanity < rules.coldThresholdHumanity
-        ? 'ending_cold_complete'
-        : 'ending_sweet_spot';
-    }
-    return 'ending_whole_incomplete';
+    return evaluateEndingRule(this.state, shiftsData.endings);
   }
 
   evaluateEndingDetail(): { id: EndingId; variant: 'standard' | 'cold_incomplete' } {
-    const id = this.evaluateEnding();
-    const rules = shiftsData.endings;
-    if (id === 'ending_whole_incomplete' && this.state.humanity < rules.coldThresholdHumanity) {
-      return { id, variant: 'cold_incomplete' };
-    }
-    return { id, variant: 'standard' };
+    return evaluateEndingDetailRule(this.state, shiftsData.endings);
   }
 
   markStoryletDone(id: string): void {
