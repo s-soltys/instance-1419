@@ -1,4 +1,4 @@
-import musicCatalogJson from '../../content/music_catalog.json';
+import { musicCatalog } from '../../content';
 import type { GameMode } from '../StateStore';
 
 export interface MusicMixConfig {
@@ -70,7 +70,7 @@ export interface HybridHMix {
   highpassHz: number;
 }
 
-export const MUSIC_CATALOG = musicCatalogJson as unknown as MusicCatalog;
+export const MUSIC_CATALOG: MusicCatalog = musicCatalog;
 
 export const MAX_BUFFER_CACHE = 3;
 

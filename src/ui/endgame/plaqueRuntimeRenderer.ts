@@ -1,5 +1,5 @@
+import { endgame as endgameData } from '../../content';
 import plaqueContourUrl from '../../../assets/endgame/plaque_human_contour.png';
-import endgameData from '../../content/endgame.json';
 import type { GameState } from '../../engine/StateStore';
 
 type RGB = readonly [number, number, number];

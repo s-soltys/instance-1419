@@ -1,22 +1,9 @@
+import { characters } from '../content';
 import * as THREE from 'three';
-import charactersData from '../content/characters.json';
 import type { RendererPerfInfo } from './OpticsScene';
 import { DREAM_FRAGMENT, DREAM_VERTEX } from './shaders/dreamShaders';
 
-interface TableauVariant {
-  image: string;
-  faceAnchor?: number[];
-  label?: string;
-}
-
-interface CharacterEntry {
-  tableau?: string | null;
-  portrait?: string | null;
-  faceAnchor?: number[];
-  tableaus?: Record<string, TableauVariant>;
-}
-
-const CHAR_MAP = charactersData.characters as Record<string, CharacterEntry>;
+const CHAR_MAP = characters;
 const CHAR_ASSETS = import.meta.glob('../../assets/characters/*.webp', {
   eager: true,
   import: 'default',

@@ -1,4 +1,4 @@
-import shiftsData from '../content/shifts.json';
+import { shiftsData } from '../content';
 import type { AudioEngine } from '../engine/AudioEngine';
 import type { MinigameRegistry } from '../engine/minigames/MinigameRegistry';
 import type { EndingId, GameMode, GameState, IntroStage, StateStore } from '../engine/StateStore';

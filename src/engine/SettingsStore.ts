@@ -1,4 +1,4 @@
-import pacing from '../content/pacing.json';
+import { pacing } from '../content';
 import { platform } from '../platform/PlatformAdapter';
 
 export type TextSizeSetting = 'standard' | 'large';

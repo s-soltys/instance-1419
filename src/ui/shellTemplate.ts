@@ -1,5 +1,4 @@
-import dreamWorldData from '../content/dream_world.json';
-import uiCopy from '../content/ui_copy.json';
+import { dreamWorld as dreamWorldData, uiCopy } from '../content';
 
 /**
  * Static DOM skeleton for the game stage (all layers, HUD, panels and overlays).

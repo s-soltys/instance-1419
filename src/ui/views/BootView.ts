@@ -1,4 +1,4 @@
-import uiCopy from '../../content/ui_copy.json';
+import { uiCopy } from '../../content';
 import type { DialogueChoice } from '../../engine/DialogueRunner';
 import type { GameState } from '../../engine/StateStore';
 import {

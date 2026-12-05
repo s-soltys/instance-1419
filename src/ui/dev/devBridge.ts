@@ -1,7 +1,4 @@
-import anomaliesData from '../../content/anomalies.json';
-import minigamesData from '../../content/minigames.json';
-import shiftsData from '../../content/shifts.json';
-import uiCopy from '../../content/ui_copy.json';
+import { anomalies, minigamesData, shiftsData, uiCopy } from '../../content';
 import type { GameState, MinigameGradeTier, ProofDossierEntry } from '../../engine/StateStore';
 import { INTRO_TARGET_1_ID, INTRO_TARGET_2_ID, INTRO_TARGET_CALIB2_ID } from '../../engine/StateStore';
 import { isColdBand } from '../../engine/warmthBand';
@@ -94,7 +91,7 @@ function haltActiveSurfaces(c: DevBridgeHost): void {
 
 type EndgamePresetId = 'sweet_spot' | 'cold_complete' | 'whole_incomplete';
 
-const ANOMALY_BY_ID = new Map(anomaliesData.anomalies.map((a) => [a.id, a]));
+const ANOMALY_BY_ID = new Map(anomalies.map((a) => [a.id, a]));
 const MINIGAME_META = new Map(
   minigamesData.minigames.map((m) => [
     m.id,
@@ -139,7 +136,7 @@ function buildEndgamePresetConfig(preset: EndgamePresetId): {
       opticalFidelity: 0.96,
       primarySiblingH: 76,
       secondarySiblingFound: true,
-      targetIds: anomaliesData.anomalies.map((a) => a.id),
+      targetIds: anomalies.map((a) => a.id),
       slewTargetId: 'horizon_facet_stitch',
     };
   }

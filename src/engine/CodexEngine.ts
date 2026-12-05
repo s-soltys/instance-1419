@@ -1,6 +1,5 @@
-import anomaliesJson from '../content/anomalies.json';
-import codexJson from '../content/codex.json';
-import minigamesJson from '../content/minigames.json';
+import { anomalies, codexCategories, codexEntries, codexTemplates, minigamesData as minigamesJson } from '../content';
+import type { AnomalySpec } from './OpticsScene';
 import type { AuditOutcome, GameState } from './StateStore';
 import { resolveWarmthBand, type WarmthBand } from './warmthBand';
 
@@ -109,7 +108,7 @@ export interface CodexUiLabels {
 }
 
 export interface CodexSnapshot {
-  categories: CodexCategorySpec[];
+  categories: readonly CodexCategorySpec[];
   entries: ResolvedCodexEntry[];
   uiLabels: CodexUiLabels;
   totalUnread: number;
@@ -117,27 +116,7 @@ export interface CodexSnapshot {
   totalStages: number;
 }
 
-interface RawAnomaly {
-  id: string;
-  label: string;
-  subtitle: string;
-  bandName: string;
-  minigameId: string;
-  plateId?: string;
-  distanceLabel?: string;
-  description: string;
-  realCatalogRef?: {
-    catalog: string;
-    designation: string;
-    sourceLicense: string;
-  };
-  preScanBrief?: {
-    whyNow?: string;
-  };
-  postScanEcho?: {
-    dossierFinding?: string;
-  };
-}
+type RawAnomaly = AnomalySpec;
 
 interface RawMinigame {
   id: string;
@@ -168,11 +147,11 @@ const PLATE_FILE_MAP: Record<string, string> = {
   whirlpool: 'assets/astro/hubble_whirlpool_m51.webp',
 };
 
-const CATEGORIES = codexJson.categories as CodexCategorySpec[];
-const WORLD_ENTRIES = codexJson.entries as CodexEntrySpec[];
-const TEMPLATES = codexJson.dynamicTemplates;
-const ANOMALIES = anomaliesJson.anomalies as RawAnomaly[];
-const MINIGAMES = minigamesJson.minigames as RawMinigame[];
+const CATEGORIES = codexCategories;
+const WORLD_ENTRIES = codexEntries;
+const TEMPLATES = codexTemplates;
+const ANOMALIES: readonly RawAnomaly[] = anomalies;
+const MINIGAMES: readonly RawMinigame[] = minigamesJson.minigames;
 const MINIGAME_BY_ID = new Map<string, RawMinigame>(MINIGAMES.map((m) => [m.id, m]));
 
 export function evaluateUnlockCondition(cond: CodexUnlockCondition, state: GameState): boolean {
@@ -242,7 +221,7 @@ function isInstrumentUnlocked(minigameId: string, state: GameState): boolean {
  * src/content/anomalies.json, src/content/minigames.json, and src/content/codex.json.
  */
 export class CodexEngine {
-  getCategories(): CodexCategorySpec[] {
+  getCategories(): readonly CodexCategorySpec[] {
     return CATEGORIES;
   }
 

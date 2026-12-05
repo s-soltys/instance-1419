@@ -1,4 +1,4 @@
-import shiftsData from '../../content/shifts.json';
+import { shifts, type ShiftDef } from '../../content';
 import type { AnomalySpec } from '../../engine/OpticsScene';
 import {
   INTRO_TARGET_1_ID,
@@ -9,25 +9,7 @@ import {
   type StateStore,
 } from '../../engine/StateStore';
 
-export interface ShiftDef {
-  shift: number;
-  status: string;
-  title: string;
-  shiftMandate: string;
-  requiredTargets: string[];
-  optionalTargets: string[];
-  targetAnomalies: string[];
-  baseChaosPerShift: number;
-  monthsPerShift: number;
-  realHibernationYearsAfter: number;
-  fractalStage: number;
-  narrativeHooks?: {
-    openingKnot?: string;
-    postRequiredKnot?: string;
-    dreamKnot?: string;
-    optionalArchiveEchoId?: string | null;
-  };
-}
+export type { ShiftDef };
 
 export interface MandateStatus {
   shift: number;
@@ -46,7 +28,7 @@ export interface MandateStatus {
  */
 export class ShiftDirector {
   getShiftDef(shift: number): ShiftDef {
-    const list = shiftsData.shifts as ShiftDef[];
+    const list = shifts;
     return list.find((s) => s.shift === shift) ?? list[0];
   }
 
@@ -65,7 +47,7 @@ export class ShiftDirector {
       return [INTRO_TARGET_1_ID, INTRO_TARGET_CALIB2_ID, INTRO_TARGET_2_ID];
     }
     const unlocked = new Set<string>();
-    for (const sh of shiftsData.shifts as ShiftDef[]) {
+    for (const sh of shifts) {
       if (sh.shift <= state.shift) {
         for (const id of sh.targetAnomalies) unlocked.add(id);
       }

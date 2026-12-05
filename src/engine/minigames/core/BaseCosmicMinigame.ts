@@ -1,4 +1,4 @@
-import pacing from '../../../content/pacing.json';
+import { pacing } from '../../../content';
 import { platform } from '../../../platform/PlatformAdapter';
 import { setupRetinaCanvas } from '../canvasUtils';
 import {

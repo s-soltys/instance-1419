@@ -1,4 +1,4 @@
-import pacing from '../content/pacing.json';
+import { pacing } from '../content';
 import type { AudioEngine } from '../engine/AudioEngine';
 import type { StatusShiftEvent } from '../engine/StateStore';
 
