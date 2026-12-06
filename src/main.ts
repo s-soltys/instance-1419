@@ -9,7 +9,7 @@ import { StateStore } from './engine/StateStore';
 import { StoryletScheduler } from './engine/StoryletScheduler';
 import { TargetShowcaseScene } from './engine/TargetShowcaseScene';
 import { VoiceEngine } from './engine/voice/VoiceEngine';
-import { UIController } from './ui/UIController';
+import { AppShell } from './ui/AppShell';
 
 function bootstrap(): void {
   const appRoot = document.getElementById('app');
@@ -42,7 +42,7 @@ function bootstrap(): void {
   const minigames = new MinigameRegistry();
   const dialogue = new DialogueRunner(store, (cue) => audio.playCue(cue));
 
-  const ui = new UIController(appRoot, store, audio, voice, dialogue, scheduler, minigames, settings);
+  const ui = new AppShell(appRoot, store, audio, voice, dialogue, scheduler, minigames, settings);
   const optics = new OpticsScene(
     ui.getOpticsMount(),
     (telemetry) => ui.onOpticsTelemetry(telemetry),

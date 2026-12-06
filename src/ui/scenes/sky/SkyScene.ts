@@ -6,7 +6,8 @@ import type { SettingsStore } from '../../../engine/SettingsStore';
 import type { IntroStage, StateStore } from '../../../engine/StateStore';
 import type { TimerScope } from '../../../engine/time/Sequencer';
 import { INTRO_TARGET_1_ID, INTRO_TARGET_CALIB2_ID } from '../../../engine/StateStore';
-import type { ShiftDirector } from '../../directors/ShiftDirector';
+import { getIntroVisibleIds } from '../../../engine/flow/shiftRules';
+import { renderBearingIndex } from './bearingIndex';
 import { MAX_WAVE, MIN_WAVE } from '../../hud';
 import type { OpticalIrisStageView } from '../../views/OpticalIrisStageView';
 import { AutoDiveCountdown } from './AutoDiveCountdown';
@@ -26,7 +27,6 @@ export interface SkySceneHost {
   settingsStore: SettingsStore;
   audio: AudioEngine;
   minigames: MinigameRegistry;
-  shiftDirector: ShiftDirector;
   entryIrisStage: OpticalIrisStageView;
   /** The sky's own timer scope on the game sequencer. */
   timers: TimerScope;
@@ -271,24 +271,22 @@ export class SkyScene {
   applyIntroOpticsConstraints(stage: IntroStage): void {
     const optics = this.host.optics();
     if (!optics) return;
-    const { shiftDirector, store } = this.host;
+    const { store } = this.host;
     if (stage === 'scan_target_1') {
       optics.setVisibleTargetIds([INTRO_TARGET_1_ID]);
       optics.setMagneticDetentTarget(INTRO_TARGET_1_ID);
     } else if (stage === 'scan_target_calib2') {
-      optics.setVisibleTargetIds(
-        shiftDirector.getIntroVisibleIds(stage, store.getState()) ?? [INTRO_TARGET_1_ID, INTRO_TARGET_CALIB2_ID]
-      );
+      optics.setVisibleTargetIds(getIntroVisibleIds(stage, store.getState()));
       optics.setMagneticDetentTarget(INTRO_TARGET_CALIB2_ID);
     } else {
-      optics.setVisibleTargetIds(shiftDirector.getIntroVisibleIds(stage, store.getState()) ?? [INTRO_TARGET_1_ID]);
+      optics.setVisibleTargetIds(getIntroVisibleIds(stage, store.getState()));
       optics.setMagneticDetentTarget(null);
     }
   }
 
   renderBearingIndex(onSelect: (id: string, alreadyScanned: boolean) => void): void {
     const nav = this.host.root.querySelector<HTMLElement>('#bearing-index')!;
-    this.host.shiftDirector.renderBearingIndex(
+    renderBearingIndex(
       nav,
       this.host.optics().getAnomalySpecs(),
       this.host.store.getState(),

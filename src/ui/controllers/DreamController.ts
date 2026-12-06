@@ -11,8 +11,8 @@ import type { OpticsScene } from '../../engine/OpticsScene';
 import type { GameMode, GameState, StateStore } from '../../engine/StateStore';
 import type { StoryletScheduler } from '../../engine/StoryletScheduler';
 import type { VoiceEngine } from '../../engine/voice/VoiceEngine';
-import type { DreamDirector } from '../directors/DreamDirector';
-import type { ShiftDirector } from '../directors/ShiftDirector';
+import { renderOverseerHeaderGlyph } from '../scenes/dream/dreamHud';
+import { resolveDreamKnotForPersona } from '../../engine/flow/shiftRules';
 import type { FeedbackOverlay } from '../FeedbackOverlay';
 import type { TransitionDirector } from '../TransitionDirector';
 import type { DialogueFeedView } from '../views/DialogueFeedView';
@@ -32,8 +32,6 @@ export interface DreamControllerDeps {
   overseerDialogue: DialogueRunner;
   dreamRitual: DreamRitualOverlay;
   dreamWorld: DreamWorldScene;
-  dreamDirector: DreamDirector;
-  shiftDirector: ShiftDirector;
   transitions: TransitionDirector;
   wakeupCanvas: WakeupBriefingCanvas;
   comms: CommsController;
@@ -89,8 +87,6 @@ export class DreamController {
   private readonly overseerDialogue: DialogueRunner;
   private readonly dreamRitual: DreamRitualOverlay;
   private readonly dreamWorld: DreamWorldScene;
-  private readonly dreamDirector: DreamDirector;
-  private readonly shiftDirector: ShiftDirector;
   private readonly transitions: TransitionDirector;
   private readonly wakeupCanvas: WakeupBriefingCanvas;
   private readonly comms: CommsController;
@@ -113,8 +109,6 @@ export class DreamController {
     this.overseerDialogue = deps.overseerDialogue;
     this.dreamRitual = deps.dreamRitual;
     this.dreamWorld = deps.dreamWorld;
-    this.dreamDirector = deps.dreamDirector;
-    this.shiftDirector = deps.shiftDirector;
     this.transitions = deps.transitions;
     this.wakeupCanvas = deps.wakeupCanvas;
     this.comms = deps.comms;
@@ -419,9 +413,9 @@ export class DreamController {
         this.hideOverseerPanel();
         const candidateKnot =
           st.shift <= 1
-            ? this.shiftDirector.resolveDreamKnotForPersona(st.shift, resolvedPersonaId)
+            ? resolveDreamKnotForPersona(st.shift, resolvedPersonaId)
             : this.scheduler.pickAvailable(st, 'dream_2d')?.knot ??
-              this.shiftDirector.resolveDreamKnotForPersona(st.shift, resolvedPersonaId);
+              resolveDreamKnotForPersona(st.shift, resolvedPersonaId);
         const knot = this.dreamDialogue.hasKnot(candidateKnot)
           ? candidateKnot
           : 'dream_shift1_audit';
@@ -510,12 +504,12 @@ export class DreamController {
           if (st.mode === 'dream_2d') {
             const candidateKnot =
               st.shift <= 1
-                ? this.shiftDirector.resolveDreamKnotForPersona(
+                ? resolveDreamKnotForPersona(
                     st.shift,
                     st.activeDreamPersonaId || 'phantom_spouse'
                   )
                 : this.scheduler.pickAvailable(st, 'dream_2d')?.knot ??
-                  this.shiftDirector.resolveDreamKnotForPersona(
+                  resolveDreamKnotForPersona(
                     st.shift,
                     st.activeDreamPersonaId || 'phantom_spouse'
                   );
@@ -745,7 +739,7 @@ export class DreamController {
   }
 
   updateOverseerHeaderGlyph(s: GameState): void {
-    this.dreamDirector.renderOverseerHeaderGlyph(
+    renderOverseerHeaderGlyph(
       this.shellRefs?.overseerHeaderGlyph ?? this.root.querySelector<HTMLElement>('#overseer-header-glyph'),
       s
     );
