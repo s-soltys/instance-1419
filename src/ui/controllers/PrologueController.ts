@@ -471,7 +471,6 @@ export class PrologueController {
       this.root.querySelector('.stage')?.classList.remove('is-zoom-hint-ready');
       this.optics.setVisibleTargetIds([INTRO_TARGET_1_ID]);
       this.optics.setMagneticDetentTarget(INTRO_TARGET_1_ID);
-
       this.transitions.play({
         kind: 'aperture_boot',
         label: 'OPENING SKY APERTURE…',
@@ -480,6 +479,7 @@ export class PrologueController {
         toSelector: '#optics-layer',
         onMidpoint: () => {
           this.optics.pullInToTarget1();
+          this.host.dispatchFlow({ type: 'title.begun' }); // flow: title -> first scan
           this.store.beginFirstScan();
         },
         onComplete: () => {

@@ -223,3 +223,115 @@ describe('MAIN_FLOW (Shift 1)', () => {
     }
   });
 });
+
+describe('FlowDirector edge cases (architecture review 2)', () => {
+  it("lets the current beat's until win over a later enterOn for the same event", () => {
+    const def: FlowDef = {
+      id: 'e1',
+      shifts: [2],
+      beats: [
+        { id: 'sleep', kind: 'dream', until: { on: 'dream.slept' }, onComplete: [{ cue: 'slept.done' }] },
+        { id: 'survey', kind: 'gate', enterOn: { on: 'dream.slept' } },
+      ],
+    };
+    const h = fakeHost();
+    const flow = new FlowDirector([def], h.host);
+    expect(flow.dispatch({ type: 'dream.slept' }).beatId).toBe('survey');
+    expect(h.emitted.map((e) => e.cue)).toContain('slept.done');
+  });
+
+  it('still jumps on enterOn from an earlier beat that does not take the event', () => {
+    const def: FlowDef = {
+      id: 'e2',
+      shifts: [2],
+      beats: [
+        { id: 'wait', kind: 'gate', until: { on: 'trigger', name: 'go' } },
+        { id: 'middle', kind: 'gate', until: { on: 'trigger', name: 'never' } },
+        { id: 'survey', kind: 'gate', enterOn: { on: 'dream.slept' }, onEnter: [{ cue: 'survey.enter' }] },
+      ],
+    };
+    const h = fakeHost();
+    const flow = new FlowDirector([def], h.host);
+    expect(flow.dispatch({ type: 'dream.slept' }).beatId).toBe('survey');
+    expect(h.emitted.map((e) => e.cue)).toEqual(['survey.enter']);
+  });
+
+  it('joins after a branch with next instead of falling into the other branch', () => {
+    const def: FlowDef = {
+      id: 'e3',
+      shifts: [2],
+      beats: [
+        {
+          id: 'piece',
+          kind: 'setPiece',
+          setPiece: { id: 'eclipse' },
+          until: { on: 'setPiece.result', setPiece: 'eclipse' },
+          branches: { ok: 'after_ok', failed: 'after_failed' },
+        },
+        { id: 'after_ok', kind: 'gate', until: { on: 'trigger', name: 'done' }, next: 'join' },
+        { id: 'after_failed', kind: 'gate', until: { on: 'trigger', name: 'done' }, onEnter: [{ cue: 'failed.enter' }] },
+        { id: 'join', kind: 'gate', until: { on: 'trigger', name: 'end' }, onEnter: [{ cue: 'join.enter' }] },
+      ],
+    };
+    const h = fakeHost();
+    const flow = new FlowDirector([def], h.host);
+    expect(flow.dispatch({ type: 'setPiece.result', id: 'eclipse', result: 'ok' }).beatId).toBe('after_ok');
+    expect(flow.dispatch(trigger('done')).beatId).toBe('join');
+    expect(h.emitted.map((e) => e.cue)).not.toContain('failed.enter');
+    expect(h.emitted.map((e) => e.cue)).toContain('join.enter');
+  });
+
+  it("announces each parallel track's first beat when the parallel beat is entered", () => {
+    const def: FlowDef = {
+      id: 'e4',
+      shifts: [2],
+      beats: [
+        { id: 'start', kind: 'gate', until: { on: 'trigger', name: 'go' } },
+        {
+          id: 'both',
+          kind: 'gate',
+          parallel: [
+            { id: 'a', beats: [{ id: 'a1', kind: 'gate', until: { on: 'trigger', name: 'a' }, onEnter: [{ cue: 'a1.enter' }] }] },
+            { id: 'b', beats: [{ id: 'b1', kind: 'gate', until: { on: 'trigger', name: 'b' }, onEnter: [{ cue: 'b1.enter' }] }] },
+          ],
+        },
+      ],
+    };
+    const h = fakeHost();
+    const flow = new FlowDirector([def], h.host);
+    flow.dispatch(trigger('go'));
+    expect(h.emitted.map((e) => e.cue)).toEqual(['a1.enter', 'b1.enter']);
+  });
+
+  it('prefers a per-shift flow over the main flow that also covers the shift', () => {
+    const shift3: FlowDef = { id: 'shift3', shifts: [3], beats: [{ id: 'x', kind: 'gate', until: { on: 'trigger', name: 'x' } }] };
+    const h = fakeHost({ shift: 3, introStage: 'complete' });
+    const flow = new FlowDirector([MAIN_FLOW, shift3], h.host);
+    expect(flow.activeFlow()?.id).toBe('shift3');
+    h.state.shift = 2;
+    expect(flow.activeFlow()?.id).toBe('main');
+  });
+});
+
+describe('FlowCueRunner set pieces', () => {
+  it('starts a registered set piece with its params and warns for an unknown one', () => {
+    const runner = new FlowCueRunner({
+      check: () => true,
+      specById: () => null,
+      sky: { setDetent() {}, scheduleWhisper() {}, showGuidance() {}, showPsycheEcho() {}, setVernierNudge() {} },
+      comms: { scheduleProactive() {}, showToast() {}, queueSecondCall() {}, triggerProactiveFor() {} },
+      story: { markStoryletDone() {} },
+      after: (_k, _d, fn) => fn(),
+    });
+    const started: unknown[] = [];
+    runner.registerSetPiece('eclipse', (params) => started.push(params));
+    runner.run({ cue: 'setPiece.start', args: { id: 'eclipse', seconds: 30 } }, null);
+    expect(started).toEqual([{ seconds: 30 }]);
+    const warn = console.warn;
+    const warnings: unknown[] = [];
+    console.warn = (...a: unknown[]) => warnings.push(a);
+    runner.run({ cue: 'setPiece.start', args: { id: 'missing' } }, null);
+    console.warn = warn;
+    expect(warnings.length).toBe(1);
+  });
+});

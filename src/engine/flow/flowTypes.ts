@@ -102,6 +102,8 @@ export interface FlowBeat {
   enterOn?: FlowEventMatcher;
   /** Tracks that run alongside; the beat completes when every track has finished. */
   parallel?: FlowTrack[];
+  /** Continue at this beat id when this one completes (a join: ends a branch without running the beats after it). */
+  next?: string;
   /** For set pieces: result → id of the beat to continue at. */
   branches?: Record<string, string>;
   onEnter?: FlowCue[];

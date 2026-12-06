@@ -56,10 +56,15 @@ export class FlowDirector {
     this.host = host;
   }
 
-  /** The flow covering the current shift. */
+  /** The flow covering the current shift; a flow covering fewer shifts wins, so a per-shift flow overrides the main one. */
   activeFlow(): FlowDef | null {
     const shift = this.host.getState().shift;
-    return this.flows.find((f) => f.shifts.includes(shift)) ?? null;
+    let best: FlowDef | null = null;
+    for (const f of this.flows) {
+      if (!f.shifts.includes(shift)) continue;
+      if (!best || f.shifts.length < best.shifts.length) best = f;
+    }
+    return best;
   }
 
   currentBeat(): FlowBeat | null {
@@ -95,18 +100,10 @@ export class FlowDirector {
     const index = this.currentIndex(flow);
     const beat = index >= 0 ? flow.beats[index] : null;
 
-    // 1. Jumps: a later beat that enters on this event.
-    for (let j = Math.max(0, index + 1); j < flow.beats.length; j++) {
-      const target = flow.beats[j];
-      if (target.enterOn && this.matches(target.enterOn, event)) {
-        for (let k = Math.max(0, index); k < j; k++) this.markBeatDone(flow, flow.beats[k]);
-        this.enter(flow, j, event);
-        return { advanced: true, beatId: target.id };
-      }
-    }
-
+    // The current beat gets the event first, so its own `until` (and its onComplete cues) wins
+    // over a later beat's `enterOn` for the same event.
     if (beat) {
-      // 2. Parallel tracks of the current beat.
+      // 1. Parallel tracks of the current beat.
       if (beat.parallel && beat.parallel.length > 0) {
         const progressed = this.dispatchTracks(flow, beat, event);
         if (progressed && beat.parallel.every((t) => this.trackIndex(flow, beat, t) < 0)) {
@@ -116,12 +113,22 @@ export class FlowDirector {
         if (progressed) return { advanced: true, beatId: beat.id };
       }
 
-      // 3. The beat's own completion event.
+      // 2. The beat's own completion event.
       if (beat.until && this.matches(beat.until, event)) {
         const branch =
           event.type === 'setPiece.result' && beat.branches ? (beat.branches[event.result] ?? null) : null;
         this.complete(flow, index, event, branch);
         return { advanced: true, beatId: this.currentBeat()?.id ?? null };
+      }
+    }
+
+    // 3. Jumps: a later beat that enters on this event.
+    for (let j = Math.max(0, index + 1); j < flow.beats.length; j++) {
+      const target = flow.beats[j];
+      if (target.enterOn && this.matches(target.enterOn, event)) {
+        for (let k = Math.max(0, index); k < j; k++) this.markBeatDone(flow, flow.beats[k]);
+        this.enter(flow, j, event);
+        return { advanced: true, beatId: target.id };
       }
     }
 
@@ -183,27 +190,36 @@ export class FlowDirector {
   private complete(flow: FlowDef, index: number, event: FlowEvent, branchTo: string | null): void {
     const beat = flow.beats[index];
     this.markBeatDone(flow, beat);
-    let next = branchTo ? flow.beats.findIndex((b) => b.id === branchTo) : this.nextIndex(flow, index);
-    if (branchTo && next < 0) next = this.nextIndex(flow, index);
-    // Beats skipped by a branch count as done.
-    if (branchTo && next > index + 1) {
+    // A set-piece branch wins; otherwise `next` joins (e.g. the end of one branch skips the others).
+    const jumpTo = branchTo ?? beat.next ?? null;
+    let next = jumpTo ? flow.beats.findIndex((b) => b.id === jumpTo) : this.nextIndex(flow, index);
+    if (jumpTo && next < 0) next = this.nextIndex(flow, index);
+    // Beats skipped by a branch or join count as done.
+    if (jumpTo && next > index + 1) {
       for (let k = index + 1; k < next; k++) this.markBeatDone(flow, flow.beats[k]);
     }
     if (next >= 0 && flow.beats[next].stage !== undefined) this.host.setStage(flow.beats[next].stage as string);
     for (const cue of beat.onComplete ?? []) this.host.emit(cue, event);
-    if (next >= 0) this.announce(flow.beats[next], event);
+    if (next >= 0) this.announce(flow.beats[next], event, flow);
   }
 
   private enter(flow: FlowDef, index: number, event: FlowEvent): void {
     const beat = flow.beats[index];
     if (beat.stage !== undefined) this.host.setStage(beat.stage);
-    this.announce(beat, event);
+    this.announce(beat, event, flow);
   }
 
-  private announce(beat: FlowBeat, event: FlowEvent): void {
+  private announce(beat: FlowBeat, event: FlowEvent, flow?: FlowDef, parent?: FlowBeat): void {
     for (const cue of beat.onEnter ?? []) this.host.emit(cue, event);
     if (beat.kind === 'setPiece' && beat.setPiece) {
       this.host.emit({ cue: 'setPiece.start', args: { id: beat.setPiece.id, ...(beat.setPiece.params ?? {}) } }, event);
+    }
+    // Entering a parallel beat starts every track at its first open beat.
+    if (flow && !parent && beat.parallel) {
+      for (const track of beat.parallel) {
+        const i = this.trackIndex(flow, beat, track);
+        if (i >= 0) this.announce(track.beats[i], event, flow, beat);
+      }
     }
   }
 
@@ -227,7 +243,7 @@ export class FlowDirector {
       this.host.markDone(doneFlag(flow.id, `${beat.id}/${track.id}/${sub.id}`));
       for (const cue of sub.onComplete ?? []) this.host.emit(cue, event);
       const nextSub = this.trackIndex(flow, beat, track);
-      if (nextSub >= 0) this.announce(track.beats[nextSub], event);
+      if (nextSub >= 0) this.announce(track.beats[nextSub], event, flow, beat);
       progressed = true;
     }
     return progressed;

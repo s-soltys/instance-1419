@@ -1,5 +1,5 @@
 import { pacing, uiCopy } from '../../content';
-import type { FlowCondition, FlowCue, FlowEvent } from '../../engine/flow/flowTypes';
+import type { FlowCondition, FlowCue, FlowCueArg, FlowEvent } from '../../engine/flow/flowTypes';
 import type { AnomalySpec } from '../../engine/OpticsScene';
 
 /** What the cue handlers need from the rest of the UI. Each handler owns its own timer slot. */
@@ -30,6 +30,9 @@ export interface FlowCueHost {
 
 type CueHandler = (cue: FlowCue, event: FlowEvent | null, delayMs: number) => void;
 
+/** A bespoke set piece: takes over the stage and later dispatches `setPiece.result`. */
+export type SetPieceStarter = (params: Record<string, FlowCueArg>, event: FlowEvent | null) => void;
+
 /** Read a dotted pacing.json path such as `postScan.siblingToastDelayAfterPullbackMs`. */
 export function pacingDelay(path: string | undefined): number | null {
   if (!path) return null;
@@ -52,6 +55,7 @@ function copyFrom(table: Record<string, unknown>, key: unknown): string | null {
  */
 export class FlowCueRunner {
   private readonly handlers: Record<string, CueHandler>;
+  private readonly setPieces = new Map<string, SetPieceStarter>();
 
   constructor(h: FlowCueHost) {
     const gated = (cue: FlowCue, fn: () => void) => () => {
@@ -100,7 +104,22 @@ export class FlowCueRunner {
       'story.storyletDone': (cue) => {
         if (typeof cue.args?.id === 'string') h.story.markStoryletDone(cue.args.id);
       },
+      'setPiece.start': (cue, event, delay) => {
+        const { id, ...params } = cue.args ?? {};
+        const start = typeof id === 'string' ? this.setPieces.get(id) : undefined;
+        if (!start) {
+          console.warn(`[flow] no set piece registered for "${String(id)}"`);
+          return;
+        }
+        if (delay > 0) h.after(`flow:setPiece:${String(id)}`, delay, gated(cue, () => start(params, event)));
+        else if (h.check(cue.when)) start(params, event);
+      },
     };
+  }
+
+  /** A set-piece scene registers here; the flow's `setPiece` beats start it by id. */
+  registerSetPiece(id: string, start: SetPieceStarter): void {
+    this.setPieces.set(id, start);
   }
 
   /** Names of the cues this runner knows (the flow test checks the data against it). */
@@ -113,6 +132,7 @@ export class FlowCueRunner {
     'comms.secondCallToast',
     'comms.proactiveForTarget',
     'story.storyletDone',
+    'setPiece.start',
   ] as const;
 
   run(cue: FlowCue, event: FlowEvent | null): void {
