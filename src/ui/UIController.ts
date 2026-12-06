@@ -1,4 +1,6 @@
 import { characters, pacing, shiftsData, uiCopy } from '../content';
+import type { Binding } from './bind';
+import { MAX_WAVE, MIN_WAVE, mountHud } from './hud';
 import type { AudioEngine } from '../engine/AudioEngine';
 import { CodexEngine } from '../engine/CodexEngine';
 import { DialogueRunner, type DialogueSnapshot } from '../engine/DialogueRunner';
@@ -54,11 +56,9 @@ import { OpticalIrisStageView } from './views/OpticalIrisStageView';
 import { SettingsView } from './views/SettingsView';
 import { SignalComposerView } from './views/SignalComposerView';
 import { WakeupBriefingCanvas } from './views/WakeupBriefingCanvas';
-import { isColdBand, resolveWarmthBand } from '../engine/warmthBand';
+import { isColdBand } from '../engine/warmthBand';
 
 const CHAR_MAP = characters;
-const MIN_WAVE = 200;
-const MAX_WAVE = 1800;
 
 const SCALE_ETCH_PREFIX: Record<ScaleClass, string> = {
   planet: 'AU',
@@ -219,6 +219,7 @@ export class UIController {
   private dream!: DreamCanvas;
 
   private shellRefs!: CachedShellRefs;
+  private hud: Binding | null = null;
   private opticsRefs!: CachedOpticsHudRefs;
   private markerCache = new Map<string, MarkerDomCache>();
   private skyZoomTrackH = 92;
@@ -248,11 +249,6 @@ export class UIController {
   private lastIntroStageSig = '';
   private lastShiftGateSig = -1;
   private lastPromptKey = '';
-  private lastSurveyDotsSig = '';
-  private lastHumanityPct = -1;
-  private lastDriftElevated: boolean | null = null;
-  private lastCodexSig = '';
-  private lastWavelengthNm = -1;
   private lastMode: GameMode = 'boot';
   private lastVisSig = '';
   private lastDreamRegSig = '';
@@ -269,7 +265,6 @@ export class UIController {
     skyShellCoverage: number;
     dreamCrackBleed: number;
   } | null = null;
-  private lastHorizonArcPct = -1;
   private lastReticleScaleClass = '';
   private lastReticleTargetState = '';
   private lastReticleBriefSig = '';
@@ -600,6 +595,11 @@ export class UIController {
     });
     this.applyUserSettings(this.settingsStore.getSettings());
     this.settingsStore.subscribe((settings) => this.applyUserSettings(settings));
+    this.hud = mountHud(this.store, this.shellRefs, {
+      codexView: this.codexView,
+      getAnomalySpecs: () => this.optics.getAnomalySpecs(),
+      getUnlockedAnomalyIds: (state) => this.getUnlockedAnomalyIds(state),
+    });
     this.store.subscribe((state) => this.syncStateToUI(state));
     this.store.subscribeStatusShift((ev) => {
       if (
@@ -2034,13 +2034,6 @@ export class UIController {
     this.syncStateToUI(this.store.getState());
   }
 
-  private wavelengthBandName(nm: number): string {
-    if (nm < 420) return 'UV / X-RAY';
-    if (nm < 760) return 'VISIBLE';
-    if (nm < 1360) return 'NEAR-IR';
-    return 'MID-IR';
-  }
-
   private syncHumanityRegister(s: GameState): void {
     this.dreamDirector.syncDreamRegister(
       {
@@ -2092,121 +2085,8 @@ export class UIController {
     this.telemetry.observeMode(state);
     const refs = this.shellRefs;
 
-    if (refs.stage) {
-      if (refs.stage.dataset.mode !== state.mode) refs.stage.dataset.mode = state.mode;
-      if (refs.stage.dataset.introStage !== state.introStage) refs.stage.dataset.introStage = state.introStage;
-      const sleepExplained =
-        state.shift > 1 ||
-        state.introStage === 'complete' ||
-        Boolean(state.storyFlags?.shift1_sleep_explained);
-      const nextSleepFlag = sleepExplained ? '1' : '0';
-      if (refs.stage.dataset.sleepExplained !== nextSleepFlag) {
-        refs.stage.dataset.sleepExplained = nextSleepFlag;
-      }
-    }
-
-    // Subtle ambient warmth filament (zero numeric %)
-    if (state.humanity !== this.lastHumanityPct) {
-      this.lastHumanityPct = state.humanity;
-      const warmthBand = resolveWarmthBand(state.humanity);
-      const band = warmthBand === 'warm' ? 'high' : warmthBand === 'mid' ? 'mid' : 'low';
-      if (refs.warmthPill) {
-        refs.warmthPill.dataset.band = band;
-        refs.warmthPill.title =
-          band === 'high'
-            ? uiCopy.warmth.tooltipWarm
-            : band === 'mid'
-              ? uiCopy.warmth.tooltipMid
-              : uiCopy.warmth.tooltipCold;
-      }
-      if (refs.warmthFill) {
-        refs.warmthFill.style.width = `${Math.max(6, Math.min(100, state.humanity))}%`;
-        refs.warmthFill.style.background =
-          band === 'high' ? '#ebb062' : band === 'mid' ? '#a8b7c6' : '#7ec8e8';
-      }
-      if (refs.warmthQual) {
-        refs.warmthQual.textContent =
-          band === 'high'
-            ? uiCopy.warmth.qualifierWarm
-            : band === 'mid'
-              ? uiCopy.warmth.qualifierMid
-              : uiCopy.warmth.qualifierCold;
-      }
-    }
-
-    // Horizon arc ring + required/optional survey pips for current shift
-    if (state.anomalyProgress !== this.lastHorizonArcPct) {
-      this.lastHorizonArcPct = state.anomalyProgress;
-      if (refs.horizonArcFill) {
-        const arcCirc = 53.41;
-        const dash = (arcCirc * (1 - Math.max(0, Math.min(100, state.anomalyProgress)) / 100)).toFixed(2);
-        refs.horizonArcFill.setAttribute('stroke-dashoffset', dash);
-      }
-      if (refs.horizonArcHud) {
-        refs.horizonArcHud.title = uiCopy.hud.horizonProofTitle.replace('{pct}', String(state.anomalyProgress));
-      }
-    }
-
     const scannedSig = state.scannedAnomalyIds.join('|');
     const decodedSig = state.decodedMinigameTargets.join('|');
-    const surveyDotsSig = `${state.introStage}::${state.shift}::${scannedSig}::${decodedSig}`;
-    if (surveyDotsSig !== this.lastSurveyDotsSig) {
-      this.lastSurveyDotsSig = surveyDotsSig;
-      if (refs.surveyDots) {
-        const shiftDef = shiftsData.shifts.find((sh) => sh.shift === state.shift) ?? shiftsData.shifts[0];
-        const reqSet = new Set(shiftDef?.requiredTargets ?? []);
-        const optSet = new Set(shiftDef?.optionalTargets ?? []);
-        const shiftTargetSet = new Set(shiftDef?.targetAnomalies ?? []);
-        const unlockedSet = new Set(this.getUnlockedAnomalyIds(state));
-        const filteredSpecs = this.optics
-          .getAnomalySpecs()
-          .filter((sp) => unlockedSet.has(sp.id) && (shiftTargetSet.size === 0 || shiftTargetSet.has(sp.id)));
-
-        refs.surveyDots.innerHTML = filteredSpecs
-          .map((sp) => {
-            const dec = state.decodedMinigameTargets.includes(sp.id);
-            const sc = state.scannedAnomalyIds.includes(sp.id);
-            const roleCls = reqSet.has(sp.id) ? 'is-required' : optSet.has(sp.id) ? 'is-optional' : '';
-            return `<i class="s-dot ${roleCls} ${dec ? 'decoded' : sc ? 'scanned' : ''}" title="${sp.label}"></i>`;
-          })
-          .join('');
-      }
-    }
-
-    const driftElevated = state.chaosDrift >= 35;
-    if (driftElevated !== this.lastDriftElevated) {
-      this.lastDriftElevated = driftElevated;
-      refs.driftFlag?.classList.toggle('hidden', !driftElevated);
-    }
-
-    const prunedSig = state.prunedPersonas.join('|');
-    const codexSig = `${state.mode}|${state.shift}|${state.humanity}|${state.anomalyProgress}|${surveyDotsSig}|${state.proofDossier.length}|${prunedSig}|${state.completedStorylets.join('|')}|${state.codexUnlocks.join('|')}|${Object.entries(state.codexSeenStages).map(([k, v]) => `${k}:${v}`).join('|')}`;
-    if (codexSig !== this.lastCodexSig) {
-      this.lastCodexSig = codexSig;
-      const codexSnap = this.codexView.syncState(state);
-      if (refs.codexUnreadDot) {
-        refs.codexUnreadDot.textContent = '';
-        refs.codexUnreadDot.classList.toggle('hidden', codexSnap.totalUnread <= 0);
-      }
-      if (refs.archiveCodexHint) {
-        const priorEntry = codexSnap.entries.find((e) => e.spec.id === 'inst_prior_copies');
-        const hasArchiveUnlock = state.codexUnlocks.some((id) => /^archive_/i.test(id));
-        const hasUnreadPriorArchive =
-          state.shift >= 2 &&
-          Boolean(priorEntry?.hasUnread) &&
-          (hasArchiveUnlock ||
-            Boolean(priorEntry?.unlockedStages.some((st) => st.isNew && st.id !== 'boot_baseline')));
-        refs.archiveCodexHint.classList.toggle('hidden', !hasUnreadPriorArchive);
-      }
-    }
-
-    if (state.wavelengthNm !== this.lastWavelengthNm) {
-      this.lastWavelengthNm = state.wavelengthNm;
-      const ratio = (state.wavelengthNm - MIN_WAVE) / (MAX_WAVE - MIN_WAVE);
-      if (refs.vernierNeedle) refs.vernierNeedle.style.left = `${(ratio * 100).toFixed(2)}%`;
-      if (refs.waveLabel) refs.waveLabel.textContent = `${this.wavelengthBandName(state.wavelengthNm)} · ${state.wavelengthNm} nm`;
-      if (refs.vernierTrack) refs.vernierTrack.setAttribute('aria-valuenow', String(state.wavelengthNm));
-    }
 
     // Sync background layers cleanly (keeping live DreamCanvas or OpticsScene alive behind boot overlay,
     // while keeping TargetShowcaseScene lazy until a 3D-backdrop minigame launches!)
@@ -2641,7 +2521,6 @@ export class UIController {
     this.lastPromptKey = '';
     this.lastOpticsDecodedSig = '';
     this.lastDreamAnomalySig = '';
-    this.lastHorizonArcPct = -1;
     this.lastReticleScaleClass = '';
     this.lastReticleTargetState = '';
     if (this.opticsRefs?.reticleEl) {
@@ -2653,6 +2532,7 @@ export class UIController {
     this.optics.setDecodedTargetIds?.(new Set());
     this.setDevAnomalyOverride(null);
     this.store.reset();
+    this.hud?.refresh();
     this.renderBearingIndex();
     this.prologue.enterPrologueBreath();
   }
