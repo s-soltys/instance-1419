@@ -1,4 +1,5 @@
 import type { GameState, IntroStage, StateStore } from '../../engine/StateStore';
+import type { Intent } from '../input';
 import type { MinigameHostView } from '../views/MinigameHostView';
 
 /**
@@ -16,6 +17,8 @@ export interface PlaytestConsoleHost {
   store: StateStore;
   minigameHost: MinigameHostView;
   jumpToIntroStage?: (stage: IntroStage) => void;
+  /** The game's intent dispatcher: the same entry point buttons and the keyboard use. */
+  dispatch?: (intent: Intent) => boolean;
 }
 
 /** Shift 1 scene checkpoints, in play order (same jumps as the overlay's Scenes tab). */
@@ -66,6 +69,7 @@ export interface PlaytestConsoleApi {
   solveStage(): PlaytestActionResult;
   solveMinigame(): PlaytestActionResult;
   jump(stage: IntroStage): PlaytestActionResult;
+  dispatch(intent: Intent): PlaytestActionResult;
 }
 
 const HELP = [
@@ -74,6 +78,7 @@ const HELP = [
   '  solveStage()    solve the current stage of the live instrument with its real win condition',
   '  solveMinigame() solve every remaining stage; the instrument completes through its normal path',
   `  jump(stage)     skip to a Shift 1 checkpoint: ${PLAYTEST_JUMP_STAGES.join(', ')}`,
+  "  dispatch(intent) send a player intent, e.g. dispatch({ type: 'codex.toggle' }) or { type: 'confirm' }",
   'Dismiss the instrument brief first: solving is refused while it holds input.',
 ].join('\n');
 
@@ -157,6 +162,14 @@ export function createPlaytestConsole(host: PlaytestConsoleHost): PlaytestConsol
       }
       host.jumpToIntroStage(stage);
       return result(true, `Jumped to ${stage}.`);
+    },
+    dispatch: (intent) => {
+      if (!host.dispatch) return result(false, 'Intent dispatch is unavailable.');
+      if (!intent || typeof intent !== 'object' || typeof intent.type !== 'string') {
+        return result(false, 'Pass an intent object such as { type: "confirm" }.');
+      }
+      const handled = host.dispatch(intent);
+      return result(handled, handled ? `Dispatched ${intent.type}.` : `${intent.type} had no effect here.`);
     },
   };
 }
