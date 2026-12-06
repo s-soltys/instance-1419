@@ -12,9 +12,9 @@ import { getInstrumentSchematic } from '../../InstrumentSchematics';
 import type { TransitionDirector } from '../../TransitionDirector';
 import type { MinigameHostView } from '../../views/MinigameHostView';
 import type { OpticalIrisStageView } from '../../views/OpticalIrisStageView';
-import { getScaleLabel } from '../sky/scaleGlyphs';
+import { getScaleLabel } from '../shared/scaleGlyphs';
 import type { BriefPhase } from '../sky/SkyScene';
-import type { SkyRefs } from '../sky/skyRefs';
+import type { SkyRefs } from '../shared/skyRefs';
 import { InstrumentHintView } from './InstrumentHintView';
 
 /** What an instrument session needs from the rest of the game. */

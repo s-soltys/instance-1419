@@ -29,7 +29,7 @@ import { HibernationInterludeView } from '../HibernationInterludeView';
 import type { IntentDispatcher } from '../input';
 import { InstrumentSession } from '../scenes/instrument/InstrumentSession';
 import { SkyScene } from '../scenes/sky/SkyScene';
-import { querySkyRefs, type SkyRefs } from '../scenes/sky/skyRefs';
+import { querySkyRefs, type SkyRefs } from '../scenes/shared/skyRefs';
 import { renderShellHtml } from '../shellTemplate';
 import { StatusShiftOverlay } from '../StatusShiftOverlay';
 import { TransitionDirector } from '../TransitionDirector';

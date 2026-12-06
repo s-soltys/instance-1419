@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import type { StateStore } from '../../src/engine/StateStore';
-import { createPlaytestConsole } from '../../src/ui/dev/playtestConsole';
+import { createPlaytestConsole } from '../../src/dev/playtestConsole';
 import {
   createKeyboardAdapter,
   InputAdapterSlot,

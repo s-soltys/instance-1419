@@ -3,8 +3,8 @@ import type { AudioEngine } from '../engine/AudioEngine';
 import type { MinigameRegistry } from '../engine/minigames/MinigameRegistry';
 import type { EndingId, GameMode, GameState, IntroStage, StateStore } from '../engine/StateStore';
 import type { VoiceEngine } from '../engine/voice/VoiceEngine';
-import { renderSpeakerAvatar } from './SpeakerAvatar';
-import type { TransitionKind } from './TransitionDirector';
+import { renderSpeakerAvatar } from '../ui/SpeakerAvatar';
+import type { TransitionKind } from '../ui/TransitionDirector';
 import { isColdBand } from '../engine/warmthBand';
 
 export interface DevPerfSnapshot {
@@ -1150,4 +1150,4 @@ export class DevHarness {
     if (gBleedVal) gBleedVal.textContent = `${bleedPct}%`;
   }
 }
-export { createDevBridge } from './dev/devBridge';
+export { createDevBridge } from './devBridge';

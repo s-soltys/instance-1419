@@ -1,6 +1,6 @@
-import type { GameState, IntroStage, StateStore } from '../../engine/StateStore';
-import type { Intent } from '../input';
-import type { MinigameHostView } from '../views/MinigameHostView';
+import type { GameState, IntroStage, StateStore } from '../engine/StateStore';
+import type { Intent } from '../ui/input';
+import type { MinigameHostView } from '../ui/views/MinigameHostView';
 
 /**
  * `window.__i1419` — a console API for automated (AI) playtests.

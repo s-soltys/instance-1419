@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SolvabilityDiagnostics, SolvabilityHarness } from '../../src/engine/minigames/types';
 import type { StateStore } from '../../src/engine/StateStore';
-import { createPlaytestConsole } from '../../src/ui/dev/playtestConsole';
+import { createPlaytestConsole } from '../../src/dev/playtestConsole';
 import type { MinigameHostView } from '../../src/ui/views/MinigameHostView';
 
 function fakeStore(): StateStore {

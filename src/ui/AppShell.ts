@@ -10,7 +10,7 @@ import type { StoryletScheduler } from '../engine/StoryletScheduler';
 import type { TargetShowcaseScene } from '../engine/TargetShowcaseScene';
 import type { VoiceEngine } from '../engine/voice/VoiceEngine';
 import type { Binding } from './bind';
-import type { DevBridgeHost } from './dev/devBridge';
+import type { DevBridgeHost } from '../dev/devBridge';
 import { mountHud } from './hud';
 import { getUnlockedAnomalyIds } from '../engine/flow/shiftRules';
 import { InputAdapterSlot, IntentDispatcher } from './input';
@@ -114,7 +114,7 @@ export class AppShell {
       import.meta.env.VITE_DEV_TOOLS !== '0' &&
       (import.meta.env.DEV || new URLSearchParams(window.location.search).get('dev') === '1')
     ) {
-      void import('./DevHarness').then(({ DevHarness, createDevBridge }) => {
+      void import('../dev/DevHarness').then(({ DevHarness, createDevBridge }) => {
         new DevHarness(p.store, p.audio, p.voice, p.minigames, createDevBridge(this.devHost()));
       });
     }

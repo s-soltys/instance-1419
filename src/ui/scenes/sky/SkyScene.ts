@@ -13,7 +13,7 @@ import type { OpticalIrisStageView } from '../../views/OpticalIrisStageView';
 import { AutoDiveCountdown } from './AutoDiveCountdown';
 import { SkyInstrumentView } from './SkyInstrumentView';
 import { resolveSkyPrompt } from './skyPrompt';
-import type { SkyRefs } from './skyRefs';
+import type { SkyRefs } from '../shared/skyRefs';
 import { SkyWhisper } from './SkyWhisper';
 
 /** Phase of the reticle instrument brief; owned by the shell until the instrument session lands. */
