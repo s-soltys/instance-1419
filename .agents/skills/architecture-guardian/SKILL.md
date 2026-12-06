@@ -24,6 +24,7 @@ The canonical table is `docs/ARCHITECTURE.md` §1.1 (dependencies point down onl
 - **New scene:** `src/ui/scenes/<name>/` with a `<Name>Scene` class taking a host interface; construct it in `ui/shell/composeShell.ts`; add it to `ShellParts`; route its intents in `ui/shell/IntentRouter.ts`.
 - **New intent:** extend the union in `intents.ts`, handle it in `IntentRouter.handle` (the `never` check fails tsc otherwise), bind keys in `keyboardAdapter.ts`.
 - **New engine rule:** a pure function module (see `engine/flow/shiftRules.ts`) with a unit test; keep copy in content.
+- **New state field or action:** field in `GameState` + `createInitialState` + one `STATE_SLICES` entry (`engine/state/savedSlices.ts`); action in its slice class under `engine/state/` with a one-line `StateStore` delegate. Changing the stored shape needs a schema bump and a migration test.
 
 ## Review Recipe
 1. `npm run lint && npm run typecheck`.

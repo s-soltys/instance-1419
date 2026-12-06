@@ -162,10 +162,12 @@ export interface GameState {
   endingVariant: string | null;
 }
 
-export const SAVE_SCHEMA_VERSION = 8;
-export const STORAGE_KEY = 'instance_1419_state_v8';
+/** v9 stores the state grouped by feature slice (src/engine/state/savedSlices.ts). */
+export const SAVE_SCHEMA_VERSION = 9;
+export const STORAGE_KEY = 'instance_1419_state_v9';
 export const META_STORAGE_KEY = 'instance_1419_meta_v1';
 export const LEGACY_STORAGE_KEYS = [
+  'instance_1419_state_v8',
   'instance_1419_state_v7',
   'instance_1419_state_v6',
   'instance_1419_state_v5',
