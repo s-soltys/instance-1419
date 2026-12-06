@@ -698,12 +698,13 @@ describe('AppShell <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(appRoot.querySelector('#comms-header-title')?.textContent).toBe('14 LIGHT-MIN · 14m LAG');
 
     // #4a: Opening Feedback via F8 immediately suppresses VoiceEngine & mutes AudioEngine, and restores on close
+    // (the overlay chunk loads on first use, so the dialog opens once that import resolves)
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F8' }));
-    expect(voice.setSuppressed).toHaveBeenCalledWith(true);
-    expect(audio.setModalAudioSuppression).toHaveBeenCalledWith('muted');
     await vi.waitFor(() => {
       expect(document.querySelector('#fb-dialog')?.hasAttribute('open')).toBe(true);
     });
+    expect(voice.setSuppressed).toHaveBeenCalledWith(true);
+    expect(audio.setModalAudioSuppression).toHaveBeenCalledWith('muted');
     // Spacebar inside open Feedback dialog must not advance BootView prologue
     const visualBeforeSpace = appRoot.querySelector<HTMLElement>('#boot-screen')?.dataset.bootVisual;
     window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));

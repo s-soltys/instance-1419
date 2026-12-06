@@ -25,5 +25,7 @@ export function applyUserSettings(p: ShellParts, s: UserSettings): void {
   if (stage) {
     stage.dataset.textSize = s.textSize;
   }
-  p.feedbackOverlay?.setFloatingPillVisible(s.feedbackMode || p.feedbackUrlEnabled);
+  const showPill = s.feedbackMode || p.feedbackUrlEnabled;
+  if (p.feedbackOverlay) p.feedbackOverlay.setFloatingPillVisible(showPill);
+  else if (showPill) void p.ensureFeedbackOverlay();
 }
