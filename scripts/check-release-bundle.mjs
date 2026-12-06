@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // Asserts a release build (VITE_DEV_TOOLS=0) shipped no Director tooling:
-// no DevHarness / studio chunks, no studio entry points, and no `window.__i1419` playtest console.
+// no DevHarness / studio chunks or styles, no studio entry points, and no `window.__i1419` playtest console.
 const ROOT = path.resolve(process.cwd());
 const outDir = path.join(ROOT, process.argv[2] ?? 'dist-release');
 const assetsDir = path.join(outDir, 'assets');
@@ -13,6 +13,8 @@ if (!fs.existsSync(assetsDir)) {
 }
 
 const FORBIDDEN_CHUNKS = [/^DevHarness-/, /^DreamStudioApp-/, /^CastStudioApp-/, /^EndgameStudioApp-/];
+// The Director Overlay's stylesheet lives in src/dev/devHarness.css and must ride in the DevHarness chunk.
+const FORBIDDEN_CSS = ['#qa-harness-root', '.qa-pull-tab'];
 const FORBIDDEN_SYMBOLS = ['mountDreamStudio', 'mountCastStudio', 'mountEndgameStudio', 'class DevHarness', '__i1419'];
 
 let errors = 0;
@@ -20,6 +22,15 @@ for (const file of fs.readdirSync(assetsDir)) {
   if (FORBIDDEN_CHUNKS.some((rx) => rx.test(file))) {
     console.error(`[check-release-bundle] Dev-only chunk present in release build: assets/${file}`);
     errors++;
+  }
+  if (file.endsWith('.css')) {
+    const css = fs.readFileSync(path.join(assetsDir, file), 'utf8');
+    for (const sel of FORBIDDEN_CSS) {
+      if (css.includes(sel)) {
+        console.error(`[check-release-bundle] Dev-only style "${sel}" found in assets/${file}`);
+        errors++;
+      }
+    }
   }
   if (file.endsWith('.js')) {
     const src = fs.readFileSync(path.join(assetsDir, file), 'utf8');

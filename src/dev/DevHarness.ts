@@ -1,3 +1,4 @@
+import './devHarness.css';
 import { shiftsData } from '../content';
 import type { AudioEngine } from '../engine/AudioEngine';
 import type { MinigameRegistry } from '../engine/minigames/MinigameRegistry';
@@ -16,7 +17,6 @@ export interface DevPerfSnapshot {
   textures: number;
   dpr: number;
 }
-
 export interface DevHarnessBridge {
   openMode(mode: GameMode): void;
   jumpToIntroStage(stage: IntroStage): void;
