@@ -8,7 +8,7 @@ import { FeedbackStore } from '../../src/engine/feedback/FeedbackStore';
 import type { FeedbackNoteRecord } from '../../src/engine/feedback/types';
 import { buildZipBlob, crc32 } from '../../src/engine/feedback/zipBuilder';
 import { SettingsStore } from '../../src/engine/SettingsStore';
-import { FeedbackOverlay } from '../../src/ui/FeedbackOverlay';
+import { FeedbackOverlay } from '../../src/ui/views/FeedbackOverlay';
 
 function makeSampleNote(overrides?: Partial<FeedbackNoteRecord>): FeedbackNoteRecord {
   const shotBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);

@@ -6,7 +6,7 @@ import {
   renderSpeakerAvatar,
   updateAvatarVoiceAnimations,
   type OverseerAvatarVariant,
-} from '../ui/SpeakerAvatar';
+} from '../ui/kit/SpeakerAvatar';
 import {
   STUDIO_ROSTER,
   type AuditionClip,

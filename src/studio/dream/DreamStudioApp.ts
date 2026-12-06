@@ -1,5 +1,5 @@
 import './dreamStudio.css';
-import { renderObjectGlyph } from '../../ui/SpeakerAvatar';
+import { renderObjectGlyph } from '../../ui/kit/SpeakerAvatar';
 import { DreamAudioEngine } from './dreamAudio';
 import {
   CLOUD_PALETTE_LABELS,

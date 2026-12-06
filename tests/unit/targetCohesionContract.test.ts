@@ -5,7 +5,7 @@ import { MINIGAME_CATALOG } from '../../src/engine/minigames/MinigameRegistry';
 import type { TargetScaleClass } from '../../src/engine/minigames/types';
 import { createInitialState } from '../../src/engine/StateStore';
 import { StoryletScheduler, type StoryletSpec } from '../../src/engine/StoryletScheduler';
-import { getInstrumentSchematic } from '../../src/ui/InstrumentSchematics';
+import { getInstrumentSchematic } from '../../src/ui/kit/InstrumentSchematics';
 
 const DISALLOWED_LICENSE_RX = /\b(?:CC\s*BY-SA|CC\s*BY-NC|GPL|AGPL)\b/i;
 

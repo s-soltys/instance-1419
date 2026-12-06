@@ -9,7 +9,7 @@ import { StateStore } from './engine/StateStore';
 import { StoryletScheduler } from './engine/StoryletScheduler';
 import { TargetShowcaseScene } from './engine/TargetShowcaseScene';
 import { VoiceEngine } from './engine/voice/VoiceEngine';
-import { AppShell } from './ui/AppShell';
+import { AppShell } from './ui/shell/AppShell';
 
 function bootstrap(): void {
   const appRoot = document.getElementById('app');

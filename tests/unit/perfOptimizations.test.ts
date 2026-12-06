@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DialogueRunner } from '../../src/engine/DialogueRunner';
 import { StateStore } from '../../src/engine/StateStore';
 import { TelemetryLogger } from '../../src/engine/TelemetryLogger';
-import { renderSpeakerAvatar, updateAvatarVoiceAnimations } from '../../src/ui/SpeakerAvatar';
+import { renderSpeakerAvatar, updateAvatarVoiceAnimations } from '../../src/ui/kit/SpeakerAvatar';
 import { DialogueFeedView } from '../../src/ui/views/DialogueFeedView';
 import {
   createMockAudioEngine,

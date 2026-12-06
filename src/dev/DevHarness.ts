@@ -4,8 +4,8 @@ import type { AudioEngine } from '../engine/AudioEngine';
 import type { MinigameRegistry } from '../engine/minigames/MinigameRegistry';
 import type { EndingId, GameMode, GameState, IntroStage, StateStore } from '../engine/StateStore';
 import type { VoiceEngine } from '../engine/voice/VoiceEngine';
-import { renderSpeakerAvatar } from '../ui/SpeakerAvatar';
-import type { TransitionKind } from '../ui/TransitionDirector';
+import { renderSpeakerAvatar } from '../ui/kit/SpeakerAvatar';
+import type { TransitionKind } from '../ui/kit/TransitionDirector';
 import { isColdBand } from '../engine/warmthBand';
 
 export interface DevPerfSnapshot {

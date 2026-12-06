@@ -1,27 +1,27 @@
-import { uiCopy } from '../content';
-import type { AudioEngine } from '../engine/AudioEngine';
-import type { DialogueRunner } from '../engine/DialogueRunner';
-import type { DreamCanvas } from '../engine/DreamCanvas';
-import type { MinigameRegistry } from '../engine/minigames/MinigameRegistry';
-import type { AnomalySpec, OpticsScene, OpticsTelemetry } from '../engine/OpticsScene';
-import type { SettingsStore } from '../engine/SettingsStore';
-import type { StateStore } from '../engine/StateStore';
-import type { StoryletScheduler } from '../engine/StoryletScheduler';
-import type { TargetShowcaseScene } from '../engine/TargetShowcaseScene';
-import type { VoiceEngine } from '../engine/voice/VoiceEngine';
-import type { Binding } from './bind';
-import type { DevBridgeHost } from '../dev/devBridge';
-import { mountHud } from './hud';
-import { getUnlockedAnomalyIds } from '../engine/flow/shiftRules';
-import { InputAdapterSlot, IntentDispatcher } from './input';
-import { applyUserSettings } from './shell/applyUserSettings';
-import { AvatarVoiceLoop } from './shell/AvatarVoiceLoop';
-import { bindShellEvents } from './shell/bindShellEvents';
-import { composeShell, type ShellHooks, type ShellParts } from './shell/composeShell';
-import { createFeedbackOverlay, getPerfSnapshotData } from './shell/feedbackContext';
-import { IntentRouter } from './shell/IntentRouter';
-import { resetRun } from './shell/resetRun';
-import { StageSync } from './shell/StageSync';
+import { uiCopy } from '../../content';
+import type { AudioEngine } from '../../engine/AudioEngine';
+import type { DialogueRunner } from '../../engine/DialogueRunner';
+import type { DreamCanvas } from '../../engine/DreamCanvas';
+import type { MinigameRegistry } from '../../engine/minigames/MinigameRegistry';
+import type { AnomalySpec, OpticsScene, OpticsTelemetry } from '../../engine/OpticsScene';
+import type { SettingsStore } from '../../engine/SettingsStore';
+import type { StateStore } from '../../engine/StateStore';
+import type { StoryletScheduler } from '../../engine/StoryletScheduler';
+import type { TargetShowcaseScene } from '../../engine/TargetShowcaseScene';
+import type { VoiceEngine } from '../../engine/voice/VoiceEngine';
+import type { Binding } from '../kit/bind';
+import type { DevBridgeHost } from '../../dev/devBridge';
+import { mountHud } from '../hud';
+import { getUnlockedAnomalyIds } from '../../engine/flow/shiftRules';
+import { InputAdapterSlot, IntentDispatcher } from '../input';
+import { applyUserSettings } from './applyUserSettings';
+import { AvatarVoiceLoop } from './AvatarVoiceLoop';
+import { bindShellEvents } from './bindShellEvents';
+import { composeShell, type ShellHooks, type ShellParts } from './composeShell';
+import { createFeedbackOverlay, getPerfSnapshotData } from './feedbackContext';
+import { IntentRouter } from './IntentRouter';
+import { resetRun } from './resetRun';
+import { StageSync } from './StageSync';
 
 /**
  * The app shell (decision D2): mounts the DOM, composes the scenes (shell/composeShell.ts),
@@ -114,7 +114,7 @@ export class AppShell {
       import.meta.env.VITE_DEV_TOOLS !== '0' &&
       (import.meta.env.DEV || new URLSearchParams(window.location.search).get('dev') === '1')
     ) {
-      void import('../dev/DevHarness').then(({ DevHarness, createDevBridge }) => {
+      void import('../../dev/DevHarness').then(({ DevHarness, createDevBridge }) => {
         new DevHarness(p.store, p.audio, p.voice, p.minigames, createDevBridge(this.devHost()));
       });
     }

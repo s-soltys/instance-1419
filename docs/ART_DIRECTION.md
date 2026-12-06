@@ -70,7 +70,7 @@ The defining aesthetic of *Instance-1419* is the **visceral contrast between col
 
 ## 3.5 Leading Color & Bespoke SVG Icon Grammar
 * **Orthogonal Choice-Plate Spectrum (Sacred):** Inquiry / Explore (`#80c2db` Cerulean-Cyan with `?` badge), Forward / Consequential (`#ebb062` Burnished Terracotta-Amber everywhere, including Comms), Permanent Prune (`#e27880` Crimson Hold-to-Commit). Never render `.choice-affinity-dot`.
-* **Waking & Internal SVG Icons (`src/ui/SpeakerAvatar.ts`):**
+* **Waking & Internal SVG Icons (`src/ui/kit/SpeakerAvatar.ts`):**
   * `overseer` (`#d8ecfa`): Eye-less broken caliper reticle (`reticle_default` / `accommodate` / `fractured`) plus rare deadpan minimal glyph (`crude_smiley`) inside untouched clinical chrome (zero cartoon props).
   * `sibling_primary` (`#6fd6b6`) & `sibling_secondary` (`#b8d474`): Reactive Twin-Arc Phase Waveforms (canted `22°` for `1418`; desaturates and steps into square waves when pruned `<45%`).
   * `archive_echo` (`#a89f91`): Fragmented black-box decaying bars inside `[ ]` brackets.

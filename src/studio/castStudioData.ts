@@ -1,5 +1,5 @@
 import { characters, musicCatalog as musicCatalogData, voiceProfilesData } from '../content';
-import type { OverseerAvatarVariant } from '../ui/SpeakerAvatar';
+import type { OverseerAvatarVariant } from '../ui/kit/SpeakerAvatar';
 
 export interface StudioArcBeat {
   label: string;
