@@ -51,7 +51,7 @@ Shifts `2–6` ship **one Shift at a time** along a fixed cross-persona sequence
    * **Step 1 — `narrative-director` (Shift Cohesion Packet):** Locks `shifts.json` v2 (`shiftMandate`, `requiredTargets` [2 in Shifts 2–6; 3 in Shift 1] + `optionalTargets` [1–2], `anomalyPhase`, `narrativeHooks`), `storylets.json` trigger rules, and the narrative fields of `anomalies.json` v2 (`scaleClass`, `anomalyRole`, `preScanBrief`, `postScanEcho`, `proofContribution`, `spoilerFloorShift`).
    * **Step 2 — `visual-shader-director` + `astro-asset-curator`:** Supplies commercial-safe real-sky coordinates (`realCatalogRef` + `star_catalog_10ly.bin`), 15-plate `plateId` wiring, 6-class Zeiss SVG scale markers, `skyRevealTier`, `fractalStage` shaders (`docs/ART_DIRECTION.md` §2.5), and **`>= 3` room-registered conversational `postureVariants`** derived from `base` for every Dream Persona appearing in the shift (`docs/ART_DIRECTION.md` §3)—with a **distinct setting/place per separate shift encounter** and **single-position stability within each conversation**, visually verified against the **Wiped Facial Abstraction** gate (soft impasto hollows matching `dream_upload_witness_impasto.webp`, zero sharp pupils/sclera/catchlights).
    * **Step 3 — `ink-dialogue-writer` (+ `prose-critic` + `consistency-auditor` via `shift_factory.py`):** Fans out disjoint target/dream `.ink` scenes referencing `storyFlag` / scan-quota Ink variables (`docs/VOICE_GUIDE.md` §1.5–§1.7) and choreographing `# tableau:<pose>` posture shifts strictly within that conversation's single setting (`base` + `postureVariants`, never mixing `beat2*`/`beat3_*`/`farewell` mid-conversation), runs parallel `prose-critic` + `consistency-auditor` `{pass, issues[]}` checks, and retries failing files before fast verification.
-   * **Step 4 — `game-systems-engineer`:** Wires `MinigameRegistry.supportedScales`, `anomalyBleed` on `MinigameStateVector`, `StoryletScheduler` conditions, `3.6s` `optical_dive` handover + `#mg-finale-snippet` + `.sky-marker.decoded`, and flips the shift's `shifts.json` `status` from `"planned"` to `"implemented"`.
+   * **Step 4 — `game-systems-engineer`:** Wires `MinigameRegistry.supportedScales`, `anomalyBleed` on `MinigameStateVector`, `StoryletScheduler` conditions, `3.6s` `optical_dive` handover + `#mg-finale-snippet` + `.sky-marker.decoded`, and flips the shift's `shifts.json` `status` from `"planned"` to `"implemented"`. Shift progression (beats, set pieces, parallel tracks, cues) is authored as data in `src/engine/flow/` per the `flow-author` skill, never as `introStage` branches in scenes.
    * **Step 5 — Review Pack, Confirm VO, Voice QA & Playtest (`voice-critic` + `playtest-verifier` + `consistency-auditor`):** Run `npm run verify:fast`, `npm run export:review` (`artifacts/shift_review.html`), present the Review Pack to the Director, **ask for confirmation before `npm run generate:voices -- --shift=N`**, run `npm run audit:voices:strict` + independent `voice-critic` listening audit on generated clips/prompts, run targeted Playwright (`--smoke` / `--flows=`), and playtest live before starting the next Shift.
 
 2. **Split Write Ownership on `src/content/anomalies.json`:**
@@ -105,7 +105,7 @@ instance-1419/
 ├── .agents/
 │   ├── hooks.json                   # SessionStart, PreToolUse & Stop lifecycle guards
 │   ├── personas/                    # 6 lean role mandates pointing to SSOT docs
-│   └── skills/                      # 11 modular domain skills (incl. prose-critic, voice-critic, ai-playtest)
+│   └── skills/                      # 13 modular domain skills (incl. prose-critic, voice-critic, ai-playtest, flow-author, architecture-guardian)
 ├── scripts/                         # Verification, export, voice, hooks & run_workflow scripts
 │   ├── hooks/                       # session-start.mjs, pre-tool-guard.mjs, stop-verify.mjs
 │   ├── workflows/                   # shift_factory.py, playtest_personas.py
@@ -120,7 +120,11 @@ instance-1419/
 │   ├── check-hygiene.mjs            # Orphaned TS/JSON & retired zombie-architecture guard
 │   └── e2e-visual.mjs               # Playwright E2E + visual checks (`--smoke` / `--flows=` / `--mg=`)
 └── src/
-    ├── engine/                      # Three.js optics, 2D dream shader, 21 instruments, Ink, Audio/VO, ?dev=1
+    ├── engine/                      # State, rules, Ink, Audio/VO, Three.js optics, 2D dream shader, 21 instruments
+    │   └── flow/                    # Story flow as data: mainFlow.ts + FlowDirector, shift/comms rules (DOM-free)
+    ├── ui/                          # AppShell + shell/ (composition, intents, stage sync), scenes/, controllers/, views/, hud/, input/
+    ├── dev/                         # ?dev=1 Director Overlay, dev bridge, window.__i1419 console (lazy, stripped from release)
+    ├── studio/                      # Dev-only visual labs (lazy, stripped from release)
     ├── content/                     # shifts.json, anomalies.json, balance.json, characters.json, pronunciation.json, dialogue/*.ink
     └── platform/                    # PlatformAdapter.ts (localStorage now -> Electron/Capacitor in Phase 6)
 ```
@@ -135,12 +139,12 @@ instance-1419/
 | **2. Narrative Director** | `CANON.md`, `BEAT_SHEET.md`, `VOICE_GUIDE.md`, `shifts.json`, `storylets.json`, `balance.json`, `anomalies.json` (narrative fields) | Architects the 6-shift arc & Shift Cohesion Packets, Overseer desync timeline, 9-Persona pool (`2 Fixed + 2 rotating`), `3/2+optional` scans/shift, `spoilerFloorShift`, and `H%`/Chaos math. | Never explains volunteer motive or human evolution; never writes engine code or edits optical/catalog fields in `anomalies.json`. |
 | **3. Ink Dialogue Writer** | `src/content/dialogue/*.ink` | Drafts grounded, plain-English `.ink` scenes honoring `VOICE_GUIDE.md` (§1.5–§1.7) and target-flag reactivity (`decoded_*`, `anomalyPhase`) with unvoiced micro-echoes. | Never names loved ones or addresses protagonist as `1419`; stays within VO length limits; passes `prose-critic` before export. |
 | **4. Visual & Shader Director** | `ART_DIRECTION.md`, `src/engine/shaders/*`, `characters.json`, `anomalies.json` (spatial/optical fields), `assets/*` | Authors 3D/2D GLSL shaders, 6-stage filigree fractal shell, 6-class Zeiss scale markers, real-sky 10-ly catalog (`star_catalog_10ly.bin`), swappable Dream Persona paintings, and `MANIFEST.json` curation. | Must keep 2D portraits swappable via `characters.json`, log 100% of assets in `MANIFEST.json` (zero `CC BY-SA`), and preserve `narrative-director` fields in `anomalies.json`. |
-| **5. Game Systems Engineer** | `src/engine/*`, `src/platform/*`, `src/ui/*` | Builds strict TS runtime systems, `MinigameRegistry.supportedScales` & `anomalyBleed`, `StoryletScheduler`, `3.6s` `optical_dive` handover + `#mg-finale-snippet`, `.sky-marker.decoded`, Web Audio + `VoiceEngine`, `TelemetryLogger` v2, `?dev=1`, and `PlatformAdapter`. | Zero hardcoded prose/balance in `src/engine/`; zero Electron/Capacitor until Phase 6. |
+| **5. Game Systems Engineer** | `src/engine/*` (incl. `flow/`), `src/platform/*`, `src/ui/*`, `src/dev/*` | Builds strict TS runtime systems, `MinigameRegistry.supportedScales` & `anomalyBleed`, `StoryletScheduler`, `3.6s` `optical_dive` handover + `#mg-finale-snippet`, `.sky-marker.decoded`, Web Audio + `VoiceEngine`, `TelemetryLogger` v2, `?dev=1`, and `PlatformAdapter`. | Zero hardcoded prose/balance in `src/engine/`; zero Electron/Capacitor until Phase 6. |
 | **6. Consistency & QA Auditor** | `scripts/*`, `tests/*` (read-only on `src/`) | **Independent critic.** Runs `npm run verify:fast` (including mechanical cohesion/style gates) + targeted Playwright (`--smoke`/`--flows=`) and qualitative SSOT audits, deferring full 21-game sweeps to CI. | Never silently edits creative work; returns typed `{pass, issues[]}` fix tickets; blocks orphan targets, scale mismatches, spoiler leaks, or unwired `implemented` shifts. |
 
 ---
 
-## 5. The 11 Modular Skills (`.agents/skills/*/SKILL.md`)
+## 5. The 13 Modular Skills (`.agents/skills/*/SKILL.md`)
 
 1. **`plot-architect`** — 2-hour pacing (`105–135 min`, `12k–16k` words), Shift 1 (`3+1`) & Shifts 2–6 (`2+1..2`) scans, `1+8` Dream Personas (`2 Fixed + 2 rotating`), Overseer desync, `balance.json` & `sim-playthroughs.mjs`.
 2. **`ink-dialogue-writer`** — Non-abrupt `.ink` authoring per `docs/VOICE_GUIDE.md`, `◇` Q&A hubs, choice tags, `# tableau:<pose>` dream posture choreography (`docs/ART_DIRECTION.md` §3), `150..8,000` module word bounds, HTML Review Pack export, mandatory `prose-critic`, ask-before-VO-gen.
@@ -153,3 +157,5 @@ instance-1419/
 9. **`consistency-auditor`** — Runs `npm run verify:fast` (Gates 1–8b incl. `audit:voices`) + targeted Playwright checks during dev + qualitative SSOT audit returning line-referenced fix tickets.
 10. **`playtest-verifier`** — Headless Playwright verification (`npm run test:visual:smoke` / `--flows=` for dev; full `1280x720` & `844x390` suite in CI) + 1-click Ending JSON telemetry synthesis.
 11. **`ai-playtest`** — Outside-model first-time playthrough (OpenCode + DeepSeek via Playwright MCP, video + tagged `notes.md`), with the dev-only `window.__i1419` console (`status`/`solveStage`/`solveMinigame`/`jump`) as a stuck-minigame safety net; every claim is verified against code and canon before reporting.
+12. **`flow-author`** — Shift progression as data in `src/engine/flow/` (beats, conditions, parallel tracks, custom triggers, set pieces with result branches, reactions) and the UI cue handlers in `src/ui/flow/FlowCueRunner.ts`, with flow-walk tests and the `sim-playthroughs` flow walk.
+13. **`architecture-guardian`** — Layer map and dependency direction, scene boundary, `src/dev` isolation, 500-line ratchet (`scripts/max-lines-baseline.json`), where new code goes, and the architecture review recipe.

@@ -1,15 +1,7 @@
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-
-function readStdinJson() {
-  try {
-    const raw = fs.readFileSync(0, 'utf8').trim();
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
+import { isClaude, readStdinJson } from './hookIO.mjs';
 
 function safeGit(cmd, cwd) {
   try {
@@ -57,6 +49,13 @@ function main() {
   ].join('\n');
 
   const userMarkdown = `**Instance-1419** · \`${branch}\` · Next: \`${activeFeature}\` · ${statusLines.length} dirty file(s)`;
+
+  if (isClaude(input)) {
+    process.stdout.write(
+      JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: systemMessage } })
+    );
+    return;
+  }
 
   process.stdout.write(
     JSON.stringify({

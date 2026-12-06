@@ -20,7 +20,7 @@ Read this first every session. Keep this file `<80` lines; deeper specs live in 
 
 ## 3. Agent Personas & Modular Skills
 * **Personas (`.agents/personas/`):** `showrunner`, `narrative-director`, `ink-dialogue-writer`, `visual-shader-director`, `game-systems-engineer`, `consistency-auditor`.
-* **Skills (`.agents/skills/<name>/SKILL.md`):** `plot-architect`, `ink-dialogue-writer`, `prose-critic`, `voice-critic`, `visual-shader-studio`, `astro-asset-curator`, `audio-atmosphere-designer`, `engine-builder`, `consistency-auditor`, `playtest-verifier`, `ai-playtest` (outside-model playthrough + `?dev=1` `window.__i1419` console; verify its claims before acting).
+* **Skills (`.agents/skills/<name>/SKILL.md`):** `plot-architect`, `ink-dialogue-writer`, `prose-critic`, `voice-critic`, `visual-shader-studio`, `astro-asset-curator`, `audio-atmosphere-designer`, `engine-builder`, `consistency-auditor`, `playtest-verifier`, `ai-playtest` (outside-model playthrough + `?dev=1` `window.__i1419` console; verify its claims before acting), `flow-author` (shift beats & set pieces as data), `architecture-guardian` (layer map, boundaries, 500-line ratchet).
 * **Creator vs. Critic Rule:** Authors never self-approve. Run `npm run lint:prose` and an independent `prose-critic` (a Claude agent that didn't write the text) on every `.ink`/`ui_copy.json`/`codex.json` edit, run `voice-critic` + `npm run audit:voices:strict` after every `npm run generate:voices` pass, and run `consistency-auditor` + `playtest-verifier` before marking any feature `"passing"`.
 
 ## 4. Director Interaction & Audio Handoff Defaults
