@@ -5,8 +5,8 @@ import { dreamPersonaRooms, dreamWorld as dreamWorldData, shiftsData } from '../
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type { DialogueRunner, DialogueSnapshot } from '../../engine/DialogueRunner';
 import type { DreamCanvas } from '../../engine/DreamCanvas';
-import type { DreamRitualOverlay } from '../dream/DreamRitualOverlay';
-import type { DreamFlashEvent, DreamWorldScene } from '../dream/DreamWorldScene';
+import type { DreamFlashEvent } from '../dream/DreamWorldScene';
+import type { DreamRitualHandle, DreamWorldHandle } from '../dream/lazyDreamScenes';
 import type { OpticsScene } from '../../engine/OpticsScene';
 import type { GameMode, GameState, StateStore } from '../../engine/StateStore';
 import type { StoryletScheduler } from '../../engine/StoryletScheduler';
@@ -30,8 +30,8 @@ export interface DreamControllerDeps {
   dialogueFeed: DialogueFeedView;
   dreamDialogue: DialogueRunner;
   overseerDialogue: DialogueRunner;
-  dreamRitual: DreamRitualOverlay;
-  dreamWorld: DreamWorldScene;
+  dreamRitual: DreamRitualHandle;
+  dreamWorld: DreamWorldHandle;
   transitions: TransitionDirector;
   wakeupCanvas: WakeupBriefingCanvas;
   comms: CommsController;
@@ -85,8 +85,8 @@ export class DreamController {
   private readonly dialogueFeed: DialogueFeedView;
   readonly dreamDialogue: DialogueRunner;
   private readonly overseerDialogue: DialogueRunner;
-  private readonly dreamRitual: DreamRitualOverlay;
-  private readonly dreamWorld: DreamWorldScene;
+  private readonly dreamRitual: DreamRitualHandle;
+  private readonly dreamWorld: DreamWorldHandle;
   private readonly transitions: TransitionDirector;
   private readonly wakeupCanvas: WakeupBriefingCanvas;
   private readonly comms: CommsController;
