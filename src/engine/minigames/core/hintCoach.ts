@@ -1,3 +1,4 @@
+import { uiCopy } from '../../../content';
 import type { InstrumentFieldGuide, InstrumentHint } from '../types';
 
 /** Progress gains smaller than this do not count as "making progress" (filters jitter). */
@@ -10,8 +11,8 @@ export function defaultHintLadder(guide: InstrumentFieldGuide | null | undefined
   if (!guide) return [];
   const controls = touch ? guide.controlsTouch : guide.controlsDesktop;
   return [
-    { afterSec: 40, text: `GOAL · ${guide.goalSummary}` },
-    { afterSec: 80, text: `CONTROLS · ${controls}` },
+    { afterSec: 40, text: `${uiCopy.instrumentHints.goalPrefix}${guide.goalSummary}` },
+    { afterSec: 80, text: `${uiCopy.instrumentHints.controlsPrefix}${controls}` },
   ].filter((h) => h.text.trim().length > 8);
 }
 

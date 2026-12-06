@@ -124,5 +124,17 @@
     "targetLockedTemplate": "\"Hey—did you just lock onto {label}? I'm seeing the exact same shape on my glass.\"",
     "optionalScanTemplate": "Still on the deck? Caught your {label} sweep on the relay."
   },
-  "dreamFallbackCaption": "[RELATION:SPOUSE_01]"
+  "dreamFallbackCaption": "[RELATION:SPOUSE_01]",
+  "instrumentHints": {
+    "goalPrefix": "GOAL · ",
+    "controlsPrefix": "CONTROLS · ",
+    "spectralPrism": {
+      "compositionFirst": "Pick the elements first: mint dots mark lines your mix already matches.",
+      "shiftNext": "Elements match. The whole pattern is shifted: drag the Doppler rail under your mix.",
+      "railAtRest": "This light is Doppler-shifted, so it can never lock at z = 0. Slide the rail {direction}.",
+      "directionRed": "right, toward REDSHIFT",
+      "directionBlue": "left, toward BLUESHIFT",
+      "nudge": "Mismatched lines show a gap marker. Keep the same elements and nudge z until every line turns mint."
+    }
+  }
 }
