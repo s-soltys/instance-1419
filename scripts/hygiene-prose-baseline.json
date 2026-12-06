@@ -10,7 +10,7 @@
     "src/engine/minigames/games/ExoplanetTransitGame.ts": 5,
     "src/engine/minigames/games/ExposureStackerGame.ts": 5,
     "src/engine/minigames/games/GravitySlingshotGame.ts": 15,
-    "src/engine/minigames/games/HorizonSeamStitcherGame.ts": 7,
+    "src/engine/minigames/games/HorizonSeamStitcherGame.ts": 6,
     "src/engine/minigames/games/MichelsonFringeGame.ts": 10,
     "src/engine/minigames/games/MultiBandLoupeGame.ts": 2,
     "src/engine/minigames/games/ParallaxDepthGame.ts": 3,
