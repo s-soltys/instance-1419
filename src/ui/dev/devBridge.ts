@@ -14,7 +14,6 @@ import { installPlaytestConsole } from './playtestConsole';
  * stripped from release builds together with the overlay.
  */
 interface DevBridgeHost {
-  activeMinigameTargetId: UIController['activeMinigameTargetId'];
   audio: UIController['audio'];
   clearTimers: UIController['clearTimers'];
   comms: UIController['comms'];
@@ -24,10 +23,9 @@ interface DevBridgeHost {
   dreamWorld: UIController['dreamWorld'];
   endgameCinema: UIController['endgameCinema'];
   endingView: UIController['endingView'];
-  enterTargetMinigame: UIController['enterTargetMinigame'];
   feedbackOverlay: UIController['feedbackOverlay'];
   getPerfSnapshotData: UIController['getPerfSnapshotData'];
-  hideInstrumentBrief: UIController['hideInstrumentBrief'];
+  instrument: UIController['instrument'];
   intents: UIController['intents'];
   minigameHost: UIController['minigameHost'];
   modeToSelector: UIController['modeToSelector'];
@@ -43,7 +41,6 @@ interface DevBridgeHost {
   sky: UIController['sky'];
   statusShift: UIController['statusShift'];
   store: UIController['store'];
-  suppressMinigamePullback: UIController['suppressMinigamePullback'];
   telemetry: UIController['telemetry'];
   transitions: UIController['transitions'];
   voice: UIController['voice'];
@@ -54,13 +51,11 @@ interface DevBridgeHost {
 function haltActiveSurfaces(c: DevBridgeHost): void {
   c.clearTimers();
   c.voice.stop();
-  c.suppressMinigamePullback = true;
-  c.minigameHost.destroy();
-  c.suppressMinigamePullback = false;
-  c.activeMinigameTargetId = null;
+  c.instrument.destroyQuietly();
+  c.instrument.activeTargetId = null;
   c.comms.closeSiblingComms();
   c.comms.hideCommsToast();
-  c.hideInstrumentBrief();
+  c.instrument.hideBrief();
   c.wakeupCanvas.setActive(false);
   c.endgameCinema.hide();
 }
@@ -355,11 +350,9 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       c.clearTimers();
       c.voice.stop();
       c.comms.hideCommsToast();
-      c.hideInstrumentBrief();
-      c.suppressMinigamePullback = true;
-      c.minigameHost.destroy();
-      c.suppressMinigamePullback = false;
-      c.activeMinigameTargetId = null;
+      c.instrument.hideBrief();
+      c.instrument.destroyQuietly();
+      c.instrument.activeTargetId = null;
       c.wakeupCanvas.setActive(false);
 
       if (surface === 'comms') {
@@ -387,11 +380,9 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       c.voice.stop();
       c.comms.closeSiblingComms();
       c.comms.hideCommsToast();
-      c.hideInstrumentBrief();
-      c.suppressMinigamePullback = true;
-      c.minigameHost.destroy();
-      c.suppressMinigamePullback = false;
-      c.activeMinigameTargetId = null;
+      c.instrument.hideBrief();
+      c.instrument.destroyQuietly();
+      c.instrument.activeTargetId = null;
       c.optics.setAmbientDrift(false);
       c.dreamWorld.setActive(false);
       c.dreamCtl.setDreamSubmode('dialogue');
@@ -504,15 +495,10 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       c.store.devPatch(patchObj);
       const preferredTarget =
         c.optics.getAnomalySpecs().find((a) => a.minigameId === minigameId)?.id ?? INTRO_TARGET_2_ID;
-      c.enterTargetMinigame(preferredTarget, minigameId, iterationIndex);
+      c.instrument.enter(preferredTarget, minigameId, iterationIndex);
     },
     setActiveMinigameProfile: (warmth, opticalFidelity) => {
-      c.suppressMinigamePullback = true;
-      try {
-        c.minigameHost.updateSignalProfile(warmth, opticalFidelity);
-      } finally {
-        c.suppressMinigamePullback = false;
-      }
+      c.instrument.withPullbackSuppressed(() => c.minigameHost.updateSignalProfile(warmth, opticalFidelity));
     },
     openSiblingCommsWithWarmth: (playerH, peerH) => {
       const curr = c.store.getState();
@@ -535,11 +521,9 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       c.dreamWorld.setActive(false);
       c.dreamCtl.setDreamSubmode('dialogue');
       c.dreamCtl.isEnteringDream = true;
-      c.hideInstrumentBrief();
-      c.suppressMinigamePullback = true;
-      c.minigameHost.destroy();
-      c.suppressMinigamePullback = false;
-      c.activeMinigameTargetId = null;
+      c.instrument.hideBrief();
+      c.instrument.destroyQuietly();
+      c.instrument.activeTargetId = null;
       const curr = c.store.getState();
       const targetPersona = curr.activeDreamPersonaId || 'phantom_spouse';
       c.dream.prewarm?.(targetPersona, 'base');
@@ -552,7 +536,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
         toSelector: '#dream-layer',
         onMidpoint: () => {
           c.dreamCtl.isEnteringDream = false;
-          c.hideInstrumentBrief();
+          c.instrument.hideBrief();
           const latest = c.store.getState();
           c.optics.setAmbientDrift(false);
           c.store.devPatch({
@@ -584,12 +568,10 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       c.voice.stop();
       c.comms.closeSiblingComms();
       c.comms.hideCommsToast();
-      c.hideInstrumentBrief();
+      c.instrument.hideBrief();
       c.dreamCtl.hideOverseerPanel();
-      c.suppressMinigamePullback = true;
-      c.minigameHost.destroy();
-      c.suppressMinigamePullback = false;
-      c.activeMinigameTargetId = null;
+      c.instrument.destroyQuietly();
+      c.instrument.activeTargetId = null;
       c.root.querySelector('#minigame-layer')?.classList.add('hidden');
       c.showcase?.setMinigameBackdropMode(null);
       c.showcase?.setActive(false);
@@ -617,7 +599,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
         c.voice.stop();
         c.comms.closeSiblingComms();
         c.comms.hideCommsToast();
-        c.hideInstrumentBrief();
+        c.instrument.hideBrief();
         c.dreamCtl.hideOverseerPanel();
         c.optics.setAmbientDrift(false);
         c.dreamCtl.setDreamSubmode('cloud');
@@ -642,13 +624,11 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       c.voice.stop();
       c.comms.closeSiblingComms();
       c.comms.hideCommsToast();
-      c.hideInstrumentBrief();
+      c.instrument.hideBrief();
       c.dreamWorld.setActive(false);
       c.dreamCtl.setDreamSubmode('dialogue');
-      c.suppressMinigamePullback = true;
-      c.minigameHost.destroy();
-      c.suppressMinigamePullback = false;
-      c.activeMinigameTargetId = null;
+      c.instrument.destroyQuietly();
+      c.instrument.activeTargetId = null;
       const curr = c.store.getState();
       c.optics.setAmbientDrift(false);
       c.store.devPatch({

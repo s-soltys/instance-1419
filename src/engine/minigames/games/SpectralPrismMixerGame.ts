@@ -2,6 +2,7 @@ import { platform } from '../../../platform/PlatformAdapter';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { clamp, lerp } from '../tactilePhysics';
 import type {
+  InstrumentHint,
   CosmicPlateId,
   InstrumentFieldGuide,
   MinigameVariantSpec,
@@ -983,6 +984,31 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
       telemetrySummary: `Spectrograph Lock 96% · z=${this.targetZ >= 0 ? '+' : ''}${this.targetZ.toFixed(3)} · ${totalSec.toFixed(1)}s`,
       physicalPrinciple: 'Atomic Emission / Fraunhofer Absorption Spectroscopy & Relativistic Doppler Shift λ = λ₀(1+z)',
     });
+  }
+
+  /**
+   * Pass III needs both the right elements and the right Doppler shift. Playtests (AI run,
+   * 2026-12-05) stalled here by cycling element combos with the rail at z = 0, which can never
+   * lock and gave no feedback saying so. This ladder names which half is still wrong.
+   */
+  getHints(stage: number): readonly InstrumentHint[] {
+    if (stage !== 3) return [];
+    const compositionWrong = () => !this.isCompositionExact();
+    const shiftWrong = () => this.isCompositionExact() && !this.isDopplerMatched();
+    const railAtRest = () => shiftWrong() && Math.abs(this.userZ) <= this.getDopplerTol();
+    const direction = () => (this.targetZ >= 0 ? 'right, toward REDSHIFT' : 'left, toward BLUESHIFT');
+    return [
+      { afterSec: 18, text: 'Pick the elements first: mint dots mark lines your mix already matches.', applies: compositionWrong },
+      { afterSec: 18, text: 'Elements match. The whole pattern is shifted: drag the Doppler rail under your mix.', applies: shiftWrong },
+      {
+        afterSec: 35,
+        get text() {
+          return `This light is Doppler-shifted, so it can never lock at z = 0. Slide the rail ${direction()}.`;
+        },
+        applies: railAtRest,
+      },
+      { afterSec: 60, text: 'Mismatched lines show a gap marker. Keep the same elements and nudge z until every line turns mint.', applies: shiftWrong },
+    ];
   }
 
   getFieldGuide(): InstrumentFieldGuide {

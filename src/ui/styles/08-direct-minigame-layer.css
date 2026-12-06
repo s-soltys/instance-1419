@@ -384,6 +384,24 @@ body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
   white-space: normal;
 }
 
+/* Hint coach rung (InstrumentHintView): appears only after the player stalls on a stage. */
+.mg-hint-line {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  line-height: 1.4;
+  color: rgba(170, 236, 214, 0.92);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.94);
+  text-align: center;
+  text-wrap: balance;
+  max-width: min(600px, 84vw);
+  white-space: normal;
+}
+
+.mg-hint-line.hidden {
+  display: none;
+}
+
 /* Post-Game Minigame Completion — Proposal C Symmetric Exit Zeiss Iris Mirror */
 .mg-capture-finale {
   z-index: 20;

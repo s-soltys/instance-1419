@@ -283,6 +283,7 @@ export function renderShellHtml(): string {
             </div>
             <div class="mg-bottom-console">
               <div class="mg-cue-line" id="mg-cue-whisper">Inspect optical field to begin</div>
+              <div class="mg-hint-line hidden" id="mg-hint-line" role="status" aria-live="polite"></div>
               <button class="mg-console-btn mg-helper-btn hidden" id="mg-helper-btn" type="button"></button>
             </div>
           </div>
