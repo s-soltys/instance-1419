@@ -1,51 +1,56 @@
 import { anomalies, minigamesData, shiftsData, uiCopy } from '../../content';
-import type { GameState, MinigameGradeTier, ProofDossierEntry } from '../../engine/StateStore';
+import type { GameMode, GameState, MinigameGradeTier, ProofDossierEntry } from '../../engine/StateStore';
 import { INTRO_TARGET_1_ID, INTRO_TARGET_2_ID, INTRO_TARGET_CALIB2_ID } from '../../engine/StateStore';
 import { isColdBand } from '../../engine/warmthBand';
+import { resolveDreamKnotForPersona } from '../../engine/flow/shiftRules';
 import type { DevHarnessBridge } from '../DevHarness';
 import type { TransitionKind } from '../TransitionDirector';
-import type { UIController } from '../UIController';
+import type { DreamCanvas } from '../../engine/DreamCanvas';
+import type { OpticsScene } from '../../engine/OpticsScene';
+import type { TargetShowcaseScene } from '../../engine/TargetShowcaseScene';
+import type { DevAnomalyOverride, ShellParts } from '../shell/composeShell';
+import type { getPerfSnapshotData } from '../shell/feedbackContext';
 import { installPlaytestConsole } from './playtestConsole';
 
 /**
- * Typed view of the UIController internals that the Director Overlay (`?dev=1`) drives.
- * Every member's type is an indexed access on UIController itself, so renaming or re-typing
- * any of them fails `tsc`. This module ships in the lazy DevHarness chunk only and is
- * stripped from release builds together with the overlay.
+ * What the Director Overlay (`?dev=1`) drives: the shell's parts plus a few shell actions. Types
+ * come from ShellParts, so renaming or re-typing a part fails `tsc`. This module ships in the lazy
+ * DevHarness chunk only and is stripped from release builds together with the overlay.
  */
-interface DevBridgeHost {
-  audio: UIController['audio'];
-  clearTimers: UIController['clearTimers'];
-  comms: UIController['comms'];
-  dialogueFeed: UIController['dialogueFeed'];
-  dreamCtl: UIController['dreamCtl'];
-  dream: UIController['dream'];
-  dreamWorld: UIController['dreamWorld'];
-  endgameCinema: UIController['endgameCinema'];
-  endingView: UIController['endingView'];
-  feedbackOverlay: UIController['feedbackOverlay'];
-  getPerfSnapshotData: UIController['getPerfSnapshotData'];
-  instrument: UIController['instrument'];
-  intents: UIController['intents'];
-  minigameHost: UIController['minigameHost'];
-  modeToSelector: UIController['modeToSelector'];
-  optics: UIController['optics'];
-  prologue: UIController['prologue'];
-  resetRunState: UIController['resetRunState'];
-  root: UIController['root'];
-  setDevAnomalyOverride: UIController['setDevAnomalyOverride'];
-  shiftDirector: UIController['shiftDirector'];
-  showcase: UIController['showcase'];
-  showSkyGuidanceWhisper: UIController['showSkyGuidanceWhisper'];
-  signalComposerView: UIController['signalComposerView'];
-  sky: UIController['sky'];
-  statusShift: UIController['statusShift'];
-  store: UIController['store'];
-  telemetry: UIController['telemetry'];
-  transitions: UIController['transitions'];
-  voice: UIController['voice'];
-  wakeupCanvas: UIController['wakeupCanvas'];
-}
+export type DevBridgeHost = Pick<
+  ShellParts,
+  | 'audio'
+  | 'comms'
+  | 'dialogueFeed'
+  | 'dreamCtl'
+  | 'dreamWorld'
+  | 'endgameCinema'
+  | 'endingView'
+  | 'feedbackOverlay'
+  | 'instrument'
+  | 'intents'
+  | 'minigameHost'
+  | 'prologue'
+  | 'root'
+  | 'signalComposerView'
+  | 'sky'
+  | 'statusShift'
+  | 'store'
+  | 'telemetry'
+  | 'transitions'
+  | 'voice'
+  | 'wakeupCanvas'
+> & {
+  optics: OpticsScene;
+  showcase: TargetShowcaseScene;
+  dream: DreamCanvas;
+  clearTimers(): void;
+  getPerfSnapshotData(): ReturnType<typeof getPerfSnapshotData>;
+  modeToSelector(mode: GameMode): string;
+  resetRunState(): void;
+  setDevAnomalyOverride(override: DevAnomalyOverride | null): void;
+  showSkyGuidanceWhisper(voiceId: string, text: string): void;
+};
 
 /** Stops whatever surface is live (timers, VO, minigame, comms, toast, brief, wakeup canvas) before a jump. */
 function haltActiveSurfaces(c: DevBridgeHost): void {
@@ -220,8 +225,7 @@ function applyEndgamePreset(
   }
 }
 
-export function createDevBridge(controller: UIController): DevHarnessBridge {
-  const c = controller as unknown as DevBridgeHost;
+export function createDevBridge(c: DevBridgeHost): DevHarnessBridge {
   const bridge: DevHarnessBridge = {
     openMode: (mode) => {
       c.audio.playCue('boot_click');
@@ -404,7 +408,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
       const hasDedicatedShift1Knot =
         personaId === 'phantom_spouse' || personaId === 'phantom_younger_self';
       const targetKnot = hasDedicatedShift1Knot
-        ? c.shiftDirector.resolveDreamKnotForPersona(1, personaId)
+        ? resolveDreamKnotForPersona(1, personaId)
         : 'dream_shift1_audit';
       c.dreamCtl.startDreamDialogue(targetKnot, !hasDedicatedShift1Knot);
     },

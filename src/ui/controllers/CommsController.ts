@@ -7,10 +7,10 @@ import type { StoryletScheduler, StoryletSpec } from '../../engine/StoryletSched
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type { VoiceEngine } from '../../engine/voice/VoiceEngine';
 import { isColdBand, isWarmBand } from '../../engine/warmthBand';
-import { CommsDirector } from '../directors/CommsDirector';
+import { buildCommsToastMessage, commsHeaderTitle, resolveChannelMode } from '../../engine/flow/commsRules';
+import { getShiftDef } from '../../engine/flow/shiftRules';
 import type { FlowDispatchResult } from '../../engine/flow/FlowDirector';
 import type { FlowEvent } from '../../engine/flow/flowTypes';
-import type { ShiftDirector } from '../directors/ShiftDirector';
 import { renderSpeakerAvatar } from '../SpeakerAvatar';
 import type { DialogueFeedView } from '../views/DialogueFeedView';
 import type { MinigameHostView } from '../views/MinigameHostView';
@@ -25,7 +25,6 @@ export interface CommsControllerDeps {
   dialogueFeed: DialogueFeedView;
   commsDialogue: DialogueRunner;
   futureDialogue: DialogueRunner;
-  shiftDirector: ShiftDirector;
   minigameHost: MinigameHostView;
   /** The relay's timer scope on the game sequencer. */
   timers: TimerScope;
@@ -61,10 +60,8 @@ export class CommsController {
   private readonly dialogueFeed: DialogueFeedView;
   readonly commsDialogue: DialogueRunner;
   private readonly futureDialogue: DialogueRunner;
-  private readonly shiftDirector: ShiftDirector;
   private readonly minigameHost: MinigameHostView;
   private readonly timers: TimerScope;
-  private readonly commsDirector = new CommsDirector();
 
   constructor(
     deps: CommsControllerDeps,
@@ -78,7 +75,6 @@ export class CommsController {
     this.dialogueFeed = deps.dialogueFeed;
     this.commsDialogue = deps.commsDialogue;
     this.futureDialogue = deps.futureDialogue;
-    this.shiftDirector = deps.shiftDirector;
     this.minigameHost = deps.minigameHost;
     this.timers = deps.timers;
   }
@@ -146,7 +142,7 @@ export class CommsController {
     if (!storylet) return false;
     this.pendingCommsStorylet = storylet;
     this.proactiveCommsSent = true;
-    const msg = this.commsDirector.buildToastMessage(storylet, spec);
+    const msg = buildCommsToastMessage(storylet, spec);
     this.showProactiveCommsToast(msg);
     return true;
   }
@@ -180,7 +176,7 @@ export class CommsController {
   }
 
   getShift1SecondCallKnot(): string {
-    const configured = this.shiftDirector.getShiftDef(1).narrativeHooks?.postRequiredKnot;
+    const configured = getShiftDef(1).narrativeHooks?.postRequiredKnot;
     if (configured && configured !== 'intro_post_target2_overseer') {
       return configured;
     }
@@ -315,13 +311,13 @@ export class CommsController {
   }
 
   updateCommsHeader(): void {
-    const mode = this.commsDirector.resolveChannelMode(
+    const mode = resolveChannelMode(
       this.activeCommsSnapshot,
       this.pendingCommsStorylet
     );
     const headerTitle = this.root.querySelector<HTMLElement>('#comms-header-title');
     if (headerTitle) {
-      headerTitle.textContent = this.commsDirector.getHeaderTitle(mode);
+      headerTitle.textContent = commsHeaderTitle(mode);
     }
   }
 }

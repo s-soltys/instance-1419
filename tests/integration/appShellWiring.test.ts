@@ -11,7 +11,7 @@ import {
   StateStore,
 } from '../../src/engine/StateStore';
 import { StoryletScheduler } from '../../src/engine/StoryletScheduler';
-import { UIController } from '../../src/ui/UIController';
+import { AppShell } from '../../src/ui/AppShell';
 import {
   createMockAudioEngine,
   createMockDreamCanvas,
@@ -21,7 +21,7 @@ import {
   installJsdomCanvasAndObservers,
 } from './domTestHelpers';
 
-describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
+describe('AppShell <-> MinigameHostView <-> DevHarness wiring', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     localStorage.clear();
@@ -43,7 +43,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     const scheduler = new StoryletScheduler();
     const minigames = new MinigameRegistry();
 
-    const ui = new UIController(
+    const ui = new AppShell(
       appRoot,
       store,
       audio as never,
@@ -130,7 +130,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     const scheduler = new StoryletScheduler();
     const minigames = new MinigameRegistry();
 
-    const ui = new UIController(
+    const ui = new AppShell(
       appRoot,
       store,
       audio as never,
@@ -193,7 +193,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     const scheduler = new StoryletScheduler();
     const minigames = new MinigameRegistry();
 
-    const ui = new UIController(
+    const ui = new AppShell(
       appRoot,
       store,
       audio as never,
@@ -556,7 +556,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(appRoot.querySelector('#dream-choices')?.classList.contains('is-locked')).toBe(false);
 
     // Return to Mist -> visit Room 2 (phantom_younger_self) -> Return to Mist -> Wake Threshold unlocks -> Overseer Audit
-    const uiPriv = (ui as unknown as { dreamCtl: unknown }).dreamCtl as {
+    const uiPriv = ui.parts.dreamCtl as {
       activeDreamSnapshot: {
         knot: string;
         entries: Array<{ speaker: string; text: string }>;
@@ -620,7 +620,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     // 7. Waking from Dream 1 (including direct #btn-return-3d inside Overseer when no resumeDreamKnot) runs R2-A Sleep Exit
     const shiftStatusEvents: unknown[] = [];
     store.subscribeStatusShift((ev) => shiftStatusEvents.push(ev));
-    const uiOvPriv = (ui as unknown as { dreamCtl: unknown }).dreamCtl as {
+    const uiOvPriv = ui.parts.dreamCtl as {
       activeOverseerSnapshot: {
         knot: string;
         entries: Array<{ speaker: string; text: string }>;
@@ -667,7 +667,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     const scheduler = new StoryletScheduler();
     const minigames = new MinigameRegistry();
 
-    const ui = new UIController(
+    const ui = new AppShell(
       appRoot,
       store,
       audio as never,
@@ -772,7 +772,7 @@ describe('UIController <-> MinigameHostView <-> DevHarness wiring', () => {
     appRoot.querySelector<HTMLButtonElement>('#btn-codex-close')!.click();
 
     // #13 Guided comms -> Dream handoff when dialogue emits enterDream: true
-    const commsCtrl = (ui as unknown as { comms: unknown }).comms as {
+    const commsCtrl = ui.parts.comms as {
       activeCommsSnapshot: {
         knot: string;
         entries: Array<{ speaker: string; text: string; enterDream?: boolean }>;

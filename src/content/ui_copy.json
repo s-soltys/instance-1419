@@ -114,7 +114,18 @@
     }
   },
   "flow": {
-    "calib2Guidance": "Home bearing locked. Sweep to [[target:fraunhofer_prism_knot::M57 Spectral Shell]] to match its wavelength spectrum."
+    "calib2Guidance": "Home bearing locked. Sweep to [[target:fraunhofer_prism_knot::M57 Spectral Shell]] to match its wavelength spectrum.",
+    "mandate": {
+      "introLocked": "Finish the baseline calibrations and Cluster J1419-A check before sleep.",
+      "sleepBriefPending": "Answer Other Me (1420) on the relay before entering sleep.",
+      "decodeMoreOne": "Decode {count} more required target to satisfy Shift {shift} mandate.",
+      "decodeMoreMany": "Decode {count} more required targets to satisfy Shift {shift} mandate."
+    },
+    "commsHeader": {
+      "sibling": "14 LIGHT-MIN · 14m LAG",
+      "secondary1418": "OUTER SHELL · OFF-PHASE RELAY"
+    },
+    "commsDossierToast": "\"Caught your lock on {label} — relay open when you have a moment.\""
   },
   "commsToast": {
     "callerLabel": "OTHER ME · 1420 IS CALLING",
