@@ -101,6 +101,8 @@ export interface ShellParts {
   /** Filled by attachRenderers(). */
   r: Renderers;
   feedbackOverlay: FeedbackOverlay | null;
+  /** Loads the feedback overlay chunk on first use (installed by AppShell). */
+  ensureFeedbackOverlay: () => Promise<FeedbackOverlay>;
   shellRefs: ShellRefs;
   opticsRefs: SkyRefs;
   codexEngine: CodexEngine;
@@ -147,6 +149,7 @@ export function composeShell(deps: ShellDeps, hooks: ShellHooks): ShellParts {
     timers: new Sequencer(),
     r: {} as Renderers,
     feedbackOverlay: null,
+    ensureFeedbackOverlay: () => Promise.reject(new Error('feedback overlay not installed')),
   } as ShellParts;
   p.consoleCapture.install();
   const onEndingTriggered = (endingId: string) => {

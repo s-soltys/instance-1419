@@ -9,7 +9,7 @@ import type { DreamCanvas } from '../engine/DreamCanvas';
 import type { OpticsScene } from '../engine/OpticsScene';
 import type { TargetShowcaseScene } from '../engine/TargetShowcaseScene';
 import type { DevAnomalyOverride, ShellParts } from '../ui/shell/composeShell';
-import type { getPerfSnapshotData } from '../ui/shell/feedbackContext';
+import type { getPerfSnapshotData } from '../ui/shell/perfSnapshot';
 import { installPlaytestConsole } from './playtestConsole';
 
 /**
@@ -26,7 +26,7 @@ export type DevBridgeHost = Pick<
   | 'dreamWorld'
   | 'endgameCinema'
   | 'endingView'
-  | 'feedbackOverlay'
+  | 'ensureFeedbackOverlay'
   | 'instrument'
   | 'intents'
   | 'minigameHost'
@@ -724,7 +724,7 @@ export function createDevBridge(c: DevBridgeHost): DevHarnessBridge {
       c.telemetry.downloadSummary(c.store.getState());
     },
     openFeedback: (tab) => {
-      void c.feedbackOverlay?.openCapture(tab ?? 'capture');
+      void c.ensureFeedbackOverlay().then((o) => o.openCapture(tab ?? 'capture'));
     },
     resetAll: () => c.resetRunState(),
     getPerfSnapshot: () => c.getPerfSnapshotData(),

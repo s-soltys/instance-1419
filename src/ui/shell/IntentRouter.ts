@@ -113,7 +113,7 @@ export class IntentRouter {
         if (!this.p.settingsStore.getSettings().feedbackMode) {
           this.p.settingsStore.patch({ feedbackMode: true });
         }
-        void this.p.feedbackOverlay?.openCapture('capture');
+        void this.p.ensureFeedbackOverlay().then((o) => o.openCapture('capture'));
         return true;
       case 'back':
         return this.handleBack();

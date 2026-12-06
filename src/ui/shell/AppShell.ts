@@ -18,7 +18,8 @@ import { applyUserSettings } from './applyUserSettings';
 import { AvatarVoiceLoop } from './AvatarVoiceLoop';
 import { bindShellEvents } from './bindShellEvents';
 import { composeShell, type ShellHooks, type ShellParts } from './composeShell';
-import { createFeedbackOverlay, getPerfSnapshotData } from './feedbackContext';
+import type { FeedbackOverlay } from '../views/FeedbackOverlay';
+import { getPerfSnapshotData } from './perfSnapshot';
 import { IntentRouter } from './IntentRouter';
 import { resetRun } from './resetRun';
 import { StageSync } from './StageSync';
@@ -91,7 +92,14 @@ export class AppShell {
     bindShellEvents(p, this.inputAdapters);
     window.addEventListener('resize', this.onResizeBound);
     p.sky.view.updateTrackHeight();
-    p.feedbackOverlay = createFeedbackOverlay(p, () => this.syncModalPauseState());
+    // The feedback overlay (and screenshot capture) load on first use: Settings, ?feedback=1 or F8.
+    let feedbackLoad: Promise<FeedbackOverlay> | null = null;
+    p.ensureFeedbackOverlay = () =>
+      (feedbackLoad ??= import('./feedbackContext').then((m) => {
+        p.feedbackOverlay = m.createFeedbackOverlay(p, () => this.syncModalPauseState());
+        applyUserSettings(p, p.settingsStore.getSettings());
+        return p.feedbackOverlay;
+      }));
     applyUserSettings(p, p.settingsStore.getSettings());
     p.settingsStore.subscribe((settings) => applyUserSettings(p, settings));
     this.hud = mountHud(p.store, p.shellRefs, {
