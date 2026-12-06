@@ -45,7 +45,8 @@ export function createFlow(p: ShellParts): FlowDirector {
     setStage: (stage) => p.store.setIntroStage(stage as IntroStage),
     markDone: (flag) => p.store.setStoryFlag(flag, true),
     emit: (cue, event) => cues.run(cue, event),
-    isInstrumentActive: () => p.minigameHost.isActive(),
+    isInstrumentActive: () =>
+      p.minigameHost.isActive() || p.instrument.isDiving || p.instrument.activeTargetId !== null,
   });
   return flow;
 }

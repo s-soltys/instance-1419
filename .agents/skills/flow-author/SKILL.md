@@ -40,10 +40,9 @@ Story progression lives in data, not in UI branches (`docs/ARCHITECTURE.md` §1 
 - No prose literals in `src/engine/flow` (`check:hygiene`).
 - Saves: never rename a shipped beat id or stage; add a new beat and leave the old id as a no-op gate.
 
-## Known gaps (fix before authoring Shift 2 set pieces)
-Found in architecture review 2 (2026-12-06); remove each line when its fix lands.
-- `enterOn` jumps are checked before the current beat's `until`, so an event that matches both skips the current beat's `onComplete` cues.
-- Nothing handles the `setPiece.start` cue in `FlowCueRunner` yet; a `setPiece` beat only logs a warning.
-- Beats have no `next`/join: after a branch finishes, play falls through to the following beat (another branch). Put a gate between branches until joins exist.
-- `title.begun` is dispatched only by the sim; the prologue still calls the store directly.
-- `MAIN_FLOW` claims shifts 1–6, so a per-shift flow added later never activates until `activeFlow()` prefers the most specific flow.
+## Ordering and joins
+- The current beat gets each event first: its `until` (and `onComplete`) wins over a later beat's `enterOn` for the same event.
+- End a branch with `next: '<beat id>'` so it joins instead of falling into the next branch.
+- Entering a `parallel` beat announces the first open beat of every track.
+- A flow covering fewer shifts wins, so a per-shift flow overrides `MAIN_FLOW`.
+- Register each set-piece scene in `src/ui/flow/createFlow.ts` with `cues.registerSetPiece(id, start)`; the beat's `setPiece.start` cue runs it, and the scene dispatches `setPiece.result` when done.
