@@ -1,4 +1,5 @@
 // @ts-check
+import fs from 'node:fs';
 import tseslint from 'typescript-eslint';
 
 /**
@@ -22,10 +23,61 @@ const STUDIO = {
   group: ['**/studio/*', '**/studio/**'],
   message: 'Director studios are dev-only and stripped from release builds; only src/main.ts may load them (lazily).',
 };
+const DEV = {
+  group: ['**/dev/*', '**/dev/**'],
+  message: 'src/dev is the dev-only Director Overlay; only AppShell loads it (lazily), so release builds drop it.',
+};
+const SHELL = {
+  group: ['**/shell/*', '**/AppShell', '../../AppShell'],
+  message: 'Scenes get what they need through their host interface; they must not reach into the shell.',
+};
 const UI_FROM_ENGINE = {
   group: ['**/ui/*', '**/ui/**'],
   message: 'src/engine must not depend on src/ui.',
 };
+
+/** Each scene may use `scenes/shared` but not another scene's values (types are fine). */
+const SCENES_DIR = 'src/ui/scenes';
+const sceneNames = fs.existsSync(SCENES_DIR)
+  ? fs.readdirSync(SCENES_DIR, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
+  : [];
+const sceneBoundaries = sceneNames.map((scene) => {
+  const others = sceneNames.filter((n) => n !== scene && n !== 'shared');
+  return {
+    files: [`${SCENES_DIR}/${scene}/**/*.ts`],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            CONTENT_JSON,
+            STUDIO,
+            DEV,
+            SHELL,
+            ...(others.length > 0
+              ? [
+                  {
+                    group: others.flatMap((n) => [`../${n}/*`, `**/scenes/${n}/*`]),
+                    message: 'Scenes stay independent: move shared pieces to scenes/shared or pass them through the host.',
+                    allowTypeImports: true,
+                  },
+                ]
+              : []),
+          ],
+        },
+      ],
+    },
+  };
+});
+
+/** max-lines ratchet (D9): 500 for every file; files already over it may not grow. */
+const MAX_LINES = 500;
+const maxLinesBaseline = JSON.parse(fs.readFileSync('scripts/max-lines-baseline.json', 'utf8')).files;
+const maxLinesRule = (max) => ['error', { max, skipBlankLines: false, skipComments: false }];
+const maxLinesOverrides = Object.entries(maxLinesBaseline).map(([file, max]) => ({
+  files: [file],
+  rules: { 'max-lines': maxLinesRule(max) },
+}));
 
 export default tseslint.config(
   { ignores: ['dist/**', 'dist-*/**', 'node_modules/**', 'artifacts/**', 'public/**'] },
@@ -33,7 +85,7 @@ export default tseslint.config(
     files: ['src/**/*.ts'],
     languageOptions: { parser: tseslint.parser },
     rules: {
-      'no-restricted-imports': ['error', { patterns: [CONTENT_JSON, STUDIO] }],
+      'no-restricted-imports': ['error', { patterns: [CONTENT_JSON, STUDIO, DEV] }],
       'no-restricted-globals': ['error', ...storageGlobals],
       'no-restricted-properties': ['error', ...storageProperties],
     },
@@ -41,7 +93,7 @@ export default tseslint.config(
   {
     files: ['src/engine/**/*.ts'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [CONTENT_JSON, STUDIO, UI_FROM_ENGINE] }],
+      'no-restricted-imports': ['error', { patterns: [CONTENT_JSON, STUDIO, UI_FROM_ENGINE, DEV] }],
     },
   },
   {
@@ -57,5 +109,17 @@ export default tseslint.config(
   {
     files: ['src/studio/**/*.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: [CONTENT_JSON] }] },
-  }
+  },
+  {
+    // The dev tools and the shell that loads them.
+    files: ['src/dev/**/*.ts', 'src/ui/AppShell.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [CONTENT_JSON, STUDIO] }] },
+  },
+  ...sceneBoundaries,
+  {
+    files: ['src/**/*.ts'],
+    ignores: ['src/studio/**'],
+    rules: { 'max-lines': maxLinesRule(MAX_LINES) },
+  },
+  ...maxLinesOverrides
 );

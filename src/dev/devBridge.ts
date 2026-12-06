@@ -1,15 +1,15 @@
-import { anomalies, minigamesData, shiftsData, uiCopy } from '../../content';
-import type { GameMode, GameState, MinigameGradeTier, ProofDossierEntry } from '../../engine/StateStore';
-import { INTRO_TARGET_1_ID, INTRO_TARGET_2_ID, INTRO_TARGET_CALIB2_ID } from '../../engine/StateStore';
-import { isColdBand } from '../../engine/warmthBand';
-import { resolveDreamKnotForPersona } from '../../engine/flow/shiftRules';
-import type { DevHarnessBridge } from '../DevHarness';
-import type { TransitionKind } from '../TransitionDirector';
-import type { DreamCanvas } from '../../engine/DreamCanvas';
-import type { OpticsScene } from '../../engine/OpticsScene';
-import type { TargetShowcaseScene } from '../../engine/TargetShowcaseScene';
-import type { DevAnomalyOverride, ShellParts } from '../shell/composeShell';
-import type { getPerfSnapshotData } from '../shell/feedbackContext';
+import { anomalies, minigamesData, shiftsData, uiCopy } from '../content';
+import type { GameMode, GameState, MinigameGradeTier, ProofDossierEntry } from '../engine/StateStore';
+import { INTRO_TARGET_1_ID, INTRO_TARGET_2_ID, INTRO_TARGET_CALIB2_ID } from '../engine/StateStore';
+import { isColdBand } from '../engine/warmthBand';
+import { resolveDreamKnotForPersona } from '../engine/flow/shiftRules';
+import type { DevHarnessBridge } from './DevHarness';
+import type { TransitionKind } from '../ui/TransitionDirector';
+import type { DreamCanvas } from '../engine/DreamCanvas';
+import type { OpticsScene } from '../engine/OpticsScene';
+import type { TargetShowcaseScene } from '../engine/TargetShowcaseScene';
+import type { DevAnomalyOverride, ShellParts } from '../ui/shell/composeShell';
+import type { getPerfSnapshotData } from '../ui/shell/feedbackContext';
 import { installPlaytestConsole } from './playtestConsole';
 
 /**

@@ -1,7 +1,7 @@
 import { uiCopy } from '../../../content';
 import type { OpticsTelemetry } from '../../../engine/OpticsScene';
 import type { GameState } from '../../../engine/StateStore';
-import { getScaleLabel } from './scaleGlyphs';
+import { getScaleLabel } from '../shared/scaleGlyphs';
 
 export interface SkyPromptInput {
   telemetry: Pick<OpticsTelemetry, 'focusedAnomaly' | 'fovDeg' | 'wavelengthMatch' | 'lockProgress'>;

@@ -1,7 +1,7 @@
 import type { AnomalySpec, OpticsTelemetry, ScaleClass } from '../../../engine/OpticsScene';
 import type { GameState } from '../../../engine/StateStore';
-import { getScaleMicroEtch, renderScaleGlyphSvg } from './scaleGlyphs';
-import type { SkyRefs } from './skyRefs';
+import { getScaleMicroEtch, renderScaleGlyphSvg } from '../shared/scaleGlyphs';
+import type { SkyRefs } from '../shared/skyRefs';
 
 interface MarkerDomCache {
   lastTransform: string;

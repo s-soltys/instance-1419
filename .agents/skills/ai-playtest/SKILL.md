@@ -30,7 +30,7 @@ An outside model plays the game in headless Chromium the way a first-time player
 - `opencode run --auto` auto-approves tool permissions. If it is blocked, check the user's OpenCode permission settings and ask the Director. Don't edit those settings yourself.
 
 ## The dev playtest console (`window.__i1419`, dev builds only)
-Defined in `src/ui/dev/playtestConsole.ts` and installed by the Director Overlay chunk.
+Defined in `src/dev/playtestConsole.ts` and installed by the Director Overlay chunk.
 - `status()`: mode, shift, H%, decoded targets and grades, and the live instrument (`stage`, `stageCount`, `stageProgress` 0..1, `briefingHold`).
 - `solveStage()` / `solveMinigame()`: finish the live instrument through its `SolvabilityHarness` (the real win predicate and the normal completion path, so the story continues). They are refused while the instrument brief holds input.
 - `jump(stage)`: Shift 1 checkpoints (`prologue`, `title`, `scan_target_1`, `scan_target_calib2`, `mg_1_done`, `scan_target_2`, `mg_2_done`, `complete`).
