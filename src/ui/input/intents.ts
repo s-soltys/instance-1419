@@ -44,7 +44,9 @@ export type Intent =
   /** Pick dialogue choice `index` (0-based) directly (number keys). */
   | { type: 'choice.select'; index: number }
   /** Move dialogue-choice focus up (-1) or down (+1). */
-  | { type: 'choice.move'; delta: -1 | 1 };
+  | { type: 'choice.move'; delta: -1 | 1 }
+  /** Reveal every waiting dialogue line that was read on an earlier run (S). */
+  | { type: 'dialogue.skipRead' };
 
 export type IntentType = Intent['type'];
 

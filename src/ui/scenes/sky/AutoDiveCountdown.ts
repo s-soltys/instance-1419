@@ -1,3 +1,5 @@
+import type { TimerApi } from '../../../engine/time/Sequencer';
+
 export interface AutoDiveHooks {
   durationMs: () => number;
   /** Abort the countdown on this tick (instrument opened, overlay up…). */
@@ -16,16 +18,18 @@ export class AutoDiveCountdown {
   targetId: string | null = null;
   heldTargetId: string | null = null;
   private deadlineMs = 0;
-  private tickTimer: number | null = null;
 
-  constructor(private readonly hooks: AutoDiveHooks) {}
+  constructor(
+    private readonly hooks: AutoDiveHooks,
+    private readonly timers: TimerApi
+  ) {}
 
   private now(): number {
-    return this.hooks.now?.() ?? Date.now();
+    return this.hooks.now?.() ?? this.timers.now();
   }
 
   isRunning(targetId: string): boolean {
-    return this.targetId === targetId && this.tickTimer !== null;
+    return this.targetId === targetId && this.timers.isPending('autoDive');
   }
 
   /** 0..1 progress and whole seconds left, for the UI. */
@@ -44,7 +48,7 @@ export class AutoDiveCountdown {
     this.targetId = targetId;
     this.deadlineMs = this.now() + this.hooks.durationMs();
     this.hooks.onChange();
-    this.tickTimer = window.setInterval(() => {
+    this.timers.every('autoDive', 180, () => {
       if (!this.targetId || this.hooks.shouldAbort()) {
         this.cancel(false);
         return;
@@ -56,14 +60,11 @@ export class AutoDiveCountdown {
         return;
       }
       this.hooks.onChange();
-    }, 180);
+    });
   }
 
   cancel(markHeld = false): void {
-    if (this.tickTimer !== null) {
-      window.clearInterval(this.tickTimer);
-      this.tickTimer = null;
-    }
+    this.timers.cancel('autoDive');
     if (markHeld && this.targetId) this.heldTargetId = this.targetId;
     this.targetId = null;
     this.deadlineMs = 0;

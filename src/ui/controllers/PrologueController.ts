@@ -1,3 +1,4 @@
+import type { TimerScope } from '../../engine/time/Sequencer';
 import { pacing, uiCopy } from '../../content';
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type { DialogueRunner, DialogueSnapshot } from '../../engine/DialogueRunner';
@@ -12,6 +13,8 @@ import { filterVisibleDialogueEntries, stripInlineHighlights, type DialogueFeedV
 import type { WakeupBriefingCanvas } from '../views/WakeupBriefingCanvas';
 
 export interface PrologueControllerDeps {
+  /** This controller's timer scope on the game sequencer. */
+  timers: TimerScope;
   root: HTMLElement;
   store: StateStore;
   audio: AudioEngine;
@@ -51,8 +54,6 @@ export class PrologueController {
   resumeModeAfterTitle: 'waking_3d' | 'dream_2d' = 'waking_3d';
   private prologueSweepActive = false;
   private prologueRevealedCount = 0;
-  private prologueStepTimer: number | null = null;
-  private prologueTimers: number[] = [];
 
   private readonly root: HTMLElement;
   private readonly store: StateStore;
@@ -64,6 +65,10 @@ export class PrologueController {
   private readonly bootView: BootView;
   private readonly wakeupCanvas: WakeupBriefingCanvas;
   private readonly transitions: TransitionDirector;
+
+  private get timers(): TimerScope {
+    return this.deps.timers;
+  }
 
   constructor(
     private readonly deps: PrologueControllerDeps,
@@ -91,14 +96,7 @@ export class PrologueController {
 
   /** Cancels the prologue's step and sequence timers. Called from the UI-wide `clearTimers()`. */
   clearTimers(): void {
-    if (this.prologueStepTimer !== null) {
-      window.clearTimeout(this.prologueStepTimer);
-      this.prologueStepTimer = null;
-    }
-    for (const id of this.prologueTimers) {
-      window.clearTimeout(id);
-    }
-    this.prologueTimers = [];
+    this.timers.cancelAll();
   }
 
   enterPrologueBreath(): void {
@@ -134,10 +132,9 @@ export class PrologueController {
       this.bootView.dissolveBreathPanel();
       this.audio.playCue('wake_up');
       this.dream.triggerWakeSequence?.();
-      this.prologueStepTimer = window.setTimeout(() => {
-        this.prologueStepTimer = null;
+      this.timers.after('step', 1250, () => {
         this.startPrologueAssistant();
-      }, 1250);
+      });
       return;
     }
 
@@ -210,7 +207,7 @@ export class PrologueController {
     const transferRampMs = prologuePacing?.transferRampMs ?? 15000;
 
     // Stage 1 (1.25s): Eyelids drift shut and intake room powers down into white-noise standby
-    const tStandby = window.setTimeout(() => {
+    this.timers.after('standby', 1250, () => {
       this.dream.setActive(false);
       this.root.querySelector('#dream-layer')?.classList.add('hidden');
       this.root.querySelector('#optics-layer')?.classList.add('hidden');
@@ -226,10 +223,10 @@ export class PrologueController {
 
       const s = this.store.getState();
       this.host.syncAudioMusic({ ...s, mode: 'boot' });
-    }, 1250);
+    });
 
     // Stage 2 (after full standby static readout completes): crisp Overseer slice enters 15s signal ramp
-    const tWake = window.setTimeout(() => {
+    this.timers.after('wake', 1250 + handoffStaticMs, () => {
       this.audio.playCue('overseer_slice');
       this.transitions.playOverlayPulse(
         'overseer_slice',
@@ -247,26 +244,23 @@ export class PrologueController {
           this.host.syncAudioMusic({ ...s, mode: 'boot' });
 
           const ribbonDelayMs = Math.max(0, transferRampMs - 800);
-          const tRibbon = window.setTimeout(() => {
+          this.timers.after('ribbon', ribbonDelayMs, () => {
             if (this.prologuePhase !== 'transitioning') return;
             this.bootView.showPrologueConversation('prologue_wakeup');
-          }, ribbonDelayMs);
-          this.prologueTimers.push(tRibbon);
+          });
 
-          this.prologueStepTimer = window.setTimeout(() => {
-            this.prologueStepTimer = null;
+          this.timers.after('step', transferRampMs, () => {
             if (this.prologuePhase !== 'transitioning') return;
             this.startPrologueWakeup();
-          }, transferRampMs);
+          });
         },
         {
           midpointMs: 300,
           durationMs: 1200,
         }
       );
-    }, 1250 + handoffStaticMs);
+    });
 
-    this.prologueTimers.push(tStandby, tWake);
   }
 
   startPrologueWakeup(): void {
@@ -297,12 +291,11 @@ export class PrologueController {
     this.optics.setAmbientDrift(true);
     this.optics.setActive(true);
 
-    this.prologueStepTimer = window.setTimeout(() => {
-      this.prologueStepTimer = null;
+    this.timers.after('step', 1600, () => {
       this.wakeupCanvas.setActive(false);
       this.store.setIntroStage('title');
       this.enterTitleOverlay(false);
-    }, 1600);
+    });
   }
 
   choosePrologueOption(choiceIndex: number): void {
@@ -320,8 +313,7 @@ export class PrologueController {
       choiceIndex,
     });
 
-    this.prologueStepTimer = window.setTimeout(() => {
-      this.prologueStepTimer = null;
+    this.timers.after('step', 260, () => {
       this.bootView.setInputLocked(false);
       this.activePrologueSnap = nextSnap;
       const allVisible = filterVisibleDialogueEntries(nextSnap.entries);
@@ -330,7 +322,7 @@ export class PrologueController {
       const stepDelta = hasPlayerEcho ? 2 : 1;
       this.prologueRevealedCount = Math.min(allVisible.length, prevCount + stepDelta);
       this.renderPrologueStep(true);
-    }, 260);
+    });
   }
 
   renderPrologueStep(speakLatest: boolean): void {

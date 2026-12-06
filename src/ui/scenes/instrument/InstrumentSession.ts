@@ -5,6 +5,7 @@ import type { AnomalySpec, OpticsScene } from '../../../engine/OpticsScene';
 import type { StateStore } from '../../../engine/StateStore';
 import type { TargetShowcaseScene } from '../../../engine/TargetShowcaseScene';
 import type { TelemetryLogger } from '../../../engine/TelemetryLogger';
+import type { TimerScope } from '../../../engine/time/Sequencer';
 import type { VoiceEngine } from '../../../engine/voice/VoiceEngine';
 import { isColdBand } from '../../../engine/warmthBand';
 import { getInstrumentSchematic } from '../../InstrumentSchematics';
@@ -28,6 +29,7 @@ export interface InstrumentSessionHost {
   transitions: TransitionDirector;
   telemetry: TelemetryLogger;
   entryIrisStage: OpticalIrisStageView;
+  timers: TimerScope;
   optics: () => OpticsScene;
   showcase: () => TargetShowcaseScene;
   /** Sky side of the hand-off. */
@@ -58,8 +60,6 @@ export class InstrumentSession {
   suppressPullback = false;
   briefPhase: BriefPhase = 'idle';
 
-  private briefHandoverTimer: number | null = null;
-  private briefFadeTimer: number | null = null;
   private lastReticleBriefSig = '';
   private lastInspectHidden: boolean | null = null;
   readonly hints: InstrumentHintView;
@@ -126,14 +126,7 @@ export class InstrumentSession {
   // ---------- reticle brief ----------
 
   clearBriefTransitionTimers(): void {
-    if (this.briefHandoverTimer !== null) {
-      window.clearTimeout(this.briefHandoverTimer);
-      this.briefHandoverTimer = null;
-    }
-    if (this.briefFadeTimer !== null) {
-      window.clearTimeout(this.briefFadeTimer);
-      this.briefFadeTimer = null;
-    }
+    this.host.timers.cancel('briefHandover');
   }
 
   hideBrief(): void {
@@ -251,17 +244,23 @@ export class InstrumentSession {
     iris.triggerDive(chosenId);
     refs.reticleBriefCountdown?.classList.add('hidden');
     refs.holdAutoDiveBtn?.classList.add('hidden');
-    this.briefHandoverTimer = window.setTimeout(() => {
-      this.briefHandoverTimer = null;
-      if (this.briefPhase !== 'diving') return;
-      this.briefPhase = 'fading';
-      iris.setPhase('fading');
-      if (refs.reticleBrief) refs.reticleBrief.dataset.briefPhase = 'fading';
-      this.briefFadeTimer = window.setTimeout(() => {
-        this.briefFadeTimer = null;
-        if (this.briefPhase === 'fading') this.hideBrief();
-      }, 320);
-    }, 520);
+    this.host.timers.timeline('briefHandover', [
+      {
+        delayMs: 520,
+        run: () => {
+          if (this.briefPhase !== 'diving') return;
+          this.briefPhase = 'fading';
+          iris.setPhase('fading');
+          if (refs.reticleBrief) refs.reticleBrief.dataset.briefPhase = 'fading';
+        },
+      },
+      {
+        delayMs: 320,
+        run: () => {
+          if (this.briefPhase === 'fading') this.hideBrief();
+        },
+      },
+    ]);
 
     // Preload dynamic JS chunk + plate image during optical_dive so frame 1 is live
     void minigameHost.preload(chosenId, resolvedIter, spec.plateId as CosmicPlateId | undefined);

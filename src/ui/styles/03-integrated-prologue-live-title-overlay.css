@@ -238,6 +238,16 @@
   color: rgba(186, 206, 224, 0.45);
 }
 
+/* Replays: shown on the dialogue Continue cue when the next line was read on an earlier run. */
+.dialogue-skip-read-hint {
+  margin-left: 12px;
+  color: rgba(170, 236, 214, 0.62);
+}
+
+.dialogue-skip-read-hint.hidden {
+  display: none;
+}
+
 /* Subtle Literary Inline Temperature Highlights (no hyperlink underlines) */
 .hl-warm {
   color: #f6cfa0;

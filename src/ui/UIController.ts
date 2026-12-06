@@ -57,6 +57,8 @@ import { WakeupBriefingCanvas } from './views/WakeupBriefingCanvas';
 import { InstrumentSession } from './scenes/instrument/InstrumentSession';
 import { SkyScene } from './scenes/sky/SkyScene';
 import { querySkyRefs, type SkyRefs } from './scenes/sky/skyRefs';
+import { ReadLineLog } from '../engine/ReadLineLog';
+import { Sequencer } from '../engine/time/Sequencer';
 import { createKeyboardAdapter, InputAdapterSlot, IntentDispatcher, isFormField, type Intent } from './input';
 
 const CHAR_MAP = characters;
@@ -133,6 +135,8 @@ export class UIController {
   private shellRefs!: CachedShellRefs;
   private hud: Binding | null = null;
   /** Every player action goes through here: buttons, keyboard, dev console, Playwright. */
+  /** Every timed beat in the UI: named, pausable, skippable (decision D5). */
+  readonly timers = new Sequencer();
   readonly intents = new IntentDispatcher((intent) => this.handleIntent(intent));
   /** Input devices that produce intents (keyboard now, gamepad in Phase 6). */
   private readonly inputAdapters = new InputAdapterSlot((intent) => this.intents.dispatch(intent));
@@ -175,7 +179,6 @@ export class UIController {
   private readonly dreamWorld: DreamWorldScene;
 
 
-  private postTarget2Timer: number | null = null;
   private readonly consoleCapture = new ConsoleRingBuffer();
   private readonly feedbackUrlEnabled: boolean;
   private feedbackOverlay: FeedbackOverlay | null = null;
@@ -251,6 +254,7 @@ export class UIController {
       minigames,
       shiftDirector: this.shiftDirector,
       entryIrisStage: this.entryIrisStage,
+      timers: this.timers.scope('sky'),
       optics: () => this.optics,
       isSkyEngaged: () =>
         this.instrument.activeTargetId !== null || this.instrument.isDiving || this.dreamCtl.isEnteringDream,
@@ -262,6 +266,7 @@ export class UIController {
       enterTargetMinigame: (targetId) => this.instrument.enter(targetId),
     });
     this.dialogueFeed = new DialogueFeedView(this.root, store, audio, voice, this.telemetry);
+    this.dialogueFeed.setReadLog(new ReadLineLog(platform));
     this.dialogueFeed.setTargetLinkHandler((targetId) => this.focusTargetFromDialogue(targetId));
     this.minigameHost = new MinigameHostView(
       this.root,
@@ -281,6 +286,7 @@ export class UIController {
       transitions: this.transitions,
       telemetry: this.telemetry,
       entryIrisStage: this.entryIrisStage,
+      timers: this.timers.scope('instrument'),
       optics: () => this.optics,
       showcase: () => this.showcase,
       sky: {
@@ -313,6 +319,7 @@ export class UIController {
         futureDialogue: new DialogueRunner(store, (cue) => audio.playCue(cue)),
         shiftDirector: this.shiftDirector,
         minigameHost: this.minigameHost,
+        timers: this.timers.scope('comms'),
       },
       {
         hasActiveTarget: () => this.instrument.activeTargetId !== null,
@@ -327,6 +334,7 @@ export class UIController {
     this.dreamCtl = new DreamController(
       {
         root: this.root,
+        timers: this.timers.scope('dream'),
         store,
         audio,
         voice,
@@ -371,6 +379,7 @@ export class UIController {
     this.prologue = new PrologueController(
       {
         root: this.root,
+        timers: this.timers.scope('prologue'),
         store,
         audio,
         voice,
@@ -621,6 +630,7 @@ export class UIController {
       this.instrument.hideBrief();
     }
     this.minigameHost.setPaused(paused);
+    this.timers.setPaused(paused);
   }
 
   getOpticsMount(): HTMLElement {
@@ -714,10 +724,7 @@ export class UIController {
     this.prologue.clearTimers();
     this.sky.clearTimers();
     this.comms.cancelProactiveTimer();
-    if (this.postTarget2Timer !== null) {
-      window.clearTimeout(this.postTarget2Timer);
-      this.postTarget2Timer = null;
-    }
+    this.timers.cancel('shell:postTarget2');
     this.dreamCtl.clearTimers();
     this.instrument.hideBrief();
     this.instrument.isDiving = false;
@@ -939,6 +946,9 @@ export class UIController {
         return selectChoiceAt(this.activeChoicesEl(), intent.index);
       case 'choice.move':
         return moveChoiceFocus(this.activeChoicesEl(), intent.delta);
+      case 'dialogue.skipRead':
+        if (this.settingsView.isOpen() || this.codexView.isOpen()) return false;
+        return this.dialogueFeed.skipReadLines();
       default: {
         const unhandled: never = intent;
         console.warn('[intents] unhandled intent', unhandled);
@@ -1112,9 +1122,7 @@ export class UIController {
       });
     } else if (completedTarget2 && stage === 'scan_target_2') {
       this.store.setIntroStage('mg_2_done');
-      if (this.postTarget2Timer !== null) window.clearTimeout(this.postTarget2Timer);
-      this.postTarget2Timer = window.setTimeout(() => {
-        this.postTarget2Timer = null;
+      this.timers.after('shell:postTarget2', pacing.postScan.postRequiredToastDelayAfterPullbackMs, () => {
         if (
           this.store.getState().mode === 'waking_3d' &&
           this.store.getState().introStage === 'mg_2_done' &&
@@ -1128,7 +1136,7 @@ export class UIController {
               : '"You saw the exact same straight edge behind J1419-A. Pick up before we turn in for sleep."';
           this.comms.showProactiveCommsToast(label);
         }
-      }, pacing.postScan.postRequiredToastDelayAfterPullbackMs);
+      });
     } else if (resolvedDecoded && (stage === 'complete' || stage === 'mg_2_done')) {
       this.sky.whisper.schedule(pacing.postScan.psycheWhisperDelayAfterPullbackMs, () => {
         if (this.store.getState().mode === 'waking_3d' && !this.minigameHost.isActive()) {
