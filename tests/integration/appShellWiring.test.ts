@@ -792,6 +792,9 @@ describe('AppShell <-> MinigameHostView <-> DevHarness wiring', () => {
       ended: true,
     };
     commsCtrl.renderCommsDialogue();
+    // In play the dream chunk is preloaded during Shift 1; do the same before the first dream here.
+    await ui.parts.dreamScenes.preload();
+    expect(ui.parts.dreamScenes.isLoaded).toBe(true);
     const enterDreamFromCommsBtn = appRoot.querySelector<HTMLButtonElement>('#btn-comms-enter-dream');
     expect(enterDreamFromCommsBtn).not.toBeNull();
     enterDreamFromCommsBtn!.click();

@@ -21,8 +21,7 @@ import { platform } from '../../platform/PlatformAdapter';
 import { CommsController } from '../controllers/CommsController';
 import { DreamController } from '../controllers/DreamController';
 import { PrologueController } from '../controllers/PrologueController';
-import { DreamRitualOverlay } from '../dream/DreamRitualOverlay';
-import { DreamWorldScene } from '../dream/DreamWorldScene';
+import { LazyDreamScenes, type DreamRitualHandle, type DreamWorldHandle } from '../dream/lazyDreamScenes';
 import { LazyEndgameCinema } from '../endgame/LazyEndgameCinema';
 import type { FeedbackOverlay } from '../views/FeedbackOverlay';
 import { createFlow } from '../flow/createFlow';
@@ -110,8 +109,9 @@ export interface ShellParts {
   transitions: TransitionDirector;
   statusShift: StatusShiftOverlay;
   hibernationInterlude: HibernationInterludeView;
-  dreamRitual: DreamRitualOverlay;
-  dreamWorld: DreamWorldScene;
+  dreamScenes: LazyDreamScenes;
+  dreamRitual: DreamRitualHandle;
+  dreamWorld: DreamWorldHandle;
   bootView: BootView;
   wakeupCanvas: WakeupBriefingCanvas;
   entryIrisStage: OpticalIrisStageView;
@@ -174,8 +174,8 @@ export function composeShell(deps: ShellDeps, hooks: ShellHooks): ShellParts {
   p.transitions = new TransitionDirector(p.root);
   p.statusShift = new StatusShiftOverlay(stageEl, audio);
   p.hibernationInterlude = new HibernationInterludeView(stageEl, audio);
-  p.dreamRitual = new DreamRitualOverlay(stageEl);
-  p.dreamWorld = new DreamWorldScene(
+  p.dreamScenes = new LazyDreamScenes(
+    stageEl,
     p.root.querySelector<HTMLElement>('#dream-cloud-mount')!,
     {
       onEnterPersona: (personaId, originNorm) => p.dreamCtl.enterPersonaFromCloud(personaId, originNorm),
@@ -187,6 +187,15 @@ export function composeShell(deps: ShellDeps, hooks: ShellHooks): ShellParts {
       },
     }
   );
+  p.dreamRitual = p.dreamScenes.ritual;
+  p.dreamWorld = p.dreamScenes.world;
+  // The dream scene is a separate chunk: fetch it once the player reaches the sky in Shift 1,
+  // so it is ready well before the first dream.
+  const stopDreamPreloadWatch = store.subscribe((state) => {
+    if (state.mode === 'boot') return;
+    p.dreamScenes.preloadWhenIdle();
+    queueMicrotask(() => stopDreamPreloadWatch());
+  });
   p.bootView = new BootView(p.root);
   p.bootView.populate();
   p.wakeupCanvas = new WakeupBriefingCanvas(p.root.querySelector<HTMLElement>('#wakeup-canvas-mount')!);
