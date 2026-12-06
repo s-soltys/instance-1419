@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { getAspectFieldBox } from '../core/vernierWidgets';
 import { drawSpectralPrismFan } from '../render/InstrumentSprites';
@@ -372,7 +372,7 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
             this.traceDispersion();
           }
         }
-        platform.triggerHaptic('vernierTick', 0.45);
+        haptic('vernierTick', 0.45);
         return;
       }
     }
@@ -397,7 +397,7 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
       this.baseAngle = directAng;
       this.traceDispersion();
     }
-    platform.triggerHaptic('vernierTick', 0.45);
+    haptic('vernierTick', 0.45);
   }
 
   protected override onPointerMove(ev: PointerLocalEvent): void {
@@ -548,7 +548,7 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
     if (allHit) {
       if (this.lockHoldSec === 0) {
         this.ctx.audio?.playTumblerClick(0.95, true);
-        platform.triggerHaptic('proximityPulse', 0.65);
+        haptic('proximityPulse', 0.65);
       }
       this.lockHoldSec += dt;
       if (this.lockHoldSec >= this.lockHoldTargetSec) {

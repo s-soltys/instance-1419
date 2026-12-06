@@ -1,5 +1,5 @@
 import { pacing } from '../../../content';
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from './minigameServices';
 import { setupRetinaCanvas } from '../canvasUtils';
 import {
   drawCachedCosmicBackdrop,
@@ -749,7 +749,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
         ? { delaySec: delayOrOpts, ringCx, ringCy, bannerYFrac }
         : delayOrOpts;
     const delaySec = opts.delaySec ?? 0.85;
-    platform.triggerHaptic('phaseSnapLock', 0.95);
+    haptic('phaseSnapLock', 0.95);
     this.ctx.audio?.playPhaseLock?.(this.stage);
     this.stageFlash = 1;
     this.stageFlashText = flashText;
@@ -816,7 +816,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
     const resolvedGrade: Exclude<MinigameGrade, 'aborted'> = opts.grade ?? 'clean';
     this.ctx.audio?.stopInstrumentAudio();
     this.ctx.audio?.playCaptureShutter(resolvedGrade);
-    platform.triggerHaptic('shutterCommit', 1.0);
+    haptic('shutterCommit', 1.0);
 
     const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
     this.ctx.onComplete(

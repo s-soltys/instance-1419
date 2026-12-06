@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawGlowPolylineXY } from '../render/OpticalDrawUtils';
 import { drawOpticalStar } from '../render/StarPSFAtlas';
@@ -330,7 +330,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
       this.activeDrag = 'freq';
       this.selectedStripIdx = 1;
       this.applyFrameDrag('freq', px, py);
-      platform.triggerHaptic('vernierTick', 0.45);
+      haptic('vernierTick', 0.45);
       return;
     }
 
@@ -343,7 +343,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
       this.activeDrag = 'phase';
       this.selectedStripIdx = 0;
       this.applyFrameDrag('phase', px, py);
-      platform.triggerHaptic('vernierTick', 0.45);
+      haptic('vernierTick', 0.45);
       return;
     }
 
@@ -357,7 +357,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
       this.activeDrag = 'amp';
       this.selectedStripIdx = 2;
       this.applyFrameDrag('amp', px, py);
-      platform.triggerHaptic('vernierTick', 0.45);
+      haptic('vernierTick', 0.45);
       return;
     }
 
@@ -371,7 +371,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
       this.activeDrag = 'harm';
       this.selectedStripIdx = 3;
       this.applyFrameDrag('harm', px, py);
-      platform.triggerHaptic('vernierTick', 0.45);
+      haptic('vernierTick', 0.45);
       return;
     }
 
@@ -439,14 +439,14 @@ export class WaveShaperGame extends BaseCosmicMinigame {
       e.preventDefault();
       const dir = e.shiftKey ? -1 : 1;
       this.selectedStripIdx = (this.selectedStripIdx + dir + keys.length) % keys.length;
-      platform.triggerHaptic('vernierTick', 0.35);
+      haptic('vernierTick', 0.35);
       return;
     }
     if (e.key >= '1' && e.key <= '4') {
       const idx = Number(e.key) - 1;
       if (idx < keys.length) {
         this.selectedStripIdx = idx;
-        platform.triggerHaptic('vernierTick', 0.35);
+        haptic('vernierTick', 0.35);
       }
       return;
     }
@@ -498,7 +498,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
     if (match > 0.76 && this.elapsedSec - this.lastTickAt > 0.16 && Math.abs(match - this.prevMatch01) > 0.012) {
       this.lastTickAt = this.elapsedSec;
       this.ctx.audio?.playProximityTick?.(match);
-      platform.triggerHaptic('proximityPulse', match * 0.55);
+      haptic('proximityPulse', match * 0.55);
     }
     this.prevMatch01 = match;
 

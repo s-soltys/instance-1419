@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import { drawLimbDarkenedStar, drawOpticalStar } from '../render/StarPSFAtlas';
@@ -225,7 +225,7 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
         const raw = clamp((ev.y - g.railTop) / Math.max(1, g.railBot - g.railTop), 0, 1);
         const tA = this.getEffectiveTargetA();
         this.delayA = Math.abs(raw - tA) < mag ? lerp(raw, tA, 0.42) : raw;
-        platform.triggerHaptic('vernierTick', 0.45);
+        haptic('vernierTick', 0.45);
         return;
       }
       if (this.stage === 3 && Math.abs(ev.x - g.rxRight) <= 56) {
@@ -234,7 +234,7 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
         if (this.canvas?.style) this.canvas.style.cursor = 'ns-resize';
         const raw = clamp((ev.y - g.railTop) / Math.max(1, g.railBot - g.railTop), 0, 1);
         this.delayB = Math.abs(raw - this.targetB) < mag ? lerp(raw, this.targetB, 0.42) : raw;
-        platform.triggerHaptic('vernierTick', 0.45);
+        haptic('vernierTick', 0.45);
         return;
       }
     }

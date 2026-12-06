@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { getPlateCanvasPair } from '../render/BackdropCachePipeline';
 import { drawSoftGalaxyHalo } from '../render/InstrumentSprites';
@@ -249,7 +249,7 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
     this.patchFlipped = !this.patchFlipped;
     this.flipAnimT = 0;
     this.ctx.audio?.playSolenoidClack(true);
-    platform.triggerHaptic('vernierTick', 0.72);
+    haptic('vernierTick', 0.72);
     this.particles.emitPhotonSparks(
       this.patchNx * this.width,
       this.patchNy * this.height,
@@ -330,7 +330,7 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
       this.scaleDragStartDist = distFromPatch;
       this.scaleDragStartVal = this.patchScale;
       if (this.canvas?.style) this.canvas.style.cursor = 'ew-resize';
-      platform.triggerHaptic('vernierTick', 0.48);
+      haptic('vernierTick', 0.48);
       return;
     }
 
@@ -340,7 +340,7 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
       this.rotDragStartAng = Math.atan2(ev.y - pCy, ev.x - pCx);
       this.rotDragStartVal = this.patchRot;
       if (this.canvas?.style) this.canvas.style.cursor = 'grabbing';
-      platform.triggerHaptic('vernierTick', 0.5);
+      haptic('vernierTick', 0.5);
       return;
     }
 

@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame } from '../core/BaseCosmicMinigame';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import { drawLimbDarkenedStar, drawOpticalStar } from '../render/StarPSFAtlas';
@@ -258,7 +258,7 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
       const pan = clamp(Math.cos(target.angle) * 0.72, -0.8, 0.8);
       this.ctx.audio?.playStereoSonarEcho(pan, 0.14, isPerfect ? target.pitchHz * 1.12 : target.pitchHz);
       this.ctx.audio?.playTumblerClick(isPerfect ? 0.98 : 0.82, true);
-      platform.triggerHaptic('vernierTick', isPerfect ? 0.92 : 0.78);
+      haptic('vernierTick', isPerfect ? 0.92 : 0.78);
 
       this.particles.emitLockCausticRing(kPos.x, kPos.y, isPerfect ? 20 : 15, this.palette.lockHex);
       this.particles.emitPhotonSparks(kPos.x, kPos.y, isPerfect ? 6 : 4, 42, this.palette.lockHex);
@@ -290,7 +290,7 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
       this.wrongTapCount += 1;
       this.particles.emitLockCausticRing(kPos.x, kPos.y, 14, '#ff8652');
       this.ctx.audio?.playSolenoidClack(false);
-      platform.triggerHaptic('rejectThud', 0.62);
+      haptic('rejectThud', 0.62);
       this.overridePrompt = 'Wait until the synchrotron light-cone sweeps across the lit star-knot!';
       this.emitHud(true);
     }

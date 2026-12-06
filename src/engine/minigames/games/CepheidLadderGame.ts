@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawSoftGalaxyHalo } from '../render/InstrumentSprites';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
@@ -278,7 +278,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
     }
     this.ctx.audio?.playTumblerClick(0.85, ok);
     this.ctx.audio?.playStereoSonarEcho?.((r.x / Math.max(1, this.width)) * 2 - 1, 0.35, r.pitchHz);
-    platform.triggerHaptic(ok ? 'phaseSnapLock' : 'rejectThud', ok ? 0.8 : 0.55);
+    haptic(ok ? 'phaseSnapLock' : 'rejectThud', ok ? 0.8 : 0.55);
     if (ok) {
       this.particles.emitPhotonSparks(r.x, r.y, 4, 34, this.palette.lockHex);
       this.particles.emitLockCausticRing(r.x, r.y, 18, this.palette.lockHex);
@@ -332,7 +332,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
         this.userDist = this.valueFromVerticalAxisY(ev.y, lay.plotTop, lay.plotBot, this.targetDist);
         if (this.canvas?.style) this.canvas.style.cursor = 'ns-resize';
         this.syncShowcaseCoupling(false);
-        platform.triggerHaptic('vernierTick', 0.45);
+        haptic('vernierTick', 0.45);
         return;
       }
       if (
@@ -346,7 +346,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
         this.userRedden = this.valueFromVerticalAxisY(ev.y, lay.plotTop, lay.plotBot, this.targetRedden);
         if (this.canvas?.style) this.canvas.style.cursor = 'ns-resize';
         this.syncShowcaseCoupling(false);
-        platform.triggerHaptic('vernierTick', 0.45);
+        haptic('vernierTick', 0.45);
         return;
       }
       if (
@@ -360,7 +360,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
         this.curveDragStartY = ev.y;
         this.curveDragStartDist = this.userDist;
         if (this.canvas?.style) this.canvas.style.cursor = 'grabbing';
-        platform.triggerHaptic('vernierTick', 0.4);
+        haptic('vernierTick', 0.4);
         return;
       }
     }

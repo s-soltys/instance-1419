@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawOpticalStar } from '../render/StarPSFAtlas';
 import { angleDiffRad, clamp } from '../tactilePhysics';
@@ -278,7 +278,7 @@ export class PolarizationFilterGame extends BaseCosmicMinigame {
       plane.clearedAll = this.knots.every((k) => k.planeIdx !== plane.id || k.found);
     }
 
-    platform.triggerHaptic('phaseSnapLock', 0.9);
+    haptic('phaseSnapLock', 0.9);
     this.ctx.audio?.playTumblerClick(0.92, true);
     this.particles.emitLockCausticRing(kx, ky, 14, this.palette.lockHex);
     this.particles.emitPhotonSparks(kx, ky, 4, 26, this.palette.lockHex);
@@ -315,7 +315,7 @@ export class PolarizationFilterGame extends BaseCosmicMinigame {
     // 2. Begin rotating analyzer bezel
     this.draggingLens = true;
     this.lastPointerAngle = Math.atan2(py - cy, px - cx);
-    platform.triggerHaptic('vernierTick', 0.4);
+    haptic('vernierTick', 0.4);
   }
 
   protected override onPointerMove(ev: PointerLocalEvent): void {

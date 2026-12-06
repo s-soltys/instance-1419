@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { getPlateCanvasPair } from '../render/BackdropCachePipeline';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
@@ -219,7 +219,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     if (this.shutterOpen !== open) {
       this.shutterOpen = open;
       this.ctx.audio?.playSolenoidClack(open);
-      platform.triggerHaptic('vernierTick', open ? 0.65 : 0.35);
+      haptic('vernierTick', open ? 0.65 : 0.35);
       this.emitHud(true);
     }
   }
@@ -338,7 +338,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
   private rejectCard(card: SubFrameCard): void {
     if (card.contaminated) {
       card.rejected = true;
-      platform.triggerHaptic('phaseSnapLock', 1.0);
+      haptic('phaseSnapLock', 1.0);
       this.ctx.audio?.playTumblerClick(0.95, true);
       this.triggerStageClear(
         'ARTIFACT REJECTED · CLEAN STACK VERIFIED',
@@ -351,7 +351,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
       if (card.id >= 0 && card.id < this.wrongCardFlashes.length) {
         this.wrongCardFlashes[card.id] = 1.0;
       }
-      platform.triggerHaptic('rejectThud', 0.65);
+      haptic('rejectThud', 0.65);
       this.ctx.audio?.playSolenoidClack(false);
       this.emitHud(true);
     }
@@ -380,7 +380,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     if (dist >= maxR + 2 && dist <= barrelR + 24) {
       this.dragMode = 'bezel';
       this.iris01 = this.bezelAngleToIris(Math.atan2(py - cy, px - cx));
-      platform.triggerHaptic('vernierTick', 0.4);
+      haptic('vernierTick', 0.4);
       return;
     }
 
@@ -392,7 +392,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
       this.rimStartAng = Math.atan2(py - cy, px - cx);
       this.rimLastAng = this.rimStartAng;
       this.rimGesture = null;
-      platform.triggerHaptic('vernierTick', 0.4);
+      haptic('vernierTick', 0.4);
       return;
     }
 
@@ -532,7 +532,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
         this.exposure01 = Math.max(0, this.exposure01 - dt * 0.4);
         if (this.spoilFlash <= 0.1) {
           this.spoilFlash = 1;
-          platform.triggerHaptic('rejectThud', 0.75);
+          haptic('rejectThud', 0.75);
           this.ctx.audio?.playSolenoidClack(true);
         }
       } else {
@@ -551,7 +551,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
         if (this.exposure01 >= 1) {
           this.shutterOpen = false;
           if (this.stage === 3) {
-            platform.triggerHaptic('phaseSnapLock', 0.95);
+            haptic('phaseSnapLock', 0.95);
             this.ctx.audio?.playPhaseLock?.(this.stage);
             this.phase = 'inspect';
             this.inspectEnterT = 0;

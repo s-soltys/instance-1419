@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import { drawLimbDarkenedStar, drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
@@ -234,7 +234,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
     const closeness = clamp(1 - errPx / Math.max(40, Math.min(this.width, this.height) * 0.35), 0, 1);
     const pitch = lerp(290, 520, closeness);
     this.ctx.audio?.playStereoSonarEcho?.((this.compassNx - 0.5) * 1.4, 0.35, pitch);
-    platform.triggerHaptic('vernierTick', 0.55);
+    haptic('vernierTick', 0.55);
     this.emitHud(true);
   }
 
@@ -317,7 +317,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
         this.hoverCollar = true;
         if (this.canvas?.style) this.canvas.style.cursor = 'grabbing';
         this.applyRewindFromCollarAngle(Math.atan2(ev.y - lay.ey, ev.x - lay.ex));
-        platform.triggerHaptic('vernierTick', 0.45);
+        haptic('vernierTick', 0.45);
       }
       return;
     }
@@ -508,7 +508,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
               uy
             );
           } else {
-            platform.triggerHaptic('phaseSnapLock', 0.95);
+            haptic('phaseSnapLock', 0.95);
             this.ctx.audio?.playPhaseLock?.(this.stage);
             this.phase = 'rewind';
             this.lockHoldSec = 0;

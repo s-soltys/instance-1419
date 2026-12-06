@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { getPlateCanvasPair } from '../render/BackdropCachePipeline';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
@@ -311,11 +311,11 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     const focOk = this.isFocalAligned();
     if (angOk && !this.wasAngleLocked) {
       this.ctx.audio?.playTumblerClick(0.75, true);
-      platform.triggerHaptic('vernierTick', 0.65);
+      haptic('vernierTick', 0.65);
     }
     if (this.stage >= 2 && focOk && !this.wasFocalLocked) {
       this.ctx.audio?.playTumblerClick(0.85, true);
-      platform.triggerHaptic('vernierTick', 0.65);
+      haptic('vernierTick', 0.65);
       this.collarFlash = Math.max(this.collarFlash, 0.9);
     }
     this.wasAngleLocked = angOk;
@@ -337,7 +337,7 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
       this.applyFocalFromCollarAngle(Math.atan2(ev.y - layout.cy, ev.x - layout.cx));
       this.currentMatch = this.computeMatch01();
       this.syncDetentLocks();
-      platform.triggerHaptic('vernierTick', 0.45);
+      haptic('vernierTick', 0.45);
       return;
     }
 
@@ -348,7 +348,7 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     this.hoverZone = 'ring';
     this.setCanvasCursor('grabbing');
     this.lastPointerAngle = Math.atan2(ev.y - layout.cy, ev.x - layout.cx);
-    platform.triggerHaptic('vernierTick', 0.45);
+    haptic('vernierTick', 0.45);
   }
 
   protected override onPointerMove(ev: PointerLocalEvent): void {
