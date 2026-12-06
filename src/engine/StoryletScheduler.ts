@@ -1,26 +1,7 @@
 import { anomalies, shiftsData, storylets } from '../content';
 import type { GameMode, GameState } from './StateStore';
-
-export interface StoryletSpec {
-  id: string;
-  knot: string;
-  mode: GameMode;
-  once: boolean;
-  priority?: number;
-  conditions: {
-    exactShift?: number;
-    minShift?: number;
-    maxShift?: number;
-    minAnomalyProgress?: number;
-    requiredDecodedTargets?: string[];
-    minRequiredScansInShift?: number;
-    minOptionalScansThisShift?: number;
-    minOverseerSuspicion?: number;
-    requiresFlag?: string;
-    minHumanity?: number;
-    maxHumanity?: number;
-  };
-}
+import type { StoryletSpec } from '../content/schema/storylet';
+export type { StoryletSpec } from '../content/schema/storylet';
 
 function hasStoryletFlag(state: GameState, flag: string): boolean {
   if (!flag) return true;

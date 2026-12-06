@@ -14,7 +14,7 @@ description: Keep the code layered as docs/ARCHITECTURE.md says: where new code 
 The canonical table is `docs/ARCHITECTURE.md` §1.1 (dependencies point down only). Read it first; do not copy it here.
 
 ## Rules (all enforced by `eslint.config.js` unless noted)
-1. Engine never imports UI or dev; content JSON only through `src/content`; storage only through `PlatformAdapter`.
+1. Engine never imports UI or dev; content JSON only through `src/content`; content imports no code layer (shared shapes go in `src/content/schema/`); storage only through `PlatformAdapter`.
 2. Scenes stay independent (types across scenes are fine). Shared pieces go to `scenes/shared/` or through the scene's host interface.
 3. Player input is an `Intent` (`src/ui/input/intents.ts`); timed beats use the shell `Sequencer`; UI reads state through `bindSlice` selectors; progression goes through the flow (see `flow-author`).
 4. `max-lines` 500 per file. Files already over it are listed in `scripts/max-lines-baseline.json` and may not grow. When you split one, lower or delete its entry in the same PR.

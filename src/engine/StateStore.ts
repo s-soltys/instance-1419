@@ -15,8 +15,9 @@ import {
   type EndingId,
   type MinigameGradeTier,
 } from './rules/economy';
+import type { GameMode, AuditOutcome } from '../content/schema/state';
+export type { GameMode, AuditOutcome } from '../content/schema/state';
 
-export type GameMode = 'boot' | 'waking_3d' | 'dream_2d' | 'ending';
 export type ViewMode = GameMode;
 export type IntroStage =
   | 'prologue'
@@ -27,7 +28,6 @@ export type IntroStage =
   | 'scan_target_2'
   | 'mg_2_done'
   | 'complete';
-export type AuditOutcome = 'none' | 'pruned' | 'held';
 export type { EndingId, MinigameGradeTier };
 export type EndingShortId = 'cold_complete' | 'warm_incomplete' | 'warm_complete';
 
@@ -76,7 +76,6 @@ export function normalizeEndingId(raw: string): EndingId {
   if (raw === 'warm_complete' || raw === 'ending_sweet_spot') return 'ending_sweet_spot';
   return 'ending_whole_incomplete';
 }
-
 
 // Scripted intro targets and their instruments (shifts.json `intro`).
 export const INTRO_TARGET_1_ID = introSequence.target1.targetId;
