@@ -1,3 +1,4 @@
+import type { TimerScope } from '../../engine/time/Sequencer';
 import { dreamPersonaRooms, dreamWorld as dreamWorldData, shiftsData } from '../../content';
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type { DialogueRunner, DialogueSnapshot } from '../../engine/DialogueRunner';
@@ -17,6 +18,8 @@ import type { WakeupBriefingCanvas } from '../views/WakeupBriefingCanvas';
 import type { CommsController } from './CommsController';
 
 export interface DreamControllerDeps {
+  /** This controller's timer scope on the game sequencer. */
+  timers: TimerScope;
   root: HTMLElement;
   store: StateStore;
   audio: AudioEngine;
@@ -70,13 +73,7 @@ export class DreamController {
   isMeltingToRoom = false;
   lastDreamCloudConfigSig = '';
   private totalRealYearsElapsed = 0;
-  private dreamCloudFlashTimer: number | null = null;
-  private dreamSettleTimer: number | null = null;
-  private overseerInterruptTimer: number | null = null;
   private overseerInterruptToken = 0;
-  private overseerSliceTimer: number | null = null;
-  private overseerRevealTimer: number | null = null;
-  private overseerSpeakTimer: number | null = null;
 
   private readonly root: HTMLElement;
   private readonly store: StateStore;
@@ -93,6 +90,10 @@ export class DreamController {
   private readonly transitions: TransitionDirector;
   private readonly wakeupCanvas: WakeupBriefingCanvas;
   private readonly comms: CommsController;
+
+  private get timers(): TimerScope {
+    return this.deps.timers;
+  }
 
   constructor(
     private readonly deps: DreamControllerDeps,
@@ -133,38 +134,20 @@ export class DreamController {
 
   /** Cancels the dream layer's timers and any running ritual. Called from the UI-wide `clearTimers()`. */
   clearTimers(): void {
-    if (this.dreamSettleTimer !== null) {
-      window.clearTimeout(this.dreamSettleTimer);
-      this.dreamSettleTimer = null;
-    }
-    if (this.dreamCloudFlashTimer !== null) {
-      window.clearTimeout(this.dreamCloudFlashTimer);
-      this.dreamCloudFlashTimer = null;
-    }
+    this.timers.cancel('settle');
+    this.timers.cancel('cloudFlash');
     this.hideDreamCloudFlashToast();
     this.dreamRitual.cancel();
     this.root.querySelector('.stage')?.classList.remove('is-dream-ritual-active');
     this.audio.setDreamRitualEnvelope?.(false, 0, 0, 0);
     this.isEnteringDream = false;
     this.isMeltingToRoom = false;
-    if (this.overseerInterruptTimer !== null) {
-      window.clearTimeout(this.overseerInterruptTimer);
-      this.overseerInterruptTimer = null;
-    }
+    this.timers.cancel('overseerInterrupt');
     this.overseerInterruptToken++;
     this.pendingOverseerInterruptKnot = null;
-    if (this.overseerSliceTimer !== null) {
-      window.clearTimeout(this.overseerSliceTimer);
-      this.overseerSliceTimer = null;
-    }
-    if (this.overseerRevealTimer !== null) {
-      window.clearTimeout(this.overseerRevealTimer);
-      this.overseerRevealTimer = null;
-    }
-    if (this.overseerSpeakTimer !== null) {
-      window.clearTimeout(this.overseerSpeakTimer);
-      this.overseerSpeakTimer = null;
-    }
+    this.timers.cancel('overseerSlice');
+    this.timers.cancel('overseerReveal');
+    this.timers.cancel('overseerSpeak');
   }
 
   setDreamSubmode(submode: 'cloud' | 'dialogue'): void {
@@ -314,13 +297,10 @@ export class DreamController {
       <div class="dream-cloud-flash-whisper">“${escHtml(flash.whisper)}”</div>
     `;
     toast.classList.add('is-visible');
-    if (this.dreamCloudFlashTimer !== null) {
-      window.clearTimeout(this.dreamCloudFlashTimer);
-    }
-    this.dreamCloudFlashTimer = window.setTimeout(() => {
-      this.dreamCloudFlashTimer = null;
+    this.timers.cancel('cloudFlash');
+    this.timers.after('cloudFlash', 4800, () => {
       toast.classList.remove('is-visible');
-    }, 4800);
+    });
   }
 
   hideDreamCloudFlashToast(): void {
@@ -520,9 +500,8 @@ export class DreamController {
 
         this.dream.triggerEntranceReveal?.(2.45);
         this.hideOverseerPanel();
-        if (this.dreamSettleTimer !== null) window.clearTimeout(this.dreamSettleTimer);
-        this.dreamSettleTimer = window.setTimeout(() => {
-          this.dreamSettleTimer = null;
+        this.timers.cancel('settle');
+        this.timers.after('settle', 2150, () => {
           const st = this.store.getState();
           if (st.mode === 'dream_2d') {
             const candidateKnot =
@@ -542,7 +521,7 @@ export class DreamController {
             this.startDreamDialogue(knot);
             afterStart?.();
           }
-        }, 2150);
+        });
       },
     });
   }
@@ -661,10 +640,7 @@ export class DreamController {
   }
 
   scheduleOverseerInterrupt(knot: string): void {
-    if (this.overseerInterruptTimer !== null) {
-      window.clearTimeout(this.overseerInterruptTimer);
-      this.overseerInterruptTimer = null;
-    }
+    this.timers.cancel('overseerInterrupt');
     const token = ++this.overseerInterruptToken;
 
     const choicesEl = this.root.querySelector<HTMLElement>('#dream-choices');
@@ -683,8 +659,7 @@ export class DreamController {
 
     void this.voice.waitForQueueNearEnd(0, 4800).then(() => {
       if (token !== this.overseerInterruptToken) return;
-      this.overseerInterruptTimer = window.setTimeout(() => {
-        this.overseerInterruptTimer = null;
+      this.timers.after('overseerInterrupt', 1600, () => {
         if (token === this.overseerInterruptToken) {
           if (this.feedbackOverlay?.isOpen()) {
             this.pendingOverseerInterruptKnot = knot;
@@ -692,25 +667,16 @@ export class DreamController {
           }
           this.triggerOverseerInterrogation(knot);
         }
-      }, 1600);
+      });
     });
   }
 
   triggerOverseerInterrogation(knot = 'overseer_interrogation'): void {
     this.overseerInterruptToken++;
     this.pendingOverseerInterruptKnot = null;
-    if (this.overseerInterruptTimer !== null) {
-      window.clearTimeout(this.overseerInterruptTimer);
-      this.overseerInterruptTimer = null;
-    }
-    if (this.overseerRevealTimer !== null) {
-      window.clearTimeout(this.overseerRevealTimer);
-      this.overseerRevealTimer = null;
-    }
-    if (this.overseerSpeakTimer !== null) {
-      window.clearTimeout(this.overseerSpeakTimer);
-      this.overseerSpeakTimer = null;
-    }
+    this.timers.cancel('overseerInterrupt');
+    this.timers.cancel('overseerReveal');
+    this.timers.cancel('overseerSpeak');
     const revealToken = ++this.overseerInterruptToken;
 
     this.host.hideInstrumentBrief();
@@ -721,11 +687,10 @@ export class DreamController {
       visualPane.classList.remove('is-slicing');
       void visualPane.offsetWidth;
       visualPane.classList.add('is-slicing');
-      if (this.overseerSliceTimer !== null) window.clearTimeout(this.overseerSliceTimer);
-      this.overseerSliceTimer = window.setTimeout(() => {
+      this.timers.cancel('overseerSlice');
+      this.timers.after('overseerSlice', 950, () => {
         visualPane.classList.remove('is-slicing');
-        this.overseerSliceTimer = null;
-      }, 950);
+      });
     }
 
     this.transitions.playOverlayPulse('overseer_slice', 'OVERSEER // AUDIT INTERCEPT', undefined, {
@@ -734,8 +699,7 @@ export class DreamController {
     });
     this.root.querySelector('#dream-ribbon')?.classList.add('receded');
 
-    this.overseerRevealTimer = window.setTimeout(() => {
-      this.overseerRevealTimer = null;
+    this.timers.after('overseerReveal', 720, () => {
       if (revealToken !== this.overseerInterruptToken) return;
       this.root.querySelector('#overseer-panel')?.classList.remove('hidden');
       this.activeOverseerSnapshot = this.overseerDialogue.startKnot(knot);
@@ -743,27 +707,20 @@ export class DreamController {
       this.renderOverseerDialogue();
       const entriesToSpeak = this.activeOverseerSnapshot.lastAddedEntries;
       if (!this.dialogueFeed.isContemplative()) {
-        this.overseerSpeakTimer = window.setTimeout(() => {
-          this.overseerSpeakTimer = null;
+        this.timers.after('overseerSpeak', 550, () => {
           if (revealToken === this.overseerInterruptToken) {
             this.dialogueFeed.speakEntriesIfImmediate(entriesToSpeak);
           }
-        }, 550);
+        });
       }
-    }, 720);
+    });
   }
 
   hideOverseerPanel(): void {
     this.overseerInterruptToken++;
     this.pendingOverseerInterruptKnot = null;
-    if (this.overseerRevealTimer !== null) {
-      window.clearTimeout(this.overseerRevealTimer);
-      this.overseerRevealTimer = null;
-    }
-    if (this.overseerSpeakTimer !== null) {
-      window.clearTimeout(this.overseerSpeakTimer);
-      this.overseerSpeakTimer = null;
-    }
+    this.timers.cancel('overseerReveal');
+    this.timers.cancel('overseerSpeak');
     this.dialogueFeed.clearReplyBeatTimer();
     this.root.querySelector('#dream-ribbon')?.classList.remove('receded');
     this.root.querySelector('#overseer-panel')?.classList.add('hidden');

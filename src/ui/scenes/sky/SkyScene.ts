@@ -4,6 +4,7 @@ import type { MinigameRegistry } from '../../../engine/minigames/MinigameRegistr
 import type { AnomalySpec, OpticsScene, OpticsTelemetry } from '../../../engine/OpticsScene';
 import type { SettingsStore } from '../../../engine/SettingsStore';
 import type { IntroStage, StateStore } from '../../../engine/StateStore';
+import type { TimerScope } from '../../../engine/time/Sequencer';
 import { INTRO_TARGET_1_ID, INTRO_TARGET_CALIB2_ID } from '../../../engine/StateStore';
 import type { ShiftDirector } from '../../directors/ShiftDirector';
 import { MAX_WAVE, MIN_WAVE } from '../../hud';
@@ -27,6 +28,8 @@ export interface SkySceneHost {
   minigames: MinigameRegistry;
   shiftDirector: ShiftDirector;
   entryIrisStage: OpticalIrisStageView;
+  /** The sky's own timer scope on the game sequencer. */
+  timers: TimerScope;
   optics: () => OpticsScene;
   /** An instrument is open, a dive is under way, or the dream is opening: the sky is not live. */
   isSkyEngaged: () => boolean;
@@ -65,7 +68,6 @@ export class SkyScene {
   private skyLastPx = 0;
   private skyLastPy = 0;
   private idleDragHintShown = false;
-  private idleDragTimer: number | null = null;
   private lastPromptKey = '';
   private lastInspectLabel = '';
 
@@ -75,13 +77,13 @@ export class SkyScene {
       box: host.root.querySelector('#sky-psyche-whisper'),
       voice: host.root.querySelector('#sky-psyche-voice'),
       line: host.root.querySelector('#sky-psyche-line'),
-    });
+    }, host.timers);
     this.autoDive = new AutoDiveCountdown({
       durationMs: () => pacing.optics.autoDiveCountdownMs,
       shouldAbort: () => host.hasActiveInstrument() || host.isOverlayOpen(),
       onReady: (targetId) => host.enterTargetMinigame(targetId),
       onChange: () => this.updateAutoDiveUi(),
-    });
+    }, host.timers);
   }
 
   /** Wire DOM listeners and build markers. Call once the optics scene exists. */
@@ -247,14 +249,12 @@ export class SkyScene {
   // ---------- Shift 1 hints and gating ----------
 
   startIdleDragHintTimer(): void {
-    if (this.idleDragTimer !== null) window.clearTimeout(this.idleDragTimer);
     this.idleDragHintShown = false;
-    this.idleDragTimer = window.setTimeout(() => {
-      this.idleDragTimer = null;
+    this.host.timers.after('idleDragHint', pacing.optics.idleDragHintDelayMs, () => {
       if (this.host.store.getState().introStage === 'scan_target_1' && !this.hasDraggedSkyInIntro) {
         this.idleDragHintShown = true;
       }
-    }, pacing.optics.idleDragHintDelayMs);
+    });
   }
 
   resetIntroSkyHints(): void {
@@ -299,10 +299,7 @@ export class SkyScene {
 
   /** Cancel every sky timer (idle hint, whisper, auto-dive). */
   clearTimers(): void {
-    if (this.idleDragTimer !== null) {
-      window.clearTimeout(this.idleDragTimer);
-      this.idleDragTimer = null;
-    }
+    this.host.timers.cancel('idleDragHint');
     this.whisper.hide();
     this.autoDive.cancel(false);
   }

@@ -1,3 +1,4 @@
+import type { ReadLineLog } from '../../engine/ReadLineLog';
 import { characters } from '../../content';
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type {
@@ -341,6 +342,8 @@ export class DialogueFeedView {
   private revealScrollEl: HTMLElement | null = null;
   private revealChoicesEl: HTMLElement | null = null;
   private onTargetLinkClick: ((targetId: string) => void) | null = null;
+  private readLog: Pick<ReadLineLog, 'has' | 'markRead'> | null = null;
+  private revealPeekNext: (() => DialogueEntry | undefined) | null = null;
   private readonly boundAdvanceScrolls = new WeakSet<HTMLElement>();
   private readonly feedCache = new WeakMap<HTMLElement, ScrollFeedCache>();
 
@@ -354,6 +357,26 @@ export class DialogueFeedView {
 
   setTargetLinkHandler(cb: ((targetId: string) => void) | null): void {
     this.onTargetLinkClick = cb;
+  }
+
+  /** Lines already read on an earlier run can be skipped while revealing. */
+  setReadLog(log: Pick<ReadLineLog, 'has' | 'markRead'> | null): void {
+    this.readLog = log;
+  }
+
+  /** The next line waiting to be revealed was read before (the skip-read cue is showing). */
+  canSkipRead(): boolean {
+    return this.revealActive && this.readLog !== null && this.readLog.has(this.revealPeekNext?.()?.lineId);
+  }
+
+  /** Reveal every waiting line that was read on an earlier run. Returns true if any was skipped. */
+  skipReadLines(): boolean {
+    let skipped = false;
+    while (this.canSkipRead() && this.revealAdvanceFn) {
+      this.revealAdvanceFn();
+      skipped = true;
+    }
+    return skipped;
   }
 
   setPacingMode(mode: DialoguePacingSetting): void {
@@ -389,6 +412,7 @@ export class DialogueFeedView {
     this.revealToken++;
     this.revealActive = false;
     this.revealAdvanceFn = null;
+    this.revealPeekNext = null;
     if (this.revealChoicesEl) {
       this.revealChoicesEl.classList.remove('is-awaiting-reveal');
       this.revealChoicesEl.querySelector('.dialogue-reveal-cue')?.remove();
@@ -843,9 +867,10 @@ export class DialogueFeedView {
 
     if (this.pacingMode !== 'instant' && visibleAdded.length > 0) {
       this.startClickToAdvanceReveal(scrollEl, choicesEl, visibleAdded, handlers.onEntryRevealed);
-    } else if (visibleAdded.length > 0 && handlers.onEntryRevealed) {
+    } else if (visibleAdded.length > 0) {
       for (const entry of visibleAdded) {
-        handlers.onEntryRevealed(entry);
+        this.readLog?.markRead(entry.lineId);
+        handlers.onEntryRevealed?.(entry);
       }
     }
 
@@ -877,6 +902,7 @@ export class DialogueFeedView {
     let revealedCount = Math.min(addedEntries.length, hasLeadingPlayerEcho ? 2 : 1);
 
     // Speak the initial character line right away (non-blocking) and notify reveal listeners
+    for (let i = 0; i < revealedCount; i++) this.readLog?.markRead(addedEntries[i]?.lineId);
     const firstSpoken = addedEntries[revealedCount - 1];
     this.speakSingleEntry(firstSpoken);
     if (firstSpoken) onEntryRevealed?.(firstSpoken);
@@ -908,7 +934,10 @@ export class DialogueFeedView {
       <span class="prologue-continue-glyph">▾</span>
       <span class="prologue-continue-label">Continue</span>
       <span class="prologue-key-hint">CLICK OR SPACE</span>
+      <span class="prologue-key-hint dialogue-skip-read-hint hidden">S · SKIP READ</span>
     `;
+    const skipHint = cue.querySelector<HTMLElement>('.dialogue-skip-read-hint');
+    const syncSkipHint = () => skipHint?.classList.toggle('hidden', !this.canSkipRead());
     cue.addEventListener('mouseenter', () => this.audio.playHoverTick());
     cue.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -927,6 +956,7 @@ export class DialogueFeedView {
         nextEl.classList.add('is-reveal-live');
       }
       revealedCount += 1;
+      this.readLog?.markRead(nextEntry?.lineId);
       this.speakSingleEntry(nextEntry);
       if (nextEntry) onEntryRevealed?.(nextEntry);
 
@@ -937,11 +967,16 @@ export class DialogueFeedView {
         cue.remove();
         this.revealScrollEl = null;
         this.revealChoicesEl = null;
+        this.revealPeekNext = null;
+      } else {
+        syncSkipHint();
       }
 
       this.scrollToLatest(scrollEl);
     };
 
     this.revealAdvanceFn = stepForward;
+    this.revealPeekNext = () => addedEntries[revealedCount];
+    syncSkipHint();
   }
 }

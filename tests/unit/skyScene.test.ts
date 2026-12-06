@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AnomalySpec } from '../../src/engine/OpticsScene';
+import { Sequencer } from '../../src/engine/time/Sequencer';
 import { AutoDiveCountdown } from '../../src/ui/scenes/sky/AutoDiveCountdown';
+
+const fakeSeq = () =>
+  new Sequencer({
+    now: () => Date.now(),
+    setTimeout: (fn, ms) => setTimeout(fn, ms) as unknown as number,
+    clearTimeout: (h) => clearTimeout(h),
+  });
 import { resolveSkyPrompt, type SkyPromptInput } from '../../src/ui/scenes/sky/skyPrompt';
 
 const spec = {
@@ -68,7 +76,7 @@ describe('AutoDiveCountdown', () => {
   it('fires once the countdown elapses', () => {
     vi.useFakeTimers();
     const onReady = vi.fn();
-    const dive = new AutoDiveCountdown({ durationMs: () => 1000, shouldAbort: () => false, onReady, onChange: () => {} });
+    const dive = new AutoDiveCountdown({ durationMs: () => 1000, shouldAbort: () => false, onReady, onChange: () => {} }, fakeSeq());
     dive.start('t1');
     expect(dive.isRunning('t1')).toBe(true);
     vi.advanceTimersByTime(1200);
@@ -80,7 +88,7 @@ describe('AutoDiveCountdown', () => {
     vi.useFakeTimers();
     let abort = false;
     const onReady = vi.fn();
-    const dive = new AutoDiveCountdown({ durationMs: () => 1000, shouldAbort: () => abort, onReady, onChange: () => {} });
+    const dive = new AutoDiveCountdown({ durationMs: () => 1000, shouldAbort: () => abort, onReady, onChange: () => {} }, fakeSeq());
     dive.start('t1');
     dive.cancel(true);
     expect(dive.heldTargetId).toBe('t1');

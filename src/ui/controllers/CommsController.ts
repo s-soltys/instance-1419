@@ -1,3 +1,4 @@
+import type { TimerScope } from '../../engine/time/Sequencer';
 import { pacing, uiCopy } from '../../content';
 import type { DialogueRunner, DialogueSnapshot } from '../../engine/DialogueRunner';
 import type { AnomalySpec } from '../../engine/OpticsScene';
@@ -24,6 +25,8 @@ export interface CommsControllerDeps {
   futureDialogue: DialogueRunner;
   shiftDirector: ShiftDirector;
   minigameHost: MinigameHostView;
+  /** The relay's timer scope on the game sequencer. */
+  timers: TimerScope;
 }
 
 /** What the comms relay needs from the rest of the UI. */
@@ -46,7 +49,6 @@ export class CommsController {
   pendingCommsStorylet: StoryletSpec | null = null;
   pendingShift1SecondCall = false;
   proactiveCommsSent = false;
-  private proactiveCommsTimer: number | null = null;
 
   private readonly root: HTMLElement;
   private readonly store: StateStore;
@@ -58,6 +60,7 @@ export class CommsController {
   private readonly futureDialogue: DialogueRunner;
   private readonly shiftDirector: ShiftDirector;
   private readonly minigameHost: MinigameHostView;
+  private readonly timers: TimerScope;
   private readonly commsDirector = new CommsDirector();
 
   constructor(
@@ -74,6 +77,7 @@ export class CommsController {
     this.futureDialogue = deps.futureDialogue;
     this.shiftDirector = deps.shiftDirector;
     this.minigameHost = deps.minigameHost;
+    this.timers = deps.timers;
   }
 
   isOpen(): boolean {
@@ -83,19 +87,12 @@ export class CommsController {
 
   /** Cancels any pending proactive toast. */
   cancelProactiveTimer(): void {
-    if (this.proactiveCommsTimer !== null) {
-      window.clearTimeout(this.proactiveCommsTimer);
-      this.proactiveCommsTimer = null;
-    }
+    this.timers.cancel('proactive');
   }
 
   /** Runs `fn` after `delayMs` in the proactive-toast slot, replacing anything already queued there. */
   scheduleProactive(delayMs: number, fn: () => void): void {
-    this.cancelProactiveTimer();
-    this.proactiveCommsTimer = window.setTimeout(() => {
-      this.proactiveCommsTimer = null;
-      fn();
-    }, delayMs);
+    this.timers.after('proactive', delayMs, fn);
   }
 
   /** Clears relay state for a new run. */
@@ -121,9 +118,8 @@ export class CommsController {
   scheduleProactiveComms(): void {
     // Suppress blind 6.2s comms timer during the scripted intro
     if (this.store.getState().introStage !== 'complete') return;
-    if (this.proactiveCommsSent || this.proactiveCommsTimer !== null) return;
-    this.proactiveCommsTimer = window.setTimeout(() => {
-      this.proactiveCommsTimer = null;
+    if (this.proactiveCommsSent || this.timers.isPending('proactive')) return;
+    this.timers.after('proactive', pacing.postScan.shiftWakeCommsDelayMs, () => {
       const st = this.store.getState();
       if (st.mode !== 'waking_3d' || st.introStage !== 'complete') return;
       if (this.host.hasActiveTarget() || this.minigameHost.isActive()) return;
@@ -133,7 +129,7 @@ export class CommsController {
         this.proactiveCommsSent = true;
         this.showProactiveCommsToast();
       }
-    }, pacing.postScan.shiftWakeCommsDelayMs);
+    });
   }
 
   maybeTriggerProactiveComms(spec?: AnomalySpec): boolean {

@@ -9,6 +9,7 @@ export function keyToIntent(e: Pick<KeyboardEvent, 'key' | 'altKey' | 'shiftKey'
   if (e.key === 'Escape') return { type: 'back' };
   if (e.key === 'Enter') return { type: 'confirm' };
   if (e.key === ' ') return { type: 'advance' };
+  if ((e.key === 's' || e.key === 'S') && !e.altKey) return { type: 'dialogue.skipRead' };
   if (e.key === 'ArrowDown') return { type: 'choice.move', delta: 1 };
   if (e.key === 'ArrowUp') return { type: 'choice.move', delta: -1 };
   const num = Number(e.key);
