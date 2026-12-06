@@ -1,15 +1,7 @@
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-
-function readStdinJson() {
-  try {
-    const raw = fs.readFileSync(0, 'utf8').trim();
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
+import { isClaude, readStdinJson } from './hookIO.mjs';
 
 function getDirtyContentFiles(root) {
   try {
@@ -36,7 +28,10 @@ function getDirtyContentFiles(root) {
 
 function main() {
   const input = readStdinJson();
-  if (input.continuationActive || input.terminationReason !== 'NO_TOOL_CALL') {
+  const claude = isClaude(input);
+  // agy: only at a natural turn end. Claude Code: skip when this hook already sent the agent back once.
+  const skip = claude ? Boolean(input.stop_hook_active) : input.continuationActive || input.terminationReason !== 'NO_TOOL_CALL';
+  if (skip) {
     process.stdout.write(JSON.stringify({}));
     return;
   }
@@ -48,8 +43,13 @@ function main() {
     return;
   }
 
+  // lint-narrative also checks VO audio, which needs Git LFS files that cloud sessions often lack;
+  // Claude Code sessions run the compile and prose gates here and leave audio parity to verify/CI.
+  const gates = claude
+    ? 'node scripts/compile-ink.mjs && node scripts/lint-prose.mjs'
+    : 'node scripts/compile-ink.mjs && node scripts/lint-narrative.mjs && node scripts/lint-prose.mjs';
   try {
-    execSync('node scripts/compile-ink.mjs && node scripts/lint-narrative.mjs && node scripts/lint-prose.mjs', {
+    execSync(gates, {
       cwd: root,
       timeout: 10000,
       encoding: 'utf8',
@@ -63,12 +63,8 @@ function main() {
       .map((l) => l.trimEnd())
       .filter(Boolean);
     const tail = lines.slice(-10).join('\n').slice(0, 800) || 'compile-ink / lint-narrative failed.';
-    process.stdout.write(
-      JSON.stringify({
-        decision: 'continue',
-        reason: `Dirty narrative/content files (${dirtyContent.slice(0, 4).join(', ')}) failed Ink compile or narrative lint:\n${tail}`,
-      })
-    );
+    const reason = `Dirty narrative/content files (${dirtyContent.slice(0, 4).join(', ')}) failed Ink compile or narrative lint:\n${tail}`;
+    process.stdout.write(JSON.stringify(claude ? { decision: 'block', reason } : { decision: 'continue', reason }));
   }
 }
 

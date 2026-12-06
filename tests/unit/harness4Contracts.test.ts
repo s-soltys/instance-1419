@@ -208,6 +208,33 @@ describe('Harness 4.0 Contracts (H0-04)', () => {
     expect(allowNormalEdit.decision).toBe('allow');
   });
 
+  it('runs the same guards for Claude Code via .claude/settings.json and hookIO.mjs', () => {
+    const settings = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude', 'settings.json'), 'utf8')) as {
+      hooks: Record<string, Array<{ matcher?: string; hooks: Array<{ command: string }> }>>;
+    };
+    const cmds = (event: string) => (settings.hooks[event] ?? []).flatMap((g) => g.hooks.map((h) => h.command));
+    expect(cmds('SessionStart').some((c) => c.includes('session-start.mjs'))).toBe(true);
+    expect(cmds('PreToolUse').some((c) => c.includes('pre-tool-guard.mjs'))).toBe(true);
+    expect(cmds('Stop').some((c) => c.includes('stop-verify.mjs'))).toBe(true);
+    expect(fs.existsSync(path.join(ROOT, '.claude', 'skills', 'flow-author', 'SKILL.md'))).toBe(true);
+
+    const guard = path.join(ROOT, 'scripts', 'hooks', 'pre-tool-guard.mjs');
+    const run = (tool_name: string, tool_input: Record<string, unknown>) =>
+      execFileSync(process.execPath, [guard], {
+        input: JSON.stringify({ hook_event_name: 'PreToolUse', cwd: ROOT, tool_name, tool_input }),
+        encoding: 'utf8',
+      }).trim();
+    const decision = (out: string) =>
+      out ? (JSON.parse(out) as { hookSpecificOutput: { permissionDecision: string } }).hookSpecificOutput.permissionDecision : 'allow';
+
+    expect(decision(run('Bash', { command: 'npm run generate:voices -- --shift=2' }))).toBe('ask');
+    expect(decision(run('Bash', { command: 'npm run verify:fast' }))).toBe('allow');
+    expect(
+      decision(run('Edit', { file_path: path.join(ROOT, 'package.json'), old_string: '{', new_string: '{ "electron": "^35.0.0",' }))
+    ).toBe('deny');
+    expect(decision(run('Write', { file_path: path.join(ROOT, 'src', 'x.ts'), content: 'export {}' }))).toBe('allow');
+  });
+
   it('enforces >= 3 room-registered conversational postureVariants with on-disk WebPs for every dream_persona and shift_factory choreography', () => {
     const charMap = charactersData.characters as Record<
       string,

@@ -29,7 +29,7 @@ Existing scripts are references for tags and structure only. Never reuse their l
    * Every voiced line carries a unique `# id:`, `# speaker:` and `# emotion:` (`<=160` chars target, `<=190` hard ceiling).
    * Dream scenes cycle 2–3 `# tableau:` postures from that conversation's single setting (`base` + `postureVariants` in `characters.json`); never mix in `beat2*`, `beat3_*` or `farewell` mid-conversation (lint Checks 20 & 20b).
    * Choices carry `# kind:ask|reply|action|prune`, `# weight:explore|consequential|permanent`, `# hint:<cost>`.
-   * Side effects only through bound `EXTERNAL` functions (`prune_humanity`, `petition_overseer`, `shift_chaos`, `record_suspicion`, `set_audit_outcome`).
+   * Side effects only through bound `EXTERNAL` functions declared at the top of the main `.ink` (`prune_humanity`, `shift_chaos`, `record_suspicion`, `set_audit_outcome`, `set_flag`, `unlock_codex`, `set_active_persona`, `record_room_visit`, `mark_secondary_found`, `adjust_sibling_h`, `set_overseer_desync`, `force_crude_smiley`, `enter_ending`); never invent a new one without an engine binding.
    * A cut-off line ending on a dangling word (`the`, `a`, `just`) needs a `pronunciation.json` `cutoffCompletions` entry. Prefer cut-offs that don't.
 6. **Verify and hand off.** Run `npm run compile:ink`, `npm run lint:prose` and `npm run verify:fast`, then hand the scene to an independent **`prose-critic`** (`.agents/skills/prose-critic/SKILL.md`). Export `npm run export:review` (`artifacts/shift_review.html`) for the Director and **ask before running `npm run generate:voices`** unless the Director has already asked for regeneration.
 

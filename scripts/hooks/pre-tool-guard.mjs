@@ -1,14 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-
-function readStdinJson() {
-  try {
-    const raw = fs.readFileSync(0, 'utf8').trim();
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
+import { emitToolDecision, normalizeToolCall, readStdinJson } from './hookIO.mjs';
 
 function isPhase6Pending(root) {
   try {
@@ -23,8 +15,7 @@ function isPhase6Pending(root) {
 function main() {
   const input = readStdinJson();
   const root = input.cwd || path.resolve(import.meta.dirname, '..', '..');
-  const toolName = String(input?.toolCall?.name || '');
-  const args = input?.toolCall?.args || {};
+  const { name: toolName, args } = normalizeToolCall(input);
 
   if (toolName === 'write_file' || toolName === 'edit_file') {
     const targetPath = String(args.Path || args.path || args.TargetFile || '').replace(/\\/g, '/');
@@ -32,13 +23,7 @@ function main() {
     if (isPackageJson) {
       const payload = `${String(args.Content || args.content || '')}\n${String(args.Replacement || args.replacement || '')}`;
       if (/\b(?:electron|capacitor)\b/i.test(payload) && isPhase6Pending(root)) {
-        process.stdout.write(
-          JSON.stringify({
-            decision: 'deny',
-            reason:
-              'Pure HTML First: adding Electron or Capacitor dependencies to package.json is blocked while Phase 6 (P6-01/P6-02) is pending.',
-          })
-        );
+        emitToolDecision(input, 'deny', 'Pure HTML First: adding Electron or Capacitor dependencies to package.json is blocked while Phase 6 (P6-01/P6-02) is pending.');
         return;
       }
     }
@@ -48,16 +33,10 @@ function main() {
     const cmd = String(args.CommandLine || args.commandLine || args.command || '');
 
     if (
-      /(?:generate:voices|generate-voices(?:-voxcpm2)?\.(?:mjs|py))/i.test(cmd) &&
+      /(?:generate:voices|generate-voices(?:-voxcpm2|-qwen3)?\.(?:mjs|py))/i.test(cmd) &&
       !/--extract-only\b/.test(cmd)
     ) {
-      process.stdout.write(
-        JSON.stringify({
-          decision: 'ask',
-          reason:
-            'Creative Director requires explicit confirmation before running voice generation (npm run generate:voices).',
-        })
-      );
+      emitToolDecision(input, 'ask', 'Creative Director requires explicit confirmation before running voice generation (npm run generate:voices).');
       return;
     }
 
@@ -67,22 +46,17 @@ function main() {
       !/--fast\b|--smoke\b/.test(cmd);
 
     if (isBareVerify) {
-      process.stdout.write(
-        JSON.stringify({
-          decision: 'ask',
-          reason:
-            'Full 9-gate `npm run verify` runs the slow 21-instrument Playwright sweep locally. Prefer `npm run verify:fast` or `npm run verify:smoke` during dev, or confirm to run full verify.',
-        })
-      );
+      emitToolDecision(input, 'ask', 'Full 9-gate `npm run verify` runs the slow 21-instrument Playwright sweep locally. Prefer `npm run verify:fast` or `npm run verify:smoke` during dev, or confirm to run full verify.');
       return;
     }
   }
 
-  process.stdout.write(JSON.stringify({ decision: 'allow' }));
+  emitToolDecision(input, 'allow');
 }
 
 try {
   main();
 } catch {
+  // Never block work because the guard itself failed.
   process.stdout.write(JSON.stringify({ decision: 'allow' }));
 }

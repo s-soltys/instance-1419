@@ -20,7 +20,7 @@ Read this first every session. Keep this file `<80` lines; deeper specs live in 
 
 ## 3. Agent Personas & Modular Skills
 * **Personas (`.agents/personas/`):** `showrunner`, `narrative-director`, `ink-dialogue-writer`, `visual-shader-director`, `game-systems-engineer`, `consistency-auditor`.
-* **Skills (`.agents/skills/<name>/SKILL.md`):** `plot-architect`, `ink-dialogue-writer`, `prose-critic`, `voice-critic`, `visual-shader-studio`, `astro-asset-curator`, `audio-atmosphere-designer`, `engine-builder`, `consistency-auditor`, `playtest-verifier`, `ai-playtest` (Haiku-pinned headless Claude Code playthrough + `?dev=1` `window.__i1419` console; verify its claims before acting).
+* **Skills (`.agents/skills/<name>/SKILL.md`):** `plot-architect`, `ink-dialogue-writer`, `prose-critic`, `voice-critic`, `visual-shader-studio`, `astro-asset-curator`, `audio-atmosphere-designer`, `engine-builder`, `consistency-auditor`, `playtest-verifier`, `ai-playtest` (Haiku-pinned headless Claude Code playthrough + `?dev=1` `window.__i1419` console; verify its claims before acting), `flow-author` (shift beats & set pieces as data), `architecture-guardian` (layer map, boundaries, 500-line ratchet).
 * **Creator vs. Critic Rule:** Authors never self-approve. Run `npm run lint:prose` and an independent `prose-critic` (a Claude agent that didn't write the text) on every `.ink`/`ui_copy.json`/`codex.json` edit, run `voice-critic` + `npm run audit:voices:strict` after every `npm run generate:voices` pass, and run `consistency-auditor` + `playtest-verifier` before marking any feature `"passing"`.
 
 ## 4. Director Interaction & Audio Handoff Defaults
@@ -31,7 +31,7 @@ Read this first every session. Keep this file `<80` lines; deeper specs live in 
 ## 5. Non-Negotiable Boundaries
 1. **No Loved-One Names & Humane Address:** Personal names stay redacted (`[RELATION:*]`). Never address the protagonist as `"Instance-1419"` or `"1419"` in spoken dialogue.
 2. **Stay Ambiguous Where Locked:** Never explain *why* the biological original volunteered/was selected, or *how* Sol–Centauri humanity evolved over 41,802 years.
-3. **Permanent Pruning Ceiling:** Pruning below 70% `H%` permanently lowers `Max_H` for the entire run.
+3. **Permanent Pruning Ceiling:** Every prune (`90 → 72 → 54 → 36 → 18%`) permanently lowers `Max_H` for the entire run; warmth never climbs back.
 4. **IP & Commercial License Hygiene:** 100% original prose/characters/lore (zero overlap with *Lena* or `CC BY-SA` sources). Every file under `assets/` MUST be logged in `assets/MANIFEST.json`.
 5. **Engine vs. Content Isolation & Pure HTML:** Zero hardcoded prose/balance in `src/engine/`; keep saves/platform calls in `src/platform/PlatformAdapter.ts`; no Electron/Capacitor until Phase 6.
 6. **Taste & Cohesion (SSOT):** Honor `docs/STYLE_GUIDE.md`, `docs/EXPOSITION_LEDGER.md`, `docs/HARNESS.md`, `docs/VOICE_GUIDE.md` (plain speech, `1–3`-line bursts, `<=5` choices, `◇` Q&A hubs), `docs/ART_DIRECTION.md` (Zeiss-glass, Layout A, zero Warm/Cold dots), and Shift Cohesion (`docs/HARNESS.md` §1.6: 3 required Shift 1 / 2 required Shifts 2–6 + `1–2` optional).
@@ -46,4 +46,5 @@ Read this first every session. Keep this file `<80` lines; deeper specs live in 
 * `npm run export:review` — Export `artifacts/playscript.md` + 1-file HTML `artifacts/shift_review.html` (with anchor players & Voice QA badges).
 * `npm run lint:prose` — Style & exposition lint (`docs/STYLE_GUIDE.md`, limits in `src/content/narrative_rules.json`); hard rules fail, style rules warn.
 * `npm run audit:voices` / `npm run audit:voices:strict` — Deterministic audio consistency, anchor lock, loudness & prosody QA check.
+* `npm run lint` / `npm run typecheck` / `npm run verify:release` — ESLint layer + size rules, `tsc` for src and tests, release-bundle check (no dev tools shipped).
 * `npm run verify:fast` / `npm run verify:smoke` / `npm run verify` — Fast Gates 1–8 (~5s), + smoke Playwright, or full 9-gate CI matrix.
