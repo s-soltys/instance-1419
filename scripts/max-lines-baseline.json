@@ -7,7 +7,7 @@
     "src/engine/DialogueRunner.ts": 554,
     "src/engine/DreamCanvas.ts": 534,
     "src/engine/OpticsScene.ts": 1371,
-    "src/engine/StateStore.ts": 1081,
+    "src/engine/StateStore.ts": 759,
     "src/engine/TargetShowcaseScene.ts": 568,
     "src/engine/minigames/core/BaseCosmicMinigame.ts": 924,
     "src/engine/minigames/games/BinaryMassScaleGame.ts": 876,
