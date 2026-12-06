@@ -15,10 +15,10 @@ describe('StateStore invariants & economy', () => {
     localStorage.clear();
   });
 
-  it('initializes with valid canon defaults, introStage prologue, fixed starter pair, and schema version 8', () => {
+  it('initializes with valid canon defaults, introStage prologue, fixed starter pair, and schema version 9', () => {
     const store = new StateStore();
     const s = store.getState();
-    expect(s.saveSchemaVersion).toBe(8);
+    expect(s.saveSchemaVersion).toBe(9);
     expect(s.humanity).toBe(90);
     expect(s.maxHumanity).toBe(90);
     expect(s.dreamPersonaCache).toHaveLength(4);
@@ -67,7 +67,7 @@ describe('StateStore invariants & economy', () => {
     reloaded.dispose();
   });
 
-  it('migrates legacy v4/v6 saves (including removed target_inspect mode) seamlessly to v8', () => {
+  it('migrates legacy v4/v6 saves (including removed target_inspect mode) seamlessly to v9', () => {
     localStorage.setItem(
       'instance_1419_state_v6',
       JSON.stringify({
@@ -82,7 +82,7 @@ describe('StateStore invariants & economy', () => {
     );
     const store = new StateStore();
     const s = store.getState();
-    expect(s.saveSchemaVersion).toBe(8);
+    expect(s.saveSchemaVersion).toBe(9);
     expect(s.mode).toBe('waking_3d');
     expect(s.introStage).toBe('complete');
     expect(s.shift).toBe(3);
@@ -278,8 +278,11 @@ describe('StateStore invariants & economy', () => {
     const runner = new DialogueRunner(store, () => {});
     runner.startKnot('intro_prologue_assistant');
     store.flushSave();
-    const saved = JSON.parse(localStorage.getItem('instance_1419_state_v8') ?? '{}') as Record<string, unknown>;
+    const saved = JSON.parse(localStorage.getItem('instance_1419_state_v9') ?? '{}') as Record<string, Record<string, unknown>>;
     expect('inkStateJson' in saved).toBe(false);
+    for (const slice of Object.values(saved)) {
+      if (slice && typeof slice === 'object') expect('inkStateJson' in slice).toBe(false);
+    }
     store.dispose();
   });
 });

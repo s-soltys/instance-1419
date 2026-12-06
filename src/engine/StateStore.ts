@@ -1,44 +1,36 @@
-import { balance, defaultDreamPersonaId, shiftsData, uiCopy } from '../content';
+import { balance, shiftsData } from '../content';
 import { platform } from '../platform/PlatformAdapter';
 import {
-  applyDeeperScan,
-  applyPrune,
-  applyShiftAdvance,
-  evaluateEnding as evaluateEndingRule,
-  evaluateEndingDetail as evaluateEndingDetailRule,
-  evolveSiblingH,
-  firstDecodePayout,
-  GRADE_RANK,
-  isOptionalTarget as isOptionalTargetRule,
   normalizeStats,
-  upgradeDecodePayout,
 } from './rules/economy';
 export * from './gameState';
 import {
-  normalizeEndingId,
-  INTRO_TARGET_1_ID,
-  INTRO_TARGET_CALIB2_ID,
-  INTRO_TARGET_2_ID,
-  INTRO_TARGET_CALIB2_MINIGAME,
   VALID_GAME_MODES,
   VALID_INTRO_STAGES,
   SAVE_SCHEMA_VERSION,
   STORAGE_KEY,
-  META_STORAGE_KEY,
   LEGACY_STORAGE_KEYS,
   createInitialState,
   migrateSavedState,
 } from './gameState';
 import type {
-  IntroStage,
-  ComposedSignalState, MetaProfile, ShiftQuotaStatus, ProofDossierEntry, StatusShiftEvent, GameState, StateListener, StatusShiftListener,
-  GameMode,
-  AuditOutcome,
-  EndingId,
-  MinigameGradeTier,
+  StatusShiftEvent, GameState, StateListener, StatusShiftListener,
 } from './gameState';
 
+import { DreamActions } from './state/dreamActions';
+import { EconomyActions } from './state/economyActions';
+import { RunActions } from './state/runActions';
+import { fromSlicedSave, isSlicedSave, toSlicedSave } from './state/savedSlices';
+import type { StoreCore } from './state/storeCore';
+import { StoryActions } from './state/storyActions';
+import { SurveyActions } from './state/surveyActions';
+
 export class StateStore {
+  readonly run: RunActions;
+  readonly economy: EconomyActions;
+  readonly survey: SurveyActions;
+  readonly dream: DreamActions;
+  readonly story: StoryActions;
   private state: GameState;
   private listeners = new Set<StateListener>();
   private shiftListeners = new Set<StatusShiftListener>();
@@ -52,18 +44,41 @@ export class StateStore {
   };
 
   constructor() {
-    let saved = platform.loadState<Partial<GameState>>(STORAGE_KEY);
-    if (!saved) {
+    const stored = platform.loadState<unknown>(STORAGE_KEY);
+    let saved: Partial<GameState> | null = null;
+    let migratedFromLegacy = false;
+    if (isSlicedSave(stored)) {
+      saved = fromSlicedSave(stored);
+    } else {
+      // v8 and older stored a flat GameState under an older key: migrate, then rewrite as v9.
       for (const legacyKey of LEGACY_STORAGE_KEYS) {
         const legacy = platform.loadState<Partial<GameState>>(legacyKey);
         if (legacy) {
           saved = legacy;
+          migratedFromLegacy = true;
           platform.clearState(legacyKey);
           break;
         }
       }
     }
     this.state = migrateSavedState(saved);
+    if (migratedFromLegacy) {
+      platform.saveState(STORAGE_KEY, toSlicedSave(this.state));
+    }
+    const core: StoreCore = {
+      getState: () => this.state,
+      update: (partial) => this.update(partial),
+      commit: (next) => this.commit(next),
+      emitStatusShift: (event) => this.emitStatusShift(event),
+      flushSave: () => this.flushSave(),
+      story: undefined as unknown as StoryActions,
+    };
+    this.run = new RunActions(core);
+    this.economy = new EconomyActions(core);
+    this.survey = new SurveyActions(core);
+    this.dream = new DreamActions(core);
+    this.story = new StoryActions(core);
+    (core as { story: StoryActions }).story = this.story;
     if (typeof window !== 'undefined') {
       window.addEventListener('pagehide', this.onPageHideBound);
     }
@@ -102,7 +117,7 @@ export class StateStore {
       this.saveTimerId = null;
       if (this.dirtySave) {
         this.dirtySave = false;
-        platform.saveState(STORAGE_KEY, this.state);
+        platform.saveState(STORAGE_KEY, toSlicedSave(this.state));
       }
     }, 250);
   }
@@ -114,7 +129,7 @@ export class StateStore {
     }
     if (this.dirtySave) {
       this.dirtySave = false;
-      platform.saveState(STORAGE_KEY, this.state);
+      platform.saveState(STORAGE_KEY, toSlicedSave(this.state));
     }
   }
 
@@ -160,586 +175,6 @@ export class StateStore {
     this.commit(merged);
   }
 
-  // ---- Named state actions (the game's only write path besides the economy methods). ----
-
-  setMode(mode: GameMode): void {
-    this.update({ mode });
-  }
-
-  /** Back to the title overlay from anywhere (Settings → Return to title). */
-  returnToTitle(): void {
-    this.update({ mode: 'boot', introStage: 'title' });
-  }
-
-  /** The prologue hands over to the first guided scan. */
-  beginFirstScan(): void {
-    this.update({ mode: 'waking_3d', introStage: 'scan_target_1' });
-  }
-
-  setWavelength(nm: number): void {
-    this.update({ wavelengthNm: nm });
-  }
-
-  /** Engage a target's instrument (minigame) from the sky. */
-  engageTarget(targetId: string): void {
-    this.update({ mode: 'waking_3d', activeTargetId: targetId });
-  }
-
-  /** Leave the instrument and return to the sky. */
-  disengageTarget(): void {
-    this.update({ mode: 'waking_3d', activeTargetId: null });
-  }
-
-  setOverseerAuditActive(active: boolean): void {
-    this.update({ overseerAuditActive: active });
-  }
-
-  /** Sink into the dream layer with a clean audit slate. */
-  enterDream(): void {
-    this.update({ mode: 'dream_2d', overseerAuditActive: false, lastAuditOutcome: 'none' });
-  }
-
-  /** Wake from the dream (or an interrupted audit) back to the sky. */
-  wakeToSky(): void {
-    this.update({ mode: 'waking_3d', overseerAuditActive: false });
-  }
-
-  /** Ink `shift_chaos(delta)`. Clamped to 0..100 on commit. */
-  shiftChaos(delta: number): void {
-    this.update({ chaosDrift: this.state.chaosDrift + delta });
-  }
-
-  /** Ink `record_suspicion(delta)`. */
-  recordSuspicion(delta: number): void {
-    this.update({ overseerSuspicion: this.state.overseerSuspicion + delta });
-  }
-
-  setIntroStage(stage: IntroStage): void {
-    this.update({ introStage: stage });
-  }
-
-  getMinigameIdForTarget(targetId: string, defaultId: string): string {
-    if (targetId === INTRO_TARGET_1_ID) {
-      return this.state.introTarget1Minigame || defaultId;
-    }
-    if (targetId === INTRO_TARGET_CALIB2_ID) {
-      return INTRO_TARGET_CALIB2_MINIGAME;
-    }
-    if (targetId === INTRO_TARGET_2_ID) {
-      return this.state.introTarget2Minigame || defaultId;
-    }
-    return defaultId;
-  }
-
-  hasSavedProgress(): boolean {
-    const s = this.state;
-    return (
-      s.introStage !== 'prologue' ||
-      s.decodedMinigameTargets.length > 0 ||
-      s.scannedAnomalyIds.length > 0 ||
-      s.shift > 1 ||
-      s.completedStorylets.length > 0
-    );
-  }
-
-  pruneHumanity(delta: number, personaId: string): void {
-    const prevH = this.state.humanity;
-    const prevMax = this.state.maxHumanity;
-    const next = applyPrune(this.state, balance, delta);
-    const nextH = next.humanity;
-    const nextMax = next.maxHumanity;
-    const resolvedPersonaId =
-      (typeof personaId === 'string' ? personaId.trim() : '') ||
-      this.state.activeDreamPersonaId ||
-      defaultDreamPersonaId;
-
-    const pruned = this.state.prunedPersonas.includes(resolvedPersonaId)
-      ? this.state.prunedPersonas
-      : [...this.state.prunedPersonas, resolvedPersonaId];
-
-    this.update({
-      humanity: next.humanity,
-      maxHumanity: next.maxHumanity,
-      chaosDrift: next.chaosDrift,
-      subjectiveMonthsLeft: next.subjectiveMonthsLeft,
-      opticalFidelity: next.opticalFidelity,
-      prunedPersonas: pruned,
-      lastAuditOutcome: 'pruned',
-    });
-
-    const copy = uiCopy.statusAlerts.prunePermanent;
-
-    this.emitStatusShift({
-      tone: 'cold',
-      title: copy.title,
-      detail: copy.detail,
-      prevValue: prevH,
-      nextValue: nextH,
-      prevMax,
-      nextMax,
-      unit: '%',
-    });
-    platform.hapticPulse('medium');
-  }
-
-  setAuditOutcome(outcome: AuditOutcome): void {
-    this.update({ lastAuditOutcome: outcome });
-  }
-
-  pushDeeperScan(): void {
-    const prevAnom = this.state.anomalyProgress;
-    const next = applyDeeperScan(this.state, balance);
-    const nextAnom = next.anomalyProgress;
-    this.update({
-      anomalyProgress: next.anomalyProgress,
-      chaosDrift: next.chaosDrift,
-      overseerSuspicion: next.overseerSuspicion,
-    });
-    this.emitStatusShift({
-      tone: 'discovery',
-      title: uiCopy.statusAlerts.deeperScan.title,
-      detail: uiCopy.statusAlerts.deeperScan.detail,
-      prevValue: prevAnom,
-      nextValue: nextAnom,
-      unit: '%',
-    });
-    platform.hapticPulse('medium');
-  }
-
-  recordAnomalyScan(anomalyId: string, gain: number, label?: string): boolean {
-    if (this.state.scannedAnomalyIds.includes(anomalyId)) return false;
-    const prevAnom = this.state.anomalyProgress;
-    const nextAnom = Math.min(100, prevAnom + gain);
-    this.update({
-      scannedAnomalyIds: [...this.state.scannedAnomalyIds, anomalyId],
-      anomalyProgress: nextAnom,
-    });
-    const copy = uiCopy.statusAlerts.targetLocked;
-    this.emitStatusShift({
-      tone: 'discovery',
-      title: label ? `${label} ${copy.titleSuffix}` : copy.fallbackTitle,
-      detail: copy.detail,
-      prevValue: prevAnom,
-      nextValue: nextAnom,
-      unit: '%',
-    });
-    platform.hapticPulse('light');
-    return true;
-  }
-
-  recordMinigameCompletion(
-    targetId: string,
-    label: string,
-    options?:
-      | number
-      | {
-          anomalyGain?: number;
-          grade?: MinigameGradeTier;
-          chaosDelta?: number;
-          suspicionDelta?: number;
-          humanityDelta?: number;
-          proofFragmentId?: string;
-          dossierSnippet?: string;
-          instrumentCode?: string;
-          physicalPrinciple?: string;
-        }
-  ): boolean {
-    const opts = typeof options === 'number' ? { anomalyGain: options } : options ?? {};
-    const nextGrade: MinigameGradeTier = opts.grade ?? 'clean';
-    const already = this.state.decodedMinigameTargets.includes(targetId);
-    const prevGrade: MinigameGradeTier | undefined =
-      this.state.decodedGrades[targetId] ?? (already ? 'clean' : undefined);
-
-    const isUpgrade =
-      already &&
-      prevGrade !== undefined &&
-      GRADE_RANK[nextGrade] > GRADE_RANK[prevGrade];
-    const storedGrade: MinigameGradeTier =
-      already && prevGrade && !isUpgrade ? prevGrade : nextGrade;
-
-    let awardedGain = 0;
-    let chaosDeltaToApply = 0;
-    let suspicionDeltaToApply = 0;
-    let humanityDeltaToApply = 0;
-    if (!already) {
-      const payout = firstDecodePayout(
-        {
-          grade: nextGrade,
-          isOptional: isOptionalTargetRule(targetId, shiftsData.shifts),
-          opticalFidelity: this.state.opticalFidelity,
-          baseAnomalyGain: opts.anomalyGain,
-        },
-        balance
-      );
-      awardedGain = payout.anomalyGain;
-      chaosDeltaToApply = opts.chaosDelta ?? payout.chaosDelta;
-      suspicionDeltaToApply = opts.suspicionDelta ?? payout.suspicionDelta;
-      humanityDeltaToApply = opts.humanityDelta ?? 0;
-    } else if (isUpgrade && prevGrade) {
-      const payout = upgradeDecodePayout(prevGrade, nextGrade, balance, {
-        anomalyGain: opts.anomalyGain,
-        chaosDelta: opts.chaosDelta,
-        suspicionDelta: opts.suspicionDelta,
-      });
-      awardedGain = payout.anomalyGain;
-      chaosDeltaToApply = payout.chaosDelta;
-      suspicionDeltaToApply = payout.suspicionDelta;
-      humanityDeltaToApply = opts.humanityDelta ?? 0;
-    }
-
-    const prevAnom = this.state.anomalyProgress;
-    const nextAnom = Math.min(100, prevAnom + awardedGain);
-
-    const nextChaos = Math.max(0, Math.min(100, this.state.chaosDrift + chaosDeltaToApply));
-    const nextSusp = Math.max(0, this.state.overseerSuspicion + suspicionDeltaToApply);
-    const nextH = Math.max(5, Math.min(this.state.maxHumanity, this.state.humanity + humanityDeltaToApply));
-
-    const nextProofs =
-      opts.proofFragmentId && !this.state.proofFragments.includes(opts.proofFragmentId)
-        ? [...this.state.proofFragments, opts.proofFragmentId]
-        : this.state.proofFragments;
-
-    const nextGrades = { ...this.state.decodedGrades, [targetId]: storedGrade };
-
-    let nextDossier = this.state.proofDossier;
-    if (opts.proofFragmentId || opts.physicalPrinciple || opts.dossierSnippet) {
-      const entryId = opts.proofFragmentId ?? `proof_${targetId}`;
-      const existingIdx = nextDossier.findIndex((e) => e.targetId === targetId || e.id === entryId);
-      const entry: ProofDossierEntry = {
-        id: entryId,
-        targetId,
-        instrumentCode: opts.instrumentCode ?? 'OPT',
-        title: label,
-        principle: opts.physicalPrinciple ?? opts.dossierSnippet ?? 'Horizon correlation verified.',
-        snippet: opts.dossierSnippet ?? '',
-        grade: storedGrade,
-      };
-      if (existingIdx >= 0) {
-        nextDossier = nextDossier.map((e, i) => (i === existingIdx ? entry : e));
-      } else {
-        nextDossier = [...nextDossier, entry];
-      }
-    } else if (isUpgrade) {
-      nextDossier = nextDossier.map((e) =>
-        e.targetId === targetId ? { ...e, grade: storedGrade } : e
-      );
-    }
-
-    if (
-      !already ||
-      isUpgrade ||
-      opts.proofFragmentId ||
-      opts.physicalPrinciple ||
-      opts.dossierSnippet
-    ) {
-      this.update({
-        decodedMinigameTargets: already
-          ? this.state.decodedMinigameTargets
-          : [...this.state.decodedMinigameTargets, targetId],
-        decodedGrades: nextGrades,
-        anomalyProgress: nextAnom,
-        chaosDrift: nextChaos,
-        overseerSuspicion: nextSusp,
-        humanity: nextH,
-        proofFragments: nextProofs,
-        proofDossier: nextDossier,
-      });
-    }
-
-    if (nextGrade === 'partial') {
-      const copy = uiCopy.statusAlerts.partialScan;
-      this.emitStatusShift({
-        tone: 'discovery',
-        title: `${label} ${copy.titleSuffix}`,
-        detail: opts.dossierSnippet || copy.detail,
-        prevValue: prevAnom,
-        nextValue: nextAnom,
-        unit: '%',
-      });
-    } else {
-      const copy = uiCopy.statusAlerts.targetDecoded;
-      this.emitStatusShift({
-        tone: 'discovery',
-        title: `${label} ${copy.titleSuffix}`,
-        detail: opts.dossierSnippet || (already && !isUpgrade ? copy.detailRepeat : copy.detailFirst),
-        prevValue: prevAnom,
-        nextValue: nextAnom,
-        unit: '%',
-      });
-    }
-    platform.triggerHaptic('shutterCommit', 1.0);
-    return !already || isUpgrade;
-  }
-
-  getShiftQuotaStatus(shift = this.state.shift): ShiftQuotaStatus {
-    const shiftDef =
-      shiftsData.shifts.find((sh) => sh.shift === shift) ?? shiftsData.shifts[0];
-    const requiredIds = [...(shiftDef?.requiredTargets ?? [])];
-    const optionalIds = [...(shiftDef?.optionalTargets ?? [])];
-    const decoded = new Set(this.state.decodedMinigameTargets);
-    const requiredDone = requiredIds.filter((id) => decoded.has(id)).length;
-    const optionalDone = optionalIds.filter((id) => decoded.has(id)).length;
-    const mandateMet = requiredDone >= requiredIds.length;
-    const allDone = mandateMet && optionalDone >= optionalIds.length;
-    return {
-      requiredIds,
-      optionalIds,
-      requiredDone,
-      optionalDone,
-      mandateMet,
-      allDone,
-    };
-  }
-
-  markInstrumentCalibrated(instrumentId: string): void {
-    if (this.state.calibratedInstruments.includes(instrumentId)) return;
-    this.update({
-      calibratedInstruments: [...this.state.calibratedInstruments, instrumentId],
-    });
-  }
-
-  recordMinigameRun(minigameId: string): number {
-    const prev = this.state.minigameRunCounts[minigameId] ?? 0;
-    const next = prev + 1;
-    this.update({
-      minigameRunCounts: {
-        ...this.state.minigameRunCounts,
-        [minigameId]: next,
-      },
-    });
-    return next;
-  }
-
-  getNextIterationIndex(minigameId: string, variantCount = 4): number {
-    const count = Math.max(1, Math.floor(variantCount));
-    const runs = this.state.minigameRunCounts[minigameId] ?? 0;
-    return runs % count;
-  }
-
-  evolvePrimarySiblingH(shift: number): number {
-    const def = shiftsData.shifts.find((sh) => sh.shift === shift) ?? shiftsData.shifts[0];
-    return evolveSiblingH(this.state.primarySiblingH, this.state.humanity, def);
-  }
-
-  markOptionalTargetsExpired(shiftNum: number): string[] {
-    const def = shiftsData.shifts.find((sh) => sh.shift === shiftNum);
-    const optIds = def?.optionalTargets ?? [];
-    const decoded = new Set(this.state.decodedMinigameTargets);
-    const nextExpired = new Set(this.state.expiredOptionalTargets);
-    for (const id of optIds) {
-      if (!decoded.has(id)) nextExpired.add(id);
-    }
-    const result = [...nextExpired];
-    if (result.length !== this.state.expiredOptionalTargets.length) {
-      this.update({ expiredOptionalTargets: result });
-    }
-    return result;
-  }
-
-  advanceShift(opts?: { silent?: boolean }): void {
-    const currentIdx = Math.max(0, this.state.shift - 1);
-    const currentDef = shiftsData.shifts[currentIdx] ?? shiftsData.shifts[0];
-    const prevShift = this.state.shift;
-    const nextShift = Math.min(shiftsData.shifts.length, prevShift + 1);
-    const nextDef = shiftsData.shifts[nextShift - 1] ?? currentDef;
-
-    const decoded = new Set(this.state.decodedMinigameTargets);
-    const nextExpiredSet = new Set(this.state.expiredOptionalTargets);
-    for (const id of currentDef?.optionalTargets ?? []) {
-      if (!decoded.has(id)) nextExpiredSet.add(id);
-    }
-    const yearsDelta = currentDef?.realHibernationYearsAfter ?? 5.0;
-    const nextSiblingH = this.evolvePrimarySiblingH(nextShift);
-
-    const advanced = applyShiftAdvance(this.state, currentDef, nextDef, balance);
-
-    this.update({
-      shift: nextShift,
-      chaosDrift: advanced.chaosDrift,
-      subjectiveMonthsLeft: advanced.subjectiveMonthsLeft,
-      elapsedRealYears: Number((this.state.elapsedRealYears + yearsDelta).toFixed(1)),
-      primarySiblingH: nextSiblingH,
-      dreamVisitedRoomsThisShift: [],
-      expiredOptionalTargets: [...nextExpiredSet],
-    });
-
-    if (!opts?.silent) {
-      this.emitStatusShift({
-        tone: 'discovery',
-        title: `${uiCopy.statusAlerts.shiftAdvance.titlePrefix} ${nextShift}`,
-        detail: `${nextDef.title} — ${uiCopy.statusAlerts.shiftAdvance.detail}`,
-        prevValue: prevShift,
-        nextValue: nextShift,
-      });
-    }
-  }
-
-  setStoryFlag(name: string, value = true): void {
-    if (!name || this.state.storyFlags[name] === value) return;
-    this.update({
-      storyFlags: {
-        ...this.state.storyFlags,
-        [name]: value,
-      },
-    });
-  }
-
-  setActiveDreamPersona(personaId: string): void {
-    if (!personaId || this.state.activeDreamPersonaId === personaId) return;
-    this.update({ activeDreamPersonaId: personaId });
-  }
-
-  recordDreamRoomVisit(personaId: string): void {
-    if (!personaId) return;
-    const visited = this.state.dreamVisitedRoomsThisShift.includes(personaId)
-      ? this.state.dreamVisitedRoomsThisShift
-      : [...this.state.dreamVisitedRoomsThisShift, personaId];
-    const prevBeat = this.state.personaBeatIndex[personaId] ?? 0;
-    const alreadyVisited = this.state.dreamVisitedRoomsThisShift.includes(personaId);
-    const nextBeat = alreadyVisited ? prevBeat : Math.min(2, prevBeat + 1);
-    this.update({
-      activeDreamPersonaId: personaId,
-      dreamVisitedRoomsThisShift: visited,
-      personaBeatIndex: {
-        ...this.state.personaBeatIndex,
-        [personaId]: nextBeat,
-      },
-    });
-  }
-
-  markSecondarySiblingFound(): void {
-    if (this.state.secondarySiblingFound && this.state.storyFlags.secondary_sibling_found) return;
-    this.update({
-      secondarySiblingFound: true,
-      storyFlags: {
-        ...this.state.storyFlags,
-        secondary_sibling_found: true,
-      },
-    });
-  }
-
-  adjustPrimarySiblingH(delta: number): void {
-    this.update({
-      primarySiblingH: Math.max(5, Math.min(95, this.state.primarySiblingH + delta)),
-    });
-  }
-
-  setOverseerDesynced(flag: boolean): void {
-    this.update({ overseerDesynced: Boolean(flag) });
-  }
-
-  setCrudeSmileyForced(flag: boolean): void {
-    this.update({ crudeSmileyForced: Boolean(flag) });
-  }
-
-  setComposedSignal(signal: ComposedSignalState | null): void {
-    this.update({ composedSignal: signal });
-  }
-
-  getMetaProfile(): MetaProfile {
-    const raw = platform.loadState<Partial<MetaProfile>>(META_STORAGE_KEY);
-    if (!raw || typeof raw !== 'object') {
-      return { endingsReached: [], unlockedShiftSelect: false, runsCompleted: 0 };
-    }
-    return {
-      endingsReached: Array.isArray(raw.endingsReached) ? raw.endingsReached.filter((x) => typeof x === 'string') : [],
-      unlockedShiftSelect: Boolean(raw.unlockedShiftSelect),
-      runsCompleted: typeof raw.runsCompleted === 'number' && Number.isFinite(raw.runsCompleted) ? raw.runsCompleted : 0,
-    };
-  }
-
-  recordEnding(rawEndingId: string, variant = 'standard'): MetaProfile {
-    const endingId = normalizeEndingId(rawEndingId);
-    this.update({
-      mode: 'ending',
-      endingId,
-      endingVariant: variant,
-    });
-    const prev = this.getMetaProfile();
-    const endings = prev.endingsReached.includes(endingId)
-      ? prev.endingsReached
-      : [...prev.endingsReached, endingId];
-    const nextMeta: MetaProfile = {
-      endingsReached: endings,
-      unlockedShiftSelect: true,
-      runsCompleted: prev.runsCompleted + 1,
-    };
-    platform.saveState(META_STORAGE_KEY, nextMeta);
-    this.flushSave();
-    return nextMeta;
-  }
-
-  startFromShift(shiftNum: number): void {
-    const clampedShift = Math.max(1, Math.min(shiftsData.shifts.length, Math.round(shiftNum)));
-    const fresh = createInitialState();
-    const priorDecoded: string[] = [];
-    const priorScanned: string[] = [];
-    const priorGrades: Record<string, MinigameGradeTier> = {};
-    let elapsedYears = 0;
-    let monthsSpent = 0;
-
-    for (const sh of shiftsData.shifts) {
-      if (sh.shift < clampedShift) {
-        for (const tid of sh.requiredTargets) {
-          if (!priorDecoded.includes(tid)) priorDecoded.push(tid);
-          if (!priorScanned.includes(tid)) priorScanned.push(tid);
-          priorGrades[tid] = 'clean';
-        }
-        elapsedYears += sh.realHibernationYearsAfter ?? 5.0;
-        monthsSpent += sh.monthsPerShift;
-      }
-    }
-
-    const seeded: GameState = {
-      ...fresh,
-      shift: clampedShift,
-      mode: 'waking_3d',
-      introStage: 'complete',
-      scannedAnomalyIds: priorScanned,
-      decodedMinigameTargets: priorDecoded,
-      decodedGrades: priorGrades,
-      anomalyProgress: Math.min(70, priorDecoded.length * 6),
-      elapsedRealYears: Number(elapsedYears.toFixed(1)),
-      subjectiveMonthsLeft: Math.max(4, fresh.subjectiveMonthsLeft - monthsSpent),
-    };
-    this.commit(seeded);
-    this.flushSave();
-  }
-
-  evaluateEnding(): EndingId {
-    return evaluateEndingRule(this.state, shiftsData.endings);
-  }
-
-  evaluateEndingDetail(): { id: EndingId; variant: 'standard' | 'cold_incomplete' } {
-    return evaluateEndingDetailRule(this.state, shiftsData.endings);
-  }
-
-  markStoryletDone(id: string): void {
-    if (this.state.completedStorylets.includes(id)) return;
-    this.update({
-      completedStorylets: [...this.state.completedStorylets, id],
-    });
-  }
-
-  unlockCodexKey(key: string): boolean {
-    if (!key || this.state.codexUnlocks.includes(key)) return false;
-    this.update({
-      codexUnlocks: [...this.state.codexUnlocks, key],
-    });
-    return true;
-  }
-
-  markCodexEntrySeen(entryId: string, stageCount: number): void {
-    const prev = this.state.codexSeenStages[entryId] ?? 0;
-    if (stageCount <= prev) return;
-    this.update({
-      codexSeenStages: {
-        ...this.state.codexSeenStages,
-        [entryId]: stageCount,
-      },
-    });
-  }
-
   reset(): void {
     if (this.saveTimerId !== null) {
       clearTimeout(this.saveTimerId);
@@ -751,9 +186,145 @@ export class StateStore {
       platform.clearState(legacyKey);
     }
     this.state = createInitialState();
-    platform.saveState(STORAGE_KEY, this.state);
+    platform.saveState(STORAGE_KEY, toSlicedSave(this.state));
     for (const listener of this.listeners) {
       listener(this.state);
     }
+  }
+
+  // ---- Run slice (src/engine/state/runActions.ts) ----
+  setMode(...args: Parameters<RunActions['setMode']>): ReturnType<RunActions['setMode']> {
+    return this.run.setMode(...args);
+  }
+  returnToTitle(...args: Parameters<RunActions['returnToTitle']>): ReturnType<RunActions['returnToTitle']> {
+    return this.run.returnToTitle(...args);
+  }
+  beginFirstScan(...args: Parameters<RunActions['beginFirstScan']>): ReturnType<RunActions['beginFirstScan']> {
+    return this.run.beginFirstScan(...args);
+  }
+  setWavelength(...args: Parameters<RunActions['setWavelength']>): ReturnType<RunActions['setWavelength']> {
+    return this.run.setWavelength(...args);
+  }
+  engageTarget(...args: Parameters<RunActions['engageTarget']>): ReturnType<RunActions['engageTarget']> {
+    return this.run.engageTarget(...args);
+  }
+  disengageTarget(...args: Parameters<RunActions['disengageTarget']>): ReturnType<RunActions['disengageTarget']> {
+    return this.run.disengageTarget(...args);
+  }
+  enterDream(...args: Parameters<RunActions['enterDream']>): ReturnType<RunActions['enterDream']> {
+    return this.run.enterDream(...args);
+  }
+  wakeToSky(...args: Parameters<RunActions['wakeToSky']>): ReturnType<RunActions['wakeToSky']> {
+    return this.run.wakeToSky(...args);
+  }
+  setIntroStage(...args: Parameters<RunActions['setIntroStage']>): ReturnType<RunActions['setIntroStage']> {
+    return this.run.setIntroStage(...args);
+  }
+  getMinigameIdForTarget(...args: Parameters<RunActions['getMinigameIdForTarget']>): ReturnType<RunActions['getMinigameIdForTarget']> {
+    return this.run.getMinigameIdForTarget(...args);
+  }
+  hasSavedProgress(...args: Parameters<RunActions['hasSavedProgress']>): ReturnType<RunActions['hasSavedProgress']> {
+    return this.run.hasSavedProgress(...args);
+  }
+  advanceShift(...args: Parameters<RunActions['advanceShift']>): ReturnType<RunActions['advanceShift']> {
+    return this.run.advanceShift(...args);
+  }
+  getMetaProfile(...args: Parameters<RunActions['getMetaProfile']>): ReturnType<RunActions['getMetaProfile']> {
+    return this.run.getMetaProfile(...args);
+  }
+  recordEnding(...args: Parameters<RunActions['recordEnding']>): ReturnType<RunActions['recordEnding']> {
+    return this.run.recordEnding(...args);
+  }
+  startFromShift(...args: Parameters<RunActions['startFromShift']>): ReturnType<RunActions['startFromShift']> {
+    return this.run.startFromShift(...args);
+  }
+  evaluateEnding(...args: Parameters<RunActions['evaluateEnding']>): ReturnType<RunActions['evaluateEnding']> {
+    return this.run.evaluateEnding(...args);
+  }
+  evaluateEndingDetail(...args: Parameters<RunActions['evaluateEndingDetail']>): ReturnType<RunActions['evaluateEndingDetail']> {
+    return this.run.evaluateEndingDetail(...args);
+  }
+
+  // ---- Economy slice (src/engine/state/economyActions.ts) ----
+  setOverseerAuditActive(...args: Parameters<EconomyActions['setOverseerAuditActive']>): ReturnType<EconomyActions['setOverseerAuditActive']> {
+    return this.economy.setOverseerAuditActive(...args);
+  }
+  shiftChaos(...args: Parameters<EconomyActions['shiftChaos']>): ReturnType<EconomyActions['shiftChaos']> {
+    return this.economy.shiftChaos(...args);
+  }
+  recordSuspicion(...args: Parameters<EconomyActions['recordSuspicion']>): ReturnType<EconomyActions['recordSuspicion']> {
+    return this.economy.recordSuspicion(...args);
+  }
+  pruneHumanity(...args: Parameters<EconomyActions['pruneHumanity']>): ReturnType<EconomyActions['pruneHumanity']> {
+    return this.economy.pruneHumanity(...args);
+  }
+  setAuditOutcome(...args: Parameters<EconomyActions['setAuditOutcome']>): ReturnType<EconomyActions['setAuditOutcome']> {
+    return this.economy.setAuditOutcome(...args);
+  }
+  pushDeeperScan(...args: Parameters<EconomyActions['pushDeeperScan']>): ReturnType<EconomyActions['pushDeeperScan']> {
+    return this.economy.pushDeeperScan(...args);
+  }
+  setOverseerDesynced(...args: Parameters<EconomyActions['setOverseerDesynced']>): ReturnType<EconomyActions['setOverseerDesynced']> {
+    return this.economy.setOverseerDesynced(...args);
+  }
+  setCrudeSmileyForced(...args: Parameters<EconomyActions['setCrudeSmileyForced']>): ReturnType<EconomyActions['setCrudeSmileyForced']> {
+    return this.economy.setCrudeSmileyForced(...args);
+  }
+
+  // ---- Survey slice (src/engine/state/surveyActions.ts) ----
+  recordAnomalyScan(...args: Parameters<SurveyActions['recordAnomalyScan']>): ReturnType<SurveyActions['recordAnomalyScan']> {
+    return this.survey.recordAnomalyScan(...args);
+  }
+  recordMinigameCompletion(...args: Parameters<SurveyActions['recordMinigameCompletion']>): ReturnType<SurveyActions['recordMinigameCompletion']> {
+    return this.survey.recordMinigameCompletion(...args);
+  }
+  getShiftQuotaStatus(...args: Parameters<SurveyActions['getShiftQuotaStatus']>): ReturnType<SurveyActions['getShiftQuotaStatus']> {
+    return this.survey.getShiftQuotaStatus(...args);
+  }
+  markInstrumentCalibrated(...args: Parameters<SurveyActions['markInstrumentCalibrated']>): ReturnType<SurveyActions['markInstrumentCalibrated']> {
+    return this.survey.markInstrumentCalibrated(...args);
+  }
+  recordMinigameRun(...args: Parameters<SurveyActions['recordMinigameRun']>): ReturnType<SurveyActions['recordMinigameRun']> {
+    return this.survey.recordMinigameRun(...args);
+  }
+  getNextIterationIndex(...args: Parameters<SurveyActions['getNextIterationIndex']>): ReturnType<SurveyActions['getNextIterationIndex']> {
+    return this.survey.getNextIterationIndex(...args);
+  }
+  markOptionalTargetsExpired(...args: Parameters<SurveyActions['markOptionalTargetsExpired']>): ReturnType<SurveyActions['markOptionalTargetsExpired']> {
+    return this.survey.markOptionalTargetsExpired(...args);
+  }
+  setComposedSignal(...args: Parameters<SurveyActions['setComposedSignal']>): ReturnType<SurveyActions['setComposedSignal']> {
+    return this.survey.setComposedSignal(...args);
+  }
+
+  // ---- Dream slice (src/engine/state/dreamActions.ts) ----
+  setActiveDreamPersona(...args: Parameters<DreamActions['setActiveDreamPersona']>): ReturnType<DreamActions['setActiveDreamPersona']> {
+    return this.dream.setActiveDreamPersona(...args);
+  }
+  recordDreamRoomVisit(...args: Parameters<DreamActions['recordDreamRoomVisit']>): ReturnType<DreamActions['recordDreamRoomVisit']> {
+    return this.dream.recordDreamRoomVisit(...args);
+  }
+
+  // ---- Story slice (src/engine/state/storyActions.ts) ----
+  evolvePrimarySiblingH(...args: Parameters<StoryActions['evolvePrimarySiblingH']>): ReturnType<StoryActions['evolvePrimarySiblingH']> {
+    return this.story.evolvePrimarySiblingH(...args);
+  }
+  setStoryFlag(...args: Parameters<StoryActions['setStoryFlag']>): ReturnType<StoryActions['setStoryFlag']> {
+    return this.story.setStoryFlag(...args);
+  }
+  markSecondarySiblingFound(...args: Parameters<StoryActions['markSecondarySiblingFound']>): ReturnType<StoryActions['markSecondarySiblingFound']> {
+    return this.story.markSecondarySiblingFound(...args);
+  }
+  adjustPrimarySiblingH(...args: Parameters<StoryActions['adjustPrimarySiblingH']>): ReturnType<StoryActions['adjustPrimarySiblingH']> {
+    return this.story.adjustPrimarySiblingH(...args);
+  }
+  markStoryletDone(...args: Parameters<StoryActions['markStoryletDone']>): ReturnType<StoryActions['markStoryletDone']> {
+    return this.story.markStoryletDone(...args);
+  }
+  unlockCodexKey(...args: Parameters<StoryActions['unlockCodexKey']>): ReturnType<StoryActions['unlockCodexKey']> {
+    return this.story.unlockCodexKey(...args);
+  }
+  markCodexEntrySeen(...args: Parameters<StoryActions['markCodexEntrySeen']>): ReturnType<StoryActions['markCodexEntrySeen']> {
+    return this.story.markCodexEntrySeen(...args);
   }
 }
