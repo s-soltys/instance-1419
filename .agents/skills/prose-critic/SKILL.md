@@ -29,4 +29,4 @@ Run after **every** `.ink`, `ui_copy.json`, `codex.json`, `minigames.json` or `a
 14. **One-way memory:** never offer or describe returning a pruned memory.
 
 ## Output
-Return `{pass, issues: [{file, line, severity, fix}]}` or write `docs/audits/<feature>.md` with a `PASS` or `BLOCKED` verdict and file:line notes for the writer. Block when `lint:prose` fails, a spoiler leaks, a fact is restated against the ledger, or the blind test attributes fewer than seven of ten lines.
+Return `{pass, issues: [{file, line, severity, fix}]}` with a `PASS` or `BLOCKED` verdict and file:line notes for the writer (post it in the PR or thread; there is no audits folder). Block when `lint:prose` fails, a spoiler leaks, a fact is restated against the ledger, or the blind test attributes fewer than seven of ten lines.

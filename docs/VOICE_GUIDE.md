@@ -40,7 +40,7 @@ Before any `.ink` edit or `ui_copy.json` change is considered ready, both the wr
 ## 1.7 Pre-Scan Brief & Post-Scan Echo Prose Rules
 Every target entry in `src/content/anomalies.json` carries diegetic framing text authored to the same §1.5 native-English, hard-sci-fi bar as `.ink` dialogue:
 * **`preScanBrief` (`objective`, `instrumentAction`, `whyNow`):**
-  * **Length Cap:** `<= 16` words per field (`objective` settles over the `3.6s` `optical_dive` handover; `whyNow` sits under the 3D reticle; `instrumentAction` labels the physical optical action).
+  * **Length Cap:** `<= 16` words per field (`objective` settles over the `2.6s` `optical_dive` handover; `whyNow` sits under the 3D reticle; `instrumentAction` labels the physical optical action).
   * **Register:** Concrete astronomical/engineering phrasing (never tutorialese like *"Click the circles to win"* or *"Unlock the next level"*).
   * **Spoiler-Floor Discipline (`spoilerFloorShift`):** Targets with `spoilerFloorShift <= 2` must **never** leak Sol–Centauri centering, artificiality, or the 93-billion-light-year enclosure—frame routine controls as genuine calibration or foreground dust checks.
 * **`postScanEcho` (`dossierFinding`, `psycheVoice`, `psycheLine`):**

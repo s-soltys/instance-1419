@@ -33,7 +33,7 @@ function main() {
     const cmd = String(args.CommandLine || args.commandLine || args.command || '');
 
     if (
-      /(?:generate:voices|generate-voices(?:-voxcpm2)?\.(?:mjs|py))/i.test(cmd) &&
+      /(?:generate:voices|generate-voices(?:-voxcpm2|-qwen3)?\.(?:mjs|py))/i.test(cmd) &&
       !/--extract-only\b/.test(cmd)
     ) {
       emitToolDecision(input, 'ask', 'Creative Director requires explicit confirmation before running voice generation (npm run generate:voices).');
