@@ -66,6 +66,8 @@ export class MinigameHostView {
   private currentHelperActionId: string | null = null;
   private hudRefs: CachedHudRefs | null = null;
   private launchSeq = 0;
+  private paused = false;
+  private heartbeatListener: ((hud: HudHeartbeatSnapshot) => void) | null = null;
 
   constructor(
     private readonly root: HTMLElement,
@@ -379,7 +381,23 @@ export class MinigameHostView {
   }
 
   setPaused(paused: boolean): void {
+    this.paused = paused;
     this.activeMinigame?.setPaused?.(paused);
+  }
+
+  /** Modal pause or the instrument brief is holding input. */
+  isHeld(): boolean {
+    return this.paused || this.briefingHoldActive;
+  }
+
+  /** The live instrument (null while none is up or it is exiting). */
+  getActiveMinigame(): IMinigame | null {
+    return this.isActive() ? this.activeMinigame : null;
+  }
+
+  /** Observe every HUD heartbeat of the live instrument (the instrument session's hint coach). */
+  setHeartbeatListener(cb: ((hud: HudHeartbeatSnapshot) => void) | null): void {
+    this.heartbeatListener = cb;
   }
 
   private requestExit(preserveDecoded: boolean, decodedSpec: AnomalySpec | null = null): void {
@@ -600,6 +618,7 @@ export class MinigameHostView {
    * when stage, prompt, and helper action button state have not changed.
    */
   private renderHudHeartbeat(hud: HudHeartbeatSnapshot): void {
+    this.heartbeatListener?.(hud);
     const actionId = hud.actionButton?.id ?? '';
     const actionLabel = hud.actionButton?.label ?? '';
     const actionActive = hud.actionButton?.active ? '1' : '0';

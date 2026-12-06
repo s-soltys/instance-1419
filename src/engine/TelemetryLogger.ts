@@ -13,7 +13,8 @@ export type TelemetryEventType =
   | 'dialogue_choice'
   | 'prune'
   | 'petition'
-  | 'shift_advance';
+  | 'shift_advance'
+  | 'instrument_hint';
 
 export interface TelemetryEvent {
   tSec: number;

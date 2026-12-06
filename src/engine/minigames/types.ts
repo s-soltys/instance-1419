@@ -174,6 +174,19 @@ export interface InstrumentFieldGuide {
   warmthEffect: string;
 }
 
+/**
+ * One rung of an instrument's hint ladder. The host's hint coach shows the highest rung whose
+ * `afterSec` the player has spent without making progress on the current stage, and whose
+ * `applies` check (read live) passes. Rungs are ordered by `afterSec`.
+ */
+export interface InstrumentHint {
+  /** Seconds without stage progress before this rung may show. */
+  afterSec: number;
+  text: string;
+  /** Optional live condition, e.g. "elements right but Doppler rail still at zero". */
+  applies?: () => boolean;
+}
+
 export interface HudActionButtonSpec {
   id: string;
   label: string;
@@ -253,6 +266,12 @@ export interface IMinigame {
   setPaused?(paused: boolean): void;
   onHelperAction?(actionId: string): void;
   getFieldGuide?(): InstrumentFieldGuide;
+  /**
+   * Hint ladder for `stage`. Optional: instruments without one get the generic ladder built from
+   * their field guide (`defaultHintLadder`). Difficulty by warmth is not part of this contract:
+   * instruments already read H% from `MinigameStateVector` in `mount` / `updateState`.
+   */
+  getHints?(stage: number): readonly InstrumentHint[];
   getSolvabilityHarness?(): SolvabilityHarness;
   getBackdrop3DConfig?(): Minigame3DConfig;
   destroy(): void;

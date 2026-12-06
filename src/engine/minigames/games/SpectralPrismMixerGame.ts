@@ -1,7 +1,9 @@
+import { uiCopy } from '../../../content';
 import { platform } from '../../../platform/PlatformAdapter';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { clamp, lerp } from '../tactilePhysics';
 import type {
+  InstrumentHint,
   CosmicPlateId,
   InstrumentFieldGuide,
   MinigameVariantSpec,
@@ -983,6 +985,32 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
       telemetrySummary: `Spectrograph Lock 96% · z=${this.targetZ >= 0 ? '+' : ''}${this.targetZ.toFixed(3)} · ${totalSec.toFixed(1)}s`,
       physicalPrinciple: 'Atomic Emission / Fraunhofer Absorption Spectroscopy & Relativistic Doppler Shift λ = λ₀(1+z)',
     });
+  }
+
+  /**
+   * Pass III needs both the right elements and the right Doppler shift. Playtests (AI run,
+   * 2026-12-05) stalled here by cycling element combos with the rail at z = 0, which can never
+   * lock and gave no feedback saying so. This ladder names which half is still wrong.
+   */
+  getHints(stage: number): readonly InstrumentHint[] {
+    if (stage !== 3) return [];
+    const copy = uiCopy.instrumentHints.spectralPrism;
+    const compositionWrong = () => !this.isCompositionExact();
+    const shiftWrong = () => this.isCompositionExact() && !this.isDopplerMatched();
+    const railAtRest = () => shiftWrong() && Math.abs(this.userZ) <= this.getDopplerTol();
+    const direction = () => (this.targetZ >= 0 ? copy.directionRed : copy.directionBlue);
+    return [
+      { afterSec: 18, text: copy.compositionFirst, applies: compositionWrong },
+      { afterSec: 18, text: copy.shiftNext, applies: shiftWrong },
+      {
+        afterSec: 35,
+        get text() {
+          return copy.railAtRest.replace('{direction}', direction());
+        },
+        applies: railAtRest,
+      },
+      { afterSec: 60, text: copy.nudge, applies: shiftWrong },
+    ];
   }
 
   getFieldGuide(): InstrumentFieldGuide {
