@@ -25,28 +25,28 @@ describe('Performance optimization regressions', () => {
 
   it('StateStore debounces localStorage writes by 250ms and flushes cleanly via flushSave / reset', () => {
     const store = new StateStore();
-    expect(localStorage.getItem('instance_1419_state_v8')).toBeNull();
+    expect(localStorage.getItem('instance_1419_state_v9')).toBeNull();
 
     store.devPatch({ wavelengthNm: 920 });
     store.devPatch({ wavelengthNm: 1140 });
     // Debounced: not written synchronously during rapid vernier drags
-    expect(localStorage.getItem('instance_1419_state_v8')).toBeNull();
+    expect(localStorage.getItem('instance_1419_state_v9')).toBeNull();
 
     vi.advanceTimersByTime(260);
-    const savedRaw = localStorage.getItem('instance_1419_state_v8');
+    const savedRaw = localStorage.getItem('instance_1419_state_v9');
     expect(savedRaw).not.toBeNull();
-    expect(JSON.parse(savedRaw!).wavelengthNm).toBe(1140);
+    expect(JSON.parse(savedRaw!).run.wavelengthNm).toBe(1140);
 
     // Explicit flushSave writes immediately before timer fires
     store.devPatch({ wavelengthNm: 1480 });
     store.flushSave();
-    expect(JSON.parse(localStorage.getItem('instance_1419_state_v8')!).wavelengthNm).toBe(1480);
+    expect(JSON.parse(localStorage.getItem('instance_1419_state_v9')!).run.wavelengthNm).toBe(1480);
 
     // reset() cancels pending timer and synchronously resets saved state
     store.devPatch({ humanity: 30 });
     store.reset();
     vi.advanceTimersByTime(300);
-    expect(JSON.parse(localStorage.getItem('instance_1419_state_v8')!).humanity).toBe(90);
+    expect(JSON.parse(localStorage.getItem('instance_1419_state_v9')!).economy.humanity).toBe(90);
     store.dispose();
   });
 
