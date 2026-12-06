@@ -11,6 +11,8 @@ import {
   STAR_FRAGMENT,
   STAR_VERTEX,
 } from './shaders/opticsShaders';
+import type { ScaleClass, AnomalyRole, AnomalySpec } from '../content/schema/anomaly';
+export type { ShowcaseType, ScaleClass, AnomalyRole, AnomalyCatalogRef, PreScanBrief, PostScanEcho, ProofContribution, AnomalySpec } from '../content/schema/anomaly';
 
 // Eager: these URLs are already statically imported by BackdropCachePipeline/CodexView, so a lazy
 // glob could never split them into their own chunk (it only produced Vite build warnings).
@@ -40,74 +42,6 @@ const PLATE_FILE_MAP: Record<string, string> = {
 const MAX_ACTIVE_PLATES = 6;
 const MAX_DECODED_DIRS = 21;
 const STAR_CATALOG_RADIUS = 920;
-
-export type ShowcaseType = 'star_system' | 'nebula' | 'grav_lens' | 'deep_field' | 'antipodal_poles';
-export type ScaleClass =
-  | 'planet'
-  | 'star_system'
-  | 'nebula'
-  | 'galaxy'
-  | 'galaxy_cluster'
-  | 'horizon_anomaly';
-export type AnomalyRole = 'baseline' | 'boundary_bleed' | 'direct_anomaly';
-
-export interface AnomalyCatalogRef {
-  catalog: string;
-  designation: string;
-  raJ2000Deg: number;
-  decJ2000Deg: number;
-  distanceLy: number;
-  sourceLicense: string;
-}
-
-export interface PreScanBrief {
-  objective: string;
-  instrumentAction: string;
-  whyNow: string;
-}
-
-export interface PostScanEcho {
-  dossierFinding: string;
-  psycheVoice: string;
-  psycheLine: string;
-  storyFlag: string;
-  unlocksStoryletId: string | null;
-}
-
-export interface ProofContribution {
-  phase: number;
-  proofThread: string;
-  weight: number;
-}
-
-export interface AnomalySpec {
-  id: string;
-  label: string;
-  subtitle: string;
-  bandName: string;
-  showcaseType: ShowcaseType;
-  scaleClass?: ScaleClass;
-  minigameId: string;
-  plateId?: string;
-  preferredVariantIndex?: number;
-  raDeg: number;
-  decDeg: number;
-  distanceLabel?: string;
-  actionVerb?: string;
-  anomalyRole?: AnomalyRole;
-  spoilerFloorShift?: number;
-  optimalWavelengthNm: number;
-  wavelengthToleranceNm: number;
-  recommendedFovMax: number;
-  anomalyGain: number;
-  kind: 'einstein_ring' | 'horizon_lattice' | 'home_reference' | 'nebula_cloud';
-  accentHex: string;
-  description: string;
-  realCatalogRef?: AnomalyCatalogRef;
-  preScanBrief?: PreScanBrief;
-  postScanEcho?: PostScanEcho;
-  proofContribution?: ProofContribution;
-}
 
 export interface ProjectedMarker {
   id: string;

@@ -17,7 +17,7 @@
    * **Dev tools (D8):** the Director Overlay, dev bridge and `window.__i1419` playtest console live in `src/dev/`. Only `AppShell` loads them, lazily, behind `?dev=1` / `npm run dev`, so release builds drop the `DevHarness` chunk (`check-release-bundle.mjs`). Nothing else may import `src/dev`.
    * **File size (D9):** ESLint `max-lines` is 500 for every file under `src/` except the dev-only `src/studio/`. Files that were already longer are listed with their size in `scripts/max-lines-baseline.json` and may not grow; when you split one, lower or remove its entry.
    * `src/content/` — Pure data (`balance.json`, `shifts.json`, `characters.json`, `storylets.json`, `anomalies.json`, `minigames.json`, `ui_copy.json`, `dialogue/*.ink`).
-   * `src/content/index.ts` — Typed content layer and the only way code reads content JSON (`import { shifts, characters } from '../content'`). All JSON-to-type casts live there; `tests/unit/contentContracts.test.ts` checks the JSON against them. The one exception is `src/engine/rules/economy.ts`, which uses type-only JSON imports so Node can run it directly.
+   * `src/content/index.ts` — Typed content layer and the only way code reads content JSON (`import { shifts, characters } from '../content'`). All JSON-to-type casts live there, and the shapes they cast to live in `src/content/schema/` (anomaly, codex, music, storylet, voice, state vocabulary); engine modules re-export them, and content never imports the engine (lint-enforced); `tests/unit/contentContracts.test.ts` checks the JSON against them. The one exception is `src/engine/rules/economy.ts`, which uses type-only JSON imports so Node can run it directly.
    * `src/engine/rules/economy.ts` — Pure economy rules (pruning, scan payouts, shift advance, endings, stat clamps). `StateStore` and `scripts/sim-playthroughs.mjs` both call it, so the 500-run simulation always tests the live rules. It takes content as parameters and uses only erasable TypeScript, so Node can import it directly.
    * **Enforced by ESLint** (`npm run lint`, part of `verify`): `src/engine` never imports `src/ui` or `src/studio`; only `src/main.ts` loads the studios; content JSON is read only through `src/content`; `localStorage` / `sessionStorage` / `indexedDB` are used only in `src/platform` (and the dev-only studios).
    * `src/platform/PlatformAdapter.ts` — Thin boundary (one interface + web implementation) for persistence (`localStorage` → Steam Cloud/File), achievements (no-op → `steamworks.js`), haptics (no-op → Capacitor), and fullscreen/quit.
@@ -32,7 +32,7 @@
 | UI kit | `src/ui/kit`, `src/ui/views`, `src/ui/hud`, `src/ui/input` (no shell, scenes or controllers; lint-enforced) | engine, content |
 | Story flow | `src/engine/flow/` (DOM-free, erasable TS) | engine core types, content |
 | Engine | `src/engine/` (state, rules, dialogue, audio, renderers, minigames) | content, platform, shared. Never `src/ui`, `src/dev` |
-| Content | `src/content/index.ts` facade over JSON + `.ink` | nothing at runtime |
+| Content | `src/content/index.ts` facade over JSON + `.ink`, schema types in `src/content/schema/` | nothing |
 | Platform | `src/platform/PlatformAdapter.ts` (all storage, haptics, fullscreen) | nothing |
 
 Dev-only studios (`src/studio/`) are loaded lazily by `main.ts` and stripped from release builds.

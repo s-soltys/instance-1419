@@ -1,6 +1,8 @@
 import { pacing, pronunciation as pronunciationJson, voiceProfilesData as voiceProfilesJson } from '../../content';
 import voiceRuntimeJson from '../../content/dialogue/compiled/voice_runtime.json';
 import type { AudioEngine } from '../AudioEngine';
+import type { VoiceProfile } from '../../content/schema/voice';
+export type { VoiceProfile } from '../../content/schema/voice';
 
 export interface VoiceLineRecord {
   lineId: string;
@@ -40,11 +42,6 @@ export interface IVoiceProvider {
   ): Promise<boolean>;
   stop(): void;
   getAmplitude(): number;
-}
-
-export interface VoiceProfile {
-  voiced?: boolean;
-  webSpeech?: { pitch: number; rate: number };
 }
 
 interface ResolvedRuntimeClip {

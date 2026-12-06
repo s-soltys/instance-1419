@@ -22,11 +22,11 @@ import shiftsJson from './shifts.json';
 import storyletsJson from './storylets.json';
 import uiCopyJson from './ui_copy.json';
 import voiceProfilesJson from './voice_profiles.json';
-import type { MusicCatalog } from '../engine/audio/MusicDirector';
-import type { CodexCategorySpec, CodexEntrySpec } from '../engine/CodexEngine';
-import type { AnomalySpec } from '../engine/OpticsScene';
-import type { StoryletSpec } from '../engine/StoryletScheduler';
-import type { VoiceProfile } from '../engine/voice/VoiceEngine';
+import type { AnomalySpec } from './schema/anomaly';
+import type { CodexCategorySpec, CodexEntrySpec } from './schema/codex';
+import type { MusicCatalog } from './schema/music';
+import type { StoryletSpec } from './schema/storylet';
+import type { VoiceProfile } from './schema/voice';
 import type { CharacterSpec, DreamPersonaRoom, ShiftDef } from './types';
 
 export type { CharacterSpec, DreamPersonaRoom, ShiftDef, TableauVariant } from './types';

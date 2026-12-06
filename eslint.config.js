@@ -102,9 +102,21 @@ export default tseslint.config(
     },
   },
   {
-    // The content layer itself reads the JSON.
+    // The content layer itself reads the JSON, and owns its schema types: it never imports code layers.
     files: ['src/content/**/*.ts'],
-    rules: { 'no-restricted-imports': 'off' },
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/engine/*', '**/engine/**', '**/ui/*', '**/ui/**', '**/platform/*', '**/dev/*', '**/studio/*'],
+              message: 'src/content is the bottom layer: put shared shapes in src/content/schema and import them from the engine.',
+            },
+          ],
+        },
+      ],
+    },
   },
   {
     // The platform adapter owns storage; the dev-only studios keep their own scratch state.
