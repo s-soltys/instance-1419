@@ -16,6 +16,7 @@ import type { TargetShowcaseScene } from '../../engine/TargetShowcaseScene';
 import { TelemetryLogger } from '../../engine/TelemetryLogger';
 import { Sequencer } from '../../engine/time/Sequencer';
 import type { VoiceEngine } from '../../engine/voice/VoiceEngine';
+import { setMinigameServices } from '../../engine/minigames/core/minigameServices';
 import { platform } from '../../platform/PlatformAdapter';
 import { CommsController } from '../controllers/CommsController';
 import { DreamController } from '../controllers/DreamController';
@@ -132,6 +133,7 @@ export interface ShellParts {
  */
 export function composeShell(deps: ShellDeps, hooks: ShellHooks): ShellParts {
   const { root, store, audio, voice, dialogue, scheduler, minigames } = deps;
+  setMinigameServices({ haptic: (pattern, strength) => platform.triggerHaptic(pattern, strength) });
   const p = {
     root,
     store,

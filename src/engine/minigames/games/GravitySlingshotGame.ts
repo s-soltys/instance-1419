@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { getAspectFieldBox } from '../core/vernierWidgets';
 import { drawGlowPolylineXY, drawGlowStroke } from '../render/OpticalDrawUtils';
@@ -457,7 +457,7 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
       this.dragAnchorTy = ty;
       this.pullCancelZone = true;
     }
-    platform.triggerHaptic('vernierTick', 0.42);
+    haptic('vernierTick', 0.42);
   }
 
   protected override onPointerMove(ev: PointerLocalEvent): void {
@@ -546,7 +546,7 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
     this.simAccum = 0;
     this.overridePrompt = null;
     this.ctx.audio?.playSolenoidClack(true);
-    platform.triggerHaptic('vernierTick', 0.72);
+    haptic('vernierTick', 0.72);
     this.emitHud(true);
   }
 
@@ -694,7 +694,7 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
         this.particles.emitLockCausticRing(cx, cy, 14, '#ff8b5e');
         this.particles.emitSpectralShimmer(cx, cy, 0.2, 3);
         this.resetProbe();
-        platform.triggerHaptic('rejectThud', 0.55);
+        haptic('rejectThud', 0.55);
         this.ctx.audio?.playTumblerClick(0.3, false);
         this.overridePrompt = 'Probe missed collector — use your faint ghost arc to refine angle & launch again!';
         this.emitHud(true);

@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawFeatheredRadioLobe, drawOutwardRadarWavefronts } from '../render/InstrumentSprites';
 import { drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
@@ -298,7 +298,7 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
           '#ffb86c'
         );
         this.ctx.audio?.playSolenoidClack(false);
-        platform.triggerHaptic('rejectThud', 0.55);
+        haptic('rejectThud', 0.55);
       }
       g.illuminatedCount = hits;
     }
@@ -379,7 +379,7 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
     this.activeDishId = picked.id;
     this.selectedDishId = picked.id;
     this.aimDishToward(picked, px, py, cx, cy, radius);
-    platform.triggerHaptic('vernierTick', 0.45);
+    haptic('vernierTick', 0.45);
   }
 
   protected override onPointerMove(ev: PointerLocalEvent): void {

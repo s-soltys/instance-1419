@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { getPlateCanvasPair } from '../render/BackdropCachePipeline';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
@@ -271,7 +271,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       this.band = next;
       this.bandSwitchT = 0;
       this.ctx.audio?.playSolenoidClack(false);
-      platform.triggerHaptic('vernierTick', 0.5);
+      haptic('vernierTick', 0.5);
       this.particles.emitSpectralShimmer(
         this.loupeSpringX.value * this.width,
         this.loupeSpringY.value * this.height,
@@ -340,7 +340,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
           ? 'DIFFUSE THERMAL KNOT — NO PROTOSTAR CORE'
           : 'FOREGROUND STAR — NO IR/X-RAY COUNTERPART';
       this.decoyWarningTimer = 2.1;
-      platform.triggerHaptic('rejectThud', 0.65);
+      haptic('rejectThud', 0.65);
       this.ctx.audio?.playSolenoidClack(false);
       this.emitHud(true);
       return true;
@@ -349,7 +349,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
     best.found = true;
     const tx = best.nx * w;
     const ty = best.ny * h;
-    platform.triggerHaptic('phaseSnapLock', 0.9);
+    haptic('phaseSnapLock', 0.9);
     this.ctx.audio?.playTumblerClick(0.95, true);
     this.particles.emitPhotonSparks(tx, ty, 4, 34, this.palette.lockHex);
     this.particles.emitLockCausticRing(tx, ty, 16, this.palette.lockHex);

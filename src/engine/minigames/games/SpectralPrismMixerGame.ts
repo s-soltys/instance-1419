@@ -1,5 +1,5 @@
 import { uiCopy } from '../../../content';
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { clamp, lerp } from '../tactilePhysics';
 import type {
@@ -411,7 +411,7 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
       this.selectedElements.delete(id);
       this.rebuildLineBuffers();
       this.ctx.audio?.playTumblerClick(0.5, false);
-      platform.triggerHaptic('vernierTick', 0.35);
+      haptic('vernierTick', 0.35);
     } else {
       this.selectedElements.add(id);
       this.rebuildLineBuffers();
@@ -419,7 +419,7 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
       const nextOverlap = this.computeLineOverlapScore();
       const improved = nextOverlap > prevOverlap + 0.04;
       this.ctx.audio?.playTumblerClick(0.82, improved);
-      platform.triggerHaptic('vernierTick', improved ? 0.68 : 0.4);
+      haptic('vernierTick', improved ? 0.68 : 0.4);
     }
     this.cachedMatch = this.computeMatch01();
     this.emitHud(true);
@@ -434,14 +434,14 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
       if (py >= layout.midY + layout.barH - 2 && py <= layout.railY + 22) {
         this.dragMode = 'rail';
         this.applyDopplerFromX(px, layout.barX, layout.barW);
-        platform.triggerHaptic('vernierTick', 0.45);
+        haptic('vernierTick', 0.45);
         return;
       }
       if (py >= layout.midY - 4 && py < layout.midY + layout.barH - 2) {
         this.dragMode = 'bar';
         this.dragStartX = px;
         this.dragStartZ = this.userZ;
-        platform.triggerHaptic('vernierTick', 0.4);
+        haptic('vernierTick', 0.4);
         return;
       }
     }

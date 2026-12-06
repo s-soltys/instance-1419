@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { getAspectFieldBox } from '../core/vernierWidgets';
 import { drawGlowPolylineXY } from '../render/OpticalDrawUtils';
@@ -362,7 +362,7 @@ export class StarfieldBlinkSpotterGame extends BaseCosmicMinigame {
       const sx = box.left + tx * box.scale;
       const sy = box.top + ty * box.scale;
       this.particles.emitLockCausticRing(sx, sy, 14, '#ff8b5e');
-      platform.triggerHaptic('rejectThud', 0.6);
+      haptic('rejectThud', 0.6);
       this.ctx.audio?.playSolenoidClack(false);
       this.overridePrompt =
         this.stage === 2 && this.variantCfg.stage2Mode === 'conjunction'

@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
 import { drawOpticalStar } from '../render/StarPSFAtlas';
@@ -210,7 +210,7 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
   private toggleAutoRock(): void {
     this.autoRock = !this.autoRock;
     this.ctx.audio?.playSolenoidClack(false);
-    platform.triggerHaptic('vernierTick', 0.45);
+    haptic('vernierTick', 0.45);
     this.emitHud(true);
   }
 
@@ -317,7 +317,7 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
       const pos = this.getStarScreenPos(bestStar, this.width, this.height);
       if (bestStar.isTarget) {
         bestStar.found = true;
-        platform.triggerHaptic('phaseSnapLock', 0.9);
+        haptic('phaseSnapLock', 0.9);
         this.ctx.audio?.playTumblerClick(0.92, true);
         this.particles.emitPhotonSparks(pos.x, pos.y, 4, 30, this.palette.lockHex);
         this.particles.emitLockCausticRing(pos.x, pos.y, 14, this.palette.lockHex);
@@ -330,7 +330,7 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
       } else {
         bestStar.rejectFlash = 1.0;
         this.wrongTapCount++;
-        platform.triggerHaptic('rejectThud', 0.65);
+        haptic('rejectThud', 0.65);
         this.ctx.audio?.playSolenoidClack(false);
       }
       return;
@@ -343,7 +343,7 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
       this.hoverArc = true;
       if (this.canvas?.style) this.canvas.style.cursor = 'grabbing';
       this.baseline01 = this.arcAngleToBaseline(ev.x, ev.y, lay.cx, lay.cy);
-      platform.triggerHaptic('vernierTick', 0.4);
+      haptic('vernierTick', 0.4);
       this.emitHud(true);
       return;
     }

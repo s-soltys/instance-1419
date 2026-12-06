@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawGlowPolylineXY, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import {
@@ -440,7 +440,7 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
         this.userSizeIdx = stop.idx;
         const matched = this.userSizeIdx === this.targetSizeIdx;
         this.ctx.audio?.playTumblerClick(0.75, matched);
-        platform.triggerHaptic('vernierTick', matched ? 0.72 : 0.45);
+        haptic('vernierTick', matched ? 0.72 : 0.45);
         this.emitHud(true);
         return;
       }
@@ -453,7 +453,7 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     if (px >= g.gLeft - 14 && px <= g.gRight + 14 && py >= railY - 6 && py <= railY + 22) {
       this.dragMode = 'epochRail';
       this.applyEpochFromX(px, g.gLeft, g.gW);
-      platform.triggerHaptic('vernierTick', 0.45);
+      haptic('vernierTick', 0.45);
       return;
     }
 
@@ -462,7 +462,7 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
       this.dragMode = 'graphPhase';
       this.dragStartX = px;
       this.dragStartPhase = this.userPhase;
-      platform.triggerHaptic('vernierTick', 0.4);
+      haptic('vernierTick', 0.4);
       return;
     }
 
@@ -489,7 +489,7 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
         }
       }
       this.applyRadialOrbitDrag(this.dragMode, px, py);
-      platform.triggerHaptic('vernierTick', 0.45);
+      haptic('vernierTick', 0.45);
     }
   }
 

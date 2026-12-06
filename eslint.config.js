@@ -102,6 +102,39 @@ export default tseslint.config(
     },
   },
   {
+    // Instruments reach the device only through core/minigameServices (installed by the shell).
+    files: ['src/engine/minigames/**/*.ts'],
+    ignores: ['src/engine/minigames/core/minigameServices.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            CONTENT_JSON,
+            STUDIO,
+            UI_FROM_ENGINE,
+            DEV,
+            { group: ['**/platform/*'], message: 'Use haptic() from core/minigameServices instead of the platform singleton.', allowTypeImports: true },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Story flow and rules are pure: no DOM, no clock (the UI's cue runner owns timing).
+    files: ['src/engine/flow/**/*.ts', 'src/engine/rules/**/*.ts', 'src/engine/warmthBand.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...storageGlobals,
+        ...['window', 'document', 'navigator', 'performance', 'requestAnimationFrame', 'setTimeout', 'setInterval', 'HTMLElement'].map((name) => ({
+          name,
+          message: 'engine/flow and engine/rules stay DOM-free and clock-free so the simulator can run them in Node.',
+        })),
+      ],
+    },
+  },
+  {
     // The content layer itself reads the JSON, and owns its schema types: it never imports code layers.
     files: ['src/content/**/*.ts'],
     rules: {

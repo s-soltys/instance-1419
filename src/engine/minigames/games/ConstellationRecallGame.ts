@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawGlowPolylineXY } from '../render/OpticalDrawUtils';
 import { drawOpticalStar } from '../render/StarPSFAtlas';
@@ -477,7 +477,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
         ? 420 + seqIdx * 78
         : pentatonic[seqIdx % pentatonic.length];
     this.ctx.audio?.playStereoSonarEcho(pan, 0.22, pitchHz);
-    platform.triggerHaptic('proximityPulse', 0.42);
+    haptic('proximityPulse', 0.42);
   }
 
   protected override onPointerMove(ev: PointerLocalEvent): void {
@@ -567,7 +567,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
           ? 420 + (this.recallIndex - 1) * 78
           : pentatonic[(this.recallIndex - 1) % pentatonic.length];
       this.ctx.audio?.playStereoSonarEcho(pan, 0.18, pitchHz);
-      platform.triggerHaptic('vernierTick', 0.72);
+      haptic('vernierTick', 0.72);
 
       if (this.recallIndex >= this.sequence.length) {
         this.mode = 'stage_clear';
@@ -586,7 +586,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
       this.consecutiveWrongOnStep += 1;
       this.particles.emitLockCausticRing(sx, sy, 13, '#ff8652');
       this.ctx.audio?.playSolenoidClack(false);
-      platform.triggerHaptic('rejectThud', 0.62);
+      haptic('rejectThud', 0.62);
 
       // Gentle anti-frustration whisper ripple on the expected next star after 2 misses
       if (this.consecutiveWrongOnStep >= 2 && expectedId !== undefined) {

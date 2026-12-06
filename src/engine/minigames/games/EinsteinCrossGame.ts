@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import { drawLimbDarkenedStar, drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
@@ -368,7 +368,7 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
       clicked.selected = true;
       const sx = clicked.nx * this.width;
       const sy = clicked.ny * this.height;
-      platform.triggerHaptic('phaseSnapLock', 0.9);
+      haptic('phaseSnapLock', 0.9);
       this.ctx.audio?.playTumblerClick(0.92, true);
       this.ctx.audio?.playStereoSonarEcho?.((clicked.nx - 0.5) * 1.6, 0.4, 420 + clicked.delayDays * 2);
       this.particles.emitPhotonSparks(sx, sy, 4, 32, this.palette.lockHex);
@@ -390,7 +390,7 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
     } else {
       clicked.rejectFlash = 1.0;
       this.wrongTapCount++;
-      platform.triggerHaptic('rejectThud', 0.65);
+      haptic('rejectThud', 0.65);
       this.ctx.audio?.playSolenoidClack(false);
     }
   }

@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import {
@@ -290,7 +290,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
     const distFrac = Math.hypot(mx - sx, my - sy) / Math.max(1, scale);
     if (distFrac <= this.getSnapTolScaleFrac()) {
       if (!this.servoLocked) {
-        platform.triggerHaptic('phaseSnapLock', 0.75);
+        haptic('phaseSnapLock', 0.75);
         this.ctx.audio?.playTumblerClick(0.78, true);
         this.particles.emitLockCausticRing(sx, sy, this.getMaskRadiusPx(scale) + 4, this.palette.lockHex);
       }
@@ -310,7 +310,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
 
   private tagPlanet(p: HiddenPlanet, screenX: number, screenY: number): void {
     p.found = true;
-    platform.triggerHaptic('phaseSnapLock', 0.9);
+    haptic('phaseSnapLock', 0.9);
     this.ctx.audio?.playTumblerClick(0.95, true);
     this.particles.emitLockCausticRing(screenX, screenY, 12, this.palette.lockHex);
     this.particles.emitPhotonSparks(screenX, screenY, 4, 28, this.palette.lockHex);
@@ -385,7 +385,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
       this.sizeGrabOffsetPx = dist - mr;
       this.applyMaskSizeFromDist(dist, scale);
       this.refreshServoOnSizing();
-      platform.triggerHaptic('vernierTick', 0.45);
+      haptic('vernierTick', 0.45);
       return;
     }
 

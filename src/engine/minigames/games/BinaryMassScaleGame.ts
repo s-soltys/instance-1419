@@ -1,4 +1,4 @@
-import { platform } from '../../../platform/PlatformAdapter';
+import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import { drawLimbDarkenedStar, drawOpticalStar } from '../render/StarPSFAtlas';
@@ -280,7 +280,7 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
         this.massDragFallback = false;
         this.userMass = this.mass01FromRadius(dComp, comp.haloMinR, comp.haloMaxR);
       }
-      platform.triggerHaptic('vernierTick', 0.45);
+      haptic('vernierTick', 0.45);
       return;
     }
 
@@ -288,7 +288,7 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
       this.dragMode = 'companion';
       if (this.canvas?.style) this.canvas.style.cursor = 'grabbing';
       this.userDist = this.dist01FromPointer(px, py);
-      platform.triggerHaptic('vernierTick', 0.45);
+      haptic('vernierTick', 0.45);
     }
   }
 
