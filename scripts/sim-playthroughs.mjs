@@ -10,6 +10,8 @@ import {
   evaluateEnding as evaluateEndingRule,
   firstDecodePayout,
 } from '../src/engine/rules/economy.ts';
+import { FlowDirector } from '../src/engine/flow/FlowDirector.ts';
+import { MAIN_FLOW } from '../src/engine/flow/mainFlow.ts';
 
 const ROOT = path.resolve(process.cwd());
 const balance = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/content/balance.json'), 'utf8'));
@@ -747,10 +749,61 @@ function estimateImplementedReadPath() {
   };
 }
 
+// ---------- Flow walk: the authored story flow reaches the survey with no soft-lock ----------
+function walkMainFlow() {
+  const state = { introStage: 'prologue', mode: 'boot', shift: 1, decodedMinigameTargets: [], storyFlags: {} };
+  const fail = (msg) => {
+    console.error(`[sim-playthroughs] FAIL flow: ${msg}`);
+    process.exit(1);
+  };
+  const flow = new FlowDirector([MAIN_FLOW], {
+    getState: () => state,
+    setStage: (stage) => {
+      state.introStage = stage;
+    },
+    markDone: (flag) => {
+      state.storyFlags[flag] = true;
+    },
+    emit: () => {},
+    isInstrumentActive: () => false,
+  });
+  const anomalyIds = new Set(anomaliesData.anomalies.map((a) => a.id));
+  let steps = 0;
+  for (;;) {
+    const beat = flow.currentBeat();
+    if (!beat) fail(`no current beat at stage ${state.introStage}`);
+    if (beat.id === 'survey') break;
+    if (++steps > 40) fail(`stuck at beat ${beat.id}`);
+    if (beat.target && !anomalyIds.has(beat.target)) fail(`beat ${beat.id} names unknown target ${beat.target}`);
+    if (beat.knot && !findStoryJsonForKnot(beat.knot)) fail(`beat ${beat.id} names missing knot ${beat.knot}`);
+    let event;
+    switch (beat.until?.on) {
+      case 'prologue.finished':
+      case 'title.begun':
+      case 'dream.slept':
+        event = { type: beat.until.on };
+        break;
+      case 'instrument.returned':
+        state.mode = 'waking_3d';
+        if (beat.target && !state.decodedMinigameTargets.includes(beat.target)) state.decodedMinigameTargets.push(beat.target);
+        event = { type: 'instrument.returned', targetId: beat.target ?? null };
+        break;
+      case 'comms.closed':
+        event = { type: 'comms.closed', knot: beat.knot };
+        break;
+      default:
+        fail(`beat ${beat.id} waits on ${beat.until?.on ?? 'nothing'}, which the walk cannot drive`);
+    }
+    if (!flow.dispatch(event).advanced) fail(`beat ${beat.id} did not advance on ${event.type}`);
+  }
+  return steps;
+}
+const flowSteps = walkMainFlow();
+
 const pacing = estimateImplementedReadPath();
 
 console.log(
   `[sim-playthroughs] PASS (${TOTAL_RUNS} economy runs + ${inkTraversals} real-Ink traversals across ${ENTRY_KNOTS.length} knots & ${implementedShifts.length}/6 implemented shift(s); ` +
-    `read-path ~${pacing.avgWords} words / ~${pacing.avgRuntimeMin} min est. [scaled target ${pacing.targetWordMin}..${pacing.targetWordMax}w, ${pacing.targetMinMin}..${pacing.targetMinMax}m], 0 dead knots, 0 soft-locks, permanent ceiling verified): ` +
+    `read-path ~${pacing.avgWords} words / ~${pacing.avgRuntimeMin} min est. [scaled target ${pacing.targetWordMin}..${pacing.targetWordMax}w, ${pacing.targetMinMin}..${pacing.targetMinMax}m], 0 dead knots, 0 soft-locks, flow walk ${flowSteps} beats, permanent ceiling verified): ` +
     JSON.stringify(endingCounts)
 );

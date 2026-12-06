@@ -8,6 +8,8 @@ import type { AudioEngine } from '../../engine/AudioEngine';
 import type { VoiceEngine } from '../../engine/voice/VoiceEngine';
 import { isColdBand, isWarmBand } from '../../engine/warmthBand';
 import { CommsDirector } from '../directors/CommsDirector';
+import type { FlowDispatchResult } from '../../engine/flow/FlowDirector';
+import type { FlowEvent } from '../../engine/flow/flowTypes';
 import type { ShiftDirector } from '../directors/ShiftDirector';
 import { renderSpeakerAvatar } from '../SpeakerAvatar';
 import type { DialogueFeedView } from '../views/DialogueFeedView';
@@ -37,7 +39,8 @@ export interface CommsControllerHost {
   hideInstrumentBrief(): void;
   enterDreamCloudSequence(): void;
   /** The intro's first sibling call closed: nudge the player toward the IR end of the vernier. */
-  onFirstCallClosed(): void;
+  /** Hand a story event to the flow; it decides whether the run moves on. */
+  dispatchFlow(event: FlowEvent): FlowDispatchResult;
 }
 
 /**
@@ -257,11 +260,10 @@ export class CommsController {
       this.activeCommsSnapshot = null;
     }
 
-    if (wasOpen && this.store.getState().introStage === 'mg_1_done') {
-      this.activeCommsSnapshot = null;
-      this.store.markStoryletDone('sibling_first_contact');
-      this.store.setIntroStage('scan_target_2');
-      this.host.onFirstCallClosed();
+    if (wasOpen) {
+      const knot = this.activeCommsSnapshot?.knot;
+      // A call that a flow beat waited on is finished; the next open starts fresh.
+      if (this.host.dispatchFlow({ type: 'comms.closed', knot }).advanced) this.activeCommsSnapshot = null;
     }
   }
 

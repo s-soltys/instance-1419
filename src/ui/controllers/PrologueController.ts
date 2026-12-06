@@ -1,4 +1,6 @@
 import type { TimerScope } from '../../engine/time/Sequencer';
+import type { FlowDispatchResult } from '../../engine/flow/FlowDirector';
+import type { FlowEvent } from '../../engine/flow/flowTypes';
 import { pacing, uiCopy } from '../../content';
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type { DialogueRunner, DialogueSnapshot } from '../../engine/DialogueRunner';
@@ -31,6 +33,8 @@ export interface PrologueControllerDeps {
 
 /** What the prologue and title flow need from the rest of the UI. */
 export interface PrologueControllerHost {
+  /** Hand a story event to the flow; it decides whether the run moves on. */
+  dispatchFlow(event: FlowEvent): FlowDispatchResult;
   clearTimers(): void;
   applyIntroOpticsConstraints(stage: IntroStage): void;
   startIdleDragHintTimer(): void;
@@ -293,7 +297,7 @@ export class PrologueController {
 
     this.timers.after('step', 1600, () => {
       this.wakeupCanvas.setActive(false);
-      this.store.setIntroStage('title');
+      this.host.dispatchFlow({ type: 'prologue.finished' });
       this.enterTitleOverlay(false);
     });
   }

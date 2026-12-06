@@ -14,10 +14,8 @@ import type { MinigameRegistry } from '../engine/minigames/MinigameRegistry';
 import type { AnomalySpec, OpticsScene, OpticsTelemetry } from '../engine/OpticsScene';
 import { SettingsStore, type UserSettings } from '../engine/SettingsStore';
 import {
-  INTRO_TARGET_1_ID,
-  INTRO_TARGET_CALIB2_ID,
-  INTRO_TARGET_2_ID,
   type GameMode,
+  type IntroStage,
   type GameState,
   type StateStore,
 } from '../engine/StateStore';
@@ -59,6 +57,10 @@ import { SkyScene } from './scenes/sky/SkyScene';
 import { querySkyRefs, type SkyRefs } from './scenes/sky/skyRefs';
 import { ReadLineLog } from '../engine/ReadLineLog';
 import { Sequencer } from '../engine/time/Sequencer';
+import { FlowDirector } from '../engine/flow/FlowDirector';
+import type { FlowCondition } from '../engine/flow/flowTypes';
+import { MAIN_FLOW } from '../engine/flow/mainFlow';
+import { FlowCueRunner } from './flow/FlowCueRunner';
 import { createKeyboardAdapter, InputAdapterSlot, IntentDispatcher, isFormField, type Intent } from './input';
 
 const CHAR_MAP = characters;
@@ -137,6 +139,8 @@ export class UIController {
   /** Every player action goes through here: buttons, keyboard, dev console, Playwright. */
   /** Every timed beat in the UI: named, pausable, skippable (decision D5). */
   readonly timers = new Sequencer();
+  /** Where the run is in its story; UI events go in, cues come out (decision D1). */
+  readonly flow: FlowDirector = this.createFlow();
   readonly intents = new IntentDispatcher((intent) => this.handleIntent(intent));
   /** Input devices that produce intents (keyboard now, gamepad in Phase 6). */
   private readonly inputAdapters = new InputAdapterSlot((intent) => this.intents.dispatch(intent));
@@ -326,9 +330,7 @@ export class UIController {
         hideSkyPsycheWhisper: () => this.sky.whisper.hide(),
         hideInstrumentBrief: () => this.instrument.hideBrief(),
         enterDreamCloudSequence: () => this.dreamCtl.enterDreamCloudSequence(),
-        onFirstCallClosed: () => {
-          this.sky.setVernierNudge(true);
-        },
+        dispatchFlow: (event) => this.flow.dispatch(event),
       }
     );
     this.dreamCtl = new DreamController(
@@ -358,6 +360,7 @@ export class UIController {
       },
       {
         clearTimers: () => this.clearTimers(),
+        dispatchFlow: (event) => this.flow.dispatch(event),
         hideSkyPsycheWhisper: () => this.sky.whisper.hide(),
         hideInstrumentBrief: () => this.instrument.hideBrief(),
         tearDownInstrument: () => {
@@ -393,6 +396,7 @@ export class UIController {
       },
       {
         clearTimers: () => this.clearTimers(),
+        dispatchFlow: (event) => this.flow.dispatch(event),
         applyIntroOpticsConstraints: (stage) => this.sky.applyIntroOpticsConstraints(stage),
         startIdleDragHintTimer: () => this.sky.startIdleDragHintTimer(),
         syncAudioMusic: (state) => this.syncAudioMusic(state),
@@ -573,10 +577,7 @@ export class UIController {
       if (state.introStage === 'scan_target_1') {
         this.sky.startIdleDragHintTimer();
       } else if (state.introStage === 'scan_target_calib2') {
-        this.showSkyGuidanceWhisper(
-          'psyche_clinical',
-          'Home bearing locked. Sweep to [[target:fraunhofer_prism_knot|M57 Spectral Shell]] to match its wavelength spectrum.'
-        );
+        this.showSkyGuidanceWhisper('psyche_clinical', uiCopy.flow.calib2Guidance);
       }
     }
   }
@@ -724,7 +725,7 @@ export class UIController {
     this.prologue.clearTimers();
     this.sky.clearTimers();
     this.comms.cancelProactiveTimer();
-    this.timers.cancel('shell:postTarget2');
+    this.timers.cancel('shell:flow:secondCall');
     this.dreamCtl.clearTimers();
     this.instrument.hideBrief();
     this.instrument.isDiving = false;
@@ -1081,75 +1082,44 @@ export class UIController {
 
   // ==================== DIRECT SKY -> MINIGAME -> SKY LOOP ====================
 
-  /** After the pull-back from an instrument: Shift 1 stage advances, whispers, comms nudges. */
+  /** After the pull-back from an instrument: the flow decides what happens next (mainFlow.ts). */
   private onInstrumentReturned(resolvedDecoded: AnomalySpec | null): void {
-    const updatedState = this.store.getState();
-    const stage = updatedState.introStage;
-    const decodedTargets = updatedState.decodedMinigameTargets;
-    const completedTarget1 =
-      resolvedDecoded?.id === INTRO_TARGET_1_ID || decodedTargets.includes(INTRO_TARGET_1_ID);
-    const completedCalib2 =
-      resolvedDecoded?.id === INTRO_TARGET_CALIB2_ID || decodedTargets.includes(INTRO_TARGET_CALIB2_ID);
-    const completedTarget2 =
-      resolvedDecoded?.id === INTRO_TARGET_2_ID || decodedTargets.includes(INTRO_TARGET_2_ID);
+    this.flow.dispatch({ type: 'instrument.returned', targetId: resolvedDecoded?.id ?? null });
+  }
 
-    if (completedTarget1 && stage === 'scan_target_1') {
-      this.store.setIntroStage('scan_target_calib2');
-      this.optics.setMagneticDetentTarget(INTRO_TARGET_CALIB2_ID);
-      this.sky.whisper.schedule(pacing.postScan.introTarget1GuidanceDelayMs, () => {
-        if (
-          this.store.getState().mode === 'waking_3d' &&
-          this.store.getState().introStage === 'scan_target_calib2' &&
-          !this.minigameHost.isActive()
-        ) {
-          this.showSkyGuidanceWhisper(
-            'psyche_clinical',
-            'Home bearing locked. Sweep to [[target:fraunhofer_prism_knot::M57 Spectral Shell]] to match its wavelength spectrum.'
-          );
-        }
-      });
-    } else if (completedCalib2 && stage === 'scan_target_calib2') {
-      this.optics.setMagneticDetentTarget(null);
-      this.store.setIntroStage('mg_1_done');
-      this.comms.scheduleProactive(pacing.postScan.siblingToastDelayAfterPullbackMs, () => {
-        if (
-          this.store.getState().mode === 'waking_3d' &&
-          this.store.getState().introStage === 'mg_1_done' &&
-          !this.minigameHost.isActive()
-        ) {
-          this.comms.showProactiveCommsToast(uiCopy.commsToast.introTeaser);
-        }
-      });
-    } else if (completedTarget2 && stage === 'scan_target_2') {
-      this.store.setIntroStage('mg_2_done');
-      this.timers.after('shell:postTarget2', pacing.postScan.postRequiredToastDelayAfterPullbackMs, () => {
-        if (
-          this.store.getState().mode === 'waking_3d' &&
-          this.store.getState().introStage === 'mg_2_done' &&
-          !this.minigameHost.isActive()
-        ) {
+  /** The run's story flow (decision D1) and the UI side that carries out its cues. */
+  private createFlow(): FlowDirector {
+    const check = (cond: FlowCondition | undefined) => this.flow.check(cond);
+    const cues = new FlowCueRunner({
+      check,
+      specById: (id) => this.optics.getAnomalySpecs().find((spec) => spec.id === id) ?? null,
+      sky: {
+        setDetent: (targetId) => this.optics.setMagneticDetentTarget(targetId),
+        scheduleWhisper: (delayMs, fn) => this.sky.whisper.schedule(delayMs, fn),
+        showGuidance: (voiceId, text) => this.showSkyGuidanceWhisper(voiceId, text),
+        showPsycheEcho: (spec) => this.showSkyPsycheWhisper(spec),
+        setVernierNudge: (on) => this.sky.setVernierNudge(on),
+      },
+      comms: {
+        scheduleProactive: (delayMs, fn) => this.comms.scheduleProactive(delayMs, fn),
+        showToast: (text) => this.comms.showProactiveCommsToast(text),
+        queueSecondCall: () => {
           this.comms.pendingShift1SecondCall = true;
-          const rawCopy = (uiCopy.commsToast as { postTarget2?: string }).postTarget2;
-          const label =
-            rawCopy && !/archive bleed/i.test(rawCopy)
-              ? rawCopy
-              : '"You saw the exact same straight edge behind J1419-A. Pick up before we turn in for sleep."';
-          this.comms.showProactiveCommsToast(label);
-        }
-      });
-    } else if (resolvedDecoded && (stage === 'complete' || stage === 'mg_2_done')) {
-      this.sky.whisper.schedule(pacing.postScan.psycheWhisperDelayAfterPullbackMs, () => {
-        if (this.store.getState().mode === 'waking_3d' && !this.minigameHost.isActive()) {
-          this.showSkyPsycheWhisper(resolvedDecoded);
-        }
-      });
-
-      this.comms.scheduleProactive(pacing.postScan.siblingToastDelayAfterPullbackMs, () => {
-        if (this.store.getState().mode === 'waking_3d' && !this.minigameHost.isActive()) {
-          this.comms.maybeTriggerProactiveComms(resolvedDecoded);
-        }
-      });
-    }
+        },
+        triggerProactiveFor: (spec) => {
+          this.comms.maybeTriggerProactiveComms(spec);
+        },
+      },
+      story: { markStoryletDone: (id) => this.store.markStoryletDone(id) },
+      after: (key, delayMs, fn) => this.timers.after(`shell:${key}`, delayMs, fn),
+    });
+    return new FlowDirector([MAIN_FLOW], {
+      getState: () => this.store.getState(),
+      setStage: (stage) => this.store.setIntroStage(stage as IntroStage),
+      markDone: (flag) => this.store.setStoryFlag(flag, true),
+      emit: (cue, event) => cues.run(cue, event),
+      isInstrumentActive: () => this.minigameHost.isActive(),
+    });
   }
 
   private showSkyPsycheWhisper(spec: AnomalySpec): void {

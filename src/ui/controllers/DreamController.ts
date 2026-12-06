@@ -1,4 +1,6 @@
 import type { TimerScope } from '../../engine/time/Sequencer';
+import type { FlowDispatchResult } from '../../engine/flow/FlowDirector';
+import type { FlowEvent } from '../../engine/flow/flowTypes';
 import { dreamPersonaRooms, dreamWorld as dreamWorldData, shiftsData } from '../../content';
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type { DialogueRunner, DialogueSnapshot } from '../../engine/DialogueRunner';
@@ -46,6 +48,8 @@ export interface DreamControllerDeps {
 
 /** What the dream layer needs from the rest of the UI. */
 export interface DreamControllerHost {
+  /** Hand a story event to the flow; it decides whether the run moves on. */
+  dispatchFlow(event: FlowEvent): FlowDispatchResult;
   /** Clears every UI timer (including this controller's, via `clearTimers()`). */
   clearTimers(): void;
   hideSkyPsycheWhisper(): void;
@@ -580,10 +584,8 @@ export class DreamController {
         this.dream.setActive(false);
         this.dream.setWakeProgress?.(1.0);
         this.setDreamSubmode('dialogue');
+        this.host.dispatchFlow({ type: 'dream.slept' });
         const prev = this.store.getState();
-        if (prev.introStage !== 'complete') {
-          this.store.setIntroStage('complete');
-        }
         if (prev.shift < 6) {
           this.store.advanceShift({ silent: true });
           this.totalRealYearsElapsed += yearsSlept;
