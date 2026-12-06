@@ -198,3 +198,9 @@ Each agent session reads the latest entries here before starting work and append
 * **Spouse recast (Director pick A3):** calm, quietly warm, light neutral European accent, gentle dry humor, replacing the "sharp, fierce, brisk edge" design. New anchor + rebuilt `fractured` derived prompt (timbreSim 0.997); `VOICE_GUIDE.md` cast line updated.
 * **QA:** 11 lines still flagged after retries were retaken with `--seed-offset=1000`; 5 then passed. The remaining 6 are STT artefacts or acceptable readings, checked against transcripts and silence gaps and logged with reasons in `voice_profiles.json` `qaExceptions`.
 * **Verified:** `npm run audit:voices:strict` PASS, strict voice-sync (`GITHUB_BASE_REF=main node scripts/lint-narrative.mjs`) PASS, `npm run verify:fast` PASS.
+
+## Session 54 — 2026-12-06 — AI Playtest Moves to Claude Code, Pinned to Haiku (`H0-07`)
+* **Director call:** the playthrough runs through Claude Code instead of OpenCode + DeepSeek, and must use Claude Haiku for cost.
+* **`run.sh`:** now `claude -p --model claude-haiku-5-5` with a per-run `ai-playtester` agent (model Haiku), Playwright MCP via `--strict-mcp-config`, no fallback model, `Agent`/`Bash`/web tools denied, `--max-budget-usd` (default $5). Refuses any non-`claude-haiku-*` model. OpenCode path removed.
+* **`stats.py`:** parses the stream-json transcript (tool calls, tokens, cost) and audits every model seen; a non-Haiku turn writes `MODEL_CHECK=FAIL` and `run.sh` exits 3.
+* **Verified:** CLI flag combination accepted by Claude Code 2.1.337 (init event reports `claude-haiku-5-5`), `stats.py` on a sample transcript, `bash -n run.sh`. A full run needs the Director's signed-in Mac.
