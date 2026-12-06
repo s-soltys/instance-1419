@@ -1,6 +1,6 @@
 import { characters, pacing, shiftsData, uiCopy } from '../content';
 import type { Binding } from './bind';
-import { MAX_WAVE, MIN_WAVE, mountHud } from './hud';
+import { mountHud } from './hud';
 import type { AudioEngine } from '../engine/AudioEngine';
 import { CodexEngine } from '../engine/CodexEngine';
 import { DialogueRunner, type DialogueSnapshot } from '../engine/DialogueRunner';
@@ -12,7 +12,7 @@ import { captureStageScreenshot } from '../engine/feedback/screenshotCapture';
 import type { FeedbackContextSnapshot, FeedbackDialogueContext } from '../engine/feedback/types';
 import type { MinigameRegistry } from '../engine/minigames/MinigameRegistry';
 import type { CosmicPlateId } from '../engine/minigames/types';
-import type { AnomalySpec, OpticsScene, OpticsTelemetry, ScaleClass } from '../engine/OpticsScene';
+import type { AnomalySpec, OpticsScene, OpticsTelemetry } from '../engine/OpticsScene';
 import { SettingsStore, type UserSettings } from '../engine/SettingsStore';
 import {
   INTRO_TARGET_1_ID,
@@ -20,7 +20,6 @@ import {
   INTRO_TARGET_2_ID,
   type GameMode,
   type GameState,
-  type IntroStage,
   type StateStore,
 } from '../engine/StateStore';
 import type { StoryletScheduler } from '../engine/StoryletScheduler';
@@ -45,7 +44,6 @@ import { CodexView } from './views/CodexView';
 import {
   DialogueFeedView,
   filterVisibleDialogueEntries,
-  formatInlineHighlights,
   activateFocusedChoice,
   moveChoiceFocus,
   selectChoiceAt,
@@ -59,67 +57,12 @@ import { SettingsView } from './views/SettingsView';
 import { SignalComposerView } from './views/SignalComposerView';
 import { WakeupBriefingCanvas } from './views/WakeupBriefingCanvas';
 import { isColdBand } from '../engine/warmthBand';
+import { type BriefPhase, SkyScene } from './scenes/sky/SkyScene';
+import { getScaleLabel } from './scenes/sky/scaleGlyphs';
+import { querySkyRefs, type SkyRefs } from './scenes/sky/skyRefs';
 import { createKeyboardAdapter, InputAdapterSlot, IntentDispatcher, isFormField, type Intent } from './input';
 
 const CHAR_MAP = characters;
-
-const SCALE_ETCH_PREFIX: Record<ScaleClass, string> = {
-  planet: 'AU',
-  star_system: 'LY',
-  nebula: 'KLY',
-  galaxy: 'MLY',
-  galaxy_cluster: 'BLY',
-  horizon_anomaly: '93 BLY',
-};
-
-function getScaleLabel(scaleClass: ScaleClass | undefined): string {
-  const key = scaleClass ?? 'star_system';
-  const labels = uiCopy.sky.scaleLabels as Record<string, string>;
-  return labels[key] ?? 'STAR SYSTEM';
-}
-
-function getScaleMicroEtch(scaleClass: ScaleClass): string {
-  return `${SCALE_ETCH_PREFIX[scaleClass]} · ${getScaleLabel(scaleClass)}`;
-}
-
-function renderScaleGlyphSvg(scaleClass: ScaleClass): string {
-  let core = '';
-  switch (scaleClass) {
-    case 'planet':
-      core =
-        '<circle cx="10" cy="10" r="2.7" /><ellipse cx="10" cy="10" rx="6.2" ry="2.0" transform="rotate(-24 10 10)" />';
-      break;
-    case 'nebula':
-      core =
-        '<path d="M5.6 11.4 C4.8 8.4 7.0 6.0 9.8 6.4 C12.4 5.2 15.2 7.5 14.3 10.4 C15.2 12.8 12.4 14.6 9.5 13.8 C7.0 14.6 5.0 13.2 5.6 11.4 Z" /><circle cx="10" cy="10" r="1.2" />';
-      break;
-    case 'galaxy':
-      core =
-        '<path d="M10 10 C12.6 7.5 14.8 8.6 14.2 11.4 M10 10 C7.4 12.5 5.2 11.4 5.8 8.6" /><ellipse cx="10" cy="10" rx="5.5" ry="2.5" transform="rotate(-28 10 10)" stroke-dasharray="1.6 1.8" /><circle cx="10" cy="10" r="1.2" />';
-      break;
-    case 'galaxy_cluster':
-      core =
-        '<circle cx="7.4" cy="8.4" r="1.3" /><circle cx="12.6" cy="8.7" r="1.1" /><circle cx="10.2" cy="12.9" r="1.2" /><path d="M4.8 11.4 A 6.2 6.2 0 0 1 13.6 5.2" />';
-      break;
-    case 'horizon_anomaly':
-      core =
-        '<polygon points="10,4.2 15.6,10 10,15.8 4.4,10" /><polygon points="10,7.0 12.8,10 10,13.0 7.2,10" /><line x1="3.4" y1="10" x2="6.0" y2="10" /><line x1="14.0" y1="10" x2="16.6" y2="10" />';
-      break;
-    case 'star_system':
-    default:
-      core =
-        '<path d="M10 3.8 L11.0 9.0 L16.2 10 L11.0 11.0 L10 16.2 L9.0 11.0 L3.8 10 L9.0 9.0 Z" /><circle cx="13.6" cy="6.4" r="1.0" />';
-      break;
-  }
-
-  return `<svg class="sky-glyph" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
-    <polygon class="glyph-bleed-hex" points="10,0.9 18.1,5.4 18.1,14.6 10,19.1 1.9,14.6 1.9,5.4" fill="none" />
-    <circle class="glyph-ring" cx="10" cy="10" r="8.2" fill="none" />
-    <g class="glyph-core" fill="none">${core}</g>
-    <path class="glyph-decoded-arc" d="M 4.4 10.6 A 6.4 6.4 0 0 0 15.6 7.4" fill="none" />
-    <path class="glyph-decoded-check" d="M 7.3 10.2 L 9.4 12.3 L 13.5 7.9" fill="none" />
-  </svg>`;
-}
 
 interface CachedShellRefs {
   stage: HTMLElement | null;
@@ -150,37 +93,6 @@ interface CachedShellRefs {
   opticsLayer: HTMLElement | null;
   minigameLayer: HTMLElement | null;
   dreamLayer: HTMLElement | null;
-}
-
-interface CachedOpticsHudRefs {
-  target: HTMLElement | null;
-  reticleBrief: HTMLElement | null;
-  reticleBriefMeta: HTMLElement | null;
-  reticleBriefTitle: HTMLElement | null;
-  reticleBriefWhy: HTMLElement | null;
-  reticleBriefSchematic: HTMLElement | null;
-  reticleBriefGoal: HTMLElement | null;
-  reticleBriefHow: HTMLElement | null;
-  reticleBriefCountdown: HTMLElement | null;
-  reticleAutoLabel: HTMLElement | null;
-  holdAutoDiveBtn: HTMLButtonElement | null;
-  zoomLabel: HTMLElement | null;
-  stageLabel: HTMLElement | null;
-  zoomFill: HTMLElement | null;
-  zoomNeedle: HTMLElement | null;
-  zoomTrack: HTMLElement | null;
-  reticleEl: HTMLElement | null;
-  reticleScaleEtch: SVGTextElement | null;
-  lockRing: SVGCircleElement | null;
-  raTicks: HTMLElement | null;
-  decTicks: HTMLElement | null;
-  inspectBtn: HTMLButtonElement | null;
-}
-
-interface MarkerDomCache {
-  lastTransform: string;
-  lastOpacity: string;
-  lastOffscreen: boolean;
 }
 
 /**
@@ -227,22 +139,12 @@ export class UIController {
   readonly intents = new IntentDispatcher((intent) => this.handleIntent(intent));
   /** Input devices that produce intents (keyboard now, gamepad in Phase 6). */
   private readonly inputAdapters = new InputAdapterSlot((intent) => this.intents.dispatch(intent));
-  private opticsRefs!: CachedOpticsHudRefs;
-  private markerCache = new Map<string, MarkerDomCache>();
-  private skyZoomTrackH = 92;
-  private readonly onResizeBound = () => this.updateZoomTrackHeights();
+  private opticsRefs!: SkyRefs;
+  private sky!: SkyScene;
+  private readonly onResizeBound = () => this.sky.view.updateTrackHeight();
 
-  private lastOpticsZoomText = '';
-  private lastOpticsStageText = '';
-  private lastOpticsFillTransform = '';
-  private lastOpticsNeedleTransform = '';
-  private lastReticleScale = '';
-  private lastRaTransform = '';
-  private lastDecTransform = '';
-  private lastLockOffset = -1;
   private lastInspectHidden: boolean | null = null;
 
-  private focusedSpec: AnomalySpec | null = null;
 
 
   private activeMinigameTargetId: string | null = null;
@@ -250,12 +152,10 @@ export class UIController {
   private lastMinigameDecodedSpec: AnomalySpec | null = null;
   private suppressMinigamePullback = false;
 
-  private markerEls = new Map<string, HTMLButtonElement>();
   private lastScannedSig = '';
   private lastDecodedSig = '';
   private lastIntroStageSig = '';
   private lastShiftGateSig = -1;
-  private lastPromptKey = '';
   private lastMode: GameMode = 'boot';
   private lastVisSig = '';
   private lastDreamRegSig = '';
@@ -272,10 +172,7 @@ export class UIController {
     skyShellCoverage: number;
     dreamCrackBleed: number;
   } | null = null;
-  private lastReticleScaleClass = '';
-  private lastReticleTargetState = '';
   private lastReticleBriefSig = '';
-  private lastInspectLabel = '';
   private lastAudioMoodSig = '';
   private lastMusicCtxSig = '';
   private avatarAnimRaf = 0;
@@ -285,30 +182,14 @@ export class UIController {
   private readonly dreamRitual: DreamRitualOverlay;
   private readonly dreamWorld: DreamWorldScene;
 
-  private hasDraggedSkyInIntro = false;
-  private skyDragAccumPx = 0;
-  private skyPointerDown = false;
-  private skyLastPx = 0;
-  private skyLastPy = 0;
-  private idleDragHintShown = false;
-  private idleDragTimer: number | null = null;
-  private zoomHintUnlocked = false;
-  private vernierNudgeActive = false;
 
   private postTarget2Timer: number | null = null;
-  private skyPsycheTimer: number | null = null;
-  private autoDiveTargetId: string | null = null;
-  private autoDiveDeadlineMs = 0;
-  private autoDiveHeldTargetId: string | null = null;
-  private autoDiveTickTimer: number | null = null;
-  private briefPhase: 'idle' | 'locked' | 'diving' | 'handover' | 'fading' = 'idle';
+  private briefPhase: BriefPhase = 'idle';
   private briefHandoverTimer: number | null = null;
   private briefFadeTimer: number | null = null;
-  private suppressedBriefTargetId: string | null = null;
   private readonly consoleCapture = new ConsoleRingBuffer();
   private readonly feedbackUrlEnabled: boolean;
   private feedbackOverlay: FeedbackOverlay | null = null;
-  private lastOpticsTelemetry: OpticsTelemetry | null = null;
 
   constructor(
     root: HTMLElement,
@@ -372,6 +253,24 @@ export class UIController {
       this.root.querySelector<HTMLElement>('#reticle-brief')!,
       this.root.querySelector<HTMLElement>('#reticle-brief-canvas-mount')!
     );
+    this.sky = new SkyScene({
+      root: this.root,
+      refs: this.opticsRefs,
+      store,
+      settingsStore: this.settingsStore,
+      audio,
+      minigames,
+      shiftDirector: this.shiftDirector,
+      entryIrisStage: this.entryIrisStage,
+      optics: () => this.optics,
+      isSkyEngaged: () =>
+        this.activeMinigameTargetId !== null || this.isDivingToMinigame || this.dreamCtl.isEnteringDream,
+      hasActiveInstrument: () => this.activeMinigameTargetId !== null,
+      isOverlayOpen: () => this.isSkyOverlayOpen(),
+      briefPhase: () => this.briefPhase,
+      syncLockedBrief: (show, spec, minigameId, sig) => this.syncLockedBrief(show, spec, minigameId, sig),
+      enterTargetMinigame: (targetId) => this.enterTargetMinigame(targetId),
+    });
     this.dialogueFeed = new DialogueFeedView(this.root, store, audio, voice, this.telemetry);
     this.dialogueFeed.setTargetLinkHandler((targetId) => this.focusTargetFromDialogue(targetId));
     this.minigameHost = new MinigameHostView(
@@ -396,12 +295,11 @@ export class UIController {
       },
       {
         hasActiveTarget: () => this.activeMinigameTargetId !== null,
-        hideSkyPsycheWhisper: () => this.hideSkyPsycheWhisper(),
+        hideSkyPsycheWhisper: () => this.sky.whisper.hide(),
         hideInstrumentBrief: () => this.hideInstrumentBrief(),
         enterDreamCloudSequence: () => this.dreamCtl.enterDreamCloudSequence(),
         onFirstCallClosed: () => {
-          this.vernierNudgeActive = true;
-          this.root.querySelector('#vernier-dock')?.classList.add('is-ir-nudge');
+          this.sky.setVernierNudge(true);
         },
       }
     );
@@ -431,7 +329,7 @@ export class UIController {
       },
       {
         clearTimers: () => this.clearTimers(),
-        hideSkyPsycheWhisper: () => this.hideSkyPsycheWhisper(),
+        hideSkyPsycheWhisper: () => this.sky.whisper.hide(),
         hideInstrumentBrief: () => this.hideInstrumentBrief(),
         tearDownInstrument: () => {
           this.suppressMinigamePullback = true;
@@ -467,19 +365,15 @@ export class UIController {
       },
       {
         clearTimers: () => this.clearTimers(),
-        applyIntroOpticsConstraints: (stage) => this.applyIntroOpticsConstraints(stage),
-        startIdleDragHintTimer: () => this.startIdleDragHintTimer(),
+        applyIntroOpticsConstraints: (stage) => this.sky.applyIntroOpticsConstraints(stage),
+        startIdleDragHintTimer: () => this.sky.startIdleDragHintTimer(),
         syncAudioMusic: (state) => this.syncAudioMusic(state),
         closeEndOverlays: () => {
           this.signalComposerView.close();
           this.endgameCinema.hide();
           this.endingView.hide();
         },
-        resetIntroSkyHints: () => {
-          this.hasDraggedSkyInIntro = false;
-          this.skyDragAccumPx = 0;
-          this.zoomHintUnlocked = false;
-        },
+        resetIntroSkyHints: () => this.sky.resetIntroSkyHints(),
         enterDreamVariant: (variant) => this.dreamCtl.enterDreamVariant(variant),
       }
     );
@@ -568,11 +462,11 @@ export class UIController {
     this.showcase = showcase;
     this.dream = dream;
     this.minigameHost.attachShowcase(showcase);
-    this.initSkyMarkers();
+    this.sky.mount();
     this.renderBearingIndex();
     this.bindUIEvents();
     window.addEventListener('resize', this.onResizeBound);
-    this.updateZoomTrackHeights();
+    this.sky.view.updateTrackHeight();
     this.feedbackOverlay = new FeedbackOverlay({
       settingsStore: this.settingsStore,
       getContext: () => this.buildFeedbackContextSnapshot(),
@@ -653,9 +547,9 @@ export class UIController {
     if (state.mode === 'boot') {
       this.prologue.enterPrologueBreath();
     } else if (state.mode === 'waking_3d') {
-      this.applyIntroOpticsConstraints(state.introStage);
+      this.sky.applyIntroOpticsConstraints(state.introStage);
       if (state.introStage === 'scan_target_1') {
-        this.startIdleDragHintTimer();
+        this.sky.startIdleDragHintTimer();
       } else if (state.introStage === 'scan_target_calib2') {
         this.showSkyGuidanceWhisper(
           'psyche_clinical',
@@ -680,7 +574,7 @@ export class UIController {
     platform.setHapticsEnabled(s.hapticsEnabled);
     this.dialogueFeed.setPacingMode(s.dialoguePacing);
     if (!s.autoEngageInstrument) {
-      this.cancelAutoDive(false);
+      this.sky.cancelAutoDive(false);
     }
 
     const stage = this.root.querySelector<HTMLElement>('.stage');
@@ -735,7 +629,6 @@ export class UIController {
 
   private cacheDomRefs(): void {
     const q = <T extends Element = HTMLElement>(sel: string) => this.root.querySelector<T>(sel);
-    const skyFill = q('#sky-zoom-fill');
     this.shellRefs = {
       stage: q('.stage'),
       warmthPill: q('#hud-warmth-pill'),
@@ -766,35 +659,7 @@ export class UIController {
       minigameLayer: q('#minigame-layer'),
       dreamLayer: q('#dream-layer'),
     };
-    this.opticsRefs = {
-      target: q('#reticle-target'),
-      reticleBrief: q('#reticle-brief'),
-      reticleBriefMeta: q('#reticle-brief-meta'),
-      reticleBriefTitle: q('#reticle-brief-title'),
-      reticleBriefWhy: q('#reticle-brief-why'),
-      reticleBriefSchematic: q('#reticle-brief-schematic'),
-      reticleBriefGoal: q('#reticle-brief-goal'),
-      reticleBriefHow: q('#reticle-brief-how'),
-      reticleBriefCountdown: q('#reticle-brief-countdown'),
-      reticleAutoLabel: q('#reticle-auto-label'),
-      holdAutoDiveBtn: q<HTMLButtonElement>('#btn-hold-auto-dive'),
-      zoomLabel: q('#zoom-label'),
-      stageLabel: q('#sky-zoom-stage-label'),
-      zoomFill: skyFill,
-      zoomNeedle: q('#sky-zoom-needle'),
-      zoomTrack: skyFill?.parentElement ?? null,
-      reticleEl: q('.reticle'),
-      reticleScaleEtch: q<SVGTextElement>('#reticle-scale-etch'),
-      lockRing: q<SVGCircleElement>('#reticle-lock-ring'),
-      raTicks: q('#ra-ruler-ticks'),
-      decTicks: q('#dec-ruler-ticks'),
-      inspectBtn: q<HTMLButtonElement>('#btn-enter-inspect'),
-    };
-  }
-
-  private updateZoomTrackHeights(): void {
-    const skyH = this.opticsRefs?.zoomTrack?.clientHeight;
-    if (skyH && skyH > 0) this.skyZoomTrackH = skyH;
+    this.opticsRefs = querySkyRefs(this.root);
   }
 
   private startAvatarLoopIfNeeded(): void {
@@ -834,22 +699,13 @@ export class UIController {
   private clearTimers(): void {
     this.dialogueFeed.clearReplyBeatTimer();
     this.prologue.clearTimers();
-    if (this.idleDragTimer !== null) {
-      window.clearTimeout(this.idleDragTimer);
-      this.idleDragTimer = null;
-    }
+    this.sky.clearTimers();
     this.comms.cancelProactiveTimer();
     if (this.postTarget2Timer !== null) {
       window.clearTimeout(this.postTarget2Timer);
       this.postTarget2Timer = null;
     }
-    if (this.skyPsycheTimer !== null) {
-      window.clearTimeout(this.skyPsycheTimer);
-      this.skyPsycheTimer = null;
-    }
-    this.hideSkyPsycheWhisper();
     this.dreamCtl.clearTimers();
-    this.cancelAutoDive(false);
     this.hideInstrumentBrief();
     this.isDivingToMinigame = false;
     this.dreamCtl.isEnteringDream = false;
@@ -898,10 +754,7 @@ export class UIController {
     if (refs.reticleBriefWhy) refs.reticleBriefWhy.textContent = spec.preScanBrief?.whyNow ?? spec.subtitle;
     if (refs.reticleBriefGoal) refs.reticleBriefGoal.textContent = `GOAL · ${sch.goalWord}`;
     if (refs.reticleBriefHow) refs.reticleBriefHow.textContent = sch.howToPlay;
-    if (refs.inspectBtn && ctaText !== this.lastInspectLabel) {
-      this.lastInspectLabel = ctaText;
-      refs.inspectBtn.textContent = ctaText;
-    }
+    this.sky.setInspectLabel(ctaText);
     refs.reticleBrief.dataset.minigameId = chosenMgId;
     this.entryIrisStage.show({
       mode: 'entry',
@@ -924,210 +777,21 @@ export class UIController {
     );
   }
 
-  private cancelAutoDive(markHeld = false): void {
-    if (this.autoDiveTickTimer !== null) {
-      window.clearInterval(this.autoDiveTickTimer);
-      this.autoDiveTickTimer = null;
-    }
-    if (markHeld && this.autoDiveTargetId) {
-      this.autoDiveHeldTargetId = this.autoDiveTargetId;
-    }
-    this.autoDiveTargetId = null;
-    this.autoDiveDeadlineMs = 0;
-    this.updateAutoDiveUi();
-  }
-
-  private startAutoDive(targetId: string): void {
-    if (this.autoDiveTargetId === targetId && this.autoDiveTickTimer !== null) return;
-    this.cancelAutoDive(false);
-    const DURATION_MS = pacing.optics.autoDiveCountdownMs;
-    this.autoDiveTargetId = targetId;
-    this.autoDiveDeadlineMs = Date.now() + DURATION_MS;
-    this.updateAutoDiveUi();
-    this.autoDiveTickTimer = window.setInterval(() => {
-      if (!this.autoDiveTargetId || this.activeMinigameTargetId !== null || this.isSkyOverlayOpen()) {
-        this.cancelAutoDive(false);
-        return;
-      }
-      const remaining = this.autoDiveDeadlineMs - Date.now();
-      if (remaining <= 0) {
-        const readyTarget = this.autoDiveTargetId;
-        this.cancelAutoDive(false);
-        this.enterTargetMinigame(readyTarget);
-        return;
-      }
-      this.updateAutoDiveUi();
-    }, 180);
-  }
-
-  private updateAutoDiveUi(): void {
-    if (this.briefPhase !== 'locked' && this.briefPhase !== 'idle') return;
-    const refs = this.opticsRefs;
-    if (!refs?.reticleBriefCountdown) return;
-    if (!this.autoDiveTargetId) {
-      this.entryIrisStage.setAutoDiveProgress(0);
-      if (this.autoDiveHeldTargetId && this.focusedSpec?.id === this.autoDiveHeldTargetId) {
-        refs.reticleBriefCountdown.classList.remove('hidden');
-        if (refs.reticleAutoLabel) refs.reticleAutoLabel.textContent = 'AUTO-DIVE HELD';
-        if (refs.holdAutoDiveBtn) refs.holdAutoDiveBtn.classList.add('hidden');
-      } else {
-        refs.reticleBriefCountdown.classList.add('hidden');
-      }
-      return;
-    }
-    const DURATION_MS = pacing.optics.autoDiveCountdownMs;
-    const rem = Math.max(0, this.autoDiveDeadlineMs - Date.now());
-    const frac = Math.min(1, Math.max(0, 1 - rem / DURATION_MS));
-    const secs = Math.max(1, Math.ceil(rem / 1000));
-    this.entryIrisStage.setAutoDiveProgress(frac);
-    refs.reticleBriefCountdown.classList.remove('hidden');
-    if (refs.holdAutoDiveBtn) refs.holdAutoDiveBtn.classList.remove('hidden');
-    if (refs.reticleAutoLabel) refs.reticleAutoLabel.textContent = uiCopy.sky.autoDiveCountdown.replace('{secs}', String(secs));
-  }
-
-  private startIdleDragHintTimer(): void {
-    if (this.idleDragTimer !== null) window.clearTimeout(this.idleDragTimer);
-    this.idleDragHintShown = false;
-    this.idleDragTimer = window.setTimeout(() => {
-      this.idleDragTimer = null;
-      if (this.store.getState().introStage === 'scan_target_1' && !this.hasDraggedSkyInIntro) {
-        this.idleDragHintShown = true;
-      }
-    }, pacing.optics.idleDragHintDelayMs);
-  }
-
   // ==================== INTERACTIVE PROLOGUE & LIVE-COSMOS TITLE ====================
 
   private getUnlockedAnomalyIds(state: GameState): string[] {
     return this.shiftDirector.getUnlockedAnomalyIds(state);
   }
 
-  private applyIntroOpticsConstraints(stage: IntroStage): void {
-    if (!this.optics) return;
-    if (stage === 'scan_target_1') {
-      this.optics.setVisibleTargetIds([INTRO_TARGET_1_ID]);
-      this.optics.setMagneticDetentTarget(INTRO_TARGET_1_ID);
-    } else if (stage === 'scan_target_calib2') {
-      this.optics.setVisibleTargetIds(
-        this.shiftDirector.getIntroVisibleIds(stage, this.store.getState()) ?? [
-          INTRO_TARGET_1_ID,
-          INTRO_TARGET_CALIB2_ID,
-        ]
-      );
-      this.optics.setMagneticDetentTarget(INTRO_TARGET_CALIB2_ID);
-    } else {
-      this.optics.setVisibleTargetIds(
-        this.shiftDirector.getIntroVisibleIds(stage, this.store.getState()) ?? [INTRO_TARGET_1_ID]
-      );
-      this.optics.setMagneticDetentTarget(null);
-    }
-  }
-
-  private morphPromptText(el: HTMLElement | null, text: string, stateKey: string): void {
-    if (!el || el.textContent === text) return;
-    el.textContent = text;
-    if (stateKey !== this.lastPromptKey) {
-      this.lastPromptKey = stateKey;
-      el.classList.remove('is-prompt-morph');
-      void el.offsetWidth;
-      el.classList.add('is-prompt-morph');
-    }
-  }
-
-  private initSkyMarkers(): void {
-    const container = this.root.querySelector<HTMLElement>('#sky-markers')!;
-    container.innerHTML = '';
-    this.markerEls.clear();
-    this.markerCache.clear();
-
-    for (const spec of this.optics.getAnomalySpecs()) {
-      const scaleClass: ScaleClass = spec.scaleClass ?? 'star_system';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'sky-marker';
-      btn.style.display = 'flex';
-      btn.dataset.anomalyId = spec.id;
-      btn.dataset.scaleClass = scaleClass;
-      btn.innerHTML = `
-        ${renderScaleGlyphSvg(scaleClass)}
-        <span class="m-tag">${spec.label}<span class="m-nm">${spec.bandName}</span></span>
-      `;
-      btn.addEventListener('click', () => {
-        this.audio.playCue('slew');
-        this.optics.slewToAnomaly(spec.id);
-      });
-      container.appendChild(btn);
-      this.markerEls.set(spec.id, btn);
-      this.markerCache.set(spec.id, { lastTransform: '', lastOpacity: '', lastOffscreen: false });
-    }
-  }
-
   private renderBearingIndex(): void {
-    const nav = this.root.querySelector<HTMLElement>('#bearing-index')!;
-    const s = this.store.getState();
-    this.shiftDirector.renderBearingIndex(nav, this.optics.getAnomalySpecs(), s, this.markerEls, {
-      onHover: () => this.audio.playHoverTick(),
-      onSelect: (id, alreadyScanned) => {
-        this.audio.playCue('slew');
-        this.suppressedBriefTargetId = null;
-        const isDecoded = this.store.getState().decodedMinigameTargets.includes(id);
-        if (alreadyScanned && !isDecoded) {
-          this.enterTargetMinigame(id);
-        } else {
-          this.optics.slewToAnomaly(id);
-        }
-      },
-    });
-  }
-
-  private bindVernierControl(): void {
-    const track = this.root.querySelector<HTMLElement>('#vernier-track')!;
-    let dragging = false;
-
-    const updateFromClientX = (clientX: number) => {
-      const rect = track.getBoundingClientRect();
-      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
-      const nm = Math.round((MIN_WAVE + ratio * (MAX_WAVE - MIN_WAVE)) / 10) * 10;
-      if (nm !== this.store.getState().wavelengthNm) {
-        this.audio.playVernierDetent(nm);
-        this.store.setWavelength(nm);
-        if (this.vernierNudgeActive && nm >= 850) {
-          this.vernierNudgeActive = false;
-          this.root.querySelector('#vernier-dock')?.classList.remove('is-ir-nudge');
-        }
-      }
-    };
-
-    track.addEventListener('pointerdown', (e) => {
-      dragging = true;
-      track.setPointerCapture(e.pointerId);
-      updateFromClientX(e.clientX);
-    });
-    track.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      updateFromClientX(e.clientX);
-    });
-    const endDrag = () => {
-      dragging = false;
-    };
-    track.addEventListener('pointerup', endDrag);
-    track.addEventListener('pointercancel', endDrag);
-
-    track.addEventListener('keydown', (e) => {
-      const curr = this.store.getState().wavelengthNm;
-      if (e.key === 'ArrowRight') {
-        const next = Math.min(MAX_WAVE, curr + 30);
-        this.audio.playVernierDetent(next);
-        this.store.setWavelength(next);
-        if (this.vernierNudgeActive && next >= 850) {
-          this.vernierNudgeActive = false;
-          this.root.querySelector('#vernier-dock')?.classList.remove('is-ir-nudge');
-        }
-      }
-      if (e.key === 'ArrowLeft') {
-        const next = Math.max(MIN_WAVE, curr - 30);
-        this.audio.playVernierDetent(next);
-        this.store.setWavelength(next);
+    this.sky.renderBearingIndex((id, alreadyScanned) => {
+      this.audio.playCue('slew');
+      this.sky.suppressedBriefTargetId = null;
+      const isDecoded = this.store.getState().decodedMinigameTargets.includes(id);
+      if (alreadyScanned && !isDecoded) {
+        this.enterTargetMinigame(id);
+      } else {
+        this.optics.slewToAnomaly(id);
       }
     });
   }
@@ -1136,32 +800,6 @@ export class UIController {
     const unlock = () => this.audio.unlock();
     window.addEventListener('pointerdown', unlock, { once: true });
     window.addEventListener('keydown', unlock, { once: true });
-
-    this.bindVernierControl();
-
-    // Track first sky drag during scan_target_1 for natural whisper fade
-    const opticsMount = this.getOpticsMount();
-    opticsMount.addEventListener('pointerdown', (e) => {
-      this.skyPointerDown = true;
-      this.skyLastPx = e.clientX;
-      this.skyLastPy = e.clientY;
-    });
-    window.addEventListener('pointermove', (e) => {
-      if (!this.skyPointerDown) return;
-      const dist = Math.hypot(e.clientX - this.skyLastPx, e.clientY - this.skyLastPy);
-      this.skyLastPx = e.clientX;
-      this.skyLastPy = e.clientY;
-      this.skyDragAccumPx += dist;
-      if (!this.hasDraggedSkyInIntro && this.skyDragAccumPx > 42) {
-        this.hasDraggedSkyInIntro = true;
-        this.idleDragHintShown = false;
-      }
-    });
-    const endSkyDrag = () => {
-      this.skyPointerDown = false;
-    };
-    window.addEventListener('pointerup', endSkyDrag);
-    window.addEventListener('pointercancel', endSkyDrag);
 
     this.root.querySelectorAll<HTMLElement>('.etched-action, .title-primary-cta').forEach((el) => {
       el.addEventListener('mouseenter', () => this.audio.playHoverTick());
@@ -1270,12 +908,12 @@ export class UIController {
         }
         return true;
       case 'sky.inspectFocused':
-        if (!this.focusedSpec) return false;
-        this.enterTargetMinigame(this.focusedSpec.id);
+        if (!this.sky.focusedSpec) return false;
+        this.enterTargetMinigame(this.sky.focusedSpec.id);
         return true;
       case 'sky.holdAutoDive':
         this.audio.playCue('tick');
-        this.cancelAutoDive(true);
+        this.sky.cancelAutoDive(true);
         return true;
       case 'sky.focusTarget':
         this.focusTargetFromDialogue(intent.targetId);
@@ -1429,6 +1067,7 @@ export class UIController {
     const overseerOpen = this.isPanelOpen('#overseer-panel');
     const commsOpen = this.isPanelOpen('#comms-panel');
     const stateNow = this.store.getState();
+    const focused = this.sky.focusedSpec;
     if ((overseerOpen || commsOpen || stateNow.mode === 'dream_2d') && this.dialogueFeed.isRevealing()) {
       this.dialogueFeed.advanceReveal();
       return true;
@@ -1439,11 +1078,11 @@ export class UIController {
       !this.isDivingToMinigame &&
       !overseerOpen &&
       !commsOpen &&
-      this.focusedSpec &&
-      stateNow.scannedAnomalyIds.includes(this.focusedSpec.id) &&
-      !stateNow.decodedMinigameTargets.includes(this.focusedSpec.id)
+      focused &&
+      stateNow.scannedAnomalyIds.includes(focused.id) &&
+      !stateNow.decodedMinigameTargets.includes(focused.id)
     ) {
-      this.enterTargetMinigame(this.focusedSpec.id);
+      this.enterTargetMinigame(focused.id);
       return true;
     }
     return false;
@@ -1460,313 +1099,32 @@ export class UIController {
   }
 
   onOpticsTelemetry(t: OpticsTelemetry): void {
-    const state = this.store.getState();
-    if (
-      state.mode !== 'waking_3d' ||
-      this.activeMinigameTargetId !== null ||
-      this.isDivingToMinigame ||
-      this.dreamCtl.isEnteringDream
-    ) {
-      this.audio.updateProbeSignal(0, 0, 0);
-      return;
-    }
+    this.sky.onTelemetry(t);
+  }
 
+  /** Locked-brief half of the reticle (the instrument session takes this over next). */
+  private syncLockedBrief(show: boolean, spec: AnomalySpec | null, minigameId: string, briefSig: string): void {
     const refs = this.opticsRefs;
-    this.lastOpticsTelemetry = t;
-    const focusedId = t.focusedAnomaly?.id ?? null;
-    const isFocusedDecoded = Boolean(focusedId && state.decodedMinigameTargets.includes(focusedId));
-    const isFocusedScanned = Boolean(focusedId && state.scannedAnomalyIds.includes(focusedId));
-    if (isFocusedDecoded || isFocusedScanned || this.isSkyOverlayOpen()) {
-      this.audio.updateProbeSignal(0, 0, 0);
-    } else {
-      this.audio.updateProbeSignal(t.alignmentScore, t.wavelengthMatch, t.lockProgress);
-    }
-    this.focusedSpec = t.focusedAnomaly;
-
-    if (refs.raTicks) {
-      let raOff = (-t.raDeg * 6) % 140;
-      if (raOff > 0) raOff -= 140;
-      const raTr = `translate3d(${raOff.toFixed(1)}px,0,0)`;
-      if (raTr !== this.lastRaTransform) {
-        this.lastRaTransform = raTr;
-        refs.raTicks.style.transform = raTr;
-      }
-    }
-    if (refs.decTicks) {
-      let decOff = (t.decDeg * 6) % 140;
-      if (decOff > 0) decOff -= 140;
-      const decTr = `translate3d(0,${decOff.toFixed(1)}px,0)`;
-      if (decTr !== this.lastDecTransform) {
-        this.lastDecTransform = decTr;
-        refs.decTicks.style.transform = decTr;
-      }
-    }
-    if (refs.reticleEl) {
-      const sc = (1.08 - 0.22 * t.zoomNorm).toFixed(3);
-      if (sc !== this.lastReticleScale) {
-        this.lastReticleScale = sc;
-        refs.reticleEl.style.transform = `translate(-50%, -50%) scale(${sc})`;
-      }
-    }
-
-    // Progressive zoom ladder fade-in once Target #1 is centered during first scan
-    if (
-      state.introStage === 'scan_target_1' &&
-      !this.zoomHintUnlocked &&
-      t.focusedAnomaly?.id === INTRO_TARGET_1_ID &&
-      t.alignmentScore > 0.65
-    ) {
-      this.zoomHintUnlocked = true;
-      this.shellRefs.stage?.classList.add('is-zoom-hint-ready');
-    }
-
-    // Only display markers projected by OpticsScene (filtered by setVisibleTargetIds)
-    const visibleIds = new Set(t.markers.map((m) => m.id));
-    for (const [id, el] of this.markerEls.entries()) {
-      if (!visibleIds.has(id)) {
-        if (el.style.display !== 'none') el.style.display = 'none';
-      } else if (el.style.display !== 'flex') {
-        el.style.display = 'flex';
-      }
-    }
-
-    const decodedSet = new Set(state.decodedMinigameTargets);
-    const scannedSet = new Set(state.scannedAnomalyIds);
-    const vp = this.optics.getViewportSize?.() ?? {
-      width: window.innerWidth || 1280,
-      height: window.innerHeight || 720,
-    };
-    for (let i = 0; i < t.markers.length; i++) {
-      const m = t.markers[i];
-      const el = this.markerEls.get(m.id);
-      const cache = this.markerCache.get(m.id);
-      if (!el || !cache) continue;
-
-      const isDecoded = m.isDecoded || decodedSet.has(m.id);
-      const isScanned = scannedSet.has(m.id);
-      el.classList.toggle('scanned', isScanned);
-      el.classList.toggle('decoded', isDecoded);
-      el.classList.toggle('is-required', m.isRequired);
-      el.classList.toggle('is-optional', !m.isRequired);
-      el.classList.toggle('is-anomaly-bleed', m.anomalyBleed >= 0.3);
-
-      const inSafeLens = m.inView && m.x > 0.14 && m.x < 0.86 && m.y > 0.14 && m.y < 0.76;
-      let nx = m.x;
-      let ny = m.y;
-      let op = isDecoded ? '0.45' : '0.88';
-      const isOffscreen = !inSafeLens;
-      if (isOffscreen) {
-        nx = Math.max(0.08, Math.min(0.92, 0.5 + Math.cos(m.edgeAngleRad) * 0.42));
-        ny = Math.max(0.14, Math.min(0.8, 0.5 + Math.sin(m.edgeAngleRad) * 0.34));
-        op = isDecoded ? '0.32' : '0.45';
+    if (refs.reticleBrief && briefSig !== this.lastReticleBriefSig) {
+      this.lastReticleBriefSig = briefSig;
+      if (show && spec) {
+        this.briefPhase = 'locked';
+        this.populateInstrumentBrief(spec, minigameId);
+        refs.reticleBrief.dataset.briefPhase = 'locked';
+        refs.reticleBrief.classList.remove('hidden');
+        this.sky.updateAutoDiveUi();
       } else {
-        const distCenter = Math.hypot(m.x - 0.5, m.y - 0.5);
-        if (distCenter < 0.09) op = '0';
-      }
-      if (isOffscreen !== cache.lastOffscreen) {
-        cache.lastOffscreen = isOffscreen;
-        el.classList.toggle('offscreen', isOffscreen);
-      }
-      const tr = `translate3d(${(nx * vp.width).toFixed(1)}px,${(ny * vp.height).toFixed(1)}px,0) translate(-50%,-50%)`;
-      if (tr !== cache.lastTransform) {
-        cache.lastTransform = tr;
-        el.style.transform = tr;
-      }
-      if (op !== cache.lastOpacity) {
-        cache.lastOpacity = op;
-        el.style.opacity = op;
+        this.briefPhase = 'idle';
+        this.entryIrisStage.hide();
+        refs.reticleBrief.classList.add('hidden');
+        delete refs.reticleBrief.dataset.briefPhase;
+        delete refs.reticleBrief.dataset.minigameId;
       }
     }
-
-    const zoomText = `${t.zoomX.toFixed(1)}×`;
-    if (refs.zoomLabel && zoomText !== this.lastOpticsZoomText) {
-      this.lastOpticsZoomText = zoomText;
-      refs.zoomLabel.textContent = zoomText;
-    }
-    if (refs.stageLabel && t.zoomStage !== this.lastOpticsStageText) {
-      this.lastOpticsStageText = t.zoomStage;
-      refs.stageLabel.textContent = t.zoomStage;
-    }
-    const fillTr = `scaleY(${t.zoomNorm.toFixed(4)})`;
-    if (refs.zoomFill && fillTr !== this.lastOpticsFillTransform) {
-      this.lastOpticsFillTransform = fillTr;
-      refs.zoomFill.style.transform = fillTr;
-    }
-    const needleTr = `translate3d(0,${(-t.zoomNorm * this.skyZoomTrackH).toFixed(1)}px,0)`;
-    if (refs.zoomNeedle && needleTr !== this.lastOpticsNeedleTransform) {
-      this.lastOpticsNeedleTransform = needleTr;
-      refs.zoomNeedle.style.transform = needleTr;
-    }
-
-    const nextTargetState = isFocusedDecoded
-      ? 'completed'
-      : isFocusedScanned
-        ? 'locked'
-        : t.focusedAnomaly
-          ? 'scanning'
-          : '';
-    if (nextTargetState !== this.lastReticleTargetState) {
-      this.lastReticleTargetState = nextTargetState;
-      if (refs.reticleEl) {
-        if (nextTargetState) refs.reticleEl.dataset.targetState = nextTargetState;
-        else delete refs.reticleEl.dataset.targetState;
-      }
-    }
-
-    if (refs.lockRing) {
-      const circ = 477.52;
-      const effectiveLock = isFocusedDecoded ? 0 : t.lockProgress;
-      const nextOffset = Math.round(circ * (1 - effectiveLock) * 10) / 10;
-      if (nextOffset !== this.lastLockOffset) {
-        this.lastLockOffset = nextOffset;
-        refs.lockRing.setAttribute('stroke-dashoffset', String(nextOffset));
-      }
-    }
-
-    const focusedScale: ScaleClass | '' = t.focusedAnomaly
-      ? (t.focusedAnomaly.scaleClass ?? 'star_system')
-      : '';
-    if (focusedScale !== this.lastReticleScaleClass) {
-      this.lastReticleScaleClass = focusedScale;
-      if (refs.reticleEl) {
-        if (focusedScale) refs.reticleEl.dataset.scaleClass = focusedScale;
-        else delete refs.reticleEl.dataset.scaleClass;
-      }
-      if (refs.reticleScaleEtch) {
-        refs.reticleScaleEtch.textContent = focusedScale ? getScaleMicroEtch(focusedScale) : '';
-      }
-    }
-
-    if (refs.target) {
-      let nextPrompt = '';
-      let stateKey = 'idle';
-      let hideInspect = true;
-      let isCompletedTarget = false;
-      let briefMeta = '';
-      let briefMgId = '';
-      const decodedSet = new Set(state.decodedMinigameTargets);
-
-      if (this.suppressedBriefTargetId && (!t.focusedAnomaly || t.focusedAnomaly.id !== this.suppressedBriefTargetId)) {
-        this.suppressedBriefTargetId = null;
-      }
-
-      if (this.autoDiveTargetId && (!t.focusedAnomaly || t.focusedAnomaly.id !== this.autoDiveTargetId || this.isSkyOverlayOpen())) {
-        this.cancelAutoDive(false);
-      }
-
-      if (t.focusedAnomaly) {
-        const spec = t.focusedAnomaly;
-        const scanned = scannedSet.has(spec.id);
-        const decoded = decodedSet.has(spec.id);
-        isCompletedTarget = decoded;
-        hideInspect = !scanned || decoded;
-        const chosenMgId = this.store.getMinigameIdForTarget(spec.id, spec.minigameId);
-        const entry = this.minigames.getEntry(chosenMgId);
-        const verb = spec.actionVerb ?? 'CALIBRATE';
-        const code = entry?.instrumentCode ?? 'OPT';
-
-        if (refs.inspectBtn && scanned && !decoded) {
-          const ctaText = `${verb} · ${code} [SPACE] ▸`;
-          if (ctaText !== this.lastInspectLabel) {
-            this.lastInspectLabel = ctaText;
-            refs.inspectBtn.textContent = ctaText;
-          }
-        }
-        if (decoded) {
-          nextPrompt = `${spec.label} · COMPLETED`;
-          stateKey = `decoded:${spec.id}`;
-        } else if (scanned) {
-          const scaleLabel = getScaleLabel(spec.scaleClass);
-          const distLabel = spec.distanceLabel ?? spec.bandName;
-          briefMeta = `${scaleLabel} · ${distLabel} · ${code}`;
-          briefMgId = chosenMgId;
-          const suppressed = spec.id === this.suppressedBriefTargetId;
-          nextPrompt = suppressed ? `${spec.label} · LOCKED · [SPACE]` : `${spec.label} · LOCKED`;
-          stateKey = suppressed ? `ready_suppressed:${spec.id}` : `ready:${spec.id}`;
-          if (
-            this.settingsStore.getSettings().autoEngageInstrument &&
-            !suppressed &&
-            this.autoDiveTargetId !== spec.id &&
-            this.autoDiveHeldTargetId !== spec.id &&
-            !this.isSkyOverlayOpen()
-          ) {
-            this.startAutoDive(spec.id);
-          }
-        } else if (t.fovDeg > spec.recommendedFovMax + 10) {
-          nextPrompt =
-            state.introStage === 'scan_target_1'
-              ? `${spec.label} · ${uiCopy.sky.zoomCue.toUpperCase()}`
-              : `${spec.label} · ZOOM CLOSER`;
-          stateKey = `zoom:${spec.id}`;
-        } else if (t.wavelengthMatch < 0.48) {
-          nextPrompt = `${spec.label} · TUNE SPECTRUM TO ${spec.bandName}`;
-          stateKey = `tune:${spec.id}`;
-        } else {
-          nextPrompt = `${spec.label} · LOCKING ${Math.round(t.lockProgress * 100)}%`;
-          // Constant semantic key while locking -> fixes 1% tick CSS fade flicker!
-          stateKey = `locking:${spec.id}`;
-        }
-      } else {
-        this.autoDiveHeldTargetId = null;
-        if (state.introStage === 'scan_target_1') {
-          nextPrompt = this.idleDragHintShown ? uiCopy.sky.idleDragCue.toUpperCase() : '';
-          stateKey = this.idleDragHintShown ? 'idle_drag_cue' : 'idle_quiet';
-        } else if (state.introStage === 'scan_target_calib2') {
-          nextPrompt = 'FOLLOW BEACON TO M57 SPECTRAL SHELL · CALIBRATE SPECTRUM';
-          stateKey = 'idle_calib2';
-        } else if (state.introStage === 'scan_target_2') {
-          nextPrompt = `${uiCopy.sky.irCue.toUpperCase()} · CLUSTER J1419-A`;
-          stateKey = 'idle_t2';
-        } else if (state.introStage === 'mg_2_done') {
-          if (!state.storyFlags?.shift1_sleep_explained) {
-            nextPrompt = 'OTHER ME CALLING · OPEN RELAY';
-            stateKey = 'idle_m2_call2';
-          } else if (!state.decodedMinigameTargets.includes('carina_rift_nebula')) {
-            nextPrompt = 'SWEEP CARINA RIFT NURSERY · OR SLEEP WHEN READY';
-            stateKey = 'idle_m2_carina';
-          } else {
-            nextPrompt = 'READY FOR SLEEP · ENTER DREAM';
-            stateKey = 'idle_m2_sleep';
-          }
-        } else if (state.introStage === 'complete') {
-          nextPrompt = 'DRAG TO LOOK AROUND · SWEEP LIGHT SPECTRUM BELOW';
-          stateKey = 'idle_open';
-        } else {
-          nextPrompt = '';
-          stateKey = 'idle_quiet';
-        }
-      }
-
-      if (this.briefPhase === 'idle' || this.briefPhase === 'locked') {
-        const overlayOpen = this.isSkyOverlayOpen();
-        const isSuppressed = Boolean(t.focusedAnomaly && t.focusedAnomaly.id === this.suppressedBriefTargetId);
-        const showLockedBrief = !hideInspect && !isCompletedTarget && !isSuppressed && Boolean(briefMeta) && !overlayOpen;
-        const briefSig = `${showLockedBrief ? '1' : '0'}|${briefMeta}|${briefMgId}`;
-        if (refs.reticleBrief && briefSig !== this.lastReticleBriefSig) {
-          this.lastReticleBriefSig = briefSig;
-          if (showLockedBrief && t.focusedAnomaly) {
-            this.briefPhase = 'locked';
-            this.populateInstrumentBrief(t.focusedAnomaly, briefMgId);
-            refs.reticleBrief.dataset.briefPhase = 'locked';
-            refs.reticleBrief.classList.remove('hidden');
-            this.updateAutoDiveUi();
-          } else {
-            this.briefPhase = 'idle';
-            this.entryIrisStage.hide();
-            refs.reticleBrief.classList.add('hidden');
-            delete refs.reticleBrief.dataset.briefPhase;
-            delete refs.reticleBrief.dataset.minigameId;
-          }
-        }
-
-        const nextInspectHidden = !showLockedBrief;
-        if (refs.inspectBtn && nextInspectHidden !== this.lastInspectHidden) {
-          this.lastInspectHidden = nextInspectHidden;
-          refs.inspectBtn.classList.toggle('hidden', nextInspectHidden);
-        }
-      }
-      refs.target.classList.toggle('is-completed', isCompletedTarget);
-      this.morphPromptText(refs.target, nextPrompt, stateKey);
+    const nextInspectHidden = !show;
+    if (refs.inspectBtn && nextInspectHidden !== this.lastInspectHidden) {
+      this.lastInspectHidden = nextInspectHidden;
+      refs.inspectBtn.classList.toggle('hidden', nextInspectHidden);
     }
   }
 
@@ -1800,12 +1158,9 @@ export class UIController {
     if (!overrideMinigameId && state.decodedMinigameTargets.includes(spec.id)) return;
 
     this.isDivingToMinigame = true;
-    this.suppressedBriefTargetId = null;
     this.comms.closeSiblingComms();
     this.comms.hideCommsToast();
-    this.hideSkyPsycheWhisper();
-    this.cancelAutoDive(false);
-    this.autoDiveHeldTargetId = null;
+    this.sky.onDiveStart();
     this.clearBriefTransitionTimers();
     this.comms.cancelProactiveTimer();
     this.audio.updateProbeSignal(0, 0, 0);
@@ -1907,7 +1262,7 @@ export class UIController {
   private exitTargetMinigame(decodedSpec: AnomalySpec | null, preserveDecoded = true): void {
     const resolvedDecoded = decodedSpec ?? this.lastMinigameDecodedSpec;
     const exitedTargetId = resolvedDecoded?.id ?? this.activeMinigameTargetId;
-    this.suppressedBriefTargetId = exitedTargetId;
+    this.sky.suppressedBriefTargetId = exitedTargetId;
     this.isDivingToMinigame = false;
     this.activeMinigameTargetId = null;
     this.lastMinigameDecodedSpec = null;
@@ -1952,12 +1307,7 @@ export class UIController {
         if (completedTarget1 && stage === 'scan_target_1') {
           this.store.setIntroStage('scan_target_calib2');
           this.optics.setMagneticDetentTarget(INTRO_TARGET_CALIB2_ID);
-          if (this.skyPsycheTimer !== null) {
-            window.clearTimeout(this.skyPsycheTimer);
-            this.skyPsycheTimer = null;
-          }
-          this.skyPsycheTimer = window.setTimeout(() => {
-            this.skyPsycheTimer = null;
+          this.sky.whisper.schedule(pacing.postScan.introTarget1GuidanceDelayMs, () => {
             if (
               this.store.getState().mode === 'waking_3d' &&
               this.store.getState().introStage === 'scan_target_calib2' &&
@@ -1968,7 +1318,7 @@ export class UIController {
                 'Home bearing locked. Sweep to [[target:fraunhofer_prism_knot::M57 Spectral Shell]] to match its wavelength spectrum.'
               );
             }
-          }, pacing.postScan.introTarget1GuidanceDelayMs);
+          });
         } else if (completedCalib2 && stage === 'scan_target_calib2') {
           this.optics.setMagneticDetentTarget(null);
           this.store.setIntroStage('mg_1_done');
@@ -2001,13 +1351,11 @@ export class UIController {
             }
           }, pacing.postScan.postRequiredToastDelayAfterPullbackMs);
         } else if (resolvedDecoded && (stage === 'complete' || stage === 'mg_2_done')) {
-          if (this.skyPsycheTimer !== null) window.clearTimeout(this.skyPsycheTimer);
-          this.skyPsycheTimer = window.setTimeout(() => {
-            this.skyPsycheTimer = null;
+          this.sky.whisper.schedule(pacing.postScan.psycheWhisperDelayAfterPullbackMs, () => {
             if (this.store.getState().mode === 'waking_3d' && !this.minigameHost.isActive()) {
               this.showSkyPsycheWhisper(resolvedDecoded);
             }
-          }, pacing.postScan.psycheWhisperDelayAfterPullbackMs);
+          });
 
           this.comms.scheduleProactive(pacing.postScan.siblingToastDelayAfterPullbackMs, () => {
             if (this.store.getState().mode === 'waking_3d' && !this.minigameHost.isActive()) {
@@ -2022,37 +1370,11 @@ export class UIController {
   private showSkyPsycheWhisper(spec: AnomalySpec): void {
     const echo = spec.postScanEcho;
     if (!echo?.psycheLine) return;
-    this.renderSkyWhisper(echo.psycheVoice, echo.psycheLine, pacing.postScan.psycheWhisperDurationMs);
+    this.sky.whisper.show(echo.psycheVoice, echo.psycheLine, pacing.postScan.psycheWhisperDurationMs);
   }
 
   private showSkyGuidanceWhisper(voiceId: string, lineText: string): void {
-    this.renderSkyWhisper(voiceId, lineText, null);
-  }
-
-  private renderSkyWhisper(voiceId: string, lineText: string, autoHideMs: number | null): void {
-    const box = this.shellRefs?.skyPsycheWhisper;
-    const voiceEl = this.shellRefs?.skyPsycheVoice;
-    const lineEl = this.shellRefs?.skyPsycheLine;
-    if (!box || !voiceEl || !lineEl) return;
-
-    if (this.skyPsycheTimer !== null) {
-      window.clearTimeout(this.skyPsycheTimer);
-      this.skyPsycheTimer = null;
-    }
-
-    const charMeta = CHAR_MAP[voiceId];
-    voiceEl.textContent =
-      charMeta?.displayName ?? voiceId.replace(/^psyche_/, '').toUpperCase();
-    box.dataset.psycheVoice = voiceId;
-    lineEl.innerHTML = formatInlineHighlights(lineText);
-    box.classList.remove('hidden');
-
-    if (autoHideMs !== null && autoHideMs > 0) {
-      this.skyPsycheTimer = window.setTimeout(() => {
-        this.skyPsycheTimer = null;
-        this.hideSkyPsycheWhisper();
-      }, autoHideMs);
-    }
+    this.sky.whisper.show(voiceId, lineText, null);
   }
 
   private focusTargetFromDialogue(targetId: string): void {
@@ -2079,14 +1401,6 @@ export class UIController {
     if (this.getUnlockedAnomalyIds(state).includes(targetId)) {
       this.optics.slewToAnomaly(targetId);
     }
-  }
-
-  private hideSkyPsycheWhisper(): void {
-    if (this.skyPsycheTimer !== null) {
-      window.clearTimeout(this.skyPsycheTimer);
-      this.skyPsycheTimer = null;
-    }
-    this.shellRefs?.skyPsycheWhisper?.classList.add('hidden');
   }
 
   private setDevAnomalyOverride(
@@ -2174,7 +1488,7 @@ export class UIController {
       if (refs.dreamLayer) {
         refs.dreamLayer.dataset.dreamSubmode = activeDreamSubmode;
       }
-      this.updateZoomTrackHeights();
+      this.sky.view.updateTrackHeight();
 
       this.optics.setActive((state.mode === 'waking_3d' && !isMinigame) || bootUsesOptics);
       if (!isMinigame) {
@@ -2210,7 +1524,7 @@ export class UIController {
     if (state.introStage !== this.lastIntroStageSig || state.shift !== this.lastShiftGateSig) {
       this.lastIntroStageSig = state.introStage;
       this.lastShiftGateSig = state.shift;
-      this.applyIntroOpticsConstraints(state.introStage);
+      this.sky.applyIntroOpticsConstraints(state.introStage);
       this.renderBearingIndex();
     }
 
@@ -2497,7 +1811,7 @@ export class UIController {
       screenSummary = `Ending · ${s.endingId ?? 'epilogue'}`;
     }
 
-    const opticsTelemetry = this.lastOpticsTelemetry;
+    const opticsTelemetry = this.sky.lastTelemetry;
 
     return {
       capturedAtIso: new Date().toISOString(),
@@ -2572,26 +1886,15 @@ export class UIController {
     this.endingView.hide();
     this.root.querySelector('#future-panel')?.classList.add('hidden');
     this.root.querySelector('#minigame-layer')?.classList.add('hidden');
-    this.root.querySelector('#vernier-dock')?.classList.remove('is-ir-nudge');
-    this.root.querySelector('.stage')?.classList.remove('is-zoom-hint-ready');
+    this.sky.resetRun();
     this.comms.reset();
     this.dreamCtl.activeDreamSnapshot = null;
     this.dreamCtl.activeOverseerSnapshot = null;
     this.dreamCtl.pendingOverseerInterruptKnot = null;
     this.dreamCtl.isWakingFromDream = false;
-    this.hasDraggedSkyInIntro = false;
-    this.zoomHintUnlocked = false;
-    this.vernierNudgeActive = false;
-    this.lastPromptKey = '';
     this.lastOpticsDecodedSig = '';
     this.lastDreamAnomalySig = '';
-    this.lastReticleScaleClass = '';
-    this.lastReticleTargetState = '';
-    if (this.opticsRefs?.reticleEl) {
-      delete this.opticsRefs.reticleEl.dataset.targetState;
-    }
     this.lastReticleBriefSig = '';
-    this.lastInspectLabel = '';
     this.prologue.resumeModeAfterTitle = 'waking_3d';
     this.optics.setDecodedTargetIds?.(new Set());
     this.setDevAnomalyOverride(null);

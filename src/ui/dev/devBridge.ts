@@ -27,7 +27,6 @@ interface DevBridgeHost {
   enterTargetMinigame: UIController['enterTargetMinigame'];
   feedbackOverlay: UIController['feedbackOverlay'];
   getPerfSnapshotData: UIController['getPerfSnapshotData'];
-  hasDraggedSkyInIntro: UIController['hasDraggedSkyInIntro'];
   hideInstrumentBrief: UIController['hideInstrumentBrief'];
   intents: UIController['intents'];
   minigameHost: UIController['minigameHost'];
@@ -38,19 +37,17 @@ interface DevBridgeHost {
   root: UIController['root'];
   setDevAnomalyOverride: UIController['setDevAnomalyOverride'];
   shiftDirector: UIController['shiftDirector'];
-  showSkyGuidanceWhisper: UIController['showSkyGuidanceWhisper'];
   showcase: UIController['showcase'];
+  showSkyGuidanceWhisper: UIController['showSkyGuidanceWhisper'];
   signalComposerView: UIController['signalComposerView'];
-  startIdleDragHintTimer: UIController['startIdleDragHintTimer'];
+  sky: UIController['sky'];
   statusShift: UIController['statusShift'];
   store: UIController['store'];
   suppressMinigamePullback: UIController['suppressMinigamePullback'];
   telemetry: UIController['telemetry'];
   transitions: UIController['transitions'];
-  vernierNudgeActive: UIController['vernierNudgeActive'];
   voice: UIController['voice'];
   wakeupCanvas: UIController['wakeupCanvas'];
-  zoomHintUnlocked: UIController['zoomHintUnlocked'];
 }
 
 /** Stops whatever surface is live (timers, VO, minigame, comms, toast, brief, wakeup canvas) before a jump. */
@@ -254,8 +251,8 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
         c.store.devPatch({ mode: 'boot', introStage: 'title', activeTargetId: null });
         c.prologue.enterTitleOverlay(true);
       } else if (stage === 'scan_target_1') {
-        c.hasDraggedSkyInIntro = false;
-        c.zoomHintUnlocked = false;
+        c.sky.hasDraggedSkyInIntro = false;
+        c.sky.zoomHintUnlocked = false;
         c.root.querySelector('.stage')?.classList.remove('is-zoom-hint-ready');
         c.store.devPatch({
           mode: 'waking_3d',
@@ -264,7 +261,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
           activeTargetId: null,
         });
         c.optics.pullInToTarget1();
-        c.startIdleDragHintTimer();
+        c.sky.startIdleDragHintTimer();
       } else if (stage === 'scan_target_calib2') {
         const scanned = c.store.getState().scannedAnomalyIds.includes(INTRO_TARGET_1_ID)
           ? c.store.getState().scannedAnomalyIds
@@ -302,8 +299,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
         c.comms.showProactiveCommsToast(uiCopy.commsToast.introTeaser);
       } else if (stage === 'scan_target_2') {
         c.optics.setAmbientDrift(false);
-        c.vernierNudgeActive = true;
-        c.root.querySelector('#vernier-dock')?.classList.add('is-ir-nudge');
+        c.sky.setVernierNudge(true);
         c.store.devPatch({ mode: 'waking_3d', introStage: 'scan_target_2', activeTargetId: null });
       } else if (stage === 'mg_2_done') {
         const baseScanned = new Set(c.store.getState().scannedAnomalyIds);
