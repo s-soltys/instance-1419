@@ -113,6 +113,9 @@
       "detail": "Hibernation cycle complete. New survey sector online."
     }
   },
+  "flow": {
+    "calib2Guidance": "Home bearing locked. Sweep to [[target:fraunhofer_prism_knot::M57 Spectral Shell]] to match its wavelength spectrum."
+  },
   "commsToast": {
     "callerLabel": "OTHER ME · 1420 IS CALLING",
     "answerLabel": "ANSWER RELAY ▸",
