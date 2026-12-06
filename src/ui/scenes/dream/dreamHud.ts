@@ -1,7 +1,7 @@
 import { characters } from '../../../content';
 import type { GameState, StateStore } from '../../../engine/StateStore';
 import { isColdBand, isWarmBand } from '../../../engine/warmthBand';
-import { renderSpeakerAvatar, type OverseerAvatarVariant } from '../../SpeakerAvatar';
+import { renderSpeakerAvatar, type OverseerAvatarVariant } from '../../kit/SpeakerAvatar';
 
 const CHAR_MAP = characters;
 const MAX_ROOMS_PER_DREAM = 2;

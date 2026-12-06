@@ -95,7 +95,7 @@ const ZOMBIE_TOKENS = [
   { token: 'overclockRiskMul', allowIn: new Set() },
   { token: 'choice-affinity-dot', allowIn: new Set() },
   // Only valid in StateStore.ts (v6->v7 save migration) & AppShell.ts
-  { token: 'target_inspect', allowIn: new Set(['src/engine/StateStore.ts', 'src/ui/AppShell.ts']) },
+  { token: 'target_inspect', allowIn: new Set(['src/engine/StateStore.ts', 'src/ui/shell/AppShell.ts']) },
 ];
 
 const scanFiles = walkFiles(SRC_DIR, ['.ts', '.css', '.ink', '.json']).map((f) =>

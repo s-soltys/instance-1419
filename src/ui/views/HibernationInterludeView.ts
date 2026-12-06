@@ -1,6 +1,6 @@
-import { pacing } from '../content';
-import type { AudioEngine } from '../engine/AudioEngine';
-import { isColdBand } from '../engine/warmthBand';
+import { pacing } from '../../content';
+import type { AudioEngine } from '../../engine/AudioEngine';
+import { isColdBand } from '../../engine/warmthBand';
 
 export interface HibernationInterludeOptions {
   yearsSlept: number;

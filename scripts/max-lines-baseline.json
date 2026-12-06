@@ -35,7 +35,7 @@
     "src/engine/minigames/render/StarPSFAtlas.ts": 708,
     "src/engine/shaders/opticsShaders.ts": 671,
     "src/engine/voice/VoiceEngine.ts": 770,
-    "src/ui/FeedbackOverlay.ts": 933,
+    "src/ui/views/FeedbackOverlay.ts": 933,
     "src/ui/controllers/DreamController.ts": 756,
     "src/ui/controllers/PrologueController.ts": 512,
     "src/ui/dream/DreamRitualOverlay.ts": 1538,

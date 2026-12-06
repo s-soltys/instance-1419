@@ -4,7 +4,7 @@ import {
   TRANSITION_TIMINGS,
   TransitionDirector,
   type TransitionKind,
-} from '../../src/ui/TransitionDirector';
+} from '../../src/ui/kit/TransitionDirector';
 
 describe('TransitionDirector timing invariants & CSS custom property sync', () => {
   beforeEach(() => {

@@ -4,7 +4,7 @@ import { INTRO_TARGET_1_ID, INTRO_TARGET_2_ID, INTRO_TARGET_CALIB2_ID } from '..
 import { isColdBand } from '../engine/warmthBand';
 import { resolveDreamKnotForPersona } from '../engine/flow/shiftRules';
 import type { DevHarnessBridge } from './DevHarness';
-import type { TransitionKind } from '../ui/TransitionDirector';
+import type { TransitionKind } from '../ui/kit/TransitionDirector';
 import type { DreamCanvas } from '../engine/DreamCanvas';
 import type { OpticsScene } from '../engine/OpticsScene';
 import type { TargetShowcaseScene } from '../engine/TargetShowcaseScene';

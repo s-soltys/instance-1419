@@ -1,5 +1,5 @@
 import type { VoiceEngine } from '../../engine/voice/VoiceEngine';
-import { updateAvatarVoiceAnimations } from '../SpeakerAvatar';
+import { updateAvatarVoiceAnimations } from '../kit/SpeakerAvatar';
 
 /** Animates the speaking avatar's mouth to the voice amplitude while a line plays. */
 export class AvatarVoiceLoop {

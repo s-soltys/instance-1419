@@ -31,6 +31,11 @@ const SHELL = {
   group: ['**/shell/*', '**/AppShell', '../../AppShell'],
   message: 'Scenes get what they need through their host interface; they must not reach into the shell.',
 };
+/** The UI kit (kit, views, hud, input) sits below scenes and the shell. */
+const UI_UPWARD = {
+  group: ['**/shell/*', '**/scenes/*', '**/scenes/**', '**/controllers/*', '**/ui/flow/*', '../flow/*'],
+  message: 'src/ui/kit, views, hud and input are leaves: pass what they need in instead of importing scenes, controllers or the shell.',
+};
 const UI_FROM_ENGINE = {
   group: ['**/ui/*', '**/ui/**'],
   message: 'src/engine must not depend on src/ui.',
@@ -112,8 +117,12 @@ export default tseslint.config(
   },
   {
     // The dev tools and the shell that loads them.
-    files: ['src/dev/**/*.ts', 'src/ui/AppShell.ts'],
+    files: ['src/dev/**/*.ts', 'src/ui/shell/AppShell.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: [CONTENT_JSON, STUDIO] }] },
+  },
+  {
+    files: ['src/ui/kit/**/*.ts', 'src/ui/views/**/*.ts', 'src/ui/hud/**/*.ts', 'src/ui/input/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [CONTENT_JSON, STUDIO, DEV, UI_UPWARD] }] },
   },
   ...sceneBoundaries,
   {

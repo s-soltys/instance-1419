@@ -11,7 +11,7 @@ import {
   StateStore,
 } from '../../src/engine/StateStore';
 import { StoryletScheduler } from '../../src/engine/StoryletScheduler';
-import { AppShell } from '../../src/ui/AppShell';
+import { AppShell } from '../../src/ui/shell/AppShell';
 import {
   createMockAudioEngine,
   createMockDreamCanvas,

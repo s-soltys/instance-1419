@@ -1,21 +1,21 @@
-import { uiCopy as pkgVersion } from '../content';
-import { FeedbackStore } from '../engine/feedback/FeedbackStore';
+import { uiCopy as pkgVersion } from '../../content';
+import { FeedbackStore } from '../../engine/feedback/FeedbackStore';
 import {
   blobToDataUrl,
   buildAgentHandoffPrompt,
   buildFeedbackArtifacts,
   buildFeedbackZip,
-} from '../engine/feedback/feedbackExporter';
+} from '../../engine/feedback/feedbackExporter';
 import type {
   FeedbackCategory,
   FeedbackContextSnapshot,
   FeedbackNoteRecord,
   FeedbackPin,
   FeedbackScreenshotResult,
-} from '../engine/feedback/types';
-import type { SettingsStore } from '../engine/SettingsStore';
-import { platform } from '../platform/PlatformAdapter';
-import { escapeHtml } from './views/DialogueFeedView';
+} from '../../engine/feedback/types';
+import type { SettingsStore } from '../../engine/SettingsStore';
+import { platform } from '../../platform/PlatformAdapter';
+import { escapeHtml } from './DialogueFeedView';
 
 export interface FeedbackOverlayOptions {
   settingsStore: SettingsStore;

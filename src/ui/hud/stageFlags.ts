@@ -1,4 +1,4 @@
-import { bindSlice, type Binding, type Subscribable } from '../bind';
+import { bindSlice, type Binding, type Subscribable } from '../kit/bind';
 import type { GameState } from '../../engine/StateStore';
 
 /** Mirrors mode / intro stage / sleep-explained onto `.stage` data attributes for CSS. */

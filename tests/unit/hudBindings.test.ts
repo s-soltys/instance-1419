@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { bindSlice, combineBindings } from '../../src/ui/bind';
+import { bindSlice, combineBindings } from '../../src/ui/kit/bind';
 import { StateStore } from '../../src/engine/StateStore';
 import { bindDriftFlag } from '../../src/ui/hud/driftFlag';
 import { bindVernierReadout, wavelengthBandName } from '../../src/ui/hud/vernierReadout';

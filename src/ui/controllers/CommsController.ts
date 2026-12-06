@@ -11,7 +11,7 @@ import { buildCommsToastMessage, commsHeaderTitle, resolveChannelMode } from '..
 import { getShiftDef } from '../../engine/flow/shiftRules';
 import type { FlowDispatchResult } from '../../engine/flow/FlowDirector';
 import type { FlowEvent } from '../../engine/flow/flowTypes';
-import { renderSpeakerAvatar } from '../SpeakerAvatar';
+import { renderSpeakerAvatar } from '../kit/SpeakerAvatar';
 import type { DialogueFeedView } from '../views/DialogueFeedView';
 import type { MinigameHostView } from '../views/MinigameHostView';
 import { snapshotRequestsDream } from './dialogueHelpers';

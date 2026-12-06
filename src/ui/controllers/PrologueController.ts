@@ -9,7 +9,7 @@ import type { OpticsScene } from '../../engine/OpticsScene';
 import { INTRO_TARGET_1_ID, type GameState, type IntroStage, type StateStore } from '../../engine/StateStore';
 import type { TelemetryLogger } from '../../engine/TelemetryLogger';
 import type { VoiceEngine } from '../../engine/voice/VoiceEngine';
-import type { TransitionDirector } from '../TransitionDirector';
+import type { TransitionDirector } from '../kit/TransitionDirector';
 import type { BootView } from '../views/BootView';
 import { filterVisibleDialogueEntries, stripInlineHighlights, type DialogueFeedView } from '../views/DialogueFeedView';
 import type { WakeupBriefingCanvas } from '../views/WakeupBriefingCanvas';

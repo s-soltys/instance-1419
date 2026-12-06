@@ -1,4 +1,4 @@
-import { bindSlice, type Binding, type Subscribable } from '../bind';
+import { bindSlice, type Binding, type Subscribable } from '../kit/bind';
 import { shiftsData } from '../../content';
 import type { GameState } from '../../engine/StateStore';
 

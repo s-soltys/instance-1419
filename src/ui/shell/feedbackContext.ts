@@ -3,7 +3,7 @@ import type { DialogueSnapshot } from '../../engine/DialogueRunner';
 import { captureStageScreenshot } from '../../engine/feedback/screenshotCapture';
 import type { FeedbackContextSnapshot, FeedbackDialogueContext } from '../../engine/feedback/types';
 import type { VoiceEngine } from '../../engine/voice/VoiceEngine';
-import { FeedbackOverlay } from '../FeedbackOverlay';
+import { FeedbackOverlay } from '../views/FeedbackOverlay';
 import { filterVisibleDialogueEntries, stripInlineHighlights } from '../views/DialogueFeedView';
 import type { ShellParts } from './composeShell';
 

@@ -1,4 +1,4 @@
-import { combineBindings, type Binding, type Subscribable } from '../bind';
+import { combineBindings, type Binding, type Subscribable } from '../kit/bind';
 import type { GameState } from '../../engine/StateStore';
 import type { CodexView } from '../views/CodexView';
 import { bindCodexBadge } from './codexBadge';

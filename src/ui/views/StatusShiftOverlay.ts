@@ -1,6 +1,6 @@
-import { pacing } from '../content';
-import type { AudioEngine } from '../engine/AudioEngine';
-import type { StatusShiftEvent } from '../engine/StateStore';
+import { pacing } from '../../content';
+import type { AudioEngine } from '../../engine/AudioEngine';
+import type { StatusShiftEvent } from '../../engine/StateStore';
 
 /**
  * Displays a brief, serene, non-technical visual beat whenever Humanity,

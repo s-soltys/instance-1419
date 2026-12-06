@@ -1,5 +1,5 @@
-import { characters } from '../content';
-import { isColdBand } from '../engine/warmthBand';
+import { characters } from '../../content';
+import { isColdBand } from '../../engine/warmthBand';
 
 export type OverseerAvatarVariant =
   | 'reticle_default'

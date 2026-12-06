@@ -7,7 +7,7 @@ import {
   type ResolvedCodexEntry,
 } from '../../engine/CodexEngine';
 import type { GameState, StateStore } from '../../engine/StateStore';
-import { getInstrumentSchematic } from '../InstrumentSchematics';
+import { getInstrumentSchematic } from '../kit/InstrumentSchematics';
 
 const ASTRO_PLATE_URLS = import.meta.glob<string>('../../../assets/astro/*.webp', {
   eager: true,
