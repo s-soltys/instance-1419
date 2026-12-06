@@ -244,57 +244,57 @@ export function bindChoicePlates(
   });
 }
 
+function choiceButtons(choicesEl: HTMLElement | null): HTMLButtonElement[] {
+  if (!choicesEl || choicesEl.classList.contains('is-locked')) return [];
+  return Array.from(choicesEl.querySelectorAll<HTMLButtonElement>('.choice-line'));
+}
+
+function focusedChoiceIndex(buttons: HTMLButtonElement[]): number {
+  return buttons.findIndex((b) => b === document.activeElement || b.classList.contains('is-kbd-focus'));
+}
+
+/** Clicks choice `index` (0-based) in an unlocked `.dialogue-choices` container. */
+export function selectChoiceAt(choicesEl: HTMLElement | null, index: number): boolean {
+  const btn = choiceButtons(choicesEl)[index];
+  if (!btn) return false;
+  btn.click();
+  return true;
+}
+
+/** Moves keyboard focus one choice up (-1) or down (+1), wrapping. */
+export function moveChoiceFocus(choicesEl: HTMLElement | null, delta: -1 | 1): boolean {
+  const buttons = choiceButtons(choicesEl);
+  if (buttons.length === 0) return false;
+  const curIdx = focusedChoiceIndex(buttons);
+  const nextIdx =
+    curIdx === -1 ? (delta > 0 ? 0 : buttons.length - 1) : (curIdx + delta + buttons.length) % buttons.length;
+  buttons.forEach((b, i) => b.classList.toggle('is-kbd-focus', i === nextIdx));
+  buttons[nextIdx]?.focus();
+  return true;
+}
+
+/** Clicks the keyboard-focused choice, if any. */
+export function activateFocusedChoice(choicesEl: HTMLElement | null): boolean {
+  const buttons = choiceButtons(choicesEl);
+  const focused = buttons[focusedChoiceIndex(buttons)];
+  if (!focused) return false;
+  focused.click();
+  return true;
+}
+
 /**
  * Handles `1–6`, `ArrowUp`, `ArrowDown`, and `Enter` keyboard navigation on a
  * visible `.dialogue-choices` container. Returns true if the event was handled.
  */
-export function handleChoiceKeyboardNav(
-  e: KeyboardEvent,
-  choicesEl: HTMLElement | null
-): boolean {
-  if (!choicesEl || choicesEl.classList.contains('is-locked')) return false;
-  const buttons = Array.from(choicesEl.querySelectorAll<HTMLButtonElement>('.choice-line'));
-  if (buttons.length === 0) return false;
-
+export function handleChoiceKeyboardNav(e: KeyboardEvent, choicesEl: HTMLElement | null): boolean {
+  if (choiceButtons(choicesEl).length === 0) return false;
   const num = Number(e.key);
-  if (num >= 1 && num <= 6) {
-    const btn = buttons[num - 1];
-    if (btn) {
-      e.preventDefault();
-      btn.click();
-      return true;
-    }
-  }
-
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-    e.preventDefault();
-    const curIdx = buttons.findIndex(
-      (b) => b === document.activeElement || b.classList.contains('is-kbd-focus')
-    );
-    const delta = e.key === 'ArrowDown' ? 1 : -1;
-    const nextIdx =
-      curIdx === -1
-        ? delta > 0
-          ? 0
-          : buttons.length - 1
-        : (curIdx + delta + buttons.length) % buttons.length;
-    buttons.forEach((b, i) => b.classList.toggle('is-kbd-focus', i === nextIdx));
-    buttons[nextIdx]?.focus();
-    return true;
-  }
-
-  if (e.key === 'Enter') {
-    const focused = buttons.find(
-      (b) => b === document.activeElement || b.classList.contains('is-kbd-focus')
-    );
-    if (focused) {
-      e.preventDefault();
-      focused.click();
-      return true;
-    }
-  }
-
-  return false;
+  let handled = false;
+  if (num >= 1 && num <= 6) handled = selectChoiceAt(choicesEl, num - 1);
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') handled = moveChoiceFocus(choicesEl, e.key === 'ArrowDown' ? 1 : -1);
+  else if (e.key === 'Enter') handled = activateFocusedChoice(choicesEl);
+  if (handled) e.preventDefault();
+  return handled;
 }
 
 interface ScrollFeedCache {

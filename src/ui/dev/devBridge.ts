@@ -29,6 +29,7 @@ interface DevBridgeHost {
   getPerfSnapshotData: UIController['getPerfSnapshotData'];
   hasDraggedSkyInIntro: UIController['hasDraggedSkyInIntro'];
   hideInstrumentBrief: UIController['hideInstrumentBrief'];
+  intents: UIController['intents'];
   minigameHost: UIController['minigameHost'];
   modeToSelector: UIController['modeToSelector'];
   optics: UIController['optics'];
@@ -752,6 +753,7 @@ export function createDevBridge(controller: UIController): DevHarnessBridge {
     store: c.store,
     minigameHost: c.minigameHost,
     jumpToIntroStage: (stage) => bridge.jumpToIntroStage(stage),
+    dispatch: (intent) => c.intents.dispatch(intent),
   });
   return bridge;
 }

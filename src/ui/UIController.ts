@@ -46,7 +46,9 @@ import {
   DialogueFeedView,
   filterVisibleDialogueEntries,
   formatInlineHighlights,
-  handleChoiceKeyboardNav,
+  activateFocusedChoice,
+  moveChoiceFocus,
+  selectChoiceAt,
   stripInlineHighlights,
 } from './views/DialogueFeedView';
 import { EndingView } from './views/EndingView';
@@ -57,6 +59,7 @@ import { SettingsView } from './views/SettingsView';
 import { SignalComposerView } from './views/SignalComposerView';
 import { WakeupBriefingCanvas } from './views/WakeupBriefingCanvas';
 import { isColdBand } from '../engine/warmthBand';
+import { createKeyboardAdapter, InputAdapterSlot, IntentDispatcher, isFormField, type Intent } from './input';
 
 const CHAR_MAP = characters;
 
@@ -220,6 +223,10 @@ export class UIController {
 
   private shellRefs!: CachedShellRefs;
   private hud: Binding | null = null;
+  /** Every player action goes through here: buttons, keyboard, dev console, Playwright. */
+  readonly intents = new IntentDispatcher((intent) => this.handleIntent(intent));
+  /** Input devices that produce intents (keyboard now, gamepad in Phase 6). */
+  private readonly inputAdapters = new InputAdapterSlot((intent) => this.intents.dispatch(intent));
   private opticsRefs!: CachedOpticsHudRefs;
   private markerCache = new Map<string, MarkerDomCache>();
   private skyZoomTrackH = 92;
@@ -1160,239 +1167,296 @@ export class UIController {
       el.addEventListener('mouseenter', () => this.audio.playHoverTick());
     });
 
-    this.bootView.bindActions({
-      onAdvancePrologue: () => this.prologue.advancePrologue(),
-      onChoosePrologue: (idx) => this.prologue.choosePrologueOption(idx),
-      onPrimaryAction: () => this.prologue.handleTitlePrimaryAction(),
-      onConfirmNewRun: () => this.resetRunState(),
-      onOpenSettings: () => {
-        this.audio.playCue('choice');
-        this.settingsView.open();
-      },
-      onSelectShift: (shiftNum) => {
-        this.audio.playCue('boot_click');
-        this.endingView.hide();
-        this.endgameCinema.hide();
-        this.signalComposerView.close();
-        this.store.startFromShift(shiftNum);
-        this.prologue.enterTitleOverlay(true);
-        this.prologue.handleTitlePrimaryAction();
-      },
-    });
-
-    this.root.querySelector('#btn-settings')?.addEventListener('click', () => {
-      this.audio.playCue('choice');
-      this.codexView.close();
-      this.settingsView.toggle();
-    });
-
-    this.root.querySelector('#btn-zoom-in')?.addEventListener('click', () => {
-      this.audio.playCue('zoom_in');
-      this.optics.zoomBy(0.72);
-    });
-    this.root.querySelector('#btn-zoom-out')?.addEventListener('click', () => {
-      this.audio.playCue('zoom_out');
-      this.optics.zoomBy(1.38);
-    });
-    this.root.querySelector('#btn-enter-inspect')?.addEventListener('click', () => {
-      if (this.focusedSpec) this.enterTargetMinigame(this.focusedSpec.id);
-    });
-    this.root.querySelector('#btn-hold-auto-dive')?.addEventListener('click', () => {
-      this.audio.playCue('tick');
-      this.cancelAutoDive(true);
-    });
-
-    this.root.querySelector('#btn-archive-codex-hint')?.addEventListener('click', () => {
-      this.audio.playCue('choice');
-      this.settingsView.close();
-      this.comms.closeSiblingComms();
-      this.codexView.open('world', 'inst_prior_copies');
-    });
-
-    this.root.querySelector('#btn-codex')?.addEventListener('click', () => {
-      this.audio.playCue('choice');
-      this.settingsView.close();
-      this.comms.closeSiblingComms();
-      this.codexView.toggle();
-    });
-
-    this.root.querySelector('#btn-future-close')?.addEventListener('click', () => {
-      this.voice.stop();
-      this.root.querySelector('#future-panel')?.classList.add('hidden');
-    });
-
-    this.root.querySelector('#btn-open-comms')?.addEventListener('click', () => {
-      this.audio.playCue('comms_ping');
-      this.codexView.close();
-      this.comms.openSiblingComms();
-    });
-    this.root.querySelector('#btn-comms-close')?.addEventListener('click', () => {
-      this.audio.playCue('tick');
-      this.comms.closeSiblingComms();
-    });
-    this.root.querySelector('#btn-toast-open')?.addEventListener('click', () => {
-      this.audio.playCue('comms_ping');
-      this.codexView.close();
-      this.settingsView.close();
-      if (this.store.getState().mode !== 'waking_3d') {
-        this.optics.setAmbientDrift(false);
-        this.store.setMode('waking_3d');
-      }
-      this.comms.openSiblingComms();
-    });
-    this.root.querySelector('#btn-toast-dismiss')?.addEventListener('click', () => {
-      this.audio.playCue('tick');
-      this.comms.hideCommsToast();
-    });
-    this.root.querySelector('#btn-enter-dream')?.addEventListener('click', () => {
-      const st = this.store.getState();
-      const mandate = this.shiftDirector.getMandateStatus(this.store, st);
-      if (mandate.canTransmitCapstone) {
-        this.audio.playCue('choice');
-        this.codexView.close();
-        void this.endgameCinema.preload();
-        this.signalComposerView.open();
-        return;
-      }
-      if (!mandate.canEnterDream && (st.introStage === 'complete' || st.introStage === 'mg_2_done')) {
-        this.audio.playCue('tick');
-        this.statusShift.show({
-          tone: 'discovery',
-          title: `Shift ${st.shift} Mandate Pending`,
-          detail: mandate.reason ?? 'Complete the required sky calibrations before entering hibernation.',
-          prevValue: mandate.requiredDone,
-          nextValue: mandate.requiredTotal,
-        });
-        return;
-      }
-      this.codexView.close();
-      this.dreamCtl.enterDreamCloudSequence();
-    });
-    this.root.querySelector('#mg-btn-guide')?.addEventListener('click', () => {
-      if (this.briefPhase === 'handover' || this.briefPhase === 'fading') {
-        this.hideInstrumentBrief();
-        this.minigameHost.setBriefingHold(false);
-      }
-    });
-
-    const dismissActiveBrief = () => {
-      if (
-        this.activeMinigameTargetId !== null &&
-        (this.briefPhase === 'handover' || this.briefPhase === 'fading' || this.briefPhase === 'diving')
-      ) {
-        this.hideInstrumentBrief();
-        this.minigameHost.setBriefingHold(false);
-      }
+    const send = (intent: Intent) => () => {
+      this.intents.dispatch(intent);
     };
-    this.root.querySelector('#minigame-mount')?.addEventListener('pointerdown', dismissActiveBrief);
+    this.bootView.bindActions({
+      onAdvancePrologue: send({ type: 'prologue.advance' }),
+      onChoosePrologue: (index) => this.intents.dispatch({ type: 'prologue.choose', index }),
+      onPrimaryAction: send({ type: 'title.primary' }),
+      onConfirmNewRun: send({ type: 'run.new' }),
+      onOpenSettings: send({ type: 'settings.open' }),
+      onSelectShift: (shift) => this.intents.dispatch({ type: 'run.startFromShift', shift }),
+    });
+
+    const clickIntents: Array<[string, Intent]> = [
+      ['#btn-settings', { type: 'settings.toggle' }],
+      ['#btn-zoom-in', { type: 'sky.zoom', direction: 'in' }],
+      ['#btn-zoom-out', { type: 'sky.zoom', direction: 'out' }],
+      ['#btn-enter-inspect', { type: 'sky.inspectFocused' }],
+      ['#btn-hold-auto-dive', { type: 'sky.holdAutoDive' }],
+      ['#btn-archive-codex-hint', { type: 'codex.openArchiveHint' }],
+      ['#btn-codex', { type: 'codex.toggle' }],
+      ['#btn-future-close', { type: 'future.close' }],
+      ['#btn-open-comms', { type: 'comms.open' }],
+      ['#btn-comms-close', { type: 'comms.close' }],
+      ['#btn-toast-open', { type: 'toast.open' }],
+      ['#btn-toast-dismiss', { type: 'toast.dismiss' }],
+      ['#btn-enter-dream', { type: 'dream.enter' }],
+      ['#mg-btn-guide', { type: 'instrument.closeGuide' }],
+    ];
+    for (const [selector, intent] of clickIntents) {
+      this.root.querySelector(selector)?.addEventListener('click', send(intent));
+    }
+
+    this.root.querySelector('#minigame-mount')?.addEventListener('pointerdown', send({ type: 'instrument.dismissBrief' }));
     this.root.querySelector('#reticle-brief')?.addEventListener('click', (e) => {
       if ((e.target as HTMLElement | null)?.closest('#btn-hold-auto-dive')) return;
-      dismissActiveBrief();
+      this.intents.dispatch({ type: 'instrument.dismissBrief' });
     });
 
     this.root.querySelector('#sky-psyche-whisper')?.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('.dialogue-target-link');
       if (!btn) return;
       e.stopPropagation();
-      const tid = btn.dataset.targetLink;
-      if (tid) this.focusTargetFromDialogue(tid);
+      const targetId = btn.dataset.targetLink;
+      if (targetId) this.intents.dispatch({ type: 'sky.focusTarget', targetId });
     });
 
-    window.addEventListener('keydown', (e) => {
-      if (this.feedbackOverlay?.isOpen()) return;
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        e.target instanceof HTMLSelectElement
-      ) {
-        return;
-      }
-      if (e.key === 'F8' || (e.altKey && e.shiftKey && e.key.toLowerCase() === 'f')) {
-        e.preventDefault();
+    this.inputAdapters.add(
+      createKeyboardAdapter({
+        ignore: (e) => Boolean(this.feedbackOverlay?.isOpen()) || isFormField(e.target),
+        capture: (e) =>
+          this.endgameCinema.handleKeyDown(e) ||
+          this.hibernationInterlude.handleKeyDown(e) ||
+          this.dreamRitual.isActive(),
+        onKeyUp: (e) => {
+          this.endgameCinema.handleKeyUp(e);
+        },
+      })
+    );
+  }
+
+  /** The game's response to every player intent (buttons, keyboard, dev console, Playwright). */
+  private handleIntent(intent: Intent): boolean {
+    switch (intent.type) {
+      case 'prologue.advance':
+        this.prologue.advancePrologue();
+        return true;
+      case 'prologue.choose':
+        this.prologue.choosePrologueOption(intent.index);
+        return true;
+      case 'title.primary':
+        this.prologue.handleTitlePrimaryAction();
+        return true;
+      case 'run.new':
+        this.resetRunState();
+        return true;
+      case 'run.startFromShift':
+        this.audio.playCue('boot_click');
+        this.endingView.hide();
+        this.endgameCinema.hide();
+        this.signalComposerView.close();
+        this.store.startFromShift(intent.shift);
+        this.prologue.enterTitleOverlay(true);
+        this.prologue.handleTitlePrimaryAction();
+        return true;
+      case 'settings.open':
+        this.audio.playCue('choice');
+        this.settingsView.open();
+        return true;
+      case 'settings.toggle':
+        this.audio.playCue('choice');
+        this.codexView.close();
+        this.settingsView.toggle();
+        return true;
+      case 'sky.zoom':
+        if (intent.direction === 'in') {
+          this.audio.playCue('zoom_in');
+          this.optics.zoomBy(0.72);
+        } else {
+          this.audio.playCue('zoom_out');
+          this.optics.zoomBy(1.38);
+        }
+        return true;
+      case 'sky.inspectFocused':
+        if (!this.focusedSpec) return false;
+        this.enterTargetMinigame(this.focusedSpec.id);
+        return true;
+      case 'sky.holdAutoDive':
+        this.audio.playCue('tick');
+        this.cancelAutoDive(true);
+        return true;
+      case 'sky.focusTarget':
+        this.focusTargetFromDialogue(intent.targetId);
+        return true;
+      case 'instrument.closeGuide':
+        if (this.briefPhase !== 'handover' && this.briefPhase !== 'fading') return false;
+        this.hideInstrumentBrief();
+        this.minigameHost.setBriefingHold(false);
+        return true;
+      case 'instrument.dismissBrief':
+        if (
+          this.activeMinigameTargetId === null ||
+          (this.briefPhase !== 'handover' && this.briefPhase !== 'fading' && this.briefPhase !== 'diving')
+        ) {
+          return false;
+        }
+        this.hideInstrumentBrief();
+        this.minigameHost.setBriefingHold(false);
+        return true;
+      case 'codex.toggle':
+        this.audio.playCue('choice');
+        this.settingsView.close();
+        this.comms.closeSiblingComms();
+        this.codexView.toggle();
+        return true;
+      case 'codex.openArchiveHint':
+        this.audio.playCue('choice');
+        this.settingsView.close();
+        this.comms.closeSiblingComms();
+        this.codexView.open('world', 'inst_prior_copies');
+        return true;
+      case 'comms.open':
+        this.audio.playCue('comms_ping');
+        this.codexView.close();
+        this.comms.openSiblingComms();
+        return true;
+      case 'comms.close':
+        this.audio.playCue('tick');
+        this.comms.closeSiblingComms();
+        return true;
+      case 'toast.open':
+        this.audio.playCue('comms_ping');
+        this.codexView.close();
+        this.settingsView.close();
+        if (this.store.getState().mode !== 'waking_3d') {
+          this.optics.setAmbientDrift(false);
+          this.store.setMode('waking_3d');
+        }
+        this.comms.openSiblingComms();
+        return true;
+      case 'toast.dismiss':
+        this.audio.playCue('tick');
+        this.comms.hideCommsToast();
+        return true;
+      case 'future.close':
+        this.voice.stop();
+        this.root.querySelector('#future-panel')?.classList.add('hidden');
+        return true;
+      case 'dream.enter':
+        this.requestEnterDream();
+        return true;
+      case 'feedback.capture':
         if (!this.settingsStore.getSettings().feedbackMode) {
           this.settingsStore.patch({ feedbackMode: true });
         }
         void this.feedbackOverlay?.openCapture('capture');
-        return;
+        return true;
+      case 'back':
+        return this.handleBack();
+      case 'advance':
+        return this.handleAdvance();
+      case 'confirm':
+        return this.handleAdvance() || activateFocusedChoice(this.activeChoicesEl());
+      case 'choice.select':
+        return selectChoiceAt(this.activeChoicesEl(), intent.index);
+      case 'choice.move':
+        return moveChoiceFocus(this.activeChoicesEl(), intent.delta);
+      default: {
+        const unhandled: never = intent;
+        console.warn('[intents] unhandled intent', unhandled);
+        return false;
       }
-      if (this.endgameCinema.handleKeyDown(e)) return;
-      if (this.hibernationInterlude.handleKeyDown(e)) return;
-      if (this.dreamRitual.isActive()) return;
-      if (e.key === 'Escape') {
-        if (this.signalComposerView.isOpen()) {
-          this.audio.playCue('tick');
-          this.signalComposerView.close();
-          return;
-        }
-        if (this.settingsView.isOpen()) {
-          this.audio.playCue('tick');
-          this.settingsView.close();
-          return;
-        }
-        if (this.codexView.isOpen()) {
-          this.audio.playCue('tick');
-          this.codexView.close();
-          return;
-        }
-        this.statusShift.dismiss();
-        this.root.querySelector('#future-panel')?.classList.add('hidden');
-        const commsPanel = this.root.querySelector('#comms-panel');
-        if (commsPanel && !commsPanel.classList.contains('hidden')) {
-          this.comms.closeSiblingComms();
-          return;
-        }
-        // Quiet Esc shortcut for Settings on Title screen
-        const st = this.store.getState();
-        if (st.mode === 'boot' && st.introStage === 'title') {
-          this.audio.playCue('choice');
-          this.settingsView.open();
-        }
-        return;
-      }
-      if (this.settingsView.isOpen() || this.codexView.isOpen()) return;
-      const overseerOpen = !this.root.querySelector('#overseer-panel')?.classList.contains('hidden');
-      const commsOpen = !this.root.querySelector('#comms-panel')?.classList.contains('hidden');
-      const stateNow = this.store.getState();
-      if (
-        (e.key === ' ' || e.key === 'Enter') &&
-        (overseerOpen || commsOpen || stateNow.mode === 'dream_2d') &&
-        this.dialogueFeed.isRevealing()
-      ) {
-        e.preventDefault();
-        this.dialogueFeed.advanceReveal();
-        return;
-      }
-      if (
-        (e.key === ' ' || e.key === 'Enter') &&
-        stateNow.mode === 'waking_3d' &&
-        this.activeMinigameTargetId === null &&
-        !this.isDivingToMinigame &&
-        !overseerOpen &&
-        !commsOpen &&
-        this.focusedSpec &&
-        stateNow.scannedAnomalyIds.includes(this.focusedSpec.id) &&
-        !stateNow.decodedMinigameTargets.includes(this.focusedSpec.id)
-      ) {
-        e.preventDefault();
-        this.enterTargetMinigame(this.focusedSpec.id);
-        return;
-      }
-      const dreamOpen = stateNow.mode === 'dream_2d' && !overseerOpen;
-      const selector = overseerOpen
-        ? '#overseer-choices'
-        : commsOpen
-          ? '#comms-choices'
-          : dreamOpen
-            ? '#dream-choices'
-            : null;
-      if (selector) {
-        handleChoiceKeyboardNav(e, this.root.querySelector<HTMLElement>(selector));
-      }
-    });
+    }
+  }
 
-    window.addEventListener('keyup', (e) => {
-      this.endgameCinema.handleKeyUp(e);
-    });
+  private requestEnterDream(): void {
+    const st = this.store.getState();
+    const mandate = this.shiftDirector.getMandateStatus(this.store, st);
+    if (mandate.canTransmitCapstone) {
+      this.audio.playCue('choice');
+      this.codexView.close();
+      void this.endgameCinema.preload();
+      this.signalComposerView.open();
+      return;
+    }
+    if (!mandate.canEnterDream && (st.introStage === 'complete' || st.introStage === 'mg_2_done')) {
+      this.audio.playCue('tick');
+      this.statusShift.show({
+        tone: 'discovery',
+        title: `Shift ${st.shift} Mandate Pending`,
+        detail: mandate.reason ?? 'Complete the required sky calibrations before entering hibernation.',
+        prevValue: mandate.requiredDone,
+        nextValue: mandate.requiredTotal,
+      });
+      return;
+    }
+    this.codexView.close();
+    this.dreamCtl.enterDreamCloudSequence();
+  }
+
+  /** Esc / gamepad B: close the top-most panel; on the title screen, open Settings. */
+  private handleBack(): boolean {
+    if (this.signalComposerView.isOpen()) {
+      this.audio.playCue('tick');
+      this.signalComposerView.close();
+      return true;
+    }
+    if (this.settingsView.isOpen()) {
+      this.audio.playCue('tick');
+      this.settingsView.close();
+      return true;
+    }
+    if (this.codexView.isOpen()) {
+      this.audio.playCue('tick');
+      this.codexView.close();
+      return true;
+    }
+    this.statusShift.dismiss();
+    this.root.querySelector('#future-panel')?.classList.add('hidden');
+    const commsPanel = this.root.querySelector('#comms-panel');
+    if (commsPanel && !commsPanel.classList.contains('hidden')) {
+      this.comms.closeSiblingComms();
+      return true;
+    }
+    // Quiet Esc shortcut for Settings on Title screen
+    const st = this.store.getState();
+    if (st.mode === 'boot' && st.introStage === 'title') {
+      this.audio.playCue('choice');
+      this.settingsView.open();
+    }
+    return true;
+  }
+
+  private isPanelOpen(selector: string): boolean {
+    return !this.root.querySelector(selector)?.classList.contains('hidden');
+  }
+
+  /** Space / Enter: finish a revealing dialogue line, else inspect the focused, scanned target. */
+  private handleAdvance(): boolean {
+    if (this.settingsView.isOpen() || this.codexView.isOpen()) return false;
+    const overseerOpen = this.isPanelOpen('#overseer-panel');
+    const commsOpen = this.isPanelOpen('#comms-panel');
+    const stateNow = this.store.getState();
+    if ((overseerOpen || commsOpen || stateNow.mode === 'dream_2d') && this.dialogueFeed.isRevealing()) {
+      this.dialogueFeed.advanceReveal();
+      return true;
+    }
+    if (
+      stateNow.mode === 'waking_3d' &&
+      this.activeMinigameTargetId === null &&
+      !this.isDivingToMinigame &&
+      !overseerOpen &&
+      !commsOpen &&
+      this.focusedSpec &&
+      stateNow.scannedAnomalyIds.includes(this.focusedSpec.id) &&
+      !stateNow.decodedMinigameTargets.includes(this.focusedSpec.id)
+    ) {
+      this.enterTargetMinigame(this.focusedSpec.id);
+      return true;
+    }
+    return false;
+  }
+
+  /** The dialogue-choice list that keyboard / gamepad navigation drives right now, if any. */
+  private activeChoicesEl(): HTMLElement | null {
+    if (this.settingsView.isOpen() || this.codexView.isOpen()) return null;
+    const overseerOpen = this.isPanelOpen('#overseer-panel');
+    if (overseerOpen) return this.root.querySelector<HTMLElement>('#overseer-choices');
+    if (this.isPanelOpen('#comms-panel')) return this.root.querySelector<HTMLElement>('#comms-choices');
+    if (this.store.getState().mode === 'dream_2d') return this.root.querySelector<HTMLElement>('#dream-choices');
+    return null;
   }
 
   onOpticsTelemetry(t: OpticsTelemetry): void {
