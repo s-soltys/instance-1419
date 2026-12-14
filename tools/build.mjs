@@ -26,7 +26,7 @@ function checkMedia(dir, where, blocks) {
 
 const days = [];
 for (const name of fs.readdirSync(SITE).sort()) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(name)) continue;
+  if (!/^\d{4}-\d{2}-\d{2}(-\d+)?$/.test(name)) continue;
   const dir = path.join(SITE, name);
   if (!fs.existsSync(path.join(dir, 'index.html'))) err(name, 'missing index.html (copy day.template.html)');
   let day;

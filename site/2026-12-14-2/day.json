@@ -1,0 +1,83 @@
+{
+  "date": "2026-12-14-2",
+  "title": "Day 2: getting Shift 1 to ship quality",
+  "intro": "Four pitches, all aimed at your “Shift 1 first” call. One is about length, one is a bundle of rough edges, one is a quick taste question, and one asks what “done” means to you.",
+  "pitches": [
+    {
+      "id": "shift1-length",
+      "short": "Shift 1 length",
+      "area": "Pacing",
+      "effort": "M",
+      "multi": true,
+      "title": "Shift 1 runs about 29 minutes; the slice target is 15–20",
+      "why": "The game’s own simulator puts one playthrough of Shift 1 at about 29 minutes. The vertical-slice goal (P3-01) is 15–20. The prologue alone is about a third of all words, and it all comes before the player touches a telescope. Every playtester so far loved the writing *and* called the opening slow.\n\nCutting lines needs no new voice recordings. Removed lines just stop playing.",
+      "blocks": [
+        { "type": "svg", "src": "media/length.svg", "caption": "Words per part of Shift 1, all branches." }
+      ],
+      "question": "How should we close the gap? Pick one or combine.",
+      "variants": [
+        { "key": "A", "label": "Trim the prologue by about a third", "summary": "Keep every reveal (the coat, the copies, the dial). Cut the second round of optional questions and merge the repeated “ask me anything” moments. Roughly 950 → 630 words. You review the cut as a script diff before it merges. **My pick.**" },
+        { "key": "B", "label": "Trim the dreams", "summary": "Fewer optional questions per dream visit, same beats. The dreams are the largest block, but they’re also where the warmth choices bite." },
+        { "key": "C", "label": "Same words, faster delivery", "summary": "The first tap finishes the line, the next tap advances; shorter gaps between lines. It feels quicker without losing a word." },
+        { "key": "D", "label": "Leave it", "summary": "The slow opening *is* the hook. Change the target instead of the game." }
+      ],
+      "alts": [["later", "Not now"], ["other", "Different idea ↓"]]
+    },
+    {
+      "id": "rough-edges",
+      "short": "Rough edges",
+      "area": "Feel",
+      "effort": "S each",
+      "multi": true,
+      "title": "Four rough edges in the first ten minutes",
+      "why": "Small things a first-time player trips on. Each one is a separate small fix, so pick any you want and skip the rest.",
+      "variants": [
+        { "key": "A", "label": "Sky labels sit on their targets", "summary": "Target names and the VISIBLE tag are drawn over the star or nebula they name. I’d offset them and add a thin leader line.", "blocks": [
+          { "type": "image", "src": "media/sky_overlap.jpg", "caption": "“SOL–CENTAURI BEARING” written through its own star." }
+        ] },
+        { "key": "B", "label": "The handoff gives no cue to wait", "summary": "About 20 seconds of cutscene with no prompt. Players click and wonder if it’s stuck. I’d add a quiet “· · ·” breathing cue in the corner.", "blocks": [
+          { "type": "image", "src": "media/handoff.jpg", "caption": "Handoff cutscene: nothing says whether to wait or tap." }
+        ] },
+        { "key": "C", "label": "Prism cards too close to the slider", "summary": "The Dec 5 AI playtest kept flipping an element card while trying to drag the slider, because they sit about 30 px apart. I’d confirm it on the current build, then add space and a bigger drag handle." },
+        { "key": "D", "label": "“Watch again” is easy to miss", "summary": "The comet pattern plays once, fast. The replay is a small link at the bottom. I’d make it a clear button and auto-offer it after a wrong tap." }
+      ],
+      "alts": [["later", "None for now"]]
+    },
+    {
+      "id": "who-is-funny",
+      "short": "Who gets the laughs",
+      "area": "Writing",
+      "kind": "quiz",
+      "title": "Quick one: who gets the laughs?",
+      "why": "This replaces yesterday’s wordy tone question. The game is sad, and a little humour keeps it from being heavy. Who should carry it in Shifts 2–6?",
+      "variants": [
+        { "key": "A", "label": "The Overseer", "summary": "Dry, literal, bureaucratic. Funny without knowing it." },
+        { "key": "B", "label": "Other Me", "summary": "Nervous jokes about being a copy, from someone who’s scared too.", "blocks": [
+          { "type": "image", "src": "media/otherme.jpg", "caption": "Other Me over comms." }
+        ] },
+        { "key": "C", "label": "The spouse", "summary": "Warm teasing from home, which hurts more because it’s a memory.", "blocks": [
+          { "type": "image", "src": "media/spouse.jpg", "caption": "The kitchen dream." }
+        ] },
+        { "key": "D", "label": "Nobody", "summary": "Keep it quiet and serious." }
+      ],
+      "alts": [["mix", "More than one (note)"]]
+    },
+    {
+      "id": "ship-bar",
+      "short": "What “done” means",
+      "area": "Steering",
+      "kind": "rank",
+      "title": "What does “ship-quality Shift 1” mean to you?",
+      "why": "Before I spend the week polishing, I want to know what matters most to you. Use ↑↓ to put the most important at the top. I’ll work top-down and show progress against it in Sunday’s report.",
+      "variants": [
+        { "key": "pace", "label": "Pacing and length feel right" },
+        { "key": "clear", "label": "A stranger finishes every instrument without help" },
+        { "key": "look", "label": "Every screen and transition looks finished" },
+        { "key": "voice", "label": "Voice, music and sound are final" },
+        { "key": "phone", "label": "It plays well on a phone" },
+        { "key": "release", "label": "Release build: no dev tools, no debug text, no console errors" }
+      ],
+      "notePrompt": "Anything missing from the list?"
+    }
+  ]
+}
