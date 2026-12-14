@@ -8,6 +8,9 @@ import type {
   InstrumentFieldGuide,
   MinigameVariantSpec,
 } from '../types';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
+
+const COPY = instrumentCopy('spectral_prism');
 
 type ElementId = 'H' | 'He' | 'C' | 'O' | 'Fe' | 'Na';
 
@@ -922,7 +925,7 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
       c2d.font = `600 ${compact ? 8 : 9}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       c2d.textAlign = 'left';
       c2d.fillStyle = dopplerOk ? this.palette.lockHex : 'rgba(200, 224, 246, 0.72)';
-      c2d.fillText('← BLUE · DOPPLER RAIL · RED →', barX, railY + (compact ? 16 : 19));
+      c2d.fillText(COPY.sliderLabel, barX, railY + (compact ? 16 : 19));
 
       const readout = this.profile.showNumericDeltas
         ? `Δλ ${dSign}${deltaNm.toFixed(1)} nm · z=${zSign}${this.userZ.toFixed(3)} (${zSign}${(velKmS / 1000).toFixed(1)}k km/s)${dopplerOk ? ' ✓' : ''}`
@@ -954,14 +957,13 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
   }
 
   protected getPromptText(): string {
-    const styleWord = this.scenario.absorptionMode ? 'dark absorption troughs' : 'bright emission lines';
-    if (this.stage === 1) {
-      return `Match the observed ${styleWord} by toggling ${this.targetElements.size} atomic barcodes (keys 1–4).`;
-    }
-    if (this.stage === 2) {
-      return `Decode the ${this.targetElements.size}-element chemical fingerprint — watch mint match dots above your mix.`;
-    }
-    return `Select ${this.targetElements.size} elements & slide your spectrum bar or Doppler rail until wavelengths lock mint green.`;
+    const vars = {
+      n: this.targetElements.size,
+      style: this.scenario.absorptionMode ? COPY.styleAbsorption : COPY.styleEmission,
+    };
+    if (this.stage === 1) return fillCopy(COPY.pick, vars);
+    if (this.stage === 2) return fillCopy(COPY.find, vars);
+    return fillCopy(COPY.slide, vars);
   }
 
   protected solveCurrentStage(stage: 1 | 2 | 3): void {
@@ -981,9 +983,9 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
     this.finishSuccess({
       accuracy: 0.96,
       proofFragmentSuffix: 'prism',
-      dossierSnippet: `Atomic spectral barcodes & multiplicative Doppler shift (${this.activeVariant?.label ?? 'Spectrograph'}) decoded on ${this.ctx.targetName}.`,
+      dossierSnippet: fillCopy(COPY.dossier, { variant: this.activeVariant?.label ?? 'Spectrograph', target: this.ctx.targetName }),
       telemetrySummary: `Spectrograph Lock 96% · z=${this.targetZ >= 0 ? '+' : ''}${this.targetZ.toFixed(3)} · ${totalSec.toFixed(1)}s`,
-      physicalPrinciple: 'Atomic Emission / Fraunhofer Absorption Spectroscopy & Relativistic Doppler Shift λ = λ₀(1+z)',
+      physicalPrinciple: COPY.principle,
     });
   }
 
@@ -1016,15 +1018,11 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
   getFieldGuide(): InstrumentFieldGuide {
     return {
       title: this.title,
-      physicalPrinciple:
-        'Every element absorbs or emits light at fixed visible wavelengths (e.g., H-alpha 656 nm, Sodium D-doublet 589 nm). Radial motion shifts all wavelengths multiplicatively: λ_obs = λ_rest(1 + z).',
-      goalSummary:
-        'Match the observed stellar spectrum using atomic barcode cards, then dial Doppler redshift/blueshift z in Stage 3.',
-      controlsDesktop:
-        'Click element cards (or keys 1–6) to mix spectra; drag YOUR PRISM MIX, its Doppler rail, wheel, or Arrows on Stage 3.',
-      controlsTouch: 'Tap atomic cards and drag YOUR PRISM MIX or its attached Doppler rail on Stage 3.',
-      warmthEffect:
-        'Warm H% broadens Doppler resonance tolerances; Cold H% shows exact radial velocity (km/s) and tightens wavelength lock.',
+      physicalPrinciple: COPY.principle,
+      goalSummary: COPY.goal,
+      controlsDesktop: COPY.controlsDesktop,
+      controlsTouch: COPY.controlsTouch,
+      warmthEffect: COPY.warmth,
     };
   }
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { uiCopy } from '../../src/content';
 import { defaultHintLadder, HintCoach } from '../../src/engine/minigames/core/hintCoach';
 import { SpectralPrismMixerGame } from '../../src/engine/minigames/games/SpectralPrismMixerGame';
 import type { InstrumentFieldGuide, InstrumentHint } from '../../src/engine/minigames/types';
@@ -95,18 +96,19 @@ describe('PRM-09 Pass III hints', () => {
     const { game, s } = prism();
     s.selectedElements = new Set(['H']);
     s.userZ = 0;
-    expect(live(game)).toEqual(['Pick the elements first: mint dots mark lines your mix already matches.']);
+    expect(live(game)).toEqual([uiCopy.instrumentHints.spectralPrism.compositionFirst]);
   });
 
-  it('names the Doppler rail, and its direction, when the elements are right but z is 0', () => {
+  it('points at the slider, and its direction, when the elements are right but the shift is 0', () => {
     const { game, s } = prism();
     s.selectedElements = new Set(['H', 'Na']);
     s.userZ = 0;
     const texts = live(game);
-    expect(texts[0]).toContain('drag the Doppler rail');
-    expect(texts[1]).toBe('This light is Doppler-shifted, so it can never lock at z = 0. Slide the rail right, toward REDSHIFT.');
+    const copy = uiCopy.instrumentHints.spectralPrism;
+    expect(texts[0]).toBe(copy.shiftNext);
+    expect(texts[1]).toBe(copy.railAtRest.replace('{direction}', copy.directionRed));
     s.targetZ = -0.05;
-    expect(live(game)[1]).toContain('left, toward BLUESHIFT');
+    expect(live(game)[1]).toContain(copy.directionBlue);
   });
 
   it('goes quiet once both halves match', () => {

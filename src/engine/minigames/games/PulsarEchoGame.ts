@@ -4,6 +4,9 @@ import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDra
 import { drawLimbDarkenedStar, drawOpticalStar } from '../render/StarPSFAtlas';
 import { angleDiffRad, clamp, lerp, wrapAngleRad } from '../tactilePhysics';
 import type { CosmicPlateId, InstrumentFieldGuide, MinigameVariantSpec, SpectralClass } from '../types';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
+
+const COPY = instrumentCopy('pulsar_echo');
 
 interface StarKnot {
   idx: number;
@@ -291,7 +294,7 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
       this.particles.emitLockCausticRing(kPos.x, kPos.y, 14, '#ff8652');
       this.ctx.audio?.playSolenoidClack(false);
       haptic('rejectThud', 0.62);
-      this.overridePrompt = 'Wait until the synchrotron light-cone sweeps across the lit star-knot!';
+      this.overridePrompt = COPY.wait;
       this.emitHud(true);
     }
   }
@@ -617,15 +620,10 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
 
   protected override getPromptText(): string {
     if (this.overridePrompt) return this.overridePrompt;
-    if (this.stage === 1) {
-      return `Tap or press Space as the synchrotron beam sweeps across the lit star-knot (${this.catches}/${this.catchesNeeded}).`;
-    }
-    if (this.stage === 2) {
-      return `Catch either antipodal lighthouse beam crossing the lit star-knot (${this.catches}/${this.catchesNeeded}).`;
-    }
-    return this.variantCfg.stage3Glitch === 'phase_slip'
-      ? `Watch for amber heterodyne phase-slip telegraphs — sync the active star-knots (${this.catches}/${this.catchesNeeded}).`
-      : `Watch for amber crust-glitch speed surges — sync the active star-knots (${this.catches}/${this.catchesNeeded}).`;
+    const vars = { done: this.catches, n: this.catchesNeeded };
+    if (this.stage === 1) return fillCopy(COPY.catch, vars);
+    if (this.stage === 2) return fillCopy(COPY.catchTwin, vars);
+    return fillCopy(this.variantCfg.stage3Glitch === 'phase_slip' ? COPY.slip : COPY.surge, vars);
   }
 
   protected override solveCurrentStage(_stage: 1 | 2 | 3): void {
@@ -647,22 +645,20 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
     this.finishSuccess({
       accuracy: acc,
       proofFragmentSuffix: 'pulsar',
-      dossierSnippet: `Magnetized pulsar ephemeris (P = ${this.variantCfg.periodMs} ms) synced across 3 synchrotron nebula banks on ${this.ctx.targetName}.`,
+      dossierSnippet: fillCopy(COPY.dossier, { period: this.variantCfg.periodMs, target: this.ctx.targetName }),
       telemetrySummary: `${this.activeVariant?.label ?? 'Pulsar'} · Sync ${(acc * 100).toFixed(0)}%${phaseNote} · ${totalSec.toFixed(1)}s`,
-      physicalPrinciple: 'Magnetized Neutron Star Lighthouse, Heterodyne Beat Phase & Pulsar Crust Glitches',
+      physicalPrinciple: COPY.principle,
     });
   }
 
   getFieldGuide(): InstrumentFieldGuide {
     return {
       title: this.title,
-      physicalPrinciple:
-        'Rapidly spinning magnetized neutron stars sweep twin synchrotron jets across orbiting synchrotron nebula knots; superfluid crust glitches trigger abrupt heterodyne phase slips and spin surges.',
-      goalSummary:
-        'Tap/click or press Space right when the luminous synchrotron cone crosses the glowing star-knot with the contracting halo.',
-      controlsDesktop: 'Click anywhere or press Space / Enter as the beam intersects the lit star-knot.',
-      controlsTouch: 'Tap anywhere when the shrinking ring closes around the illuminated star-knot.',
-      warmthEffect: 'Warm H% widens the amber capture window; Cold H% narrows the collimated cyan jet and reports ±ms phase error.',
+      physicalPrinciple: COPY.principle,
+      goalSummary: COPY.goal,
+      controlsDesktop: COPY.controlsDesktop,
+      controlsTouch: COPY.controlsTouch,
+      warmthEffect: COPY.warmth,
     };
   }
 }

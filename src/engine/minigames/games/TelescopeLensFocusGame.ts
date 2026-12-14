@@ -5,6 +5,9 @@ import { drawGlowStroke } from '../render/OpticalDrawUtils';
 import { drawOpticalStar } from '../render/StarPSFAtlas';
 import { angleDiffRad, clamp, lerp, wrapAngleRad } from '../tactilePhysics';
 import type { CosmicPlateId, InstrumentFieldGuide, MinigameStateVector, MinigameVariantSpec, SpectralClass } from '../types';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
+
+const COPY = instrumentCopy('lens_focus');
 
 const TAU = Math.PI * 2;
 const COLLAR_START_ANG = Math.PI * 0.68; // lower-left (~122°)
@@ -1006,27 +1009,10 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
   }
 
   protected override getPromptText(): string {
-    if (this.stage === 1) {
-      return 'DRAG OUTERMOST RING TO ALIGN COLORED ARCS WITH RIM TICKS';
-    }
-    if (this.stage === 2) {
-      return this.compact
-        ? 'DRAG OUTER-MID RING TO ALIGN · TWIST OUTER FOCUS RING'
-        : 'DRAG OUTER-MID RING TO ALIGN · TWIST OUTER FOCUS RING OR SCROLL';
-    }
-    if (this.stage === 3) {
-      return this.compact
-        ? 'DRAG INNER-MID RING TO ALIGN · TWIST OUTER FOCUS RING'
-        : 'DRAG INNER-MID RING TO ALIGN · TWIST OUTER FOCUS RING OR SCROLL';
-    }
-    if (this.variantCfg.hexSeamCore) {
-      return this.compact
-        ? 'ALIGN CORE RING · TWIST OUTER FOCUS RING FOR 93-BLY HEX LATTICE'
-        : 'ALIGN CORE RING · TWIST OUTER FOCUS RING OR SCROLL FOR 93-BLY HEX LATTICE';
-    }
-    return this.compact
-      ? 'ALIGN CORE RING · TWIST OUTER FOCUS RING TO SHARPEN CORE'
-      : 'ALIGN CORE RING · TWIST OUTER FOCUS RING OR SCROLL TO SHARPEN CORE';
+    if (this.stage === 1) return COPY.outer;
+    const vars = { orScroll: this.compact ? '' : COPY.orScroll };
+    if (this.stage === 2 || this.stage === 3) return fillCopy(COPY.middle, vars);
+    return fillCopy(this.variantCfg.hexSeamCore ? COPY.coreSeam : COPY.core, vars);
   }
 
   protected override solveCurrentStage(stage: 1 | 2 | 3 | 4): void {
@@ -1048,24 +1034,20 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     this.finishSuccess({
       accuracy: avgAcc,
       proofFragmentSuffix: 'lens',
-      dossierSnippet: `All 4 concentric gravitational lens shells & secondary-mirror piston calibrated (${this.variantCfg.shearTag}) on ${this.ctx.targetName}.`,
+      dossierSnippet: fillCopy(COPY.dossier, { tag: this.variantCfg.shearTag, target: this.ctx.targetName }),
       telemetrySummary: `${this.activeVariant?.label ?? 'Lens'} · Clarity ${(avgAcc * 100).toFixed(0)}% · ${totalSec.toFixed(1)}s`,
-      physicalPrinciple: 'Gravitational Lensing Tangential Shear & Adaptive-Optics Focal Piston Calibration',
+      physicalPrinciple: COPY.principle,
     });
   }
 
   getFieldGuide(): InstrumentFieldGuide {
     return {
       title: this.title,
-      physicalPrinciple:
-        'Foreground galaxy clusters warp distant starlight along asymmetric Einstein arcs; adaptive-optics phase plates correct tangential shear while secondary-mirror piston (Δz μm) removes defocus.',
-      goalSummary:
-        'Unlock Outer → Outer-Mid (+ Outer Focus Ring) → Inner-Mid (+ Outer Focus Ring) → Core (+ Outer Focus Ring) by bridging the color-distinct lensed arcs to their outer bezel markers.',
-      controlsDesktop:
-        'Drag inner rings to align the active shell; twist the outer focus collar, scroll wheel, or press Arrow / WASD keys.',
-      controlsTouch:
-        'Drag inner rings to rotate the active shell; twist the outer diopter focus collar on Stages 2–4.',
-      warmthEffect: 'Warm H% gives forgiving amber bezel detents; Cold H% tightens tolerances and shows exact Δθ° / Δz μm readouts.',
+      physicalPrinciple: COPY.principle,
+      goalSummary: COPY.goal,
+      controlsDesktop: COPY.controlsDesktop,
+      controlsTouch: COPY.controlsTouch,
+      warmthEffect: COPY.warmth,
     };
   }
 }

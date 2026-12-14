@@ -144,12 +144,67 @@
     "goalPrefix": "GOAL · ",
     "controlsPrefix": "CONTROLS · ",
     "spectralPrism": {
-      "compositionFirst": "Pick the elements first: mint dots mark lines your mix already matches.",
-      "shiftNext": "Elements match. The whole pattern is shifted: drag the Doppler rail under your mix.",
-      "railAtRest": "This light is Doppler-shifted, so it can never lock at z = 0. Slide the rail {direction}.",
-      "directionRed": "right, toward REDSHIFT",
-      "directionBlue": "left, toward BLUESHIFT",
-      "nudge": "Mismatched lines show a gap marker. Keep the same elements and nudge z until every line turns mint."
+      "compositionFirst": "Pick the elements first. Green dots mark lines your mix already matches.",
+      "shiftNext": "The elements are right. The whole pattern has slid: drag the slider under your mix.",
+      "railAtRest": "This light has shifted, so it can't line up where it is. Move the slider {direction}.",
+      "directionRed": "right, toward red",
+      "directionBlue": "left, toward blue",
+      "nudge": "A gap marker shows each line that's off. Keep the same elements and nudge the slider until every line turns green."
+    }
+  },
+  "instruments": {
+    "constellation_recall": {
+      "playback": "Watch the comet join {n} stars.",
+      "recall": "Tap the {n} stars in the same order. {done} of {n}.",
+      "recallDecoys": "Tap the {n} real stars in order. {done} of {n}. Some bright points are flares, not stars.",
+      "decoy": "That one's a flare, not a star. Skip it, or watch the pattern again.",
+      "resume": "Pick up from the last star you joined, or watch the pattern again.",
+      "dossier": "Three star patterns traced on {target} ({sector}).",
+      "principle": "Stars keep their places for centuries, so a known pattern works as a landmark.",
+      "goal": "Watch the comet join the stars, then tap them in the same order. Three rounds: 3, then 4, then 6 stars, with a few flares mixed into the last.",
+      "controlsDesktop": "Click the stars in order, or use Tab, the arrow keys and Enter. Press R to watch again.",
+      "controlsTouch": "Tap the stars in order. A wrong tap doesn't break your chain.",
+      "warmth": "When warm, the comet moves slowly, almost like music. When cold, it moves faster and shows catalogue numbers."
+    },
+    "lens_focus": {
+      "outer": "DRAG THE BIG RING UNTIL ITS COLORED ARCS MEET THEIR TICKS",
+      "middle": "LINE UP THE NEXT RING IN · TWIST THE FOCUS RING{orScroll} UNTIL SHARP",
+      "core": "LINE UP THE CENTER · TWIST THE FOCUS RING{orScroll} UNTIL SHARP",
+      "coreSeam": "LINE UP THE CENTER · TWIST THE FOCUS RING{orScroll} UNTIL THE HONEYCOMB IS SHARP",
+      "orScroll": " OR SCROLL",
+      "dossier": "All four lens rings lined up and focused on {target} ({tag}).",
+      "principle": "A heavy cluster of galaxies bends the light behind it into smeared arcs. Turning the rings undoes the bend, and the focus ring clears the blur.",
+      "goal": "Line up four rings, from the outside in, so each colored arc meets its tick on the rim. From the second ring on, also twist the focus ring until the image is sharp.",
+      "controlsDesktop": "Drag a ring to turn it. Twist the focus ring, scroll, or use the arrow or WASD keys.",
+      "controlsTouch": "Drag a ring to turn it. From the second ring on, twist the focus ring too.",
+      "warmth": "When warm, the rings click gently into place. When cold, they're stricter and show exact angles."
+    },
+    "spectral_prism": {
+      "styleEmission": "bright lines",
+      "styleAbsorption": "dark gaps",
+      "pick": "Pick {n} elements whose lines match the {style} at the top.",
+      "find": "Find the {n} elements in this light. Green dots above your mix mean a line matches.",
+      "slide": "Pick {n} elements, then slide your mix until every line turns green.",
+      "dossier": "Light from {target} split and read: what it's made of, and how fast it's moving ({variant}).",
+      "principle": "Every element leaves its own set of lines in light, like a barcode. When the source moves away, the whole set slides toward red; when it comes closer, toward blue.",
+      "goal": "Match the light at the top by picking elements. In the last round the pattern has slid, so slide your mix to meet it.",
+      "controlsDesktop": "Click element cards (or keys 1–6) to add them. In the last round, drag your mix or its slider, scroll, or use the arrow keys.",
+      "controlsTouch": "Tap element cards to add them. In the last round, drag your mix or its slider.",
+      "warmth": "When warm, lines lock more easily. When cold, it's stricter and shows exact speeds.",
+      "sliderLabel": "← BLUE · SLIDER · RED →"
+    },
+    "pulsar_echo": {
+      "wait": "Wait for the beam to reach the glowing knot.",
+      "catch": "Tap the moment the beam crosses the glowing knot. {done} of {n}.",
+      "catchTwin": "There are two beams now. Catch either one as it crosses the knot. {done} of {n}.",
+      "slip": "The beat will stutter. Watch for the amber flicker and keep catching the beam. {done} of {n}.",
+      "surge": "The spin will jump. Watch for the amber flicker and keep catching the beam. {done} of {n}.",
+      "dossier": "A spinning dead star timed beat for beat ({period} ms) across three bright knots on {target}.",
+      "principle": "A collapsed star spins many times a second and sweeps a beam like a lighthouse. Now and then it stutters or jumps, and the beat slips.",
+      "goal": "Catch the beam as it crosses each glowing knot. Later the star gets a second beam, then starts to stutter.",
+      "controlsDesktop": "Click anywhere or press Space or Enter as the beam crosses the knot.",
+      "controlsTouch": "Tap anywhere when the shrinking ring closes on the glowing knot.",
+      "warmth": "When warm, you get a wider moment to catch it. When cold, the moment is narrower and shows your timing in milliseconds."
     }
   }
 }
