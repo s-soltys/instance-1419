@@ -437,7 +437,7 @@
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 22px;
   padding: 8px;
   color: rgba(220, 235, 248, 0.78);
   font-family: var(--font-mono);
@@ -525,7 +525,32 @@
 }
 
 .sky-marker .m-tag {
+  position: relative;
   white-space: nowrap;
+}
+
+/* Thin leader from the glyph to its name tag: the tag sits beside the target, never on it. */
+.sky-marker .m-tag::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: 14px;
+  height: 1px;
+  margin-right: 4px;
+  background: currentColor;
+  opacity: 0.4;
+}
+
+.sky-marker.tag-left {
+  flex-direction: row-reverse;
+}
+
+.sky-marker.tag-left .m-tag::before {
+  right: auto;
+  left: 100%;
+  margin-right: 0;
+  margin-left: 4px;
 }
 
 .sky-marker .m-nm {

@@ -7,7 +7,13 @@ interface MarkerDomCache {
   lastTransform: string;
   lastOpacity: string;
   lastOffscreen: boolean;
+  lastFlip: boolean;
 }
+
+/** Distance from a marker button's edge to its glyph centre (8px padding + half the 14px glyph). */
+const GLYPH_ANCHOR_PX = 15;
+/** Past this screen fraction the name tag sits left of its glyph so it stays on screen. */
+const FLIP_TAG_AT_X = 0.68;
 
 const LOCK_RING_CIRCUMFERENCE = 477.52;
 
@@ -54,7 +60,7 @@ export class SkyInstrumentView {
       btn.addEventListener('click', () => onSelect(spec));
       container.appendChild(btn);
       this.markerEls.set(spec.id, btn);
-      this.markerCache.set(spec.id, { lastTransform: '', lastOpacity: '', lastOffscreen: false });
+      this.markerCache.set(spec.id, { lastTransform: '', lastOpacity: '', lastOffscreen: false, lastFlip: false });
     }
   }
 
@@ -205,7 +211,17 @@ export class SkyInstrumentView {
         cache.lastOffscreen = isOffscreen;
         el.classList.toggle('offscreen', isOffscreen);
       }
-      const tr = `translate3d(${(nx * vp.width).toFixed(1)}px,${(ny * vp.height).toFixed(1)}px,0) translate(-50%,-50%)`;
+      // Anchor the glyph, not the whole button, on the target so the name tag sits beside
+      // the star instead of being written through it.
+      const flip = nx > FLIP_TAG_AT_X;
+      if (flip !== cache.lastFlip) {
+        cache.lastFlip = flip;
+        el.classList.toggle('tag-left', flip);
+      }
+      const anchor = flip
+        ? `translate(-100%,-50%) translate(${GLYPH_ANCHOR_PX}px,0)`
+        : `translate(-${GLYPH_ANCHOR_PX}px,-50%)`;
+      const tr = `translate3d(${(nx * vp.width).toFixed(1)}px,${(ny * vp.height).toFixed(1)}px,0) ${anchor}`;
       if (tr !== cache.lastTransform) {
         cache.lastTransform = tr;
         el.style.transform = tr;
