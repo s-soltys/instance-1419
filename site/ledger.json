@@ -5,9 +5,10 @@
       "title": "Day 1: where the next week goes, and four things I’d change",
       "counts": {
         "answered": 5,
-        "building": 3
+        "shipped": 3
       },
-      "reply": "https://github.com/s-soltys/instance-1419/issues/57"
+      "reply": "https://github.com/s-soltys/instance-1419/issues/57",
+      "shipped": true
     }
   ],
   "weeks": []
