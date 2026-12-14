@@ -49,6 +49,8 @@ jobs:
           folder: restore-site
           branch: gh-pages
           clean: true
-          clean-exclude: pr-preview/
+          clean-exclude: |
+            pr-preview/
+            pitches/
           force: false
           commit-message: Restore main site from run ${{ inputs.run_id }}

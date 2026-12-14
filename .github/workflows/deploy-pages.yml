@@ -6,7 +6,8 @@ on:
   workflow_dispatch:
 
 # Main is published to the root of the gh-pages branch. PR previews live under
-# gh-pages:/pr-preview/pr-<N>/ (see pr-preview.yml) and are left untouched here.
+# gh-pages:/pr-preview/pr-<N>/ (see pr-preview.yml) and daily pitch ballots under gh-pages:/pitches/
+# (published from the `pitches` branch) are left untouched here.
 permissions:
   contents: write
 
@@ -71,6 +72,8 @@ jobs:
           folder: dist
           branch: gh-pages
           clean: true
-          clean-exclude: pr-preview/
+          clean-exclude: |
+            pr-preview/
+            pitches/
           force: false
           commit-message: Deploy main @ ${{ github.sha }}
