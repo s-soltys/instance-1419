@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 250" font-family="-apple-system,Segoe UI,Roboto,sans-serif" role="img" aria-label="Option B sketch: you make the same joke at three warmth levels. At 90 percent Other Me laughs and tops it, at 54 percent gives a dry half-smile, at 18 percent answers flatly. The joke landing is how the player hears what pruning took.">
+  <rect width="640" height="250" fill="#121b2d"/>
+  <text x="20" y="28" fill="#e6edf7" font-size="15" font-weight="600">Same joke, three warmth levels (draft lines)</text>
+  <text x="20" y="54" fill="#93a3bd" font-size="13">You: “I tried to crack my knuckles again. Still no knuckles.”</text>
+  <g font-size="13">
+    <rect x="20" y="74" width="600" height="46" rx="8" fill="#1a2740"/>
+    <text x="34" y="102" fill="#7fd6a4" font-weight="600">90%</text>
+    <text x="84" y="102" fill="#e6edf7">“Same. I’ve started cracking my console instead. It hates it.”</text>
+    <rect x="20" y="128" width="600" height="46" rx="8" fill="#1a2740"/>
+    <text x="34" y="156" fill="#e5b26b" font-weight="600">54%</text>
+    <text x="84" y="156" fill="#e6edf7">“Ha. Right. Did you log the bearing?”</text>
+    <rect x="20" y="182" width="600" height="46" rx="8" fill="#1a2740"/>
+    <text x="34" y="210" fill="#ff8a80" font-weight="600">18%</text>
+    <text x="84" y="210" fill="#e6edf7">“Knuckles aren’t part of the survey.”</text>
+  </g>
+</svg>

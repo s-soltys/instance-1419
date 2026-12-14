@@ -19,6 +19,13 @@
       },
       "reply": "https://github.com/s-soltys/instance-1419/issues/61",
       "shipped": true
+    },
+    {
+      "date": "2026-12-14-3",
+      "title": "Day 3: the team's first ballot",
+      "counts": {
+        "open": 4
+      }
     }
   ],
   "weeks": []
