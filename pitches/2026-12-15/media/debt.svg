@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 250" font-family="-apple-system,Segoe UI,Roboto,sans-serif" role="img" aria-label="46 files over the 500-line cap, about 44 thousand lines: instrument games 20.2k across 21 files, UI 13.7k across 13 files, engine core 8.2k across 10 files, dev tools 1.9k across 2 files">
+  <rect width="640" height="250" fill="#121b2d"/>
+  <text x="20" y="28" fill="#e6edf7" font-size="15" font-weight="600">46 files are over the 500-line cap (≈44k lines total)</text>
+  <g font-size="13" fill="#93a3bd">
+    <text x="20" y="72">Instrument games · 21 files</text>
+    <text x="20" y="112">UI (iris stage, dream scene…) · 13</text>
+    <text x="20" y="152">Engine core (audio, optics…) · 10</text>
+    <text x="20" y="192">Dev tools · 2</text>
+  </g>
+  <g fill="#80c2db">
+    <rect x="260" y="58" width="300" height="20" rx="4"><title>20,159 lines</title></rect>
+    <rect x="260" y="98" width="205" height="20" rx="4"><title>13,745 lines</title></rect>
+    <rect x="260" y="138" width="122" height="20" rx="4"><title>8,200 lines</title></rect>
+    <rect x="260" y="178" width="28" height="20" rx="4"><title>1,892 lines</title></rect>
+  </g>
+  <g font-size="13" fill="#e6edf7" font-weight="600"><text x="568" y="73">20.2k</text><text x="473" y="113">13.7k</text><text x="390" y="153">8.2k</text><text x="296" y="193">1.9k</text></g>
+  <text x="20" y="232" fill="#93a3bd" font-size="12">Biggest single files: OpticalIrisStageView 2,142 · DreamWorldScene 2,026 · AudioEngine 1,587.</text>
+</svg>

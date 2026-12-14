@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" font-family="-apple-system,Segoe UI,Roboto,sans-serif" role="img" aria-label="51 merged pull requests: 34 architecture and performance, 9 player-facing, 8 pipeline and tooling. Story written for 1 of 6 shifts.">
+  <rect width="640" height="300" fill="#121b2d"/>
+  <text x="20" y="30" fill="#e6edf7" font-size="16" font-weight="600">What the last 51 merged PRs went into (Nov 26 – Dec 6)</text>
+  <g font-size="13" fill="#93a3bd">
+    <text x="20" y="72">Architecture &amp; performance</text>
+    <text x="20" y="112">Player-facing: story, art, voice, feel</text>
+    <text x="20" y="152">Pipeline &amp; tooling</text>
+  </g>
+  <g>
+    <rect x="270" y="58" width="300" height="20" rx="4" fill="#ebb062"><title>Architecture &amp; performance: 34 PRs</title></rect>
+    <rect x="270" y="98" width="79" height="20" rx="4" fill="#ebb062" opacity=".55"><title>Player-facing: 9 PRs</title></rect>
+    <rect x="270" y="138" width="71" height="20" rx="4" fill="#ebb062" opacity=".55"><title>Pipeline &amp; tooling: 8 PRs</title></rect>
+  </g>
+  <g font-size="13" fill="#e6edf7" font-weight="600">
+    <text x="578" y="73">34</text><text x="357" y="113">9</text><text x="349" y="153">8</text>
+  </g>
+  <line x1="20" y1="185" x2="620" y2="185" stroke="#24324f"/>
+  <text x="20" y="214" fill="#e6edf7" font-size="14" font-weight="600">Story written so far</text>
+  <g font-size="12">
+    <rect x="20" y="228" width="94" height="30" rx="4" fill="#6fd6b6"/><text x="67" y="248" text-anchor="middle" fill="#0b1220" font-weight="700">Shift 1</text>
+    <rect x="118" y="228" width="94" height="30" rx="4" fill="none" stroke="#24324f"/><text x="165" y="248" text-anchor="middle" fill="#93a3bd">Shift 2</text>
+    <rect x="216" y="228" width="94" height="30" rx="4" fill="none" stroke="#24324f"/><text x="263" y="248" text-anchor="middle" fill="#93a3bd">Shift 3</text>
+    <rect x="314" y="228" width="94" height="30" rx="4" fill="none" stroke="#24324f"/><text x="361" y="248" text-anchor="middle" fill="#93a3bd">Shift 4</text>
+    <rect x="412" y="228" width="94" height="30" rx="4" fill="none" stroke="#24324f"/><text x="459" y="248" text-anchor="middle" fill="#93a3bd">Shift 5</text>
+    <rect x="510" y="228" width="110" height="30" rx="4" fill="none" stroke="#24324f"/><text x="565" y="248" text-anchor="middle" fill="#93a3bd">Shift 6 + endings</text>
+  </g>
+  <text x="20" y="284" fill="#93a3bd" font-size="12">244 spoken lines, about 3,600 words. A 2-hour game needs roughly 4–5× that.</text>
+</svg>
