@@ -238,7 +238,7 @@
      ]
     }
    ],
-   "status": "building"
+   "status": "shipped"
   },
   {
    "id": "stranger-test",
@@ -277,5 +277,49 @@
    "blockedReason": "Playwright MCP on the Mac needs a newer Chromium; waiting on his OK to install it."
   }
  ],
- "reply": "https://github.com/s-soltys/instance-1419/issues/63"
+ "reply": "https://github.com/s-soltys/instance-1419/issues/63",
+ "outcomes": {
+  "title": "Shipped",
+  "summary": "The survey card is in plain words. The other answers became Day 4 pitches, and the AI playtest is rerunning on your Mac after the browser fix.",
+  "items": [
+   {
+    "pitch": "survey-card",
+    "status": "shipped",
+    "title": "Survey card in plain words",
+    "text": "“Lock onto home: Sol and Alpha Centauri, behind us. Match M57’s light. Then check the straight line behind Cluster J1419-A.” REQ is gone and OPT now reads OPTIONAL. An independent critic approved it, and its one tweak (“look at” → “check”) was applied.",
+    "pr": "https://github.com/s-soltys/instance-1419/pull/64",
+    "try": "https://s-soltys.github.io/instance-1419/",
+    "blocks": [
+     {
+      "type": "image",
+      "src": "media/mandate_now.jpg",
+      "caption": "Before"
+     },
+     {
+      "type": "image",
+      "src": "media/mandate_a.jpg",
+      "caption": "After (the final text says “check”)"
+     }
+    ]
+   },
+   {
+    "pitch": "finish-audit",
+    "status": "answered",
+    "title": "Only the Prologue looked unfinished",
+    "text": "Three mock-ups for finishing it are in Day 4."
+   },
+   {
+    "pitch": "other-me-laughs",
+    "status": "answered",
+    "title": "A running gag",
+    "text": "Pick the bit in Day 4."
+   },
+   {
+    "pitch": "stranger-test",
+    "status": "blocked",
+    "title": "AI playtest: browser fix, rerunning",
+    "text": "The first try stopped because the Mac’s Playwright browser was one build behind. You approved the install, and the rerun’s findings go into the next ballot."
+   }
+  ]
+ }
 }

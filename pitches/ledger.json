@@ -25,10 +25,11 @@
       "title": "Day 3: the team's first ballot",
       "counts": {
         "answered": 2,
-        "building": 1,
+        "shipped": 1,
         "blocked": 1
       },
-      "reply": "https://github.com/s-soltys/instance-1419/issues/63"
+      "reply": "https://github.com/s-soltys/instance-1419/issues/63",
+      "shipped": true
     },
     {
       "date": "2026-12-14-4",
