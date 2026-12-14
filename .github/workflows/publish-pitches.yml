@@ -1,0 +1,36 @@
+name: Publish pitches
+
+# Publishes site/ from this branch to gh-pages:/pitches/ (https://s-soltys.github.io/instance-1419/pitches/).
+# Main's deploy keeps pitches/ (clean-exclude), so the game deploy and PR previews never touch it.
+on:
+  push:
+    branches: [pitches]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages-pitches
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check pitch data
+        run: node tools/build.mjs
+      - name: Publish to gh-pages/pitches
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: site
+          branch: gh-pages
+          target-folder: pitches
+          clean: true
+          force: false
+          commit-message: Publish pitches @ ${{ github.sha }}

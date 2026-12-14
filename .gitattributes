@@ -1,0 +1,6 @@
+# Media is stored directly in git, NOT LFS: cloud sessions can't reach the LFS host, and Pages
+# needs real files. Keep each day's media under ~1.5 MB (jpg q80, short clips).
+*.jpg -filter -diff -merge binary
+*.png -filter -diff -merge binary
+*.mp4 -filter -diff -merge binary
+*.webm -filter -diff -merge binary
