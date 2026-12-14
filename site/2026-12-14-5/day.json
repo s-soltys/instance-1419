@@ -1,7 +1,7 @@
 {
  "date": "2026-12-14-5",
- "title": "Sprint plan: Tue 15 – Sat 19 December",
- "intro": "A five-day sprint that stays inside the daily cycle. Each morning’s ballot shows what shipped the day before and asks what it needs from you, and the build flow ships your picks. Adjust the plan with the three questions below. [Day 4](https://s-soltys.github.io/instance-1419/pitches/2026-12-14-4/) (prologue, running gag, HUD wording) is still open; answer it and Thursday builds your picks.",
+ "title": "Sprint plan: Tue 15 – Sat 19 December (replaced by the next page)",
+ "intro": "**Replaced.** You said this plan leaned too hard on playtesting and gave you too little to react to. The new plan is on [the next page](../2026-12-14-6/). A five-day sprint that stays inside the daily cycle. Each morning’s ballot shows what shipped the day before and asks what it needs from you, and the build flow ships your picks. Adjust the plan with the three questions below. [Day 4](https://s-soltys.github.io/instance-1419/pitches/2026-12-14-4/) (prologue, running gag, HUD wording) is still open; answer it and Thursday builds your picks.",
  "team": [
   {
    "owner": "qa",
@@ -74,7 +74,8 @@
      "label": "Add Shift 2 in parallel",
      "summary": "The same five days, plus the Storyteller drafting the Shift 2 script alongside. More gets done, but there are two things to review each day."
     }
-   ]
+   ],
+   "status": "declined"
   },
   {
    "id": "findings",
@@ -115,7 +116,8 @@
      "type": "callout",
      "text": "**Checked and left alone:** a dev-console skip still shows “CLEAN LOCK”, but only the dev tool can trigger it. “SMACS 0723” is the real JWST image credit. 1280 vs 1180 nm is fine, because the readout shows your slider, which is inside the window."
     }
-   ]
+   ],
+   "status": "parked"
   },
   {
    "id": "exit-test",
@@ -142,7 +144,8 @@
      "summary": "No AI run. You play Shift 1 on Friday and write notes on the ballot."
     }
    ],
-   "why": "Today’s run gives us a baseline: 4/10, stuck in the dream, 13 console assists. The same test on Friday shows whether the sprint worked."
+   "why": "Today’s run gives us a baseline: 4/10, stuck in the dream, 13 console assists. The same test on Friday shows whether the sprint worked.",
+   "status": "parked"
   }
  ]
 }
