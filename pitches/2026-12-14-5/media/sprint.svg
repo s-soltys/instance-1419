@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" font-family="-apple-system,Segoe UI,Roboto,sans-serif" role="img" aria-label="Five-day sprint: Tuesday unstick the dream, Wednesday clear instruments, Thursday finish the look, Friday stranger test, Saturday close or carry over.">
+<rect width="760" height="250" fill="#121b2d"/>
+<text x="20" y="30" fill="#e6edf7" font-size="15" font-weight="600">Sprint goal: a stranger finishes Shift 1, and every screen looks finished</text>
+<rect x="20" y="48" width="140" height="185" rx="10" fill="#1a2740"/>
+<rect x="20" y="48" width="140" height="5" rx="2" fill="#ff8a80"/>
+<text x="30" y="76" fill="#ff8a80" font-size="12" font-weight="600">Tue 15</text>
+<text x="30" y="96" fill="#e6edf7" font-size="13" font-weight="600">Unstick the dream</text>
+<text x="30" y="124" fill="#c8d3e3" font-size="11.5">Dream 1 exit fix</text>
+<text x="30" y="146" fill="#c8d3e3" font-size="11.5">Briefing says 90%</text>
+<text x="30" y="168" fill="#c8d3e3" font-size="11.5">Day 4 picks built</text>
+<rect x="168" y="48" width="140" height="185" rx="10" fill="#1a2740"/>
+<rect x="168" y="48" width="140" height="5" rx="2" fill="#e5b26b"/>
+<text x="178" y="76" fill="#e5b26b" font-size="12" font-weight="600">Wed 16</text>
+<text x="178" y="96" fill="#e6edf7" font-size="13" font-weight="600">Clear instruments</text>
+<text x="178" y="124" fill="#c8d3e3" font-size="11.5">Constellation counter</text>
+<text x="178" y="146" fill="#c8d3e3" font-size="11.5">+ slower replay</text>
+<text x="178" y="168" fill="#c8d3e3" font-size="11.5">Lens focus feedback</text>
+<rect x="316" y="48" width="140" height="185" rx="10" fill="#1a2740"/>
+<rect x="316" y="48" width="140" height="5" rx="2" fill="#7ec8e8"/>
+<text x="326" y="76" fill="#7ec8e8" font-size="12" font-weight="600">Thu 17</text>
+<text x="326" y="96" fill="#e6edf7" font-size="13" font-weight="600">Finish the look</text>
+<text x="326" y="124" fill="#c8d3e3" font-size="11.5">Prologue opening</text>
+<text x="326" y="146" fill="#c8d3e3" font-size="11.5">HUD plain words</text>
+<text x="326" y="168" fill="#c8d3e3" font-size="11.5">Gag planted in S1</text>
+<rect x="464" y="48" width="140" height="185" rx="10" fill="#1a2740"/>
+<rect x="464" y="48" width="140" height="5" rx="2" fill="#7fd6a4"/>
+<text x="474" y="76" fill="#7fd6a4" font-size="12" font-weight="600">Fri 18</text>
+<text x="474" y="96" fill="#e6edf7" font-size="13" font-weight="600">Stranger test</text>
+<text x="474" y="124" fill="#c8d3e3" font-size="11.5">AI playtest rerun</text>
+<text x="474" y="146" fill="#c8d3e3" font-size="11.5">(Haiku, ~$3.20)</text>
+<text x="474" y="168" fill="#c8d3e3" font-size="11.5">+ a human, optional</text>
+<rect x="612" y="48" width="140" height="185" rx="10" fill="#1a2740"/>
+<rect x="612" y="48" width="140" height="5" rx="2" fill="#c8a2f0"/>
+<text x="622" y="76" fill="#c8a2f0" font-size="12" font-weight="600">Sat 19</text>
+<text x="622" y="96" fill="#e6edf7" font-size="13" font-weight="600">Close or carry</text>
+<text x="622" y="124" fill="#c8d3e3" font-size="11.5">Fix what Friday found</text>
+<text x="622" y="146" fill="#c8d3e3" font-size="11.5">Before/after page</text>
+<text x="622" y="168" fill="#c8d3e3" font-size="11.5">Next sprint: your pick</text>
+</svg>

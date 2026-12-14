@@ -1,0 +1,148 @@
+{
+ "date": "2026-12-14-5",
+ "title": "Sprint plan: Tue 15 – Sat 19 December",
+ "intro": "A five-day sprint that stays inside the daily cycle. Each morning’s ballot shows what shipped the day before and asks what it needs from you, and the build flow ships your picks. Adjust the plan with the three questions below. [Day 4](https://s-soltys.github.io/instance-1419/pitches/2026-12-14-4/) (prologue, running gag, HUD wording) is still open; answer it and Thursday builds your picks.",
+ "team": [
+  {
+   "owner": "qa",
+   "status": "worried",
+   "note": "Owns the goal. The AI stranger got stuck in Dream 1, so nobody can finish Shift 1 unaided yet. Tuesday is about that."
+  },
+  {
+   "owner": "ux",
+   "status": "on-track",
+   "note": "Wednesday: constellation counter and replay, lens feedback. Thursday: plain words across the HUD."
+  },
+  {
+   "owner": "art",
+   "status": "on-track",
+   "note": "Thursday: the Prologue opening, in whichever of the Day 4 variants you pick."
+  },
+  {
+   "owner": "storyteller",
+   "status": "on-track",
+   "note": "Thursday: plant the running gag in Shift 1 once you pick the bit. Later shifts get it as they’re built."
+  },
+  {
+   "owner": "audio",
+   "status": "on-track",
+   "note": "A gag line or rewritten dream lines would need new voice takes. I’ll ask before any voice generation, as always."
+  },
+  {
+   "owner": "architect",
+   "status": "on-track",
+   "note": "Every fix gets a test so the dream lock can’t come back. No refactors planned."
+  }
+ ],
+ "pitches": [
+  {
+   "id": "sprint-goal",
+   "owner": "producer",
+   "short": "Sprint goal",
+   "area": "Process",
+   "effort": "5 days",
+   "title": "The plan: a stranger finishes Shift 1, and every screen looks finished",
+   "why": "This follows your ship-bar order: pacing stays as it is (your call on Day 2), then the look (the Prologue), then clear instruments (the playtest findings). Audio is untouched unless new lines need voicing. The release build already passes its check.",
+   "blocks": [
+    {
+     "type": "svg",
+     "src": "media/sprint.svg"
+    },
+    {
+     "type": "text",
+     "text": "**Tue 15 · Unstick the dream.** Find out why the AI couldn’t leave Dream 1 and fix it, with a test. Change the briefing’s “WARMTH BASELINE 70%” to match the Overseer’s ninety. Build your Day 4 picks if they’re in.\n\n**Wed 16 · Clear instruments.** Keep the constellation counter visible after a miss and slow the replay down. Give lens focus clearer feedback, and fix its PASS IV vs 3 OF 3 mismatch.\n\n**Thu 17 · Finish the look.** The Prologue opening, plain words across the HUD, and the running gag’s first beat in Shift 1, all following your Day 4 picks.\n\n**Fri 18 · Stranger test.** Rerun the Haiku playtest on your Mac (about $3.20, 30 minutes). Pass means it reaches the end of Shift 1 with no console help on the dream.\n\n**Sat 19 · Close or carry.** Fix what Friday found, post a before/after page, and you pick the next sprint: start Shift 2, or keep polishing."
+    },
+    {
+     "type": "callout",
+     "text": "**Your decision points:** today’s three questions, the Day 4 ballot (by Wednesday night for Thursday), a yes or no on voice takes if any line changes, and Saturday’s choice of next sprint."
+    }
+   ],
+   "question": "Go with this plan?",
+   "variants": [
+    {
+     "key": "A",
+     "label": "Yes, as drawn",
+     "summary": "Five days, in the order above.\n\n**My pick.**"
+    },
+    {
+     "key": "B",
+     "label": "Bugs only, three days",
+     "summary": "Tuesday to Thursday: the dream, the instruments, then the stranger test. The Prologue and HUD wording wait for the next sprint."
+    },
+    {
+     "key": "C",
+     "label": "Add Shift 2 in parallel",
+     "summary": "The same five days, plus the Storyteller drafting the Shift 2 script alongside. More gets done, but there are two things to review each day."
+    }
+   ]
+  },
+  {
+   "id": "findings",
+   "owner": "qa",
+   "short": "Playtest findings",
+   "area": "Clarity",
+   "effort": "S each",
+   "multi": true,
+   "title": "Which playtest findings go into this sprint?",
+   "why": "Each one is labelled with what I checked in the code. Tick the ones to fix this sprint. All four are in the plan as drawn.",
+   "question": "Fix these",
+   "variants": [
+    {
+     "key": "A",
+     "label": "Stuck in Dream 1",
+     "summary": "After the one memory, the AI found no way to wake, and clicking the memory again replayed it. **Not checked yet**, and it’s the top suspect. If a player can’t leave the dream, Shift 1 can’t be finished."
+    },
+    {
+     "key": "B",
+     "label": "Briefing says 70%, the Overseer says ninety",
+     "summary": "**Confirmed** (`WakeupBriefingCanvas.ts`). One number."
+    },
+    {
+     "key": "C",
+     "label": "Constellation counter and replay",
+     "summary": "The “X of N” counter disappears after a wrong tap, REPLAY silently resets progress, and the replay is too fast to read. **Not checked yet.** It matches the “watch again is easy to miss” edge from Day 2."
+    },
+    {
+     "key": "D",
+     "label": "Lens focus feedback",
+     "summary": "Hard to tell when you’re close, and the header says PASS IV while the scan card says 3 OF 3. **Not checked yet.**"
+    }
+   ],
+   "alts": [],
+   "notePrompt": "Anything else you saw yourself?",
+   "blocks": [
+    {
+     "type": "callout",
+     "text": "**Checked and left alone:** a dev-console skip still shows “CLEAN LOCK”, but only the dev tool can trigger it. “SMACS 0723” is the real JWST image credit. 1280 vs 1180 nm is fine, because the readout shows your slider, which is inside the window."
+    }
+   ]
+  },
+  {
+   "id": "exit-test",
+   "owner": "qa",
+   "short": "Friday test",
+   "area": "Process",
+   "effort": "about $3.20",
+   "title": "How do we call the sprint done on Friday?",
+   "question": "Friday’s test",
+   "variants": [
+    {
+     "key": "A",
+     "label": "AI rerun on your Mac",
+     "summary": "The same Haiku run as today. Pass means it reaches the end of Shift 1 without console help on the dream. You only approve the Remote Control prompt.\n\n**My pick.**"
+    },
+    {
+     "key": "B",
+     "label": "AI rerun plus one human",
+     "summary": "As A, and you send the live link to one person who has never played. Their notes go in Saturday’s ballot."
+    },
+    {
+     "key": "C",
+     "label": "You play it yourself",
+     "summary": "No AI run. You play Shift 1 on Friday and write notes on the ballot."
+    }
+   ],
+   "why": "Today’s run gives us a baseline: 4/10, stuck in the dream, 13 console assists. The same test on Friday shows whether the sprint worked."
+  }
+ ]
+}
