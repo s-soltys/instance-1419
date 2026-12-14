@@ -103,7 +103,7 @@
      "None for now"
     ]
    ],
-   "status": "building"
+   "status": "shipped"
   },
   {
    "id": "who-is-funny",
@@ -247,5 +247,61 @@
    "status": "answered"
   }
  ],
- "reply": "https://github.com/s-soltys/instance-1419/issues/61"
+ "reply": "https://github.com/s-soltys/instance-1419/issues/61",
+ "outcomes": {
+  "title": "Shipped",
+  "summary": "All six answered. One code change, the team panel set up, and four standing answers recorded.",
+  "items": [
+   {
+    "pitch": "rough-edges",
+    "status": "shipped",
+    "title": "Sky names sit beside their star",
+    "text": "The glyph is now anchored on the target and the name sits beside it with a thin leader line. Near the right edge the name flips to the left so it stays on screen.",
+    "pr": "https://github.com/s-soltys/instance-1419/pull/62",
+    "try": "https://s-soltys.github.io/instance-1419/",
+    "blocks": [
+     {
+      "type": "image",
+      "src": "media/sky_overlap.jpg",
+      "caption": "Before: the name was written through the star."
+     },
+     {
+      "type": "image",
+      "src": "media/sky_after.jpg",
+      "caption": "After: the name sits beside the star, joined by a leader line."
+     }
+    ]
+   },
+   {
+    "pitch": "team-roster",
+    "status": "shipped",
+    "title": "Six owners, each with memory",
+    "text": "Storyteller, UX & feel, Art, Audio & voice, Architect, and QA & playtest. Each has its own memory, seeded from your Antigravity history and your answers so far. From tomorrow every pitch shows its owner, and the ballot opens with a one-line status per owner."
+   },
+   {
+    "pitch": "who-is-funny",
+    "status": "answered",
+    "title": "Other Me gets the laughs",
+    "text": "Saved for the Storyteller. The Overseer stays dry and the spouse stays warm."
+   },
+   {
+    "pitch": "ship-bar",
+    "status": "answered",
+    "title": "Your ship-quality order",
+    "text": "Pacing first, then finish, then audio, then clear instruments, then a clean release build, with phone last. The QA owner uses this order."
+   },
+   {
+    "pitch": "shift1-length",
+    "status": "answered",
+    "title": "Shift 1 length stays",
+    "text": "No trims for now."
+   },
+   {
+    "pitch": "team-cadence",
+    "status": "answered",
+    "title": "One daily cycle",
+    "text": "Going with what you said in chat: daily only, with no Monday or Sunday meetings."
+   }
+  ]
+ }
 }
