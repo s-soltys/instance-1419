@@ -42,7 +42,7 @@
     "src/ui/endgame/EndgameCinematicView.ts": 1032,
     "src/ui/endgame/plaqueRuntimeRenderer.ts": 910,
     "src/ui/views/CodexView.ts": 565,
-    "src/ui/views/DialogueFeedView.ts": 982,
+    "src/ui/views/DialogueFeedView.ts": 950,
     "src/ui/views/MinigameHostView.ts": 809,
     "src/ui/views/OpticalIrisStageView.ts": 2142,
     "src/ui/views/SettingsView.ts": 552,

@@ -11,45 +11,13 @@ import type { DialoguePacingSetting } from '../../engine/SettingsStore';
 import type { StateStore } from '../../engine/StateStore';
 import type { TelemetryLogger } from '../../engine/TelemetryLogger';
 import type { VoiceEngine, VoiceRequest } from '../../engine/voice/VoiceEngine';
+import { escapeHtml, formatInlineHighlights, speakerLabel, stripInlineHighlights } from '../kit/dialogueText';
 
 const CHAR_MAP = characters;
 
 export type DialogueChannel = 'dream' | 'comms' | 'overseer' | 'future' | 'prologue';
 
-export function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-/**
- * Safely converts inline [[warm:...]] and [[cold:...]] literary temperature cues
- * into styled spans while HTML-escaping all surrounding text.
- */
-export function formatInlineHighlights(raw: string): string {
-  return escapeHtml(raw)
-    .replace(
-      /\[\[target:([a-z0-9_]+)(?:::|\|)([^\]]+)\]\]/gi,
-      (_match, targetId: string, label: string) =>
-        `<button class="dialogue-target-link" data-target-link="${targetId}" type="button" title="Zoom directly to target in sky"><span class="dtl-glyph" aria-hidden="true">⌖</span>${label}<span class="dtl-arrow" aria-hidden="true">↗</span></button>`
-    )
-    .replace(
-      /\[\[(warm|cold):([^\]]+)\]\]/g,
-      (_match, tone: string, inner: string) => `<span class="hl-${tone}">${inner}</span>`
-    );
-}
-
-/**
- * Strips inline [[warm:...]] / [[cold:...]] / [[target:id::...]] markers to plain prose for TTS playback.
- */
-export function stripInlineHighlights(raw: string): string {
-  return raw
-    .replace(/\[\[target:[a-z0-9_]+(?:::|\|)([^\]]+)\]\]/gi, '$1')
-    .replace(/\[\[(?:warm|cold):([^\]]+)\]\]/g, '$1');
-}
+export { escapeHtml, formatInlineHighlights, stripInlineHighlights } from '../kit/dialogueText';
 
 function inferChannel(scrollSel: string): DialogueChannel {
   if (scrollSel.includes('comms')) return 'comms';
@@ -551,7 +519,7 @@ export class DialogueFeedView {
     const displayName =
       channel === 'prologue' && entry.speaker === 'phantom_upload_witness'
         ? 'INTAKE ASSISTANT'
-        : ch.displayName;
+        : speakerLabel(ch, this.store.getState().maxHumanity);
     const headHtml = isContinuation
       ? replayBtn
       : `

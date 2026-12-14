@@ -27,6 +27,8 @@ export interface CharacterSpec {
   faceAnchor?: number[];
   postureVariants?: string[];
   tableaus?: Record<string, TableauVariant>;
+  /** Speaker labels by warmth ceiling, highest first; below every tier the `displayName` shows. */
+  warmthLabels?: { atLeast: number; label: string }[];
 }
 
 /** One persona room in `dream_world.json`. */
