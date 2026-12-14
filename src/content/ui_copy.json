@@ -31,6 +31,7 @@
     "newRunConfirm": "Begin a new run from the prologue?"
   },
   "sky": {
+    "optionalTag": "OPTIONAL",
     "idleDragCue": "drag sky",
     "zoomCue": "scroll to focus",
     "irCue": "sweep to near-ir",
