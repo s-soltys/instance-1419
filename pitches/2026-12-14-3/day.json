@@ -153,7 +153,8 @@
      "They all look finished"
     ]
    ],
-   "notePrompt": "What gives it away? (e.g. empty space, type, colour, motion)"
+   "notePrompt": "What gives it away? (e.g. empty space, type, colour, motion)",
+   "status": "answered"
   },
   {
    "id": "other-me-laughs",
@@ -188,7 +189,8 @@
      "summary": "On a shared channel, Other Me cuts into the Overseer’s audit with one line, and the Overseer answers dryly. It’s funny and builds the alliance, but it needs a new beat type (an interruption) in the flow."
     }
    ],
-   "notePrompt": "Any bit you already love, or a line that should never be a joke?"
+   "notePrompt": "Any bit you already love, or a line that should never be a joke?",
+   "status": "answered"
   },
   {
    "id": "survey-card",
@@ -235,7 +237,8 @@
       }
      ]
     }
-   ]
+   ],
+   "status": "building"
   },
   {
    "id": "stranger-test",
@@ -269,7 +272,10 @@
      "label": "Both",
      "summary": "The AI run tonight, then a human run after its fixes land."
     }
-   ]
+   ],
+   "status": "blocked",
+   "blockedReason": "Playwright MCP on the Mac needs a newer Chromium; waiting on his OK to install it."
   }
- ]
+ ],
+ "reply": "https://github.com/s-soltys/instance-1419/issues/63"
 }

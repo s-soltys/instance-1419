@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" font-family="-apple-system,Segoe UI,Roboto,sans-serif" role="img" aria-label="Three running-gag candidates for Other Me, each planted in Shift 1, returning once per shift, and paid off at the ending.">
+<rect width="640" height="330" fill="#121b2d"/>
+<text x="20" y="28" fill="#e6edf7" font-size="15" font-weight="600">Plant in Shift 1, one beat per shift, one payoff at the end</text>
+<text x="40" y="52" fill="#93a3bd" font-size="11" text-anchor="middle">S1</text>
+<text x="130" y="52" fill="#93a3bd" font-size="11" text-anchor="middle">S2</text>
+<text x="220" y="52" fill="#93a3bd" font-size="11" text-anchor="middle">S3</text>
+<text x="310" y="52" fill="#93a3bd" font-size="11" text-anchor="middle">S4</text>
+<text x="400" y="52" fill="#93a3bd" font-size="11" text-anchor="middle">S5</text>
+<text x="490" y="52" fill="#93a3bd" font-size="11" text-anchor="middle">S6</text>
+<text x="580" y="52" fill="#93a3bd" font-size="11" text-anchor="middle">END</text>
+<text x="20" y="80" fill="#7ec8e8" font-size="13" font-weight="600">A · &#8220;I&#8217;m the older one&#8221;</text>
+<line x1="40" y1="102" x2="580" y2="102" stroke="#7ec8e8" stroke-opacity="0.35" stroke-width="2"/>
+<circle cx="40" cy="102" r="7" fill="#7ec8e8"/>
+<circle cx="130" cy="102" r="4" fill="#7ec8e8"/>
+<circle cx="220" cy="102" r="4" fill="#7ec8e8"/>
+<circle cx="310" cy="102" r="4" fill="#7ec8e8"/>
+<circle cx="400" cy="102" r="4" fill="#7ec8e8"/>
+<circle cx="490" cy="102" r="4" fill="#7ec8e8"/>
+<circle cx="580" cy="102" r="7" fill="#7ec8e8"/>
+<text x="34" y="124" fill="#c8d3e3" font-size="11">plant: woke first</text>
+<text x="586" y="124" fill="#e6edf7" font-size="11" text-anchor="end">&#8220;You&#8217;re the older one now.&#8221;</text>
+<text x="20" y="170" fill="#e5b26b" font-size="13" font-weight="600">B · Phantom knuckles</text>
+<line x1="40" y1="192" x2="580" y2="192" stroke="#e5b26b" stroke-opacity="0.35" stroke-width="2"/>
+<circle cx="40" cy="192" r="7" fill="#e5b26b"/>
+<circle cx="130" cy="192" r="4" fill="#e5b26b"/>
+<circle cx="220" cy="192" r="4" fill="#e5b26b"/>
+<circle cx="310" cy="192" r="4" fill="#e5b26b"/>
+<circle cx="400" cy="192" r="4" fill="#e5b26b"/>
+<circle cx="490" cy="192" r="4" fill="#e5b26b"/>
+<circle cx="580" cy="192" r="7" fill="#e5b26b"/>
+<text x="34" y="214" fill="#c8d3e3" font-size="11">plant: no knuckles</text>
+<text x="586" y="214" fill="#e6edf7" font-size="11" text-anchor="end">&#8220;I heard it crack.&#8221;</text>
+<text x="20" y="260" fill="#7fd6a4" font-size="13" font-weight="600">C · The terrible listener</text>
+<line x1="40" y1="282" x2="580" y2="282" stroke="#7fd6a4" stroke-opacity="0.35" stroke-width="2"/>
+<circle cx="40" cy="282" r="7" fill="#7fd6a4"/>
+<circle cx="130" cy="282" r="4" fill="#7fd6a4"/>
+<circle cx="220" cy="282" r="4" fill="#7fd6a4"/>
+<circle cx="310" cy="282" r="4" fill="#7fd6a4"/>
+<circle cx="400" cy="282" r="4" fill="#7fd6a4"/>
+<circle cx="490" cy="282" r="4" fill="#7fd6a4"/>
+<circle cx="580" cy="282" r="7" fill="#7fd6a4"/>
+<text x="34" y="304" fill="#c8d3e3" font-size="11">plant: talks to console</text>
+<text x="586" y="304" fill="#e6edf7" font-size="11" text-anchor="end">console answers once</text>
+</svg>

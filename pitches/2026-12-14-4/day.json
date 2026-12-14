@@ -1,0 +1,172 @@
+{
+ "date": "2026-12-14-4",
+ "title": "Day 4: the prologue, Other Me’s running gag, and the last bits of jargon",
+ "intro": "Three pitches that follow from your Day 3 answers. You flagged the Prologue as the one screen that still looks unfinished, picked a running gag for Other Me, and chose plain words for the survey card.",
+ "team": [
+  {
+   "owner": "storyteller",
+   "status": "on-track",
+   "note": "Running gag chosen. Pitch 2 asks you to pick the bit."
+  },
+  {
+   "owner": "ux",
+   "status": "on-track",
+   "note": "Survey card in plain words is in review (PR 64). Pitch 3 covers the rest of the HUD jargon."
+  },
+  {
+   "owner": "art",
+   "status": "on-track",
+   "note": "Nine of ten screens passed your eye. Pitch 1 covers the Prologue."
+  },
+  {
+   "owner": "audio",
+   "status": "on-track",
+   "note": "Nothing spoken has changed. A running gag would add about one voiced line per shift later."
+  },
+  {
+   "owner": "architect",
+   "status": "on-track",
+   "note": "No debt items today."
+  },
+  {
+   "owner": "qa",
+   "status": "blocked",
+   "note": "The AI playtest stopped before the game: your Mac’s Playwright browser is one build behind. The fix is on the card in the thread."
+  }
+ ],
+ "pitches": [
+  {
+   "id": "prologue-polish",
+   "owner": "art",
+   "short": "Prologue polish",
+   "area": "Look",
+   "effort": "S–M",
+   "multi": true,
+   "title": "The Prologue opens on a black card. Here are three ways to finish it",
+   "why": "You flagged the Prologue on Day 3. The intake room itself holds up. What reads as unfinished is the first screen, one line of type on black, and the hard edge where the painting stops halfway across the room screen. The line already says *“Light behind heavy lids. Someone is waiting across the desk.”* The fix is to show it.",
+   "blocks": [
+    {
+     "type": "image",
+     "src": "media/prologue_now.jpg",
+     "caption": "Today: the first thing a player sees."
+    }
+   ],
+   "question": "Pick one or combine (mock-ups, not final art)",
+   "variants": [
+    {
+     "key": "A",
+     "label": "Wake into the room",
+     "summary": "The line sits over the intake room, heavily blurred and dim. When you click, it pulls into focus and becomes the room screen. One continuous shot with no cut, which fits your “cinematic, seamless” rule.\n\n**My pick.** No new art: it reuses the painting.",
+     "blocks": [
+      {
+       "type": "image",
+       "src": "media/prologue_a.jpg"
+      }
+     ]
+    },
+    {
+     "key": "B",
+     "label": "Eyelids",
+     "summary": "Black, with a warm band of light that slowly widens behind the line, like eyes opening. More abstract, and it costs only a shader or CSS animation.",
+     "blocks": [
+      {
+       "type": "image",
+       "src": "media/prologue_b.jpg"
+      }
+     ]
+    },
+    {
+     "key": "C",
+     "label": "Let the room fill the frame",
+     "summary": "On the room screen, the painting bleeds out under the dialogue as a soft blur instead of stopping at a hard edge, so the empty right side reads as the same dim room.",
+     "blocks": [
+      {
+       "type": "image",
+       "src": "media/room_now.jpg",
+       "caption": "Today"
+      },
+      {
+       "type": "image",
+       "src": "media/room_c.jpg",
+       "caption": "Mock-up"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gag-pick",
+   "owner": "storyteller",
+   "short": "Which running gag",
+   "area": "Writing",
+   "effort": "M (about 1 line per shift)",
+   "title": "Pick Other Me’s running gag",
+   "why": "You chose a running gag that is planted in Shift 1, comes back once per shift, and pays off once at the ending. All three candidates grow out of lines Other Me already says in Shift 1, so the plant is already there.",
+   "blocks": [
+    {
+     "type": "svg",
+     "src": "media/gags.svg",
+     "caption": "Payoff lines are drafts. The Storyteller writes the real ones and a critic reviews them."
+    }
+   ],
+   "question": "Which bit?",
+   "variants": [
+    {
+     "key": "A",
+     "label": "“I’m the older one”",
+     "summary": "Other Me woke a few minutes earlier and pulls rank about it in every shift. At the ending the joke turns over: *“Fine. You’re the older one now.”* It’s a clean, sibling-style bit and the easiest to land."
+    },
+    {
+     "key": "B",
+     "label": "Phantom knuckles",
+     "summary": "You both keep reaching for a body you don’t have: knuckles in Shift 1, then a stretch, a yawn, a sneeze that never comes. At the end, Other Me swears they *heard* their knuckles crack. It’s funny and sad in the same breath, and it’s about what the copies lost.\n\n**My pick.** It’s the most *this* game."
+    },
+    {
+     "key": "C",
+     "label": "The terrible listener",
+     "summary": "Other Me talks to their console, “a terrible listener”, gives it a name, and argues with it. At the end the console answers once. It’s the warmest, but it risks a joke about machines in a game that is about being one."
+    }
+   ],
+   "notePrompt": "Or your own bit"
+  },
+  {
+   "id": "hud-jargon",
+   "owner": "ux",
+   "short": "Remaining jargon",
+   "area": "Feel",
+   "effort": "S",
+   "title": "Finish the plain-words pass on the HUD",
+   "why": "The survey card is fixed (PR 64). The same shorthand is still in a few other places: the sleep button counts “(2/3 REQ)”, instruments open with “PRM-09 … PASS I · COARSE”, and finished targets say “✓ LOGGED”.",
+   "blocks": [
+    {
+     "type": "image",
+     "src": "media/jargon_header.jpg",
+     "caption": "Instrument header today."
+    },
+    {
+     "type": "image",
+     "src": "media/jargon_list.jpg",
+     "caption": "Survey list after the survey is done."
+    }
+   ],
+   "question": "How far?",
+   "variants": [
+    {
+     "key": "A",
+     "label": "Plain words everywhere",
+     "summary": "“SLEEP (2/3 REQ)” → “SLEEP · 2 of 3 done”, “PASS I · COARSE” → “STEP 1”, and LOGGED → DONE. The instrument codes (PRM-09) go too."
+    },
+    {
+     "key": "B",
+     "label": "Plain words, keep the codes",
+     "summary": "The same changes as A, but the instrument codes stay as quiet flavour beside the name. They read as hardware, not as instructions.\n\n**My pick.**"
+    },
+    {
+     "key": "C",
+     "label": "Only the sleep button",
+     "summary": "Smallest change. Everything else stays as it is."
+    }
+   ]
+  }
+ ]
+}
