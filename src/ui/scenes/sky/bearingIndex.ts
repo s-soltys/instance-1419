@@ -1,5 +1,6 @@
 import type { AnomalySpec } from '../../../engine/OpticsScene';
 import type { GameState } from '../../../engine/StateStore';
+import { uiCopy } from '../../../content';
 import { getShiftDef, getUnlockedAnomalyIds } from '../../../engine/flow/shiftRules';
 
 /** The bearing index beside the sky (required / optional / archived targets) and the marker classes. */
@@ -47,7 +48,8 @@ export function renderBearingIndex(
     const isExpired = !isDecoded && expired.has(spec.id);
     const isReq = reqSet.has(spec.id);
     const isOpt = optSet.has(spec.id);
-    const roleTag = isReq ? 'REQ' : isOpt ? 'OPT' : '';
+    // Required targets need no tag: the list is the to-do list. Optional ones say so in plain words.
+    const roleTag = isOpt && !isReq ? uiCopy.sky.optionalTag : '';
     const badge = isDecoded
       ? '✓ LOGGED'
       : isExpired
