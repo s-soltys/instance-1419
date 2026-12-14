@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SITE = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'site');
-const STATUSES = ['open', 'answered', 'building', 'shipped', 'parked', 'declined'];
+const STATUSES = ['open', 'answered', 'building', 'shipped', 'blocked', 'parked', 'declined'];
 const KINDS = ['choice', 'quiz', 'rank', 'open'];
 const BLOCKS = ['text', 'callout', 'image', 'video', 'frame', 'svg', 'compare', 'html'];
 const errors = [];

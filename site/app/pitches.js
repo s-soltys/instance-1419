@@ -285,7 +285,7 @@
     const ul = h('<ul class="daylist"></ul>');
     for (const d of [...ledger.days].reverse()) {
       const c = d.counts || {};
-      const chips = ['open', 'answered', 'building', 'shipped', 'parked', 'declined'].filter((k) => c[k]).map((k) => `<span class="status ${k}">${c[k]} ${k}</span>`).join(' ');
+      const chips = ['open', 'answered', 'building', 'shipped', 'blocked', 'parked', 'declined'].filter((k) => c[k]).map((k) => `<span class="status ${k}">${c[k]} ${k}</span>`).join(' ');
       ul.appendChild(h(`<li><a class="day" href="./${esc(d.date)}/">${esc(d.date)} · ${inline(d.title || '')}</a>
         <div class="meta">${chips}${d.reply ? ` · <a href="${esc(d.reply)}">your reply</a>` : ''}${d.shipped ? ` · <a href="./${esc(d.date)}/#shipped">what shipped</a>` : ''}</div></li>`));
     }

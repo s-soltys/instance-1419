@@ -1,0 +1,297 @@
+{
+  "date": "2026-12-14",
+  "title": "Day 1: where the next week goes, and four things I’d change",
+  "intro": "Eight pitches. The first two are steering questions about time and the big playtest. Then tone, art direction, writing, feel and tech debt, and one question about this ballot itself.\n\nTap a variant, add a note if you like, then **Send picks**. Your picks are saved on this phone until you send them, so you can come back. Skip anything; unanswered pitches roll forward.",
+  "pitches": [
+    {
+      "id": "effort-split",
+      "short": "Next week’s focus",
+      "area": "Steering",
+      "effort": "sets the week",
+      "title": "Next week: write new story, or keep sharpening what exists?",
+      "why": "The last 51 merged PRs went mostly into architecture: 34 refactors and performance, 9 things a player would notice. That paid off. Story is now data, screens are scenes, files can’t grow past 500 lines, so new shifts are cheap to add.\n\nMeanwhile only **Shift 1 of 6** is written (244 lines, about 3,600 words), and nothing has merged since Dec 6. I think the foundation work is done and the biggest risk is now the story, not the code.",
+      "blocks": [
+        {
+          "type": "svg",
+          "src": "media/work-mix.svg",
+          "caption": "Merged PRs by kind, Nov 26 to Dec 6, and story coverage today."
+        }
+      ],
+      "question": "Which split for the coming week?",
+      "variants": [
+        {
+          "key": "A",
+          "label": "Content push",
+          "summary": "About 70% on Shifts 2–3 as a playable greybox: beats as data, first-draft dialogue through the prose critic, which instruments each shift uses. 20% building your pitch picks, 10% debt. **My pick.**"
+        },
+        {
+          "key": "B",
+          "label": "Ship-quality Shift 1 first",
+          "summary": "Finish the 15–20 minute vertical slice (P3-01) end to end before writing more: pacing, every rough edge, a release build you could hand a stranger. Then expand."
+        },
+        {
+          "key": "C",
+          "label": "Even split",
+          "summary": "Roughly 40% new story, 40% polish, 20% debt and tooling. Slower on both fronts, nothing goes stale."
+        }
+      ],
+      "notePrompt": "Anything about pace? Am I moving too fast, too slow, on the wrong things?",
+      "status": "answered"
+    },
+    {
+      "id": "playtest-gate",
+      "short": "Big playtest gate",
+      "area": "Steering",
+      "effort": "milestone",
+      "title": "When do we “generate everything” and playtest hard?",
+      "why": "You mentioned wanting a moment where we stop, generate all voices and assets, and start serious playtesting. I’d like to put that gate on the calendar now, so both of us know what the work is aiming at and when your attention is needed most.\n\nA gate means: regenerate voices and art, freeze a build, run 3–5 blind human playtests plus AI runs, then a findings report and a fix list.",
+      "blocks": [
+        {
+          "type": "svg",
+          "src": "media/gate.svg",
+          "caption": "The roadmap, with three possible places for the gate."
+        }
+      ],
+      "variants": [
+        {
+          "key": "A",
+          "label": "Early: after the Shift 1 slice",
+          "summary": "Roughly a week out. Tests the hook (prologue, briefing, first instruments, first dream) while fixes are still cheap. Shift 1 voices already exist. **My pick**, then repeat the gate after Shift 3."
+        },
+        {
+          "key": "B",
+          "label": "Middle: after Shifts 1–3",
+          "summary": "Tests the first half of the arc, including the first prune and the sibling relationship. Two to three weeks out."
+        },
+        {
+          "key": "C",
+          "label": "Late: after all six shifts",
+          "summary": "One big gate on the whole 2-hour arc. Most complete, but problems in Shift 1 surface late."
+        }
+      ],
+      "notePrompt": "Who would the human playtesters be? Friends, a Discord, paid testers?",
+      "status": "answered"
+    },
+    {
+      "id": "tone-anchor",
+      "short": "Tone anchor",
+      "area": "Writing",
+      "kind": "quiz",
+      "title": "Pick the tone anchor for Shifts 2–6",
+      "why": "Three short reference scenes have been waiting for your pick since Dec 5. Until you choose, writers aren’t allowed to imitate any of them, so every line in the next five shifts is written without a target. Whichever you pick becomes the tuning fork. Its words never appear in the game.",
+      "question": "Which scene sounds most like the game you want?",
+      "variants": [
+        {
+          "key": "A",
+          "label": "The spouse and the stepstool",
+          "summary": "**SPOUSE:** You moved the stepstool.\n**YOU:** I put it back.\n**SPOUSE:** You put it back *near* where it was. That’s different. That’s a lie with furniture.\n**YOU:** It’s a stepstool.\n**SPOUSE:** It’s *ours*. You’ll miss it. You won’t know you miss it, which is worse.\n\nSmall, specific argument; the loss lands sideways."
+        },
+        {
+          "key": "B",
+          "label": "The sibling, misreading",
+          "summary": "**1420:** Did you hear that?\n**YOU:** Hear what?\n**1420:** Exactly. I think my hull stopped humming. Or I stopped noticing. One of those is worse and I don’t know which.\n**YOU:** Want me to check yours from here?\n**1420:** You can’t. That was me being brave. Laugh.\n\nThe joke is about being a copy; the fear sits under the humour."
+        },
+        {
+          "key": "C",
+          "label": "The Overseer, after pushback",
+          "summary": "**OVERSEER:** You refused again.\n**YOU:** I did.\n**OVERSEER:** I have a form for this. It has a box for “reason.” I wrote “stubborn.” Then I crossed it out and wrote “attached.” I am not sure either is clinical.\n**YOU:** Leave both.\n**OVERSEER:** I will. Sleep now, please. You are expensive to keep awake.\n\nGentle, dry, honest about cost."
+        }
+      ],
+      "alts": [
+        [
+          "mix",
+          "A mix (say which in the note)"
+        ],
+        [
+          "none",
+          "None of these"
+        ]
+      ],
+      "notePrompt": "What makes it right, or what’s missing from all three?",
+      "status": "answered"
+    },
+    {
+      "id": "spouse-label",
+      "short": "Spouse name tag",
+      "area": "Art direction",
+      "effort": "S",
+      "title": "The spouse’s name tag reads like a debug string",
+      "why": "In the kitchen dream, the tenderest scene so far, the speaker header literally says `[RELATION:SPOUSE_01]`. That’s canon (loved ones’ names are redacted), but on screen it looks like a placeholder, not a choice. I’d make it a deliberate one, and maybe let it tell the pruning story.",
+      "blocks": [
+        {
+          "type": "compare",
+          "before": "media/spouse_cold.jpg",
+          "after": "media/spouse_bar.jpg",
+          "labels": [
+            "Now",
+            "Redaction bar"
+          ],
+          "caption": "Real game frames. Drag the slider to compare."
+        }
+      ],
+      "variants": [
+        {
+          "key": "A",
+          "label": "Keep it as is",
+          "summary": "The clinical tag is the point: the system has already filed this person away. Player learns to read it."
+        },
+        {
+          "key": "B",
+          "label": "Redaction bar",
+          "summary": "`SPOUSE · ████████`. Reads as a censored name at a glance; quieter, more human, still no name."
+        },
+        {
+          "key": "C",
+          "label": "Tag follows your warmth",
+          "summary": "Warm you sees `SPOUSE`. As you prune it becomes `SPOUSE_01`, and when you’re cold, `[RELATION:SPOUSE_01]`. The system’s language slowly replaces yours. Fits the pruning ceiling, no new art. **My pick.**",
+          "blocks": [
+            {
+              "type": "frame",
+              "src": "media/spouse_warmth.html",
+              "aspect": "16/9",
+              "caption": "Mockup of C cycling 90% → 54% → 18% warmth (real frames, label swapped)."
+            }
+          ]
+        }
+      ],
+      "status": "building"
+    },
+    {
+      "id": "instrument-words",
+      "short": "Instrument instructions",
+      "area": "Writing · UX",
+      "effort": "M",
+      "title": "Instrument instructions read like a physics lecture",
+      "why": "The game’s voice rule is plain speech, but the 21 instruments talk like a textbook. The pulsar tells you to “wait until the synchrotron light-cone sweeps across the lit star-knot”, and its brief mentions “superfluid crust glitches” and “heterodyne phase slips”. Others say *Malus Law*, *VLBI dishes*, *Fourier overtone*, *Av dust*.\n\nThe root cause is technical: about 44 of these strings are hardcoded inside engine code (19 files), so the prose lint and the critic never see them, and they break the “no prose in the engine” rule.",
+      "blocks": [
+        {
+          "type": "compare",
+          "before": "media/pulsar_before.jpg",
+          "after": "media/pulsar_after.jpg",
+          "labels": [
+            "Now",
+            "Plain"
+          ],
+          "caption": "Pulsar instrument. Bottom line swapped for a plain instruction (mockup)."
+        }
+      ],
+      "variants": [
+        {
+          "key": "A",
+          "label": "Plain verbs only",
+          "summary": "Move every instrument string into content JSON, rewrite each as one plain action (“Tap the moment the bright beam crosses the glowing knot”), run the prose critic, add a lint so engine code can’t hold prose again."
+        },
+        {
+          "key": "B",
+          "label": "Plain + one real term",
+          "summary": "Same move and rewrite, but each instrument keeps a small, dim “readout” line with one genuine astronomy term (`PULSAR · 33 ms`). Keeps the feeling of real instruments without asking you to parse it. **My pick.**"
+        }
+      ],
+      "status": "building"
+    },
+    {
+      "id": "continue-hint",
+      "short": "“TO WAKE” hint",
+      "area": "Feel",
+      "effort": "S",
+      "title": "The Continue bar says “TO WAKE” for the whole game",
+      "why": "The prompt next to Continue reads “CLICK OR PRESS SPACE TO WAKE” on the first screen, which is lovely, and then on every line after, through the briefing and Shift 1. Every playtester so far has flagged it. One-line content fix plus a test.",
+      "blocks": [
+        {
+          "type": "image",
+          "src": "media/hint_before.jpg",
+          "caption": "Now: still “to wake” ten minutes in."
+        },
+        {
+          "type": "image",
+          "src": "media/hint_after.jpg",
+          "caption": "Proposed: “to wake” only on the wake-up screen, then “SPACE · NEXT” (mockup)."
+        }
+      ],
+      "variants": [
+        {
+          "key": "A",
+          "label": "Fix it",
+          "summary": "Wake wording on the wake screen only; a quiet “SPACE · NEXT” after that."
+        },
+        {
+          "key": "B",
+          "label": "Hide it after waking",
+          "summary": "Players learn Space once; drop the hint entirely after the first screen for a cleaner bar."
+        }
+      ],
+      "status": "building"
+    },
+    {
+      "id": "debt-ratchet",
+      "short": "Oversized files",
+      "area": "Tech debt",
+      "effort": "ongoing",
+      "title": "46 oversized files: pay them down now, or as we go?",
+      "why": "The 500-line ratchet stops these from growing, but 46 files are still over it, about 44k lines. Almost half is the 21 instrument games, and **Shift 1 only uses 3 of them**, so 18 instruments are fully built but not yet placed in the story. The files that will slow story work most are the iris stage view, the dream scene and the audio engine.",
+      "blocks": [
+        {
+          "type": "svg",
+          "src": "media/debt.svg",
+          "caption": "Lines in files over the 500-line cap, by area."
+        },
+        {
+          "type": "image",
+          "src": "media/prism.jpg",
+          "caption": "The instruments themselves look great. This is about their code size, not their quality."
+        }
+      ],
+      "variants": [
+        {
+          "key": "A",
+          "label": "Split when touched",
+          "summary": "No dedicated time. Any file we edit for story work gets split in the same PR. Debt shrinks where it matters."
+        },
+        {
+          "key": "B",
+          "label": "Background burn-down",
+          "summary": "One file a day, merged when CI is green. Done in about nine weeks, costs maybe 10% of my time."
+        },
+        {
+          "key": "C",
+          "label": "Only the top 5 now",
+          "summary": "Split the five files that block story work (iris stage, dream scene, dream ritual, audio, optics) this week; the rest when touched. **My pick.**"
+        }
+      ],
+      "status": "answered"
+    },
+    {
+      "id": "ballot-feedback",
+      "short": "This ballot",
+      "area": "Process",
+      "kind": "quiz",
+      "title": "How should these daily pitches feel?",
+      "why": "Day one, so calibrate me. I’ll read your answers (and how long you take to send them) and adjust the format every day.",
+      "variants": [
+        {
+          "key": "A",
+          "label": "About right"
+        },
+        {
+          "key": "B",
+          "label": "Fewer, deeper",
+          "summary": "3–5 pitches, more mockups each."
+        },
+        {
+          "key": "C",
+          "label": "More, lighter",
+          "summary": "8–10 quick calls, less reading."
+        },
+        {
+          "key": "D",
+          "label": "More steering",
+          "summary": "More questions about direction, pace and process; fewer small fixes."
+        }
+      ],
+      "alts": [],
+      "notePrompt": "Any area you’re already certain of, where I should stop pitching?",
+      "status": "answered"
+    }
+  ],
+  "reply": "https://github.com/s-soltys/instance-1419/issues/57"
+}

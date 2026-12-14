@@ -36,7 +36,7 @@ Media is committed directly (not LFS: cloud sessions cannot reach the LFS host).
     "variants": [{ "key": "A", "label": "…", "summary": "markdown-lite", "blocks": [] }],
     "alts": [["later","Not now"],["no","Drop it"],["other","Different idea ↓"]],   // default for choice; [] for none
     "notePrompt": "…",
-    "status": "open | answered | building | shipped | parked | declined"
+    "status": "open | answered | building | shipped | blocked | parked | declined", "blockedReason": "one line, when blocked"
   }],
   "outcomes": { "title": "Shipped", "summary": "…", "items": [
     { "pitch": "kebab-id", "status": "shipped", "title": "…", "text": "…", "pr": "url", "try": "url", "blocks": [] } ] }

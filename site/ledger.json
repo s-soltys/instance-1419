@@ -1,11 +1,13 @@
 {
   "days": [
     {
-      "date": "2026-12-15",
+      "date": "2026-12-14",
       "title": "Day 1: where the next week goes, and four things I’d change",
       "counts": {
-        "open": 8
-      }
+        "answered": 5,
+        "building": 3
+      },
+      "reply": "https://github.com/s-soltys/instance-1419/issues/57"
     }
   ],
   "weeks": []
