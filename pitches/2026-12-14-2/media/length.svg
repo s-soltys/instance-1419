@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 290" font-family="-apple-system,Segoe UI,Roboto,sans-serif" role="img" aria-label="Shift 1 words by part, all branches: dreams and audit 1283, prologue 948, Overseer 347, Other Me 332, echoes 57. Simulator estimates about 29 minutes per playthrough; the slice target is 15 to 20.">
+  <rect width="640" height="290" fill="#121b2d"/>
+  <text x="20" y="28" fill="#e6edf7" font-size="15" font-weight="600">Where Shift 1’s words go (all branches, 2,967 words)</text>
+  <g font-size="13" fill="#93a3bd">
+    <text x="20" y="68">Dreams + Overseer audit</text>
+    <text x="20" y="104">Prologue (intake desk)</text>
+    <text x="20" y="140">Overseer briefing + talks</text>
+    <text x="20" y="176">Other Me (comms)</text>
+    <text x="20" y="212">Sky echoes</text>
+  </g>
+  <g fill="#ebb062">
+    <rect x="215" y="54" width="330" height="20" rx="4"><title>1,283 words</title></rect>
+    <rect x="215" y="90" width="244" height="20" rx="4"><title>948 words</title></rect>
+    <rect x="215" y="126" width="89" height="20" rx="4" opacity=".6"><title>347 words</title></rect>
+    <rect x="215" y="162" width="85" height="20" rx="4" opacity=".6"><title>332 words</title></rect>
+    <rect x="215" y="198" width="15" height="20" rx="4" opacity=".6"><title>57 words</title></rect>
+  </g>
+  <g font-size="13" fill="#e6edf7" font-weight="600"><text x="553" y="69">1,283</text><text x="467" y="105">948</text><text x="312" y="141">347</text><text x="308" y="177">332</text><text x="238" y="213">57</text></g>
+  <line x1="20" y1="236" x2="620" y2="236" stroke="#24324f"/>
+  <text x="20" y="262" fill="#e6edf7" font-size="13">One playthrough: about <tspan font-weight="700" fill="#ebb062">29 min</tspan> (game simulator). Vertical-slice target: <tspan font-weight="700" fill="#6fd6b6">15–20 min</tspan>.</text>
+  <text x="20" y="281" fill="#93a3bd" font-size="12">The prologue alone is about a third of all words, before the player touches a telescope.</text>
+</svg>
