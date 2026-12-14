@@ -10,6 +10,9 @@ import type {
   MinigameVariantSpec,
   SpectralClass,
 } from '../types';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
+
+const COPY = instrumentCopy('constellation_recall');
 
 interface SkyNode {
   id: number;
@@ -595,8 +598,8 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
         this.particles.emitLockCausticRing(ex, ey, 18, this.palette.accentHex);
       }
       this.overridePrompt = node.isDecoy
-        ? 'Foreground spectral decoy — ignore flare interlopers or tap REPLAY PATTERN.'
-        : 'Soft amber pulse — continue from your last linked star, or tap REPLAY PATTERN.';
+        ? COPY.decoy
+        : COPY.resume;
       this.emitHud(true);
     }
   }
@@ -963,11 +966,10 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
   protected override getPromptText(): string {
     if (this.overridePrompt) return this.overridePrompt;
     if (this.mode === 'playback') {
-      return `Follow the comet linking ${this.sequence.length} asterism stars…`;
+      return fillCopy(COPY.playback, { n: this.sequence.length });
     }
-    return this.stage === 3
-      ? `Tap the ${this.sequence.length} true stars in order (${this.recallIndex}/${this.sequence.length}) — ignore foreground decoys.`
-      : `Tap the ${this.sequence.length} stars in order (${this.recallIndex}/${this.sequence.length} connected).`;
+    const vars = { n: this.sequence.length, done: this.recallIndex };
+    return fillCopy(this.stage === 3 ? COPY.recallDecoys : COPY.recall, vars);
   }
 
   protected override getHelperActionSpec(): HudActionButtonSpec | null {
@@ -989,22 +991,20 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
     this.finishSuccess({
       accuracy: acc,
       proofFragmentSuffix: 'constellation',
-      dossierSnippet: `Astrometric star-field baseline recalled across 3 stages (${this.variantCfg.sectorTag}) on ${this.ctx.targetName}.`,
+      dossierSnippet: fillCopy(COPY.dossier, { sector: this.variantCfg.sectorTag, target: this.ctx.targetName }),
       telemetrySummary: `${this.activeVariant?.label ?? 'Asterism'} · Precision ${(acc * 100).toFixed(0)}% · ${totalSec.toFixed(1)}s`,
-      physicalPrinciple: 'Sidereal Baseline Astrometry & Spectral Field Discrimination',
+      physicalPrinciple: COPY.principle,
     });
   }
 
   getFieldGuide(): InstrumentFieldGuide {
     return {
       title: this.title,
-      physicalPrinciple:
-        'Sidereal astrometry anchors fixed reference asterisms across deep-sky plates while distinguishing true field stars from foreground spectral flare interlopers.',
-      goalSummary:
-        'Watch the comet link stars in order, then trace them across 3 stages (3 → 4 → 6 stars, filtering out foreground flare decoys in Stage 3).',
-      controlsDesktop: 'Click stars in order (or Tab/Arrows + Enter); press R to replay.',
-      controlsTouch: 'Tap stars in order; double-taps are ignored and wrong taps keep your chain intact.',
-      warmthEffect: 'Warm H% gives unhurried musical playback; Cold H% speeds cadence and overlays catalog astrometry readouts.',
+      physicalPrinciple: COPY.principle,
+      goalSummary: COPY.goal,
+      controlsDesktop: COPY.controlsDesktop,
+      controlsTouch: COPY.controlsTouch,
+      warmthEffect: COPY.warmth,
     };
   }
 }

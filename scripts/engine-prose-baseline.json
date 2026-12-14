@@ -1,0 +1,28 @@
+{
+  "_comment": "Sentence-like string literals per file in src/engine/minigames. Counts may only go down; move text to ui_copy.json instruments.",
+  "files": {
+    "src/engine/minigames/core/BaseCosmicMinigame.ts": 1,
+    "src/engine/minigames/games/BinaryMassScaleGame.ts": 10,
+    "src/engine/minigames/games/CepheidLadderGame.ts": 12,
+    "src/engine/minigames/games/ChromaticDispersionGame.ts": 11,
+    "src/engine/minigames/games/ConstellationRecallGame.ts": 1,
+    "src/engine/minigames/games/CoronagraphMaskGame.ts": 11,
+    "src/engine/minigames/games/EinsteinCrossGame.ts": 8,
+    "src/engine/minigames/games/ExoplanetTransitGame.ts": 13,
+    "src/engine/minigames/games/ExposureStackerGame.ts": 11,
+    "src/engine/minigames/games/GravitySlingshotGame.ts": 21,
+    "src/engine/minigames/games/HorizonSeamStitcherGame.ts": 12,
+    "src/engine/minigames/games/MichelsonFringeGame.ts": 15,
+    "src/engine/minigames/games/MultiBandLoupeGame.ts": 11,
+    "src/engine/minigames/games/ParallaxDepthGame.ts": 11,
+    "src/engine/minigames/games/PolarizationFilterGame.ts": 11,
+    "src/engine/minigames/games/PulsarEchoGame.ts": 1,
+    "src/engine/minigames/games/RadioTriangulationGame.ts": 12,
+    "src/engine/minigames/games/SpectralPrismMixerGame.ts": 1,
+    "src/engine/minigames/games/StarfieldBlinkSpotterGame.ts": 14,
+    "src/engine/minigames/games/SupernovaEchoesGame.ts": 12,
+    "src/engine/minigames/games/WaveShaperGame.ts": 11,
+    "src/engine/minigames/tactilePhysics.ts": 3,
+    "src/engine/minigames/types.ts": 1
+  }
+}

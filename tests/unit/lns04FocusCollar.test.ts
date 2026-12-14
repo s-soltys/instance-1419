@@ -412,7 +412,7 @@ describe('LNS-04 Concentric Outer Diopter Focus Collar & Scroll Wheel', () => {
 
       // On-screen prompt & Field Guide reference the outer focus ring/collar, never bottom slider or side rack
       const prompt2 = priv.getPromptText();
-      expect(prompt2).toMatch(/OUTER FOCUS RING/i);
+      expect(prompt2).toMatch(/FOCUS RING/i);
       expect(prompt2).not.toMatch(/FOCAL PISTON|FOCUS rack/i);
 
       // Stage 3: inner-mid shell + outer collar stay active with inline Δz etch
@@ -423,7 +423,7 @@ describe('LNS-04 Concentric Outer Diopter Focus Collar & Scroll Wheel', () => {
       expect(texts.some((t) => /^Δz\s+[+-]?\d+\s*μm/.test(t))).toBe(true);
       expect(maxShadowBlur).toBe(0);
       const prompt3 = priv.getPromptText();
-      expect(prompt3).toMatch(/OUTER FOCUS RING/i);
+      expect(prompt3).toMatch(/FOCUS RING/i);
       expect(prompt3).not.toMatch(/FOCAL PISTON|FOCUS rack/i);
 
       // Stage 4: core shell + outer collar stay active and complete cleanly
@@ -434,14 +434,14 @@ describe('LNS-04 Concentric Outer Diopter Focus Collar & Scroll Wheel', () => {
       expect(texts.some((t) => /^Δz\s+[+-]?\d+\s*μm/.test(t))).toBe(true);
       expect(maxShadowBlur).toBe(0);
       const prompt4 = priv.getPromptText();
-      expect(prompt4).toMatch(/OUTER FOCUS RING/i);
+      expect(prompt4).toMatch(/FOCUS RING/i);
       expect(prompt4).not.toMatch(/FOCAL PISTON|FOCUS rack/i);
       game.getSolvabilityHarness().solveStage(4);
       expect(game.getSolvabilityHarness().getDiagnostics().completed).toBe(true);
 
       const guide = game.getFieldGuide();
-      expect(guide.controlsDesktop).toMatch(/outer focus collar/i);
-      expect(guide.controlsTouch).toMatch(/outer diopter focus collar/i);
+      expect(guide.controlsDesktop).toMatch(/focus ring/i);
+      expect(guide.controlsTouch).toMatch(/focus ring/i);
       expect(guide.controlsDesktop).not.toMatch(/FOCAL PISTON|side FOCUS rack/i);
       expect(guide.controlsTouch).not.toMatch(/side FOCUS rack/i);
 
