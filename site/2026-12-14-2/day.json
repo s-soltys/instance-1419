@@ -1,7 +1,7 @@
 {
   "date": "2026-12-14-2",
-  "title": "Day 2: getting Shift 1 to ship quality",
-  "intro": "Four pitches, all aimed at your “Shift 1 first” call. One is about length, one is a bundle of rough edges, one is a quick taste question, and one asks what “done” means to you.",
+  "title": "Day 2: Shift 1 to ship quality, and your team panel",
+  "intro": "Six pitches. The first four are about getting Shift 1 to ship quality: length, rough edges, a quick taste question, and what “done” means to you. The last two propose turning these ballots into a standing team: personas that each own part of the game and pitch to you here.",
   "pitches": [
     {
       "id": "shift1-length",
@@ -12,16 +12,45 @@
       "title": "Shift 1 runs about 29 minutes; the slice target is 15–20",
       "why": "The game’s own simulator puts one playthrough of Shift 1 at about 29 minutes. The vertical-slice goal (P3-01) is 15–20. The prologue alone is about a third of all words, and it all comes before the player touches a telescope. Every playtester so far loved the writing *and* called the opening slow.\n\nCutting lines needs no new voice recordings. Removed lines just stop playing.",
       "blocks": [
-        { "type": "svg", "src": "media/length.svg", "caption": "Words per part of Shift 1, all branches." }
+        {
+          "type": "svg",
+          "src": "media/length.svg",
+          "caption": "Words per part of Shift 1, all branches."
+        }
       ],
       "question": "How should we close the gap? Pick one or combine.",
       "variants": [
-        { "key": "A", "label": "Trim the prologue by about a third", "summary": "Keep every reveal (the coat, the copies, the dial). Cut the second round of optional questions and merge the repeated “ask me anything” moments. Roughly 950 → 630 words. You review the cut as a script diff before it merges. **My pick.**" },
-        { "key": "B", "label": "Trim the dreams", "summary": "Fewer optional questions per dream visit, same beats. The dreams are the largest block, but they’re also where the warmth choices bite." },
-        { "key": "C", "label": "Same words, faster delivery", "summary": "The first tap finishes the line, the next tap advances; shorter gaps between lines. It feels quicker without losing a word." },
-        { "key": "D", "label": "Leave it", "summary": "The slow opening *is* the hook. Change the target instead of the game." }
+        {
+          "key": "A",
+          "label": "Trim the prologue by about a third",
+          "summary": "Keep every reveal (the coat, the copies, the dial). Cut the second round of optional questions and merge the repeated “ask me anything” moments. Roughly 950 → 630 words. You review the cut as a script diff before it merges. **My pick.**"
+        },
+        {
+          "key": "B",
+          "label": "Trim the dreams",
+          "summary": "Fewer optional questions per dream visit, same beats. The dreams are the largest block, but they’re also where the warmth choices bite."
+        },
+        {
+          "key": "C",
+          "label": "Same words, faster delivery",
+          "summary": "The first tap finishes the line, the next tap advances; shorter gaps between lines. It feels quicker without losing a word."
+        },
+        {
+          "key": "D",
+          "label": "Leave it",
+          "summary": "The slow opening *is* the hook. Change the target instead of the game."
+        }
       ],
-      "alts": [["later", "Not now"], ["other", "Different idea ↓"]]
+      "alts": [
+        [
+          "later",
+          "Not now"
+        ],
+        [
+          "other",
+          "Different idea ↓"
+        ]
+      ]
     },
     {
       "id": "rough-edges",
@@ -32,16 +61,47 @@
       "title": "Four rough edges in the first ten minutes",
       "why": "Small things a first-time player trips on. Each one is a separate small fix, so pick any you want and skip the rest.",
       "variants": [
-        { "key": "A", "label": "Sky labels sit on their targets", "summary": "Target names and the VISIBLE tag are drawn over the star or nebula they name. I’d offset them and add a thin leader line.", "blocks": [
-          { "type": "image", "src": "media/sky_overlap.jpg", "caption": "“SOL–CENTAURI BEARING” written through its own star." }
-        ] },
-        { "key": "B", "label": "The handoff gives no cue to wait", "summary": "About 20 seconds of cutscene with no prompt. Players click and wonder if it’s stuck. I’d add a quiet “· · ·” breathing cue in the corner.", "blocks": [
-          { "type": "image", "src": "media/handoff.jpg", "caption": "Handoff cutscene: nothing says whether to wait or tap." }
-        ] },
-        { "key": "C", "label": "Prism cards too close to the slider", "summary": "The Dec 5 AI playtest kept flipping an element card while trying to drag the slider, because they sit about 30 px apart. I’d confirm it on the current build, then add space and a bigger drag handle." },
-        { "key": "D", "label": "“Watch again” is easy to miss", "summary": "The comet pattern plays once, fast. The replay is a small link at the bottom. I’d make it a clear button and auto-offer it after a wrong tap." }
+        {
+          "key": "A",
+          "label": "Sky labels sit on their targets",
+          "summary": "Target names and the VISIBLE tag are drawn over the star or nebula they name. I’d offset them and add a thin leader line.",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/sky_overlap.jpg",
+              "caption": "“SOL–CENTAURI BEARING” written through its own star."
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "label": "The handoff gives no cue to wait",
+          "summary": "About 20 seconds of cutscene with no prompt. Players click and wonder if it’s stuck. I’d add a quiet “· · ·” breathing cue in the corner.",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/handoff.jpg",
+              "caption": "Handoff cutscene: nothing says whether to wait or tap."
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "label": "Prism cards too close to the slider",
+          "summary": "The Dec 5 AI playtest kept flipping an element card while trying to drag the slider, because they sit about 30 px apart. I’d confirm it on the current build, then add space and a bigger drag handle."
+        },
+        {
+          "key": "D",
+          "label": "“Watch again” is easy to miss",
+          "summary": "The comet pattern plays once, fast. The replay is a small link at the bottom. I’d make it a clear button and auto-offer it after a wrong tap."
+        }
       ],
-      "alts": [["later", "None for now"]]
+      "alts": [
+        [
+          "later",
+          "None for now"
+        ]
+      ]
     },
     {
       "id": "who-is-funny",
@@ -51,16 +111,47 @@
       "title": "Quick one: who gets the laughs?",
       "why": "This replaces yesterday’s wordy tone question. The game is sad, and a little humour keeps it from being heavy. Who should carry it in Shifts 2–6?",
       "variants": [
-        { "key": "A", "label": "The Overseer", "summary": "Dry, literal, bureaucratic. Funny without knowing it." },
-        { "key": "B", "label": "Other Me", "summary": "Nervous jokes about being a copy, from someone who’s scared too.", "blocks": [
-          { "type": "image", "src": "media/otherme.jpg", "caption": "Other Me over comms." }
-        ] },
-        { "key": "C", "label": "The spouse", "summary": "Warm teasing from home, which hurts more because it’s a memory.", "blocks": [
-          { "type": "image", "src": "media/spouse.jpg", "caption": "The kitchen dream." }
-        ] },
-        { "key": "D", "label": "Nobody", "summary": "Keep it quiet and serious." }
+        {
+          "key": "A",
+          "label": "The Overseer",
+          "summary": "Dry, literal, bureaucratic. Funny without knowing it."
+        },
+        {
+          "key": "B",
+          "label": "Other Me",
+          "summary": "Nervous jokes about being a copy, from someone who’s scared too.",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/otherme.jpg",
+              "caption": "Other Me over comms."
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "label": "The spouse",
+          "summary": "Warm teasing from home, which hurts more because it’s a memory.",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/spouse.jpg",
+              "caption": "The kitchen dream."
+            }
+          ]
+        },
+        {
+          "key": "D",
+          "label": "Nobody",
+          "summary": "Keep it quiet and serious."
+        }
       ],
-      "alts": [["mix", "More than one (note)"]]
+      "alts": [
+        [
+          "mix",
+          "More than one (note)"
+        ]
+      ]
     },
     {
       "id": "ship-bar",
@@ -70,14 +161,84 @@
       "title": "What does “ship-quality Shift 1” mean to you?",
       "why": "Before I spend the week polishing, I want to know what matters most to you. Use ↑↓ to put the most important at the top. I’ll work top-down and show progress against it in Sunday’s report.",
       "variants": [
-        { "key": "pace", "label": "Pacing and length feel right" },
-        { "key": "clear", "label": "A stranger finishes every instrument without help" },
-        { "key": "look", "label": "Every screen and transition looks finished" },
-        { "key": "voice", "label": "Voice, music and sound are final" },
-        { "key": "phone", "label": "It plays well on a phone" },
-        { "key": "release", "label": "Release build: no dev tools, no debug text, no console errors" }
+        {
+          "key": "pace",
+          "label": "Pacing and length feel right"
+        },
+        {
+          "key": "clear",
+          "label": "A stranger finishes every instrument without help"
+        },
+        {
+          "key": "look",
+          "label": "Every screen and transition looks finished"
+        },
+        {
+          "key": "voice",
+          "label": "Voice, music and sound are final"
+        },
+        {
+          "key": "phone",
+          "label": "It plays well on a phone"
+        },
+        {
+          "key": "release",
+          "label": "Release build: no dev tools, no debug text, no console errors"
+        }
       ],
       "notePrompt": "Anything missing from the list?"
+    },
+    {
+      "id": "team-roster",
+      "short": "Your team",
+      "area": "Process",
+      "effort": "sets up the team",
+      "title": "Meet the team: who should pitch to you?",
+      "why": "From tomorrow, each daily would come from a panel of personas instead of from me alone. Each one owns part of the game, keeps its own long-term memory (your decisions, open concerns, what it has learned), and pitches only in its own area. I act as producer: I pick the best 3–5 pitches, make sure they don’t contradict each other, and turn your answers into work.\n\nThey build on the role briefs already in the repo (`.agents/personas`).",
+      "question": "Which line-up?",
+      "variants": [
+        {
+          "key": "A",
+          "label": "Six owners",
+          "summary": "- **Storyteller** (narrative director): story, characters, arcs, tone, the script\n- **UX & feel designer**: onboarding, instrument clarity, HUD, pacing, mobile\n- **Art director**: painterly dreams, sky, shaders, transitions\n- **Audio & voice director**: voices, music, soundscape\n- **Architect**: code health, tech debt, tooling, CI\n- **QA & playtest lead**: bugs, playtests, canon consistency, release readiness\n\n**My pick.** Each owner maps onto an existing skill or persona, so nothing is invented."
+        },
+        {
+          "key": "B",
+          "label": "Four, leaner",
+          "summary": "Storyteller, Designer (UX + audio), Art director, Engineer (architecture + QA). Fewer voices and less overlap, but audio and QA get less attention."
+        },
+        {
+          "key": "C",
+          "label": "Eight, fuller",
+          "summary": "The six, plus a separate **Dialogue writer** (line-level craft, apart from story structure) and a **Market & release** lead (Steam page, trailer, demo timing)."
+        }
+      ],
+      "notePrompt": "Anyone missing? Anyone you’d want to hear from more, or less?"
+    },
+    {
+      "id": "team-cadence",
+      "short": "Meeting rhythm",
+      "area": "Process",
+      "effort": "sets the rhythm",
+      "title": "How should the team meet with you?",
+      "why": "These ballots work like standups. I’d add a planning moment and a review moment, so there’s a weekly goal you set and a visible result you check.",
+      "variants": [
+        {
+          "key": "A",
+          "label": "Standup daily, plan Monday, review Sunday",
+          "summary": "- **Daily standup:** 3–5 pitches, plus a one-line status from each owner (on track, worried, blocked).\n- **Monday planning:** you pick the week’s goal from 2–3 options the team proposes.\n- **Sunday review:** what shipped against that goal, with before/after.\n\n**My pick.**"
+        },
+        {
+          "key": "B",
+          "label": "Just the daily ballot",
+          "summary": "Keep it as it is now. The personas only change who writes the pitches."
+        },
+        {
+          "key": "C",
+          "label": "Twice a week",
+          "summary": "Monday planning and Thursday review, with no dailies. Bigger batches and less of your attention."
+        }
+      ]
     }
   ]
 }
