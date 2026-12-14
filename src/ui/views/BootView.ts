@@ -219,7 +219,7 @@ export class BootView {
       <button class="prologue-continue-bar choice-enter" id="btn-prologue-continue" style="--choice-idx:0" type="button">
         <span class="prologue-continue-glyph">▾</span>
         <span class="prologue-continue-label">${escapeHtml(label)}</span>
-        <span class="prologue-key-hint">${escapeHtml(uiCopy.prologue.advanceHint)}</span>
+        <span class="prologue-key-hint">${escapeHtml(uiCopy.prologue.continueHint)}</span>
       </button>
     `;
     const btn = choicesEl.querySelector<HTMLButtonElement>('#btn-prologue-continue');
