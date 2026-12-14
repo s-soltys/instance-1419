@@ -221,7 +221,7 @@
       "area": "Process",
       "effort": "sets the rhythm",
       "title": "How should the team meet with you?",
-      "why": "These ballots work like standups. I’d add a planning moment and a review moment, so there’s a weekly goal you set and a visible result you check.",
+      "why": "**Answered in chat:** one daily cycle, no ceremonies. I prepare pitches or tasks when they're ready, you review them here, and process changes come up in the next daily.\n\nThese ballots work like standups. I’d add a planning moment and a review moment, so there’s a weekly goal you set and a visible result you check.",
       "variants": [
         {
           "key": "A",
@@ -238,7 +238,8 @@
           "label": "Twice a week",
           "summary": "Monday planning and Thursday review, with no dailies. Bigger batches and less of your attention."
         }
-      ]
+      ],
+      "status": "answered"
     }
   ]
 }
