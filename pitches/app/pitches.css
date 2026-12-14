@@ -39,6 +39,16 @@ header.top p { color: var(--muted); margin: 0; }
 .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
 .tag { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--panel-2); color: var(--muted); border: 1px solid var(--line); }
 .tag.area { color: var(--cyan); border-color: #2c4a5c; }
+.tag.owner { color: var(--text, #e6eef6); border-color: #4a4a6a; }
+.team { margin: 18px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
+.team ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.team li { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: 14px; }
+.team .who { min-width: 110px; font-weight: 600; }
+.team .st { font-size: 12px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+.team .st.on-track { color: #7fd6a4; border-color: #2c5c44; }
+.team .st.worried { color: var(--amber); border-color: #5c4a2c; }
+.team .st.blocked { color: #ff8a80; border-color: #5c2c2c; }
+.team .note { color: var(--muted); flex: 1 1 240px; }
 .tag.effort { color: var(--amber); border-color: #5c4a2c; }
 .pitch h2 { margin: 0 0 6px; font-size: 20px; line-height: 1.25; }
 .why { color: var(--ink); }
