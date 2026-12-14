@@ -6,6 +6,7 @@ import path from 'node:path';
 
 const SITE = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'site');
 const STATUSES = ['open', 'answered', 'building', 'shipped', 'blocked', 'parked', 'declined'];
+const OWNERS = ['storyteller', 'ux', 'art', 'audio', 'architect', 'qa', 'producer'];
 const KINDS = ['choice', 'quiz', 'rank', 'open'];
 const BLOCKS = ['text', 'callout', 'image', 'video', 'frame', 'svg', 'compare', 'html'];
 const errors = [];
@@ -52,9 +53,14 @@ for (const name of fs.readdirSync(SITE).sort()) {
       checkMedia(dir, `${w}/${v.key}`, v.blocks);
     }
     checkMedia(dir, w, p.blocks);
+    if (p.owner && !OWNERS.includes(p.owner)) err(w, `unknown owner ${p.owner}`);
     const st = p.status || 'open';
     if (!STATUSES.includes(st)) err(w, `bad status ${st}`);
     counts[st] = (counts[st] || 0) + 1;
+  }
+  for (const t of day.team || []) {
+    if (!OWNERS.includes(t.owner)) err(name, `team: unknown owner ${t.owner}`);
+    if (t.status && !['on-track', 'worried', 'blocked'].includes(t.status)) err(name, `team: bad status ${t.status}`);
   }
   for (const it of day.outcomes?.items || []) checkMedia(dir, `${name}/outcomes`, it.blocks);
   days.push({ date: name, title: day.title || '', counts, reply: day.reply || undefined, shipped: Boolean(day.outcomes) || undefined });

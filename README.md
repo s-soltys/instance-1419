@@ -28,8 +28,9 @@ Media is committed directly (not LFS: cloud sessions cannot reach the LFS host).
 {
   "date": "2026-12-15", "title": "…", "intro": "markdown-lite",
   "reply": "https://github.com/s-soltys/instance-1419/issues/N",   // set when the reply arrives
+  "team": [{ "owner": "storyteller|ux|art|audio|architect|qa", "status": "on-track|worried|blocked", "note": "one line" }],
   "pitches": [{
-    "id": "kebab-id", "short": "toc label", "area": "Steering|Writing|Art direction|Feel|Tech debt|Process|…",
+    "id": "kebab-id", "owner": "storyteller|ux|art|audio|architect|qa|producer", "short": "toc label", "area": "Steering|Writing|Art direction|Feel|Tech debt|Process|…",
     "effort": "S|M|L|…", "title": "…", "why": "markdown-lite",
     "kind": "choice (default) | quiz | rank | open", "multi": false,
     "blocks": [ /* rich media, see below */ ], "question": "…",

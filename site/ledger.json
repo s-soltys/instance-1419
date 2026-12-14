@@ -14,9 +14,11 @@
       "date": "2026-12-14-2",
       "title": "Day 2: Shift 1 to ship quality, and your team panel",
       "counts": {
-        "open": 5,
-        "answered": 1
-      }
+        "answered": 4,
+        "building": 1,
+        "shipped": 1
+      },
+      "reply": "https://github.com/s-soltys/instance-1419/issues/61"
     }
   ],
   "weeks": []

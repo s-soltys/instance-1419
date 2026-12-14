@@ -3,6 +3,8 @@
 // Submitting a ballot opens a prefilled GitHub issue (label: pitch-reply) with the picks.
 (() => {
   'use strict';
+  const OWNERS = { storyteller: 'Storyteller', ux: 'UX & feel', art: 'Art', audio: 'Audio & voice', architect: 'Architect', qa: 'QA & playtest', producer: 'Producer' };
+  const ownerName = (id) => OWNERS[id] || id;
   const REPO = 'https://github.com/s-soltys/instance-1419';
   const REPLY_LABEL = 'pitch-reply';
   const MAX_URL = 7600; // GitHub truncates very long issue URLs; above this we copy to clipboard instead.
@@ -86,6 +88,7 @@
       <p class="muted" style="margin-top:8px"><a href="../">All days</a></p>`;
 
     if (day.outcomes) root.appendChild(renderOutcomes(day));
+    if (day.team?.length) root.appendChild(renderTeam(day.team));
 
     const toc = h('<nav class="toc"></nav>');
     root.appendChild(toc);
@@ -129,11 +132,22 @@
       for (const p of day.pitches) tocLinks[p.id].classList.toggle('done', isAnswered(p));
     }
 
+    function renderTeam(team) {
+      const sec = h('<section class="team"><div class="label">Team status</div><ul></ul></section>');
+      const ul = sec.querySelector('ul');
+      for (const t of team) {
+        ul.appendChild(h(`<li><span class="who">${esc(ownerName(t.owner))}</span>
+          <span class="st ${esc(t.status || 'on-track')}">${esc((t.status || 'on-track').replace('-', ' '))}</span>
+          <span class="note">${inline(t.note || '')}</span></li>`));
+      }
+      return sec;
+    }
+
     function renderPitch(p) {
       const kind = p.kind || 'choice';
       const a = (answers[p.id] ||= {});
       const sec = h(`<section class="pitch" id="${esc(p.id)}"><div class="head">
-          <div class="tags"><span class="tag">#${p.n}</span>${p.area ? `<span class="tag area">${esc(p.area)}</span>` : ''}
+          <div class="tags"><span class="tag">#${p.n}</span>${p.owner ? `<span class="tag owner">${esc(ownerName(p.owner))}</span>` : ''}${p.area ? `<span class="tag area">${esc(p.area)}</span>` : ''}
             ${p.effort ? `<span class="tag effort">effort ${esc(p.effort)}</span>` : ''}
             ${p.status && p.status !== 'open' ? `<span class="status ${esc(p.status)}">${esc(p.status)}</span>` : ''}</div>
           <h2>${inline(p.title)}</h2><div class="why">${md(p.why)}</div></div></section>`);
