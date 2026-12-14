@@ -154,7 +154,7 @@
           ]
         }
       ],
-      "status": "building"
+      "status": "shipped"
     },
     {
       "id": "instrument-words",
@@ -187,7 +187,7 @@
           "summary": "Same move and rewrite, but each instrument keeps a small, dim “readout” line with one genuine astronomy term (`PULSAR · 33 ms`). Keeps the feeling of real instruments without asking you to parse it. **My pick.**"
         }
       ],
-      "status": "building"
+      "status": "shipped"
     },
     {
       "id": "continue-hint",
@@ -220,7 +220,7 @@
           "summary": "Players learn Space once; drop the hint entirely after the first screen for a cleaner bar."
         }
       ],
-      "status": "building"
+      "status": "shipped"
     },
     {
       "id": "debt-ratchet",
@@ -293,5 +293,66 @@
       "status": "answered"
     }
   ],
-  "reply": "https://github.com/s-soltys/instance-1419/issues/57"
+  "reply": "https://github.com/s-soltys/instance-1419/issues/57",
+  "outcomes": {
+    "title": "Shipped from your Day 1 picks",
+    "summary": "Three changes are live on the [main build](https://s-soltys.github.io/instance-1419/). Each was merged once CI was green. Your steering answers are saved and shape what comes next: Shift 1 gets ship quality first, the big playtest gate comes after Shifts 1–3, files get split when touched, and ballots are now fewer and deeper.",
+    "items": [
+      {
+        "pitch": "continue-hint",
+        "status": "shipped",
+        "title": "“TO WAKE” now only on the wake-up screen",
+        "text": "After waking, the Continue bar says “CLICK OR SPACE”, the same wording the rest of the game already uses.",
+        "pr": "https://github.com/s-soltys/instance-1419/pull/58",
+        "try": "https://s-soltys.github.io/instance-1419/",
+        "blocks": [
+          {
+            "type": "image",
+            "src": "media/hint_before.jpg",
+            "caption": "Before: “to wake” on every line."
+          }
+        ]
+      },
+      {
+        "pitch": "spouse-label",
+        "status": "shipped",
+        "title": "The spouse’s tag follows your warmth",
+        "text": "At 72% warmth or more it reads SPOUSE, from 36% it reads SPOUSE_01, and below that it reads [RELATION:SPOUSE_01]. It's tied to the permanent ceiling, so it never warms back up. The other eight dream personas can get their own labels later if you like the effect.",
+        "pr": "https://github.com/s-soltys/instance-1419/pull/59",
+        "blocks": [
+          {
+            "type": "frame",
+            "src": "media/spouse_warmth.html",
+            "aspect": "16/9",
+            "caption": "What you'll see as you prune (real frames)."
+          }
+        ]
+      },
+      {
+        "pitch": "instrument-words",
+        "status": "shipped",
+        "title": "Plain instructions for the Shift 1 instruments, plus the pulsar",
+        "text": "The constellation, lens, prism and pulsar instruments now speak plainly. Their text moved out of engine code into content, so the prose lint and critic can review it, and an independent critic reviewed this pass. The prism's “Doppler rail” is now just “the slider”. A new check means instrument text in code can only shrink. The other 17 instruments get the same pass when they're placed in a shift.",
+        "pr": "https://github.com/s-soltys/instance-1419/pull/60",
+        "blocks": [
+          {
+            "type": "compare",
+            "before": "media/pulsar_before.jpg",
+            "after": "media/pulsar_after.jpg",
+            "labels": [
+              "Before",
+              "After"
+            ],
+            "caption": "Pulsar: “Wait until the synchrotron light-cone sweeps across the lit star-knot!” is now “Wait for the beam to reach the glowing knot.”"
+          }
+        ]
+      },
+      {
+        "pitch": "tone-anchor",
+        "status": "answered",
+        "title": "Tone anchor: I'll ask again, simpler",
+        "text": "You said it was too much to answer. Next time it will be one short question you can hear or see, not three scenes to read."
+      }
+    ]
+  }
 }
