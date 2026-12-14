@@ -86,6 +86,10 @@
     },
     "phantom_spouse": {
       "displayName": "[RELATION:SPOUSE_01]",
+      "warmthLabels": [
+        { "atLeast": 72, "label": "SPOUSE" },
+        { "atLeast": 36, "label": "SPOUSE_01" }
+      ],
       "role": "dream_persona",
       "tier": "fixed_anchor",
       "accentColor": "#e6b37e",

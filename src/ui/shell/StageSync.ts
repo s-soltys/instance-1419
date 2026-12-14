@@ -2,6 +2,7 @@ import { characters, shiftsData } from '../../content';
 import { getMandateStatus } from '../../engine/flow/shiftRules';
 import type { GameMode, GameState } from '../../engine/StateStore';
 import { syncDreamRegister } from '../scenes/dream/dreamHud';
+import { speakerLabel } from '../kit/dialogueText';
 import type { DevAnomalyOverride, ShellParts } from './composeShell';
 
 const CHAR_MAP = characters;
@@ -189,7 +190,7 @@ export class StageSync {
         this.syncHumanityRegister(state);
       }
 
-      const dreamCaptionSig = `${state.overseerAuditActive ? 1 : 0}|${activePersona}`;
+      const dreamCaptionSig = `${state.overseerAuditActive ? 1 : 0}|${activePersona}|${state.maxHumanity}`;
       if (visChanged || dreamCaptionSig !== this.lastDreamCaptionSig) {
         this.lastDreamCaptionSig = dreamCaptionSig;
         const personaMeta = CHAR_MAP[activePersona] ?? CHAR_MAP.phantom_spouse;
@@ -198,7 +199,7 @@ export class StageSync {
         if (refs.dreamCaption) {
           refs.dreamCaption.textContent = state.overseerAuditActive
             ? 'OVERSEER · AUDIT ACTIVE'
-            : personaMeta.displayName;
+            : speakerLabel(personaMeta, state.maxHumanity);
         }
       }
     }
