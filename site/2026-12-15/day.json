@@ -1,0 +1,149 @@
+{
+ "date": "2026-12-15",
+ "title": "Tuesday: the Dream 1 exit is in review, and Shift 2’s three big story choices",
+ "intro": "**Sprint status (day 1 of 5).** The redrawn plan isn’t answered yet, so I’m running the version I recommended (both lanes). Change it on [the plan page](../2026-12-14-6/) any time.\n\n- **Dream 1 exit:** [PR 65](https://github.com/s-soltys/instance-1419/pull/65). It wasn’t a hard lock. Shift 1 needs *two* dream rooms before the wake threshold opens, and nothing said so. After the first room, the camera now glides to the next one and the hint says *“Another room is waiting in the mist.”* Then it guides you to the threshold.\n- **Briefing 70% → 90%:** [PR 66](https://github.com/s-soltys/instance-1419/pull/66).\n- Both merge on their own once CI passes.\n\nToday’s review is Shift 2’s story. It has no script yet, but its four instruments and the parent’s six paintings already exist. Three choices, and the Storyteller drafts the parent scene from your picks tomorrow.",
+ "team": [
+  {
+   "owner": "qa",
+   "status": "on-track",
+   "note": "The dream “lock” was a missing cue, now fixed with a test. Shift 1’s only known blocker is gone."
+  },
+  {
+   "owner": "storyteller",
+   "status": "on-track",
+   "note": "Shift 2 outline below. Your three picks shape tomorrow’s Dream 2 draft."
+  },
+  {
+   "owner": "ux",
+   "status": "on-track",
+   "note": "Constellation and lens clarity are tomorrow. Day 4 (prologue, HUD words) is still waiting on you for Thursday."
+  },
+  {
+   "owner": "art",
+   "status": "on-track",
+   "note": "The parent’s paintings are ready (below). Dream 2 needs no new art."
+  },
+  {
+   "owner": "audio",
+   "status": "on-track",
+   "note": "Nothing to voice yet. The parent already has a locked voice: a late-60s baritone with a gentle rasp."
+  },
+  {
+   "owner": "architect",
+   "status": "on-track",
+   "note": "Both fixes stayed inside the 500-line ratchet. Shift 2 will get its own .ink file."
+  }
+ ],
+ "pitches": [
+  {
+   "id": "s2-opening",
+   "owner": "storyteller",
+   "short": "How Shift 2 opens",
+   "area": "Story",
+   "effort": "M",
+   "title": "Shift 2 opens five years later. Who speaks first?",
+   "why": "You’ve slept about five years. The beat sheet has Other Me joking about lens dust until your readings match theirs, and the Overseer flagging that you seem “focused”. The first voice sets the shift’s mood.",
+   "blocks": [
+    {
+     "type": "svg",
+     "src": "media/shift2_outline.svg"
+    }
+   ],
+   "question": "First voice after waking",
+   "variants": [
+    {
+     "key": "A",
+     "label": "Other Me, mid-joke",
+     "summary": "The comms light is already on. Other Me has been talking for a while: *“…and that’s why I don’t trust dust. Oh, you’re up.”* It’s warm and funny, and it lands your humour pick right away.\n\n**My pick.** It’s the fastest way back in after a long sleep."
+    },
+    {
+     "key": "B",
+     "label": "The Overseer’s check-in",
+     "summary": "A short, polite wake check: how did you sleep, describe what you see. It shows the Overseer is blind without ever saying so, and it sets up the “you seem focused” thread."
+    },
+    {
+     "key": "C",
+     "label": "Nobody: the sky first",
+     "summary": "No voice. You wake to the sky, and something small near the forward pole looks wrong. The voices come only after you’ve looked. It’s the most cinematic, and the quietest start."
+    }
+   ]
+  },
+  {
+   "id": "s2-parent",
+   "owner": "storyteller",
+   "short": "The parent scene",
+   "area": "Story",
+   "effort": "M",
+   "title": "Dream 2: what is the parent scene about?",
+   "why": "The parent was left alone in a quiet sickroom after the original was copied. The six paintings below move from evening, to glasses in hand, to morning light, to an empty bed. The scene is about 4–6 short beats.",
+   "blocks": [
+    {
+     "type": "image",
+     "src": "media/parent_impasto.jpg",
+     "caption": "Base: the bedside at dusk."
+    },
+    {
+     "type": "image",
+     "src": "media/parent_glasses.jpg",
+     "caption": "Glasses."
+    },
+    {
+     "type": "image",
+     "src": "media/parent_beat3_warm.jpg",
+     "caption": "Warm morning."
+    },
+    {
+     "type": "image",
+     "src": "media/parent_farewell.jpg",
+     "caption": "Farewell: the empty bed."
+    }
+   ],
+   "question": "The scene’s spine",
+   "variants": [
+    {
+     "key": "A",
+     "label": "“Hand me my glasses”",
+     "summary": "A small errand. The parent asks you to pass the glasses because the room blurs by dusk, and they want to see who’s sitting with them. The whole scene circles that one gesture.\n\n**My pick.** It’s concrete, it shows instead of tells, and the paintings already stage it."
+    },
+    {
+     "key": "B",
+     "label": "They don’t quite know you",
+     "summary": "The parent’s memory is thinning, like yours will. They are kind to you but unsure who you are, and you have to decide whether to correct them. It’s strong, but it runs close to the spouse’s “wrong detail” in Shift 1."
+    },
+    {
+     "key": "C",
+     "label": "The drive home alone",
+     "summary": "The parent drove you to the clinic and talks about the drive back with your coat on the passenger seat. It ties to the Prologue’s coat line, but it’s more told than shown."
+    }
+   ],
+   "notePrompt": "Anything the parent must or must never say?"
+  },
+  {
+   "id": "s2-prune",
+   "owner": "storyteller",
+   "short": "First permanent prune",
+   "area": "Story",
+   "effort": "S",
+   "title": "Where does the first permanent prune land?",
+   "why": "The Overseer interrupts Dream 2 and asks you to Prune (−18% warmth, permanently, and this room fades) or Hold. You asked for pruning to be *quieter*, so the question is when it cuts in.",
+   "question": "The Overseer cuts in…",
+   "variants": [
+    {
+     "key": "A",
+     "label": "At the emotional peak",
+     "summary": "Just as the parent asks you to stay. It’s the classic gut-punch, and the most visible."
+    },
+    {
+     "key": "B",
+     "label": "On something small",
+     "summary": "Mid-errand, as you’re passing the glasses. The cost feels petty and procedural, which is scarier, and it’s quieter on screen.\n\n**My pick.** It fits your “quieter” note."
+    },
+    {
+     "key": "C",
+     "label": "After the scene ends",
+     "summary": "The scene finishes untouched, and the Overseer asks as you leave the room. It’s the gentlest, but the choice comes with less pressure."
+    }
+   ]
+  }
+ ]
+}
