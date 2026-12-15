@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 170" font-family="-apple-system,Segoe UI,Roboto,sans-serif" role="img" aria-label="Shift 2 in order: wake five years later, Overseer check-in, Other Me call, polarization and deep-exposure instruments, optional instruments, sleep, Dream 2 with the parent, Overseer interrupt with Prune or Hold, wake.">
+<rect width="860" height="170" fill="#121b2d"/>
+<text x="20" y="28" fill="#e6edf7" font-size="15" font-weight="600">Shift 2 &#8220;First Leak&#8221;, about 18 minutes (from the beat sheet)</text>
+<rect x="20" y="50" width="78" height="90" rx="8" fill="#1a2740"/><rect x="20" y="50" width="78" height="4" rx="2" fill="#93a3bd"/>
+<text x="28" y="80" fill="#93a3bd" font-size="12" font-weight="700">Wake</text>
+<text x="28" y="100" fill="#c8d3e3" font-size="10.5">5 years later</text>
+<rect x="104" y="50" width="78" height="90" rx="8" fill="#1a2740"/><rect x="104" y="50" width="78" height="4" rx="2" fill="#e5b26b"/>
+<text x="112" y="80" fill="#e5b26b" font-size="12" font-weight="700">Overseer</text>
+<text x="112" y="100" fill="#c8d3e3" font-size="10.5">check-in</text>
+<rect x="188" y="50" width="78" height="90" rx="8" fill="#1a2740"/><rect x="188" y="50" width="78" height="4" rx="2" fill="#7fd6a4"/>
+<text x="196" y="80" fill="#7fd6a4" font-size="12" font-weight="700">Other Me</text>
+<text x="196" y="100" fill="#c8d3e3" font-size="10.5">call</text>
+<rect x="272" y="50" width="78" height="90" rx="8" fill="#1a2740"/><rect x="272" y="50" width="78" height="4" rx="2" fill="#7ec8e8"/>
+<text x="280" y="80" fill="#7ec8e8" font-size="12" font-weight="700">POL-12</text>
+<text x="280" y="100" fill="#c8d3e3" font-size="10.5">dust filter</text>
+<rect x="356" y="50" width="78" height="90" rx="8" fill="#1a2740"/><rect x="356" y="50" width="78" height="4" rx="2" fill="#7ec8e8"/>
+<text x="364" y="80" fill="#7ec8e8" font-size="12" font-weight="700">EXP-13</text>
+<text x="364" y="100" fill="#c8d3e3" font-size="10.5">deep stack</text>
+<rect x="440" y="50" width="78" height="90" rx="8" fill="#1a2740"/><rect x="440" y="50" width="78" height="4" rx="2" fill="#5d7d93"/>
+<text x="448" y="80" fill="#5d7d93" font-size="12" font-weight="700">Optional</text>
+<text x="448" y="100" fill="#c8d3e3" font-size="10.5">COR-11</text>
+<text x="448" y="116" fill="#c8d3e3" font-size="10.5">TRN-08</text>
+<rect x="524" y="50" width="78" height="90" rx="8" fill="#1a2740"/><rect x="524" y="50" width="78" height="4" rx="2" fill="#93a3bd"/>
+<text x="532" y="80" fill="#93a3bd" font-size="12" font-weight="700">Sleep</text>
+<text x="532" y="100" fill="#c8d3e3" font-size="10.5"></text>
+<rect x="608" y="50" width="78" height="90" rx="8" fill="#1a2740"/><rect x="608" y="50" width="78" height="4" rx="2" fill="#c8a2f0"/>
+<text x="616" y="80" fill="#c8a2f0" font-size="12" font-weight="700">Dream 2</text>
+<text x="616" y="100" fill="#c8d3e3" font-size="10.5">the parent</text>
+<rect x="692" y="50" width="78" height="90" rx="8" fill="#1a2740"/><rect x="692" y="50" width="78" height="4" rx="2" fill="#ff8a80"/>
+<text x="700" y="80" fill="#ff8a80" font-size="12" font-weight="700">Overseer</text>
+<text x="700" y="100" fill="#c8d3e3" font-size="10.5">Prune or Hold</text>
+<rect x="776" y="50" width="78" height="90" rx="8" fill="#1a2740"/><rect x="776" y="50" width="78" height="4" rx="2" fill="#93a3bd"/>
+<text x="784" y="80" fill="#93a3bd" font-size="12" font-weight="700">Wake</text>
+<text x="784" y="100" fill="#c8d3e3" font-size="10.5">&#8594; Shift 3</text>
+<text x="20" y="160" fill="#93a3bd" font-size="11">Your three choices today: how it opens, what the parent scene is about, where the first permanent prune lands.</text>
+</svg>
