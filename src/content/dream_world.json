@@ -193,6 +193,7 @@
   "uiCopy": {
     "cloudEyebrow": "DREAMSPACE · TWILIGHT CACHE",
     "exploreHint": "Drift through the mist — drag or glide to clear a surface",
+    "nextRoomHint": "Another room is waiting in the mist",
     "enterSurfacePrompt": "CLICK TO ENTER MEMORY",
     "fastPassHint": "HOLD [SPACE] · PASS",
     "cryoLabel": "CRYO HIBERNATION",

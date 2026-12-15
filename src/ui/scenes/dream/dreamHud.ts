@@ -1,7 +1,8 @@
-import { characters } from '../../../content';
+import { characters, dreamWorld as dreamWorldData } from '../../../content';
 import type { GameState, StateStore } from '../../../engine/StateStore';
 import { isColdBand, isWarmBand } from '../../../engine/warmthBand';
 import { renderSpeakerAvatar, type OverseerAvatarVariant } from '../../kit/SpeakerAvatar';
+import type { DreamWorldHandle } from '../../dream/lazyDreamScenes';
 
 const CHAR_MAP = characters;
 const MAX_ROOMS_PER_DREAM = 2;
@@ -160,4 +161,37 @@ function syncRoomBar(
       onRoomSwitch(pid);
     });
   });
+}
+
+/**
+ * Back in the dream cloud after a room: show the way on. If a room is still required before the
+ * wake threshold opens, glide to it and say so; otherwise glide to the threshold. Without this a
+ * player who finished one room in Shift 1 had no cue that a second one was waiting in the fog.
+ */
+export function guideCloudAfterRoom(
+  root: HTMLElement,
+  world: Pick<DreamWorldHandle, 'setActive' | 'panToPrimaryPersona' | 'panToWakeThreshold'>,
+  state: GameState
+): void {
+  world.setActive(true);
+  const required = state.shift <= 1 ? 2 : 1;
+  const visited = (state.dreamVisitedRoomsThisShift ?? []).length;
+  const copy = dreamWorldData.uiCopy as { nextRoomHint?: string; wakeThresholdCue?: string };
+  const hint = root.querySelector<HTMLElement>('#dream-cloud-explore-hint');
+  if (visited < required) {
+    world.panToPrimaryPersona();
+    if (hint && copy.nextRoomHint) hint.textContent = copy.nextRoomHint;
+  } else {
+    world.panToWakeThreshold();
+    if (hint && copy.wakeThresholdCue) hint.textContent = copy.wakeThresholdCue;
+  }
+  hint?.classList.remove('is-faded');
+}
+
+/** A fresh dream starts with the plain explore hint, not a cue left over from the last one. */
+export function resetCloudHint(root: HTMLElement): void {
+  const hint = root.querySelector<HTMLElement>('#dream-cloud-explore-hint');
+  if (!hint) return;
+  hint.textContent = dreamWorldData.uiCopy.exploreHint;
+  hint.classList.remove('is-faded');
 }
