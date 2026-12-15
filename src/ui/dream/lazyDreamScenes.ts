@@ -12,7 +12,10 @@ import type { DreamWorldCallbacks, DreamWorldConfig, DreamWorldScene } from './D
  * during Shift 1, and these handles stand in until it arrives, so callers keep a synchronous API.
  * Calls made before the chunk lands are remembered and replayed (a queued ritual counts as active).
  */
-export type DreamWorldHandle = Pick<DreamWorldScene, 'configure' | 'setActive' | 'resetCamera' | 'renderForCapture'>;
+export type DreamWorldHandle = Pick<
+  DreamWorldScene,
+  'configure' | 'setActive' | 'resetCamera' | 'renderForCapture' | 'panToPrimaryPersona' | 'panToWakeThreshold'
+>;
 export type DreamRitualHandle = Pick<
   DreamRitualOverlay,
   'isActive' | 'cancel' | 'playSleepEntry' | 'playSleepExit' | 'playRoomMelt'
@@ -54,6 +57,8 @@ export class LazyDreamScenes {
       // A scene built after this call starts with a fresh camera, so nothing to remember.
       resetCamera: () => this.worldScene?.resetCamera(),
       renderForCapture: () => this.worldScene?.renderForCapture() ?? null,
+      panToPrimaryPersona: () => this.worldScene?.panToPrimaryPersona(),
+      panToWakeThreshold: () => this.worldScene?.panToWakeThreshold(),
     };
     this.ritual = {
       isActive: () => (this.ritualOverlay?.isActive() ?? false) || this.queuedRitual !== null,

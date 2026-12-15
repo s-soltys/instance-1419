@@ -834,7 +834,7 @@ export class DreamWorldScene {
   }
 
   panToPrimaryPersona(): void {
-    const primary = this.rooms.find((r) => r.isPrimary && !r.isPruned) ?? this.rooms.find((r) => !r.isPruned);
+    const primary = this.rooms.find((r) => !r.isPruned && !r.isVisited) ?? this.rooms.find((r) => !r.isPruned);
     if (!primary) return;
     this.glideTarget = { x: primary.wx, y: primary.wy };
     this.velX = 0;

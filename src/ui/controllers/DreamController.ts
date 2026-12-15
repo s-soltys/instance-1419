@@ -11,7 +11,7 @@ import type { OpticsScene } from '../../engine/OpticsScene';
 import type { GameMode, GameState, StateStore } from '../../engine/StateStore';
 import type { StoryletScheduler } from '../../engine/StoryletScheduler';
 import type { VoiceEngine } from '../../engine/voice/VoiceEngine';
-import { renderOverseerHeaderGlyph } from '../scenes/dream/dreamHud';
+import { guideCloudAfterRoom, renderOverseerHeaderGlyph, resetCloudHint } from '../scenes/dream/dreamHud';
 import { resolveDreamKnotForPersona } from '../../engine/flow/shiftRules';
 import type { FeedbackOverlay } from '../views/FeedbackOverlay';
 import type { TransitionDirector } from '../kit/TransitionDirector';
@@ -273,7 +273,7 @@ export class DreamController {
         this.lastDreamCloudConfigSig = '';
         const latest = this.store.getState();
         this.configureDreamWorldFromState(latest);
-        this.dreamWorld.setActive(true);
+        guideCloudAfterRoom(this.root, this.dreamWorld, latest);
         this.dream.setActive(false);
         this.host.syncStateToUI(latest);
       },
@@ -333,7 +333,7 @@ export class DreamController {
     this.lastDreamCloudConfigSig = '';
     this.configureDreamWorldFromState(currState);
     this.dreamWorld.resetCamera();
-    this.root.querySelector('#dream-cloud-explore-hint')?.classList.remove('is-faded');
+    resetCloudHint(this.root);
     this.hideDreamCloudFlashToast();
     this.root.querySelector('.stage')?.classList.add('is-dream-ritual-active');
 
