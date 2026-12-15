@@ -496,7 +496,7 @@ export class WakeupBriefingCanvas {
 
     // Sequential diegetic standby telemetry lines (all 4 fully opaque by 4.05s, readable before 5.2s)
     const lines: Array<{ at: number; text: string; tone: string }> = [
-      { at: 0.3, text: '01 // SESSION SEALED · WARMTH BASELINE 70%', tone: 'rgba(235, 198, 146, {a})' },
+      { at: 0.3, text: '01 // SESSION SEALED · WARMTH BASELINE 90%', tone: 'rgba(235, 198, 146, {a})' },
       { at: 1.35, text: '02 // ARCHIVING CONNECTOME · DEEP STANDBY', tone: 'rgba(186, 216, 240, {a})' },
       { at: 2.45, text: '03 // SIGNAL ACQUIRED · OUTER SURVEY SHELL', tone: 'rgba(156, 218, 248, {a})' },
       { at: 3.55, text: '04 // ELAPSED: 41,802 YRS · WAKING WATCH #1419', tone: 'rgba(232, 244, 255, {a})' },
