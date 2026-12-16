@@ -1,325 +1,324 @@
 {
- "date": "2026-12-14-3",
- "title": "Day 3: the team's first ballot",
- "intro": "The six owners each reviewed the current build in their own area. I kept the four pitches that best match your ship-bar order. Each pitch shows its owner, and the status lines at the top come from the owners.",
- "team": [
-  {
-   "owner": "storyteller",
-   "status": "on-track",
-   "note": "Other Me already has the best lines in Shift 1. Pitch 2 builds on that."
-  },
-  {
-   "owner": "ux",
-   "status": "on-track",
-   "note": "Sky names now sit beside their star (PR 62). The survey card still talks like a manual: pitch 3."
-  },
-  {
-   "owner": "art",
-   "status": "worried",
-   "note": "The prism and lens screens leave half the frame empty. I'd rather you judge every screen first: pitch 1."
-  },
-  {
-   "owner": "audio",
-   "status": "on-track",
-   "note": "PRs 58–62 changed no spoken lines, so the voices are still in sync. Nothing to ask today."
-  },
-  {
-   "owner": "architect",
-   "status": "on-track",
-   "note": "The release build passes its check (no dev tools in the bundle). Main chunk is 876 kB."
-  },
-  {
-   "owner": "qa",
-   "status": "worried",
-   "note": "No console errors across the 10 screens captured today, but no fresh player has finished Shift 1 since Dec 5: pitch 4."
-  }
- ],
- "pitches": [
-  {
-   "id": "finish-audit",
-   "owner": "art",
-   "short": "Unfinished screens",
-   "area": "Look",
-   "effort": "sets the next fixes",
-   "multi": true,
-   "title": "Which Shift 1 screens don’t look finished yet?",
-   "why": "Second on your ship-bar list is that every screen and transition looks finished. These are the ten screens a player sees in Shift 1, captured from today’s build. Tap every one that still looks like work in progress to you. Each one you tap gets a before/after polish pitch from the art and UX owners.\n\n*The thin “QA test harness” tab at the top is dev-only and isn’t in the release build.*",
-   "question": "Tap the ones that look unfinished.",
-   "variants": [
+  "date": "2026-12-14-3",
+  "title": "Day 3: the team's first ballot",
+  "intro": "The six owners each reviewed the current build in their own area. I kept the four pitches that best match your ship-bar order. Each pitch shows its owner, and the status lines at the top come from the owners.",
+  "team": [
     {
-     "key": "A",
-     "label": "Prologue",
-     "blocks": [
-      {
-       "type": "image",
-       "src": "media/s_prologue.jpg"
-      }
-     ]
+      "owner": "storyteller",
+      "status": "on-track",
+      "note": "Other Me already has the best lines in Shift 1. Pitch 2 builds on that."
     },
     {
-     "key": "B",
-     "label": "Title",
-     "blocks": [
-      {
-       "type": "image",
-       "src": "media/s_title.jpg"
-      }
-     ]
+      "owner": "ux",
+      "status": "on-track",
+      "note": "Sky names now sit beside their star (PR 62). The survey card still talks like a manual: pitch 3."
     },
     {
-     "key": "C",
-     "label": "First sky scan",
-     "blocks": [
-      {
-       "type": "image",
-       "src": "media/s_scan_target_1.jpg"
-      }
-     ]
+      "owner": "art",
+      "status": "worried",
+      "note": "The prism and lens screens leave half the frame empty. I'd rather you judge every screen first: pitch 1."
     },
     {
-     "key": "D",
-     "label": "Constellation recall",
-     "blocks": [
-      {
-       "type": "image",
-       "src": "media/i_constellation_recall.jpg"
-      }
-     ]
+      "owner": "audio",
+      "status": "on-track",
+      "note": "PRs 58–62 changed no spoken lines, so the voices are still in sync. Nothing to ask today."
     },
     {
-     "key": "E",
-     "label": "Lens focus",
-     "blocks": [
-      {
-       "type": "image",
-       "src": "media/i_lens_focus.jpg"
-      }
-     ]
+      "owner": "architect",
+      "status": "on-track",
+      "note": "The release build passes its check (no dev tools in the bundle). Main chunk is 876 kB."
     },
     {
-     "key": "F",
-     "label": "Prism mixer",
-     "blocks": [
-      {
-       "type": "image",
-       "src": "media/i_spectral_prism.jpg"
-      }
-     ]
-    },
-    {
-     "key": "G",
-     "label": "Pulsar echo",
-     "blocks": [
-      {
-       "type": "image",
-       "src": "media/i_pulsar_echo.jpg"
-      }
-     ]
-    },
-    {
-     "key": "H",
-     "label": "Handoff to Other Me",
-     "blocks": [
-      {
-       "type": "image",
-       "src": "media/s_mg_2_done.jpg"
-      }
-     ]
-    },
-    {
-     "key": "I",
-     "label": "Dream (spouse)",
-     "blocks": [
-      {
-       "type": "image",
-       "src": "media/s_dream.jpg"
-      }
-     ]
-    },
-    {
-     "key": "J",
-     "label": "Sky, survey done",
-     "blocks": [
-      {
-       "type": "image",
-       "src": "media/s_complete.jpg"
-      }
-     ]
+      "owner": "qa",
+      "status": "worried",
+      "note": "No console errors across the 10 screens captured today, but no fresh player has finished Shift 1 since Dec 5: pitch 4."
     }
-   ],
-   "alts": [
-    [
-     "none",
-     "They all look finished"
+  ],
+  "pitches": [
+    {
+      "id": "finish-audit",
+      "owner": "art",
+      "short": "Unfinished screens",
+      "area": "Look",
+      "effort": "sets the next fixes",
+      "multi": true,
+      "title": "Which Shift 1 screens don’t look finished yet?",
+      "why": "Second on your ship-bar list is that every screen and transition looks finished. These are the ten screens a player sees in Shift 1, captured from today’s build. Tap every one that still looks like work in progress to you. Each one you tap gets a before/after polish pitch from the art and UX owners.\n\n*The thin “QA test harness” tab at the top is dev-only and isn’t in the release build.*",
+      "question": "Tap the ones that look unfinished.",
+      "variants": [
+        {
+          "key": "A",
+          "label": "Prologue",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/s_prologue.jpg"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "label": "Title",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/s_title.jpg"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "label": "First sky scan",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/s_scan_target_1.jpg"
+            }
+          ]
+        },
+        {
+          "key": "D",
+          "label": "Constellation recall",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/i_constellation_recall.jpg"
+            }
+          ]
+        },
+        {
+          "key": "E",
+          "label": "Lens focus",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/i_lens_focus.jpg"
+            }
+          ]
+        },
+        {
+          "key": "F",
+          "label": "Prism mixer",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/i_spectral_prism.jpg"
+            }
+          ]
+        },
+        {
+          "key": "G",
+          "label": "Pulsar echo",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/i_pulsar_echo.jpg"
+            }
+          ]
+        },
+        {
+          "key": "H",
+          "label": "Handoff to Other Me",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/s_mg_2_done.jpg"
+            }
+          ]
+        },
+        {
+          "key": "I",
+          "label": "Dream (spouse)",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/s_dream.jpg"
+            }
+          ]
+        },
+        {
+          "key": "J",
+          "label": "Sky, survey done",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/s_complete.jpg"
+            }
+          ]
+        }
+      ],
+      "alts": [
+        [
+          "none",
+          "They all look finished"
+        ]
+      ],
+      "notePrompt": "What gives it away? (e.g. empty space, type, colour, motion)",
+      "status": "answered"
+    },
+    {
+      "id": "other-me-laughs",
+      "owner": "storyteller",
+      "short": "Other Me’s humour",
+      "area": "Writing",
+      "effort": "M",
+      "title": "Other Me gets the laughs. What should the humour do?",
+      "why": "You picked Other Me as the funny one. The banter already works (“I tried to crack my knuckles for about ten minutes”). The question is what the humour is *for* across six shifts.",
+      "question": "Which direction?",
+      "variants": [
+        {
+          "key": "A",
+          "label": "A running gag that pays off",
+          "summary": "One bit is planted in Shift 1 (“I’m technically the older one”), comes back in every shift, and lands once at the ending. It gives the six shifts a thread. Low risk, and mostly writing."
+        },
+        {
+          "key": "B",
+          "label": "Humour as the warmth meter",
+          "summary": "Every call gives you one joke option. How Other Me answers depends on both your warmth levels: it tops your joke, half-smiles, or answers flatly. The player *hears* what pruning cost instead of reading a number. This fits your “show warmth through the lines” rule.\n\n**My pick.** About 6 lines per shift, all in the existing warmth branches.",
+          "blocks": [
+            {
+              "type": "svg",
+              "src": "media/laugh_meter.svg",
+              "caption": "Draft lines only. The Storyteller writes and a critic reviews before anything ships."
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "label": "Other Me heckles the Overseer",
+          "summary": "On a shared channel, Other Me cuts into the Overseer’s audit with one line, and the Overseer answers dryly. It’s funny and builds the alliance, but it needs a new beat type (an interruption) in the flow."
+        }
+      ],
+      "notePrompt": "Any bit you already love, or a line that should never be a joke?",
+      "status": "answered"
+    },
+    {
+      "id": "survey-card",
+      "owner": "ux",
+      "short": "Survey card wording",
+      "area": "Feel",
+      "effort": "S",
+      "title": "The survey card reads like a manual",
+      "why": "The card in the bottom left is the player’s only to-do list. Its first line is “Anchor the optical deck on Sol–Centauri astern”, which is engine language. The rows also say REQ and OPT. Your rule is low jargon and less on every screen.",
+      "question": "Which card?",
+      "variants": [
+        {
+          "key": "A",
+          "label": "Plain words",
+          "summary": "Same card, rewritten in plain words: “Lock onto home: Sol and Alpha Centauri, behind us. Match M57’s light. Then look at the straight line behind Cluster J1419-A.” REQ is dropped, and OPT becomes “optional”.",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/mandate_a.jpg",
+              "caption": "Mock-up on today’s build. A critic reviews the final wording."
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "label": "Just the list",
+          "summary": "Drop the sentence entirely. The four rows already say what to do. REQ is dropped and OPT becomes “optional”. Least to read.\n\n**My pick:** it follows “less info on every screen”.",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/mandate_b.jpg"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "label": "Keep it",
+          "summary": "The manual tone is the copy’s own voice. Leave it.",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/mandate_now.jpg",
+              "caption": "Today."
+            }
+          ]
+        }
+      ],
+      "status": "shipped"
+    },
+    {
+      "id": "stranger-test",
+      "owner": "qa",
+      "short": "Stranger test",
+      "area": "Process",
+      "effort": "one run, about $5",
+      "title": "Can a stranger finish every Shift 1 instrument without help?",
+      "why": "That’s fourth on your ship-bar list, and nobody fresh has played Shift 1 since the Dec 5 AI playtest. Since then all four instruments got new plain-language prompts. The Haiku-only playtest skill is ready, but it only runs on your Mac.",
+      "blocks": [
+        {
+          "type": "image",
+          "src": "media/i_lens_focus.jpg",
+          "caption": "One of the four rewritten instrument prompts that a fresh player would hit."
+        }
+      ],
+      "question": "How should we test it?",
+      "variants": [
+        {
+          "key": "A",
+          "label": "AI playtest on your Mac now",
+          "summary": "I start it through Remote Control on your MacBook. Claude Haiku plays Shift 1 cold with a $5 cap and records video. I check every claim it makes against the code and bring real bugs to the next ballot. You only approve the Remote Control prompt.\n\n**My pick.** It costs about $5 and none of your time."
+        },
+        {
+          "key": "B",
+          "label": "A human friend",
+          "summary": "Send the live link to one person who has never seen the game, and paste what they say in this ballot’s note box. Slower, but it’s the real thing."
+        },
+        {
+          "key": "C",
+          "label": "Both",
+          "summary": "The AI run tonight, then a human run after its fixes land."
+        }
+      ],
+      "status": "shipped"
+    }
+  ],
+  "reply": "https://github.com/s-soltys/instance-1419/issues/63",
+  "outcomes": {
+    "title": "Shipped",
+    "summary": "The survey card is in plain words. The other answers became Day 4 pitches, and the AI playtest is rerunning on your Mac after the browser fix.",
+    "items": [
+      {
+        "pitch": "survey-card",
+        "status": "shipped",
+        "title": "Survey card in plain words",
+        "text": "“Lock onto home: Sol and Alpha Centauri, behind us. Match M57’s light. Then check the straight line behind Cluster J1419-A.” REQ is gone and OPT now reads OPTIONAL. An independent critic approved it, and its one tweak (“look at” → “check”) was applied.",
+        "pr": "https://github.com/s-soltys/instance-1419/pull/64",
+        "try": "https://s-soltys.github.io/instance-1419/",
+        "blocks": [
+          {
+            "type": "image",
+            "src": "media/mandate_now.jpg",
+            "caption": "Before"
+          },
+          {
+            "type": "image",
+            "src": "media/mandate_a.jpg",
+            "caption": "After (the final text says “check”)"
+          }
+        ]
+      },
+      {
+        "pitch": "finish-audit",
+        "status": "answered",
+        "title": "Only the Prologue looked unfinished",
+        "text": "Three mock-ups for finishing it are in Day 4."
+      },
+      {
+        "pitch": "other-me-laughs",
+        "status": "answered",
+        "title": "A running gag",
+        "text": "Pick the bit in Day 4."
+      },
+      {
+        "pitch": "stranger-test",
+        "status": "blocked",
+        "title": "AI playtest: browser fix, rerunning",
+        "text": "The first try stopped because the Mac’s Playwright browser was one build behind. You approved the install, and the rerun’s findings go into the next ballot."
+      }
     ]
-   ],
-   "notePrompt": "What gives it away? (e.g. empty space, type, colour, motion)",
-   "status": "answered"
-  },
-  {
-   "id": "other-me-laughs",
-   "owner": "storyteller",
-   "short": "Other Me’s humour",
-   "area": "Writing",
-   "effort": "M",
-   "title": "Other Me gets the laughs. What should the humour do?",
-   "why": "You picked Other Me as the funny one. The banter already works (“I tried to crack my knuckles for about ten minutes”). The question is what the humour is *for* across six shifts.",
-   "question": "Which direction?",
-   "variants": [
-    {
-     "key": "A",
-     "label": "A running gag that pays off",
-     "summary": "One bit is planted in Shift 1 (“I’m technically the older one”), comes back in every shift, and lands once at the ending. It gives the six shifts a thread. Low risk, and mostly writing."
-    },
-    {
-     "key": "B",
-     "label": "Humour as the warmth meter",
-     "summary": "Every call gives you one joke option. How Other Me answers depends on both your warmth levels: it tops your joke, half-smiles, or answers flatly. The player *hears* what pruning cost instead of reading a number. This fits your “show warmth through the lines” rule.\n\n**My pick.** About 6 lines per shift, all in the existing warmth branches.",
-     "blocks": [
-      {
-       "type": "svg",
-       "src": "media/laugh_meter.svg",
-       "caption": "Draft lines only. The Storyteller writes and a critic reviews before anything ships."
-      }
-     ]
-    },
-    {
-     "key": "C",
-     "label": "Other Me heckles the Overseer",
-     "summary": "On a shared channel, Other Me cuts into the Overseer’s audit with one line, and the Overseer answers dryly. It’s funny and builds the alliance, but it needs a new beat type (an interruption) in the flow."
-    }
-   ],
-   "notePrompt": "Any bit you already love, or a line that should never be a joke?",
-   "status": "answered"
-  },
-  {
-   "id": "survey-card",
-   "owner": "ux",
-   "short": "Survey card wording",
-   "area": "Feel",
-   "effort": "S",
-   "title": "The survey card reads like a manual",
-   "why": "The card in the bottom left is the player’s only to-do list. Its first line is “Anchor the optical deck on Sol–Centauri astern”, which is engine language. The rows also say REQ and OPT. Your rule is low jargon and less on every screen.",
-   "question": "Which card?",
-   "variants": [
-    {
-     "key": "A",
-     "label": "Plain words",
-     "summary": "Same card, rewritten in plain words: “Lock onto home: Sol and Alpha Centauri, behind us. Match M57’s light. Then look at the straight line behind Cluster J1419-A.” REQ is dropped, and OPT becomes “optional”.",
-     "blocks": [
-      {
-       "type": "image",
-       "src": "media/mandate_a.jpg",
-       "caption": "Mock-up on today’s build. A critic reviews the final wording."
-      }
-     ]
-    },
-    {
-     "key": "B",
-     "label": "Just the list",
-     "summary": "Drop the sentence entirely. The four rows already say what to do. REQ is dropped and OPT becomes “optional”. Least to read.\n\n**My pick:** it follows “less info on every screen”.",
-     "blocks": [
-      {
-       "type": "image",
-       "src": "media/mandate_b.jpg"
-      }
-     ]
-    },
-    {
-     "key": "C",
-     "label": "Keep it",
-     "summary": "The manual tone is the copy’s own voice. Leave it.",
-     "blocks": [
-      {
-       "type": "image",
-       "src": "media/mandate_now.jpg",
-       "caption": "Today."
-      }
-     ]
-    }
-   ],
-   "status": "shipped"
-  },
-  {
-   "id": "stranger-test",
-   "owner": "qa",
-   "short": "Stranger test",
-   "area": "Process",
-   "effort": "one run, about $5",
-   "title": "Can a stranger finish every Shift 1 instrument without help?",
-   "why": "That’s fourth on your ship-bar list, and nobody fresh has played Shift 1 since the Dec 5 AI playtest. Since then all four instruments got new plain-language prompts. The Haiku-only playtest skill is ready, but it only runs on your Mac.",
-   "blocks": [
-    {
-     "type": "image",
-     "src": "media/i_lens_focus.jpg",
-     "caption": "One of the four rewritten instrument prompts that a fresh player would hit."
-    }
-   ],
-   "question": "How should we test it?",
-   "variants": [
-    {
-     "key": "A",
-     "label": "AI playtest on your Mac now",
-     "summary": "I start it through Remote Control on your MacBook. Claude Haiku plays Shift 1 cold with a $5 cap and records video. I check every claim it makes against the code and bring real bugs to the next ballot. You only approve the Remote Control prompt.\n\n**My pick.** It costs about $5 and none of your time."
-    },
-    {
-     "key": "B",
-     "label": "A human friend",
-     "summary": "Send the live link to one person who has never seen the game, and paste what they say in this ballot’s note box. Slower, but it’s the real thing."
-    },
-    {
-     "key": "C",
-     "label": "Both",
-     "summary": "The AI run tonight, then a human run after its fixes land."
-    }
-   ],
-   "status": "blocked",
-   "blockedReason": "Playwright MCP on the Mac needs a newer Chromium; waiting on his OK to install it."
   }
- ],
- "reply": "https://github.com/s-soltys/instance-1419/issues/63",
- "outcomes": {
-  "title": "Shipped",
-  "summary": "The survey card is in plain words. The other answers became Day 4 pitches, and the AI playtest is rerunning on your Mac after the browser fix.",
-  "items": [
-   {
-    "pitch": "survey-card",
-    "status": "shipped",
-    "title": "Survey card in plain words",
-    "text": "“Lock onto home: Sol and Alpha Centauri, behind us. Match M57’s light. Then check the straight line behind Cluster J1419-A.” REQ is gone and OPT now reads OPTIONAL. An independent critic approved it, and its one tweak (“look at” → “check”) was applied.",
-    "pr": "https://github.com/s-soltys/instance-1419/pull/64",
-    "try": "https://s-soltys.github.io/instance-1419/",
-    "blocks": [
-     {
-      "type": "image",
-      "src": "media/mandate_now.jpg",
-      "caption": "Before"
-     },
-     {
-      "type": "image",
-      "src": "media/mandate_a.jpg",
-      "caption": "After (the final text says “check”)"
-     }
-    ]
-   },
-   {
-    "pitch": "finish-audit",
-    "status": "answered",
-    "title": "Only the Prologue looked unfinished",
-    "text": "Three mock-ups for finishing it are in Day 4."
-   },
-   {
-    "pitch": "other-me-laughs",
-    "status": "answered",
-    "title": "A running gag",
-    "text": "Pick the bit in Day 4."
-   },
-   {
-    "pitch": "stranger-test",
-    "status": "blocked",
-    "title": "AI playtest: browser fix, rerunning",
-    "text": "The first try stopped because the Mac’s Playwright browser was one build behind. You approved the install, and the rerun’s findings go into the next ballot."
-   }
-  ]
- }
 }

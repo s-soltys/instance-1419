@@ -25,8 +25,7 @@
       "title": "Day 3: the team's first ballot",
       "counts": {
         "answered": 2,
-        "shipped": 1,
-        "blocked": 1
+        "shipped": 2
       },
       "reply": "https://github.com/s-soltys/instance-1419/issues/63",
       "shipped": true
@@ -58,6 +57,13 @@
       "title": "Tuesday: the Dream 1 exit is in review, and Shift 2’s three big story choices",
       "counts": {
         "open": 3
+      }
+    },
+    {
+      "date": "2026-12-16",
+      "title": "Wednesday: two instruments explain themselves, and the parent scene’s first draft",
+      "counts": {
+        "open": 1
       }
     }
   ],
