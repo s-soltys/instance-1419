@@ -419,9 +419,10 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
     }
   }
 
-  private startPlayback(): void {
+  /** A replay keeps the chain the player has already joined and plays a little slower. */
+  private startPlayback(isReplay = false): void {
     this.mode = 'playback';
-    this.recallIndex = 0;
+    if (!isReplay) this.recallIndex = 0;
     this.consecutiveWrongOnStep = 0;
     this.overridePrompt = null;
     this.playbackStep = 0;
@@ -429,17 +430,17 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
     this.playbackLeadDelay = 0.28;
     // Warm: lyrical slower cadence; Cold: brisk surgical astrometry cadence
     this.playbackInterval =
-      this.profile.vibe === 'warm'
+      (this.profile.vibe === 'warm'
         ? this.stage === 1 ? 0.68 : 0.62
         : this.profile.vibe === 'cold'
         ? this.stage === 1 ? 0.5 : 0.45
-        : this.stage === 1 ? 0.6 : 0.53;
+        : this.stage === 1 ? 0.6 : 0.53) * (isReplay ? 1.4 : 1);
     this.emitHud(true);
   }
 
   onHelperAction(actionId: string): void {
     if (actionId === 'replay' && !this.completed && this.mode !== 'stage_clear') {
-      this.startPlayback();
+      this.startPlayback(true);
     }
   }
 
@@ -522,7 +523,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
   protected override onKeyDown(e: KeyboardEvent): void {
     if (this.mode === 'stage_clear') return;
     if (e.key === 'r' || e.key === 'R') {
-      this.startPlayback();
+      this.startPlayback(true);
       return;
     }
     if (this.mode !== 'recall' || this.nodes.length === 0) return;
@@ -964,11 +965,9 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
   }
 
   protected override getPromptText(): string {
-    if (this.overridePrompt) return this.overridePrompt;
-    if (this.mode === 'playback') {
-      return fillCopy(COPY.playback, { n: this.sequence.length });
-    }
     const vars = { n: this.sequence.length, done: this.recallIndex };
+    if (this.overridePrompt) return fillCopy(this.overridePrompt, vars);
+    if (this.mode === 'playback') return fillCopy(COPY.playback, vars);
     return fillCopy(this.stage === 3 ? COPY.recallDecoys : COPY.recall, vars);
   }
 
