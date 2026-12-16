@@ -511,7 +511,7 @@ export class MinigameHostView {
       }));
 
       gradeEl.textContent = targetInShift
-        ? `SHIFT ${nextState.shift} · ${quota.requiredDone} OF ${quota.requiredIds.length}`
+        ? `SHIFT ${nextState.shift} · ${quota.requiredDone} OF ${quota.requiredIds.length} TARGETS`
         : `SHIFT ${nextState.shift} · SURVEY LOGGED`;
       gainEl.textContent = spec.label;
 
