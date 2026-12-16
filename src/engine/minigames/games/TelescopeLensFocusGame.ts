@@ -321,8 +321,11 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
       haptic('vernierTick', 0.65);
       this.collarFlash = Math.max(this.collarFlash, 0.9);
     }
+    const changed = angOk !== this.wasAngleLocked || focOk !== this.wasFocalLocked;
     this.wasAngleLocked = angOk;
     this.wasFocalLocked = focOk;
+    // Say which half is done the moment it clicks, so the next move is obvious.
+    if (changed && this.stage >= 2) this.emitHud(true);
   }
 
   protected override onPointerDown(ev: PointerLocalEvent): void {
@@ -1011,6 +1014,11 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
   protected override getPromptText(): string {
     if (this.stage === 1) return COPY.outer;
     const vars = { orScroll: this.compact ? '' : COPY.orScroll };
+    const angOk = this.isAngleAligned();
+    const focOk = this.isFocalAligned();
+    if (angOk && focOk) return COPY.hold;
+    if (angOk) return fillCopy(COPY.nowFocus, vars);
+    if (focOk) return COPY.nowTurn;
     if (this.stage === 2 || this.stage === 3) return fillCopy(COPY.middle, vars);
     return fillCopy(this.variantCfg.hexSeamCore ? COPY.coreSeam : COPY.core, vars);
   }

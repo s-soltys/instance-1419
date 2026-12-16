@@ -454,4 +454,24 @@ describe('LNS-04 Concentric Outer Diopter Focus Collar & Scroll Wheel', () => {
       game.destroy();
     }
   });
+  it('prompt says which half is done once the ring or the focus clicks in', () => {
+    const { game, priv } = mountLensGame({ width: 1280, height: 720 });
+    game.getSolvabilityHarness().solveStage(1);
+    expect(priv.stage).toBe(2);
+    const active = priv.rings[1];
+
+    active.angle = active.targetAngle + 1.2;
+    priv.focalDepth = priv.targetFocalDepth > 0.5 ? 0 : 1;
+    expect(priv.getPromptText()).toMatch(/^LINE UP THE NEXT RING/);
+
+    active.angle = active.targetAngle;
+    expect(priv.getPromptText()).toMatch(/^RING LINED UP · NOW TWIST THE FOCUS RING/);
+
+    active.angle = active.targetAngle + 1.2;
+    priv.focalDepth = priv.targetFocalDepth;
+    expect(priv.getPromptText()).toMatch(/^SHARP · NOW TURN THE RING/);
+
+    active.angle = active.targetAngle;
+    expect(priv.getPromptText()).toBe('LINED UP AND SHARP · HOLD STILL');
+  });
 });

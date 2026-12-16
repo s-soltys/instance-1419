@@ -249,7 +249,7 @@ describe('MinigameHostView lifecycle & crash regressions', () => {
       harness.solveStage(2);
       harness.solveStage(3);
 
-      expect(root.querySelector('#mg-finale-grade')?.textContent).toBe('SHIFT 1 · 1 OF 3');
+      expect(root.querySelector('#mg-finale-grade')?.textContent).toBe('SHIFT 1 · 1 OF 3 TARGETS');
       expect(root.querySelector('#mg-finale-gain')?.textContent).toBe(spec.label);
       expect(root.querySelector('#mg-finale-outcome')?.getAttribute('data-grade')).toBe('clean');
       expect(root.querySelector('#mg-finale-outcome')?.textContent).toContain('CLEAN LOCK');
