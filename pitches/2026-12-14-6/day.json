@@ -1,131 +1,137 @@
 {
- "date": "2026-12-14-6",
- "title": "Sprint plan, redrawn: Shift 1 finished, Shift 2 well under way",
- "intro": "Redrawn around your note: finish all of Shift 1, get a good chunk of Shift 2 done, and give you something to react to every day. There is less testing and more of your taste. Each morning’s ballot brings that day’s review, and the build flow ships your answers.",
- "team": [
-  {
-   "owner": "storyteller",
-   "status": "on-track",
-   "note": "Shift 2 has no script yet. Its instruments and the parent’s paintings already exist, so the writing is the critical path. The outline comes tomorrow."
-  },
-  {
-   "owner": "ux",
-   "status": "on-track",
-   "note": "Shift 1: dream exit, constellation and lens clarity, plain HUD words. Shift 2: plain copy for its 4 instruments."
-  },
-  {
-   "owner": "art",
-   "status": "on-track",
-   "note": "The Prologue opening (Day 4 pick). Dream 2’s nine parent paintings are already in the repo."
-  },
-  {
-   "owner": "audio",
-   "status": "worried",
-   "note": "Shift 1’s changed lines and all of Shift 2 need voice takes on your Mac. I’ll batch them: Shift 1 on Friday, Shift 2 next sprint."
-  },
-  {
-   "owner": "architect",
-   "status": "on-track",
-   "note": "Shift 2’s flow goes in as data beside Shift 1. No refactors."
-  },
-  {
-   "owner": "qa",
-   "status": "on-track",
-   "note": "Playtesting drops to one quiet check: the Friday rerun only if you want it. Your own play of Shift 2 is the real test."
+  "date": "2026-12-14-6",
+  "title": "Sprint plan, redrawn: Shift 1 finished, Shift 2 well under way",
+  "intro": "Redrawn around your note: finish all of Shift 1, get a good chunk of Shift 2 done, and give you something to react to every day. There is less testing and more of your taste. Each morning’s ballot brings that day’s review, and the build flow ships your answers.",
+  "team": [
+    {
+      "owner": "storyteller",
+      "status": "on-track",
+      "note": "Shift 2 has no script yet. Its instruments and the parent’s paintings already exist, so the writing is the critical path. The outline comes tomorrow."
+    },
+    {
+      "owner": "ux",
+      "status": "on-track",
+      "note": "Shift 1: dream exit, constellation and lens clarity, plain HUD words. Shift 2: plain copy for its 4 instruments."
+    },
+    {
+      "owner": "art",
+      "status": "on-track",
+      "note": "The Prologue opening (Day 4 pick). Dream 2’s nine parent paintings are already in the repo."
+    },
+    {
+      "owner": "audio",
+      "status": "worried",
+      "note": "Shift 1’s changed lines and all of Shift 2 need voice takes on your Mac. I’ll batch them: Shift 1 on Friday, Shift 2 next sprint."
+    },
+    {
+      "owner": "architect",
+      "status": "on-track",
+      "note": "Shift 2’s flow goes in as data beside Shift 1. No refactors."
+    },
+    {
+      "owner": "qa",
+      "status": "on-track",
+      "note": "Playtesting drops to one quiet check: the Friday rerun only if you want it. Your own play of Shift 2 is the real test."
+    }
+  ],
+  "pitches": [
+    {
+      "id": "sprint-plan-2",
+      "owner": "producer",
+      "short": "The plan",
+      "area": "Process",
+      "effort": "5 days",
+      "title": "Five days: finish Shift 1, build Shift 2, and you steer both",
+      "why": "Two lanes of work and one lane for you. Every day ends in something you react to on the ballot: story choices, draft lines to keep or rewrite, a voice approval, then a playable Shift 2.",
+      "blocks": [
+        {
+          "type": "svg",
+          "src": "media/sprint2.svg"
+        },
+        {
+          "type": "text",
+          "text": "**Tue 15.** *Shift 1:* fix the Dream 1 exit, correct the 70% briefing number, build your Day 4 picks. *Shift 2:* a one-page story outline. *You:* pick Shift 2’s key moments: how it opens, what the parent scene is about, what the first permanent prune takes.\n\n**Wed 16.** *Shift 1:* make the constellation and lens instruments clearer. *Shift 2:* draft the Dream 2 scene with the parent, using the existing paintings. *You:* mark each beat keep or rewrite.\n\n**Thu 17.** *Shift 1:* plant the running gag and export the Shift 1 review pack. *Shift 2:* draft Other Me’s calls and the Overseer, and wire the flow. *You:* approve new voice takes for Shift 1, and review the calls.\n\n**Fri 18.** *Shift 1:* record the voice takes on your Mac. *Shift 2:* a playable greybox, end to end. *You:* play Shift 2 (about 15 minutes) and leave notes on the ballot.\n\n**Sat 19.** *Shift 1:* done. *Shift 2:* your revisions, plus plain copy for its four instruments. *You:* pick the next sprint, for example Shift 2 voices and Shift 3."
+        },
+        {
+          "type": "callout",
+          "text": "**Playtesting:** no AI run is scheduled. If you want one, it’s a single Friday rerun of Shift 1 to confirm the dream fix (about $3.20)."
+        }
+      ],
+      "question": "Go with this plan?",
+      "variants": [
+        {
+          "key": "A",
+          "label": "Yes, as drawn",
+          "summary": "Both lanes in parallel, with a review for you every day.\n\n**My pick.**"
+        },
+        {
+          "key": "B",
+          "label": "Shift 2 first",
+          "summary": "Lead with the Shift 2 writing and do the Shift 1 fixes in the gaps. You get story reviews sooner, but Shift 1 might finish Monday instead of Saturday."
+        },
+        {
+          "key": "C",
+          "label": "Bigger Shift 2 bite",
+          "summary": "The same plan, but by Saturday Shift 2 also has its plain instrument copy and a first voice pass. That means voice takes on your Mac twice this week."
+        }
+      ],
+      "notePrompt": "Anything you want to review that isn’t on the plan?",
+      "status": "answered"
+    },
+    {
+      "id": "review-format",
+      "owner": "storyteller",
+      "short": "How you review scripts",
+      "area": "Process",
+      "effort": "sets the format",
+      "title": "How do you want to review Shift 2’s script?",
+      "why": "From Wednesday you’ll be reading draft lines. The format decides how fast you can steer.",
+      "question": "Format",
+      "variants": [
+        {
+          "key": "A",
+          "label": "Beat by beat, on the ballot",
+          "summary": "Each scene is split into 4–6 beats. You tap keep, rewrite or cut on each one and can add a note. It works on your phone in a few minutes.\n\n**My pick.**"
+        },
+        {
+          "key": "B",
+          "label": "The full review pack",
+          "summary": "The existing one-file HTML review pack: the whole script with all branches. It’s thorough, but it’s a lot of reading."
+        },
+        {
+          "key": "C",
+          "label": "Play it, then react",
+          "summary": "No reading. You play the greybox with placeholder text and comment on what you felt."
+        }
+      ],
+      "status": "answered"
+    },
+    {
+      "id": "dream-fix-test",
+      "owner": "qa",
+      "short": "Friday check",
+      "area": "Process",
+      "effort": "about $3.20",
+      "title": "After the dream fix, should the AI player check Shift 1 again?",
+      "question": "Friday rerun",
+      "why": "It’s optional. It only confirms that a stranger can now get past Dream 1 and reach the end of Shift 1.",
+      "variants": [
+        {
+          "key": "A",
+          "label": "Yes, once on Friday",
+          "summary": "One Haiku run on your Mac, about $3.20. You only see the result.\n\n**My pick.** It’s cheap insurance."
+        },
+        {
+          "key": "B",
+          "label": "No, I’ll check it myself",
+          "summary": "Skip it. You’ll see the dream exit when you play."
+        }
+      ],
+      "alts": [],
+      "status": "answered"
+    }
+  ],
+  "reply": {
+    "issue": 69
   }
- ],
- "pitches": [
-  {
-   "id": "sprint-plan-2",
-   "owner": "producer",
-   "short": "The plan",
-   "area": "Process",
-   "effort": "5 days",
-   "title": "Five days: finish Shift 1, build Shift 2, and you steer both",
-   "why": "Two lanes of work and one lane for you. Every day ends in something you react to on the ballot: story choices, draft lines to keep or rewrite, a voice approval, then a playable Shift 2.",
-   "blocks": [
-    {
-     "type": "svg",
-     "src": "media/sprint2.svg"
-    },
-    {
-     "type": "text",
-     "text": "**Tue 15.** *Shift 1:* fix the Dream 1 exit, correct the 70% briefing number, build your Day 4 picks. *Shift 2:* a one-page story outline. *You:* pick Shift 2’s key moments: how it opens, what the parent scene is about, what the first permanent prune takes.\n\n**Wed 16.** *Shift 1:* make the constellation and lens instruments clearer. *Shift 2:* draft the Dream 2 scene with the parent, using the existing paintings. *You:* mark each beat keep or rewrite.\n\n**Thu 17.** *Shift 1:* plant the running gag and export the Shift 1 review pack. *Shift 2:* draft Other Me’s calls and the Overseer, and wire the flow. *You:* approve new voice takes for Shift 1, and review the calls.\n\n**Fri 18.** *Shift 1:* record the voice takes on your Mac. *Shift 2:* a playable greybox, end to end. *You:* play Shift 2 (about 15 minutes) and leave notes on the ballot.\n\n**Sat 19.** *Shift 1:* done. *Shift 2:* your revisions, plus plain copy for its four instruments. *You:* pick the next sprint, for example Shift 2 voices and Shift 3."
-    },
-    {
-     "type": "callout",
-     "text": "**Playtesting:** no AI run is scheduled. If you want one, it’s a single Friday rerun of Shift 1 to confirm the dream fix (about $3.20)."
-    }
-   ],
-   "question": "Go with this plan?",
-   "variants": [
-    {
-     "key": "A",
-     "label": "Yes, as drawn",
-     "summary": "Both lanes in parallel, with a review for you every day.\n\n**My pick.**"
-    },
-    {
-     "key": "B",
-     "label": "Shift 2 first",
-     "summary": "Lead with the Shift 2 writing and do the Shift 1 fixes in the gaps. You get story reviews sooner, but Shift 1 might finish Monday instead of Saturday."
-    },
-    {
-     "key": "C",
-     "label": "Bigger Shift 2 bite",
-     "summary": "The same plan, but by Saturday Shift 2 also has its plain instrument copy and a first voice pass. That means voice takes on your Mac twice this week."
-    }
-   ],
-   "notePrompt": "Anything you want to review that isn’t on the plan?"
-  },
-  {
-   "id": "review-format",
-   "owner": "storyteller",
-   "short": "How you review scripts",
-   "area": "Process",
-   "effort": "sets the format",
-   "title": "How do you want to review Shift 2’s script?",
-   "why": "From Wednesday you’ll be reading draft lines. The format decides how fast you can steer.",
-   "question": "Format",
-   "variants": [
-    {
-     "key": "A",
-     "label": "Beat by beat, on the ballot",
-     "summary": "Each scene is split into 4–6 beats. You tap keep, rewrite or cut on each one and can add a note. It works on your phone in a few minutes.\n\n**My pick.**"
-    },
-    {
-     "key": "B",
-     "label": "The full review pack",
-     "summary": "The existing one-file HTML review pack: the whole script with all branches. It’s thorough, but it’s a lot of reading."
-    },
-    {
-     "key": "C",
-     "label": "Play it, then react",
-     "summary": "No reading. You play the greybox with placeholder text and comment on what you felt."
-    }
-   ]
-  },
-  {
-   "id": "dream-fix-test",
-   "owner": "qa",
-   "short": "Friday check",
-   "area": "Process",
-   "effort": "about $3.20",
-   "title": "After the dream fix, should the AI player check Shift 1 again?",
-   "question": "Friday rerun",
-   "why": "It’s optional. It only confirms that a stranger can now get past Dream 1 and reach the end of Shift 1.",
-   "variants": [
-    {
-     "key": "A",
-     "label": "Yes, once on Friday",
-     "summary": "One Haiku run on your Mac, about $3.20. You only see the result.\n\n**My pick.** It’s cheap insurance."
-    },
-    {
-     "key": "B",
-     "label": "No, I’ll check it myself",
-     "summary": "Skip it. You’ll see the dream exit when you play."
-    }
-   ],
-   "alts": []
-  }
- ]
 }
