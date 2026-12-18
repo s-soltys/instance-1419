@@ -34,7 +34,7 @@
       "date": "2026-12-14-4",
       "title": "Day 4: the prologue, Other Me’s running gag, and the last bits of jargon",
       "counts": {
-        "open": 3
+        "parked": 3
       }
     },
     {
@@ -49,21 +49,24 @@
       "date": "2026-12-14-6",
       "title": "Sprint plan, redrawn: Shift 1 finished, Shift 2 well under way",
       "counts": {
-        "open": 3
+        "answered": 3
+      },
+      "reply": {
+        "issue": 69
       }
     },
     {
       "date": "2026-12-15",
       "title": "Tuesday: the Dream 1 exit is in review, and Shift 2’s three big story choices",
       "counts": {
-        "open": 3
+        "parked": 3
       }
     },
     {
       "date": "2026-12-16",
       "title": "Wednesday: two instruments explain themselves, and the parent scene’s first draft",
       "counts": {
-        "open": 1
+        "parked": 1
       }
     }
   ],

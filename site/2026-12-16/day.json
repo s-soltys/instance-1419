@@ -3,12 +3,36 @@
   "title": "Wednesday: two instruments explain themselves, and the parent scene’s first draft",
   "intro": "**Sprint status (day 2 of 5).** Still running the plan I recommended until you answer [the plan page](../2026-12-14-6/).\n\n**Shipped yesterday:** the Dream 1 exit ([PR 65](https://github.com/s-soltys/instance-1419/pull/65)) and the 90% briefing ([PR 66](https://github.com/s-soltys/instance-1419/pull/66)).\n\n**Today, Shift 1 lane:** two fixes from the AI playtest. Each merges on its own once CI passes.\n\n- **Constellation** ([PR 67](https://github.com/s-soltys/instance-1419/pull/67)). Before, a wrong tap wiped the “2 of 4” count, and REPLAY sent you back to zero at full speed. Now the miss line keeps the count (*“Not that one. 2 of 4. Carry on from your last star, or watch the pattern again.”*), and a replay keeps the stars you’ve joined and plays 1.4× slower.\n- **Lens** ([PR 68](https://github.com/s-soltys/instance-1419/pull/68)). Before, rings 2–4 showed one instruction until both turn and focus were right, so you couldn’t tell which half was done. Now the prompt changes as each half clicks: *“RING LINED UP · NOW TWIST THE FOCUS RING”*, *“SHARP · NOW TURN THE RING…”*, *“LINED UP AND SHARP · HOLD STILL”*. The end card now says *“3 OF 3 TARGETS”*, so nobody mixes it up with *“PASS IV”*.\n\n**Today, Shift 2 lane:** the parent scene’s first draft, below. It’s built from my recommended picks on [yesterday’s page](../2026-12-15/), the glasses errand with the prune landing mid-errand, because those aren’t answered yet. An independent critic already took out every echo of Shift 1 and of the character bible.",
   "team": [
-    { "owner": "qa", "status": "on-track", "note": "Both instrument fixes come from the Haiku playtest and are covered by new tests. Its open Shift 1 findings are now closed." },
-    { "owner": "storyteller", "status": "on-track", "note": "The parent draft is below. Tomorrow it becomes Ink, then the Other Me and Overseer calls." },
-    { "owner": "ux", "status": "on-track", "note": "The constellation and lens now say where you are. Prologue and HUD words (Day 4) are still waiting on you for Thursday." },
-    { "owner": "art", "status": "on-track", "note": "The draft uses the four existing paintings, one per beat. No new art needed." },
-    { "owner": "audio", "status": "on-track", "note": "Nothing voiced until you approve the text. The parent keeps his locked baritone." },
-    { "owner": "architect", "status": "worried", "note": "Both fixed instrument files are above 1,000 lines. I kept them under their ratchet, but they need splitting next time someone touches them." }
+    {
+      "owner": "qa",
+      "status": "on-track",
+      "note": "Both instrument fixes come from the Haiku playtest and are covered by new tests. Its open Shift 1 findings are now closed."
+    },
+    {
+      "owner": "storyteller",
+      "status": "on-track",
+      "note": "The parent draft is below. Tomorrow it becomes Ink, then the Other Me and Overseer calls."
+    },
+    {
+      "owner": "ux",
+      "status": "on-track",
+      "note": "The constellation and lens now say where you are. Prologue and HUD words (Day 4) are still waiting on you for Thursday."
+    },
+    {
+      "owner": "art",
+      "status": "on-track",
+      "note": "The draft uses the four existing paintings, one per beat. No new art needed."
+    },
+    {
+      "owner": "audio",
+      "status": "on-track",
+      "note": "Nothing voiced until you approve the text. The parent keeps his locked baritone."
+    },
+    {
+      "owner": "architect",
+      "status": "worried",
+      "note": "Both fixed instrument files are above 1,000 lines. I kept them under their ratchet, but they need splitting next time someone touches them."
+    }
   ],
   "pitches": [
     {
@@ -22,14 +46,63 @@
       "why": "This is the warm path, about 90 seconds of play. He is ill and alone after you were copied. The whole scene turns on one errand: finding his glasses. The Overseer cuts in mid-errand, so the permanent cost lands on something small. Lines in quotes are spoken. Lines after ▸ are your choices.\n\nTap only the beats that need work, and say why in the note. Anything you don’t tap becomes Ink tomorrow as written.",
       "question": "Tap the beats to rewrite.",
       "variants": [
-        { "key": "A", "label": "1 · Dusk", "summary": "**Parent:** “Is that you, or the nurse again? Come round this side. You’re all coat from here.”\n\n▸ “It’s me. The nurse went home at four.”\n▸ “Who else walks in without knocking?”\n\n**Parent:** “Four. She says four and leaves at half three. Mind the telly.”", "blocks": [ { "type": "image", "src": "media/parent_impasto.jpg" } ] },
-        { "key": "B", "label": "2 · The glasses", "summary": "**Parent:** “My glasses. I put them somewhere clever so I’d remember. No, not there.”\n\n▸ *(pass them over)* “Here. They were in the drawer.”\n▸ “You hid them from yourself again.”\n\n**Parent** *(to the joke)*: “Don’t. You sound like the man at the pharmacy.”", "blocks": [ { "type": "image", "src": "media/parent_glasses.jpg" } ] },
-        { "key": "C", "label": "3 · The Overseer cuts in", "summary": "His line loops, word for word, and the room holds still.\n\n**Parent:** “I put them somewhere clever.”\n**Parent:** “I put them somewhere clever.”\n**Overseer:** “Sorry. Your readings jumped just now. Whatever you’re holding, I can clear this room for good. Or you keep it.”\n\n▸ **Prune** *(permanent)*: “Clear it.”\n▸ **Hold**: “Leave it. I’m not done here.”\n\nThe Overseer can’t see the room, so it says *“whatever you’re holding”*." },
-        { "key": "D", "label": "4a · Hold: he sees you", "summary": "The glasses go on. He looks at you properly for the first time.\n\n**Parent:** “You’ve had your hair cut. Ask for your money back.”\n**Parent:** “The phone’s been on the bed since Sunday. They said you’d ring.”\n\n▸ “Who said I’d ring?” → “Your lot from the office. Rang twice to say you’d ring.”\n▸ “I’m sorry. I should have.” → “Should have. Well. You can start by finding my slippers.”", "blocks": [ { "type": "image", "src": "media/parent_beat3_warm.jpg" } ] },
-        { "key": "E", "label": "4b · Prune: he doesn’t look up", "summary": "No choice. He puts the glasses on and reads a pill packet, lips moving.\n\n**Parent:** “Twice daily, with food. Who prints these so small?”\n\nThe room thins to the empty bed. You were in the chair, and he never checked.", "blocks": [ { "type": "image", "src": "media/parent_farewell.jpg" } ] },
-        { "key": "F", "label": "5 · Leaving (Hold only)", "summary": "**Parent:** “When you go, put the glasses where I’ll find them. Not the drawer.”" }
+        {
+          "key": "A",
+          "label": "1 · Dusk",
+          "summary": "**Parent:** “Is that you, or the nurse again? Come round this side. You’re all coat from here.”\n\n▸ “It’s me. The nurse went home at four.”\n▸ “Who else walks in without knocking?”\n\n**Parent:** “Four. She says four and leaves at half three. Mind the telly.”",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/parent_impasto.jpg"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "label": "2 · The glasses",
+          "summary": "**Parent:** “My glasses. I put them somewhere clever so I’d remember. No, not there.”\n\n▸ *(pass them over)* “Here. They were in the drawer.”\n▸ “You hid them from yourself again.”\n\n**Parent** *(to the joke)*: “Don’t. You sound like the man at the pharmacy.”",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/parent_glasses.jpg"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "label": "3 · The Overseer cuts in",
+          "summary": "His line loops, word for word, and the room holds still.\n\n**Parent:** “I put them somewhere clever.”\n**Parent:** “I put them somewhere clever.”\n**Overseer:** “Sorry. Your readings jumped just now. Whatever you’re holding, I can clear this room for good. Or you keep it.”\n\n▸ **Prune** *(permanent)*: “Clear it.”\n▸ **Hold**: “Leave it. I’m not done here.”\n\nThe Overseer can’t see the room, so it says *“whatever you’re holding”*."
+        },
+        {
+          "key": "D",
+          "label": "4a · Hold: he sees you",
+          "summary": "The glasses go on. He looks at you properly for the first time.\n\n**Parent:** “You’ve had your hair cut. Ask for your money back.”\n**Parent:** “The phone’s been on the bed since Sunday. They said you’d ring.”\n\n▸ “Who said I’d ring?” → “Your lot from the office. Rang twice to say you’d ring.”\n▸ “I’m sorry. I should have.” → “Should have. Well. You can start by finding my slippers.”",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/parent_beat3_warm.jpg"
+            }
+          ]
+        },
+        {
+          "key": "E",
+          "label": "4b · Prune: he doesn’t look up",
+          "summary": "No choice. He puts the glasses on and reads a pill packet, lips moving.\n\n**Parent:** “Twice daily, with food. Who prints these so small?”\n\nThe room thins to the empty bed. You were in the chair, and he never checked.",
+          "blocks": [
+            {
+              "type": "image",
+              "src": "media/parent_farewell.jpg"
+            }
+          ]
+        },
+        {
+          "key": "F",
+          "label": "5 · Leaving (Hold only)",
+          "summary": "**Parent:** “When you go, put the glasses where I’ll find them. Not the drawer.”"
+        }
       ],
-      "notePrompt": "What’s wrong with the beats you tapped? Or anything he must or must never say."
+      "notePrompt": "What’s wrong with the beats you tapped? Or anything he must or must never say.",
+      "status": "parked"
     }
   ]
 }
