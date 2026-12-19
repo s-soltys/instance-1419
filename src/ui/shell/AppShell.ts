@@ -125,6 +125,7 @@ export class AppShell {
       void import('../../dev/DevHarness').then(({ DevHarness, createDevBridge }) => {
         new DevHarness(p.store, p.audio, p.voice, p.minigames, createDevBridge(this.devHost()));
       });
+      void import('../../dev/flagsPanel').then((m) => m.mountFlagsPanel());
     }
 
     this.initializeEntryPresentation();
