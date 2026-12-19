@@ -218,7 +218,7 @@ export class StageSync {
       const nextLabel = mandate.canTransmitCapstone
         ? 'TRANSMIT CARRIER ▸'
         : state.introStage === 'complete' && !mandate.mandateMet
-          ? `SLEEP (${mandate.requiredDone}/${mandate.requiredTotal} REQ)`
+          ? `SLEEP · ${mandate.requiredDone} OF ${mandate.requiredTotal} TARGETS`
           : 'SLEEP · ENTER DREAM';
       if (enterDreamBtn.textContent !== nextLabel) {
         enterDreamBtn.textContent = nextLabel;
