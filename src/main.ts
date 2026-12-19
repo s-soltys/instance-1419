@@ -10,6 +10,7 @@ import { StoryletScheduler } from './engine/StoryletScheduler';
 import { TargetShowcaseScene } from './engine/TargetShowcaseScene';
 import { VoiceEngine } from './engine/voice/VoiceEngine';
 import { AppShell } from './ui/shell/AppShell';
+import { applyFlagAttributes } from './platform/featureFlags';
 
 function bootstrap(): void {
   const appRoot = document.getElementById('app');
@@ -34,6 +35,7 @@ function bootstrap(): void {
     }
   }
 
+  applyFlagAttributes();
   const store = new StateStore();
   const settings = new SettingsStore();
   const audio = new AudioEngine();

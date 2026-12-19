@@ -1,0 +1,11 @@
+/* Taste experiments behind feature flags (src/platform/featureFlags.ts). Each block is inert unless its flag is on. */
+
+/* wake-blur: when the player wakes, the intake room comes into focus like eyes adjusting. */
+@keyframes i1419-wake-blur {
+  0% { filter: blur(18px) brightness(0.35); }
+  55% { filter: blur(6px) brightness(0.75); }
+  100% { filter: blur(0) brightness(1); }
+}
+html[data-flag-wake-blur] .stage:has(#boot-screen[data-boot-visual='prologue_assistant']) .dream-visual-pane {
+  animation: i1419-wake-blur 3.6s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
