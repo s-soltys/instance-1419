@@ -28,8 +28,7 @@ describe('shiftRules', () => {
     store.devPatch({ shift: 2, introStage: 'complete' });
     const status = getMandateStatus(store);
     expect(status.canEnterDream).toBe(false);
-    expect(status.reason).toContain(`${status.requiredTotal - status.requiredDone} more required`);
-    expect(status.reason).toContain('Shift 2');
+    expect(status.reason).toContain(`${status.requiredTotal - status.requiredDone} more sky target`);
   });
 
   it('picks the Shift 1 dream knot by persona', () => {

@@ -120,8 +120,8 @@
     "mandate": {
       "introLocked": "Finish the baseline calibrations and Cluster J1419-A check before sleep.",
       "sleepBriefPending": "Answer Other Me (1420) on the relay before entering sleep.",
-      "decodeMoreOne": "Decode {count} more required target to satisfy Shift {shift} mandate.",
-      "decodeMoreMany": "Decode {count} more required targets to satisfy Shift {shift} mandate."
+      "decodeMoreOne": "Check {count} more sky target before you sleep.",
+      "decodeMoreMany": "Check {count} more sky targets before you sleep."
     },
     "commsHeader": {
       "sibling": "14 LIGHT-MIN · 14m LAG",
