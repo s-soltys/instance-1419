@@ -90,6 +90,9 @@ export function resolveDreamKnotForShift(shift: number): string {
 }
 
 export function resolveDreamKnotForPersona(shift: number, personaId: string): string {
-  if (shift <= 1) return personaId === 'phantom_younger_self' ? 'dream_shift1_younger_self' : 'dream_shift1_audit';
+  if (personaId === 'phantom_parent' && shift >= 2) return resolveDreamKnotForShift(2);
+  if (shift <= 1 || personaId === 'phantom_younger_self' || personaId === 'phantom_spouse') {
+    return personaId === 'phantom_younger_self' ? 'dream_shift1_younger_self' : 'dream_shift1_audit';
+  }
   return resolveDreamKnotForShift(shift);
 }

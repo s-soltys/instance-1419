@@ -4,6 +4,7 @@ import path from 'node:path';
 import {
   dedupeEntries,
   extractLinesFromInk,
+  isVoPendingInk,
   resolveAnchorsDir,
   sha256File,
   stripInlineMarkup,
@@ -1192,6 +1193,16 @@ if (fs.existsSync(VOICE_PROFILES_PATH) && fs.existsSync(VOICE_SCRIPT)) {
 
   for (const fullPath of walkInkFiles(DIALOGUE_DIR, { includeStructural: false })) {
     const file = path.relative(DIALOGUE_DIR, fullPath).replace(/\\/g, '/');
+    if (isVoPendingInk(fullPath)) {
+      const msg = `${file} is text-only ("// VO: pending"); remove the marker and run the voice pass before release.`;
+      if (process.argv.includes('--release')) {
+        console.error(`[lint-narrative] ${msg}`);
+        errors++;
+      } else {
+        warn(msg);
+      }
+      continue;
+    }
     const lines = extractLinesFromInk(fullPath, voiceProfiles, provider, { includeMeta: true });
     for (const entry of lines) {
       extractedInkEntries.push({ ...entry, file });

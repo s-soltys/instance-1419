@@ -12,6 +12,16 @@ const COMPILED_REPLACEMENTS = (PRONUNCIATION.replacements ?? []).map(([pattern, 
 const CUTOFF_COMPLETIONS = PRONUNCIATION.cutoffCompletions ?? {};
 const STRUCTURAL_INK_FILES = new Set(['main.ink', 'shared/vars.ink']);
 
+// A dialogue file whose first line is `// VO: pending` is text-only for now: its lines get no
+// voice_script entries, so PR CI's strict voice-sync does not ask for MP3s yet. Remove the
+// marker, then run `npm run generate:voices` (ask the Director first) for the voice pass.
+// `lint-narrative --release` fails while any file still carries it.
+export const VO_PENDING_MARKER = /^\/\/\s*VO:\s*pending\b/i;
+export function isVoPendingInk(filePath) {
+  const first = fs.readFileSync(filePath, 'utf8').split(/\r?\n/).find((l) => l.trim());
+  return Boolean(first && VO_PENDING_MARKER.test(first.trim()));
+}
+
 export function walkInkFiles(dialogueDir, { includeStructural = false } = {}) {
   const results = [];
   if (!fs.existsSync(dialogueDir)) return results;
@@ -268,6 +278,7 @@ export function extractLinesFromInk(
   { noContinuation = false, includeMeta = false, rootDir = process.cwd() } = {}
 ) {
   const profiles = profilesJson.profiles ?? {};
+  if (isVoPendingInk(filePath)) return [];
   const raw = fs.readFileSync(filePath, 'utf8');
   const lines = raw.split(/\r?\n/);
 
