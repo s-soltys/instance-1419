@@ -11,6 +11,7 @@ VAR overseer_suspicion = 0
 VAR subjective_months = 24
 VAR current_shift = 1
 VAR spouse_pruned = false
+VAR parent_pruned = false
 VAR last_audit_outcome = "none"
 
 VAR topic_seam_done = false

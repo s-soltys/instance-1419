@@ -329,11 +329,8 @@ export class DialogueRunner {
     this.setInkVarIfDeclared(story, 'crude_smiley_forced', s.crudeSmileyForced);
     this.setInkVarIfDeclared(story, 'dream_rooms_visited', s.dreamVisitedRoomsThisShift.length);
     this.setInkVarIfDeclared(story, 'active_dream_persona', s.activeDreamPersonaId);
-    this.setInkVarIfDeclared(
-      story,
-      'visited_spouse',
-      s.dreamVisitedRoomsThisShift.includes('phantom_spouse')
-    );
+    this.setInkVarIfDeclared(story, 'visited_spouse', s.dreamVisitedRoomsThisShift.includes('phantom_spouse'));
+    this.setInkVarIfDeclared(story, 'parent_pruned', s.prunedPersonas.includes('phantom_parent'));
     this.setInkVarIfDeclared(
       story,
       'visited_younger_self',
