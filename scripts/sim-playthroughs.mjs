@@ -629,9 +629,6 @@ for (let i = 0; i < sweepCount; i++) {
     ...ENTRY_KNOTS,
     'intro_overseer_wakeup',
     'dream_shift1_younger_self',
-    // shiftRules.resolveDreamKnotForPersona routes phantom_parent here from Shift 2 on,
-    // before shifts.json marks Shift 2 implemented (which seeds it via dynamicHookKnots).
-    'dream_shift2_parent',
   ].filter((k) => declaredKnots.has(k));
   const reachableKnots = new Set();
   while (reachQueue.length > 0) {

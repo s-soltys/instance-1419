@@ -125,8 +125,11 @@ export class CommsController {
       const panelOpen = !this.root.querySelector('#comms-panel')?.classList.contains('hidden');
       const overseerOpen = !this.root.querySelector('#overseer-panel')?.classList.contains('hidden');
       if (!panelOpen && !overseerOpen && !this.proactiveCommsSent) {
-        this.proactiveCommsSent = true;
-        this.showProactiveCommsToast();
+        // A shift's waking call (e.g. shift2_wake) is a storylet; fall back to the generic toast.
+        if (!this.maybeTriggerProactiveComms()) {
+          this.proactiveCommsSent = true;
+          this.showProactiveCommsToast();
+        }
       }
     });
   }

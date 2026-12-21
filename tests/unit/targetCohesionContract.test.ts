@@ -84,7 +84,8 @@ describe('Target Cohesion, Sky Reveal & StoryletScheduler Contracts', () => {
       decodedMinigameTargets: ['fomalhaut_glare_well', 'dust_polarized_veil', 'kepler_transit_arc'],
       completedStorylets: ['sibling_first_contact'],
     };
-    expect(scheduler.pickAvailable(s2State, 'waking_3d')).toBeNull();
+    // (Shift 2's own waking call is what's offered instead.)
+    expect(scheduler.pickAvailable(s2State, 'waking_3d')?.id).toBe('shift2_wake');
 
     // Test requiresFlag + priority ordering directly on custom scheduler specs
     const customSpecs: StoryletSpec[] = [
