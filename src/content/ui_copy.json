@@ -138,7 +138,11 @@
     "mid": "\"Our relay window just opened. Pick up when you get a second.\"",
     "cold": "\"Signal locked. Ready to compare what you pulled from the far side of the sky.\"",
     "targetLockedTemplate": "\"Hey—did you just lock onto {label}? I'm seeing the exact same shape on my glass.\"",
-    "optionalScanTemplate": "Still on the deck? Caught your {label} sweep on the relay."
+    "optionalScanTemplate": "Still on the deck? Caught your {label} sweep on the relay.",
+    "storylet": {
+      "shift2_wake": "\"Got a theory about the dust. You're going to hate it.\"",
+      "shift2_post_required": "\"Got your long exposure. Answer this one sitting down.\""
+    }
   },
   "dreamFallbackCaption": "[RELATION:SPOUSE_01]",
   "instrumentHints": {

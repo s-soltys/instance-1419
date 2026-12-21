@@ -334,9 +334,7 @@ export function createDevBridge(c: DevBridgeHost): DevHarnessBridge {
       const minAnomFloor = clamped === 1 ? 0 : prevDef?.minAnomalyForNextShift ?? (clamped - 1) * 15;
       const nextAnom = clamped === 1 ? curr.anomalyProgress : Math.max(curr.anomalyProgress, minAnomFloor);
       const targetMode = curr.mode === 'dream_2d' ? 'dream_2d' : 'waking_3d';
-      if (targetMode === 'waking_3d') {
-        c.optics.setAmbientDrift(false);
-      }
+      if (targetMode === 'waking_3d') c.optics.setAmbientDrift(false);
       c.store.devPatch({
         mode: targetMode,
         introStage: 'complete',
@@ -344,6 +342,8 @@ export function createDevBridge(c: DevBridgeHost): DevHarnessBridge {
         anomalyProgress: nextAnom,
         activeTargetId: null,
       });
+      // Play the shift's waking call (e.g. shift2_wake) as if you had just slept into it.
+      if (targetMode === 'waking_3d') { c.comms.reset(); c.comms.scheduleProactiveComms(); }
     },
     launchKnot: (knotName, surface) => {
       const runner = surface === 'comms' ? c.comms.commsDialogue : c.dreamCtl.dreamDialogue;

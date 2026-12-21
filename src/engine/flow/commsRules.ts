@@ -24,6 +24,8 @@ export function commsHeaderTitle(mode: CommsChannelMode): string {
 
 export function buildCommsToastMessage(storylet: StoryletSpec, spec?: AnomalySpec): string | undefined {
   const label = spec?.label ?? '';
+  const ownToast = (uiCopy.commsToast.storylet as Record<string, string>)[storylet.id];
+  if (ownToast) return ownToast;
   if (storylet.id === 'shift1_optional_scan_echo') {
     return uiCopy.commsToast.optionalScanTemplate.replace('{label}', label);
   }

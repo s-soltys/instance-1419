@@ -67,7 +67,7 @@
     },
     {
       "shift": 2,
-      "status": "planned",
+      "status": "implemented",
       "title": "Dust Penetration & Horizon Noise",
       "shiftMandate": "Rule out stellar glare and polarized Milky Way dust as optical illusions before the seam spreads.",
       "requiredTargets": [

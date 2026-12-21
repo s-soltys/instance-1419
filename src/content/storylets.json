@@ -32,6 +32,27 @@
         "exactShift": 1,
         "minOptionalScansThisShift": 1
       }
+    },
+    {
+      "id": "shift2_wake",
+      "knot": "shift2_wake",
+      "mode": "waking_3d",
+      "once": true,
+      "priority": 30,
+      "conditions": {
+        "exactShift": 2
+      }
+    },
+    {
+      "id": "shift2_post_required",
+      "knot": "shift2_post_required",
+      "mode": "waking_3d",
+      "once": true,
+      "priority": 40,
+      "conditions": {
+        "exactShift": 2,
+        "minRequiredScansInShift": 2
+      }
     }
   ]
 }
