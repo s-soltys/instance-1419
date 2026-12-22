@@ -1,3 +1,6 @@
+import { RenderLoop, scaledDpr } from '../../render/RenderLoop';
+import { bindInstrumentControls, type PointerLocalEvent } from './instrumentControls';
+export type { PointerLocalEvent } from './instrumentControls';
 import { pacing } from '../../../content';
 import { haptic } from './minigameServices';
 import { setupRetinaCanvas } from '../canvasUtils';
@@ -11,6 +14,7 @@ import {
   type CosmicPalette,
   drawLockResonanceRing,
   drawStageUnlockPulse,
+  drawStageVeil,
   getCosmicPalette,
 } from '../render/OpticalDrawUtils';
 import { ParticlePool, type ReticleDuckZone } from '../render/ParticlePool';
@@ -52,19 +56,6 @@ export interface StageClearOptions {
   bannerYFrac?: number;
 }
 
-export interface PointerLocalEvent {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  nx: number; // -1..+1 relative to center
-  ny: number; // -1..+1 relative to center
-  button: number;
-  pointerId: number;
-  pointerType: string;
-  original: PointerEvent;
-}
-
 /**
  * Shared abstract lifecycle shell for all 21+ cosmic minigames.
  * Owns:
@@ -95,13 +86,6 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   protected height = 720;
   protected compact = false;
   protected dpr = 1;
-  private cachedRect: { left: number; top: number; width: number; height: number } = {
-    left: 0,
-    top: 0,
-    width: 1280,
-    height: 720,
-  };
-
   protected palette!: CosmicPalette;
   protected profile!: CognitiveInstrumentProfile;
   protected clarity01 = 0.65;
@@ -149,12 +133,12 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   protected pointerNormX = 0;
   protected pointerNormY = 0;
 
-  private rafId: number | null = null;
+  private readonly frames = new RenderLoop();
+  private pausedAt = 0;
   private lastTs = 0;
+  private controls?: ReturnType<typeof bindInstrumentControls>;
   private resizeObserver: ResizeObserver | null = null;
-  private unbindEvents: (() => void) | null = null;
   private bridge3D: Minigame3DBridge | null = null;
-  private activePointerId: number | null = null;
   private lastHudSig = '';
   private lastHudSentMs = 0;
   private briefingHold = false;
@@ -237,31 +221,31 @@ export abstract class BaseCosmicMinigame implements IMinigame {
     this.emitHud(true);
     ctx.onCalibrationComplete?.();
 
+    this.startFrames();
+  }
+
+  private startFrames(): void {
     this.lastTs = performance.now();
-    const tick = (now: number) => {
-      if (this.completed && !this.postCompleteAmbient) return;
-      const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTs) / 1000));
-      this.lastTs = now;
-      if (this.paused && !this.postCompleteAmbient) {
-        this.renderFrame();
-      } else if (this.postCompleteAmbient) {
-        this.elapsedSec += dt * 0.45;
-        this.stageFlash = Math.max(0, this.stageFlash - dt * 0.85);
-        this.lockRingAlpha = Math.max(0, this.lockRingAlpha - dt * 2.2);
-        this.particles.update(dt * 0.55, this.width, this.height);
-        this.renderFrame();
-        this.bridge3D?.updateParallax(this.pointerNormX * 0.35, this.pointerNormY * 0.35, 1);
-      } else {
-        this.stepFrame(dt);
-        this.renderFrame();
-      }
-      if (!this.completed || this.postCompleteAmbient) {
-        this.rafId = requestAnimationFrame(tick);
-      }
-    };
-    if (typeof requestAnimationFrame !== 'undefined') {
-      this.rafId = requestAnimationFrame(tick);
+    this.frames.start(this.tick, () => this.updateBackingSize());
+  }
+
+  private readonly tick = (now: number): void => {
+    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTs) / 1000));
+    this.lastTs = now;
+    if (this.postCompleteAmbient) {
+      this.elapsedSec += dt * 0.45;
+      this.stageFlash = Math.max(0, this.stageFlash - dt * 0.85);
+      this.lockRingAlpha = Math.max(0, this.lockRingAlpha - dt * 2.2);
+      this.particles.update(dt * 0.55, this.width, this.height);
+      this.bridge3D?.updateParallax(this.pointerNormX * 0.35, this.pointerNormY * 0.35, 1);
+    } else {
+      this.stepFrame(dt);
     }
+    this.renderFrame();
+  };
+
+  getRenderStats() {
+    return { ...this.frames.stats(), dpr: this.dpr };
   }
 
   /**
@@ -282,6 +266,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   }
 
   setBriefingHold(active: boolean): void {
+    if (active) this.controls?.reset();
     this.briefingHold = active;
     if (!active) {
       this.briefingHoldRemainingSec = 0;
@@ -289,8 +274,16 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   }
 
   setPaused(paused: boolean): void {
+    if (this.paused === paused) return;
     this.paused = paused;
-    this.lastTs = performance.now();
+    if (paused) {
+      this.pausedAt = performance.now();
+      this.controls?.reset();
+      this.frames.stop();
+    } else {
+      this.startedAt += performance.now() - this.pausedAt;
+      if (!this.completed || this.postCompleteAmbient) this.startFrames();
+    }
   }
 
   getBackdrop3DConfig(): Minigame3DConfig {
@@ -317,144 +310,44 @@ export abstract class BaseCosmicMinigame implements IMinigame {
       1,
       this.canvas.clientHeight || this.ctx.container.clientHeight || (typeof window !== 'undefined' ? window.innerHeight : 720)
     );
-    const metrics = setupRetinaCanvas(this.canvas, this.c2d, w, h);
-    this.width = metrics.w;
-    this.height = metrics.h;
-    this.dpr = metrics.dpr;
+    this.width = Math.round(w);
+    this.height = Math.round(h);
+    this.updateBackingSize();
     this.compact = this.height < 450;
-    this.refreshCachedRect();
+    this.controls?.refresh();
     this.onResize(this.width, this.height);
   }
 
-  private refreshCachedRect(): void {
-    if (typeof this.canvas.getBoundingClientRect === 'function') {
-      const r = this.canvas.getBoundingClientRect();
-      this.cachedRect = {
-        left: r.left,
-        top: r.top,
-        width: Math.max(1, r.width || this.width),
-        height: Math.max(1, r.height || this.height),
-      };
-    } else {
-      this.cachedRect = { left: 0, top: 0, width: this.width, height: this.height };
-    }
+  private updateBackingSize(): void {
+    const cap = window.matchMedia?.('(pointer: coarse)').matches ? 1.5 : 2;
+    const dpr = scaledDpr(cap, this.frames.scale);
+    this.dpr = setupRetinaCanvas(this.canvas, this.c2d, this.width, this.height, dpr).dpr;
   }
 
-  private toPointerEvent(e: PointerEvent): PointerLocalEvent {
-    const rect = this.cachedRect;
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const w = Math.max(1, rect.width);
-    const h = Math.max(1, rect.height);
-    const nx = clamp((x / w) * 2 - 1, -1, 1);
-    const ny = clamp((y / h) * 2 - 1, -1, 1);
-    return {
-      x,
-      y,
-      w,
-      h,
-      nx,
-      ny,
-      button: e.button,
-      pointerId: e.pointerId,
-      pointerType: e.pointerType || 'mouse',
-      original: e,
-    };
-  }
+  protected canPinch(): boolean { return false; }
 
   private bindInputListeners(): void {
-    const onResize = () => this.syncCanvasMetrics();
-
+    const resize = () => this.syncCanvasMetrics();
     if (typeof ResizeObserver !== 'undefined') {
-      this.resizeObserver = new ResizeObserver(() => this.syncCanvasMetrics());
+      this.resizeObserver = new ResizeObserver(resize);
       this.resizeObserver.observe(this.ctx.container);
     }
-
-    const onDown = (e: PointerEvent) => {
-      if (this.completed || this.briefingHold || this.paused) return;
-      this.refreshCachedRect();
-      this.activePointerId = e.pointerId;
-      if (typeof this.canvas.setPointerCapture === 'function') {
-        try {
-          this.canvas.setPointerCapture(e.pointerId);
-        } catch {
-          // Synthetic / detached pointer events in unit tests
-        }
-      }
-      const ev = this.toPointerEvent(e);
+    const point = (ev: PointerLocalEvent) => {
       this.pointerNormX = ev.nx;
       this.pointerNormY = ev.ny;
-      this.onPointerDown(ev);
     };
-
-    const onMove = (e: PointerEvent) => {
-      if (this.completed || this.paused) return;
-      const ev = this.toPointerEvent(e);
-      this.pointerNormX = ev.nx;
-      this.pointerNormY = ev.ny;
-      this.onPointerMove(ev);
-    };
-
-    const onUpOrCancel = (e: PointerEvent) => {
-      if (this.activePointerId === e.pointerId) {
-        this.activePointerId = null;
-      }
-      if (
-        typeof this.canvas.hasPointerCapture === 'function' &&
-        typeof this.canvas.releasePointerCapture === 'function'
-      ) {
-        try {
-          if (this.canvas.hasPointerCapture(e.pointerId)) {
-            this.canvas.releasePointerCapture(e.pointerId);
-          }
-        } catch {
-          // Ignore synthetic pointer ids
-        }
-      }
-      const ev = this.toPointerEvent(e);
-      if (e.type === 'pointercancel') {
-        this.onPointerCancel(ev);
-      } else {
-        this.onPointerUp(ev);
-      }
-    };
-
-    const onWheel = (e: WheelEvent) => {
-      if (this.completed || this.briefingHold || this.paused) return;
-      if (this.onWheel(e.deltaY, e)) {
-        e.preventDefault();
-      }
-    };
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (this.completed || this.briefingHold || this.paused) return;
-      this.onKeyDown(e);
-    };
-
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (this.completed) return;
-      this.onKeyUp(e);
-    };
-
-    window.addEventListener('resize', onResize);
-    this.canvas.addEventListener('pointerdown', onDown);
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUpOrCancel);
-    window.addEventListener('pointercancel', onUpOrCancel);
-    this.canvas.addEventListener('wheel', onWheel, { passive: false });
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
-
-    this.unbindEvents = () => {
-      window.removeEventListener('resize', onResize);
-      this.canvas.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUpOrCancel);
-      window.removeEventListener('pointercancel', onUpOrCancel);
-      this.canvas.removeEventListener('wheel', onWheel);
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-    };
+    this.controls = bindInstrumentControls(this.canvas, {
+      enabled: () => !this.completed && !this.briefingHold && !this.paused,
+      canPinch: () => this.canPinch(),
+      down: ev => { point(ev); this.onPointerDown(ev); },
+      move: ev => { point(ev); this.onPointerMove(ev); },
+      up: ev => this.onPointerUp(ev),
+      cancel: ev => this.onPointerCancel(ev),
+      wheel: e => this.onWheel(e.deltaY, e),
+      keyDown: e => this.onKeyDown(e),
+      keyUp: e => this.onKeyUp(e),
+      resize,
+    });
   }
 
   private stepFrame(dt: number): void {
@@ -572,33 +465,10 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   private renderFrame(): void {
     this.lockRingRequestedThisFrame = false;
     this.onRender(this.c2d, this.width, this.height);
-    const veilAlpha = Math.max(
-      this.stageVeilAlpha,
-      this.stageEnterT < 0.995
-        ? (1 - (1 - Math.pow(1 - clamp(this.stageEnterT, 0, 1), 3))) * 0.28
-        : 0
-    );
-    if (veilAlpha > 0.005) {
-      this.c2d.save();
-      this.c2d.fillStyle = this.palette.voidBg;
-      this.c2d.globalAlpha = veilAlpha;
-      this.c2d.fillRect(0, 0, this.width, this.height);
-
-      // Subtle expanding/contracting optical iris hairline centered on stage lock focus
-      if (this.stageTransitionPhase === 'closing' || this.stageTransitionPhase === 'opening') {
-        const fx = this.stageFocusX || this.width * 0.5;
-        const fy = this.stageFocusY || this.height * 0.46;
-        const maxR = Math.min(this.width, this.height) * 0.42;
-        const irisR = maxR * (1 - clamp(veilAlpha / 0.86, 0, 1) * 0.62);
-        this.c2d.strokeStyle = this.palette.accentHex;
-        this.c2d.globalAlpha = veilAlpha * 0.45;
-        this.c2d.lineWidth = 1.25;
-        this.c2d.beginPath();
-        this.c2d.arc(fx, fy, Math.max(12, irisR), 0, Math.PI * 2);
-        this.c2d.stroke();
-      }
-      this.c2d.restore();
-    }
+    drawStageVeil(this.c2d, this.width, this.height, this.palette,
+      this.stageVeilAlpha, this.stageEnterT,
+      this.stageTransitionPhase === 'closing' || this.stageTransitionPhase === 'opening',
+      this.stageFocusX, this.stageFocusY);
   }
 
   /**
@@ -868,14 +738,11 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   destroy(): void {
     this.completed = true;
     this.postCompleteAmbient = false;
-    if (this.rafId !== null) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
+    this.frames.stop();
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
-    this.unbindEvents?.();
-    this.unbindEvents = null;
+    this.controls?.destroy();
+    this.controls = undefined;
     this.bridge3D?.exit();
     this.bridge3D = null;
     this.particles.clear();

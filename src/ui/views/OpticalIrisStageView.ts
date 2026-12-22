@@ -1,3 +1,4 @@
+import { RenderLoop } from '../../engine/render/RenderLoop';
 import { clamp, clamp01, lerp } from '../../shared/math';
 /**
  * Proposal C — Zeiss Iris Stage
@@ -114,7 +115,7 @@ export class OpticalIrisStageView {
   private lastWrittenRadius = -1;
 
   private active = false;
-  private rafId = 0;
+  private readonly frames = new RenderLoop();
   private lastTs = 0;
   private elapsedSec = 0;
   private enterElapsedSec = 0;
@@ -134,14 +135,15 @@ export class OpticalIrisStageView {
   private readonly pipJust = new Uint8Array(12);
   private readonly pipPartial = new Uint8Array(12);
 
+  private paused = false;
+  setPaused(paused: boolean): void {
+    this.paused = paused;
+    this.onVisibilityChange();
+  }
+
   private readonly onVisibilityChange = (): void => {
-    if (typeof document === 'undefined') return;
-    if (document.hidden) {
-      this.stopLoop();
-    } else if (this.active) {
-      this.lastTs = 0;
-      this.startLoop();
-    }
+    if (this.paused || document.hidden) this.stopLoop();
+    else if (this.active) this.startLoop();
   };
 
   private readonly onWindowResize = (): void => {
@@ -149,14 +151,6 @@ export class OpticalIrisStageView {
   };
 
   private readonly onFrame = (ts: number): void => {
-    if (!this.active) {
-      this.rafId = 0;
-      return;
-    }
-    if (typeof document !== 'undefined' && document.hidden) {
-      this.rafId = 0;
-      return;
-    }
     if (this.lastTs === 0) this.lastTs = ts;
     const dt = Math.min(0.05, Math.max(0.001, (ts - this.lastTs) / 1000));
     this.lastTs = ts;
@@ -166,7 +160,6 @@ export class OpticalIrisStageView {
       this.diveElapsedSec += dt;
     }
     this.renderFrame();
-    this.rafId = window.requestAnimationFrame(this.onFrame);
   };
 
   constructor(hostEl: HTMLElement, mountEl: HTMLElement) {
@@ -331,7 +324,7 @@ export class OpticalIrisStageView {
   }
 
   hide(): void {
-    if (!this.active && this.rafId === 0) return;
+    if (!this.active) return;
     this.active = false;
     this.stopLoop();
     if (this.ctx) {
@@ -353,18 +346,11 @@ export class OpticalIrisStageView {
   }
 
   private startLoop(): void {
-    if (this.rafId !== 0) return;
-    if (typeof document !== 'undefined' && document.hidden) return;
-    if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') return;
-    this.lastTs = 0;
-    this.rafId = window.requestAnimationFrame(this.onFrame);
+    if (!this.paused && !document.hidden) this.frames.start(this.onFrame);
   }
 
   private stopLoop(): void {
-    if (this.rafId !== 0 && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
-      window.cancelAnimationFrame(this.rafId);
-    }
-    this.rafId = 0;
+    this.frames.stop();
     this.lastTs = 0;
   }
 

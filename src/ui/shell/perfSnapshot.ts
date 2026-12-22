@@ -16,13 +16,18 @@ export function getPerfSnapshotData(p: ShellParts) {
             ? p.r.dream.getPerfInfo?.()
             : p.r.optics.getPerfInfo?.()
           : undefined;
+  const instrument = isMinigame ? p.minigameHost.getActiveMinigame()?.getRenderStats?.() : null;
+  const stats = instrument ?? info;
   return {
     mode,
-    active: info?.active ?? false,
+    active: instrument ? !p.timers.isPaused() : info?.active ?? false,
     calls: info?.calls ?? 0,
     triangles: info?.triangles ?? 0,
     geometries: info?.geometries ?? 0,
     textures: info?.textures ?? 0,
-    dpr: info?.dpr ?? 1,
+    dpr: stats?.dpr ?? 1,
+    frameMs: stats?.frameMs ?? 0,
+    resolutionScale: stats?.resolutionScale ?? 1,
+    qualityChanges: stats?.qualityChanges ?? 0,
   };
 }

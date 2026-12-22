@@ -297,3 +297,33 @@ export function drawStageUnlockPulse(
   }
   c2d.restore();
 }
+
+/** Darken the plate during handover and focus the iris on the previous lock. */
+export function drawStageVeil(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  palette: CosmicPalette,
+  veil: number,
+  entry: number,
+  iris: boolean,
+  focusX: number,
+  focusY: number
+): void {
+  const alpha = Math.max(veil, 0.28 * (1 - clamp(entry, 0, 1)) ** 3);
+  if (alpha <= 0.005) return;
+  ctx.save();
+  ctx.fillStyle = palette.voidBg;
+  ctx.globalAlpha = alpha;
+  ctx.fillRect(0, 0, w, h);
+  if (iris) {
+    const radius = Math.min(w, h) * 0.42 * (1 - clamp(alpha / 0.86, 0, 1) * 0.62);
+    ctx.strokeStyle = palette.accentHex;
+    ctx.globalAlpha = alpha * 0.45;
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.arc(focusX || w * 0.5, focusY || h * 0.46, Math.max(12, radius), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}

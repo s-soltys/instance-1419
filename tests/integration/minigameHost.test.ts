@@ -107,6 +107,89 @@ describe('MinigameHostView lifecycle & crash regressions', () => {
     document.body.innerHTML = '';
   });
 
+  async function launchInstrument(id: string) {
+    const logger = new TelemetryLogger(store.getState());
+    const record = vi.spyOn(logger, 'record');
+    const decoded = vi.fn();
+    host = new MinigameHostView(root, store, createMockAudioEngine() as never, new MinigameRegistry(), logger);
+    const start = host.launch(anomaliesData.anomalies[0] as AnomalySpec, id, decoded);
+    return { start, decoded, record };
+  }
+
+  const touch = (type: string, pointerId: number, clientX: number) => {
+    root.querySelector('canvas')!.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, clientX, clientY: 325, pointerId, pointerType: 'touch',
+    }));
+  };
+
+  it('only the owning finger can launch the probe, and pause cancels the drag', async () => {
+    const { start } = await launchInstrument('gravity_slingshot');
+    await start;
+    const game = host.getActiveMinigame() as unknown as { probeActive: boolean };
+    const aim = () => { touch('pointerdown', 1, 710); touch('pointermove', 1, 490); };
+    aim();
+    touch('pointerdown', 2, 600);
+    touch('pointermove', 2, 370);
+    touch('pointerup', 2, 370);
+    expect(game.probeActive).toBe(false);
+    host.setPaused(true);
+    touch('pointerup', 1, 490);
+    host.setPaused(false);
+    expect(game.probeActive).toBe(false);
+    aim();
+    touch('pointerup', 1, 490);
+    expect(game.probeActive).toBe(true);
+  });
+
+  it('keeps intentional two-finger gestures and clears both on pause', async () => {
+    const { start } = await launchInstrument('coronagraph_mask');
+    await start;
+    const game = host.getActiveMinigame() as unknown as { activeTouchPts: Map<number, unknown> };
+    host.getActiveMinigame()!.getSolvabilityHarness!().solveStage(1);
+    touch('pointerdown', 1, 400);
+    touch('pointerdown', 2, 480);
+    expect(game.activeTouchPts.size).toBe(2);
+    host.setPaused(true);
+    expect(game.activeTouchPts.size).toBe(0);
+  });
+
+  it('inherits a pause during loading and excludes suspended frames and time from the scan', async () => {
+    vi.useFakeTimers();
+    try {
+      const { start, record, decoded } = await launchInstrument('constellation_recall');
+      host.setPaused(true);
+      await start;
+      const game = host.getActiveMinigame()!;
+      const draw = vi.spyOn(game as unknown as { onRender(): void }, 'onRender');
+      vi.advanceTimersByTime(10000);
+      expect(draw).not.toHaveBeenCalled();
+      host.setPaused(false);
+      vi.advanceTimersByTime(100);
+      expect(draw).toHaveBeenCalled();
+      const harness = game.getSolvabilityHarness!();
+      for (const stage of [1, 2, 3] as const) harness.solveStage(stage);
+      expect(record.mock.calls.find(c => c[0] === 'minigame_complete')?.[2]?.durationSec).toBeCloseTo(0.1);
+      const finale = root.querySelector('#mg-capture-finale')!;
+      vi.advanceTimersByTime(350);
+      host.setPaused(true);
+      vi.advanceTimersByTime(5000);
+      expect(finale.classList.contains('hidden')).toBe(true);
+      host.setPaused(false);
+      vi.advanceTimersByTime(1000);
+      expect(finale.classList.contains('hidden')).toBe(false);
+      const text = document.createElement('textarea');
+      root.append(text);
+      const space = () => new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true });
+      expect(text.dispatchEvent(space())).toBe(true);
+      host.setPaused(true);
+      window.dispatchEvent(space());
+      expect(decoded).not.toHaveBeenCalled();
+      host.setPaused(false);
+      window.dispatchEvent(space());
+      expect(decoded).toHaveBeenCalledTimes(1);
+    } finally { vi.useRealTimers(); }
+  });
+
   it('launches safely even when attachShowcase has not been called yet (graceful null guard)', async () => {
     const mockAudio = createMockAudioEngine();
     const reg = new MinigameRegistry();

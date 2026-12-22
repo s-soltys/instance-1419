@@ -401,7 +401,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
       this.engageServoIfClose();
     }
   }
-
+  protected override canPinch(): boolean { return this.stage >= 2; }
   protected override onPointerMove(ev: PointerLocalEvent): void {
     if (this.stageClearTimer > 0) return;
 

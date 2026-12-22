@@ -399,7 +399,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       this.loupeNy = clamp(ev.y / Math.max(1, this.height), 0.18, 0.68);
     }
   }
-
+  protected override onPointerCancel(): void { this.dragging = false; }
   protected onPointerMove(ev: PointerLocalEvent): void {
     if (!this.dragging || this.stageClearTimer > 0) return;
     if (Math.hypot(ev.x - this.downX, ev.y - this.downY) > 6) {

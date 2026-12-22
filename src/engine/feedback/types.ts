@@ -28,6 +28,9 @@ export interface FeedbackPerfSnapshot {
   geometries: number;
   textures: number;
   dpr: number;
+  frameMs?: number;
+  resolutionScale?: number;
+  qualityChanges?: number;
 }
 
 export interface FeedbackDialogueEntryContext {

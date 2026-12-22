@@ -138,7 +138,8 @@ export class Minigame3DBridge {
   constructor(private readonly showcase: ShowcaseInstrumentBridge | null) {}
 
   get is3DVisible(): boolean {
-    return this.active && this.config.mode !== 'off' && Boolean(this.showcase);
+    return this.active && this.config.mode !== 'off' && !!this.showcase &&
+      (this.showcase.hasBackdrop?.() ?? true);
   }
 
   enter(config: Minigame3DConfig, humanity?: number): void {

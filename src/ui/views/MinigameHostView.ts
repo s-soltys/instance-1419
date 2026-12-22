@@ -1,3 +1,5 @@
+import { Sequencer, type TimerScope } from '../../engine/time/Sequencer';
+import { isFormField } from '../../shared/formField';
 import { pacing, shiftsData } from '../../content';
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type { MinigameRegistry } from '../../engine/minigames/MinigameRegistry';
@@ -53,8 +55,8 @@ export class MinigameHostView {
   private activeBackdrop3D: Minigame3DConfig | null = null;
   private exitIrisStage: OpticalIrisStageView | null = null;
   private activeFinaleClose: (() => void) | null = null;
-  private finaleRevealTimerId: number | null = null;
-  private finaleTimerId: number | null = null;
+  private readonly finaleTimers: TimerScope;
+  private readonly standaloneClock?: Sequencer;
   private unbindControls: (() => void) | null = null;
   private onActiveChangeCb: ((minigameId: string | null) => void) | null = null;
   private onExitRequestCb: ((preserveDecoded: boolean, decodedSpec: AnomalySpec | null) => void) | null = null;
@@ -75,8 +77,14 @@ export class MinigameHostView {
     private readonly audio: AudioEngine,
     private readonly minigames: MinigameRegistry,
     private readonly telemetry: TelemetryLogger,
-    showcase: TargetShowcaseScene | null = null
+    showcase: TargetShowcaseScene | null = null,
+    finaleTimers?: TimerScope
   ) {
+    if (!finaleTimers) {
+      this.standaloneClock = new Sequencer();
+      finaleTimers = this.standaloneClock.scope('instrumentFinale');
+    }
+    this.finaleTimers = finaleTimers;
     this.showcase = showcase;
   }
 
@@ -329,6 +337,7 @@ export class MinigameHostView {
       onComplete: (result) => this.handleComplete(spec, mg, result, onDecoded),
     });
 
+    if (this.paused) this.setPaused(true);
     if (!this.briefingHoldActive) {
       mg.setBriefingHold?.(false);
     }
@@ -382,6 +391,9 @@ export class MinigameHostView {
 
   setPaused(paused: boolean): void {
     this.paused = paused;
+    this.standaloneClock?.setPaused(paused);
+    this.exitIrisStage?.setPaused(paused);
+    if (this.activeBackdrop3D && this.activeBackdrop3D.mode !== 'off') this.showcase?.setActive(!paused);
     this.activeMinigame?.setPaused?.(paused);
   }
 
@@ -427,14 +439,7 @@ export class MinigameHostView {
     this.isExiting = true;
     this.activeFinaleClose = null;
     this.exitIrisStage?.hide();
-    if (this.finaleRevealTimerId !== null) {
-      clearTimeout(this.finaleRevealTimerId);
-      this.finaleRevealTimerId = null;
-    }
-    if (this.finaleTimerId !== null) {
-      clearTimeout(this.finaleTimerId);
-      this.finaleTimerId = null;
-    }
+    this.finaleTimers.cancelAll();
     this.unbindControls?.();
     this.unbindControls = null;
     this.audio.getInstrumentHandle().stopInstrumentAudio();
@@ -482,6 +487,7 @@ export class MinigameHostView {
       targetId: spec.id,
       grade: resolvedGrade,
       durationSec: result.elapsedSec,
+      ...mg.getRenderStats?.(),
       opticalFidelity: Number(nextState.opticalFidelity.toFixed(2)),
     });
 
@@ -557,14 +563,7 @@ export class MinigameHostView {
 
       const finishClose = () => {
         this.activeFinaleClose = null;
-        if (this.finaleRevealTimerId !== null) {
-          clearTimeout(this.finaleRevealTimerId);
-          this.finaleRevealTimerId = null;
-        }
-        if (this.finaleTimerId !== null) {
-          clearTimeout(this.finaleTimerId);
-          this.finaleTimerId = null;
-        }
+        this.finaleTimers.cancelAll();
         onDecoded?.(spec);
         this.requestExit(true, spec);
       };
@@ -575,6 +574,7 @@ export class MinigameHostView {
         logBtn.classList.toggle('is-mint', resolvedGrade !== 'partial');
         logBtn.classList.toggle('is-slate', resolvedGrade === 'partial');
         logBtn.onclick = () => {
+          if (this.paused || !this.activeFinaleClose) return;
           this.audio.playCue('choice');
           finishClose();
         };
@@ -602,11 +602,11 @@ export class MinigameHostView {
           shiftPips,
         });
         if (pacing.minigames.finaleAutoCloseEnabled) {
-          this.finaleTimerId = window.setTimeout(finishClose, pacing.minigames.finaleAutoCloseMs);
+          this.finaleTimers.after('close', pacing.minigames.finaleAutoCloseMs, finishClose);
         }
       };
 
-      this.finaleRevealTimerId = window.setTimeout(showFinale, pacing.minigames.finaleRevealDelayMs);
+      this.finaleTimers.after('reveal', pacing.minigames.finaleRevealDelayMs, showFinale);
     } else {
       onDecoded?.(spec);
       this.requestExit(true, spec);
@@ -674,8 +674,9 @@ export class MinigameHostView {
     const guideCard = this.root.querySelector<HTMLElement>('#mg-field-guide-card');
     const helperBtn = this.root.querySelector<HTMLButtonElement>('#mg-helper-btn');
 
-    const onClose = () => this.requestExit(false, null);
+    const onClose = () => { if (!this.paused) this.requestExit(false, null); };
     const onToggleGuide = () => {
+      if (this.paused) return;
       this.audio.playCue('choice');
       guideCard?.classList.toggle('hidden');
     };
@@ -683,13 +684,13 @@ export class MinigameHostView {
       guideCard?.classList.add('hidden');
     };
     const onHelperClick = () => {
-      if (!this.currentHelperActionId) return;
+      if (this.isHeld() || this.isFinishing || !this.currentHelperActionId) return;
       platform.triggerHaptic('vernierTick', 0.6);
       this.activeMinigame?.onHelperAction?.(this.currentHelperActionId);
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!this.activeMinigame || this.isExiting) return;
+      if (!this.activeMinigame || this.isExiting || this.paused || e.defaultPrevented || isFormField(e.target)) return;
       if (
         (e.key === ' ' || e.code === 'Space' || e.key === 'Enter') &&
         this.isFinishing &&
@@ -768,14 +769,7 @@ export class MinigameHostView {
     this.activeOnDecoded = undefined;
     this.activeFinaleClose = null;
     this.exitIrisStage?.hide();
-    if (this.finaleRevealTimerId !== null) {
-      clearTimeout(this.finaleRevealTimerId);
-      this.finaleRevealTimerId = null;
-    }
-    if (this.finaleTimerId !== null) {
-      clearTimeout(this.finaleTimerId);
-      this.finaleTimerId = null;
-    }
+    this.finaleTimers.cancelAll();
     this.unbindControls?.();
     this.unbindControls = null;
     const finaleEl = this.root.querySelector<HTMLElement>('#mg-capture-finale');
@@ -784,6 +778,8 @@ export class MinigameHostView {
       delete finaleEl.dataset.minigameId;
       delete finaleEl.dataset.grade;
     }
+    const log = this.root.querySelector<HTMLButtonElement>('#mg-btn-log-dossier');
+    if (log) log.onclick = null;
     const visualEl = this.root.querySelector('#mg-finale-visual');
     if (visualEl) visualEl.innerHTML = '';
     this.root.querySelector('#mg-finale-timer-fill')?.classList.remove('is-running');

@@ -1,3 +1,4 @@
+import { RenderLoop } from '../../engine/render/RenderLoop';
 import { endgame as endgameData } from '../../content';
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type { EndingId, GameState } from '../../engine/StateStore';
@@ -97,7 +98,7 @@ export class EndgameCinematicView {
   private currentSec = 0;
   private elapsedSec = 0;
   private lastTs = 0;
-  private rafId = 0;
+  private readonly frames = new RenderLoop();
   private completedTriggered = false;
   private skipVisible = false;
   private width = 1280;
@@ -478,24 +479,19 @@ export class EndgameCinematicView {
   }
 
   private startLoop(): void {
-    if (this.rafId || typeof requestAnimationFrame === 'undefined') return;
     this.lastTs = performance.now();
-    this.rafId = requestAnimationFrame(this.loop);
+    this.frames.start(this.loop);
   }
 
   private stopLoop(): void {
-    if (this.rafId) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = 0;
-    }
+    this.frames.stop();
   }
 
   private loop = (now: number): void => {
     if (!this.openState) {
-      this.rafId = 0;
+      this.frames.stop();
       return;
     }
-    this.rafId = requestAnimationFrame(this.loop);
 
     const rawDt = Math.min(0.05, Math.max(0.001, (now - this.lastTs) / 1000));
     this.lastTs = now;

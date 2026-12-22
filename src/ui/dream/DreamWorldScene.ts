@@ -1,3 +1,4 @@
+import { RenderLoop } from '../../engine/render/RenderLoop';
 import { defaultDreamPersonaId, dreamWorld as dreamWorldRaw } from '../../content';
 import { clamp, lerp } from '../../shared/math';
 
@@ -571,7 +572,7 @@ export class DreamWorldScene {
   private dpr = 1;
   private active = false;
   private disposed = false;
-  private rafId = 0;
+  private readonly frames = new RenderLoop();
   private lastFrameMs = 0;
   private elapsedSec = 0;
   private hoveredKey = '';
@@ -793,10 +794,9 @@ export class DreamWorldScene {
       this.resize();
       this.lastFrameMs = performance.now();
       this.renderFrame(0.016);
-      this.rafId = requestAnimationFrame((now) => this.tick(now));
+      this.frames.start(now => this.tick(now));
     } else {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = 0;
+      this.frames.stop();
       this.dragging = false;
       this.pointerActive = false;
     }
@@ -876,8 +876,7 @@ export class DreamWorldScene {
   dispose(): void {
     this.disposed = true;
     this.active = false;
-    cancelAnimationFrame(this.rafId);
-    this.rafId = 0;
+    this.frames.stop();
 
     this.canvas.removeEventListener('pointerdown', this.onPointerDownBound);
     this.canvas.removeEventListener('pointermove', this.onPointerMoveBound);
@@ -1307,7 +1306,6 @@ export class DreamWorldScene {
     const dt = clamp((nowMs - this.lastFrameMs) / 1000, 0.001, 0.08);
     this.lastFrameMs = nowMs;
     this.renderFrame(dt);
-    this.rafId = requestAnimationFrame((t) => this.tick(t));
   }
 
   private renderFrame(dt: number): void {
