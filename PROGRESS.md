@@ -204,3 +204,9 @@ Each agent session reads the latest entries here before starting work and append
 * **`run.sh`:** now `claude -p --model claude-haiku-5-5` with a per-run `ai-playtester` agent (model Haiku), Playwright MCP via `--strict-mcp-config`, no fallback model, `Agent`/`Bash`/web tools denied, `--max-budget-usd` (default $5). Refuses any non-`claude-haiku-*` model. OpenCode path removed.
 * **`stats.py`:** parses the stream-json transcript (tool calls, tokens, cost) and audits every model seen; a non-Haiku turn writes `MODEL_CHECK=FAIL` and `run.sh` exits 3.
 * **Verified:** CLI flag combination accepted by Claude Code 2.1.337 (init event reports `claude-haiku-5-5`), `stats.py` on a sample transcript, `bash -n run.sh`. A full run needs the Director's signed-in Mac.
+
+## 2026-12-22 — Shift 1 optical experiments and independent Pages previews (P3-01)
+* Added opt-in gravitational lensing for LNS-04 and layered starlight with 3D dust for WAV-01 in the existing Three.js showcase. The Canvas lens fallback now uses a square crop. An optional six-blade iris opens over the live wakeup sky. Controls, scoring, narrative and save schema stay unchanged.
+* Added direct Director review links with separate saves, and a branch preview workflow that publishes exact branch builds under the protected preview tree. See README for the flags, URLs and cleanup instructions.
+* Verified locally with actionlint, npm run verify:fast (363 tests, 500 economy simulations, 120 Ink traversals), npm run build:release and the optics browser flow (title, two clean instrument completions, return to sky and isolated demo storage).
+* Pending Director review and physical phone performance testing. Keep P3-01 pending until the vertical slice passes its playtest criteria.

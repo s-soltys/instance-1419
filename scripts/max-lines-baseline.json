@@ -7,7 +7,6 @@
     "src/engine/DialogueRunner.ts": 554,
     "src/engine/DreamCanvas.ts": 534,
     "src/engine/OpticsScene.ts": 1371,
-    "src/engine/TargetShowcaseScene.ts": 568,
     "src/engine/minigames/core/BaseCosmicMinigame.ts": 924,
     "src/engine/minigames/games/BinaryMassScaleGame.ts": 876,
     "src/engine/minigames/games/CepheidLadderGame.ts": 1231,
@@ -28,7 +27,7 @@
     "src/engine/minigames/games/SpectralPrismMixerGame.ts": 1030,
     "src/engine/minigames/games/StarfieldBlinkSpotterGame.ts": 775,
     "src/engine/minigames/games/SupernovaEchoesGame.ts": 996,
-    "src/engine/minigames/games/TelescopeLensFocusGame.ts": 1071,
+    "src/engine/minigames/games/TelescopeLensFocusGame.ts": 1053,
     "src/engine/minigames/games/WaveShaperGame.ts": 993,
     "src/engine/minigames/render/BackdropCachePipeline.ts": 516,
     "src/engine/minigames/render/StarPSFAtlas.ts": 708,
@@ -46,6 +45,6 @@
     "src/ui/views/MinigameHostView.ts": 809,
     "src/ui/views/OpticalIrisStageView.ts": 2142,
     "src/ui/views/SettingsView.ts": 552,
-    "src/ui/views/WakeupBriefingCanvas.ts": 988
+    "src/ui/views/WakeupBriefingCanvas.ts": 985
   }
 }

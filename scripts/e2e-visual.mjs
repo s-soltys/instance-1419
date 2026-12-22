@@ -186,7 +186,8 @@ async function run() {
   const { activeFlows, mgFilter, skipVariantsAndCold, modeLabel } = parseCliOptions();
   const executablePath = findBrowserExecutable();
   const { server, port } = await startStaticServer();
-  const url = `http://127.0.0.1:${port}/?dev=1`;
+  const optics = activeFlows.has('optics') || process.argv.includes('--optics');
+  const url = `http://127.0.0.1:${port}/?dev=1${optics ? '&flags=lens-light,nebula-depth,iris' : ''}`;
 
   const errors = [];
   let browser;
@@ -204,7 +205,7 @@ async function run() {
       ],
     });
 
-    const needsDesktop = ['prologue', 'sky', 'settings', 'codex', 'minigames', 'dream'].some((f) =>
+    const needsDesktop = ['optics', 'prologue', 'sky', 'settings', 'codex', 'minigames', 'dream'].some((f) =>
       activeFlows.has(f)
     );
     if (needsDesktop) {
@@ -217,12 +218,43 @@ async function run() {
 
       page.on('pageerror', (err) => errors.push(`[pageerror] ${err.message || err}`));
       page.on('console', (msg) => {
-        if (msg.type() === 'error') errors.push(`[console.error] ${msg.text()}`);
+        if (msg.type() === 'error' || (msg.type() === 'warning' && /shader.*(error|fail)/i.test(msg.text()))) errors.push(`[console.error] ${msg.text()}`);
       });
       page.on('response', (res) => {
         if (res.status() >= 400) errors.push(`[http ${res.status()}] ${res.url()}`);
       });
 
+      if (activeFlows.has('optics')) {
+        // Direct links run under the same origin, but must never advance a normal save.
+        for (const demo of ['iris', 'lens', 'carina']) {
+          await page.goto(`${url}&optics=${demo}`, { waitUntil: 'domcontentloaded' });
+          await page.waitForFunction(() => window.__i1419);
+          if (demo === 'iris') {
+            await page.waitForSelector('canvas[data-phase="anim_aperture"]');
+            await page.waitForTimeout(1850);
+            await saveCheckedScreenshot(page, 'demo-iris.png');
+            for (let i = 0; i < 10 && !await page.isVisible('#title-overlay:not(.hidden)'); i++) {
+              await page.keyboard.press('Space');
+              await page.waitForTimeout(600);
+            }
+            await page.waitForSelector('#title-overlay:not(.hidden)', { timeout: 5000 });
+            continue;
+          }
+          await page.waitForFunction(() => window.__i1419.status().minigame?.briefingHold === false);
+          await page.waitForSelector('canvas.showcase-canvas');
+          await page.waitForTimeout(450);
+          await saveCheckedScreenshot(page, `demo-${demo}.png`);
+          const result = await page.evaluate(() => window.__i1419.solveMinigame());
+          if (!result.ok) throw new Error(result.message);
+          await page.click('#mg-btn-log-dossier', { timeout: 10000 });
+          await page.waitForSelector('#minigame-overlay', { state: 'hidden' });
+          const grade = await page.evaluate(id => window.__i1419.status().decodedGrades[id],
+            demo === 'lens' ? 'cluster_j1419_a' : 'carina_rift_nebula');
+          if (grade !== 'clean') throw new Error(`Missing clean decode for ${demo}`);
+        }
+        const keys = await page.evaluate(() => Object.keys(localStorage));
+        if (!keys.length || keys.some(k => !k.startsWith('optics-demo:'))) throw new Error('Demo save isolation failed');
+      }
       await page.goto(url, { waitUntil: 'networkidle' });
       await page.waitForSelector('#boot-screen:not(.hidden)');
       await page.waitForSelector('#qa-drawer');
@@ -693,7 +725,7 @@ async function run() {
       const mPage = await mobileCtx.newPage();
       mPage.on('pageerror', (err) => errors.push(`[mobile pageerror] ${err.message || err}`));
       mPage.on('console', (msg) => {
-        if (msg.type() === 'error') errors.push(`[mobile console.error] ${msg.text()}`);
+        if (msg.type() === 'error' || (msg.type() === 'warning' && /shader.*(error|fail)/i.test(msg.text()))) errors.push(`[mobile console.error] ${msg.text()}`);
       });
 
       await mPage.goto(url, { waitUntil: 'networkidle' });
@@ -729,6 +761,7 @@ async function run() {
       await mPage.click('#btn-codex-close');
       await mPage.waitForSelector('#codex-overlay', { state: 'hidden', timeout: 3000 });
       const mobileTargets = [
+        ...(optics ? ['wave_shaper'] : []),
         'lens_focus',
         'exposure_stacker',
         'cepheid_ladder',

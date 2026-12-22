@@ -1,5 +1,7 @@
+import { MechanicalIris } from './MechanicalIris';
+import { isFlagOn } from '../../platform/featureFlags';
 import { RenderLoop } from '../../engine/render/RenderLoop';
-import { clamp01, lerp } from '../../shared/math';
+import { clamp01, lerp, smoothstep as smoothstep01 } from '../../shared/math';
 export type WakeupAnimPhase =
   | 'anim_handoff_static'
   | 'anim_transfer'
@@ -31,13 +33,6 @@ function easeOutCubic(t: number): number {
   return 1 - k * k * k;
 }
 
-function smoothstep01(edge0: number, edge1: number, x: number): number {
-  const denom = edge1 - edge0;
-  if (Math.abs(denom) < 0.0001) return x >= edge1 ? 1 : 0;
-  const t = clamp01((x - edge0) / denom);
-  return t * t * (3 - 2 * t);
-}
-
 /**
  * Pure, minimalist Zeiss-glass vector schematic rendered on a DPR-capped 2D canvas
  * during the Overseer Wake-Up Briefing. Zero shadowBlur, zero per-frame gradient allocations,
@@ -62,6 +57,7 @@ export class WakeupBriefingCanvas {
   private phaseElapsed = 0;
   private transitionT = 1;
   private dismissAperture = false;
+  private iris?: MechanicalIris;
   private transferDurationSec = 15;
 
   private captions: Record<WakeupAnimPhase, { code: string; label: string }> = { ...DEFAULT_CAPTIONS };
@@ -229,8 +225,10 @@ export class WakeupBriefingCanvas {
       rawPhase && VALID_PHASES.has(rawPhase) ? (rawPhase as WakeupAnimPhase) : 'anim_transfer';
     if (next === this.phase && !this.dismissAperture) return;
     this.dismissAperture = false;
+    if (next === 'anim_aperture') this.iris = isFlagOn('iris') ? new MechanicalIris() : undefined;
     this.prevPhase = this.phase;
     this.phase = next;
+    this.canvas.dataset.phase = next;
     this.phaseElapsed = 0;
     this.transitionT = 0;
   }
@@ -240,6 +238,7 @@ export class WakeupBriefingCanvas {
    * from Overseer Wakeup to Title — even if `anim_aperture` already played on the last line.
    */
   triggerApertureDismiss(): void {
+    this.iris?.dismiss();
     this.dismissAperture = true;
     this.prevPhase = null;
     this.phase = 'anim_aperture';
@@ -945,6 +944,7 @@ export class WakeupBriefingCanvas {
 
   /** Phase 5: Schematic expands & thins radially outward, unsealing 6 counter-rotating shutter arcs into 3D cosmos */
   private drawAperture(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, tSec: number): void {
+    if (this.iris) return this.iris.draw(ctx, cx, cy, r, tSec, this.dismissAperture);
     const dur = this.dismissAperture ? 1.45 : 3.2;
     const dissolve = easeOutCubic(clamp01(tSec / dur));
     const fade = this.dismissAperture ? 1 - dissolve : 1 - dissolve * 0.88;

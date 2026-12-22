@@ -54,7 +54,8 @@ export type Minigame3DPropRig =
   | 'horizon_arc';
 
 export interface Minigame3DConfig {
-  mode: 'off' | 'ambient_stars' | 'orbital_rig';
+  mode: 'off' | 'ambient_stars' | 'orbital_rig' | 'lens' | 'nebula';
+  plate?: CosmicPlateId;
   opacity?: number;
   parallaxScale?: number;
   propRig?: Minigame3DPropRig;
@@ -135,7 +136,19 @@ export interface ShowcaseCouplingUpdate {
   fringePhase?: number;
 }
 
+export interface LensFrame {
+  width: number;
+  height: number;
+  cx: number;
+  cy: number;
+  radius: number;
+  stage: number;
+  focusError: number;
+  rings: readonly { angle: number; targetAngle: number; rInnerFrac: number; rOuterFrac: number }[];
+}
+
 export interface ShowcaseInstrumentBridge {
+  renderLens?(frame: LensFrame): boolean;
   applyInstrumentPatch(patch: ShowcaseCouplingUpdate): void;
   clearInstrumentOverlays(): void;
   resetInstrumentState(): void;
@@ -216,6 +229,7 @@ export interface MinigameContext {
   variantSeed?: string;
   plateOverride?: CosmicPlateId;
   backdrop3DActive?: boolean;
+  backdropConfig?: Minigame3DConfig;
   briefingHoldMs?: number;
   showcase: ShowcaseInstrumentBridge | null;
   audio: InstrumentAudioHandle | null;

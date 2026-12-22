@@ -50,12 +50,20 @@ const HAPTIC_SPECS: Record<HapticPattern, { ms: number | number[]; weak: number;
  */
 export function storageKeyPrefixForPath(pathname: string): string {
   const match = /\/pr-preview\/pr-(\d+)(?:\/|$)/.exec(pathname);
-  return match ? `pr-preview-${match[1]}:` : '';
+  if (match) return `pr-preview-${match[1]}:`;
+  const branch = /\/pr-preview\/(branch-[A-Za-z0-9-]+-[a-f0-9]{12})(?:\/|$)/.exec(pathname);
+  return branch ? `${branch[1]}:` : '';
 }
 
 function currentStorageKeyPrefix(): string {
   try {
-    return typeof window === 'undefined' ? '' : storageKeyPrefixForPath(window.location.pathname);
+    if (typeof window === 'undefined') return '';
+    const prefix = storageKeyPrefixForPath(window.location.pathname);
+    if (import.meta.env.VITE_DEV_TOOLS !== '0') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('dev') === '1' && params.has('optics')) return prefix + 'optics-demo:';
+    }
+    return prefix;
   } catch {
     return '';
   }

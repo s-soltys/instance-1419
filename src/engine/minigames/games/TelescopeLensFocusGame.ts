@@ -1,3 +1,4 @@
+import { drawLensPlate } from '../render/lensPlate';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { getPlateCanvasPair } from '../render/BackdropCachePipeline';
@@ -522,8 +523,10 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     const layout = this.getLensLayout(w, h);
     const { cx, cy, maxR } = layout;
 
+    const lens = this.is3DBackdropActive && this.ctx.backdropConfig?.mode === 'lens';
     this.drawBackdropAndAmbient(c2d, w, h, {
-      blurPx: lerp(9, 2, match),
+      compositeOver3D: false,
+      blurPx: lens ? lerp(5, 1, match) : lerp(9, 2, match),
       alpha: 0.44,
       brightness: 0.78,
       scale: 1.04,
@@ -532,12 +535,17 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
       reticleDuck: { cx, cy, r: maxR * (this.stage >= 2 ? 1.24 : 1.06) },
     });
 
-    const pair = getPlateCanvasPair(this.activePlateId, w, h);
+    const gpu = lens && !!this.ctx.showcase?.renderLens?.({
+      width: w, height: h, cx, cy, radius: maxR, stage: this.stage,
+      focusError: this.focalDepth - this.targetFocalDepth, rings: this.rings,
+    });
+    const side = Math.min(896, maxR * 2.24 * this.dpr);
+    const pair = gpu ? null : getPlateCanvasPair(this.activePlateId, side, side);
     const focalErr = Math.abs(this.focalDepth - this.targetFocalDepth);
     const zoomScale = 1 + (this.focalDepth - this.targetFocalDepth) * 0.24;
     const landmarks = this.variantCfg.landmarks;
 
-    // Render all 3 concentric adaptive-optics lens shells using 0ms offscreen pair crossfade (ZERO ctx.filter!)
+    // Keep the Canvas landmarks and hit testing identical across both rendering paths.
     for (let i = 0; i < this.rings.length; i++) {
       const ring = this.rings[i];
       const rIn = ring.rInnerFrac * maxR;
@@ -563,32 +571,7 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
       if (isActive && this.stage >= 2) c2d.scale(zoomScale, zoomScale);
       c2d.translate(-cx, -cy);
 
-      const drawSpan = maxR * 2.24;
-      const baseAlpha = isSolved ? 0.96 : isActive ? 0.92 : 0.46;
-
-      if (pair && typeof c2d.drawImage === 'function') {
-        const dx = cx - drawSpan * 0.5;
-        const dy = cy - drawSpan * 0.5;
-        if (blurMix <= 0.03) {
-          c2d.globalAlpha = baseAlpha;
-          c2d.drawImage(pair.sharp, dx, dy, drawSpan, drawSpan);
-        } else if (blurMix >= 0.97) {
-          c2d.globalAlpha = baseAlpha;
-          c2d.drawImage(pair.blurred, dx, dy, drawSpan, drawSpan);
-        } else {
-          c2d.globalAlpha = baseAlpha;
-          c2d.drawImage(pair.blurred, dx, dy, drawSpan, drawSpan);
-          c2d.globalAlpha = baseAlpha * (1 - blurMix);
-          c2d.drawImage(pair.sharp, dx, dy, drawSpan, drawSpan);
-        }
-      } else {
-        c2d.fillStyle = isSolved
-          ? 'rgba(56, 134, 114, 0.35)'
-          : isActive
-          ? 'rgba(58, 92, 136, 0.32)'
-          : 'rgba(20, 32, 48, 0.35)';
-        c2d.fillRect(cx - rOut, cy - rOut, rOut * 2, rOut * 2);
-      }
+      drawLensPlate(c2d, pair, cx, cy, maxR, blurMix, isSolved ? 0.96 : isActive ? 0.92 : 0.46, gpu);
 
       // Asymmetric, color-distinct lensed galaxy arc filaments + radial caustic bridges
       const rMid = (rIn + rOut) * 0.5;
@@ -599,10 +582,19 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
 
         // Tangential curved Einstein galaxy smear along ring midline
         c2d.strokeStyle = col;
-        c2d.globalAlpha = lmAlpha * 0.72;
+        c2d.globalAlpha = gpu && isActive ? 1 : lmAlpha * 0.72;
         c2d.lineWidth = isActive ? 2.4 : 1.5;
         c2d.beginPath();
         c2d.arc(cx, cy, rMid, lm.angleRad - lm.arcSpan * 0.5, lm.angleRad + lm.arcSpan * 0.5);
+        if (gpu && isActive) {
+          c2d.moveTo(cx + Math.cos(lm.angleRad) * rIn, cy + Math.sin(lm.angleRad) * rIn);
+          c2d.lineTo(cx + Math.cos(lm.angleRad) * rOut, cy + Math.sin(lm.angleRad) * rOut);
+          c2d.save();
+          c2d.strokeStyle = 'rgba(0, 3, 10, .82)';
+          c2d.lineWidth = 5;
+          c2d.stroke();
+          c2d.restore();
+        }
         c2d.stroke();
 
         // Radial starlight bridge spanning rIn -> rOut so players match across shells cleanly

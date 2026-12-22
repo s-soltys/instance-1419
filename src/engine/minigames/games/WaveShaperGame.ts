@@ -555,13 +555,13 @@ export class WaveShaperGame extends BaseCosmicMinigame {
     const { compact, waveLeft, waveRight, waveW, waveCy, waveAmpPx, frameLeft, frameRight, frameTop, frameBottom } =
       layout;
 
-    const reactivePulse = 0.012 * match * Math.sin(this.elapsedSec * 2.1);
+    const depth = this.ctx.backdropConfig?.mode === 'nebula' && this.is3DBackdropActive;
     this.drawBackdropAndAmbient(c2d, w, h, {
       blurPx: lerp(11, 0, overallClr),
-      alpha: lerp(0.54, 0.94, overallClr),
+      alpha: depth ? 0.3 : lerp(0.54, 0.94, overallClr),
       brightness: lerp(0.68, 1.15, overallClr) + match * 0.05 * Math.sin(this.elapsedSec * 2.4),
-      scale: lerp(1.08, 1.02, overallClr) + reactivePulse,
-      tintAlpha: lerp(0.46, 0.18, overallClr),
+      scale: lerp(1.08, 1.02, overallClr) + 0.012 * match * Math.sin(this.elapsedSec * 2.1),
+      tintAlpha: depth ? 0.12 : lerp(0.46, 0.18, overallClr),
       starOpacity: 0.72 + match * 0.26,
       reticleDuck: { cx: w * 0.5, cy: waveCy, r: waveAmpPx * 1.25 },
     });

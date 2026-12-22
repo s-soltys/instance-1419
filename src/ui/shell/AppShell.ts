@@ -123,10 +123,16 @@ export class AppShell {
       import.meta.env.VITE_DEV_TOOLS !== '0' &&
       (import.meta.env.DEV || new URLSearchParams(window.location.search).get('dev') === '1')
     ) {
-      void import('../../dev/DevHarness').then(({ DevHarness, createDevBridge }) => {
-        new DevHarness(p.store, p.audio, p.voice, p.minigames, createDevBridge(this.devHost()));
+      void import('../../dev/DevHarness').then(async ({ DevHarness, createDevBridge }) => {
+        const host = this.devHost();
+        const bridge = createDevBridge(host);
+        if (new URLSearchParams(location.search).has('optics')) {
+          const { openOpticsDemo } = await import('../../dev/opticsDemo');
+          if (openOpticsDemo(bridge, host)) return;
+        }
+        new DevHarness(p.store, p.audio, p.voice, p.minigames, bridge);
+        void import('../../dev/flagsPanel').then((m) => m.mountFlagsPanel());
       });
-      void import('../../dev/flagsPanel').then((m) => m.mountFlagsPanel());
     }
 
     this.initializeEntryPresentation();

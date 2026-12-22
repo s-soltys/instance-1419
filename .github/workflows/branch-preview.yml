@@ -1,0 +1,93 @@
+name: Branch preview
+
+on:
+  push:
+    branches: ['preview/**']
+  workflow_dispatch:
+    inputs:
+      remove:
+        description: Remove this branch's preview
+        type: boolean
+        default: false
+  delete:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: branch-pages-${{ github.event_name == 'delete' && github.event.ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: >-
+      (github.event_name == 'delete' && github.event.ref_type == 'branch') ||
+      (github.event_name != 'delete' && github.ref_type == 'branch' && !github.event.deleted &&
+        github.ref_name != 'main' && github.ref_name != 'gh-pages' && github.ref_name != 'pitches')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    env:
+      BRANCH: ${{ github.event_name == 'delete' && github.event.ref || github.ref_name }}
+      REMOVE: ${{ github.event_name == 'delete' || inputs.remove == true }}
+    steps:
+      - name: Choose an isolated directory under the existing protected preview tree
+        run: |
+          slug=$(printf '%s' "$BRANCH" | LC_ALL=C tr -cs 'a-zA-Z0-9' '-' | cut -c1-48)
+          suffix=$(printf '%s' "$BRANCH" | sha256sum | cut -c1-12)
+          echo "DEST=pr-preview/branch-$slug-$suffix" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        if: env.REMOVE != 'true'
+        with:
+          persist-credentials: false
+          path: game
+          lfs: true
+
+      - uses: actions/setup-node@v4
+        if: env.REMOVE != 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: game/package-lock.json
+
+      - name: Build the selected branch without merging main
+        if: env.REMOVE != 'true'
+        working-directory: game
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+          sed -i 's#<head>#<head>\n    <meta name="robots" content="noindex" />#' dist/index.html
+
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+          sparse-checkout: ${{ env.DEST }}
+
+      - name: Update only this preview and preserve concurrent publications
+        working-directory: site
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -rq --ignore-unmatch -- "$DEST"
+          if [[ "$REMOVE" != true ]]; then
+            mkdir -p "$DEST"
+            cp -R ../game/dist/. "$DEST/"
+            git add -f -- "$DEST"
+          fi
+          if ! git diff --cached --quiet; then
+            git commit -m "Update $DEST @ $GITHUB_SHA"
+            for attempt in 1 2 3 4; do
+              if git push origin HEAD:gh-pages; then break; fi
+              if [[ "$attempt" == 4 ]]; then exit 1; fi
+              git fetch origin gh-pages
+              git rebase FETCH_HEAD
+            done
+          fi
+          if [[ "$REMOVE" == true ]]; then
+            echo "Removed $DEST" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/$DEST/" >> "$GITHUB_STEP_SUMMARY"
+          fi

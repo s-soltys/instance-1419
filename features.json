@@ -203,6 +203,7 @@
     },
     {
       "id": "P3-01",
+      "visual_review": "Opt-in LNS-04 lens-light, WAV-01 nebula-depth and wakeup iris experiments available for Director review. See README for playtest links.",
       "phase": "Phase 3",
       "title": "Pure HTML Vertical Slice (Prologue + Shift 1, 15-20 min ship quality)",
       "owner": "showrunner",

@@ -17,6 +17,24 @@ export interface FeatureFlag {
 
 export const FEATURE_FLAGS: readonly FeatureFlag[] = [
   {
+    id: 'lens-light',
+    label: 'Cluster · Gravitational lensing',
+    summary: 'Light stretches around the cluster and settles as each ring aligns.',
+    howToTest: 'Open LNS-04 and turn the outer ring. Reopen after toggling.',
+  },
+  {
+    id: 'nebula-depth',
+    label: 'Carina · Dust and starlight',
+    summary: 'Layers of dust separate as the waveforms approach resonance.',
+    howToTest: 'Open WAV-01 and adjust the wave. Reopen after toggling.',
+  },
+  {
+    id: 'iris',
+    label: 'Wakeup · Mechanical iris',
+    summary: 'Six shutter blades retract to reveal the live sky.',
+    howToTest: 'Play through the last part of the Overseer briefing.',
+  },
+  {
     id: 'wake-blur',
     label: 'Prologue: wake into a blurred room',
     summary: 'When you wake in the prologue, the intake room starts dim and out of focus, then sharpens over about 3.5 s, like eyes adjusting.',

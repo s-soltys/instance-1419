@@ -211,7 +211,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
     this.particles.seedAmbientMotes(this.width, this.height);
 
     // Configure lightweight 3D backdrop coupling (or clean WebGL pause for pure-plate games)
-    const cfg3D = this.getBackdrop3DConfig();
+    const cfg3D = ctx.backdropConfig ?? this.getBackdrop3DConfig();
     this.bridge3D = new Minigame3DBridge(ctx.showcase);
     this.bridge3D.enter(cfg3D, ctx.state.humanity);
 

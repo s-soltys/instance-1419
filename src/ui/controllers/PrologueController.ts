@@ -267,14 +267,14 @@ export class PrologueController {
 
   }
 
-  startPrologueWakeup(): void {
+  startPrologueWakeup(knot = 'intro_overseer_wakeup'): void {
     this.prologuePhase = 'wakeup';
     this.bootView.setInputLocked(false);
     this.wakeupCanvas.setPhase('anim_transfer');
     this.wakeupCanvas.setActive(true);
     this.bootView.showPrologueConversation('prologue_wakeup');
 
-    const snap = this.prologueDialogue.startKnot('intro_overseer_wakeup');
+    const snap = this.prologueDialogue.startKnot(knot);
     this.activePrologueSnap = snap;
     const allVisible = filterVisibleDialogueEntries(snap.entries);
     this.prologueRevealedCount = Math.min(1, allVisible.length);

@@ -19,6 +19,7 @@ import type { AnomalySpec } from '../../engine/OpticsScene';
 import type { MinigameGradeTier, StateStore } from '../../engine/StateStore';
 import type { TargetShowcaseScene } from '../../engine/TargetShowcaseScene';
 import type { TelemetryLogger } from '../../engine/TelemetryLogger';
+import { isFlagOn } from '../../platform/featureFlags';
 import { platform } from '../../platform/PlatformAdapter';
 import { type IrisShiftPip, OpticalIrisStageView } from './OpticalIrisStageView';
 
@@ -307,6 +308,8 @@ export class MinigameHostView {
 
     const bridge = this.showcase ? this.showcase.getInstrumentBridge() : null;
     const backdropCfg: Minigame3DConfig =
+      mg.id === 'lens_focus' && isFlagOn('lens-light') ? { mode: 'lens', plate: plateOverride } :
+      mg.id === 'wave_shaper' && isFlagOn('nebula-depth') ? { mode: 'nebula', plate: plateOverride } :
       mg.getBackdrop3DConfig?.() ??
       mg.backdrop3D ??
       catalogEntry?.backdrop3D ??
@@ -329,6 +332,7 @@ export class MinigameHostView {
       variantSeed,
       plateOverride,
       backdrop3DActive,
+      backdropConfig: backdropCfg,
       briefingHoldMs,
       showcase: bridge,
       audio: this.audio.getInstrumentHandle(),

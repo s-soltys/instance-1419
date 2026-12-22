@@ -1,3 +1,4 @@
+import { InstrumentOptics } from './minigames/render/InstrumentOptics';
 import { guideRings, softPoints } from './minigames/render/backdropPrimitives';
 import { RenderLoop, scaledDpr } from './render/RenderLoop';
 import { rendererStats, type RendererPerfInfo } from './render/rendererStats';
@@ -56,6 +57,7 @@ export class TargetShowcaseScene {
   private activePropRigKind: Minigame3DPropRig = 'none';
   private propRigDustPoints: THREE.Points | null = null;
 
+  private instrumentOptics: InstrumentOptics | null = null;
   private currentSpec: AnomalySpec | null = null;
   private readonly lookAtOrigin = new THREE.Vector3(0, 0, 0);
 
@@ -276,6 +278,8 @@ export class TargetShowcaseScene {
           ? null
           : cfgOrBool;
 
+    this.instrumentOptics?.dispose();
+    this.instrumentOptics = null;
     this.minigameBackdropCfg = cfg;
     this.backdropFrameCounter = 0;
     this.backdropAvgMs = 6;
@@ -303,16 +307,24 @@ export class TargetShowcaseScene {
     this.renderer.toneMappingExposure = cfg.exposure ?? 0.5;
     this.updateQuality();
 
-    this.ensureMinigameStarDome();
+    if ((cfg.mode === 'lens' || cfg.mode === 'nebula') && cfg.plate) {
+      this.instrumentOptics = new InstrumentOptics(cfg.mode, cfg.plate, this.makeRng(1419001));
+      this.minigameBackdropGroup.add(this.instrumentOptics.group);
+    }
+    if (cfg.mode !== 'lens') this.ensureMinigameStarDome();
     if (this.minigameStarDome) {
-      this.minigameStarDome.visible = true;
+      this.minigameStarDome.visible = cfg.mode !== 'lens';
     }
     const accentHex = cfg.accentHex ?? this.resolveAccentHex();
     const opacityScale = THREE.MathUtils.clamp((cfg.opacity ?? 0.48) / 0.48, 0.4, 1.4);
     this.ensureMinigamePropRig(cfg.propRig ?? 'none', accentHex, opacityScale);
     this.minigameBackdropGroup.visible = true;
 
-    if (!this.active) {
+    if (cfg.mode === 'lens') {
+      // Draw in the instrument tick so angular landmarks never lag behind a drag.
+      this.pauseLoop();
+      this.resize();
+    } else if (!this.active) {
       this.resumeLoop();
     }
   }
@@ -325,7 +337,17 @@ export class TargetShowcaseScene {
 
   getInstrumentBridge(): ShowcaseInstrumentBridge {
     return {
-      applyInstrumentPatch: (_patch: ShowcaseCouplingUpdate) => {},
+      renderLens: frame => {
+        if (!this.instrumentOptics?.align(frame) || !this.scene || !this.camera ||
+            !this.renderer || this.renderer.getContext().isContextLost()) return false;
+        this.renderer.render(this.scene, this.camera);
+        return true;
+      },
+      applyInstrumentPatch: patch => {
+        if (this.instrumentOptics && patch.dustPeel !== undefined) {
+          this.instrumentOptics.dustPeel = THREE.MathUtils.clamp(patch.dustPeel, 0, 1);
+        }
+      },
       clearInstrumentOverlays: () => {},
       resetInstrumentState: () => {},
       setVibeState: (humanity: number) => {
@@ -337,7 +359,7 @@ export class TargetShowcaseScene {
         }
       },
       commitDecodedState: (_targetId: string, _patch: ShowcaseCouplingUpdate) => {},
-      hasBackdrop: () => !this.minigameSuspended && Boolean(this.renderer),
+      hasBackdrop: () => !this.minigameSuspended && !!this.renderer && !this.renderer.getContext().isContextLost(),
       setMinigameBackdropMode: (cfg) => this.setMinigameBackdropMode(cfg),
       setMinigameParallax: (nx, ny, progress01) => this.setMinigameParallax(nx, ny, progress01),
     };
@@ -371,7 +393,8 @@ export class TargetShowcaseScene {
   }
 
   setActive(active: boolean): void {
-    if (active && !this.minigameSuspended && this.minigameBackdropCfg && this.minigameBackdropCfg.mode !== 'off') {
+    const mode = this.minigameBackdropCfg?.mode;
+    if (active && mode && mode !== 'lens' && mode !== 'off' && !this.minigameSuspended) {
       this.resumeLoop();
     } else {
       this.pauseLoop();
@@ -422,6 +445,8 @@ export class TargetShowcaseScene {
       this.propRigDustPoints.rotation.y -= dt * 0.01;
     }
 
+    this.instrumentOptics?.animate(dt, this.camera.aspect, this.parallaxCurrentX, this.parallaxCurrentY,
+      resolveWarmthBand(this.humanity) === 'cold', this.currentAppliedDpr);
     this.renderer.render(this.scene, this.camera);
 
     const frameElapsed = Math.min(performance.now() - frameStart, 40);
@@ -450,6 +475,8 @@ export class TargetShowcaseScene {
   }
 
   dispose(): void {
+    this.instrumentOptics?.dispose();
+    this.instrumentOptics = null;
     this.disposed = true;
     this.pauseLoop();
     if (!this.initialized) return;
