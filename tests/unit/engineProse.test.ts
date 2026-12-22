@@ -16,7 +16,7 @@ describe('engine instrument prose', () => {
   });
 
   it('fills every placeholder the instrument copy uses', () => {
-    const vars = { n: 3, done: 1, style: 'bright lines', orScroll: '', target: 'M57', sector: 'A', tag: 'B', variant: 'C', period: 33 };
+    const vars = { n: 3, done: 1, style: 'bright lines', orScroll: '', target: 'M57', sector: 'A', tag: 'B', variant: 'C', period: 33, found: 1, total: 4, stage: 2, max: 3, planes: 3, pct: 40, orKeys: '' };
     for (const [id, copy] of Object.entries(uiCopy.instruments)) {
       for (const [key, text] of Object.entries(copy)) {
         expect(fillCopy(text, vars), `${id}.${key}`).not.toMatch(/\{\w+\}/);
@@ -24,9 +24,9 @@ describe('engine instrument prose', () => {
     }
   });
 
-  it('keeps the Shift 1 instrument instructions free of lab jargon', () => {
-    const jargon = /synchrotron|asterism|astrometr|doppler|heterodyne|fraunhofer|tangential|piston|H%|\bz\s*=/i;
-    for (const id of ['constellation_recall', 'lens_focus', 'spectral_prism', 'pulsar_echo'] as const) {
+  it('keeps the Shift 1 and 2 instrument instructions free of lab jargon', () => {
+    const jargon = /malus|stokes|faraday|sigma|snr\b|sub-frame|f-stop|synchrotron|asterism|astrometr|doppler|heterodyne|fraunhofer|tangential|piston|H%|\bz\s*=/i;
+    for (const id of ['constellation_recall', 'lens_focus', 'spectral_prism', 'pulsar_echo', 'polarization_filter', 'exposure_stacker'] as const) {
       for (const [key, text] of Object.entries(uiCopy.instruments[id])) {
         expect(text, `${id}.${key}`).not.toMatch(jargon);
       }
