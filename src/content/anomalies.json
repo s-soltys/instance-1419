@@ -385,7 +385,8 @@
         "psycheVoice": "psyche_horizon",
         "psycheLine": "Different telescope bearing, thirteen billion years out, and the same hair-thin cut waits behind the galaxies.",
         "storyFlag": "decoded_deep_exposure_window",
-        "unlocksStoryletId": null
+        "unlocksStoryletId": null,
+        "codexUnlock": "archive_1406_echo"
       },
       "proofContribution": {
         "phase": 2,

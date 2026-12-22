@@ -33,6 +33,8 @@ export interface PostScanEcho {
   psycheLine: string;
   storyFlag: string;
   unlocksStoryletId: string | null;
+  /** Codex key quietly unlocked on the first decode (no dialogue; the HUD archive hint shows it). */
+  codexUnlock?: string;
 }
 
 export interface ProofContribution {

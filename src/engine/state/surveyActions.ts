@@ -1,4 +1,4 @@
-import { balance, shiftsData, uiCopy } from '../../content';
+import { anomalies, balance, shiftsData, uiCopy } from '../../content';
 import { platform } from '../../platform/PlatformAdapter';
 import {
   firstDecodePayout,
@@ -151,6 +151,11 @@ export class SurveyActions {
       );
     }
 
+    // A first decode can quietly key a codex stage (e.g. EXP-13 -> the 1406 archive log, Codex-only).
+    const echoKey = already ? undefined : anomalies.find((a) => a.id === targetId)?.postScanEcho?.codexUnlock;
+    const nextCodex =
+      echoKey && !this.state.codexUnlocks.includes(echoKey) ? [...this.state.codexUnlocks, echoKey] : this.state.codexUnlocks;
+
     if (
       !already ||
       isUpgrade ||
@@ -169,6 +174,7 @@ export class SurveyActions {
         humanity: nextH,
         proofFragments: nextProofs,
         proofDossier: nextDossier,
+        codexUnlocks: nextCodex,
       });
     }
 
