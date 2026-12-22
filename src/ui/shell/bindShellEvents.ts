@@ -60,10 +60,16 @@ export function bindShellEvents(p: ShellParts, adapters: InputAdapterSlot): void
   adapters.add(
     createKeyboardAdapter({
       ignore: (e) => Boolean(p.feedbackOverlay?.isOpen()) || isFormField(e.target),
-      capture: (e) =>
-        p.endgameCinema.handleKeyDown(e) ||
-        p.hibernationInterlude.handleKeyDown(e) ||
-        p.dreamRitual.isActive(),
+      capture: (e) => {
+        if (e.key === 'Escape' && (p.settingsView.isOpen() || p.codexView.isOpen())) {
+          // Closing a modal resumes the instrument before its window listener runs.
+          e.stopImmediatePropagation();
+          p.intents.dispatch({ type: 'back' });
+          return true;
+        }
+        return p.endgameCinema.handleKeyDown(e) ||
+          p.hibernationInterlude.handleKeyDown(e) || p.dreamRitual.isActive();
+      },
       onKeyUp: (e) => {
         p.endgameCinema.handleKeyUp(e);
       },

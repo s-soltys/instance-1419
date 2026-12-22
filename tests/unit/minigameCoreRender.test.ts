@@ -168,7 +168,10 @@ describe('Phase 2B shared minigame core & render pipeline', () => {
     });
 
     // pointercancel routes cleanly without throwing
-    window.dispatchEvent(new Event('pointercancel'));
+    mountEl.querySelector('canvas')!.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1 }));
+    window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 2 }));
+    expect(g0.cancelledCount).toBe(0);
+    window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1 }));
     expect(g0.cancelledCount).toBe(1);
 
     // Solve all 3 stages cleanly

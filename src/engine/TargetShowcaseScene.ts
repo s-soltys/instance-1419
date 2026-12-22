@@ -1,3 +1,6 @@
+import { guideRings, softPoints } from './minigames/render/backdropPrimitives';
+import { RenderLoop, scaledDpr } from './render/RenderLoop';
+import { rendererStats, type RendererPerfInfo } from './render/rendererStats';
 import * as THREE from 'three';
 import type {
   Minigame3DConfig,
@@ -5,7 +8,7 @@ import type {
   ShowcaseCouplingUpdate,
   ShowcaseInstrumentBridge,
 } from './minigames/types';
-import type { AnomalySpec, RendererPerfInfo } from './OpticsScene';
+import type { AnomalySpec } from './OpticsScene';
 import { resolveWarmthBand } from './warmthBand';
 
 /**
@@ -33,8 +36,7 @@ export class TargetShowcaseScene {
   private humanity = 70;
   private opticalFidelity = 0.55;
   private active = false;
-  private desiredActive = false;
-  private rafId = 0;
+  private readonly frames = new RenderLoop();
   private lastFrameMs = performance.now();
 
   private minigameBackdropCfg: Minigame3DConfig | null = null;
@@ -55,7 +57,6 @@ export class TargetShowcaseScene {
   private propRigDustPoints: THREE.Points | null = null;
 
   private currentSpec: AnomalySpec | null = null;
-  private softPointTexture: THREE.CanvasTexture | null = null;
   private readonly lookAtOrigin = new THREE.Vector3(0, 0, 0);
 
   constructor(container: HTMLElement, _onTelemetry?: (t: unknown) => void) {
@@ -82,7 +83,11 @@ export class TargetShowcaseScene {
     scene.add(this.minigameBackdropGroup);
 
     const camera = new THREE.PerspectiveCamera(48, w / h, 0.1, 400);
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
+    if (!context) return; // Optional layer. Canvas instruments still work on their own.
     const renderer = new THREE.WebGLRenderer({
+      canvas, context,
       antialias: true,
       alpha: false,
       powerPreference: 'high-performance',
@@ -142,42 +147,6 @@ export class TargetShowcaseScene {
     this.resize();
   }
 
-  private getSoftPointTexture(): THREE.CanvasTexture | null {
-    if (this.softPointTexture) return this.softPointTexture;
-    if (typeof document === 'undefined') return null;
-    const size = 32;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    if (!ctx || typeof ctx.createImageData !== 'function' || typeof ctx.putImageData !== 'function') {
-      return null;
-    }
-    const img = ctx.createImageData(size, size);
-    const data = img.data;
-    const half = size * 0.5;
-    for (let y = 0; y < size; y++) {
-      const dy = (y + 0.5) / half - 1;
-      for (let x = 0; x < size; x++) {
-        const dx = (x + 0.5) / half - 1;
-        const r = Math.hypot(dx, dy);
-        if (r >= 1) continue;
-        const edge = Math.max(0, 1 - r);
-        const alpha = Math.exp(-r * r * 4.2) * edge * edge;
-        const idx = (y * size + x) * 4;
-        data[idx] = 255;
-        data[idx + 1] = 255;
-        data[idx + 2] = 255;
-        data[idx + 3] = Math.round(Math.min(1, alpha) * 255);
-      }
-    }
-    ctx.putImageData(img, 0, 0);
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.needsUpdate = true;
-    this.softPointTexture = tex;
-    return tex;
-  }
-
   private ensureMinigameStarDome(): void {
     if (this.minigameStarDome) return;
     const count = 900;
@@ -201,16 +170,7 @@ export class TargetShowcaseScene {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const softMap = this.getSoftPointTexture();
-    const mat = new THREE.PointsMaterial({
-      size: softMap ? 0.56 : 0.34,
-      map: softMap ?? undefined,
-      alphaTest: 0.01,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.72,
-      depthWrite: false,
-    });
+    const mat = softPoints({ size: 0.56, vertexColors: true, opacity: 0.72 });
     this.minigameStarDome = new THREE.Points(geo, mat);
     this.minigameBackdropGroup.add(this.minigameStarDome);
   }
@@ -260,23 +220,7 @@ export class TargetShowcaseScene {
     if (kind === 'none') return;
 
     if (kind === 'orbital_plane') {
-      const radii = [10.5, 16.5];
-      for (let rIdx = 0; rIdx < radii.length; rIdx++) {
-        const rad = radii[rIdx];
-        const pts: THREE.Vector3[] = [];
-        for (let i = 0; i <= 72; i++) {
-          const a = (i / 72) * Math.PI * 2;
-          pts.push(new THREE.Vector3(Math.cos(a) * rad, Math.sin(a) * rad * 0.08, Math.sin(a) * rad));
-        }
-        const geo = new THREE.BufferGeometry().setFromPoints(pts);
-        const mat = new THREE.LineBasicMaterial({
-          color: accentHex,
-          transparent: true,
-          opacity: rIdx === 0 ? 0.24 : 0.14,
-        });
-        mat.userData.baseOpacity = mat.opacity;
-        this.minigamePropRigGroup.add(new THREE.LineLoop(geo, mat));
-      }
+      this.minigamePropRigGroup.add(guideRings(kind, accentHex));
       this.minigamePropRigGroup.rotation.set(0.28, 0, 0.14);
     } else if (kind === 'lensing_shell') {
       const ico = new THREE.IcosahedronGeometry(9.5, 1);
@@ -303,39 +247,15 @@ export class TargetShowcaseScene {
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      const softMap = this.getSoftPointTexture();
-      const mat = new THREE.PointsMaterial({
-        color: accentHex,
-        size: softMap ? 0.68 : 0.42,
-        map: softMap ?? undefined,
-        alphaTest: 0.01,
-        transparent: true,
-        opacity: 0.32,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
+      const mat = softPoints({
+        color: accentHex, size: 0.68, opacity: 0.32, blending: THREE.AdditiveBlending,
       });
       mat.userData.baseOpacity = mat.opacity;
       const pts = new THREE.Points(geo, mat);
       this.propRigDustPoints = pts;
       this.minigamePropRigGroup.add(pts);
     } else if (kind === 'horizon_arc') {
-      for (let m = 0; m < 2; m++) {
-        const pts: THREE.Vector3[] = [];
-        const rad = 22;
-        for (let i = 0; i <= 64; i++) {
-          const a = (i / 64) * Math.PI * 2;
-          if (m === 0) pts.push(new THREE.Vector3(Math.cos(a) * rad, Math.sin(a) * rad, 0));
-          else pts.push(new THREE.Vector3(Math.cos(a) * rad, 0, Math.sin(a) * rad));
-        }
-        const geo = new THREE.BufferGeometry().setFromPoints(pts);
-        const mat = new THREE.LineBasicMaterial({
-          color: accentHex,
-          transparent: true,
-          opacity: 0.16,
-        });
-        mat.userData.baseOpacity = mat.opacity;
-        this.minigamePropRigGroup.add(new THREE.LineLoop(geo, mat));
-      }
+      this.minigamePropRigGroup.add(guideRings(kind, accentHex));
       this.minigamePropRigGroup.rotation.set(0.32, 0.24, 0.12);
     }
     this.applyPropRigTintAndOpacity(accentHex, opacityScale);
@@ -375,12 +295,13 @@ export class TargetShowcaseScene {
     }
 
     this.ensureInitialized();
-    this.minigameSuspended = false;
-    if (this.renderer) {
-      this.renderer.domElement.style.pointerEvents = 'none';
-      this.renderer.toneMappingExposure = cfg.exposure ?? 0.5;
+    if (!this.renderer) {
+      this.minigameSuspended = true;
+      return;
     }
-    this.applyTargetDpr(this.isCoarsePointer ? 1.0 : 1.25);
+    this.minigameSuspended = false;
+    this.renderer.toneMappingExposure = cfg.exposure ?? 0.5;
+    this.updateQuality();
 
     this.ensureMinigameStarDome();
     if (this.minigameStarDome) {
@@ -416,6 +337,7 @@ export class TargetShowcaseScene {
         }
       },
       commitDecodedState: (_targetId: string, _patch: ShowcaseCouplingUpdate) => {},
+      hasBackdrop: () => !this.minigameSuspended && Boolean(this.renderer),
       setMinigameBackdropMode: (cfg) => this.setMinigameBackdropMode(cfg),
       setMinigameParallax: (nx, ny, progress01) => this.setMinigameParallax(nx, ny, progress01),
     };
@@ -431,66 +353,46 @@ export class TargetShowcaseScene {
   }
 
   private resumeLoop(): void {
-    this.ensureInitialized();
+    if (this.active || !this.renderer) return;
     this.active = true;
     this.resize();
     this.lastFrameMs = performance.now();
-    if (!this.rafId) this.loop();
+    this.backdropFrameCounter = 0;
+    this.frames.start(this.loop, () => this.updateQuality());
   }
 
   private pauseLoop(): void {
     this.active = false;
-    if (this.rafId) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = 0;
-    }
+    this.frames.stop();
+  }
+
+  private updateQuality(): void {
+    this.applyTargetDpr(scaledDpr(this.isCoarsePointer ? 1 : 1.25, this.frames.scale, 0.75));
   }
 
   setActive(active: boolean): void {
-    this.desiredActive = active;
     if (active && !this.minigameSuspended && this.minigameBackdropCfg && this.minigameBackdropCfg.mode !== 'off') {
       this.resumeLoop();
     } else {
       this.pauseLoop();
     }
-    void this.desiredActive;
   }
 
   getPerfInfo(): RendererPerfInfo {
-    if (!this.renderer) {
-      return {
-        active: this.active,
-        calls: 0,
-        triangles: 0,
-        geometries: 0,
-        textures: 0,
-        dpr: this.currentAppliedDpr,
-      };
-    }
-    const info = this.renderer.info;
-    return {
-      active: this.active,
-      calls: info.render.calls,
-      triangles: info.render.triangles,
-      geometries: info.memory.geometries,
-      textures: info.memory.textures,
-      dpr: this.currentAppliedDpr,
-    };
+    return rendererStats(this.renderer, this.frames, this.active, this.currentAppliedDpr);
   }
 
   private loop = (): void => {
     if (!this.active || !this.renderer || !this.scene || !this.camera || !this.minigameBackdropCfg) return;
-    this.rafId = requestAnimationFrame(this.loop);
 
     const frameStart = performance.now();
-    const dt = Math.min(0.05, (frameStart - this.lastFrameMs) / 1000);
-    this.lastFrameMs = frameStart;
 
     this.backdropFrameCounter++;
     const throttle30fps = this.isCoarsePointer || this.backdropAvgMs > 14;
-    if (throttle30fps && (this.backdropFrameCounter & 1) === 1) {
-      return;
-    }
+    const elapsed = frameStart - this.lastFrameMs;
+    if (throttle30fps && elapsed < 32 && this.backdropFrameCounter > 1) return;
+    this.lastFrameMs = frameStart;
+    const dt = Math.min(0.05, elapsed / 1000);
 
     const pScale = this.minigameBackdropCfg.parallaxScale ?? 0.03;
     const drift = this.minigameBackdropCfg.driftSpeed ?? 0.014;
@@ -535,7 +437,7 @@ export class TargetShowcaseScene {
   renderForCapture(): HTMLCanvasElement | null {
     if (
       !this.initialized ||
-      !this.active ||
+      this.minigameSuspended ||
       !this.renderer ||
       !this.scene ||
       !this.camera ||
@@ -557,10 +459,6 @@ export class TargetShowcaseScene {
       this.minigameStarDome.geometry.dispose();
       (this.minigameStarDome.material as THREE.Material).dispose();
       this.minigameStarDome = null;
-    }
-    if (this.softPointTexture) {
-      this.softPointTexture.dispose();
-      this.softPointTexture = null;
     }
     this.renderer?.dispose();
     this.renderer = null;

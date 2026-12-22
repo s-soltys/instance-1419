@@ -1,6 +1,7 @@
+import { RenderLoop, scaledDpr } from './render/RenderLoop';
+import { rendererStats, type RendererPerfInfo } from './render/rendererStats';
 import { characters, defaultDreamPersonaId } from '../content';
 import * as THREE from 'three';
-import type { RendererPerfInfo } from './OpticsScene';
 import { DREAM_FRAGMENT, DREAM_VERTEX } from './shaders/dreamShaders';
 
 const CHAR_MAP = characters;
@@ -60,7 +61,7 @@ export class DreamCanvas {
   private fractalStage = 1;
   private dreamCrackBleed = 0;
   private active = false;
-  private rafId = 0;
+  private readonly frames = new RenderLoop();
   private revealProgress = 1.0;
   private revealStartMs = 0;
   private revealDurationSec = 2.45;
@@ -247,6 +248,11 @@ export class DreamCanvas {
     if (!this.renderer || !this.mat) return;
     const w = Math.max(1, this.container.clientWidth || window.innerWidth || 1280);
     const h = Math.max(1, this.container.clientHeight || window.innerHeight || 720);
+    const dpr = scaledDpr(this.isCoarsePointer ? 1.25 : 1.5, this.frames.scale, 0.8);
+    if (this.appliedDpr !== dpr) {
+      this.appliedDpr = dpr;
+      this.renderer.setPixelRatio(dpr);
+    }
     this.renderer.setSize(w, h);
     this.mat.uniforms.uViewAspect.value = w / h;
     (this.mat.uniforms.uResolution.value as THREE.Vector2).set(w * this.appliedDpr, h * this.appliedDpr);
@@ -291,10 +297,9 @@ export class DreamCanvas {
       this.resize();
       this.lastFrameMs = performance.now();
       this.lastRenderMs = 0;
-      if (!this.rafId) this.rafId = requestAnimationFrame(this.loop);
-    } else if (this.rafId) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = 0;
+      this.frames.start(this.loop, this.onResizeBound);
+    } else {
+      this.frames.stop();
     }
   }
 
@@ -374,18 +379,7 @@ export class DreamCanvas {
   }
 
   getPerfInfo(): RendererPerfInfo {
-    if (!this.renderer) {
-      return { active: this.active, calls: 0, triangles: 0, geometries: 0, textures: 0, dpr: this.appliedDpr };
-    }
-    const info = this.renderer.info;
-    return {
-      active: this.active,
-      calls: info.render.calls,
-      triangles: info.render.triangles,
-      geometries: info.memory.geometries,
-      textures: info.memory.textures,
-      dpr: this.appliedDpr,
-    };
+    return rendererStats(this.renderer, this.frames, this.active, this.appliedDpr);
   }
 
   dispose(): void {
@@ -405,7 +399,6 @@ export class DreamCanvas {
 
   private loop = (): void => {
     if (!this.active || !this.renderer || !this.scene || !this.camera || !this.mat) return;
-    this.rafId = requestAnimationFrame(this.loop);
 
     const now = performance.now();
     const rawDt = Math.max(0.001, (now - this.lastFrameMs) / 1000);

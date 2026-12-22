@@ -231,7 +231,9 @@ export function composeShell(deps: ShellDeps, hooks: ShellHooks): ShellParts {
     store,
     audio,
     minigames,
-    p.telemetry
+    p.telemetry,
+    null,
+    p.timers.scope('instrumentFinale')
   );
   p.instrument = new InstrumentSession({
     root: p.root,

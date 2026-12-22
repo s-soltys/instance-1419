@@ -1,3 +1,4 @@
+import { RenderLoop } from '../../engine/render/RenderLoop';
 import { clamp01, lerp } from '../../shared/math';
 export type WakeupAnimPhase =
   | 'anim_handoff_static'
@@ -52,7 +53,7 @@ export class WakeupBriefingCanvas {
   private dpr = 1;
 
   private active = false;
-  private rafId = 0;
+  private readonly frames = new RenderLoop();
   private lastTs = 0;
   private elapsedSec = 0;
 
@@ -256,12 +257,9 @@ export class WakeupBriefingCanvas {
     if (active) {
       this.syncSize();
       this.lastTs = performance.now();
-      if (!this.rafId && typeof requestAnimationFrame !== 'undefined') {
-        this.rafId = requestAnimationFrame(this.loop);
-      }
-    } else if (this.rafId) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = 0;
+      this.frames.start(this.loop);
+    } else {
+      this.frames.stop();
     }
   }
 
@@ -278,7 +276,6 @@ export class WakeupBriefingCanvas {
 
   private loop = (now: number): void => {
     if (!this.active) return;
-    this.rafId = requestAnimationFrame(this.loop);
 
     const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTs) / 1000));
     this.lastTs = now;

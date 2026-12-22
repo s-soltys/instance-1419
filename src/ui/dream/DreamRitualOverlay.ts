@@ -1,3 +1,4 @@
+import { RenderLoop } from '../../engine/render/RenderLoop';
 import { dreamWorld as dreamWorldData } from '../../content';
 import { clamp, clamp01, lerp } from '../../shared/math';
 
@@ -259,7 +260,7 @@ export class DreamRitualOverlay {
   private blurBufferCtx: CanvasRenderingContext2D | null = null;
 
   private active: ActiveRitual | null = null;
-  private rafId = 0;
+  private readonly frames = new RenderLoop();
   private lastMs = 0;
   private spaceHeld = false;
   private buttonHeld = false;
@@ -435,10 +436,7 @@ export class DreamRitualOverlay {
   }
 
   cancel(): void {
-    if (this.rafId) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = 0;
-    }
+    this.frames.stop();
     const prev = this.active;
     this.active = null;
     this.spaceHeld = false;
@@ -507,7 +505,7 @@ export class DreamRitualOverlay {
     this.lastMs = performance.now();
     // Render frame 0 immediately (transparent over live scene!)
     this.renderCurrentFrame();
-    this.rafId = requestAnimationFrame((now) => this.tick(now));
+    this.frames.start(now => this.tick(now));
   }
 
   private handleKeyDown(e: KeyboardEvent): void {
@@ -687,8 +685,6 @@ export class DreamRitualOverlay {
       onComplete?.();
       return;
     }
-
-    this.rafId = requestAnimationFrame((t) => this.tick(t));
   }
 
   private renderCurrentFrame(): void {

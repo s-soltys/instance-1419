@@ -90,6 +90,7 @@ export class AppShell {
     p.sky.mount();
     this.renderBearingIndex();
     bindShellEvents(p, this.inputAdapters);
+    document.addEventListener('visibilitychange', () => this.syncModalPauseState());
     window.addEventListener('resize', this.onResizeBound);
     p.sky.view.updateTrackHeight();
     // The feedback overlay (and screenshot capture) load on first use: Settings, ?feedback=1 or F8.
@@ -210,7 +211,7 @@ export class AppShell {
 
   private syncModalPauseState(): void {
     const p = this.parts;
-    const paused = p.settingsView.isOpen() || p.codexView.isOpen() || Boolean(p.feedbackOverlay?.isOpen());
+    const paused = document.hidden || p.settingsView.isOpen() || p.codexView.isOpen() || Boolean(p.feedbackOverlay?.isOpen());
     if (paused && p.instrument.briefPhase === 'locked') p.instrument.hideBrief();
     p.minigameHost.setPaused(paused);
     p.timers.setPaused(paused);

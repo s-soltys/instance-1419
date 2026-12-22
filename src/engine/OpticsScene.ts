@@ -1,3 +1,5 @@
+import { RenderLoop, scaledDpr } from './render/RenderLoop';
+import { rendererStats, type RendererPerfInfo } from './render/rendererStats';
 import { anomalies, introSequence, pacing, shifts } from '../content';
 import * as THREE from 'three';
 import starCatalogUrl from '../../assets/astro/star_catalog_10ly.bin?url';
@@ -75,14 +77,7 @@ export interface OpticsTelemetry {
   markers: ProjectedMarker[];
 }
 
-export interface RendererPerfInfo {
-  active: boolean;
-  calls: number;
-  triangles: number;
-  geometries: number;
-  textures: number;
-  dpr: number;
-}
+export type { RendererPerfInfo } from './render/rendererStats';
 
 function raDecToVec3(raDeg: number, decDeg: number, radius: number, out = new THREE.Vector3()): THREE.Vector3 {
   const ra = THREE.MathUtils.degToRad(raDeg);
@@ -238,7 +233,7 @@ export class OpticsScene {
   private pinchStartFov = 54;
   private activePointers = new Map<number, { x: number; y: number }>();
 
-  private rafId = 0;
+  private readonly frames = new RenderLoop();
   private lastFrameTime = performance.now();
   private active = false;
 
@@ -860,7 +855,13 @@ export class OpticsScene {
     if (!this.camera || !this.renderer) return;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    const dpr = scaledDpr(this.isCoarsePointer ? 1.5 : 2, this.frames.scale, 0.8);
+    if (this.appliedDpr !== dpr) {
+      this.appliedDpr = dpr;
+      this.renderer.setPixelRatio(dpr);
+    }
     this.renderer.setSize(w, h);
+    if (this.starMat) this.starMat.uniforms.uPixelRatio.value = dpr;
   }
 
   getViewportSize(): { width: number; height: number } {
@@ -868,18 +869,7 @@ export class OpticsScene {
   }
 
   getPerfInfo(): RendererPerfInfo {
-    if (!this.renderer) {
-      return { active: this.active, calls: 0, triangles: 0, geometries: 0, textures: 0, dpr: this.appliedDpr };
-    }
-    const info = this.renderer.info;
-    return {
-      active: this.active,
-      calls: info.render.calls,
-      triangles: info.render.triangles,
-      geometries: info.memory.geometries,
-      textures: info.memory.textures,
-      dpr: this.appliedDpr,
-    };
+    return rendererStats(this.renderer, this.frames, this.active, this.appliedDpr);
   }
 
   setParameters(
@@ -1099,10 +1089,9 @@ export class OpticsScene {
       this.ensureInitialized();
       this.resize();
       this.lastFrameTime = performance.now();
-      if (!this.rafId) this.rafId = requestAnimationFrame(this.loop);
-    } else if (this.rafId) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = 0;
+      this.frames.start(this.loop, this.onResizeBound);
+    } else {
+      this.frames.stop();
     }
   }
 
@@ -1182,7 +1171,6 @@ export class OpticsScene {
 
   private loop = (): void => {
     if (!this.active || !this.renderer || !this.scene || !this.camera || !this.skyMat || !this.starMat) return;
-    this.rafId = requestAnimationFrame(this.loop);
 
     const now = performance.now();
     const rawDt = Math.max(0, (now - this.lastFrameTime) / 1000);

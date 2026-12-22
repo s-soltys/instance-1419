@@ -11,6 +11,7 @@ import {
   StateStore,
 } from '../../src/engine/StateStore';
 import { StoryletScheduler } from '../../src/engine/StoryletScheduler';
+import { resetFrameScheduler } from '../../src/engine/render/RenderLoop';
 import { AppShell } from '../../src/ui/shell/AppShell';
 import {
   createMockAudioEngine,
@@ -30,6 +31,7 @@ describe('AppShell <-> MinigameHostView <-> DevHarness wiring', () => {
   });
 
   afterEach(() => {
+    resetFrameScheduler();
     vi.useRealTimers();
     document.body.innerHTML = '';
   });

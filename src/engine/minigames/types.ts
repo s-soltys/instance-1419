@@ -141,6 +141,7 @@ export interface ShowcaseInstrumentBridge {
   resetInstrumentState(): void;
   setVibeState?(humanity: number, rawResidual?: boolean): void;
   commitDecodedState?(targetId: string, patch: ShowcaseCouplingUpdate): void;
+  hasBackdrop?(): boolean;
   setMinigameBackdropMode?(cfg: Minigame3DConfig | null): void;
   setMinigameParallax?(nx: number, ny: number, progress01: number): void;
 }
@@ -264,6 +265,7 @@ export interface IMinigame {
   updateState?(nextState: MinigameStateVector): void;
   setBriefingHold?(active: boolean): void;
   setPaused?(paused: boolean): void;
+  getRenderStats?(): { dpr: number; frameMs: number; resolutionScale: number; qualityChanges: number };
   onHelperAction?(actionId: string): void;
   getFieldGuide?(): InstrumentFieldGuide;
   /**

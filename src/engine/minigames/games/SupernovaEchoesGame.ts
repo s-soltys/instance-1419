@@ -328,7 +328,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
       this.triggerPing();
     }
   }
-
+  protected override onPointerCancel(): void { this.dragMode = null; }
   protected onPointerMove(ev: PointerLocalEvent): void {
     if (this.stageClearTimer > 0) return;
 

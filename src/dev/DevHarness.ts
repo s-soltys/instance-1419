@@ -16,6 +16,9 @@ export interface DevPerfSnapshot {
   geometries: number;
   textures: number;
   dpr: number;
+  frameMs?: number;
+  resolutionScale?: number;
+  qualityChanges?: number;
 }
 export interface DevHarnessBridge {
   openMode(mode: GameMode): void;
@@ -595,12 +598,9 @@ export class DevHarness {
       const el = this.host.querySelector<HTMLElement>('#qa-perf-stats');
       if (!el) return;
       const snap = this.bridge.getPerfSnapshot?.();
-      if (!snap) {
-        el.textContent = `${fps} FPS`;
-        return;
-      }
+      if (!snap) return;
       const triK = snap.triangles >= 1000 ? `${(snap.triangles / 1000).toFixed(1)}K` : String(snap.triangles);
-      el.textContent = `${fps} FPS · ${snap.calls} DRAW · ${triK} TRI · ${snap.geometries} GEO · ${snap.textures} TEX · DPR ${snap.dpr.toFixed(2)}`;
+      el.textContent = `${fps} FPS · ${snap.calls} DRAW · ${triK} TRI · ${snap.geometries} GEO · ${snap.textures} TEX · DPR ${snap.dpr.toFixed(2)} · ${snap.frameMs || '–'} ms · ${snap.qualityChanges ?? 0} RES CHANGES`;
     }, 500);
   }
 

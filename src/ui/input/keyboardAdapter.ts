@@ -30,13 +30,7 @@ export interface KeyboardAdapterOptions {
   target?: Pick<Window, 'addEventListener' | 'removeEventListener'>;
 }
 
-export function isFormField(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLInputElement ||
-    target instanceof HTMLTextAreaElement ||
-    target instanceof HTMLSelectElement
-  );
-}
+export { isFormField } from '../../shared/formField';
 
 export function createKeyboardAdapter(options: KeyboardAdapterOptions = {}): InputAdapter {
   const target = options.target ?? window;
