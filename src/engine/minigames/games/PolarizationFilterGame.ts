@@ -2,12 +2,15 @@ import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawOpticalStar } from '../render/StarPSFAtlas';
 import { angleDiffRad, clamp } from '../tactilePhysics';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import type {
   CosmicPlateId,
   InstrumentFieldGuide,
   MinigameVariantSpec,
   SpectralClass,
 } from '../types';
+
+const COPY = instrumentCopy('polarization_filter');
 
 interface GlarePlane {
   id: number;
@@ -286,7 +289,7 @@ export class PolarizationFilterGame extends BaseCosmicMinigame {
     if (this.knots.every((item) => item.found)) {
       const { cx, cy } = this.getLensGeometry(this.width, this.height);
       this.triggerStageClear(
-        `POLARIZATION ${this.stage}/${this.maxStages} EXTINGUISHED`,
+        fillCopy(COPY.stageClear, { stage: this.stage, max: this.maxStages }),
         this.stage < 3 ? 0.6 : 0.45,
         cx,
         cy
@@ -645,10 +648,8 @@ export class PolarizationFilterGame extends BaseCosmicMinigame {
   protected getPromptText(): string {
     const found = this.knots.filter((k) => k.found).length;
     const total = this.knots.length;
-    if (this.stage === 3 && this.scenario.faradayDriftRadSec > 0) {
-      return `Track the precessing Faraday dust planes with the polarizing bezel and tap exposed knots (${found}/${total}).`;
-    }
-    return `Rotate the polarizing bezel ring (or wheel / Arrows) to fade glare sheets, then tap exposed knots (${found}/${total}).`;
+    const drifting = this.stage === 3 && this.scenario.faradayDriftRadSec > 0;
+    return fillCopy(drifting ? COPY.promptDrift : COPY.prompt, { found, total });
   }
 
   protected solveCurrentStage(stage: 1 | 2 | 3): void {
@@ -673,24 +674,20 @@ export class PolarizationFilterGame extends BaseCosmicMinigame {
     this.finishSuccess({
       accuracy: 0.96,
       proofFragmentSuffix: 'polar',
-      dossierSnippet: `Malus extinction polarimetry (${this.activeVariant?.label ?? 'Analyzer'}) isolated ${this.planes.length} magnetic dust planes on ${this.ctx.targetName}.`,
+      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName, planes: this.planes.length }),
       telemetrySummary: `Malus Filter Lock 96% · ${this.planes.length} Planes · ${totalSec.toFixed(1)}s`,
-      physicalPrinciple: 'Malus’s Law (I = I₀ sin²Δθ), Position Angle (0–180°) & Interstellar Dust Grain Alignment',
+      physicalPrinciple: COPY.principle,
     });
   }
 
   getFieldGuide(): InstrumentFieldGuide {
     return {
       title: this.title,
-      physicalPrinciple:
-        'Interstellar dust grains align perpendicular to galactic magnetic fields and scatter polarized glare. By Malus’s Law (I = I₀ sin²Δθ), rotating an analyzer repeats extinction every 180°.',
-      goalSummary:
-        'Twist the polarizing bezel ring until a dust glare veil melts to zero, revealing pulsed magnetic knots underneath to tap.',
-      controlsDesktop:
-        'Drag around the polarizing bezel (or wheel / ArrowLeft–Right) to extinguish glare, then click exposed knots (or Space).',
-      controlsTouch: 'Rotate around the lens rim to clear each polarized dust veil and tap exposed knots.',
-      warmthEffect:
-        'Warm H% broadens angular extinction nulls; Cold H% tightens polarization lock and reveals Stokes Q/U telemetry.',
+      physicalPrinciple: COPY.principle,
+      goalSummary: COPY.goal,
+      controlsDesktop: COPY.controlsDesktop,
+      controlsTouch: COPY.controlsTouch,
+      warmthEffect: COPY.warmth,
     };
   }
 }

@@ -213,6 +213,35 @@
       "controlsDesktop": "Click anywhere or press Space or Enter as the beam crosses the knot.",
       "controlsTouch": "Tap anywhere when the shrinking ring closes on the glowing knot.",
       "warmth": "When warm, you get a wider moment to catch it. When cold, the moment is narrower and shows your timing in milliseconds."
+    },
+    "polarization_filter": {
+      "prompt": "Turn the ring until the glare fades, then tap the bright knots underneath. {found} of {total}.",
+      "promptDrift": "The glare keeps shifting angle. Keep turning to follow it, and tap the knots. {found} of {total}.",
+      "stageClear": "GLARE {stage} OF {max} CLEARED",
+      "dossier": "Dust glare cleared from {target}: {planes} layers.",
+      "principle": "Space dust lines up along magnetic fields, so the glare it throws back all leans one way. Turn a polarizer to the right angle and that glare drops out.",
+      "goal": "Turn the polarizer ring until a sheet of glare fades away, then tap the bright knots it was hiding. Three rounds.",
+      "controlsDesktop": "Drag around the ring, scroll, or use the left and right arrow keys to turn it. Click a knot, or press Space.",
+      "controlsTouch": "Drag around the rim to turn the ring, then tap the knots.",
+      "warmth": "When warm, the glare fades over a wider turn. When cold, you need the exact angle, and the readout shows the numbers."
+    },
+    "exposure_stacker": {
+      "gather": "Tap the lens or the Open Shutter button to collect light. {pct}%.",
+      "open": "Shutter open, {pct}%. Streak at the edge: narrow the iris. Flare in the middle: close the shutter.",
+      "inspect": "Four frames. One has a streak or a bright speck on it. Pick that one out{orKeys}.",
+      "orKeys": ", or press 1 to 4",
+      "inspectWrong": "That one's clean. Look for the frame with a streak or a bright speck.",
+      "stageClear": "FRAME {stage} OF {max} STACKED",
+      "rejectClear": "SPOILED FRAME OUT · CLEAN STACK",
+      "inspectStart": "FOUR FRAMES · THROW OUT THE SPOILED ONE",
+      "frameCard": "FRAME {n}",
+      "openShutter": "OPEN SHUTTER",
+      "dossier": "Long exposure on {target} stacked clean, with the spoiled frame thrown out.",
+      "principle": "Faint galaxies send very little light, so you collect it for a long time. A wider iris gathers more but also catches passing streaks, and a frame they spoil gets thrown out.",
+      "goal": "Keep the shutter open until the exposure reaches 100%. Narrow the iris when a streak crosses the edge, and close the shutter when a flare hits the middle. In the last round, throw out the one spoiled frame.",
+      "controlsDesktop": "Click the lens or the shutter button, hold Space, or press Enter to open and close the shutter. Turn the iris with a drag, the scroll wheel, Q/E or the arrow keys. In the last round, press 1 to 4 to pick a frame.",
+      "controlsTouch": "Tap the lens or the shutter button. Drag the iris ring to narrow it when a streak nears the edge. In the last round, tap the spoiled frame.",
+      "warmth": "When warm, streaks and flares give more warning. When cold, the image is noisier and the light builds faster."
     }
   }
 }

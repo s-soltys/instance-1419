@@ -11,6 +11,9 @@ import type {
   MinigameVariantSpec,
   SpectralClass,
 } from '../types';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
+
+const COPY = instrumentCopy('exposure_stacker');
 
 interface HazardTrack {
   /** Isotropic aperture-centered coordinates (scaled by min(w, h) -> consistent on desktop & mobile!). */
@@ -341,7 +344,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
       haptic('phaseSnapLock', 1.0);
       this.ctx.audio?.playTumblerClick(0.95, true);
       this.triggerStageClear(
-        'ARTIFACT REJECTED · CLEAN STACK VERIFIED',
+        COPY.rejectClear,
         0.55,
         card.x + card.w * 0.5,
         card.y + card.h * 0.5
@@ -556,10 +559,10 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
             this.phase = 'inspect';
             this.inspectEnterT = 0;
             this.stageFlash = 1;
-            this.stageFlashText = '4 SUB-FRAMES CAPTURED · REJECT ARTIFACT';
+            this.stageFlashText = COPY.inspectStart;
             this.emitHud(true);
           } else {
-            this.triggerStageClear(`EXPOSURE FRAME ${this.stage}/${this.maxStages} STACKED`, 0.85, cx, cy);
+            this.triggerStageClear(fillCopy(COPY.stageClear, { stage: this.stage, max: this.maxStages }), 0.85, cx, cy);
           }
         }
       }
@@ -710,7 +713,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
       c2d.fillStyle = card.rejected ? this.palette.lockHex : this.palette.secondaryHex;
       c2d.textAlign = 'center';
       c2d.fillText(
-        card.rejected ? 'REJECTED' : `SUB-FRAME #0${i + 1}`,
+        card.rejected ? 'REJECTED' : fillCopy(COPY.frameCard, { n: i + 1 }),
         card.x + card.w * 0.5,
         card.y + card.h - 7
       );
@@ -1035,7 +1038,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     if (this.phase !== 'expose') return null;
     return {
       id: 'toggle_shutter',
-      label: this.shutterOpen ? 'CLOSE SHUTTER' : 'OPEN SHUTTER (LATCH)',
+      label: this.shutterOpen ? 'CLOSE SHUTTER' : COPY.openShutter,
       active: this.shutterOpen,
     };
   }
@@ -1048,13 +1051,13 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     const pct = Math.round(this.exposure01 * 100);
     if (this.phase === 'inspect') {
       return this.inspectHintFlash > 0.1
-        ? 'That frame is spotless! Click the sub-frame scarred by a cosmic-ray or satellite artifact.'
-        : 'Inspect the 4 deep-field sub-frames (or keys 1–4) and reject the ONE contaminated frame.';
+        ? COPY.inspectWrong
+        : fillCopy(COPY.inspect, { orKeys: this.compact ? '' : COPY.orKeys });
     }
     if (this.shutterOpen) {
-      return `SHUTTER OPEN (${pct}%) — Narrow iris for amber edge streaks; close shutter for crimson core flares!`;
+      return fillCopy(COPY.open, { pct });
     }
-    return `Tap inside lens (or OPEN SHUTTER) to gather light (${pct}%). Shrink iris to dodge edge tracks!`;
+    return fillCopy(COPY.gather, { pct });
   }
 
   protected solveCurrentStage(stage: 1 | 2 | 3): void {
@@ -1083,25 +1086,20 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     this.finishSuccess({
       accuracy: 0.96,
       proofFragmentSuffix: 'exposure',
-      dossierSnippet: `Variable-iris deep-field integration (${this.activeVariant?.label ?? 'Stacker'}) verified free of artifacts on ${this.ctx.targetName}.`,
+      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
       telemetrySummary: `Clean Stack SNR 18.0σ · ${totalSec.toFixed(1)}s`,
-      physicalPrinciple: 'Aperture-Area Photon Integration (∝ r², SNR ∝ √t) & Sigma-Clipped Cosmic-Ray Rejection',
+      physicalPrinciple: COPY.principle,
     });
   }
 
   getFieldGuide(): InstrumentFieldGuide {
     return {
       title: this.title,
-      physicalPrinciple:
-        'Photon gathering scales with aperture area (∝ r², f/2.0 to f/5.6) while SNR grows as √t. Astronomers dodge satellite streaks and sigma-clip cosmic-ray hits from stacked sub-frames.',
-      goalSummary:
-        'Latch shutter open to reach 100% exposure, narrow iris around amber edge tracks, shut for crimson core flares, and reject the scarred Stage 3 sub-frame.',
-      controlsDesktop:
-        'Click lens/button (or hold Space/Enter) for shutter; drag f-stop bezel ring, rim, wheel, Q/E, or Arrows; keys 1–4 in Stage 3.',
-      controlsTouch:
-        'Tap lens/OPEN SHUTTER, drag the circular f-stop bezel ring around edge streaks, and tap the scarred Stage 3 frame.',
-      warmthEffect:
-        'Warm H% grants longer hazard telegraph warning lead; Cold H% switches to sharp CCD readout noise and faster peak gathering.',
+      physicalPrinciple: COPY.principle,
+      goalSummary: COPY.goal,
+      controlsDesktop: COPY.controlsDesktop,
+      controlsTouch: COPY.controlsTouch,
+      warmthEffect: COPY.warmth,
     };
   }
 }
