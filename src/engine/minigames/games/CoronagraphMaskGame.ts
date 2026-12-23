@@ -13,6 +13,9 @@ import type {
   MinigameVariantSpec,
   SpectralClass,
 } from '../types';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
+
+const COPY = instrumentCopy('coronagraph_mask');
 
 interface HiddenPlanet {
   id: number;
@@ -318,7 +321,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
     if (this.planets.every((item) => item.found)) {
       const { sx, sy } = this.getStarCenterPx(this.width, this.height);
       this.triggerStageClear(
-        `CORONAGRAPH SCAN ${this.stage}/${this.maxStages} COMPLETE`,
+        fillCopy(COPY.stageClear, { stage: this.stage, max: this.maxStages }),
         this.stage < 3 ? 0.6 : 0.45,
         sx,
         sy
@@ -842,15 +845,15 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
     const total = this.planets.length;
     const sizeStatus = this.getMaskSizeStatus();
     if (this.servoLocked && sizeStatus === 'ok') {
-      return `SERVO LOCKED (${this.servoHoldSec.toFixed(1)}s) — Tap revealed exoplanets (${found}/${total}).`;
+      return fillCopy(COPY.promptLocked, { found, total });
     }
     if (sizeStatus === 'too_small') {
-      return 'Airy glare leaking past mask! Drag bezel collar outward (scroll or E).';
+      return COPY.promptTooSmall;
     }
     if (sizeStatus === 'too_wide') {
-      return 'Mask IWA too wide — eclipsing inner planet! Drag bezel collar inward (scroll or Q).';
+      return COPY.promptTooWide;
     }
-    return `Drag the black Lyot mask onto the star to engage Auto-Track, then tap exoplanets (${found}/${total}).`;
+    return fillCopy(COPY.promptPlace, { found, total });
   }
 
   protected solveCurrentStage(stage: 1 | 2 | 3): void {
@@ -879,24 +882,20 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
     this.finishSuccess({
       accuracy: 0.96,
       proofFragmentSuffix: 'coronagraph',
-      dossierSnippet: `High-contrast Lyot coronagraphy (${this.activeVariant?.label ?? 'Apodizer'}) imaged hidden companions on ${this.ctx.targetName}.`,
+      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
       telemetrySummary: `Contrast 10^-6.2 · IWA ${lerp(0.14, 0.64, this.maskSize01).toFixed(2)}" · ${totalSec.toFixed(1)}s`,
-      physicalPrinciple: 'Lyot Stellar Coronagraphy, Inner Working Angle (IWA) & Direct Exoplanet Imaging',
+      physicalPrinciple: COPY.principle,
     });
   }
 
   getFieldGuide(): InstrumentFieldGuide {
     return {
       title: this.title,
-      physicalPrinciple:
-        'A Lyot coronagraph blocks a star’s central Airy diffraction core with a matte occulting mask so exoplanets a million times fainter become directly visible beyond the Inner Working Angle (IWA).',
-      goalSummary:
-        'Snap the Lyot mask onto the star to lock Auto-Track Servo, tune IWA so glare stops leaking without hiding inner orbits, and tap revealed worlds.',
-      controlsDesktop:
-        'Drag mask onto star glare, drag bezel collar radially (or wheel / Q–E), and click planets (or Space).',
-      controlsTouch: 'Touch-drag the black mask onto the star, pinch or drag bezel collar, then tap revealed exoplanets.',
-      warmthEffect:
-        'Warm H% widens servo lock capture; Cold H% tightens occultation alignment and reveals live contrast & IWA arcsec readouts.',
+      physicalPrinciple: COPY.principle,
+      goalSummary: COPY.goal,
+      controlsDesktop: COPY.controlsDesktop,
+      controlsTouch: COPY.controlsTouch,
+      warmthEffect: COPY.warmth,
     };
   }
 }

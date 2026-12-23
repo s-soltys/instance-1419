@@ -242,6 +242,36 @@
       "controlsDesktop": "Click the lens or the shutter button, hold Space, or press Enter to open and close the shutter. Turn the iris with a drag, the scroll wheel, Q/E or the arrow keys. In the last round, press 1 to 4 to pick a frame.",
       "controlsTouch": "Tap the lens or the shutter button. Drag the iris ring to narrow it when a streak nears the edge. In the last round, tap the spoiled frame.",
       "warmth": "When warm, streaks and flares give more warning. When cold, the image is noisier and the light builds faster."
+    },
+    "coronagraph_mask": {
+      "promptPlace": "Drag the black mask onto the star until it locks on, then tap the planets. {found} of {total}.",
+      "promptTooSmall": "Glare is spilling past the mask. Drag the outer ring outward to widen it.",
+      "promptTooWide": "The mask is covering a planet. Drag the outer ring inward to shrink it.",
+      "promptLocked": "Locked on. Tap the planets the glare was hiding. {found} of {total}.",
+      "stageClear": "STAR {stage} OF {max} MASKED",
+      "dossier": "Starlight from {target} blocked, and the faint planets beside it found.",
+      "principle": "A planet can be a million times fainter than its star. Cover the star with a black disc and the glare drops away, so the planets beside it show up.",
+      "goal": "Drag the mask onto the star so it locks on, then tap the planets. From the second round, size it so no glare spills around the edge and no planet is covered. Three rounds.",
+      "controlsDesktop": "Drag the mask onto the star, or use the arrow or WASD keys. From the second round, drag the outer ring, scroll, or press Q and E to resize it. Click a planet, or press Space.",
+      "controlsTouch": "Drag the mask onto the star. From the second round, drag or pinch the outer ring to resize it. Then tap the planets.",
+      "warmth": "When warm, the mask catches the star more easily. When cold, it has to sit exactly, and the readout shows the numbers."
+    },
+    "exoplanet_transit": {
+      "prompt1": "Drag the orbit ring in or out, then slide along the light curve, until your dips sit on the measured ones.",
+      "prompt2": "Two planets now. Tune both orbits so their dips line up with the measured ones.",
+      "prompt2Resonant": "Two planets that tug on each other's orbits. Tune both so their dips line up with the measured ones.",
+      "prompt3": "Tune both orbits, then pick the planet size whose dip is as deep as the measured one.",
+      "prompt3Flares": "Tune both orbits and pick the planet size. Ignore the upward spikes: those are flares on the star.",
+      "stageClear": "SYSTEM {stage} OF {max} MATCHED",
+      "windowLabel": "{days}-DAY WINDOW · SLIDE TO SHIFT TIMING",
+      "dossier": "Dips in starlight from {target} matched across three systems.",
+      "principle": "When a planet crosses its star, the star dims a little. Closer planets orbit faster, so their dips come more often, and bigger planets make deeper dips.",
+      "goal": "Set each planet's orbit and timing so its dips line up with the measured light curve. In the last round, also pick the planet size that makes the dip the right depth.",
+      "controlsDesktop": "Drag an orbit ring in or out. Slide along the light curve or the timing rail. Up and down arrows change the orbit, left and right shift the timing. Tab switches planet, and 1 to 3 pick a size.",
+      "controlsTouch": "Drag the bead on an orbit ring in or out. Slide along the light curve or the timing rail to shift the timing. In the last round, tap a planet size.",
+      "warmth": "When warm, near matches snap into place. When cold, you need a closer fit, and the readout shows how far off you are.",
+      "brightnessLabel": "BRIGHTNESS",
+      "timingLabel": "TIMING {deg}°"
     }
   }
 }

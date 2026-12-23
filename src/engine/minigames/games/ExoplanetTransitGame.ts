@@ -14,6 +14,9 @@ import type {
   SpectralClass,
 } from '../types';
 import { smoothstep } from '../../../shared/math';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
+
+const COPY = instrumentCopy('exoplanet_transit');
 
 interface TransitScenarioConfig {
   starClass: SpectralClass;
@@ -579,7 +582,7 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
       if (this.lockHoldSec >= this.lockHoldTargetSec) {
         const g = this.getLayoutGeometry(this.width, this.height);
         this.triggerStageClear(
-          `TRANSIT ORBIT ${this.stage}/${this.maxStages} CONFIRMED`,
+          fillCopy(COPY.stageClear, { stage: this.stage, max: this.maxStages }),
           this.stage < 3 ? 0.58 : 0.42,
           g.starCx,
           g.starCy
@@ -876,10 +879,10 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     c2d.fillText('0.980', g.gLeft - 6, mapY(0.98) + 3);
 
     c2d.textAlign = 'left';
-    c2d.fillText('FLUX', g.gLeft + 2, g.gTop - 5);
+    c2d.fillText(COPY.brightnessLabel, g.gLeft + 2, g.gTop - 5);
     c2d.textAlign = 'right';
     c2d.fillText(
-      `WINDOW ${this.scenario.windowDays.toFixed(0)} DAYS · SCRUB TO SHIFT EPOCH`,
+      fillCopy(COPY.windowLabel, { days: this.scenario.windowDays.toFixed(0) }),
       g.gRight - 2,
       g.gTop - 5
     );
@@ -1053,7 +1056,8 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     c2d.fillText('360°', g.gRight, railY + 14);
     c2d.textAlign = 'center';
     c2d.fillStyle = phaseCol;
-    c2d.fillText(phaseLocked ? `EPOCH ${phaseDeg}° ✓` : `EPOCH ${phaseDeg}°`, g.starCx, railY + 14);
+    const timing = fillCopy(COPY.timingLabel, { deg: phaseDeg });
+    c2d.fillText(phaseLocked ? `${timing} ✓` : timing, g.starCx, railY + 14);
     c2d.restore();
   }
 
@@ -1139,17 +1143,9 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
   }
 
   protected getPromptText(): string {
-    if (this.stage === 1) {
-      return 'Drag orbit ring inward/outward (Kepler period) & scrub the flux curve to match the transit dip.';
-    }
-    if (this.stage === 2) {
-      return this.scenario.resonantPair
-        ? 'Tune resonant Planet A & B orbits (Tab switches keys) to match the dual photometric dips.'
-        : 'Tune both Planet A & B orbital periods and epoch to align the dual observed dips.';
-    }
-    return this.scenario.flareSpikes
-      ? 'Match both orbits & planet radius (R⊕) while ignoring upward stellar flare spikes.'
-      : 'Align both orbits and select planet radius (4.6 / 7.7 / 10.4 R⊕) to match transit depth.';
+    if (this.stage === 1) return COPY.prompt1;
+    if (this.stage === 2) return this.scenario.resonantPair ? COPY.prompt2Resonant : COPY.prompt2;
+    return this.scenario.flareSpikes ? COPY.prompt3Flares : COPY.prompt3;
   }
 
   protected solveCurrentStage(stage: 1 | 2 | 3): void {
@@ -1173,24 +1169,20 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     this.finishSuccess({
       accuracy: avgAcc,
       proofFragmentSuffix: 'transit',
-      dossierSnippet: `Keplerian transit photometry (${this.activeVariant?.label ?? 'Survey'}) locked across 3 systems on ${this.ctx.targetName}.`,
+      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
       telemetrySummary: `Light-Curve Fit ${(avgAcc * 100).toFixed(0)}% · ${totalSec.toFixed(1)}s`,
-      physicalPrinciple: 'Kepler’s Third Law (a ∝ P²/³) & Limb-Darkened Exoplanet Transit Photometry',
+      physicalPrinciple: COPY.principle,
     });
   }
 
   getFieldGuide(): InstrumentFieldGuide {
     return {
       title: this.title,
-      physicalPrinciple:
-        'By Kepler’s Third Law (a ∝ P²/³), closer-in worlds orbit faster and cross the star’s disc more frequently; transit depth ΔF = (Rₚ/R★)² reveals planetary radius.',
-      goalSummary:
-        'Scale orbital rings radially for period, scrub the light curve for epoch, and match Stage 3 planetary radius (R⊕) to lock the transit.',
-      controlsDesktop:
-        'Drag orbit rings radially for period; scrub light curve for epoch; Arrow keys + Tab & 1–3 on Stage 3.',
-      controlsTouch: 'Drag orbital apse beads for period; slide across the flux graph or epoch rail to shift epoch.',
-      warmthEffect:
-        'Warm H% widens magnetic transit wells and amber starlight; Cold H% sharpens photometric tolerances and displays flux residuals.',
+      physicalPrinciple: COPY.principle,
+      goalSummary: COPY.goal,
+      controlsDesktop: COPY.controlsDesktop,
+      controlsTouch: COPY.controlsTouch,
+      warmthEffect: COPY.warmth,
     };
   }
 }
