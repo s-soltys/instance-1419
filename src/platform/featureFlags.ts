@@ -22,6 +22,12 @@ export const FEATURE_FLAGS: readonly FeatureFlag[] = [
     summary: 'When you wake in the prologue, the intake room starts dim and out of focus, then sharpens over about 3.5 s, like eyes adjusting.',
     howToTest: 'Turn it on, then RESET SAVE (or open a fresh tab) and press Space on the first screen and watch the room appear.',
   },
+  {
+    id: 'overseer-focus',
+    label: 'Shift 2: Overseer notices your focus',
+    summary: 'After your second required Shift 2 scan, the Overseer says one line over the sky noticing how sharp you have been, before Dream 2. Off: the Overseer only speaks at the dream interrupt.',
+    howToTest: 'Turn it on, press Shift 2 in the QA harness, then decode Horsehead B-Field Veil and HUDF Photon Window (the harness can auto-solve an instrument). About 10 s after the second one, the line appears top-left as OVERSEER.',
+  },
 ];
 
 const STORAGE_KEY = 'feature-flags';

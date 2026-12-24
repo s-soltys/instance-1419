@@ -39,7 +39,9 @@
     "postRequiredToastDelayAfterPullbackMs": 3200,
     "shiftWakeCommsDelayMs": 12000,
     "statusShiftDurationMs": 4200,
-    "statusShiftCeilingDropDurationMs": 5400
+    "statusShiftCeilingDropDurationMs": 5400,
+    "overseerLineDelayAfterPullbackMs": 10500,
+    "overseerLineDurationMs": 8000
   },
   "hibernation": {
     "interludeDurationMs": 4200,
