@@ -1,6 +1,7 @@
 import { pacing, uiCopy } from '../../content';
 import type { FlowCondition, FlowCue, FlowCueArg, FlowEvent } from '../../engine/flow/flowTypes';
 import type { AnomalySpec } from '../../engine/OpticsScene';
+import { isFlagOn } from '../../platform/featureFlags';
 
 /** What the cue handlers need from the rest of the UI. Each handler owns its own timer slot. */
 export interface FlowCueHost {
@@ -11,6 +12,8 @@ export interface FlowCueHost {
     /** The whisper slot: scheduling cancels a pending whisper. */
     scheduleWhisper(delayMs: number, fn: () => void): void;
     showGuidance(voiceId: string, text: string): void;
+    /** A one-off line in the whisper slot that hides itself. */
+    showLine(voiceId: string, text: string, autoHideMs: number): void;
     showPsycheEcho(spec: AnomalySpec): void;
     setVernierNudge(on: boolean): void;
   };
@@ -23,6 +26,7 @@ export interface FlowCueHost {
   };
   story: {
     markStoryletDone(id: string): void;
+    setFlag(flag: string): void;
   };
   /** Shell-owned one-shot timer, keyed so a repeat replaces the pending one. */
   after(key: string, delayMs: number, fn: () => void): void;
@@ -80,6 +84,14 @@ export class FlowCueRunner {
         if (!spec) return;
         h.sky.scheduleWhisper(delay, gated(cue, () => h.sky.showPsycheEcho(spec)));
       },
+      'sky.overseerLine': (cue, _e, delay) => {
+        const text = copyFrom(uiCopy.flow, cue.args?.copy);
+        if (!text) return;
+        h.after('flow:overseerLine', delay, gated(cue, () => {
+          if (typeof cue.args?.flag === 'string') h.story.setFlag(cue.args.flag);
+          h.sky.showLine('overseer', text, pacing.postScan.overseerLineDurationMs);
+        }));
+      },
       'sky.vernierNudge': () => h.sky.setVernierNudge(true),
       'comms.toast': (cue, _e, delay) => {
         const text = copyFrom(uiCopy.commsToast, cue.args?.copy);
@@ -127,6 +139,7 @@ export class FlowCueRunner {
     'sky.detent',
     'sky.guidanceWhisper',
     'sky.psycheWhisper',
+    'sky.overseerLine',
     'sky.vernierNudge',
     'comms.toast',
     'comms.secondCallToast',
@@ -136,6 +149,9 @@ export class FlowCueRunner {
   ] as const;
 
   run(cue: FlowCue, event: FlowEvent | null): void {
+    // A cue can be a taste experiment: it runs only while its feature flag is on.
+    const featureFlag = cue.args?.featureFlag;
+    if (typeof featureFlag === 'string' && !isFlagOn(featureFlag)) return;
     const handler = this.handlers[cue.cue];
     if (!handler) {
       console.warn(`[flow] no handler for cue "${cue.cue}"`);

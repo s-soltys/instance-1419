@@ -24,6 +24,7 @@ export function createFlow(p: ShellParts): FlowDirector {
       setDetent: (targetId) => p.r.optics.setMagneticDetentTarget(targetId),
       scheduleWhisper: (delayMs, fn) => p.sky.whisper.schedule(delayMs, fn),
       showGuidance: (voiceId, text) => p.sky.whisper.show(voiceId, text, null),
+      showLine: (voiceId, text, autoHideMs) => p.sky.whisper.show(voiceId, text, autoHideMs),
       showPsycheEcho: (spec) => showPsycheEcho(p, spec),
       setVernierNudge: (on) => p.sky.setVernierNudge(on),
     },
@@ -37,7 +38,10 @@ export function createFlow(p: ShellParts): FlowDirector {
         p.comms.maybeTriggerProactiveComms(spec);
       },
     },
-    story: { markStoryletDone: (id) => p.store.markStoryletDone(id) },
+    story: {
+      markStoryletDone: (id) => p.store.markStoryletDone(id),
+      setFlag: (flag) => p.store.setStoryFlag(flag, true),
+    },
     after: (key, delayMs, fn) => p.timers.after(`shell:${key}`, delayMs, fn),
   });
   const flow: FlowDirector = new FlowDirector([MAIN_FLOW], {

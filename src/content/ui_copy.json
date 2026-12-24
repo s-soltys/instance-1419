@@ -127,7 +127,8 @@
       "sibling": "14 LIGHT-MIN · 14m LAG",
       "secondary1418": "OUTER SHELL · OFF-PHASE RELAY"
     },
-    "commsDossierToast": "\"Caught your lock on {label} — relay open when you have a moment.\""
+    "commsDossierToast": "\"Caught your lock on {label} — relay open when you have a moment.\"",
+    "overseerFocus": "You've stayed sharp since you woke. Focused, or worried? Both look the same to me."
   },
   "commsToast": {
     "callerLabel": "OTHER ME · 1420 IS CALLING",

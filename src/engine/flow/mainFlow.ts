@@ -11,6 +11,8 @@ import type { FlowDef } from './flowTypes.ts';
 const T1 = 'sol_centauri_bearing';
 const CALIB2 = 'fraunhofer_prism_knot';
 const T2 = 'cluster_j1419_a';
+const S2_REQ_A = 'dust_polarized_veil';
+const S2_REQ_B = 'deep_exposure_window';
 
 const onSkyIdle = (stage: string) => ({ mode: 'waking_3d', stage, instrumentIdle: true });
 
@@ -79,6 +81,22 @@ export const MAIN_FLOW: FlowDef = {
     { id: 'survey', kind: 'gate', stage: 'complete', enterOn: { on: 'dream.slept' } },
   ],
   reactions: [
+    {
+      // Shift 2, both required targets in: the Overseer notices your readings (flag overseer-focus, off by default).
+      on: {
+        on: 'instrument.returned',
+        when: { shiftAtLeast: 2, shiftAtMost: 2, decoded: [S2_REQ_A, S2_REQ_B], notFlag: 's2_overseer_focus_seen' },
+      },
+      requireTarget: true,
+      cues: [
+        {
+          cue: 'sky.overseerLine',
+          delayPacing: 'postScan.overseerLineDelayAfterPullbackMs',
+          when: { mode: 'waking_3d', instrumentIdle: true, notFlag: 's2_overseer_focus_seen' },
+          args: { featureFlag: 'overseer-focus', copy: 'overseerFocus', flag: 's2_overseer_focus_seen' },
+        },
+      ],
+    },
     {
       // Decoding an optional (or later-shift) target: psyche whisper, then maybe a sibling nudge.
       on: { on: 'instrument.returned', when: { stageIn: ['complete', 'mg_2_done'] } },

@@ -318,9 +318,9 @@ describe('FlowCueRunner set pieces', () => {
     const runner = new FlowCueRunner({
       check: () => true,
       specById: () => null,
-      sky: { setDetent() {}, scheduleWhisper() {}, showGuidance() {}, showPsycheEcho() {}, setVernierNudge() {} },
+      sky: { setDetent() {}, scheduleWhisper() {}, showGuidance() {}, showLine() {}, showPsycheEcho() {}, setVernierNudge() {} },
       comms: { scheduleProactive() {}, showToast() {}, queueSecondCall() {}, triggerProactiveFor() {} },
-      story: { markStoryletDone() {} },
+      story: { markStoryletDone() {}, setFlag() {} },
       after: (_k, _d, fn) => fn(),
     });
     const started: unknown[] = [];
