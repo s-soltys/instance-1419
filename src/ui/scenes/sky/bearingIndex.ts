@@ -29,18 +29,18 @@ export function renderBearingIndex(
       : '';
 
   const visibleSpecs = specs.filter((spec) => unlockedSet.has(spec.id));
-  const activeSpecs =
-    state.shift > 1
-      ? visibleSpecs.filter(
-          (spec) => currentShiftSet.has(spec.id) || !decoded.has(spec.id)
-        )
-      : visibleSpecs;
-  const priorCompletedSpecs =
-    state.shift > 1
-      ? visibleSpecs.filter(
-          (spec) => !currentShiftSet.has(spec.id) && decoded.has(spec.id)
-        )
-      : [];
+  // From Shift 2 on, an earlier shift's target that is logged or expired is done: it goes in the
+  // folded archive, so the open list holds only what this shift can still act on.
+  const isPriorClosed = (id: string): boolean =>
+    state.shift > 1 && !currentShiftSet.has(id) && (decoded.has(id) || expired.has(id));
+  const shiftOrder = (id: string): number => {
+    const idx = (shiftDef.targetAnomalies ?? []).indexOf(id);
+    return idx === -1 ? Number.MAX_SAFE_INTEGER : idx;
+  };
+  const activeSpecs = visibleSpecs
+    .filter((spec) => !isPriorClosed(spec.id))
+    .sort((a, b) => shiftOrder(a.id) - shiftOrder(b.id));
+  const priorCompletedSpecs = visibleSpecs.filter((spec) => isPriorClosed(spec.id));
 
   const renderLink = (spec: AnomalySpec, isPrior = false): string => {
     const isDecoded = decoded.has(spec.id);
@@ -101,7 +101,7 @@ export function renderBearingIndex(
   for (const [id, el] of markerEls.entries()) {
     const isReq = reqSet.has(id);
     const isOpt = optSet.has(id);
-    const isPriorDone = state.shift > 1 && !currentShiftSet.has(id) && decoded.has(id);
+    const isPriorDone = isPriorClosed(id) && decoded.has(id);
     el.classList.toggle('scanned', scanned.has(id));
     el.classList.toggle('decoded', decoded.has(id));
     el.classList.toggle('is-required', isReq);
