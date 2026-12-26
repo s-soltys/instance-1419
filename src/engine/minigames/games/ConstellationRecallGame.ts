@@ -1,3 +1,4 @@
+import { adjacent, ordinal, paintGraticule, shadeNode } from './imaging/asterism';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawGlowPolylineXY } from '../render/OpticalDrawUtils';
@@ -163,8 +164,8 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
 
   readonly platePool: readonly CosmicPlateId[] = ['tarantula', 'smacs', 'hudf'];
   readonly variants: readonly MinigameVariantSpec[] = [
-    { index: 0, id: 'constellation_recall_v1', label: 'SMACS Anchor Asterism', plateId: 'tarantula', scenarioTag: 'smacs_anchor' },
-    { index: 1, id: 'constellation_recall_v2', label: 'Doradus Supercluster', plateId: 'smacs', scenarioTag: 'doradus' },
+    { index: 0, id: 'constellation_recall_v1', label: 'Doradus Asterism', plateId: 'tarantula', scenarioTag: 'doradus' },
+    { index: 1, id: 'constellation_recall_v2', label: 'SMACS Cluster', plateId: 'smacs', scenarioTag: 'smacs_anchor' },
     { index: 2, id: 'constellation_recall_v3', label: 'Ultra Deep Field Lattice', plateId: 'hudf', scenarioTag: 'hudf_lattice' },
     { index: 3, id: 'constellation_recall_v4', label: 'Sol-Centauri Baseline', plateId: 'tarantula', scenarioTag: 'sol_centauri' },
   ];
@@ -210,6 +211,8 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
             starPalette: pickedCfg.starPalette,
           }
         : VARIANT_CONFIGS[(this.iterationIndex + pickedIdx) % VARIANT_CONFIGS.length];
+    const sectors = ['30 DORADUS CORE', 'SMACS 0723 FIELD', 'HUDF', 'SOL–CENTAURI BASELINE'];
+    this.variantCfg = { ...this.variantCfg, sectorTag: sectors[this.iterationIndex % 4] };
     this.stage3ArchetypeTag = '';
     this.wrongTapCount = 0;
     this.smoothPx = 0;
@@ -501,6 +504,8 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
       }
     }
     this.hoveredNodeId = best;
+    this.kbdSelectedNodeId = -1;
+    this.canvas.style.cursor = best >= 0 ? 'pointer' : 'default';
   }
 
   protected override onPointerDown(ev: PointerLocalEvent): void {
@@ -524,18 +529,18 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
   protected override onKeyDown(e: KeyboardEvent): void {
     if (this.mode === 'stage_clear') return;
     if (e.key === 'r' || e.key === 'R') {
-      this.startPlayback(true);
+      if (!e.repeat && this.mode === 'recall') this.onHelperAction('replay');
       return;
     }
     if (this.mode !== 'recall' || this.nodes.length === 0) return;
 
-    if (e.key === 'Tab' || e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+    if (e.key === 'Tab' || e.key.startsWith('Arrow')) {
       e.preventDefault();
-      this.kbdSelectedNodeId = (this.kbdSelectedNodeId + 1) % this.nodes.length;
-    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      this.kbdSelectedNodeId = (this.kbdSelectedNodeId - 1 + this.nodes.length) % this.nodes.length;
-    } else if ((e.key === 'Enter' || e.code === 'Space') && this.kbdSelectedNodeId >= 0) {
+      this.computeNodePositions(this.width, this.height);
+      this.kbdSelectedNodeId = adjacent(e.key, e.shiftKey, this.kbdSelectedNodeId,
+        this.posCacheX, this.posCacheY, this.nodes.length, this.sequence, this.recallIndex);
+      this.hoveredNodeId = -1;
+    } else if ((e.key === 'Enter' || e.code === 'Space') && this.kbdSelectedNodeId >= 0 && !e.repeat) {
       e.preventDefault();
       this.computeNodePositions(this.width, this.height);
       const id = this.kbdSelectedNodeId;
@@ -695,35 +700,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
 
     this.computeNodePositions(w, h);
 
-    // Subtle etched circular Zeiss eyepiece graticule framing the deep-sky field
-    const cxView = w * 0.5;
-    const cyView = h * (this.compact ? 0.45 : 0.48);
-    const gratR = Math.min(w, h) * (this.compact ? 0.39 : 0.41);
-    c2d.save();
-    c2d.strokeStyle = `rgba(${this.palette.secondaryRgb}, 0.16)`;
-    c2d.lineWidth = 1;
-    c2d.beginPath();
-    c2d.arc(cxView, cyView, gratR, 0, Math.PI * 2);
-    c2d.stroke();
-
-    c2d.strokeStyle = `rgba(${this.palette.accentRgb}, 0.11)`;
-    c2d.setLineDash?.([3, 8]);
-    c2d.beginPath();
-    c2d.arc(cxView, cyView, gratR * 0.74, 0, Math.PI * 2);
-    c2d.stroke();
-    c2d.setLineDash?.([]);
-
-    c2d.strokeStyle = `rgba(${this.palette.secondaryRgb}, 0.22)`;
-    c2d.beginPath();
-    for (let deg = 0; deg < 360; deg += 15) {
-      const rad = (deg * Math.PI) / 180;
-      const major = deg % 45 === 0;
-      const innerR = gratR - (major ? 8 : 4);
-      c2d.moveTo(cxView + Math.cos(rad) * innerR, cyView + Math.sin(rad) * innerR);
-      c2d.lineTo(cxView + Math.cos(rad) * gratR, cyView + Math.sin(rad) * gratR);
-    }
-    c2d.stroke();
-    c2d.restore();
+    paintGraticule(c2d, w / 2, h * 0.48, Math.min(w, h) * 0.41, this.palette.secondaryHex);
 
     // Count of stars already arrived/connected
     const connectedCount =
@@ -826,7 +803,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
         });
       }
 
-      drawOpticalStar(c2d, cx, cy, 6.0, {
+      drawOpticalStar(c2d, cx, cy, 11.0, {
         spectralClass: 'F',
         spikes: 6,
         alpha: 0.98,
@@ -837,7 +814,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
 
     // Subtle sector astrometry header tag
     c2d.save();
-    c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+    c2d.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
     c2d.fillStyle = `rgba(${this.palette.secondaryRgb}, 0.65)`;
     c2d.textAlign = 'left';
     const stageTag =
@@ -888,6 +865,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
       // Uniform 6-point JWST aperture spikes across all stars (single optical spider; zero decoy spoiler)
       spikes = 6;
 
+      shadeNode(c2d, sx, sy, rad);
       drawOpticalStar(c2d, sx, sy, rad, {
         spectralClass: spectral,
         spikes,
@@ -937,8 +915,14 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
           c2d.stroke();
         }
 
+        // Make sequence order visible only for steps already observed or entered.
+        if (alreadyConnected) {
+          ordinal(c2d, sx, sy, rad * 1.75, seqIdx + 1,
+            this.mode === 'playback' ? this.palette.accentHex : this.palette.lockHex);
+        }
+
         // Sol–Centauri home anchor badge beside the first star on the home-bearing baseline
-        if (this.iterationIndex % 4 === 3 && seqIdx === 0) {
+        if (this.iterationIndex % 4 === 3 && alreadyConnected && seqIdx === 0) {
           c2d.font = '600 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
           c2d.fillStyle = '#ffe2a6';
           c2d.globalAlpha = 0.85;

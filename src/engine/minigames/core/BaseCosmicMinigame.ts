@@ -1,3 +1,5 @@
+import { instrumentEntry } from './instrumentCopy';
+import { FieldGlass } from '../render/fieldGlass';
 import { RenderLoop, scaledDpr } from '../../render/RenderLoop';
 import { bindInstrumentControls, type PointerLocalEvent } from './instrumentControls';
 export type { PointerLocalEvent } from './instrumentControls';
@@ -135,6 +137,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   protected pointerNormX = 0;
   protected pointerNormY = 0;
 
+  private readonly glass = new FieldGlass();
   private readonly frames = new RenderLoop();
   private pausedAt = 0;
   private lastTs = 0;
@@ -201,6 +204,8 @@ export abstract class BaseCosmicMinigame implements IMinigame {
     // Build DPR-clamped canvas inside container
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'minigame-canvas';
+    this.canvas.setAttribute('aria-label', this.title);
+    this.canvas.setAttribute('aria-describedby', 'mg-cue-whisper');
     ctx.container.innerHTML = '';
     ctx.container.appendChild(this.canvas);
     this.c2d = this.canvas.getContext('2d')!;
@@ -488,6 +493,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
       reticleDuck?: ReticleDuckZone;
     }
   ): void {
+    const darkroom = this.ctx.state.fieldLook === 'darkroom';
     const requestedBlur = opts?.blurPx ?? 4;
     const clarityScale = 0.28 + 0.42 * clamp(requestedBlur / 10, 0, 1);
     const effectiveBlur = requestedBlur + this.profile.plateBlurPenaltyPx * clarityScale;
@@ -505,33 +511,36 @@ export abstract class BaseCosmicMinigame implements IMinigame {
     drawCachedCosmicBackdrop(c2d, w, h, {
       plateId: opts?.plateId ?? this.activePlateId,
       blurPx: effectiveBlur,
-      alpha: opts?.alpha ?? 0.48,
+      alpha: (opts?.alpha ?? 0.48) * (darkroom ? .46 : 1),
       brightness: opts?.brightness ?? 0.82,
       scale: opts?.scale ?? 1.04,
       tintHex: opts?.tintHex ?? baseTintHex,
-      tintAlpha: effectiveTintAlpha,
+      tintAlpha: darkroom ? .64 : effectiveTintAlpha,
       vignetteAlpha: opts?.vignetteAlpha ?? 0.78,
       gridAlpha: opts?.gridAlpha ?? 0,
-      grainAlpha: opts?.grainAlpha ?? this.profile.ccdNoiseAlpha,
+      grainAlpha: darkroom ? 0 : opts?.grainAlpha ?? this.profile.ccdNoiseAlpha,
       horizonDriftAlpha: opts?.horizonDriftAlpha ?? this.profile.seamBleedAlpha,
-      compositeOver3D: opts?.compositeOver3D ?? this.is3DBackdropActive,
+      compositeOver3D: !darkroom && (opts?.compositeOver3D ?? this.is3DBackdropActive),
       parallaxX: opts?.parallaxX ?? this.pointerNormX,
       parallaxY: opts?.parallaxY ?? this.pointerNormY,
       coldGrade,
     });
 
-    drawAmbientStarfield3Depth(c2d, w, h, this.depthStars, this.elapsedSec, {
-      opacityMul: (opts?.starOpacity ?? 0.78) * lerp(0.84, 1.08, this.profile.clarity01),
-      vibeMode: this.palette.mode,
-      parallaxX: opts?.parallaxX ?? this.pointerNormX,
-      parallaxY: opts?.parallaxY ?? this.pointerNormY,
-    });
+    if (!darkroom) {
+      this.glass.draw(c2d, w, h, this.palette, this.dpr);
+      drawAmbientStarfield3Depth(c2d, w, h, this.depthStars, this.elapsedSec, {
+        opacityMul: (opts?.starOpacity ?? 0.78) * lerp(0.84, 1.08, this.profile.clarity01),
+        vibeMode: this.palette.mode,
+        parallaxX: opts?.parallaxX ?? this.pointerNormX,
+        parallaxY: opts?.parallaxY ?? this.pointerNormY,
+      });
 
-    this.particles.render(c2d, {
-      parallaxX: opts?.parallaxX ?? this.pointerNormX,
-      parallaxY: opts?.parallaxY ?? this.pointerNormY,
-      reticleDuck: opts?.reticleDuck,
-    });
+      this.particles.render(c2d, {
+        parallaxX: opts?.parallaxX ?? this.pointerNormX,
+        parallaxY: opts?.parallaxY ?? this.pointerNormY,
+        reticleDuck: opts?.reticleDuck,
+      });
+    }
 
     // Subtle non-blocking atmospheric enclosure bleed hairline on non-baseline anomaly targets
     const bleed = clamp(this.ctx?.state?.anomalyBleed ?? 0, 0, 1);
@@ -545,26 +554,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
       c2d.restore();
     }
 
-    // Cold H% sterile Overseer corner registration brackets + subtle diagnostic edge ticks
-    if (this.palette.mode === 'cold') {
-      const pad = this.compact ? 10 : 18;
-      const arm = this.compact ? 14 : 22;
-      c2d.save();
-      c2d.strokeStyle = 'rgba(182, 226, 248, 0.34)';
-      c2d.lineWidth = 1.1;
-      c2d.beginPath();
-      c2d.moveTo(pad, pad + arm); c2d.lineTo(pad, pad); c2d.lineTo(pad + arm, pad);
-      c2d.moveTo(w - pad - arm, pad); c2d.lineTo(w - pad, pad); c2d.lineTo(w - pad, pad + arm);
-      c2d.moveTo(pad, h - pad - arm); c2d.lineTo(pad, h - pad); c2d.lineTo(pad + arm, h - pad);
-      c2d.moveTo(w - pad - arm, h - pad); c2d.lineTo(w - pad, h - pad); c2d.lineTo(w - pad, h - pad - arm);
-      // Mid-edge clinical fiducial ticks
-      c2d.moveTo(pad, h * 0.5 - 6); c2d.lineTo(pad + 5, h * 0.5 - 6);
-      c2d.moveTo(pad, h * 0.5 + 6); c2d.lineTo(pad + 5, h * 0.5 + 6);
-      c2d.moveTo(w - pad, h * 0.5 - 6); c2d.lineTo(w - pad - 5, h * 0.5 - 6);
-      c2d.moveTo(w - pad, h * 0.5 + 6); c2d.lineTo(w - pad - 5, h * 0.5 + 6);
-      c2d.stroke();
-      c2d.restore();
-    }
+
   }
 
   protected drawSharedOverlays(
@@ -615,6 +605,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   }
 
   protected setupStage(stage: 1 | 2 | 3 | 4): void {
+    this.controls?.reset();
     this.stage = stage;
     this.stageEnterT = stage === 1 ? 1 : 0;
     this.lockHoldSec = 0;
@@ -700,7 +691,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
     return {
       stageIndex: this.stage,
       stageCount: this.maxStages,
-      stageLabel: stageLabel(this.stage, this.maxStages),
+      stageLabel: stageLabel(this.stage, this.maxStages, instrumentEntry(this.id)?.passes[this.stage - 1]?.label),
       stageProgress: this.getStageProgress01(),
       promptText: this.getPromptText(),
       actionButton: this.getHelperActionSpec(),
@@ -855,5 +846,14 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   protected abstract getPromptText(): string;
   protected abstract solveCurrentStage(stage: 1 | 2 | 3 | 4): void;
   protected abstract onAllStagesCleared(): void;
-  abstract getFieldGuide(): InstrumentFieldGuide;
+  getFieldGuide(): InstrumentFieldGuide {
+    const entry = instrumentEntry(this.id);
+    if (!entry?.guide) throw new Error('Missing guide ' + this.id);
+    return {
+      title: this.title,
+      physicalPrinciple: entry.physicalPrinciple,
+      warmthEffect: entry.warmthNote,
+      ...entry.guide,
+    };
+  }
 }

@@ -1,4 +1,10 @@
-import { uiCopy } from '../../../content';
+import { minigamesData, uiCopy } from '../../../content';
+
+const entries = new Map(minigamesData.minigames.map(entry => [entry.id, entry]));
+
+export function instrumentEntry(id: string) {
+  return entries.get(id);
+}
 
 /**
  * Player-facing instrument text lives in ui_copy.json `instruments.<minigameId>`, so the prose lint

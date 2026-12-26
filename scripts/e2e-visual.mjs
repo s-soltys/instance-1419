@@ -543,8 +543,8 @@ async function run() {
 
           const topLeftBox = await page.locator('.mg-top-left').boundingBox();
           const qaBtnBox = await page.locator('#qa-pull-tab').boundingBox();
-          if (topLeftBox && topLeftBox.height > 36) {
-            throw new Error(`Top-left HUD wrapped onto 2 rows on ${inst.id}: height=${topLeftBox.height}`);
+          if (topLeftBox && topLeftBox.height > 48) {
+            throw new Error(`Top-left HUD exceeded 2-row lockup height on ${inst.id}: height=${topLeftBox.height}`);
           }
           if (topLeftBox && qaBtnBox && topLeftBox.x + topLeftBox.width > qaBtnBox.x - 4) {
             throw new Error(`Top-left HUD overlapped QA pull-tab on ${inst.id}: topLeftRight=${topLeftBox.x + topLeftBox.width}, qaLeft=${qaBtnBox.x}`);

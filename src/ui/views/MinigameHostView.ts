@@ -1,3 +1,4 @@
+import { fillInstrumentGuide, renderPass, setGuideOpen } from '../kit/instrumentPanel';
 import { Sequencer, type TimerScope } from '../../engine/time/Sequencer';
 import { isFormField } from '../../shared/formField';
 import { pacing, shiftsData } from '../../content';
@@ -295,14 +296,13 @@ export class MinigameHostView {
     if (freshRefs.titleEl) freshRefs.titleEl.textContent = spec.label;
     if (freshRefs.subEl) freshRefs.subEl.textContent = mg.title;
 
-    this.renderStagePips(1, 'PASS I · COARSE', 3);
     if (freshRefs.helperBtn) {
       freshRefs.helperBtn.classList.add('hidden');
       freshRefs.helperBtn.classList.remove('active');
       freshRefs.helperBtn.textContent = '';
     }
 
-    this.populateFieldGuide(mg, spec, activeVariant?.label);
+    fillInstrumentGuide(this.root, mg, activeVariant?.label, spec.preScanBrief?.instrumentAction);
     this.bindConsoleEvents();
 
     const bridge = this.showcase ? this.showcase.getInstrumentBridge() : null;
@@ -343,50 +343,13 @@ export class MinigameHostView {
     }
   }
 
-  private populateFieldGuide(mg: IMinigame, spec: AnomalySpec, variantLabel?: string): void {
-    const guide = mg.getFieldGuide?.();
-    const card = this.root.querySelector<HTMLElement>('#mg-field-guide-card');
-    card?.classList.add('hidden');
-    if (!guide) return;
+  private readingGuide = false;
 
-    const titleEl = this.root.querySelector<HTMLElement>('#mg-guide-title');
-    const actionWrapEl = this.root.querySelector<HTMLElement>('#mg-guide-target-action-wrap');
-    const actionEl = this.root.querySelector<HTMLElement>('#mg-guide-target-action');
-    const prinEl = this.root.querySelector<HTMLElement>('#mg-guide-principle');
-    const goalEl = this.root.querySelector<HTMLElement>('#mg-guide-goal');
-    const warmEl = this.root.querySelector<HTMLElement>('#mg-guide-warmth');
-    const ctrlEl = this.root.querySelector<HTMLElement>('#mg-guide-controls');
-    const isCoarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
-
-    if (titleEl) {
-      titleEl.textContent = variantLabel
-        ? `${mg.instrumentCode} · ${guide.title} (${variantLabel})`
-        : `${mg.instrumentCode} · ${guide.title}`;
-    }
-    const targetAction = spec.preScanBrief?.instrumentAction ?? '';
-    if (actionEl) actionEl.textContent = targetAction;
-    if (actionWrapEl) actionWrapEl.classList.toggle('hidden', !targetAction);
-    if (prinEl) prinEl.textContent = guide.physicalPrinciple;
-    if (goalEl) goalEl.textContent = guide.goalSummary;
-    if (warmEl) warmEl.textContent = guide.warmthEffect;
-    if (ctrlEl) ctrlEl.textContent = isCoarse ? guide.controlsTouch : guide.controlsDesktop;
-  }
-
-  private renderStagePips(stageIndex: 1 | 2 | 3 | 4, label: string, maxStages: 2 | 3 | 4 = 3): void {
-    const refs = this.getHudRefs();
-    if (refs.stageLabelEl && refs.stageLabelEl.textContent !== label) {
-      refs.stageLabelEl.textContent = label;
-      refs.stageLabelEl.classList.remove('is-stage-bump');
-      void refs.stageLabelEl.offsetWidth;
-      refs.stageLabelEl.classList.add('is-stage-bump');
-    }
-    for (let i = 0; i < refs.stagePips.length; i++) {
-      const pip = refs.stagePips[i];
-      const idx = Number(pip.dataset.stage ?? '1');
-      pip.classList.toggle('hidden', idx > maxStages);
-      pip.classList.toggle('done', idx < stageIndex);
-      pip.classList.toggle('active', idx === stageIndex);
-    }
+  private showGuide(open: boolean): void {
+    this.readingGuide = open;
+    setGuideOpen(this.root, open);
+    this.activeMinigame?.setPaused?.(open || this.paused);
+    if (open) this.audio.getInstrumentHandle().stopInstrumentAudio();
   }
 
   setPaused(paused: boolean): void {
@@ -394,12 +357,12 @@ export class MinigameHostView {
     this.standaloneClock?.setPaused(paused);
     this.exitIrisStage?.setPaused(paused);
     if (this.activeBackdrop3D && this.activeBackdrop3D.mode !== 'off') this.showcase?.setActive(!paused);
-    this.activeMinigame?.setPaused?.(paused);
+    this.activeMinigame?.setPaused?.(paused || this.readingGuide);
   }
 
   /** Modal pause or the instrument brief is holding input. */
   isHeld(): boolean {
-    return this.paused || this.briefingHoldActive;
+    return this.paused || this.briefingHoldActive || this.readingGuide;
   }
 
   /** The live instrument (null while none is up or it is exiting). */
@@ -443,7 +406,8 @@ export class MinigameHostView {
     this.unbindControls?.();
     this.unbindControls = null;
     this.audio.getInstrumentHandle().stopInstrumentAudio();
-    this.root.querySelector('#mg-field-guide-card')?.classList.add('hidden');
+    this.readingGuide = false;
+    setGuideOpen(this.root, false);
   }
 
   private handleComplete(
@@ -619,6 +583,8 @@ export class MinigameHostView {
    */
   private renderHudHeartbeat(hud: HudHeartbeatSnapshot): void {
     this.heartbeatListener?.(hud);
+    const refs = this.getHudRefs();
+    renderPass(refs.stagePips, refs.stageLabelEl, hud);
     const actionId = hud.actionButton?.id ?? '';
     const actionLabel = hud.actionButton?.label ?? '';
     const actionActive = hud.actionButton?.active ? '1' : '0';
@@ -626,13 +592,6 @@ export class MinigameHostView {
     const sig = `${hud.stageIndex}|${stageCount}|${hud.stageLabel}|${hud.promptText}|${actionId}|${actionLabel}|${actionActive}`;
     if (sig === this.lastHudSig) return;
     this.lastHudSig = sig;
-
-    const refs = this.getHudRefs();
-    this.renderStagePips(
-      hud.stageIndex,
-      hud.stageLabel,
-      stageCount
-    );
 
     if (refs.cueEl && refs.cueEl.textContent !== hud.promptText) {
       refs.cueEl.textContent = hud.promptText;
@@ -678,10 +637,10 @@ export class MinigameHostView {
     const onToggleGuide = () => {
       if (this.paused) return;
       this.audio.playCue('choice');
-      guideCard?.classList.toggle('hidden');
+      if (!this.isFinishing) this.showGuide(!this.readingGuide);
     };
     const onCloseGuide = () => {
-      guideCard?.classList.add('hidden');
+      this.showGuide(false);
     };
     const onHelperClick = () => {
       if (this.isHeld() || this.isFinishing || !this.currentHelperActionId) return;
@@ -709,7 +668,7 @@ export class MinigameHostView {
         onToggleGuide();
       } else if (e.key === 'Escape') {
         if (guideCard && !guideCard.classList.contains('hidden')) {
-          guideCard.classList.add('hidden');
+          onCloseGuide();
         } else if (this.isFinishing && this.activeFinaleClose) {
           this.audio.playCue('choice');
           this.activeFinaleClose();
@@ -783,7 +742,8 @@ export class MinigameHostView {
     const visualEl = this.root.querySelector('#mg-finale-visual');
     if (visualEl) visualEl.innerHTML = '';
     this.root.querySelector('#mg-finale-timer-fill')?.classList.remove('is-running');
-    this.root.querySelector('#mg-field-guide-card')?.classList.add('hidden');
+    this.readingGuide = false;
+    setGuideOpen(this.root, false);
     this.root.querySelector('#mg-helper-btn')?.classList.add('hidden');
     const wasActive = this.activeMinigame !== null;
     if (this.activeMinigame) {

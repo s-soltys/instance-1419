@@ -1,108 +1,99 @@
+import { instrumentHeader } from '../../ui/kit/instrumentPanel';
 import { uiCopy } from '../../content';
 
 export function renderMinigameStudioHtml(opts: {
   catalogCount: number;
-  groupMode: 'shift' | 'verb';
   railHidden: boolean;
   mobilePreview: boolean;
-  muted: boolean;
-  humanity: number;
-  shift: number;
-  clarity: number;
-  variantIdx: number;
 }): string {
-  const { catalogCount, groupMode, railHidden, mobilePreview, muted, humanity, shift, clarity, variantIdx } = opts;
+  const { catalogCount, railHidden, mobilePreview } = opts;
   return `
     <div class="mgs-root ${railHidden ? 'rail-hidden' : ''}" id="mgs-root">
-      <aside class="mgs-rail" aria-label="Cosmic Instruments">
-        <div class="mgs-rail-head">
+      <aside class="mgs-rail" aria-label="Instrument catalog">
+        <header class="mgs-rail-head">
           <div class="mgs-brand">
-            <span class="mgs-brand-title">INSTRUMENT STUDIO · ${catalogCount}</span>
-            <a class="mgs-brand-link" href="?dev=1">GAME</a>
+            <svg viewBox="0 0 42 42" width="38" height="38" fill="none" stroke="currentColor" aria-hidden="true">
+              <circle cx="21" cy="21" r="18" stroke-dasharray="1 3.04"/>
+              <circle cx="21" cy="21" r="14"/>
+              <path d="M21 5v8m0 16v8M5 21h8m16 0h8M9 33 33 9"/>
+              <ellipse cx="21" cy="21" rx="6" ry="15" transform="rotate(45 21 21)"/>
+            </svg>
+            <div><small>INSTANCE 1419</small><h1>Instrument Studio</h1></div>
+          </div>
+          <div class="mgs-search">
+            <input id="mgs-search" type="search" autocomplete="off" placeholder="Find instrument or target" aria-label="Search instruments" />
+            <span id="mgs-count">${catalogCount}</span>
           </div>
           <div class="mgs-group-toggle">
-            <button class="mgs-chip ${groupMode === 'shift' ? 'active' : ''}" data-group="shift" type="button">By Shift</button>
-            <button class="mgs-chip ${groupMode === 'verb' ? 'active' : ''}" data-group="verb" type="button">By Verb</button>
+            <button data-group="shift" type="button">By shift</button>
+            <button data-group="verb" type="button">By action</button>
           </div>
-        </div>
+        </header>
         <div class="mgs-list" id="mgs-list"></div>
+        <div class="mgs-rail-foot"><span id="mgs-ratings"></span><a href="?dev=1">Open game ↗</a></div>
       </aside>
 
       <main class="mgs-main">
-        <div class="mgs-toolbar">
-          <button class="mgs-chip" id="mgs-btn-rail" type="button" title="Toggle sidebar [Tab]">${railHidden ? '▸ LIST' : '◂ LIST'}</button>
-          <div class="mgs-tool-group">
-            <span class="mgs-tool-label">H%</span>
-            <button class="mgs-chip" data-h="85" type="button">W</button>
-            <button class="mgs-chip" data-h="55" type="button">M</button>
-            <button class="mgs-chip" data-h="22" type="button">C</button>
-            <input class="mgs-tool-range" id="mgs-h-slider" type="range" min="10" max="95" value="${humanity}" />
-            <span class="mgs-tool-val" id="mgs-h-val">${Math.round(humanity)}%</span>
-          </div>
-          <div class="mgs-tool-group">
-            <span class="mgs-tool-label">SH</span>
-            <select class="mgs-chip" id="mgs-shift-sel">
-              ${[1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}" ${n === shift ? 'selected' : ''}>S${n}</option>`).join('')}
-            </select>
-          </div>
-          <div class="mgs-tool-group">
-            <span class="mgs-tool-label">CLR</span>
-            <input class="mgs-tool-range" id="mgs-clr-slider" type="range" min="25" max="100" value="${Math.round(clarity * 100)}" />
-            <span class="mgs-tool-val" id="mgs-clr-val">${Math.round(clarity * 100)}%</span>
-          </div>
-          <div class="mgs-tool-group">
-            <span class="mgs-tool-label">VAR</span>
-            ${[0, 1, 2, 3].map((v) => `<button class="mgs-chip ${v === variantIdx ? 'active' : ''}" data-var="${v}" type="button">V${v + 1}</button>`).join('')}
-          </div>
-          <div class="mgs-tool-group">
-            <span class="mgs-tool-label">STG</span>
-            ${[1, 2, 3, 4].map((s) => `<button class="mgs-chip" data-stage="${s}" type="button">${s}</button>`).join('')}
+        <header class="mgs-toolbar">
+          <button id="mgs-btn-rail" aria-label="Toggle catalog" title="Toggle catalog (Alt + L)" aria-controls="mgs-list">
+            <svg width="17" height="16" viewBox="0 0 17 16" stroke="currentColor" fill="none" aria-hidden="true">
+              <path d="M1 2h15v12H1zM6 2v12M3 5h1m-1 3h1m-1 3h1"/>
+            </svg>
+          </button>
+          <select id="mgs-variant" aria-label="Scenario variant"></select>
+          <div class="mgs-pass">
+            <small>Pass</small>
+            ${[1, 2, 3, 4].map(s => `<button data-stage="${s}" type="button" title="Start pass ${s}">${s}</button>`).join('')}
+            <button id="mgs-btn-solve" title="Solve this pass" aria-label="Solve this pass">▸|</button>
           </div>
           <span class="mgs-spacer"></span>
-          <div class="mgs-tool-group">
-            <button class="mgs-chip" id="mgs-btn-solve" type="button">Solve Stg</button>
-            <button class="mgs-chip" id="mgs-btn-entry-iris" type="button">Entry Iris</button>
-            <button class="mgs-chip" id="mgs-btn-exit-iris" type="button">Exit Iris</button>
-            <button class="mgs-chip" id="mgs-btn-mobile" type="button">${mobilePreview ? 'Desktop' : '844×390'}</button>
-            <button class="mgs-chip" id="mgs-btn-mute" type="button">${muted ? 'SFX Off' : 'SFX On'}</button>
-            <button class="mgs-chip" id="mgs-btn-restart" type="button">↻</button>
+          <div class="mgs-looks" role="group" aria-label="Visual treatment">
+            <button data-look="observatory" title="Photographic sky with peripheral lens markings">Observatory</button>
+            <button data-look="darkroom" title="Subdued sky without extra stars and dust">Darkroom</button>
           </div>
-        </div>
+          <button id="mgs-compare" title="Freeze this exposure on the left and try another look on the right">Compare</button>
+          <button id="mgs-review-btn" type="button" title="Before &amp; after visual review for all 21 instruments">Review (21)</button>
+          <button id="mgs-setup" aria-expanded="false" aria-controls="mgs-settings">Setup</button>
+          <button id="mgs-expand" aria-label="Play without studio controls" title="Play without studio controls (Esc to return)">
+            <svg width="15" height="15" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true">
+              <path d="M1 6V1h5M10 1h5v5M1 10v5h5m4 0h5v-5"/>
+            </svg>
+          </button>
+        </header>
+        <aside id="mgs-settings" hidden>
+          <div><small>Warmth</small><output id="mgs-h-val" for="mgs-h-slider"></output></div>
+          <div>
+            <input id="mgs-h-slider" aria-label="Warmth" type="range" min="10" max="95" />
+            <button data-h="85">Warm</button><button data-h="55">Mid</button><button data-h="22">Cold</button>
+          </div>
+          <div><small>Clarity</small><output id="mgs-clr-val" for="mgs-clr-slider"></output></div>
+          <div>
+            <input id="mgs-clr-slider" aria-label="Clarity" type="range" min="25" max="100" />
+            <select id="mgs-shift-sel" aria-label="Simulated shift">
+              ${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">Shift ${n}</option>`).join('')}
+            </select>
+          </div>
+          <hr>
+          <div>
+            <button id="mgs-btn-entry-iris">Entry iris</button>
+            <button id="mgs-btn-exit-iris">Exit iris</button>
+            <button id="mgs-btn-mobile">${mobilePreview ? 'Desktop' : '844×390'}</button>
+          </div>
+          <div><button id="mgs-btn-restart">Restart</button><button id="mgs-btn-mute">SFX off</button></div>
+          <p>Alt + ← / → cycles instruments. Alt + L toggles the catalog. Esc closes panels.</p>
+        </aside>
 
         <div class="mgs-viewport-wrap ${mobilePreview ? 'is-mobile' : ''}" id="mgs-viewport-wrap">
           <div class="mgs-stage-frame" id="mgs-stage-frame">
+            <div id="mgs-sky"></div>
             <div class="minigame-overlay" id="minigame-overlay" data-vibe="warm">
-              <div class="mg-top-hud">
-                <div class="mg-top-left">
-                  <span class="mg-code-pill" id="mg-instrument-code"></span>
-                  <span class="mg-title-inline" id="mg-instrument-title"></span>
-                  <span class="mg-instrument-sub" id="mg-instrument-sub"></span>
-                  <div class="mg-stage-group" aria-label="Stage progress">
-                    <div class="mg-stage-pips" id="mg-stage-pips">
-                      <span class="mg-pip active" data-stage="1"></span>
-                      <span class="mg-pip" data-stage="2"></span>
-                      <span class="mg-pip" data-stage="3"></span>
-                      <span class="mg-pip hidden" data-stage="4"></span>
-                    </div>
-                    <span class="mg-stage-label" id="mg-stage-label">PASS I · COARSE</span>
-                  </div>
-                </div>
-                <div class="mg-top-right">
-                  <button class="mg-console-btn mg-guide-btn" id="mg-btn-guide" type="button" aria-label="Instrument Field Guide">?</button>
-                  <button class="mg-console-btn" id="mg-btn-close" type="button">RESET</button>
-                </div>
-              </div>
-              <aside class="mg-field-guide-card hidden" id="mg-field-guide-card" aria-label="Instrument Field Guide">
-                <div class="mg-guide-head">
-                  <strong id="mg-guide-title">INSTRUMENT GUIDE</strong>
-                  <button class="mg-console-btn" id="mg-btn-guide-close" type="button">CLOSE</button>
-                </div>
-                <p><strong>PHYSICAL PRINCIPLE:</strong> <span id="mg-guide-principle"></span></p>
-                <p><strong>VISUAL GOAL:</strong> <span id="mg-guide-goal"></span></p>
-                <p><strong>COGNITIVE EFFECT:</strong> <span id="mg-guide-warmth"></span></p>
-                <p><strong>CONTROLS:</strong> <span id="mg-guide-controls"></span></p>
-              </aside>
+              ${instrumentHeader('RESET')}
               <div id="minigame-mount"></div>
+              <div id="mgs-wipe" hidden>
+                <canvas aria-hidden="true"></canvas>
+                <span id="mgs-reference"></span>
+                <div id="mgs-divider" role="slider" tabindex="0" aria-label="Reference frame width" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
+              </div>
               <aside class="reticle-brief iris-stage hidden" id="reticle-brief" data-brief-phase="locked">
                 <div class="iris-stage-canvas-mount" id="reticle-brief-canvas-mount" aria-hidden="true"></div>
                 <div class="iris-stage-content">
@@ -137,8 +128,8 @@ export function renderMinigameStudioHtml(opts: {
                 </div>
               </div>
               <div class="mg-bottom-console">
-                <div class="mg-cue-line" id="mg-cue-whisper"></div>
-                <div class="mg-hint-line hidden" id="mg-hint-line"></div>
+                <div class="mg-cue-line" id="mg-cue-whisper" role="status"></div>
+                <div class="mg-hint-line hidden" id="mg-hint-line" role="status"></div>
                 <button class="mg-console-btn mg-helper-btn hidden" id="mg-helper-btn" type="button"></button>
               </div>
             </div>
@@ -146,14 +137,17 @@ export function renderMinigameStudioHtml(opts: {
         </div>
 
         <footer class="mgs-statusbar">
-          <span class="mgs-status-pill" id="mgs-fps">-- FPS</span>
-          <span id="mgs-meta-line">—</span>
+          <span class="mgs-status-pill" id="mgs-fps">—</span>
+          <span id="mgs-meta-line"></span>
           <span class="mgs-status-warn" id="mgs-result-line"></span>
           <span class="mgs-spacer"></span>
-          <button class="mgs-rate-btn" data-rate="good" type="button" title="Feels great">GOOD</button>
-          <button class="mgs-rate-btn" data-rate="meh" type="button" title="Needs polish">MEH</button>
-          <button class="mgs-rate-btn" data-rate="bad" type="button" title="Needs rebuild">WEAK</button>
-          <input class="mgs-note-input" id="mgs-note-input" type="text" placeholder="Quick note for this instrument…" />
+          <div class="mgs-rates" aria-label="Rate current variant and visual treatment">
+            <button class="mgs-rate-btn" data-rate="good">Keep</button>
+            <button class="mgs-rate-btn" data-rate="meh">Polish</button>
+            <button class="mgs-rate-btn" data-rate="bad">Rework</button>
+          </div>
+          <input id="mgs-note-input" type="text" aria-label="Private review note" placeholder="Note on this look & variant…" />
+          <button id="mgs-export" title="Download ratings and notes as JSON">Export ↓</button>
         </footer>
       </main>
     </div>

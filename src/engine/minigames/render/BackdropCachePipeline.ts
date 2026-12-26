@@ -1,3 +1,4 @@
+import { getCachedGrainCanvas, plateSize, exposureWeights } from './plateExposure';
 import hubbleSombreroUrl from '../../../../assets/astro/hubble_sombrero_galaxy.webp';
 import hubbleUdfUrl from '../../../../assets/astro/hubble_udf.webp';
 import hubbleWhirlpoolUrl from '../../../../assets/astro/hubble_whirlpool_m51.webp';
@@ -112,33 +113,6 @@ const plateLru = new Map<string, PlateCanvasPair>();
 const vignetteLru = new Map<string, OverlayCacheEntry>();
 const gridLru = new Map<string, OverlayCacheEntry>();
 let cachedGrainPattern: CanvasPattern | null = null;
-let cachedGrainCanvas: HTMLCanvasElement | null = null;
-
-function getCachedGrainCanvas(): HTMLCanvasElement | null {
-  if (cachedGrainCanvas) return cachedGrainCanvas;
-  if (typeof document === 'undefined') return null;
-  const size = 128;
-  const canvas = makeOffscreen(size, size);
-  const ctx = canvas?.getContext('2d');
-  if (!canvas || !ctx || typeof ctx.createImageData !== 'function' || typeof ctx.putImageData !== 'function') {
-    return null;
-  }
-  const img = ctx.createImageData(size, size);
-  const data = img.data;
-  let seed = 141908;
-  for (let i = 0; i < size * size; i++) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    const n = (seed >>> 24) & 0xff;
-    const idx = i * 4;
-    data[idx] = n;
-    data[idx + 1] = n;
-    data[idx + 2] = Math.min(255, n + 10);
-    data[idx + 3] = 28;
-  }
-  ctx.putImageData(img, 0, 0);
-  cachedGrainCanvas = canvas;
-  return canvas;
-}
 
 function quantizeDim(n: number): number {
   return Math.max(64, Math.ceil(n / 32) * 32);
@@ -175,8 +149,7 @@ export function getPlateCanvasPair(
   const img = getCosmicPlateImage(plateId);
   if (!img) return null;
 
-  const qW = Math.min(1440, quantizeDim(logicalW));
-  const qH = Math.min(900, quantizeDim(logicalH));
+  const [qW, qH] = plateSize(logicalW, logicalH);
   const key = `${plateId}:${qW}x${qH}`;
   const hit = plateLru.get(key);
   if (hit) {
@@ -200,8 +173,13 @@ export function getPlateCanvasPair(
   const dx = (qW - dw) * 0.5;
   const dy = (qH - dh) * 0.5;
 
-  // Bake sharp plate once
+  // Photo grade baked once. Avoid crushing dim pinpoints on the deep-field plates.
+  sCtx.save();
+  if (typeof sCtx.filter === 'string') {
+    sCtx.filter = 'saturate(1.17) contrast(1.055) brightness(1.085)';
+  }
   sCtx.drawImage(img, dx, dy, dw, dh);
+  sCtx.restore();
 
   // Bake half-res blurred plate once (runs ONCE per plate/viewport, never per-frame!)
   bCtx.save();
@@ -393,11 +371,11 @@ export function drawCachedCosmicBackdrop(
 
   // Calibrate effective plate alpha when compositing over live 3D starfield/target
   const baseAlpha = clamp(alpha, 0, 1);
-  const effectiveAlpha = composite3D ? clamp(baseAlpha * 0.74, 0.22, 0.66) : baseAlpha;
+  const effectiveAlpha = composite3D ? clamp(baseAlpha * 0.88, 0.22, 0.78) : baseAlpha;
 
   if (pair && typeof c2d.drawImage === 'function') {
-    const dw = w * scale;
-    const dh = h * scale;
+    const dw = Math.max(w * scale, w + Math.abs(parallaxX) * 10);
+    const dh = Math.max(h * scale, h + Math.abs(parallaxY) * 10);
     const dx = (w - dw) * 0.5 + clamp(parallaxX, -1, 1) * 5;
     const dy = (h - dh) * 0.5 + clamp(parallaxY, -1, 1) * 5;
 
@@ -407,17 +385,13 @@ export function drawCachedCosmicBackdrop(
     const drawAlpha = clamp(effectiveAlpha * darkMul, 0, 1);
     const blurMix = clamp(blurPx / 12, 0, 1);
 
-    if (blurMix <= 0.03) {
-      c2d.globalAlpha = drawAlpha;
-      c2d.drawImage(pair.sharp, dx, dy, dw, dh);
-    } else if (blurMix >= 0.97) {
-      c2d.globalAlpha = drawAlpha;
+    const weights = exposureWeights(drawAlpha, blurMix);
+    if (weights.blur > 0) {
+      c2d.globalAlpha = weights.blur;
       c2d.drawImage(pair.blurred, dx, dy, dw, dh);
-    } else {
-      // Smooth 0ms dual-canvas crossfade (no Gaussian blur filter per frame!)
-      c2d.globalAlpha = drawAlpha;
-      c2d.drawImage(pair.blurred, dx, dy, dw, dh);
-      c2d.globalAlpha = drawAlpha * (1 - blurMix);
+    }
+    if (weights.sharp > 0) {
+      c2d.globalAlpha = weights.sharp;
       c2d.drawImage(pair.sharp, dx, dy, dw, dh);
     }
 

@@ -1,19 +1,19 @@
+import { bracketStar, paintPass, placeStar, travel } from './imaging/parallax';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
 const COPY = instrumentCopy('parallax_depth');
 import { drawOpticalStar } from '../render/StarPSFAtlas';
-import { clamp, lerp } from '../tactilePhysics';
+import { clamp } from '../tactilePhysics';
 import type {
   CosmicPlateId,
   HudActionButtonSpec,
-  InstrumentFieldGuide,
   MinigameVariantSpec,
   SpectralClass,
 } from '../types';
 
-const TRAIL_LEN = 8;
+const TRAIL_LEN = 15;
 const TRAIL_SAMPLE_INTERVAL = 0.036;
 const ARC_START_ANG = Math.PI * 0.84;
 const ARC_END_ANG = Math.PI * 0.16;
@@ -95,6 +95,8 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
   private stars: ParallaxStar[] = [];
   private trailSampleAccum = 0;
   private wrongTapCount = 0;
+  private keyboardStar: ParallaxStar | null = null;
+  private hoveredStar: ParallaxStar | null = null;
 
   protected onMount(): void {
     this.variantProfile = VARIANT_PROFILES[this.iterationIndex % VARIANT_PROFILES.length];
@@ -110,12 +112,13 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
   protected onSetupStage(stage: 1 | 2 | 3, rng: () => number): void {
     this.baseline01 = 0.5;
     this.autoRock = true;
-    this.autoPhase = 0;
+    this.autoPhase = this.variantProfile.elliptical2D ? Math.PI : 0;
     this.dragMode = null;
     this.hoverArc = false;
     if (this.canvas?.style) this.canvas.style.cursor = 'default';
     this.trailSampleAccum = 0;
     this.stars = [];
+    this.keyboardStar = this.hoveredStar = null;
 
     const specs: Array<{ layer: ParallaxStar['layer']; isTarget: boolean }> = [];
     if (stage === 1) {
@@ -128,29 +131,15 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
     } else {
       const rogues = this.variantProfile.stage3RogueCount;
       for (let i = 0; i < rogues; i++) specs.push({ layer: 'rogue', isTarget: true });
-      for (let i = 0; i < 3 - rogues; i++) specs.push({ layer: 'mid', isTarget: true });
+      for (let i = 0; i < 3 - rogues; i++) specs.push({ layer: 'mid', isTarget: false });
       for (let i = 0; i < 4; i++) specs.push({ layer: 'near', isTarget: false });
       for (let i = 0; i < 6; i++) specs.push({ layer: 'deep', isTarget: false });
     }
 
-    // Shuffle layer order across stratified vertical lanes inside ny ∈ [0.20, 0.62]
-    // so stars NEVER cross directly on top of each other or drop into the bottom vernier!
-    const count = specs.length;
-    const laneIndices: number[] = [];
-    for (let i = 0; i < count; i++) laneIndices.push(i);
-    for (let i = count - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      const tmp = laneIndices[i];
-      laneIndices[i] = laneIndices[j];
-      laneIndices[j] = tmp;
-    }
-
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < specs.length; i++) {
       const sp = specs[i];
-      const laneFrac = (laneIndices[i] + 0.5) / count;
-      const baseNy = lerp(0.28, 0.62, laneFrac) + (rng() - 0.5) * 0.015;
-      // Clamp horizontal baseline tightly inside circular aperture reticle (never floating outside!)
-      const baseNx = 0.37 + rng() * 0.26;
+      const { baseNx, baseNy } = placeStar(this.stars, sp.layer, this.variantProfile.maxShiftFrac,
+        this.variantProfile.elliptical2D, rng);
 
       // Decouple apparent brightness & color from distance!
       const apparentRadius = 5.0 + rng() * 3.8;
@@ -170,12 +159,12 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
       const signX = rng() > 0.5 ? 1 : -1;
       const signY = rng() > 0.5 ? 1 : -1;
       const pmAng = (0.42 + rng() * 0.42) * signY; // 24°..48° oblique inclination!
-      const pmSpeed = 0.042 + rng() * 0.016; // normalized viewport units/sec
+      const pmSpeed = 0.16 + rng() * 0.04; // aperture radii per second
 
       this.stars.push({
         id: i,
         baseNx,
-        baseNy: clamp(baseNy, 0.2, 0.63),
+        baseNy,
         layer: sp.layer,
         isTarget: sp.isTarget,
         found: false,
@@ -194,6 +183,8 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
         trailInitialized: false,
       });
     }
+    // Keyboard traversal follows vertical order, never target status.
+    this.stars.sort((a, b) => a.baseNy - b.baseNy);
   }
 
   onHelperAction(actionId: string): void {
@@ -213,6 +204,13 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
 
   private toggleAutoRock(): void {
     this.autoRock = !this.autoRock;
+    if (this.autoRock) {
+      if (this.variantProfile.elliptical2D) this.autoPhase = this.baseline01 * Math.PI * 2;
+      else {
+        const angle = Math.asin((this.baseline01 - 0.5) * 2);
+        this.autoPhase = Math.cos(this.autoPhase) < 0 ? Math.PI - angle : angle;
+      }
+    }
     this.ctx.audio?.playSolenoidClack(false);
     haptic('vernierTick', 0.45);
     this.emitHud(true);
@@ -221,35 +219,24 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
   /**
    * Computes current orbital baseline vector (bx, by) in [-1, +1]:
    * - 1D equatorial: horizontal swing bx ∈ [-1, 1], by = 0
-   * - 2D ecliptic (Variant 2): full orbital ellipse bx = cos(θ), by = 0.55 * sin(θ)
+   * - 2D ecliptic (Variant 2): full orbital ellipse bx = sin(θ), by = 0.45 * cos(θ)
    */
   private getBaselineVector(): { bx: number; by: number } {
     if (this.variantProfile.elliptical2D) {
       const theta = (this.baseline01 - 0.5) * Math.PI * 2;
-      return { bx: Math.sin(theta), by: Math.cos(theta) * 0.52 };
+      return { bx: Math.sin(theta), by: Math.cos(theta) * 0.45 };
     }
     return { bx: (this.baseline01 - 0.5) * 2, by: 0 };
   }
 
   private getStarScreenPos(s: ParallaxStar, w: number, h: number): { x: number; y: number } {
     const { bx, by } = this.getBaselineVector();
-    const maxShiftX = w * this.variantProfile.maxShiftFrac;
-    const maxShiftY = h * (this.variantProfile.elliptical2D ? 0.11 : 0);
-
-    let depthMul = 0.04;
-    if (s.layer === 'near') depthMul = 1.0;
-    else if (s.layer === 'mid') depthMul = 0.44;
-    else if (s.layer === 'rogue') depthMul = 0.36;
-
-    let nx = s.baseNx + (bx * maxShiftX * depthMul) / Math.max(1, w);
-    let ny = s.baseNy + (by * maxShiftY * depthMul) / Math.max(1, h);
-
-    if (s.layer === 'rogue') {
-      nx += s.rogueOffNx;
-      ny += s.rogueOffNy;
-    }
-
-    return { x: nx * w, y: ny * h };
+    const {cx, cy, apR} = this.getApertureLayout(w, h);
+    const amplitude = travel(s.layer, this.variantProfile.maxShiftFrac);
+    return {
+      x: cx + (s.baseNx + s.rogueOffNx + amplitude * bx) * apR,
+      y: cy + (s.baseNy + s.rogueOffNy + amplitude * by) * apR,
+    };
   }
 
   private resetStarTrail(s: ParallaxStar, x: number, y: number): void {
@@ -271,7 +258,7 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
   private getApertureLayout(w = this.width, h = this.height) {
     const compact = h < 450;
     const cx = w * 0.5;
-    const cy = compact ? h * 0.465 : h * 0.44;
+    const cy = compact ? h * 0.465 : h * 0.48;
     const apR = Math.min(w * 0.4, compact ? h * 0.295 : h * 0.335);
     return { compact, cx, cy, apR };
   }
@@ -298,11 +285,8 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
     return Math.abs(dist - lay.apR) <= 26 && ang >= ARC_END_ANG - 0.14 && ang <= ARC_START_ANG + 0.14;
   }
 
-  protected onPointerDown(ev: PointerLocalEvent): void {
-    if (this.stageClearTimer > 0) return;
-
-    // Nearest-star hit test with generous touch radius (34px desktop / 42px touch)
-    const pickR = ev.pointerType === 'touch' ? 42 : 34;
+  private pickStar(ev: PointerLocalEvent): ParallaxStar | null {
+    const pickR = ev.pointerType === 'touch' ? 28 : 18;
     let bestStar: ParallaxStar | null = null;
     let bestDist = pickR;
 
@@ -317,30 +301,37 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
       }
     }
 
-    if (bestStar) {
-      const pos = this.getStarScreenPos(bestStar, this.width, this.height);
-      if (bestStar.isTarget) {
-        bestStar.found = true;
-        haptic('phaseSnapLock', 0.9);
-        this.ctx.audio?.playTumblerClick(0.92, true);
-        this.particles.emitPhotonSparks(pos.x, pos.y, 4, 30, this.palette.lockHex);
-        this.particles.emitLockCausticRing(pos.x, pos.y, 14, this.palette.lockHex);
-        const targs = this.stars.filter((item) => item.isTarget);
-        if (targs.every((item) => item.found)) {
-          this.triggerStageClear(`PARALLAX DEPTH ${this.stage}/${this.maxStages} SORTED`, 0.62, pos.x, pos.y);
-        } else {
-          this.emitHud(true);
-        }
-      } else {
-        bestStar.rejectFlash = 1.0;
-        this.wrongTapCount++;
-        this.mastery.recordMistake();
-        haptic('rejectThud', 0.65);
-        this.ctx.audio?.playSolenoidClack(false);
-      }
-      return;
-    }
+    return bestStar;
+  }
 
+  private tagStar(bestStar: ParallaxStar): void {
+    const pos = this.getStarScreenPos(bestStar, this.width, this.height);
+    if (bestStar.isTarget) {
+      bestStar.found = true;
+      haptic('phaseSnapLock', 0.9);
+      this.ctx.audio?.playTumblerClick(0.92, true);
+      this.particles.emitPhotonSparks(pos.x, pos.y, 4, 30, this.palette.lockHex);
+      this.particles.emitLockCausticRing(pos.x, pos.y, 14, this.palette.lockHex);
+      const targs = this.stars.filter((item) => item.isTarget);
+      if (targs.every((item) => item.found)) {
+        this.triggerStageClear(`PARALLAX DEPTH ${this.stage}/${this.maxStages} SORTED`, 0.62, pos.x, pos.y);
+      } else {
+        this.emitHud(true);
+      }
+    } else {
+      bestStar.rejectFlash = 1.0;
+      this.wrongTapCount++;
+      this.mastery.recordMistake();
+      haptic('rejectThud', 0.65);
+      this.ctx.audio?.playSolenoidClack(false);
+    }
+  }
+
+  protected onPointerDown(ev: PointerLocalEvent): void {
+    if (this.stageClearTimer > 0) return;
+    this.keyboardStar = null;
+    const bestStar = this.pickStar(ev);
+    if (bestStar) return this.tagStar(bestStar);
     const lay = this.getApertureLayout(ev.w, ev.h);
     if (this.isOrbitalArcHit(ev.x, ev.y, lay)) {
       this.autoRock = false;
@@ -367,8 +358,10 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
 
     const lay = this.getApertureLayout(ev.w, ev.h);
     if (!this.dragMode) {
+      this.keyboardStar = null;
+      this.hoveredStar = this.pickStar(ev);
       this.hoverArc = this.isOrbitalArcHit(ev.x, ev.y, lay);
-      if (this.canvas?.style) this.canvas.style.cursor = this.hoverArc ? 'grab' : 'default';
+      if (this.canvas?.style) this.canvas.style.cursor = this.hoveredStar ? 'pointer' : this.hoverArc ? 'grab' : 'default';
       return;
     }
 
@@ -388,7 +381,7 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
   protected onPointerUp(): void {
     this.dragMode = null;
     if (this.canvas?.style) {
-      this.canvas.style.cursor = this.hoverArc ? 'grab' : 'default';
+      this.canvas.style.cursor = this.hoveredStar ? 'pointer' : this.hoverArc ? 'grab' : 'default';
     }
   }
 
@@ -411,6 +404,21 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
     if (e.code === 'Space' && !e.repeat) {
       e.preventDefault();
       this.toggleAutoRock();
+      return;
+    }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const direction = e.key === 'ArrowUp' ? -1 : 1;
+      const candidates = this.stars.filter(s => !s.found);
+      const index = this.keyboardStar ? candidates.indexOf(this.keyboardStar) : -1;
+      const start = index < 0 && direction < 0 ? 0 : index;
+      this.keyboardStar = candidates[(start + direction + candidates.length) % candidates.length];
+      this.hoveredStar = null;
+      return;
+    }
+    if (e.key === 'Enter' && this.keyboardStar && !e.repeat && !this.keyboardStar.found) {
+      e.preventDefault();
+      this.tagStar(this.keyboardStar);
       return;
     }
     const step = e.shiftKey ? 0.015 : 0.036;
@@ -437,7 +445,7 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
       if (this.variantProfile.elliptical2D) {
         this.baseline01 = (this.autoPhase / (Math.PI * 2)) % 1;
       } else {
-        this.baseline01 = 0.5 + Math.sin(this.autoPhase) * 0.46;
+        this.baseline01 = 0.5 + Math.sin(this.autoPhase) * 0.5;
       }
     }
 
@@ -450,25 +458,15 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
       s.rogueOffNx += s.rogueVx * dt;
       s.rogueOffNy += s.rogueVy * dt;
 
-      // Seamless toroidal wrap inside safe sky bounds with clean trail reset (zero turnaround freeze!)
-      const curNx = s.baseNx + s.rogueOffNx;
-      const curNy = s.baseNy + s.rogueOffNy;
-      let wrapped = false;
-      if (curNx > 0.84) {
-        s.rogueOffNx -= 0.68;
-        wrapped = true;
-      } else if (curNx < 0.16) {
-        s.rogueOffNx += 0.68;
-        wrapped = true;
+      // Keep drifting stars inside the inscribed square, clear of the vernier.
+      const nx = s.baseNx + s.rogueOffNx;
+      const ny = s.baseNy + s.rogueOffNy;
+      if (Math.abs(nx) > 0.56) {
+        s.rogueOffNx -= Math.sign(nx) * 1.12;
+        s.trailInitialized = false;
       }
-      if (curNy > 0.63) {
-        s.rogueOffNy -= 0.42;
-        wrapped = true;
-      } else if (curNy < 0.2) {
-        s.rogueOffNy += 0.42;
-        wrapped = true;
-      }
-      if (wrapped) {
+      if (Math.abs(ny) > 0.56) {
+        s.rogueOffNy -= Math.sign(ny) * 1.12;
         s.trailInitialized = false;
       }
     }
@@ -504,7 +502,7 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
       proofFragmentSuffix: 'parallax',
       dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
       telemetrySummary: `Parallax Layers · ${this.wrongTapCount} misses · ${this.elapsedSec.toFixed(1)}s`,
-      physicalPrinciple: 'Trigonometric Orbital Parallax (d_pc = 1 / p_arcsec) & Linear Proper Motion',
+      physicalPrinciple: this.getFieldGuide().physicalPrinciple,
       thresholds: { maxCleanMistakes: 2, mistakePenalty: 0.07 },
     });
   }
@@ -533,16 +531,16 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
     const isActive = this.dragMode === 'arc' || this.hoverArc;
 
     c2d.save();
-    // Subtle schematic depth swing legend cleanly above circular aperture (zero ring collision!)
-    const legY = Math.min(compact ? 36 : 48, cy - apR - (compact ? 18 : 20));
-    c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
-    c2d.fillStyle = 'rgba(204, 226, 246, 0.78)';
-    c2d.textAlign = 'center';
-    const modeLabel = this.variantProfile.elliptical2D ? '2D ELLIPSE' : '±1.0 AU';
-    c2d.fillText(`${modeLabel} · NEAR ↔↔  ·  MID ↔  ·  DEEP ·`, w * 0.5, Math.max(compact ? 32 : 42, legY));
+    let count = 0, found = 0;
+    for (const star of this.stars) {
+      if (star.isTarget) count++;
+      if (star.found) found++;
+    }
+    paintPass(c2d, this.palette, cx, cy - apR - 18, compact,
+      this.stage === 3 ? 'μ' : this.variantProfile.elliptical2D ? '2D ELLIPSE' : '±1.0 AU', count, found);
 
     // Subtle circular starfield aperture reticle ring
-    c2d.strokeStyle = `rgba(${this.palette.secondaryRgb}, 0.14)`;
+    c2d.strokeStyle = `rgba(${this.palette.secondaryRgb}, 0.42)`;
     c2d.lineWidth = 1;
     c2d.beginPath();
     c2d.arc(cx, cy, apR, 0, Math.PI * 2);
@@ -641,8 +639,8 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
     c2d.fill();
 
     // Flanking AU / phase labels + inline live readout cleanly below bottom rim
-    c2d.font = `600 ${compact ? 7.5 : 8}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-    c2d.fillStyle = 'rgba(186, 214, 240, 0.56)';
+    c2d.font = `600 ${compact ? 8.5 : 11}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.fillStyle = 'rgba(186, 214, 240, 0.86)';
     c2d.textAlign = 'right';
     c2d.fillText(
       this.variantProfile.elliptical2D ? '0°' : '-1.0 AU',
@@ -659,7 +657,7 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
     const readoutText = this.variantProfile.elliptical2D
       ? `${Math.round(this.baseline01 * 360)}° ORBIT`
       : `${bx >= 0 ? '+' : ''}${bx.toFixed(2)} AU`;
-    c2d.font = `600 ${compact ? 8.5 : 9.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.font = `600 ${compact ? 8.5 : 11}px ui-monospace, SFMono-Regular, Menlo, monospace`;
     c2d.textAlign = 'center';
     c2d.fillStyle = isActive ? '#ffffff' : this.palette.accentHex;
     c2d.fillText(readoutText, cx, cy + apR + (compact ? 14 : 17));
@@ -671,10 +669,10 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
 
     // Layered 3D depth parallax across deep-space plate, 3-depth ambient stars & motes!
     this.drawBackdropAndAmbient(c2d, w, h, {
-      blurPx: 4,
-      alpha: 0.45,
-      brightness: 0.78,
-      tintAlpha: 0.46,
+      blurPx: 1.3,
+      alpha: 0.64,
+      brightness: 0.94,
+      tintAlpha: 0.3,
       parallaxX: bx * 0.95,
       parallaxY: by * 0.95,
     });
@@ -710,10 +708,14 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
         c2d.restore();
       }
 
+      if (!s.found) {
+        bracketStar(c2d, pos.x, pos.y, this.keyboardStar === s || this.hoveredStar === s,
+          this.compact, this.palette.accentHex);
+      }
       // Multi-spectral PSF Star Sprite (size & color DECOUPLED from distance — zero spoilers!)
       drawOpticalStar(c2d, pos.x, pos.y, s.found ? Math.max(7.8, s.apparentRadius) : s.apparentRadius, {
         spectralClass: s.found ? 'LOCK' : s.spectralClass,
-        spikes: s.apparentRadius > 7.4 || s.found ? 4 : 0,
+        spikes: s.apparentRadius > 7.4 || s.found ? 6 : 4,
         alpha: s.found ? 0.98 : 0.88,
         timeSec: this.elapsedSec,
         scintPhase: s.id * 1.37,
@@ -772,21 +774,5 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
   protected override verifySolved(_stage: 1 | 2 | 3): boolean {
     const targs = this.stars.filter((s) => s.isTarget);
     return targs.length > 0 && targs.every((s) => s.found);
-  }
-
-  getFieldGuide(): InstrumentFieldGuide {
-    return {
-      title: this.title,
-      physicalPrinciple:
-        'As an observatory orbits across a ±1 AU baseline, nearby stars swing wider (d_pc = 1 / p_arcsec) regardless of apparent brightness; pausing baseline sway isolates oblique proper-motion rogue stars.',
-      goalSummary:
-        'Observe or scrub the Orbital Baseline to sort depth layers purely by angular swing amplitude, and pause to catch oblique-drifting rogue stars.',
-      controlsDesktop:
-        'Watch AUTO-ROCK ORBIT or press Space / drag the bottom-rim orbital arc or sky (or ←/→ / wheel); click target depth-layer stars.',
-      controlsTouch:
-        'Tap PAUSE ORBIT ROCK to manually scrub the bottom-rim orbital arc or sky and tap matching depth stars.',
-      warmthEffect:
-        'Warm H% slows orbit sway and lengthens soft parallax wakes; Cold H% sharpens sweep cadence and displays milliarcsecond/parsec telemetry.',
-    };
   }
 }

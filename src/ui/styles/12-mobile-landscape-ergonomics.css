@@ -83,26 +83,12 @@
     gap: 6px;
   }
 
-  .mg-top-left,
-  body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
-    max-width: calc(50% - 102px);
-    flex-wrap: nowrap;
-    gap: 6px;
-  }
-
-  .mg-title-inline,
-  .mg-instrument-sub {
-    display: none;
-  }
-
-  .mg-stage-group {
-    padding: 0 0 0 7px;
-    gap: 6px;
-  }
-
-  .mg-stage-label {
-    font-size: 9px;
-  }
+  .mg-top-left { display: flex; gap: 6px; }
+  .mg-mark, .mg-title-inline, .mg-instrument-sub { display: none; }
+  .mg-stage-group { gap: 4px; }
+  .mg-stage-label { font-size: 9px; }
+  .mg-helper-btn { margin-left: 8px; }
+  .mg-hint-line { font-size: 10px; }
 
   .mg-bottom-console {
     padding: 6px 12px max(8px, env(safe-area-inset-bottom));

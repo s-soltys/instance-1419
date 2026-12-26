@@ -1,3 +1,6 @@
+import {
+  type Band as SpectralBand, MAG, drawSpectrum, nearestSource, paintRegister, sourceEnvelope, spectralWash,
+} from './imaging/loupe';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
@@ -10,11 +13,9 @@ import { drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
 import { clamp, lerp, SpringActuator } from '../tactilePhysics';
 import type {
   CosmicPlateId,
-  InstrumentFieldGuide,
   MinigameVariantSpec,
 } from '../types';
 
-type SpectralBand = 'optical' | 'infrared' | 'xray';
 
 interface DustPillar {
   nx: number;
@@ -107,7 +108,7 @@ const VARIANT_PROFILES: readonly LoupeVariantProfile[] = [
 
 /**
  * BND-19 — Multi-Band Spectral Loupe
- * Sweep an optical magnifying loupe (1.06x) across real & empty molecular dust pillars,
+ * Sweep an optical magnifying loupe (1.18x) across real & empty molecular dust pillars,
  * switching between Optical (0.55 μm), Near-IR (2.12 μm), and X-Ray (4 keV) passbands
  * via sleek unified diegetic filter tabs — ZERO per-frame ctx.filter blurs or gradients,
  * ZERO giveaway target circles, and genuine astrophysical signature differentiation.
@@ -148,10 +149,10 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
   }
 
   private getLoupeRadiusPx(): number {
-    const base = this.compact ? 54 : 96;
+    const base = this.compact ? 54 : clamp(this.height * 0.16, 86, 164);
     if (this.profile.vibe === 'warm') return Math.round(base * 1.1);
     if (this.profile.vibe === 'cold') return Math.round(base * 0.92);
-    return base;
+    return Math.round(base);
   }
 
   private getDustOpacity(): number {
@@ -190,6 +191,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
 
   protected onSetupStage(stage: 1 | 2 | 3, rng: () => number): void {
     this.band = 'optical';
+    this.tabs.length = 0;
     this.loupeNx = 0.5;
     this.loupeNy = this.compact ? 0.36 : 0.42;
     this.loupeSpringX.snap(0.5);
@@ -272,6 +274,8 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
   private setBand(next: SpectralBand): void {
     if (this.stage === 1 && next === 'xray') return;
     if (this.band !== next) {
+      this.decoyWarningTimer = 0;
+      this.decoyWarningText = '';
       this.band = next;
       this.bandSwitchT = 0;
       this.ctx.audio?.playSolenoidClack(false);
@@ -315,25 +319,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
     const lx = this.loupeSpringX.value * w;
     const ly = this.loupeSpringY.value * h;
     const loupeR = this.getLoupeRadiusPx();
-    const pickR = isTouch ? 46 : 38;
-
-    let best: BandTarget | null = null;
-    let bestD = pickR;
-
-    for (let i = 0; i < this.targets.length; i++) {
-      const t = this.targets[i];
-      if (t.found || t.band !== this.band) continue;
-      const tx = t.nx * w;
-      const ty = t.ny * h;
-      const insideLoupe = Math.hypot(tx - lx, ty - ly) <= loupeR + 10;
-      if (!insideLoupe) continue;
-      const d = Math.hypot(px - tx, py - ty);
-      if (d < bestD) {
-        bestD = d;
-        best = t;
-      }
-    }
-
+    const best = nearestSource(this.targets, this.band, w, h, lx, ly, loupeR, px, py, isTouch ? 37 : 26);
     if (!best) return false;
 
     if (best.isDecoy) {
@@ -352,8 +338,8 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
     }
 
     best.found = true;
-    const tx = best.nx * w;
-    const ty = best.ny * h;
+    const tx = lx + (best.nx * w - lx) * MAG;
+    const ty = ly + (best.ny * h - ly) * MAG;
     haptic('phaseSnapLock', 0.9);
     this.ctx.audio?.playTumblerClick(0.95, true);
     this.particles.emitPhotonSparks(tx, ty, 4, 34, this.palette.lockHex);
@@ -380,13 +366,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       }
     }
 
-    // 2. Check if tapping a revealed target inside the loupe
-    const isTouch = ev.pointerType === 'touch';
-    if (this.tryTagAt(ev.x, ev.y, isTouch)) {
-      return;
-    }
-
-    // 3. Begin smooth relative drag if grabbing inside loupe, or glide loupe cleanly to pointer
+    // Commit tags only on release, so a drag can start over a star.
     this.dragging = true;
     this.pointerMoved = false;
     this.downX = ev.x;
@@ -394,19 +374,32 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
     const lx = this.loupeSpringX.value * this.width;
     const ly = this.loupeSpringY.value * this.height;
     const loupeR = this.getLoupeRadiusPx();
+    this.canvas.style.cursor = 'grabbing';
     if (Math.hypot(ev.x - lx, ev.y - ly) <= loupeR + 18) {
       this.dragOffsetX = ev.x - lx;
       this.dragOffsetY = ev.y - ly;
     } else {
+      this.pointerMoved = true;
       this.dragOffsetX = 0;
       this.dragOffsetY = 0;
       this.loupeNx = clamp(ev.x / Math.max(1, this.width), 0.1, 0.9);
       this.loupeNy = clamp(ev.y / Math.max(1, this.height), 0.18, 0.68);
     }
   }
-  protected override onPointerCancel(): void { this.dragging = false; }
+  protected override onPointerCancel(): void {
+    this.dragging = false;
+    this.canvas.style.cursor = 'default';
+  }
   protected onPointerMove(ev: PointerLocalEvent): void {
-    if (!this.dragging || this.stageClearTimer > 0) return;
+    if (this.stageClearTimer > 0) return;
+    if (!this.dragging) {
+      const lx = this.loupeSpringX.value * ev.w, ly = this.loupeSpringY.value * ev.h;
+      const r = this.getLoupeRadiusPx();
+      const tab = this.tabs.some(t => ev.x >= t.x && ev.x <= t.x + t.w && ev.y >= t.y && ev.y <= t.y + t.h);
+      const pointer = tab || nearestSource(this.targets, this.band, ev.w, ev.h, lx, ly, r, ev.x, ev.y, 26);
+      this.canvas.style.cursor = pointer ? 'pointer' : Math.hypot(ev.x - lx, ev.y - ly) < r + 18 ? 'grab' : 'crosshair';
+      return;
+    }
     if (Math.hypot(ev.x - this.downX, ev.y - this.downY) > 6) {
       this.pointerMoved = true;
     }
@@ -421,10 +414,12 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       this.tryTagAt(ev.x, ev.y, ev.pointerType === 'touch');
     }
     this.dragging = false;
+    this.onPointerMove(ev);
   }
 
   protected onKeyDown(e: KeyboardEvent): void {
     if (this.stageClearTimer > 0) return;
+    const step = e.shiftKey ? 0.006 : 0.025;
     if (e.code === 'Space' && !e.repeat) {
       e.preventDefault();
       this.cycleBand();
@@ -436,19 +431,19 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       this.setBand('xray');
     } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
       e.preventDefault();
-      this.loupeNx = clamp(this.loupeNx - 0.035, 0.1, 0.9);
+      this.loupeNx = clamp(this.loupeNx - step, 0.1, 0.9);
     } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
       e.preventDefault();
-      this.loupeNx = clamp(this.loupeNx + 0.035, 0.1, 0.9);
+      this.loupeNx = clamp(this.loupeNx + step, 0.1, 0.9);
     } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
       e.preventDefault();
-      this.loupeNy = clamp(this.loupeNy - 0.035, 0.18, 0.68);
+      this.loupeNy = clamp(this.loupeNy - step, 0.18, 0.68);
     } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
       e.preventDefault();
-      this.loupeNy = clamp(this.loupeNy + 0.035, 0.18, 0.68);
+      this.loupeNy = clamp(this.loupeNy + step, 0.18, 0.68);
     } else if ((e.key === 'Enter' || e.key === 'f' || e.key === 'F') && !e.repeat) {
       e.preventDefault();
-      this.tryTagAt(this.loupeNx * this.width, this.loupeNy * this.height, false);
+      this.tryTagAt(this.loupeSpringX.value * this.width, this.loupeSpringY.value * this.height, false);
     }
   }
 
@@ -479,7 +474,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
 
       // Subtle Geiger/pulsar proximity audio tick when sweeping over an active X-ray core!
       if (!t.found && !t.isDecoy && t.band === 'xray' && this.band === 'xray') {
-        const d = Math.hypot(t.nx * this.width - lx, t.ny * this.height - ly);
+        const d = MAG * Math.hypot(t.nx * this.width - lx, t.ny * this.height - ly);
         if (d < loupeR * 0.95 && this.elapsedSec - this.lastProximityChimeSec > 0.42) {
           this.lastProximityChimeSec = this.elapsedSec;
           const closeness = clamp(1 - d / loupeR, 0.2, 1);
@@ -494,7 +489,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       proofFragmentSuffix: 'multiband',
       dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
       telemetrySummary: `Multi-Band Survey · ${this.wrongTapCount} misses · ${this.elapsedSec.toFixed(1)}s`,
-      physicalPrinciple: 'Multi-Wavelength Dust Penetration (0.55 μm Optical · 2.12 μm NIR · 4 keV X-Ray)',
+      physicalPrinciple: this.getFieldGuide().physicalPrinciple,
     });
   }
 
@@ -514,6 +509,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
   protected getPromptText(): string {
     if (this.decoyWarningTimer > 0 && this.decoyWarningText) return this.decoyWarningText;
     if (this.stage === 1) return COPY.s1;
+    if (this.stage === 2 && this.targets.some(t => t.band === 'xray' && !t.found)) return COPY.s3;
     if (this.stage === 2) return COPY.s2;
     return COPY.s3;
   }
@@ -664,10 +660,11 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
 
     // Cached backdrop with lifted Pillars dust silhouettes so sweeping feels richly tactile
     this.drawBackdropAndAmbient(c2d, w, h, {
-      blurPx: 3.5,
-      alpha: 0.64,
-      brightness: 0.88,
-      tintAlpha: 0.42,
+      blurPx: 1.2,
+      alpha: 0.76,
+      brightness: 0.92,
+      tintAlpha: 0.32,
+      scale: 1, parallaxX: 0, parallaxY: 0,
       reticleDuck: { cx: lx, cy: ly, r: loupeR + 14 },
     });
 
@@ -721,16 +718,17 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
     c2d.fill();
     c2d.clip?.();
 
-    // Draw cached SHARP plate with subtle 1.06x optical glass magnification (ZERO ctx.filter!)
+    // Magnify the plate, dust, jets, and target centroids as a single layer.
+    c2d.save();
+    c2d.translate(lx, ly);
+    c2d.scale(MAG, MAG);
+    c2d.translate(-lx, -ly);
     const pair = getPlateCanvasPair(this.activePlateId, w, h);
     if (pair && typeof c2d.drawImage === 'function') {
-      const mag = 1.06;
-      const mw = w * mag;
-      const mh = h * mag;
-      const mx = lx - lx * mag;
-      const my = ly - ly * mag;
-      c2d.globalAlpha = this.band === 'infrared' ? 0.88 : this.band === 'xray' ? 0.24 : 0.68;
-      c2d.drawImage(pair.sharp, mx, my, mw, mh);
+      c2d.globalAlpha = this.band === 'infrared' ? 0.93 : this.band === 'xray' ? 0.58 : 0.92;
+      c2d.drawImage(pair.sharp, 0, 0, w, h);
+      c2d.globalAlpha = 1;
+      spectralWash(c2d, this.band, lx, ly, loupeR);
     }
 
     // Band-specific astrophysical contrast wash
@@ -808,11 +806,21 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       if (t.found || t.band !== this.band) continue;
       const tx = t.nx * w;
       const ty = t.ny * h;
+      if (Math.hypot(tx - lx, ty - ly) > loupeR / MAG + 48) continue;
+      sourceEnvelope(c2d, t, tx, ty, this.elapsedSec);
       this.drawBandSource(c2d, t, tx, ty);
       if (Math.hypot(tx - lx, ty - ly) < loupeR * 0.72) {
         hoveredSnrTarget = t;
       }
     }
+
+    for (const t of this.targets) {
+      if (!t.found) continue;
+      c2d.strokeStyle = this.palette.lockHex;
+      c2d.beginPath(); c2d.arc(t.nx * w, t.ny * h, 11, 0, Math.PI * 2); c2d.stroke();
+      drawOpticalStar(c2d, t.nx * w, t.ny * h, 9, { spectralClass: 'LOCK', spikes: 6, alpha: 1 });
+    }
+    c2d.restore();
 
     // Filter-wheel iris sweep wipe & subtle Fresnel optical glass sheen on band switch
     if (this.bandSwitchT < 0.99) {
@@ -835,8 +843,8 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
     c2d.stroke();
     c2d.restore();
 
-    // Cold H%: crisp astrometric reticle hairlines inside the loupe
-    if (this.profile.vibe === 'cold') {
+    // Broken sight leaves the source unobstructed during keyboard aiming.
+    {
       c2d.strokeStyle = 'rgba(158, 232, 255, 0.24)';
       c2d.lineWidth = 0.9;
       c2d.beginPath();
@@ -853,6 +861,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
 
     c2d.restore(); // end loupe clip
 
+    drawSpectrum(c2d, this.band, bandCol, lx, ly, loupeR, this.targets, w, h, this.elapsedSec);
     // Machined Zeiss Glass Loupe Bezel + Degree Ticks + Passband Header
     drawZeissBezel(c2d, lx, ly, loupeR + 3, bandCol, { alpha: 0.44, tickCount: 72, majorEvery: 6, innerRingOffset: 0 });
     drawGlowStroke(
@@ -877,17 +886,18 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
     }
     c2d.stroke();
 
-    c2d.font = '600 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+    c2d.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
     c2d.fillStyle = bandCol;
     c2d.textAlign = 'center';
-    c2d.fillText(this.getBandPassbandLabel(this.band), lx, ly - loupeR - 8);
+    c2d.fillText(this.getBandPassbandLabel(this.band), lx, ly - loupeR - 12);
 
     if (this.profile.showNumericDeltas && hoveredSnrTarget) {
       const snrText = hoveredSnrTarget.isDecoy
         ? 'SNR 3.2 · FOREGROUND'
         : `SNR ${hoveredSnrTarget.snr.toFixed(1)} · ${hoveredSnrTarget.band.toUpperCase()} CORE`;
       c2d.fillStyle = hoveredSnrTarget.isDecoy ? '#ffb385' : this.palette.lockHex;
-      c2d.fillText(snrText, lx, ly + loupeR + 14);
+      c2d.textAlign = lx > w * 0.5 ? 'right' : 'left';
+      c2d.fillText(snrText, lx + (lx > w * 0.5 ? -1 : 1) * (loupeR + 15), ly + 4);
     }
     c2d.restore();
 
@@ -904,7 +914,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
             { band: 'xray', label: '3 · X-RAY', compactLabel: '3 · X-RAY', passband: '4 keV' },
           ];
 
-    const tabW = compact ? 104 : 138;
+    const tabW = compact ? 104 : 160;
     const tabH = 36;
     const gap = compact ? 10 : 14;
     const totalW = tabDefs.length * tabW + (tabDefs.length - 1) * gap;
@@ -942,11 +952,12 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       c2d.lineTo(tx + tabW, tabY + 5);
       c2d.stroke();
 
-      c2d.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      paintRegister(c2d, tx + tabW - 11, tabY + 25, d.band, tCol, this.targets);
+      c2d.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
       c2d.fillStyle = active ? tCol : 'rgba(210, 228, 244, 0.72)';
       c2d.fillText(compact ? d.compactLabel : d.label, tx + tabW * 0.5, tabY + 15);
-      c2d.font = '500 8px ui-monospace, SFMono-Regular, Menlo, monospace';
-      c2d.fillStyle = active ? 'rgba(232, 245, 255, 0.84)' : 'rgba(170, 194, 218, 0.5)';
+      c2d.font = '500 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.fillStyle = active ? 'rgba(232, 245, 255, 0.84)' : 'rgba(197, 217, 240, 0.84)';
       c2d.fillText(d.passband, tx + tabW * 0.5, tabY + 28);
     }
     c2d.restore();
@@ -967,21 +978,5 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
   protected override verifySolved(_stage: 1 | 2 | 3): boolean {
     const real = this.targets.filter((t) => !t.isDecoy);
     return real.length > 0 && real.every((t) => t.found);
-  }
-
-  getFieldGuide(): InstrumentFieldGuide {
-    return {
-      title: this.title,
-      physicalPrinciple:
-        'Near-infrared (2.12 μm) penetrates micron-sized interstellar dust grains to expose warm embedded protostars & Herbig-Haro jets, while X-rays (4 keV) reveal high-energy pulsar wind nebulae invisible in optical starlight.',
-      goalSummary:
-        'Sweep the spectral loupe across dark molecular pillars, switch Optical / Infrared / X-Ray passbands, and tag the real hidden cores while ignoring plain foreground stars.',
-      controlsDesktop:
-        'Drag the loupe (or Arrows/WASD); switch bands via tabs or 1/2/3/Space; click revealed cores or press Enter/F to tag inside the loupe.',
-      controlsTouch:
-        'Touch-drag the spectral loupe, tap Optical / IR / X-Ray tabs below, and tap revealed cosmic cores.',
-      warmthEffect:
-        'Warm H% enlarges the loupe aperture and reveals faint amber thermal dust hints; Cold H% darkens optical dust and exposes passband SNR telemetry.',
-    };
   }
 }

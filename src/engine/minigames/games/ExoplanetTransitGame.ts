@@ -1,9 +1,11 @@
+import { drawMachinedBezelHandle } from '../render/OpticalBezelWidgets';
+import { drawDipResiduals } from './stellar/photometry';
+import { drawStellarDisc } from './stellar/stellarDisc';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawGlowPolylineXY, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import {
   drawCrescentPlanet,
-  drawLimbDarkenedStar,
   drawOpticalStar,
 } from '../render/StarPSFAtlas';
 import { clamp, lerp } from '../tactilePhysics';
@@ -185,6 +187,8 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
   private activeOrbitKey: 'A' | 'B' = 'A';
   private dragMode: 'orbitA' | 'orbitB' | 'graphPhase' | 'epochRail' | null = null;
   private dragStartX = 0;
+  private gripOffset = 0;
+  private detents = 0;
   private dragStartPhase = 0;
   private hasInteracted = false;
 
@@ -196,7 +200,6 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
   // Pre-allocated render buffers (ZERO per-frame allocations)
   private readonly targetCurveXY = new Float32Array((CURVE_SAMPLES + 1) * 2);
   private readonly userCurveXY = new Float32Array((CURVE_SAMPLES + 1) * 2);
-  private readonly residualCurveXY = new Float32Array((CURVE_SAMPLES + 1) * 2);
   private readonly sizeStops: SizeStopRect[] = [];
 
   protected override onMount(): void {
@@ -210,6 +213,8 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
   protected onSetupStage(stage: 1 | 2 | 3, rng: () => number): void {
     this.scenario = SCENARIOS[this.iterationIndex % SCENARIOS.length];
     this.activeOrbitKey = 'A';
+    this.detents = 0;
+    this.hasInteracted = false;
     this.dragMode = null;
 
     this.targetSpeedA = 0.24 + rng() * 0.56;
@@ -331,9 +336,9 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
   private isParamMatched(kind: 'speedA' | 'speedB' | 'phase'): boolean {
     if (kind === 'phase') {
       const tol = 0.022 * this.profile.detentWellScale;
-      return Math.abs(wrapDiff01(this.userPhase, this.targetPhase)) <= tol;
+      return Math.abs(wrapDiff01(this.userPhase, this.targetPhase)) <= tol * 0.5;
     }
-    const tol = 0.032 * this.profile.detentWellScale;
+    const tol = 0.016 * this.profile.detentWellScale;
     if (kind === 'speedA') return Math.abs(this.userSpeedA - this.targetSpeedA) <= tol;
     return Math.abs(this.userSpeedB - this.targetSpeedB) <= tol;
   }
@@ -374,18 +379,18 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
   private getLayoutGeometry(w: number, h: number) {
     const compact = h < 450;
     const starCx = w * 0.5;
-    const starCy = compact ? h * 0.22 : h * 0.245;
-    const starR = compact ? 15 : 24;
-    const minRx = Math.min(w * 0.105, compact ? 64 : 84);
-    const maxRx = Math.min(w * 0.34, compact ? 210 : 272);
-    const ryA = compact ? 13 : 20;
-    const ryB = compact ? 18 : 28;
+    const starCy = compact ? h * 0.226 : h * 0.245;
+    const starR = compact ? 21 : Math.min(58, h * 0.061);
+    const minRx = Math.min(w * 0.135, compact ? 64 : starR * 2.45);
+    const maxRx = Math.min(w * 0.34, compact ? 210 : h * 0.53);
+    const ryA = starR * (this.scenario.grazing ? 0.86 : 0.4);
+    const ryB = starR * (this.scenario.grazing ? 0.43 : 0.85);
 
     const gLeft = w * (compact ? 0.11 : 0.13);
     const gRight = w * (compact ? 0.89 : 0.87);
     const gW = gRight - gLeft;
-    const gTop = compact ? h * 0.405 : h * 0.435;
-    const gH = compact ? h * 0.225 : h * 0.24;
+    const gTop = compact ? h * 0.405 : h * 0.442;
+    const gH = compact ? h * 0.225 : h * 0.255;
 
     return { starCx, starCy, starR, minRx, maxRx, ryA, ryB, gLeft, gRight, gW, gTop, gH, compact };
   }
@@ -402,6 +407,9 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
   private snapValue(v: number, target: number, isWrap = false): number {
     const pullRad = 0.055 * this.profile.detentWellScale;
     const diff = isWrap ? wrapDiff01(target, v) : target - v;
+    // A subpixel residual at the furthest transit can prevent a lock even when
+    // both orbital controls already show a check. Seat the detent exactly.
+    if (Math.abs(diff) <= (isWrap ? 0.022 : 0.032) * this.profile.detentWellScale) return target;
     if (Math.abs(diff) < pullRad) {
       return isWrap ? wrap01(v + diff * 0.42) : clamp(v + diff * 0.42, 0, 1);
     }
@@ -413,12 +421,9 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     this.userPhase = this.snapValue(raw, this.targetPhase, true);
   }
 
-  private applyRadialOrbitDrag(which: 'orbitA' | 'orbitB', px: number, py: number): void {
-    const { starCx, starCy, minRx, maxRx, ryA, ryB } = this.getLayoutGeometry(this.width, this.height);
-    const ry = which === 'orbitA' ? ryA : ryB;
-    const dx = px - starCx;
-    const dy = (py - starCy) * (maxRx / Math.max(12, ry)) * 0.35;
-    const effR = Math.hypot(dx, dy);
+  private applyRadialOrbitDrag(which: 'orbitA' | 'orbitB', px: number): void {
+    const { starCx, minRx, maxRx } = this.getLayoutGeometry(this.width, this.height);
+    const effR = Math.abs(px - starCx) + this.gripOffset;
 
     if (which === 'orbitA') {
       const a01 = clamp((effR - minRx) / Math.max(1, maxRx * 0.86 - minRx), 0, 1);
@@ -491,7 +496,9 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
           this.activeOrbitKey = 'A';
         }
       }
-      this.applyRadialOrbitDrag(this.dragMode, px, py);
+      const base = this.dragMode === 'orbitA' ? rxA : rxB;
+      this.gripOffset = beadHitA || beadHitB ? base - Math.abs(px - g.starCx) : 0;
+      this.applyRadialOrbitDrag(this.dragMode, px);
       haptic('vernierTick', 0.45);
     }
   }
@@ -499,7 +506,7 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
   protected override onPointerMove(ev: PointerLocalEvent): void {
     if (!this.dragMode || this.stageClearTimer > 0) return;
     if (this.dragMode === 'orbitA' || this.dragMode === 'orbitB') {
-      this.applyRadialOrbitDrag(this.dragMode, ev.x, ev.y);
+      this.applyRadialOrbitDrag(this.dragMode, ev.x);
     } else if (this.dragMode === 'epochRail') {
       const g = this.getLayoutGeometry(this.width, this.height);
       this.applyEpochFromX(ev.x, g.gLeft, g.gW);
@@ -517,29 +524,34 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
   protected override onKeyDown(e: KeyboardEvent): void {
     if (this.stageClearTimer > 0) return;
     const step = e.shiftKey ? 0.05 : 0.022;
+    const nudge = (v: number, target: number, sign: number, phase = false) => {
+      // The first step out of a seated control must clear its magnetic well.
+      const offset = v === target ? Math.max(step, 0.058 * this.profile.detentWellScale) : step;
+      return this.snapValue(v + sign * offset, target, phase);
+    };
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
       this.hasInteracted = true;
-      this.userPhase = wrap01(this.userPhase - step);
+      this.userPhase = nudge(this.userPhase, this.targetPhase, -1, true);
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
       this.hasInteracted = true;
-      this.userPhase = wrap01(this.userPhase + step);
+      this.userPhase = nudge(this.userPhase, this.targetPhase, +1, true);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       this.hasInteracted = true;
       if (this.stage >= 2 && this.activeOrbitKey === 'B') {
-        this.userSpeedB = clamp(this.userSpeedB + step, 0, 1);
+        this.userSpeedB = nudge(this.userSpeedB, this.targetSpeedB, +1);
       } else {
-        this.userSpeedA = clamp(this.userSpeedA + step, 0, 1);
+        this.userSpeedA = nudge(this.userSpeedA, this.targetSpeedA, +1);
       }
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       this.hasInteracted = true;
       if (this.stage >= 2 && this.activeOrbitKey === 'B') {
-        this.userSpeedB = clamp(this.userSpeedB - step, 0, 1);
+        this.userSpeedB = nudge(this.userSpeedB, this.targetSpeedB, -1);
       } else {
-        this.userSpeedA = clamp(this.userSpeedA - step, 0, 1);
+        this.userSpeedA = nudge(this.userSpeedA, this.targetSpeedA, -1);
       }
     } else if (e.key === 'Tab' && this.stage >= 2) {
       e.preventDefault();
@@ -557,6 +569,14 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     this.cachedMatch = match;
 
     if (this.hasInteracted && this.stageClearTimer <= 0) {
+      const now = Number(this.userSpeedA === this.targetSpeedA)
+        | (Number(this.stage >= 2 && this.userSpeedB === this.targetSpeedB) << 1)
+        | (Number(this.userPhase === this.targetPhase) << 2);
+      if (now & ~this.detents) {
+        this.ctx.audio?.playTumblerClick(0.7, true);
+        haptic('vernierTick', 0.8);
+      }
+      this.detents = now;
       this.accSum += match;
       this.accCount += 1;
     }
@@ -650,14 +670,14 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
 
     // 2. Host Star (Eddington limb-darkened photosphere + soft optical PSF corona that subtly dims on transit)
     const starAlpha = clamp(1 - liveDip01 * 0.22, 0.72, 1.0);
-    drawOpticalStar(c2d, g.starCx, g.starCy, g.starR * 0.62, {
+    drawOpticalStar(c2d, g.starCx, g.starCy, g.starR * 1.65, {
       spectralClass: this.scenario.starClass,
       spikes: 6,
       alpha: starAlpha * (this.palette.mode === 'cold' ? 0.56 : 0.72),
       vibeMode: this.palette.mode,
       timeSec: this.elapsedSec,
     });
-    drawLimbDarkenedStar(c2d, g.starCx, g.starCy, g.starR, this.scenario.starClass, starAlpha);
+    drawStellarDisc(c2d, g.starCx, g.starCy, g.starR, this.scenario.starClass, starAlpha);
 
     // Calibrated equatorial radial scale ticks across orbital plane
     const eqLeft = g.starCx - g.maxRx * 1.06;
@@ -667,6 +687,8 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     c2d.lineWidth = 1;
     c2d.beginPath();
     c2d.moveTo(eqLeft, g.starCy);
+    c2d.lineTo(g.starCx - g.starR * 1.15, g.starCy);
+    c2d.moveTo(g.starCx + g.starR * 1.15, g.starCy);
     c2d.lineTo(eqRight, g.starCy);
     const scaleSteps = 12;
     for (let s = 1; s <= scaleSteps; s++) {
@@ -685,6 +707,29 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     this.drawOrbitArcHalf(c2d, g.starCx, g.starCy, rxA, g.ryA, 0, Math.PI, aLocked, this.activeOrbitKey === 'A', false);
     if (this.stage >= 2) {
       this.drawOrbitArcHalf(c2d, g.starCx, g.starCy, rxB, g.ryB, 0, Math.PI, bLocked, this.activeOrbitKey === 'B', false);
+    }
+
+    if (pAFront) {
+      drawCrescentPlanet(
+        c2d,
+        pAx,
+        pAy,
+        planetRA,
+        Math.atan2(g.starCy - pAy, g.starCx - pAx),
+        aLocked ? this.palette.lockHex : this.scenario.planetColorA,
+        '#05070e'
+      );
+    }
+    if (this.stage >= 2 && pBFront) {
+      drawCrescentPlanet(
+        c2d,
+        pBx,
+        pBy,
+        planetRB,
+        Math.atan2(g.starCy - pBy, g.starCx - pBx),
+        bLocked ? this.palette.lockHex : this.scenario.planetColorB,
+        '#05070e'
+      );
     }
 
     // Integrated Zeiss caliper beads + live orbital period tags welded directly onto orbital apses
@@ -713,33 +758,10 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
       );
     }
 
-    if (pAFront) {
-      drawCrescentPlanet(
-        c2d,
-        pAx,
-        pAy,
-        planetRA,
-        Math.atan2(g.starCy - pAy, g.starCx - pAx),
-        aLocked ? this.palette.lockHex : this.scenario.planetColorA,
-        '#05070e'
-      );
-    }
-    if (this.stage >= 2 && pBFront) {
-      drawCrescentPlanet(
-        c2d,
-        pBx,
-        pBy,
-        planetRB,
-        Math.atan2(g.starCy - pBy, g.starCx - pBx),
-        bLocked ? this.palette.lockHex : this.scenario.planetColorB,
-        '#05070e'
-      );
-    }
-
     // Star classification micro-tag cleanly above outer astrometry ring (zero planet eclipse!)
-    const starLabelY = Math.max(g.compact ? 48 : 66, g.starCy - Math.max(g.ryB * 1.25, g.starR) - 10);
+    const starLabelY = Math.max(g.compact ? 48 : 66, g.starCy - Math.max(g.ryB * 1.25, g.starR) - (g.compact ? 10 : 24));
     c2d.save();
-    c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+    c2d.font = `600 ${g.compact ? 9 : 11}px ui-monospace, SFMono-Regular, Menlo, monospace`;
     c2d.fillStyle = 'rgba(212, 228, 244, 0.62)';
     c2d.textAlign = 'center';
     c2d.fillText(this.scenario.starLabel, g.starCx, starLabelY);
@@ -783,7 +805,7 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     const baseAlpha = isBack ? (locked ? 0.42 : 0.16) : locked ? 0.85 : selected ? 0.52 : 0.34;
     c2d.strokeStyle = locked
       ? `rgba(${this.palette.lockRgb}, ${baseAlpha.toFixed(2)})`
-      : `rgba(${this.palette.secondaryRgb}, ${baseAlpha.toFixed(2)})`;
+      : `rgba(${selected ? this.palette.accentRgb : this.palette.secondaryRgb}, ${baseAlpha.toFixed(2)})`;
     c2d.lineWidth = locked ? 1.8 : selected ? 1.5 : 1.05;
     if (isBack && typeof c2d.setLineDash === 'function') {
       c2d.setLineDash([4, 5]);
@@ -809,34 +831,11 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     active: boolean
   ): void {
     c2d.save();
-    // Machined caliper bead on the orbital apse
-    c2d.fillStyle = '#050b14';
-    c2d.strokeStyle = col;
-    c2d.lineWidth = locked || active ? 1.8 : 1.4;
-    c2d.beginPath();
-    c2d.arc(x, y, locked ? 5.6 : 5.0, 0, Math.PI * 2);
-    c2d.fill();
-    c2d.stroke();
-
-    c2d.fillStyle = locked ? col : '#ffffff';
-    c2d.beginPath();
-    c2d.arc(x, y, 1.9, 0, Math.PI * 2);
-    c2d.fill();
-
-    // Subtle radial caliper bracket tick + outward drag chevron
-    c2d.strokeStyle = col;
-    c2d.globalAlpha = 0.72;
-    c2d.lineWidth = 1.2;
-    c2d.beginPath();
-    c2d.moveTo(x + side * 6, y); c2d.lineTo(x + side * 12, y);
-    c2d.moveTo(x + side * 9, y - 3); c2d.lineTo(x + side * 12, y); c2d.lineTo(x + side * 9, y + 3);
-    c2d.stroke();
-    c2d.globalAlpha = 1;
-
-    c2d.font = '600 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+    drawMachinedBezelHandle(c2d, x, y, this.compact ? 6 : 8, col, { locked, active, orientation: 'horizontal' });
+    c2d.font = `600 ${this.compact ? 10 : 13}px ui-monospace, SFMono-Regular, Menlo, monospace`;
     c2d.fillStyle = col;
     c2d.textAlign = side > 0 ? 'left' : 'right';
-    c2d.fillText(locked ? `${label} ✓` : label, x + side * 15, y + 3);
+    c2d.fillText(locked ? `${label} ✓` : label, x + side * 23, y + 4);
     c2d.restore();
   }
 
@@ -848,7 +847,7 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     liveDip01: number,
     lockedNow: boolean
   ): void {
-    const fluxMin = 0.976;
+    const fluxMin = this.stage === 3 ? 0.973 : 0.979;
     const fluxMax = 1.005;
     const mapY = (flux: number) => g.gTop + g.gH - clamp((flux - fluxMin) / (fluxMax - fluxMin), 0, 1) * g.gH;
 
@@ -871,8 +870,8 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     }
     c2d.stroke();
 
-    c2d.font = '600 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-    c2d.fillStyle = 'rgba(200, 222, 244, 0.58)';
+    c2d.font = `600 ${g.compact ? 8.5 : 11}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.fillStyle = 'rgba(213, 230, 250, 0.82)';
     c2d.textAlign = 'right';
     c2d.fillText('1.000', g.gLeft - 6, mapY(1.0) + 3);
     c2d.fillText('0.990', g.gLeft - 6, mapY(0.99) + 3);
@@ -907,7 +906,7 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
         c2d.lineTo(g.gRight, dy);
         c2d.stroke();
         c2d.setLineDash?.([]);
-        c2d.font = '600 7.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        c2d.font = `600 ${g.compact ? 7.5 : 10}px ui-monospace, SFMono-Regular, Menlo, monospace`;
         c2d.fillStyle = isDepthOk
           ? this.palette.lockHex
           : isSel
@@ -930,8 +929,6 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
       this.targetCurveXY[idx + 1] = mapY(ft);
       this.userCurveXY[idx] = x;
       this.userCurveXY[idx + 1] = mapY(fu);
-      this.residualCurveXY[idx] = x;
-      this.residualCurveXY[idx + 1] = mapY(1.0 + (fu - ft) * 0.55);
     }
 
     // Cold H%: crisp faint photometric baseline only (zero inverted ghost-dip spikes above 1.000!)
@@ -947,9 +944,10 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
       c2d.restore();
     }
 
+    drawDipResiduals(c2d, this.targetCurveXY, this.userCurveXY, g.gTop, g.gH);
     // Observed target light curve (dashed white trace)
     c2d.save();
-    c2d.strokeStyle = 'rgba(244, 248, 255, 0.56)';
+    c2d.strokeStyle = 'rgba(244, 248, 255, 0.86)';
     c2d.lineWidth = 1.9;
     c2d.lineJoin = 'round';
     c2d.lineCap = 'round';
@@ -1045,16 +1043,16 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     c2d.arc(knobX, railY, 1.8, 0, Math.PI * 2);
     c2d.fill();
 
-    c2d.font = `600 ${g.compact ? 8 : 8.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.font = `600 ${g.compact ? 9 : 11}px ui-monospace, SFMono-Regular, Menlo, monospace`;
     c2d.fillStyle = 'rgba(186, 214, 240, 0.56)';
     c2d.textAlign = 'left';
-    c2d.fillText('0°', g.gLeft, railY + 14);
+    c2d.fillText('0°', g.gLeft, railY + (g.compact ? 15 : 19));
     c2d.textAlign = 'right';
-    c2d.fillText('360°', g.gRight, railY + 14);
+    c2d.fillText('360°', g.gRight, railY + (g.compact ? 15 : 19));
     c2d.textAlign = 'center';
     c2d.fillStyle = phaseCol;
     const timing = fillCopy(COPY.timingLabel, { deg: phaseDeg });
-    c2d.fillText(phaseLocked ? `${timing} ✓` : timing, g.starCx, railY + 14);
+    c2d.fillText(phaseLocked ? `${timing} ✓` : timing, g.starCx, railY + (g.compact ? 15 : 19));
     c2d.restore();
   }
 
@@ -1066,8 +1064,8 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     this.sizeStops.length = 0;
     if (this.stage !== 3) return;
 
-    const stopW = g.compact ? 94 : 114;
-    const stopH = g.compact ? 25 : 30;
+    const stopW = g.compact ? 94 : 150;
+    const stopH = g.compact ? 25 : 42;
     const gap = g.compact ? 14 : 20;
     const totalW = SIZE_CLASSES.length * stopW + (SIZE_CLASSES.length - 1) * gap;
     const startX = (w - totalW) * 0.5;
@@ -1118,19 +1116,19 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
 
       // Scaled planet icon + radius label
       const iconR = 2.6 + i * 1.6;
-      c2d.fillStyle = selected ? col : 'rgba(205, 224, 244, 0.5)';
+      c2d.fillStyle = selected ? col : 'rgba(205, 224, 244, 0.7)';
       c2d.beginPath();
       c2d.arc(sx + 14, stopY + stopH * 0.5, iconR, 0, Math.PI * 2);
       c2d.fill();
 
-      c2d.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.font = `600 ${g.compact ? 9.5 : 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       c2d.fillStyle = selected ? '#f4f9ff' : 'rgba(212, 228, 244, 0.72)';
       c2d.textAlign = 'left';
-      c2d.fillText(`${sc.label}`, sx + 26, stopY + (g.compact ? 11.5 : 13.5));
+      c2d.fillText(`${sc.label}`, sx + (g.compact ? 26 : 31), stopY + (g.compact ? 11.5 : 18));
 
-      c2d.font = '600 7.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.font = `600 ${g.compact ? 7.5 : 10}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       c2d.fillStyle = selected ? col : 'rgba(182, 206, 228, 0.55)';
-      c2d.fillText(sc.subLabel, sx + 26, stopY + (g.compact ? 21 : 24));
+      c2d.fillText(sc.subLabel, sx + (g.compact ? 26 : 31), stopY + (g.compact ? 21 : 33));
     }
     c2d.restore();
   }

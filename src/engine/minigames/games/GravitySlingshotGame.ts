@@ -1,17 +1,18 @@
+import { drawStellarDisc } from './stellar/stellarDisc';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { getAspectFieldBox } from '../core/vernierWidgets';
-import { drawEquipotentialContours, drawOrganicDustCloud, drawPullbackHintCue } from '../render/OpticalBezelWidgets';
+import { drawCaptureLens, drawHazard, drawPullCue } from './stellar/slingshotOptics';
+import { drawEquipotentialContours } from '../render/OpticalBezelWidgets';
 import { drawGlowPolylineXY, drawGlowStroke } from '../render/OpticalDrawUtils';
-import { drawLimbDarkenedStar, drawOpticalStar } from '../render/StarPSFAtlas';
+import { drawOpticalStar } from '../render/StarPSFAtlas';
 
 const COPY = instrumentCopy('gravity_slingshot');
 import { clamp } from '../tactilePhysics';
 import type {
   CosmicPlateId,
   HudActionButtonSpec,
-  InstrumentFieldGuide,
   MinigameVariantSpec,
   SpectralClass,
 } from '../types';
@@ -53,7 +54,9 @@ const TIME_SCALE = 1.25;
 const GRAVITY_SOFTENING = 0.022;
 const GATE_FREQ = 1.2;
 const MAX_TRAIL_PTS = 96;
-const MAX_PREVIEW_PTS = 68;
+const MAX_PREVIEW_PTS = 91;
+const PULL_GAIN = 4.55;
+const STEPS_PER_DOT = 4;
 
 // 4 curated variants × 3 stages = 12 physics-verified Velocity Verlet gravitational slingshot courses
 const VARIANT_COURSES: ReadonlyArray<readonly [SlingshotStageSpec, SlingshotStageSpec, SlingshotStageSpec]> = [
@@ -247,6 +250,9 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
   private readonly previewTx = new Float32Array(MAX_PREVIEW_PTS);
   private readonly previewTy = new Float32Array(MAX_PREVIEW_PTS);
   private previewCount = 0;
+  private previewEnd: 'captured' | 'crashed' | 'flying' = 'flying';
+  private leadTime = 0;
+  private dangerIndex = -1;
 
   private readonly renderXY = new Float32Array(MAX_TRAIL_PTS * 2);
   private readonly wellDustPhase = new Float32Array(12);
@@ -354,18 +360,15 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
   }
 
   private refreshPreviewCache(): void {
-    if (!this.previewDirty) return;
+    const gate = this.stageSpec.gate;
+    if (!this.previewDirty && !gate.moveAmpX && !gate.moveAmpY) return;
     this.previewDirty = false;
-    if (!this.hasAimed || Math.hypot(this.aimVx, this.aimVy) < 0.08) {
-      this.previewCount = 0;
-      return;
-    }
-
-    const baseSamples = this.stage === 1 ? 52 : this.stage === 2 ? 38 : 28;
-    const vibeBonus = this.profile.vibe === 'warm' ? 8 : this.profile.vibe === 'cold' ? -4 : 0;
-    const totalSamples = clamp(baseSamples + vibeBonus, 18, MAX_PREVIEW_PTS - 1);
-    const subPerSample = 4; // 4 * (1/120) = 1/30s per preview dot
-
+    this.previewEnd = 'flying';
+    this.dangerIndex = -1;
+    this.previewCount = 0;
+    if (!this.hasAimed || Math.hypot(this.aimVx, this.aimVy) < 0.08) return;
+    const totalSamples = this.profile.vibe === 'warm' ? 90 : this.profile.vibe === 'cold' ? 62 : 76;
+    let closest = Infinity;
     const acc0 = this.evalAccel(this.stageSpec.launcher.tx, this.stageSpec.launcher.ty);
     const sim = {
       tx: this.stageSpec.launcher.tx,
@@ -380,35 +383,28 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
     this.previewTy[0] = sim.ty;
     let count = 1;
 
-    const wells = this.stageSpec.wells;
-    const hazards = this.stageSpec.hazards;
-
     for (let i = 0; i < totalSamples; i++) {
-      let stopped = false;
-      for (let s = 0; s < subPerSample; s++) {
+      for (let j = 0; j < STEPS_PER_DOT; j++) {
         this.stepVerlet(sim);
-        for (let w = 0; w < wells.length; w++) {
-          if (Math.hypot(sim.tx - wells[w].tx, sim.ty - wells[w].ty) <= wells[w].radius) {
-            stopped = true;
-            break;
-          }
+        const t = (i * STEPS_PER_DOT + j + 1) * FIXED_DT / TIME_SCALE;
+        const future = this.getGatePosAt(this.simClockSec + t);
+        const distance = Math.hypot(sim.tx - future.tx, sim.ty - future.ty);
+        if (distance < closest) {
+          this.leadTime = t;
+          closest = distance;
         }
-        if (stopped) break;
-        for (let d = 0; d < hazards.length; d++) {
-          if (Math.hypot(sim.tx - hazards[d].tx, sim.ty - hazards[d].ty) <= hazards[d].radius) {
-            stopped = true;
-            break;
+        this.previewEnd = this.collision(sim.tx, sim.ty, distance);
+        if (this.previewEnd !== 'flying') {
+          if (this.previewEnd === 'crashed') {
+            this.dangerIndex = this.stageSpec.hazards.findIndex(d => Math.hypot(sim.tx - d.tx, sim.ty - d.ty) <= d.radius);
           }
-        }
-        if (stopped || sim.tx < -0.05 || sim.tx > 1.8 || sim.ty < -0.05 || sim.ty > 1.05) {
-          stopped = true;
           break;
         }
       }
       this.previewTx[count] = sim.tx;
       this.previewTy[count] = sim.ty;
       count++;
-      if (stopped) break;
+      if (this.previewEnd !== 'flying') break;
     }
     this.previewCount = count;
   }
@@ -425,7 +421,7 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
     const dx = this.dragAnchorTx - curTx;
     const dy = this.dragAnchorTy - curTy;
     const dist = Math.hypot(dx, dy);
-    if (dist < 0.045) {
+    if (dist < 0.031) {
       this.pullCancelZone = true;
       this.hasAimed = false;
       this.previewDirty = true;
@@ -433,7 +429,7 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
     }
     this.pullCancelZone = false;
     this.hasAimed = true;
-    const mag = clamp(dist * 2.85, 0.34, 1.38);
+    const mag = clamp(dist * PULL_GAIN, 0.34, 1.38);
     this.aimVx = (dx / dist) * mag;
     this.aimVy = (dy / dist) * mag;
     this.previewDirty = true;
@@ -449,18 +445,11 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
     const tx = (ev.x - box.left) / box.scale;
     const ty = (ev.y - box.top) / box.scale;
 
-    // Unified slingshot pullback: pressing near launcher anchors at launcher;
-    // pressing anywhere else anchors right under your touch so there is NEVER a surprise 180° flip!
-    const distToLauncher = Math.hypot(tx - this.stageSpec.launcher.tx, ty - this.stageSpec.launcher.ty);
-    if (distToLauncher < 0.24) {
-      this.dragAnchorTx = this.stageSpec.launcher.tx;
-      this.dragAnchorTy = this.stageSpec.launcher.ty;
-      this.setAimFromPullback(tx, ty);
-    } else {
-      this.dragAnchorTx = tx;
-      this.dragAnchorTy = ty;
-      this.pullCancelZone = true;
-    }
+    // Anchor to the actual press. Clicking near the launcher and releasing
+    // without pulling should never launch a probe or cost a mastery attempt.
+    this.dragAnchorTx = tx;
+    this.dragAnchorTy = ty;
+    this.setAimFromPullback(tx, ty);
     haptic('vernierTick', 0.42);
   }
 
@@ -488,7 +477,8 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
   }
 
   protected override onKeyDown(e: KeyboardEvent): void {
-    if (this.stageClearTimer > 0) return;
+    if (this.stageClearTimer > 0 || this.isDraggingAim || this.probeActive) return;
+    if (!e.key.startsWith('Arrow') && e.key !== 'Enter' && e.code !== 'Space') return;
     if (!this.hasAimed) {
       this.hasAimed = true;
       const g = this.stageSpec.gate;
@@ -498,7 +488,7 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
       this.aimVy = Math.sin(ang) * 0.92;
       this.previewDirty = true;
     }
-    const step = e.shiftKey ? 0.025 : 0.06;
+    const step = e.shiftKey ? 0.005 : 0.04;
     let moved = false;
     if (e.key === 'ArrowUp') {
       e.preventDefault();
@@ -611,18 +601,15 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
     }
 
     const gate = this.getGatePosAt(this.simClockSec);
-    if (Math.hypot(this.probeTx - gate.tx, this.probeTy - gate.ty) <= this.getEffectiveGateRadius()) {
-      return 'captured';
-    }
+    return this.collision(this.probeTx, this.probeTy, Math.hypot(this.probeTx - gate.tx, this.probeTy - gate.ty));
+  }
 
-    const hitWell = wells.some((w) => Math.hypot(this.probeTx - w.tx, this.probeTy - w.ty) <= w.radius);
-    const hitDust = this.stageSpec.hazards.some(
-      (d) => Math.hypot(this.probeTx - d.tx, this.probeTy - d.ty) <= d.radius
-    );
-    const outBounds =
-      this.probeTx < -0.08 || this.probeTx > 1.84 || this.probeTy < -0.08 || this.probeTy > 1.08;
-
-    return hitWell || hitDust || outBounds ? 'crashed' : 'flying';
+  private collision(x: number, y: number, distanceToGate: number): 'captured' | 'crashed' | 'flying' {
+    if (distanceToGate <= this.getEffectiveGateRadius()) return 'captured';
+    if (x < -0.08 || x > 1.84 || y < -0.08 || y > 1.08) return 'crashed';
+    for (const w of this.stageSpec.wells) if (Math.hypot(x - w.tx, y - w.ty) <= w.radius) return 'crashed';
+    for (const d of this.stageSpec.hazards) if (Math.hypot(x - d.tx, y - d.ty) <= d.radius) return 'crashed';
+    return 'flying';
   }
 
   protected override onUpdate(dt: number): void {
@@ -744,13 +731,17 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
       starOpacity: 0.74,
     });
 
-    // Organic Multi-Layered Molecular Dust Cloud Hazards (ZERO dashed arcade circles or colliding text!)
+    const aiming = !this.probeActive && this.stageClearTimer <= 0 && this.hasAimed;
+    if (aiming) this.refreshPreviewCache();
+    const ready = aiming && this.previewEnd === 'captured';
+    const warning = aiming && this.previewEnd === 'crashed';
+    // The amber silhouette traces the same radius used for collision.
     for (let i = 0; i < this.stageSpec.hazards.length; i++) {
       const d = this.stageSpec.hazards[i];
       const px = toPxX(d.tx);
       const py = toPxY(d.ty);
       const rPx = d.radius * box.scale;
-      drawOrganicDustCloud(c2d, px, py, rPx * 1.12, i + 1.3 + this.stage, this.palette.mode === 'cold' ? '120, 178, 212' : '212, 124, 68', 0.94);
+      drawHazard(c2d, px, py, rPx, i + this.stage, warning && this.dangerIndex === i);
       c2d.save();
       c2d.strokeStyle = this.palette.mode === 'cold' ? 'rgba(150, 208, 238, 0.34)' : 'rgba(255, 168, 112, 0.34)';
       c2d.lineWidth = 0.85;
@@ -758,7 +749,7 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
       c2d.moveTo(px, py + rPx * 0.96);
       c2d.lineTo(px, py + rPx * 1.18);
       c2d.stroke();
-      c2d.font = '600 7.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.font = `600 ${this.compact ? 9 : 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       c2d.fillStyle = this.palette.mode === 'cold' ? 'rgba(176, 222, 246, 0.72)' : 'rgba(255, 198, 148, 0.72)';
       c2d.textAlign = 'center';
       c2d.fillText('τ > 4.2 · EXTINCTION', px, py + rPx * 1.18 + 10);
@@ -805,8 +796,7 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
       const wy = toPxY(well.ty);
       const rPx = well.radius * box.scale;
 
-      drawLimbDarkenedStar(c2d, wx, wy, rPx, well.spectral, 0.96);
-      drawOpticalStar(c2d, wx, wy, rPx * 1.05, {
+      drawOpticalStar(c2d, wx, wy, rPx * 1.62, {
         spectralClass: well.spectral,
         spikes: 6,
         alpha: 0.9,
@@ -814,9 +804,10 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
         timeSec: this.elapsedSec,
       });
 
+      drawStellarDisc(c2d, wx, wy, rPx, well.spectral);
       drawEquipotentialContours(c2d, wx, wy, rPx, this.palette.accentRgb, 4, this.elapsedSec);
       c2d.save();
-      c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.font = `600 ${this.compact ? 9 : 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       c2d.fillStyle = `rgba(${this.palette.secondaryRgb}, 0.8)`;
       c2d.textAlign = 'center';
       c2d.fillText(`${well.massSolar.toFixed(1)} M☉`, wx, wy - rPx * 1.45 - 8);
@@ -866,6 +857,7 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
     const gx = toPxX(gate.tx);
     const gy = toPxY(gate.ty);
     const gateR = this.getEffectiveGateRadius() * box.scale;
+    drawCaptureLens(c2d, gx, gy, gateR, this.elapsedSec, this.palette.lockRgb, ready);
     c2d.save();
     c2d.strokeStyle = `rgba(${this.palette.lockRgb}, ${this.stageClearTimer > 0 ? '0.68' : '0.26'})`;
     c2d.lineWidth = 0.9;
@@ -909,11 +901,9 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
 
     // Dirty-cached Velocity Verlet Preview Arc + timed arrival ticks + moving-gate phase-lead ghost!
     if (!this.probeActive && this.stageClearTimer <= 0 && this.hasAimed) {
-      this.refreshPreviewCache();
       if (this.previewCount >= 2) {
         if (gSpec.moveAmpX > 0 || gSpec.moveAmpY > 0) {
-          const arrivalTimeSec = ((this.previewCount - 1) * (4 * FIXED_DT)) / TIME_SCALE;
-          const futureGate = this.getGatePosAt(this.simClockSec + arrivalTimeSec);
+          const futureGate = this.getGatePosAt(this.simClockSec + this.leadTime);
           c2d.save();
           c2d.strokeStyle = `rgba(${this.palette.lockRgb}, 0.42)`;
           c2d.lineWidth = 1.15;
@@ -926,8 +916,9 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
         }
 
         c2d.save();
-        c2d.strokeStyle = this.palette.secondaryHex;
-        c2d.globalAlpha = this.isDraggingAim ? 0.86 : 0.48;
+        const line = ready ? this.palette.lockHex : this.palette.secondaryHex;
+        c2d.strokeStyle = line;
+        c2d.globalAlpha = this.isDraggingAim ? 0.96 : 0.76;
         c2d.lineWidth = 1.7;
         c2d.setLineDash([4, 5]);
         c2d.beginPath();
@@ -938,7 +929,20 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
         c2d.stroke();
         c2d.setLineDash([]);
 
-        // Time-of-flight cadence beads every ~0.25s along preview arc
+        const endX = toPxX(this.previewTx[this.previewCount - 1]);
+        const endY = toPxY(this.previewTy[this.previewCount - 1]);
+        c2d.strokeStyle = warning ? '#ff8b67' : line;
+        c2d.lineWidth = 2;
+        c2d.beginPath();
+        if (warning) {
+          c2d.moveTo(endX - 6, endY - 6); c2d.lineTo(endX + 6, endY + 6);
+          c2d.moveTo(endX - 6, endY + 6); c2d.lineTo(endX + 6, endY - 6);
+        } else {
+          c2d.arc(endX, endY, ready ? 8 : 4, 0, Math.PI * 2);
+        }
+        c2d.stroke();
+
+        // Equal time intervals show where the probe gains speed.
         c2d.fillStyle = this.palette.accentHex;
         for (let i = 8; i < this.previewCount; i += 8) {
           c2d.beginPath();
@@ -953,7 +957,9 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
     const lx = toPxX(this.stageSpec.launcher.tx);
     const ly = toPxY(this.stageSpec.launcher.ty);
     c2d.save();
-    if (!this.hasAimed && !this.probeActive) drawPullbackHintCue(c2d, lx, ly, this.elapsedSec, this.palette.accentHex, this.palette.accentRgb, this.palette.secondaryHex, this.palette.secondaryRgb);
+    if (!this.hasAimed && !this.probeActive) {
+      drawPullCue(c2d, lx, ly, Math.atan2(gy - ly, gx - lx), this.elapsedSec, this.palette.accentHex, this.compact);
+    }
 
     // Graduated 12-tick Zeiss Δv compass bezel
     c2d.strokeStyle = `rgba(${this.palette.secondaryRgb}, 0.34)`;
@@ -973,8 +979,8 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
     c2d.stroke();
 
     if (!this.probeActive && this.stageClearTimer <= 0 && this.hasAimed) {
-      const pullX = lx - this.aimVx * 34;
-      const pullY = ly - this.aimVy * 34;
+      const pullX = lx - this.aimVx * box.scale / PULL_GAIN;
+      const pullY = ly - this.aimVy * box.scale / PULL_GAIN;
       const aimAng = Math.atan2(this.aimVy, this.aimVx);
       c2d.strokeStyle = 'rgba(255, 255, 255, 0.45)';
       c2d.lineWidth = 1.3;
@@ -1002,7 +1008,7 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
       c2d.fill();
 
       const dvKmS = (Math.hypot(this.aimVx, this.aimVy) * 14.5).toFixed(1);
-      c2d.font = '600 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.font = `600 ${this.compact ? 9 : 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       c2d.fillStyle = this.palette.secondaryHex;
       c2d.textAlign = 'center';
       c2d.fillText(`Δv ${dvKmS} km/s`, lx, ly - 22);
@@ -1071,7 +1077,7 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
     // Cold/Balanced live periapsis telemetry readout
     if (this.profile.showNumericDeltas && this.probeActive && this.probeMinWellDist < 2) {
       c2d.save();
-      c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.font = `600 ${this.compact ? 9 : 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       c2d.fillStyle = this.palette.secondaryHex;
       c2d.textAlign = 'left';
       c2d.fillText(
@@ -1141,21 +1147,8 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
       proofFragmentSuffix: 'slingshot',
       dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
       telemetrySummary: `${this.activeVariant?.label ?? 'Slingshot'} · ${this.wrongTapCount} retries`,
-      physicalPrinciple: 'Keplerian Gravity-Assist Slingshot, Oberth Periapsis Boost & Roche Equipotentials',
+      physicalPrinciple: this.getFieldGuide().physicalPrinciple,
       thresholds: { maxCleanMistakes: 3, mistakePenalty: 0.06 },
     });
-  }
-
-  getFieldGuide(): InstrumentFieldGuide {
-    return {
-      title: this.title,
-      physicalPrinciple:
-        'Spacecraft accelerate through close periapsis swings around stellar gravity wells (vis-viva speed boost / Oberth regime) and thread Lagrange saddle corridors around dust hazards.',
-      goalSummary:
-        'Pull back to aim and release to curve the light-probe into the emerald collector gate across 3 distinct gravitational courses.',
-      controlsDesktop: 'Click and pull back anywhere to preview your Verlet trajectory, then release to fire (pull back to origin to cancel; Arrows + Space also work).',
-      controlsTouch: 'Touch and pull back to aim your curved arc, then release to launch; release gently inside the ring to cancel.',
-      warmthEffect: 'Warm H% widens collector capture pockets and extends preview arcs; Cold H% tightens pockets and displays live v / rp AU readouts.',
-    };
   }
 }
