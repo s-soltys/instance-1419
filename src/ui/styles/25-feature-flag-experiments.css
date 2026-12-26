@@ -9,3 +9,15 @@
 html[data-flag-wake-blur] .stage:has(#boot-screen[data-boot-visual='prologue_assistant']) .dream-visual-pane {
   animation: i1419-wake-blur 3.6s cubic-bezier(0.3, 0, 0.2, 1) both;
 }
+
+/* sleep-dim: the sleep button waits in grey until the shift's required targets are logged, then fades to amber. */
+html[data-flag-sleep-dim] #btn-enter-dream {
+  transition: color 1.4s ease-out, border-color 0.2s, opacity 0.2s;
+}
+html[data-flag-sleep-dim] #btn-enter-dream.is-gated {
+  color: rgba(204, 214, 226, 0.5);
+}
+html[data-flag-sleep-dim] #btn-enter-dream.is-gated:hover {
+  color: rgba(224, 232, 242, 0.8);
+  border-bottom-color: var(--hairline-strong);
+}

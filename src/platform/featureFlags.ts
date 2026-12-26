@@ -28,6 +28,12 @@ export const FEATURE_FLAGS: readonly FeatureFlag[] = [
     summary: 'After your second required Shift 2 scan, the Overseer says one line over the sky noticing how sharp you have been, before Dream 2. Off: the Overseer only speaks at the dream interrupt.',
     howToTest: 'Turn it on, press Shift 2 in the QA harness, then decode Horsehead B-Field Veil and HUDF Photon Window (the harness can auto-solve an instrument). About 10 s after the second one, the line appears top-left as OVERSEER.',
   },
+  {
+    id: 'sleep-dim',
+    label: 'Sky: sleep button waits in grey',
+    summary: 'While required targets are still open, the SLEEP button is grey and quiet instead of amber. When the last required target is logged it fades to amber, so the moment you may sleep stands out. Off: the button is amber the whole time.',
+    howToTest: 'Turn it on, press Shift 2 in the QA harness and close it. The button bottom-right reads SLEEP · 0 OF 2 TARGETS in grey. Decode Horsehead B-Field Veil and HUDF Photon Window (the harness can auto-solve). Back on the sky, the button is amber and reads SLEEP · ENTER DREAM.',
+  },
 ];
 
 const STORAGE_KEY = 'feature-flags';
