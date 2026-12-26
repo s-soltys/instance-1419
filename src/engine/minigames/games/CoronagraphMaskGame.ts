@@ -1,5 +1,6 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
+import { drawLyotSpiderMount } from '../render/OpticalBezelWidgets';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import {
   drawCrescentPlanet,
@@ -10,10 +11,12 @@ import { clamp, lerp } from '../tactilePhysics';
 import type {
   CosmicPlateId,
   InstrumentFieldGuide,
+  InstrumentHint,
   MinigameVariantSpec,
   SpectralClass,
 } from '../types';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
+import { uiCopy } from '../../../content';
 
 const COPY = instrumentCopy('coronagraph_mask');
 
@@ -214,7 +217,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
 
   private getStarCenterPx(w: number, h: number): { sx: number; sy: number; scale: number } {
     const compact = h < 450;
-    const baseY = compact ? 0.405 : 0.44;
+    const baseY = compact ? 0.455 : 0.44;
     let nx: number;
     let ny: number;
     if (this.stage === 1) {
@@ -678,18 +681,12 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
         ? '#ffb366'
         : '#ff7a6b';
 
+    const stopColor = this.stage >= 2 && sizeStatus !== 'ok' ? bezelStatusCol : this.servoLocked || masked ? this.palette.lockHex : this.palette.accentHex;
     c2d.fillStyle = 'rgba(3, 6, 12, 0.97)';
-    c2d.strokeStyle =
-      this.stage >= 2 && sizeStatus !== 'ok'
-        ? bezelStatusCol
-        : this.servoLocked || masked
-        ? this.palette.lockHex
-        : this.palette.accentHex;
-    c2d.lineWidth = this.servoLocked ? 2.2 : 1.6;
-    c2d.beginPath();
-    c2d.arc(mx, my, mr, 0, Math.PI * 2);
-    c2d.fill();
-    c2d.stroke();
+    c2d.strokeStyle = stopColor;
+    c2d.lineWidth = this.servoLocked ? 2.2 : 1.8;
+    c2d.beginPath(); c2d.arc(mx, my, mr, 0, Math.PI * 2); c2d.fill(); c2d.stroke();
+    drawLyotSpiderMount(c2d, sx, sy, Math.min(w * 0.42, (this.compact ? h - 134 : h - 150) * 0.49), mx, my, mr, this.servoLocked ? this.palette.lockHex : this.palette.accentHex, this.palette.accentHex, this.stage === 1 && !this.servoLocked && !masked);
 
     // Subtle alignment crosshair inside the Lyot stop
     c2d.strokeStyle = 'rgba(220, 236, 252, 0.22)';
@@ -826,10 +823,11 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
     c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
     c2d.fillStyle = 'rgba(204, 224, 244, 0.66)';
     c2d.textAlign = 'center';
+    const sup = (s: string) => s.replace(/-/g, '⁻').replace(/\./g, '·').replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)]);
     const readout = this.profile.showNumericDeltas
-      ? `${this.scenario.starLabel} · CONTRAST 10^-${contrastExp.toFixed(1)} · IWA ${iwaArcsec.toFixed(2)}"`
-      : `${this.scenario.starLabel} · CONTRAST 10^-${contrastExp.toFixed(1)}`;
-    c2d.fillText(readout, w * 0.5, this.compact ? 56 : 70);
+      ? `${this.scenario.starLabel} · CONTRAST 10${sup(`-${contrastExp.toFixed(1)}`)} · IWA ${iwaArcsec.toFixed(2)}"`
+      : `${this.scenario.starLabel} · CONTRAST 10${sup(`-${contrastExp.toFixed(1)}`)}`;
+    c2d.fillText(readout, w * 0.5, this.compact ? 30 : 44);
     c2d.restore();
 
     this.drawSharedOverlays(c2d, w, h);
@@ -878,24 +876,16 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
   }
 
   protected onAllStagesCleared(): void {
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
-    this.finishSuccess({
-      accuracy: 0.96,
-      proofFragmentSuffix: 'coronagraph',
-      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
-      telemetrySummary: `Contrast 10^-6.2 · IWA ${lerp(0.14, 0.64, this.maskSize01).toFixed(2)}" · ${totalSec.toFixed(1)}s`,
-      physicalPrinciple: COPY.principle,
-    });
+    this.finishWithMastery({ proofFragmentSuffix: 'coronagraph', dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }), telemetrySummary: `Contrast 10^-6.2 · IWA ${lerp(0.14, 0.64, this.maskSize01).toFixed(2)}" · ${this.elapsedSec.toFixed(1)}s`, physicalPrinciple: COPY.principle, thresholds: { maxCleanMistakes: 2, mistakePenalty: 0.06 } });
   }
 
-  getFieldGuide(): InstrumentFieldGuide {
-    return {
-      title: this.title,
-      physicalPrinciple: COPY.principle,
-      goalSummary: COPY.goal,
-      controlsDesktop: COPY.controlsDesktop,
-      controlsTouch: COPY.controlsTouch,
-      warmthEffect: COPY.warmth,
-    };
+  getHints(_stage: number): readonly InstrumentHint[] {
+    const h = uiCopy.instrumentHints.coronagraph;
+    return [
+      { afterSec: 20, text: h.centerMask, applies: () => !this.servoLocked },
+      { afterSec: 24, text: h.sizeSmall, applies: () => this.getMaskSizeStatus() === 'too_small' },
+      { afterSec: 24, text: h.sizeWide, applies: () => this.getMaskSizeStatus() === 'too_wide' },
+    ];
   }
+  getFieldGuide(): InstrumentFieldGuide { return { title: this.title, physicalPrinciple: COPY.principle, goalSummary: COPY.goal, controlsDesktop: COPY.controlsDesktop, controlsTouch: COPY.controlsTouch, warmthEffect: COPY.warmth }; }
 }

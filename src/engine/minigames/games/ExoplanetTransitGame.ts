@@ -599,10 +599,10 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     const lockedNow = match >= this.getMatchThreshold() && (this.stage < 3 || this.userSizeIdx === this.targetSizeIdx);
 
     this.drawBackdropAndAmbient(c2d, w, h, {
-      blurPx: 4,
-      alpha: 0.46,
-      brightness: 0.8,
-      tintAlpha: 0.46,
+      blurPx: 3.5,
+      alpha: 0.62,
+      brightness: 0.88,
+      tintAlpha: 0.38,
       reticleDuck: { cx: g.starCx, cy: g.starCy, r: g.maxRx * 0.72 },
     });
 
@@ -823,13 +823,13 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     c2d.arc(x, y, 1.9, 0, Math.PI * 2);
     c2d.fill();
 
-    // Subtle radial caliper bracket tick
+    // Subtle radial caliper bracket tick + outward drag chevron
     c2d.strokeStyle = col;
     c2d.globalAlpha = 0.72;
     c2d.lineWidth = 1.2;
     c2d.beginPath();
-    c2d.moveTo(x + side * 6, y);
-    c2d.lineTo(x + side * 12, y);
+    c2d.moveTo(x + side * 6, y); c2d.lineTo(x + side * 12, y);
+    c2d.moveTo(x + side * 9, y - 3); c2d.lineTo(x + side * 12, y); c2d.lineTo(x + side * 9, y + 3);
     c2d.stroke();
     c2d.globalAlpha = 1;
 
@@ -934,18 +934,15 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
       this.residualCurveXY[idx + 1] = mapY(1.0 + (fu - ft) * 0.55);
     }
 
-    // Cold H%: crisp faint photometric residual hairline
+    // Cold H%: crisp faint photometric baseline only (zero inverted ghost-dip spikes above 1.000!)
     if (this.profile.showNumericDeltas) {
       c2d.save();
-      c2d.strokeStyle = 'rgba(158, 232, 255, 0.24)';
-      c2d.lineWidth = 1;
-      c2d.lineJoin = 'round';
-      c2d.lineCap = 'round';
+      c2d.strokeStyle = 'rgba(158, 232, 255, 0.2)';
+      c2d.lineWidth = 0.9;
+      c2d.setLineDash?.([3, 4]);
       c2d.beginPath();
-      c2d.moveTo(this.residualCurveXY[0], this.residualCurveXY[1]);
-      for (let i = 1; i <= CURVE_SAMPLES; i++) {
-        c2d.lineTo(this.residualCurveXY[i * 2], this.residualCurveXY[i * 2 + 1]);
-      }
+      c2d.moveTo(g.gLeft, mapY(1.0));
+      c2d.lineTo(g.gRight, mapY(1.0));
       c2d.stroke();
       c2d.restore();
     }
@@ -1165,12 +1162,11 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
 
   protected onAllStagesCleared(): void {
     const avgAcc = clamp(this.accCount > 0 ? this.accSum / this.accCount : 0.94, 0.78, 1.0);
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
-    this.finishSuccess({
-      accuracy: avgAcc,
+    this.finishWithMastery({
+      basePrecision01: avgAcc,
       proofFragmentSuffix: 'transit',
       dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
-      telemetrySummary: `Light-Curve Fit ${(avgAcc * 100).toFixed(0)}% · ${totalSec.toFixed(1)}s`,
+      telemetrySummary: `Light-Curve Fit ${(avgAcc * 100).toFixed(0)}% · ${this.elapsedSec.toFixed(1)}s`,
       physicalPrinciple: COPY.principle,
     });
   }

@@ -156,6 +156,24 @@
       "directionRed": "right, toward red",
       "directionBlue": "left, toward blue",
       "nudge": "A gap marker shows each line that's off. Keep the same elements and nudge the slider until every line turns green."
+    },
+    "horizonSeam": {
+      "flipFirst": "The spiral arms wind the wrong way. Press Mirror Flip so the left lens matches the right.",
+      "rotateNext": "The handedness matches. Turn the outer rim of the left lens until the top notch meets the green tick.",
+      "scaleNext": "On the outer ring, resize the left lens until the galaxy spacing matches the right."
+    },
+    "coronagraph": {
+      "centerMask": "Drag the black disc directly over the bright star until the ring lights up.",
+      "sizeSmall": "Light is still leaking past the rim. Drag the outer ring outward slightly to widen the disc.",
+      "sizeWide": "The disc is covering an inner planet. Pull the outer ring inward slightly to reveal it."
+    },
+    "dispersion": {
+      "rotate": "Drag the prism to sweep both beams together toward the open rings.",
+      "spread": "Drag along the outer curved arc to widen or narrow the fan between red and violet."
+    },
+    "radio": {
+      "crossBeams": "Drag each parabolic dish until its glowing cone points straight across the pulsing beacon.",
+      "ghostHint": "Ignore the faint dashed echo — lock every dish on the brightest ringed hotspot."
     }
   },
   "instruments": {
@@ -173,14 +191,14 @@
       "warmth": "When warm, the comet moves slowly, almost like music. When cold, it moves faster and shows catalogue numbers."
     },
     "lens_focus": {
-      "outer": "DRAG THE BIG RING UNTIL ITS COLORED ARCS MEET THEIR TICKS",
-      "middle": "LINE UP THE NEXT RING IN · TWIST THE FOCUS RING{orScroll} UNTIL SHARP",
-      "core": "LINE UP THE CENTER · TWIST THE FOCUS RING{orScroll} UNTIL SHARP",
-      "coreSeam": "LINE UP THE CENTER · TWIST THE FOCUS RING{orScroll} UNTIL THE HONEYCOMB IS SHARP",
-      "orScroll": " OR SCROLL",
-      "nowFocus": "RING LINED UP · NOW TWIST THE FOCUS RING{orScroll} UNTIL SHARP",
-      "nowTurn": "SHARP · NOW TURN THE RING UNTIL ITS COLORED ARCS MEET THEIR TICKS",
-      "hold": "LINED UP AND SHARP · HOLD STILL",
+      "outer": "Drag the outer ring until its star ticks line up with the rim markers.",
+      "middle": "Line up the next ring in, then twist the focus ring{orScroll} until sharp.",
+      "core": "Line up the center ring, then twist the focus ring{orScroll} until sharp.",
+      "coreSeam": "Line up the center ring, then twist the focus ring{orScroll} until the grid is sharp.",
+      "orScroll": " or scroll",
+      "nowFocus": "Ring lined up — now twist the focus ring{orScroll} until sharp.",
+      "nowTurn": "Focus sharp — now turn the ring until its colored arcs meet their ticks.",
+      "hold": "Lined up and sharp — hold still.",
       "dossier": "All four lens rings lined up and focused on {target} ({tag}).",
       "principle": "A heavy cluster of galaxies bends the light behind it into smeared arcs. Turning the rings undoes the bend, and the focus ring clears the blur.",
       "goal": "Line up four rings, from the outside in, so each colored arc meets its tick on the rim. From the second ring on, also twist the focus ring until the image is sharp.",
@@ -273,6 +291,85 @@
       "warmth": "When warm, near matches snap into place. When cold, you need a closer fit, and the readout shows how far off you are.",
       "brightnessLabel": "BRIGHTNESS",
       "timingLabel": "TIMING {deg}°"
+    },
+    "wave_shaper": {
+      "s1": "Drag the top and bottom knobs until your wave matches the dashed line.",
+      "s2": "Now match the wave's height too, using the side rail.",
+      "s3": "Match the spacing, timing, height, and subtle bend until both lines merge.",
+      "lock": "Hold still — locking the wave.",
+      "dossier": "Carina light wave matched cleanly across all three passes on {target}."
+    },
+    "radio_triangulation": {
+      "s1": "Turn both dishes until their beams cross on the bright pulsing source.",
+      "s2": "Follow the bright cross-spot while ignoring the fainter echo.",
+      "s3": "Line up all three dishes on the steady source until the signal locks.",
+      "dossier": "Radio dishes triangulated a clean fix on {target}."
+    },
+    "multiband_loupe": {
+      "s1": "Switch bands and sweep the lens to uncover hidden stars behind the dust.",
+      "s2": "Compare visible and infrared views to tap every hidden core.",
+      "s3": "Cross-check all three bands and skip the false foreground specks.",
+      "dossier": "Multi-band sweep cleared the dust veil around {target}."
+    },
+    "binary_mass_scale": {
+      "s1": "Slide the orbiting star in or out until both stars balance on the pivot.",
+      "s2": "Match both the distance and orbital pace until the wobble settles.",
+      "s3": "Weigh the unseen companion by balancing the orbit around the center dot.",
+      "dossier": "Binary mass ratio balanced cleanly on {target}."
+    },
+    "cepheid_ladder": {
+      "s1": "Match the pulsing star's curve to the reference card with the same rhythm.",
+      "s2": "Compare the steep rise and slow fade to pick the right distance rung.",
+      "s3": "Ignore the odd overtone wave and match the true pulsing period.",
+      "dossier": "Pulsing star matched to its distance rung on {target}."
+    },
+    "gravity_slingshot": {
+      "s1": "Pull back from the launch ring to curve around the star into the green gate.",
+      "s2": "Skim close to the star for speed while steering clear of the dense dust.",
+      "s3": "Thread past both gravity wells into the capture gate.",
+      "dossier": "Slingshot trajectory cleared cleanly through {target}."
+    },
+    "supernova_echoes": {
+      "s1": "Drag the crosshair and ping until the rings curve cleanly against every echo arc.",
+      "s2": "Ignore the false echo and center the ring on the real blast.",
+      "s3": "Rewind the echo shells back together until they meet at the flash.",
+      "dossier": "Light-echo rings traced back to their blast center on {target}."
+    },
+    "light_dispersion": {
+      "s1": "Turn the prism until the red and violet beams hit both open rings.",
+      "s2": "Aim the split rays through the gap and into both collector rings.",
+      "s3": "Steer the prism cleanly past the dust block so every band arrives together.",
+      "dossier": "Split light guided cleanly across all bands on {target}."
+    },
+    "michelson_fringe": {
+      "s1": "Slide the delay rail until crisp bright rings bloom inside the lens.",
+      "s2": "Track the gentle drift so the rings stay bright and centered.",
+      "s3": "Balance both delay rails until the fringe pattern hits full contrast.",
+      "dossier": "Twin light paths matched cleanly to lock fringes on {target}."
+    },
+    "einstein_cross": {
+      "s1": "Watch the top pulse shape, then tap the stars flashing the same rhythm.",
+      "s2": "The copies flash out of sync — match their shape, not their timing.",
+      "s3": "Ignore the steady drifters and mark every delayed copy of the quasar.",
+      "dossier": "Delayed mirage copies matched back to the same source on {target}."
+    },
+    "blink_spotter": {
+      "s1": "Watch the star step through frames 1 to 3, then tap where it lands in frame 4.",
+      "s2": "Follow the curved pull from frame to frame and place frame 4 on the path.",
+      "s3": "Track the speeding star carefully and click its next position.",
+      "dossier": "Predicted the next frame cleanly on {target}."
+    },
+    "horizon_seam_stitcher": {
+      "s1": "Drag the southern lens onto the northern field until matching galaxies fuse.",
+      "s2": "Rotate the lens ring while dragging so the tilted galaxies overlap 1:1.",
+      "s3": "Mirror-flip, rotate, and align the patch to lock the horizon seam.",
+      "dossier": "Opposing sky patches fused across the 93-BLY horizon on {target}."
+    },
+    "parallax_depth": {
+      "s1": "Watch how far each star swings back and forth, then tap the closest ones.",
+      "s2": "Pick only the middle-depth stars — skip the fast foreground and still backdrop.",
+      "s3": "Spot the star drifting straight instead of swinging back and forth.",
+      "dossier": "Depth layers separated cleanly on {target}."
     }
   }
 }

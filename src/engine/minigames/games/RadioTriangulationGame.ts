@@ -1,12 +1,17 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawFeatheredRadioLobe, drawOutwardRadarWavefronts } from '../render/InstrumentSprites';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
+import { uiCopy } from '../../../content';
+import { drawZeissBezel } from '../render/OpticalBezelWidgets';
 import { drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
+const COPY = instrumentCopy('radio_triangulation');
 import { drawOpticalStar } from '../render/StarPSFAtlas';
 import { angleDiffRad, clamp, lerp, SpringActuator, wrapAngleRad } from '../tactilePhysics';
 import type {
   CosmicPlateId,
   InstrumentFieldGuide,
+  InstrumentHint,
   MinigameVariantSpec,
 } from '../types';
 
@@ -218,11 +223,11 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
   private getGeometry(w: number, h: number) {
     const compact = h < 450;
     const radius = compact
-      ? Math.min(w * 0.28, h * 0.305)
+      ? Math.min(w * 0.28, h * 0.265)
       : Math.min(w * 0.32, h * 0.335);
     return {
       cx: w * 0.5,
-      cy: compact ? h * 0.465 : h * 0.485,
+      cy: compact ? h * 0.485 : h * 0.485,
       radius,
       compact,
     };
@@ -599,9 +604,9 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
         hornY,
         dispAim,
         beamLen,
-        halfCone,
+        halfCone * 1.1,
         col,
-        0.16 + dish.closeness * 0.2
+        0.38 + dish.closeness * 0.28
       );
 
       drawOutwardRadarWavefronts(
@@ -614,21 +619,19 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
         this.elapsedSec,
         dish.id * 0.29,
         col,
-        dish.closeness,
+        Math.max(0.28, dish.closeness),
         locked
       );
 
-      // Whisper-faint boresight reticle hairline so exact aiming remains legible
+      // Luminous boresight core ray so beam aim vector is unmistakable in <1s
       c2d.save();
       c2d.strokeStyle = col;
-      c2d.globalAlpha = locked ? 0.34 : 0.13 + dish.closeness * 0.12;
-      c2d.lineWidth = locked ? 1.15 : 0.8;
-      c2d.setLineDash?.(locked ? [6, 5] : [3, 8]);
+      c2d.globalAlpha = locked ? 0.68 : 0.38 + dish.closeness * 0.22;
+      c2d.lineWidth = locked ? 1.8 : 1.25;
       c2d.beginPath();
       c2d.moveTo(hornX, hornY);
       c2d.lineTo(hornX + Math.cos(dispAim) * beamLen * 0.94, hornY + Math.sin(dispAim) * beamLen * 0.94);
       c2d.stroke();
-      c2d.setLineDash?.([]);
       c2d.restore();
     }
 
@@ -724,27 +727,25 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
       c2d.restore();
     }
 
-    // Authentic Radio Synchrotron Source (isophote contours + synchrotron lobes + wavefront pings)
+    // Authentic Radio Synchrotron Source (unmistakable bright pulsing hotspot + isophote rings!)
     const { boost: pingBoost, ringFrac } = this.evalPingStrength();
-    const revealAlpha = clamp((this.cachedAvgClose - 0.36) / 0.5 + pingBoost * 0.62, 0.14, 1);
+    const revealAlpha = clamp((this.cachedAvgClose - 0.1) / 0.6 + pingBoost * 0.45 + 0.72, 0.72, 1);
 
     c2d.save();
-    if (this.stage === 3) {
-      c2d.strokeStyle = this.palette.secondaryHex;
-      c2d.globalAlpha = (1 - ringFrac) * 0.45;
-      c2d.lineWidth = 1.5;
-      c2d.beginPath();
-      c2d.arc(srcX, srcY, 8 + ringFrac * 38, 0, Math.PI * 2);
-      c2d.stroke();
-    }
+    c2d.strokeStyle = this.palette.secondaryHex;
+    c2d.globalAlpha = (1 - ringFrac) * 0.56;
+    c2d.lineWidth = 1.6;
+    c2d.beginPath();
+    c2d.arc(srcX, srcY, 8 + ringFrac * 36, 0, Math.PI * 2);
+    c2d.stroke();
 
-    const isoCol = this.cachedAvgClose > 0.8 ? this.palette.lockHex : this.palette.secondaryHex;
+    const isoCol = this.cachedAvgClose > 0.8 ? this.palette.lockHex : '#ffdca4';
     // Dual faint synchrotron jet lobes emerging when baseline correlation climbs
     if (revealAlpha > 0.36 && typeof c2d.ellipse === 'function') {
       const lobeScale = clamp((revealAlpha - 0.36) / 0.64, 0, 1);
       c2d.strokeStyle = isoCol;
-      c2d.globalAlpha = lobeScale * 0.32;
-      c2d.lineWidth = 1.05;
+      c2d.globalAlpha = lobeScale * 0.4;
+      c2d.lineWidth = 1.2;
       const cosD = Math.cos(this.driftAxisAngle);
       const sinD = Math.sin(this.driftAxisAngle);
       c2d.beginPath();
@@ -755,25 +756,33 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
       c2d.stroke();
     }
 
-    const contourRadii = [6, 12.5, 20];
+    const contourRadii = [7, 14, 22];
     for (let k = 0; k < contourRadii.length; k++) {
-      const rIso = contourRadii[k] * (0.85 + revealAlpha * 0.22);
+      const rIso = contourRadii[k] * (0.88 + revealAlpha * 0.18);
       c2d.strokeStyle = isoCol;
-      c2d.globalAlpha = revealAlpha * (0.68 - k * 0.18);
-      c2d.lineWidth = k === 0 ? 1.6 : 1.0;
+      c2d.globalAlpha = revealAlpha * (0.78 - k * 0.18);
+      c2d.lineWidth = k === 0 ? 1.8 : 1.05;
       c2d.beginPath();
       c2d.arc(srcX, srcY, rIso, 0, Math.PI * 2);
       c2d.stroke();
     }
     c2d.restore();
 
-    drawOpticalStar(c2d, srcX, srcY, 4.4 + revealAlpha * 2.5, {
-      spectralClass: this.cachedAvgClose > 0.8 ? 'LOCK' : 'O',
-      spikes: 0,
-      alpha: revealAlpha,
+    drawOpticalStar(c2d, srcX, srcY, 8.5 + pingBoost * 3.5, {
+      spectralClass: this.cachedAvgClose > 0.8 ? 'LOCK' : 'F',
+      spikes: 4,
+      alpha: 0.98,
       vibeMode: this.palette.mode,
+      timeSec: this.elapsedSec,
     });
 
+    drawZeissBezel(c2d, cx, cy, radius, this.palette.accentHex, {
+      alpha: 0.34,
+      tickCount: 72,
+      majorEvery: 6,
+      innerRingOffset: 0,
+      lineWidth: 1.0,
+    });
     // Articulated Concave Parabolic Dish Turrets along perimeter
     for (let i = 0; i < this.dishes.length; i++) {
       const dish = this.dishes[i];
@@ -865,12 +874,11 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
       c2d.restore();
     }
 
-    // Subtle top-right VLBI telemetry tag (band + synthetic resolution)
+    // Subtle top VLBI telemetry tag — keep clean gap above rim dish!
     c2d.save();
     c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
-    c2d.fillStyle = 'rgba(204, 224, 244, 0.68)';
+    c2d.fillStyle = 'rgba(204, 224, 244, 0.78)';
     c2d.textAlign = 'center';
-    // Authentic VLBI diffraction-limited angular resolution: θ_mas = (c / (ν · B)) * 206,264,806
     const freqHz = this.scenario.freqGhz * 1e9;
     const baselineM = this.scenario.baselineKm * 1000;
     const diffLimitMas = (299792458 / (freqHz * baselineM)) * 206264806;
@@ -880,7 +888,7 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
     const infoLine = this.profile.showNumericDeltas
       ? `${this.scenario.bandLabel} · B=${this.scenario.baselineKm} km · θ=${thetaStr} mas · CORR ${Math.round(this.cachedAvgClose * 100)}%`
       : `${this.scenario.bandLabel} · VLBI CORRELATION ${Math.round(this.cachedAvgClose * 100)}%`;
-    c2d.fillText(infoLine, cx, compact ? cy - radius - 14 : cy - radius - 18);
+    c2d.fillText(infoLine, cx, Math.max(compact ? 34 : 54, cy - radius - (compact ? 28 : 32)));
     c2d.restore();
 
     this.drawSharedOverlays(
@@ -904,17 +912,9 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
   }
 
   protected getPromptText(): string {
-    if (this.stage === 1) {
-      return this.scenario.stage1Ghosts === 2
-        ? 'Aim both dishes to cross-check & cancel the twin multipath echoes, locking the true radio core.'
-        : 'Steer both perimeter dishes (or beams) to reject the ghost echo and correlate the true beacon.';
-    }
-    if (this.stage === 2) {
-      return 'Converge all 3 VLBI dishes on the gently drifting radio beacon — watch per-dish signal rings fill.';
-    }
-    return this.scenario.stage3DishCount === 4
-      ? 'Quad VLBI array active — converge all 4 dishes on the pulsing beacon to synthesize full baseline lock.'
-      : 'Track the rhythmic radio beacon pings with all 3 dishes until VLBI baseline chords lock mint green.';
+    if (this.stage === 1) return COPY.s1;
+    if (this.stage === 2) return COPY.s2;
+    return COPY.s3;
   }
 
   protected solveCurrentStage(stage: 1 | 2 | 3): void {
@@ -933,28 +933,19 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
   }
 
   protected onAllStagesCleared(): void {
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
-    this.finishSuccess({
-      accuracy: 0.95,
+    this.finishWithMastery({
       proofFragmentSuffix: 'triangulation',
-      dossierSnippet: `Sub-milliarcsecond VLBI correlation (${this.activeVariant?.label ?? 'Array'}, ${this.scenario.bandLabel}) locked on ${this.ctx.targetName}.`,
-      telemetrySummary: `VLBI Convergence 95% · ${this.scenario.baselineKm} km · ${totalSec.toFixed(1)}s`,
+      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
+      telemetrySummary: `VLBI Convergence · ${this.scenario.baselineKm} km · ${this.elapsedSec.toFixed(1)}s`,
       physicalPrinciple: 'Very Long Baseline Interferometry (VLBI, θ ≈ λ/B) & Multipath Ghost Rejection',
     });
   }
 
+  getHints(stage: number): readonly InstrumentHint[] {
+    const h = uiCopy.instrumentHints.radio;
+    return [{ afterSec: 20, text: h.crossBeams, applies: () => this.cachedAvgClose < 0.85 }, { afterSec: 36, text: h.ghostHint, applies: () => stage !== 2 && this.ghosts.some((g) => !g.rejected) }];
+  }
   getFieldGuide(): InstrumentFieldGuide {
-    return {
-      title: this.title,
-      physicalPrinciple:
-        'Very Long Baseline Interferometry (VLBI) links distant radio dishes so baseline separation B yields ultra-sharp resolution θ ≈ λ/B while cancelling single-dish multipath ghosts.',
-      goalSummary:
-        'Aim perimeter parabolic dishes to reject false echoes and converge correlated beams on stationary and drifting radio beacons.',
-      controlsDesktop:
-        'Drag any perimeter dish or its beam inside the circle; Tab switches dishes, ArrowLeft/Right slews aim.',
-      controlsTouch: 'Touch-drag any rim dish or sweep its beam toward the radio beacon.',
-      warmthEffect:
-        'Warm H% broadens beam capture pockets; Cold H% narrows interferometric lobes and reveals baseline chord metrics.',
-    };
+    return { title: this.title, physicalPrinciple: 'Very Long Baseline Interferometry (VLBI) links distant radio dishes so baseline separation B yields ultra-sharp resolution θ ≈ λ/B while cancelling single-dish multipath ghosts.', goalSummary: 'Aim perimeter parabolic dishes to reject false echoes and converge correlated beams on stationary and drifting radio beacons.', controlsDesktop: 'Drag any perimeter dish or its beam inside the circle; Tab switches dishes, ArrowLeft/Right slews aim.', controlsTouch: 'Touch-drag any rim dish or sweep its beam toward the radio beacon.', warmthEffect: 'Warm H% broadens beam capture pockets; Cold H% narrows interferometric lobes and reveals baseline chord metrics.' };
   }
 }

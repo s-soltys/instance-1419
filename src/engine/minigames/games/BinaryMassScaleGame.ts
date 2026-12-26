@@ -1,6 +1,9 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
+import { drawLabelBacking } from '../render/OpticalBezelWidgets';
+const COPY = instrumentCopy('binary_mass_scale');
 import { drawLimbDarkenedStar, drawOpticalStar } from '../render/StarPSFAtlas';
 import { angleDiffRad, clamp, lerp } from '../tactilePhysics';
 import type {
@@ -759,27 +762,27 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
       c2d.restore();
     }
 
-    // Crisp Mass & Radius Labels positioned safely away from star spikes & HUD edges!
-    const labelOffStar = starCoreR + 16;
-    const labelOffComp = (this.stage >= 2 ? lerp(g.compact ? 20 : 24, g.compact ? 42 : 52, this.userMass) : compCoreR) + 16;
-    const starLabX = clamp(starX + ux * labelOffStar, 44, w - 44);
-    const starLabY = clamp(starY + uy * labelOffStar * g.inclY, g.compact ? 56 : 70, g.compact ? h - 56 : h - 72);
-    const compLabX = clamp(compX - ux * labelOffComp, 56, w - 56);
-    const compLabY = clamp(compY - uy * labelOffComp * g.inclY, g.compact ? 56 : 70, g.compact ? h - 56 : h - 72);
+    // Crisp Mass & Radius Labels offset radially past orbits/halos + clean dark backing (zero overlap!)
+    const labelOffStar = starCoreR + (g.compact ? 24 : 28);
+    const labelOffComp = (this.stage >= 2 ? lerp(g.compact ? 30 : 36, g.compact ? 52 : 64, this.userMass) : compCoreR) + 30;
+    const starLabX = clamp(starX + ux * labelOffStar, 52, w - 52);
+    const starLabY = clamp(starY + uy * labelOffStar * g.inclY, g.compact ? 58 : 74, g.compact ? h - 58 : h - 76);
+    const compLabX = clamp(compX - ux * labelOffComp, 72, w - 72);
+    const compLabY = clamp(compY - uy * labelOffComp * g.inclY, g.compact ? 58 : 74, g.compact ? h - 58 : h - 76);
 
     c2d.save();
     c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
-    c2d.fillStyle = this.palette.secondaryHex;
     c2d.textAlign = 'center';
-    c2d.fillText(`${m1Solar.toFixed(1)} M☉`, starLabX, starLabY);
-    c2d.fillStyle = massOk && this.stage >= 2 ? this.palette.lockHex : this.stage === 1 ? '#9ee8ff' : '#d2c2ff';
+    const m1Txt = `${m1Solar.toFixed(1)} M☉`;
+    drawLabelBacking(c2d, starLabX, starLabY, m1Txt, 'center');
+    c2d.fillStyle = this.palette.secondaryHex;
+    c2d.fillText(m1Txt, starLabX, starLabY);
     const m2Prefix = this.stage === 1 ? '' : 'M₂ ';
     const r2Suffix = this.stage !== 2 ? ` · ${r2AU.toFixed(2)} AU` : '';
-    c2d.fillText(
-      `${m2Prefix}${m2Solar.toFixed(2)} M☉ ${this.stage === 1 ? '' : this.scenario.companionShortTag}${r2Suffix}`.trim(),
-      compLabX,
-      compLabY
-    );
+    const m2Txt = `${m2Prefix}${m2Solar.toFixed(2)} M☉ ${this.stage === 1 ? '' : this.scenario.companionShortTag}${r2Suffix}`.trim();
+    drawLabelBacking(c2d, compLabX, compLabY, m2Txt, 'center');
+    c2d.fillStyle = massOk && this.stage >= 2 ? this.palette.lockHex : this.stage === 1 ? '#9ee8ff' : '#d2c2ff';
+    c2d.fillText(m2Txt, compLabX, compLabY);
 
     // Top telemetry readout: true Keplerian period & Cold H% torque balance equation (m₁r₁ = m₂r₂)
     const pDays = this.computeOrbitalPeriodDays(this.userDist, this.userMass);
@@ -797,7 +800,7 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
     const topReadout = this.profile.showNumericDeltas
       ? `${this.scenario.companionTitle} · P=${pDays.toFixed(0)}d · m₁r₁=${(m1Solar * r1AU).toFixed(2)} = m₂r₂=${(m2Solar * r2AU).toFixed(2)}${cadenceHint}`
       : `${this.scenario.companionTitle} · ORBITAL PERIOD ${pDays.toFixed(0)} d${cadenceHint}`;
-    c2d.fillText(topReadout, g.cx, g.compact ? 54 : 68);
+    c2d.fillText(topReadout, g.cx, g.compact ? 42 : 68);
     c2d.restore();
 
     this.drawSharedOverlays(
@@ -821,14 +824,7 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
   }
 
   protected getPromptText(): string {
-    const m1Str = this.scenario.primaryMassSolar.toFixed(1);
-    if (this.stage === 1) {
-      return `Drag the companion star radially (or Up/Down) so the ${m1Str} M☉ star’s wobble hugs the dashed ring.`;
-    }
-    if (this.stage === 2) {
-      return `Scale the ${this.scenario.companionTitle} mass-halo ring (or Q/E / wheel) until wobble & cadence lock.`;
-    }
-    return `Drag companion radially onto the dashed track & scale the ${this.scenario.companionTitle} mass-halo ring (Q/E / wheel).`;
+    return this.stage === 1 ? COPY.s1 : this.stage === 2 ? COPY.s2 : COPY.s3;
   }
 
   private getParamTol(): number {
@@ -848,13 +844,11 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
   }
 
   protected onAllStagesCleared(): void {
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
     const m2 = this.getCompanionMassSolar(this.targetMass);
-    this.finishSuccess({
-      accuracy: 0.96,
+    this.finishWithMastery({
       proofFragmentSuffix: 'binary',
-      dossierSnippet: `Barycentric Keplerian balance (${this.activeVariant?.label ?? 'Binary'}: ${m2.toFixed(2)} M☉ ${this.scenario.companionTitle}) verified on ${this.ctx.targetName}.`,
-      telemetrySummary: `Mass Balance 96% · M₂=${m2.toFixed(2)} M☉ · ${totalSec.toFixed(1)}s`,
+      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
+      telemetrySummary: `Mass Balance · M₂=${m2.toFixed(2)} M☉ · ${this.elapsedSec.toFixed(1)}s`,
       physicalPrinciple: 'Barycenter Equilibrium (m₁r₁ = m₂r₂) & Binary Keplerian Third Law (ω ∝ √((M₁+M₂)/a³))',
     });
   }

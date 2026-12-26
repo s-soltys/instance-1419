@@ -377,15 +377,15 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
     const compact = h < 450;
     const barW = Math.min(w * 0.82, 860);
     const barX = (w - barW) * 0.5;
-    const barH = compact ? 34 : 54;
-    const topY = compact ? 64 : 110;
-    const midY = topY + barH + (compact ? 22 : 38);
-    const railY = midY + barH + 6;
-    const tileY = midY + barH + (this.stage === 3 ? (compact ? 30 : 40) : compact ? 20 : 28);
-    const tileH = compact ? 52 : 70;
+    const barH = compact ? 34 : 58;
+    const topY = compact ? 64 : Math.max(138, Math.round(h * 0.24));
+    const midY = topY + barH + (compact ? 22 : 44);
+    const railY = midY + barH + 8;
+    const tileY = midY + barH + (this.stage === 3 ? (compact ? 30 : 48) : compact ? 20 : 34);
+    const tileH = compact ? 52 : 84;
     const lockCy = compact
       ? Math.min(h - 54, tileY + tileH + 46)
-      : Math.min(h - 112, tileY + tileH + 104);
+      : Math.min(h - 104, tileY + tileH + 88);
     const lockRadius = compact ? 28 : 42;
     return { compact, barW, barX, barH, topY, midY, railY, tileY, tileH, lockCy, lockRadius };
   }
@@ -695,37 +695,13 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
     const layout = this.getSpectrumLayout(w, h);
     const { compact, barW, barX, barH, topY, midY, railY, tileY, tileH, lockCy, lockRadius } = layout;
     this.drawBackdropAndAmbient(c2d, w, h, {
-      blurPx: 5,
-      alpha: 0.42,
-      brightness: 0.74,
-      tintAlpha: 0.52,
+      blurPx: 4,
+      alpha: 0.58,
+      brightness: 0.88,
+      tintAlpha: 0.4,
     });
 
-    // Subtle diegetic optical glass prism dispersion fan above Observed strip (desktop)
-    if (!compact) {
-      c2d.save();
-      const apexX = w * 0.5;
-      const apexY = topY - 38;
-      c2d.strokeStyle = 'rgba(220, 238, 255, 0.24)';
-      c2d.fillStyle = 'rgba(130, 180, 224, 0.06)';
-      c2d.lineWidth = 1;
-      c2d.beginPath();
-      c2d.moveTo(apexX, apexY);
-      c2d.lineTo(apexX - 18, apexY + 20);
-      c2d.lineTo(apexX + 18, apexY + 20);
-      c2d.closePath();
-      c2d.fill();
-      c2d.stroke();
-
-      c2d.strokeStyle = 'rgba(196, 222, 248, 0.12)';
-      c2d.beginPath();
-      c2d.moveTo(apexX - 16, apexY + 20);
-      c2d.lineTo(barX + barW * 0.08, topY - 12);
-      c2d.moveTo(apexX + 16, apexY + 20);
-      c2d.lineTo(barX + barW * 0.92, topY - 12);
-      c2d.stroke();
-      c2d.restore();
-    }
+    // Clean spectral strip composition (removed vestigial floating prism icon)
 
     // Subtle vertical resonance beams linking aligned spectral lines between top & bottom strips
     c2d.save();
@@ -747,6 +723,15 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
     c2d.restore();
 
     const modeTag = this.scenario.absorptionMode ? 'FRAUNHOFER ABSORPTION' : 'EMISSION SPECTRUM';
+    if (this.profile.showNumericDeltas) {
+      c2d.save();
+      c2d.font = '600 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.fillStyle = 'rgba(158, 232, 255, 0.78)';
+      c2d.textAlign = 'right';
+      const dNm = (this.userZ - this.targetZ) * 550;
+      c2d.fillText(`z=${(this.userZ >= 0 ? '+' : '')}${this.userZ.toFixed(3)} · Δλ ${dNm >= 0 ? '+' : ''}${dNm.toFixed(1)} nm`, barX + barW, topY - 7);
+      c2d.restore();
+    }
     this.renderSpectrumStrip(
       c2d,
       barX,
@@ -798,28 +783,31 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
       }
 
       const active = this.selectedElements.has(el.id);
-      c2d.fillStyle = active ? `rgba(${this.palette.accentRgb}, 0.2)` : 'rgba(7, 13, 22, 0.84)';
-      c2d.strokeStyle = active ? el.color : 'rgba(186, 214, 240, 0.22)';
-      c2d.lineWidth = active ? 2 : 1.1;
+      c2d.fillStyle = active ? `rgba(${this.palette.accentRgb}, 0.2)` : 'rgba(10, 18, 30, 0.28)';
+      c2d.strokeStyle = active ? el.color : 'rgba(196, 224, 248, 0.34)';
+      c2d.lineWidth = active ? 2 : 1;
       c2d.fillRect(tx, tileY, tileW, tileH);
-      c2d.strokeRect(tx, tileY, tileW, tileH);
+      c2d.beginPath();
+      c2d.moveTo(tx, tileY); c2d.lineTo(tx + tileW, tileY);
+      c2d.moveTo(tx, tileY + tileH); c2d.lineTo(tx + tileW, tileY + tileH);
+      c2d.stroke();
 
-      // Stacked Symbol + Name (never overflows narrow mobile tiles!)
-      c2d.font = `700 ${compact ? 12 : 13.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-      c2d.fillStyle = active ? el.color : '#e6f0fa';
+      // Stacked Symbol + Name (high contrast on translucent Zeiss plates!)
+      c2d.font = `700 ${compact ? 12 : 14}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      c2d.fillStyle = active ? el.color : '#f2f7fc';
       c2d.textAlign = 'left';
-      c2d.fillText(el.id, tx + 8, tileY + (compact ? 15 : 19));
+      c2d.fillText(el.id, tx + 8, tileY + (compact ? 15 : 20));
 
       c2d.font = `600 ${compact ? 7.5 : 8.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-      c2d.fillStyle = active ? 'rgba(240, 248, 255, 0.88)' : 'rgba(190, 212, 234, 0.62)';
+      c2d.fillStyle = active ? '#ffffff' : 'rgba(216, 232, 248, 0.82)';
       c2d.textAlign = 'right';
-      c2d.fillText(`${i + 1} · ${el.name}`, tx + tileW - 7, tileY + (compact ? 14 : 18));
+      c2d.fillText(`${i + 1} · ${el.name}`, tx + tileW - 7, tileY + (compact ? 14 : 19));
 
-      // Mini spectral barcode strip inside card
+      // Mini spectral barcode strip inside plate (taller for quick reading!)
       const bx = tx + 7;
       const bw = tileW - 14;
       const by = tileY + (compact ? 22 : 30);
-      const bh = compact ? 22 : 30;
+      const bh = compact ? 22 : 42;
       const continuum = getContinuumStripCanvas();
       c2d.fillStyle = 'rgba(4, 8, 14, 0.9)';
       c2d.fillRect(bx, by, bw, bh);
@@ -946,7 +934,7 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
             cy: lockCy,
             radius: lockRadius,
             progress01: this.lockHoldSec / this.lockHoldTargetSec,
-            label: `LOCKED ${Math.round((this.lockHoldSec / this.lockHoldTargetSec) * 100)}%`,
+            label: `LOCKED ${Math.min(100, Math.round((this.lockHoldSec / this.lockHoldTargetSec) * 100))}%`,
           }
         : undefined
     );
@@ -979,13 +967,12 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
   }
 
   protected onAllStagesCleared(): void {
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
-    this.finishSuccess({
-      accuracy: 0.96,
+    this.finishWithMastery({
       proofFragmentSuffix: 'prism',
       dossierSnippet: fillCopy(COPY.dossier, { variant: this.activeVariant?.label ?? 'Spectrograph', target: this.ctx.targetName }),
-      telemetrySummary: `Spectrograph Lock 96% · z=${this.targetZ >= 0 ? '+' : ''}${this.targetZ.toFixed(3)} · ${totalSec.toFixed(1)}s`,
+      telemetrySummary: `Spectrograph Lock · z=${this.targetZ >= 0 ? '+' : ''}${this.targetZ.toFixed(3)} · ${this.elapsedSec.toFixed(1)}s`,
       physicalPrinciple: COPY.principle,
+      thresholds: { maxCleanMistakes: 3, mistakePenalty: 0.05 },
     });
   }
 

@@ -1,8 +1,12 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { getAspectFieldBox } from '../core/vernierWidgets';
+import { drawEquipotentialContours, drawOrganicDustCloud, drawPullbackHintCue } from '../render/OpticalBezelWidgets';
 import { drawGlowPolylineXY, drawGlowStroke } from '../render/OpticalDrawUtils';
-import { drawLimbDarkenedStar, drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
+import { drawLimbDarkenedStar, drawOpticalStar } from '../render/StarPSFAtlas';
+
+const COPY = instrumentCopy('gravity_slingshot');
 import { clamp } from '../tactilePhysics';
 import type {
   CosmicPlateId,
@@ -689,6 +693,7 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
         const cx = box.left + this.probeTx * box.scale;
         const cy = box.top + this.probeTy * box.scale;
         this.wrongTapCount += 1;
+        this.mastery.recordMistake();
         this.copyTrailToMissGhost();
         this.impactFlash = { tx: this.probeTx, ty: this.probeTy, ok: false, timer: 0.48 };
         this.particles.emitLockCausticRing(cx, cy, 14, '#ff8b5e');
@@ -739,27 +744,25 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
       starOpacity: 0.74,
     });
 
-    // Organic Bok Globule Interstellar Dust Hazards (cached drawSoftDustPuff — ZERO dashed wireframe circles!)
+    // Organic Multi-Layered Molecular Dust Cloud Hazards (ZERO dashed arcade circles or colliding text!)
     for (let i = 0; i < this.stageSpec.hazards.length; i++) {
       const d = this.stageSpec.hazards[i];
       const px = toPxX(d.tx);
       const py = toPxY(d.ty);
       const rPx = d.radius * box.scale;
-
-      drawSoftDustPuff(c2d, px, py, rPx * 1.24, '#1e110a', 0.94);
-      drawSoftDustPuff(c2d, px - rPx * 0.24, py - rPx * 0.14, rPx * 0.86, '#2d190e', 0.82);
-      drawSoftDustPuff(c2d, px + rPx * 0.22, py + rPx * 0.18, rPx * 0.76, '#140a06', 0.88);
-      drawSoftDustPuff(c2d, px - rPx * 0.1, py + rPx * 0.24, rPx * 0.62, '#482412', 0.3);
-
-      for (let m = 0; m < 4; m++) {
-        const ma = i * 1.7 + m * 1.57 + this.elapsedSec * 0.15;
-        drawOpticalStar(c2d, px + Math.cos(ma) * rPx * 0.82, py + Math.sin(ma) * rPx * 0.82, 1.4, {
-          spectralClass: 'K',
-          spikes: 0,
-          alpha: 0.32,
-          vibeMode: this.palette.mode,
-        });
-      }
+      drawOrganicDustCloud(c2d, px, py, rPx * 1.12, i + 1.3 + this.stage, this.palette.mode === 'cold' ? '120, 178, 212' : '212, 124, 68', 0.94);
+      c2d.save();
+      c2d.strokeStyle = this.palette.mode === 'cold' ? 'rgba(150, 208, 238, 0.34)' : 'rgba(255, 168, 112, 0.34)';
+      c2d.lineWidth = 0.85;
+      c2d.beginPath();
+      c2d.moveTo(px, py + rPx * 0.96);
+      c2d.lineTo(px, py + rPx * 1.18);
+      c2d.stroke();
+      c2d.font = '600 7.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.fillStyle = this.palette.mode === 'cold' ? 'rgba(176, 222, 246, 0.72)' : 'rgba(255, 198, 148, 0.72)';
+      c2d.textAlign = 'center';
+      c2d.fillText('τ > 4.2 · EXTINCTION', px, py + rPx * 1.18 + 10);
+      c2d.restore();
     }
 
     // Individual Hill-sphere equipotential contours + binary L1 Lagrange saddle cross
@@ -803,25 +806,20 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
       const rPx = well.radius * box.scale;
 
       drawLimbDarkenedStar(c2d, wx, wy, rPx, well.spectral, 0.96);
-      drawOpticalStar(c2d, wx, wy, rPx * 0.72, {
+      drawOpticalStar(c2d, wx, wy, rPx * 1.05, {
         spectralClass: well.spectral,
-        spikes: 4,
-        alpha: 0.78,
+        spikes: 6,
+        alpha: 0.9,
         vibeMode: this.palette.mode,
+        timeSec: this.elapsedSec,
       });
 
+      drawEquipotentialContours(c2d, wx, wy, rPx, this.palette.accentRgb, 4, this.elapsedSec);
       c2d.save();
-      for (let ring = 1; ring <= 2; ring++) {
-        c2d.strokeStyle = `rgba(${this.palette.accentRgb}, ${(0.26 / ring).toFixed(2)})`;
-        c2d.lineWidth = 1;
-        c2d.beginPath();
-        c2d.arc(wx, wy, rPx * (1.45 + ring * 0.82), 0, Math.PI * 2);
-        c2d.stroke();
-      }
       c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
-      c2d.fillStyle = `rgba(${this.palette.secondaryRgb}, 0.76)`;
+      c2d.fillStyle = `rgba(${this.palette.secondaryRgb}, 0.8)`;
       c2d.textAlign = 'center';
-      c2d.fillText(`${well.massSolar.toFixed(1)} M☉`, wx, wy + rPx * 1.45 + 11);
+      c2d.fillText(`${well.massSolar.toFixed(1)} M☉`, wx, wy - rPx * 1.45 - 8);
       c2d.restore();
 
       // Subtle infalling orbital dust specks around each well
@@ -863,35 +861,35 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
       c2d.restore();
     }
 
-    // Rotating Segmented Magnetic Receiver Gate
+    // Precision Zeiss Orbital Capture Gate (thin vernier brackets, zero flat arcade blob!)
     const gate = this.getGatePosAt(this.simClockSec);
     const gx = toPxX(gate.tx);
     const gy = toPxY(gate.ty);
     const gateR = this.getEffectiveGateRadius() * box.scale;
     c2d.save();
-    c2d.fillStyle = `rgba(${this.palette.lockRgb}, ${this.stageClearTimer > 0 ? '0.26' : '0.09'})`;
+    c2d.strokeStyle = `rgba(${this.palette.lockRgb}, ${this.stageClearTimer > 0 ? '0.68' : '0.26'})`;
+    c2d.lineWidth = 0.9;
     c2d.beginPath();
-    c2d.arc(gx, gy, gateR, 0, Math.PI * 2);
-    c2d.fill();
-
-    // 3 counter-rotating magnetic collector arc brackets
-    const gateSpin = this.elapsedSec * (this.stageClearTimer > 0 ? 2.4 : 0.75);
+    c2d.arc(gx, gy, gateR * 1.06, 0, Math.PI * 2);
+    c2d.stroke();
+    const gateSpin = this.elapsedSec * (this.stageClearTimer > 0 ? 1.8 : 0.45);
     c2d.strokeStyle = this.palette.lockHex;
-    c2d.lineWidth = 2.2;
-    for (let s = 0; s < 3; s++) {
-      const sa = gateSpin + (s * Math.PI * 2) / 3;
+    c2d.lineWidth = 1.9;
+    for (let s = 0; s < 4; s++) {
+      const sa = gateSpin + (s * Math.PI) / 2;
       c2d.beginPath();
-      c2d.arc(gx, gy, gateR, sa - 0.38, sa + 0.38);
+      c2d.arc(gx, gy, gateR, sa - 0.28, sa + 0.28);
+      c2d.stroke();
+      c2d.beginPath();
+      c2d.moveTo(gx + Math.cos(sa) * (gateR - 5), gy + Math.sin(sa) * (gateR - 5));
+      c2d.lineTo(gx + Math.cos(sa) * (gateR + 6), gy + Math.sin(sa) * (gateR + 6));
       c2d.stroke();
     }
-    c2d.globalAlpha = 0.52;
-    c2d.lineWidth = 1.1;
-    for (let s = 0; s < 3; s++) {
-      const sa = -gateSpin * 1.3 + (s * Math.PI * 2) / 3;
-      c2d.beginPath();
-      c2d.arc(gx, gy, gateR * 0.56, sa - 0.45, sa + 0.45);
-      c2d.stroke();
-    }
+    c2d.globalAlpha = 0.42;
+    c2d.lineWidth = 0.9;
+    c2d.beginPath();
+    c2d.arc(gx, gy, gateR * 0.48, 0, Math.PI * 2);
+    c2d.stroke();
     c2d.restore();
 
     // Ghost Echo of Previous Missed Launch Trail (enables instant precision micro-tuning!)
@@ -955,14 +953,7 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
     const lx = toPxX(this.stageSpec.launcher.tx);
     const ly = toPxY(this.stageSpec.launcher.ty);
     c2d.save();
-    if (!this.hasAimed && !this.probeActive) {
-      const pulse = 18 + Math.sin(this.elapsedSec * 4) * 4.5;
-      c2d.strokeStyle = `rgba(${this.palette.accentRgb}, 0.56)`;
-      c2d.lineWidth = 1.4;
-      c2d.beginPath();
-      c2d.arc(lx, ly, pulse, 0, Math.PI * 2);
-      c2d.stroke();
-    }
+    if (!this.hasAimed && !this.probeActive) drawPullbackHintCue(c2d, lx, ly, this.elapsedSec, this.palette.accentHex, this.palette.accentRgb, this.palette.secondaryHex, this.palette.secondaryRgb);
 
     // Graduated 12-tick Zeiss Δv compass bezel
     c2d.strokeStyle = `rgba(${this.palette.secondaryRgb}, 0.34)`;
@@ -1099,7 +1090,10 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
   }
 
   protected override getPromptText(): string {
-    return this.overridePrompt ?? this.stageSpec.prompt;
+    if (this.overridePrompt) return this.overridePrompt;
+    if (this.stage === 1) return COPY.s1;
+    if (this.stage === 2) return COPY.s2;
+    return COPY.s3;
   }
 
   protected override getHelperActionSpec(): HudActionButtonSpec | null {
@@ -1143,14 +1137,12 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
   }
 
   protected override onAllStagesCleared(): void {
-    const acc = clamp(1 - this.wrongTapCount * 0.05, 0.72, 1.0);
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
-    this.finishSuccess({
-      accuracy: acc,
+    this.finishWithMastery({
       proofFragmentSuffix: 'slingshot',
-      dossierSnippet: `Gravitational-assist slingshot trajectories inserted cleanly (${this.activeVariant?.label ?? 'Orbit'}) on ${this.ctx.targetName}.`,
-      telemetrySummary: `${this.activeVariant?.label ?? 'Slingshot'} · Accuracy ${(acc * 100).toFixed(0)}% · ${totalSec.toFixed(1)}s`,
+      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
+      telemetrySummary: `${this.activeVariant?.label ?? 'Slingshot'} · ${this.wrongTapCount} retries`,
       physicalPrinciple: 'Keplerian Gravity-Assist Slingshot, Oberth Periapsis Boost & Roche Equipotentials',
+      thresholds: { maxCleanMistakes: 3, mistakePenalty: 0.06 },
     });
   }
 

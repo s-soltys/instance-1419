@@ -1,8 +1,12 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { getAspectFieldBox } from '../core/vernierWidgets';
+import { drawBlinkComparatorFrame } from '../render/OpticalBezelWidgets';
 import { drawGlowPolylineXY } from '../render/OpticalDrawUtils';
 import { drawLimbDarkenedStar, drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
+
+const COPY = instrumentCopy('blink_spotter');
 import { clamp, lerp } from '../tactilePhysics';
 import type {
   CosmicPlateId,
@@ -215,12 +219,12 @@ export class StarfieldBlinkSpotterGame extends BaseCosmicMinigame {
 
       if (this.variantCfg.stage3TwinMass) {
         this.masses = [
-          { tx: x0 + 0.36, ty: y0 + curveSign * 0.24, gm: 0.019, massSolar: 9 },
+          { tx: x0 + 0.36, ty: y0 + curveSign * 0.22, gm: 0.019, massSolar: 9 },
           { tx: x0 + 0.72, ty: y0 + curveSign * 0.14, gm: 0.016, massSolar: 7 },
         ];
       } else {
         this.masses = [
-          { tx: x0 + 0.44, ty: y0 + curveSign * 0.24, gm: 0.028, massSolar: 14 },
+          { tx: x0 + 0.44, ty: y0 + curveSign * 0.22, gm: 0.028, massSolar: 14 },
         ];
       }
 
@@ -228,11 +232,11 @@ export class StarfieldBlinkSpotterGame extends BaseCosmicMinigame {
       this.primaryEpochs = sim.epochs;
       this.glideCurve = sim.finalSegment;
 
-      // Straight linear decoy star crossing in another lane (guaranteed inside safe bounds)
-      const dx0 = 1.44 - rng() * 0.08;
-      const dy0 = curveSign > 0 ? 0.7 : 0.26;
-      const dvx = -(0.19 + rng() * 0.03);
-      const dvy = -curveSign * 0.035;
+      // Straight linear decoy star kept safely inside the circular comparator lens
+      const dx0 = 1.18 - rng() * 0.08;
+      const dy0 = curveSign > 0 ? 0.66 : 0.3;
+      const dvx = -(0.16 + rng() * 0.025);
+      const dvy = -curveSign * 0.03;
       this.secondaryEpochs = [0, 1, 2, 3].map((k) => ({
         tx: dx0 + dvx * k,
         ty: dy0 + dvy * k,
@@ -315,7 +319,7 @@ export class StarfieldBlinkSpotterGame extends BaseCosmicMinigame {
   }
 
   private getFieldBox(w: number, h: number) {
-    return getAspectFieldBox(w, h, 1.75, 58, this.compact ? 92 : 98);
+    return getAspectFieldBox(w, h, 1.15, this.compact ? 78 : 118, this.compact ? 94 : 124);
   }
 
   private getCaptureToleranceT(): number {
@@ -357,6 +361,7 @@ export class StarfieldBlinkSpotterGame extends BaseCosmicMinigame {
       );
     } else {
       this.wrongTapCount += 1;
+      this.mastery.recordMistake();
       this.stageMisses += 1;
       this.guessPos = { tx, ty, ok: false, timer: 0.85 };
       const sx = box.left + tx * box.scale;
@@ -478,30 +483,9 @@ export class StarfieldBlinkSpotterGame extends BaseCosmicMinigame {
 
     // Authentic exposure epoch header & cadence dots (top-left safe margin)
     const dtYr = this.variantCfg.epochStepYears;
-    const epYear = ((this.activeEpochIdx) * dtYr).toFixed(1);
-    c2d.save();
-    c2d.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-    c2d.fillStyle = this.palette.secondaryHex;
-    c2d.textAlign = 'left';
-    const headerX = w * 0.06;
-    const headerY = this.compact ? 58 : 78;
-    const statusLabel =
-      this.stageClearTimer > 0
-        ? `● EP-4 · +${(dtYr * 3).toFixed(1)} yr (LOCKED)`
-        : this.showAllEpochs
-        ? `◎ EP 1–3 OVERLAY · Δt ${dtYr} yr`
-        : `● EP-${this.activeEpochIdx + 1} · +${epYear} yr`;
-    c2d.fillText(`${this.variantCfg.surveyTag}  |  ${statusLabel}`, headerX, headerY);
-
-    // Subtle cadence dots • • ●
-    for (let d = 0; d < 3; d++) {
-      const active = this.showAllEpochs || d === this.activeEpochIdx;
-      c2d.fillStyle = active ? this.palette.accentHex : 'rgba(200, 224, 248, 0.25)';
-      c2d.beginPath();
-      c2d.arc(headerX + 4 + d * 12, headerY + 11, active ? 3 : 2, 0, Math.PI * 2);
-      c2d.fill();
-    }
-    c2d.restore();
+    const lensCy = h * (this.compact ? 0.49 : 0.51);
+    const lensR = Math.min(w * 0.43, (this.compact ? h - 134 : h - 166) * 0.49);
+    drawBlinkComparatorFrame(c2d, w * 0.5, lensCy, lensR, this.compact ? 36 : 52, this.compact, dtYr, this.activeEpochIdx, this.showAllEpochs, this.stageClearTimer > 0, this.palette.accentHex, this.palette.accentRgb, this.palette.secondaryHex, this.palette.secondaryRgb, this.palette.lockHex, this.palette.lockRgb);
 
     // Stage 3 Compact Remnant Gravity Well(s) (ZERO per-frame radial gradients!)
     for (let m = 0; m < this.masses.length; m++) {
@@ -547,14 +531,14 @@ export class StarfieldBlinkSpotterGame extends BaseCosmicMinigame {
 
     // Helper: draw epoch track with high-contrast Primary (diamond reticle) vs Secondary/Decoy (dashed circle)
     const drawTrack = (epochs: EpochPt[], isPrimary: boolean, isDecoy: boolean) => {
-      // Faint cadence persistence connector when overlay is active OR after 2 misses on primary
-      if ((this.showAllEpochs || (isPrimary && this.stageMisses >= 2)) && epochs.length >= 3) {
+      // Whisper-thin proper-motion trail connector always visible for primary so motion cadence reads in <1s
+      if (epochs.length >= 3) {
         c2d.save();
         c2d.strokeStyle = isDecoy
           ? 'rgba(148, 178, 212, 0.24)'
-          : `rgba(${this.palette.accentRgb}, ${this.showAllEpochs ? '0.32' : '0.24'})`;
-        c2d.lineWidth = 1.2;
-        c2d.setLineDash([4, 5]);
+          : `rgba(${this.palette.accentRgb}, ${this.showAllEpochs ? '0.42' : '0.28'})`;
+        c2d.lineWidth = 1.1;
+        c2d.setLineDash([3, 5]);
         c2d.beginPath();
         c2d.moveTo(toPxX(epochs[0].tx), toPxY(epochs[0].ty));
         c2d.lineTo(toPxX(epochs[1].tx), toPxY(epochs[1].ty));
@@ -569,8 +553,8 @@ export class StarfieldBlinkSpotterGame extends BaseCosmicMinigame {
         const x = toPxX(ep.tx);
         const y = toPxY(ep.ty);
         const isActive = this.showAllEpochs || i === this.activeEpochIdx;
-        // Tapering persistence visibility across Epochs 1 -> 2 -> 3
-        const ghostAlpha = isActive ? 1.0 : 0.22 + i * 0.16;
+        // Legible persistence across Epochs 1 -> 2 -> 3
+        const ghostAlpha = isActive ? 1.0 : 0.56 + i * 0.1;
 
         const spectral: SpectralClass = isDecoy
           ? 'B'
@@ -588,40 +572,37 @@ export class StarfieldBlinkSpotterGame extends BaseCosmicMinigame {
             vibeMode: this.palette.mode,
           });
         } else {
-          drawOpticalStar(c2d, x, y, isDecoy ? 3.2 : 4.2, {
+          drawOpticalStar(c2d, x, y, isDecoy ? 3.8 : 4.8, {
             spectralClass: spectral,
             spikes: 0,
-            alpha: ghostAlpha * 0.72,
+            alpha: ghostAlpha * 0.76,
             vibeMode: this.palette.mode,
           });
         }
 
-        // Shape-coded reticle: Primary = sharp rotated diamond; Decoy = muted dashed circle (works in Warm AND Cold!)
+        // Shape-coded reticle: Primary = sharp rotated diamond + E1..E3 micro-index; Decoy = muted dashed circle
         c2d.save();
         if (isDecoy) {
-          c2d.strokeStyle = `rgba(146, 176, 210, ${(isActive ? 0.56 : 0.24).toFixed(2)})`;
+          c2d.strokeStyle = `rgba(146, 176, 210, ${(isActive ? 0.6 : 0.34).toFixed(2)})`;
           c2d.lineWidth = 1.2;
           c2d.setLineDash([3, 3]);
           c2d.beginPath();
-          c2d.arc(x, y, isActive ? 12 : 6 + i * 1.4, 0, Math.PI * 2);
+          c2d.arc(x, y, isActive ? 12 : 8 + i * 1.4, 0, Math.PI * 2);
           c2d.stroke();
         } else {
-          const r = isActive ? 13 : 6 + i * 1.6;
+          const r = isActive ? 14 : 9 + i * 1.6;
           c2d.strokeStyle = isPrimary ? this.palette.accentHex : this.palette.secondaryHex;
-          c2d.globalAlpha = isActive ? 0.88 : ghostAlpha;
-          c2d.lineWidth = isActive ? 1.8 : 1.1;
+          c2d.globalAlpha = isActive ? 0.94 : ghostAlpha;
+          c2d.lineWidth = isActive ? 1.8 : 1.25;
           if (isPrimary) {
             c2d.beginPath();
-            c2d.moveTo(x, y - r);
-            c2d.lineTo(x + r, y);
-            c2d.lineTo(x, y + r);
-            c2d.lineTo(x - r, y);
-            c2d.closePath();
+            c2d.moveTo(x, y - r); c2d.lineTo(x + r, y); c2d.lineTo(x, y + r); c2d.lineTo(x - r, y); c2d.closePath();
             c2d.stroke();
+            c2d.font = '600 7.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+            c2d.fillStyle = this.palette.accentHex; c2d.textAlign = 'center';
+            c2d.fillText(`E${i + 1}`, x, y + r + 10);
           } else {
-            c2d.beginPath();
-            c2d.arc(x, y, r, 0, Math.PI * 2);
-            c2d.stroke();
+            c2d.beginPath(); c2d.arc(x, y, r, 0, Math.PI * 2); c2d.stroke();
           }
         }
         c2d.restore();
@@ -718,15 +699,9 @@ export class StarfieldBlinkSpotterGame extends BaseCosmicMinigame {
 
   protected override getPromptText(): string {
     if (this.overridePrompt) return this.overridePrompt;
-    if (this.stage === 1) {
-      return 'Read the diamond star’s 3-epoch proper-motion cadence and click where it lands at Epoch 4.';
-    }
-    if (this.stage === 2) {
-      return this.variantCfg.stage2Mode === 'accelerating'
-        ? 'Notice the star accelerating each epoch — forecast its longer Epoch 4 leap!'
-        : 'Two stars converge across Epochs 1–3 — click the exact Epoch 4 conjunction point!';
-    }
-    return 'Ignore the dashed straight decoy — predict where the gravity-curved diamond star lands at Epoch 4.';
+    if (this.stage === 1) return COPY.s1;
+    if (this.stage === 2) return COPY.s2;
+    return COPY.s3;
   }
 
   protected override getHelperActionSpec(): HudActionButtonSpec | null {
@@ -749,14 +724,12 @@ export class StarfieldBlinkSpotterGame extends BaseCosmicMinigame {
   }
 
   protected override onAllStagesCleared(): void {
-    const acc = clamp(1 - this.wrongTapCount * 0.05, 0.72, 1.0);
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
-    this.finishSuccess({
-      accuracy: acc,
+    this.finishWithMastery({
       proofFragmentSuffix: 'trajectory',
-      dossierSnippet: `Proper-motion cadence, conjunction & gravitational deflection forecast cleanly (${this.variantCfg.surveyTag}) on ${this.ctx.targetName}.`,
-      telemetrySummary: `${this.activeVariant?.label ?? 'Astrometry'} · Forecast ${(acc * 100).toFixed(0)}% · ${totalSec.toFixed(1)}s`,
+      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
+      telemetrySummary: `${this.activeVariant?.label ?? 'Astrometry'} · ${this.wrongTapCount} misses`,
       physicalPrinciple: 'Epochal Proper-Motion Astrometry, Stellar Conjunction & Gravitational Deflection',
+      thresholds: { maxCleanMistakes: 2, mistakePenalty: 0.07 },
     });
   }
 

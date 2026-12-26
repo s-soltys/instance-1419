@@ -523,12 +523,12 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     const { cx, cy, maxR } = layout;
 
     this.drawBackdropAndAmbient(c2d, w, h, {
-      blurPx: lerp(9, 2, match),
-      alpha: 0.44,
-      brightness: 0.78,
+      blurPx: lerp(8, 2, match),
+      alpha: 0.64,
+      brightness: 0.88,
       scale: 1.04,
-      tintAlpha: 0.52,
-      starOpacity: 0.7,
+      tintAlpha: 0.4,
+      starOpacity: 0.72,
       reticleDuck: { cx, cy, r: maxR * (this.stage >= 2 ? 1.24 : 1.06) },
     });
 
@@ -717,13 +717,18 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     }
     c2d.restore();
 
-    // Inner aperture core: reveals crisp 93-BLY hexagonal enclosure seam on final core stage
+    // Inner aperture core: subtle Einstein caustic / deflector lens core (plus hex seam lattice on final stage)
     const coreR = (this.rings[this.rings.length - 1]?.rInnerFrac ?? 0.19) * maxR - 2;
     c2d.save();
     c2d.beginPath();
     c2d.arc(cx, cy, coreR, 0, TAU);
     c2d.clip?.();
-    c2d.fillStyle = 'rgba(4, 10, 18, 0.78)';
+    if (pair && typeof c2d.drawImage === 'function') {
+      const span = maxR * 1.4;
+      c2d.globalAlpha = 0.68;
+      c2d.drawImage(pair.sharp, cx - span * 0.5, cy - span * 0.5, span, span);
+    }
+    c2d.fillStyle = 'rgba(4, 10, 18, 0.48)';
     c2d.fillRect(cx - coreR, cy - coreR, coreR * 2, coreR * 2);
 
     const coreCol = match > 0.85 ? this.palette.lockHex : this.palette.secondaryHex;
@@ -743,15 +748,19 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
         else c2d.lineTo(hx, hy);
       }
       c2d.stroke();
+      c2d.beginPath();
+      for (let g = -coreR; g <= coreR; g += Math.max(10, coreR * 0.42)) {
+        c2d.moveTo(cx + g, cy - coreR); c2d.lineTo(cx + g, cy + coreR);
+        c2d.moveTo(cx - coreR, cy + g); c2d.lineTo(cx + coreR, cy + g);
+      }
+      c2d.stroke();
+    } else {
+      c2d.beginPath();
+      c2d.arc(cx, cy, coreR * 0.52, 0, TAU);
+      c2d.moveTo(cx - coreR * 0.72, cy); c2d.lineTo(cx + coreR * 0.72, cy);
+      c2d.moveTo(cx, cy - coreR * 0.72); c2d.lineTo(cx, cy + coreR * 0.72);
+      c2d.stroke();
     }
-    c2d.beginPath();
-    for (let g = -coreR; g <= coreR; g += Math.max(10, coreR * 0.42)) {
-      c2d.moveTo(cx + g, cy - coreR);
-      c2d.lineTo(cx + g, cy + coreR);
-      c2d.moveTo(cx - coreR, cy + g);
-      c2d.lineTo(cx + coreR, cy + g);
-    }
-    c2d.stroke();
     c2d.restore();
 
     // Concentric Outer Diopter Focus Collar (Stages 2–3): replaces both bottom slider & mobile side rack!
@@ -1038,12 +1047,11 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
 
   protected override onAllStagesCleared(): void {
     const avgAcc = clamp(this.accCount > 0 ? this.accSum / this.accCount : 0.94, 0.74, 1.0);
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
-    this.finishSuccess({
-      accuracy: avgAcc,
+    this.finishWithMastery({
+      basePrecision01: avgAcc,
       proofFragmentSuffix: 'lens',
       dossierSnippet: fillCopy(COPY.dossier, { tag: this.variantCfg.shearTag, target: this.ctx.targetName }),
-      telemetrySummary: `${this.activeVariant?.label ?? 'Lens'} · Clarity ${(avgAcc * 100).toFixed(0)}% · ${totalSec.toFixed(1)}s`,
+      telemetrySummary: `${this.activeVariant?.label ?? 'Lens'} · Clarity ${(avgAcc * 100).toFixed(0)}%`,
       physicalPrinciple: COPY.principle,
     });
   }
