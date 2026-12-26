@@ -9,7 +9,7 @@
       "physicalPrinciple": "Waves add together. A small change in timing can make a peak taller or flatten it out.",
       "physicsArticle": "Fourier transform spectroscopy decomposes complex radiation into sums of pure sinusoidal modes, each defined by frequency, amplitude, and phase. When an emission spectrum passes through an interstellar dust cliff, matching harmonic components isolates faint background structure against foreground thermal noise.",
       "probePurpose": "Probe 1419 uses the Carina Wave Tuner in mid-infrared bands to separate local molecular cloud emission from deep-field signals emerging behind the dust.",
-      "warmthNote": "Warmer readings pull the knobs into place sooner. Colder readings show the difference between the waves.",
+      "warmthNote": "When warm, the knobs settle into place sooner. When cold, the difference between the waves stands out.",
       "guide": {
         "goalSummary": "Match the solid wave to the dashed one. Start with the space between peaks, then line them up.",
         "controlsDesktop": "Drag the wave or pull the knobs along its edges. Use Tab or 1–4 to select a knob and the arrows to fine-tune it.",
@@ -35,7 +35,7 @@
       "probePurpose": "Aboard Probe 1419, this calibration routine establishes the astrometric zero-point on Sol and Alpha Centauri ten light-years astern before wide-sky sweeps begin.",
       "warmthNote": "Warm H%: luminous gold starlight · Cold H%: crystalline astrometry grid.",
       "passes": [
-        {"label": "Trace", "tip": "Start at the first flash. Replay the path with R if you lose the order."},
+        {"label": "Trace", "tip": "Start at the first flash. Watch the pattern again if you lose the order."},
         {"label": "Recall", "tip": "Watch the turns in the path. Trace one turn at a time."},
         {"label": "Decoys", "tip": "Follow the tip of the comet. A star that flares away from its path is a distraction."}
       ],
@@ -54,7 +54,7 @@
       "probePurpose": "Probe 1419 locks onto pulsar sweep timing at 260 nm to test whether deep-field facet structures persist in high-energy radiation, ruling out infrared thermal artifacts.",
       "warmthNote": "Warm H%: generous catch arc · Cold H%: razor pulsar phase sync.",
       "passes": [
-        {"label": "Beacon", "tip": "Wait for the beam to touch the bright knot, then press Space once."},
+        {"label": "Beacon", "tip": "Wait for the beam to touch the bright knot, then tap or press once."},
         {"label": "Twin beams", "tip": "Both beams sweep the same circle. Watch the knot as the next beam comes around."},
         {"label": "Glitches", "tip": "The beam can change speed. Wait for the crossing before you press."}
       ],
@@ -74,7 +74,7 @@
       "warmthNote": "Warm H%: forgiving bezel snaps · Cold H%: crisp aperture calibration.",
       "passes": [
         {"label": "Outer ring", "tip": "Grab the outer rim and turn it until the colored marks meet."},
-        {"label": "Middle ring", "tip": "Line up the marks first. Then adjust the focus with the wheel."},
+        {"label": "Middle ring", "tip": "Line up the marks first. Then adjust the focus with the focus ring."},
         {"label": "Inner ring", "tip": "If the marks line up but the stars still look soft, change the focus a little at a time."},
         {"label": "Core", "tip": "Watch the smallest ring. Stop turning as the stars line up and bring the center into focus."}
       ],
@@ -91,7 +91,7 @@
       "physicalPrinciple": "A prism bends different colors of light by different amounts.",
       "physicsArticle": "Cauchy chromatic refraction and diffraction gratings split incoming starlight by wavelength because glass bends short ultraviolet rays more strongly than long infrared ones. Because interstellar dust attenuation drops steeply at longer wavelengths, dispersing a beam separates obscured dust lanes from broadband background features.",
       "probePurpose": "Probe 1419 routes multi-band beams through its prism array to confirm that opposing sky anomalies appear simultaneously across UV, visible, and infrared channels.",
-      "warmthNote": "Warm readings allow a wider angle. Cold readings show the angles in degrees.",
+      "warmthNote": "When warm, you have more room to aim. When cold, the angles appear in degrees.",
       "guide": {
         "goalSummary": "Guide both beams into their rings. Keep the light clear of the dust.",
         "controlsDesktop": "Drag the prism to aim. From the second pass, drag the outer arc to change the gap between the beams. Use the arrow keys for small adjustments.",
@@ -115,7 +115,7 @@
       "physicalPrinciple": "Photographs taken a fixed time apart show how a star moves across the sky.",
       "physicsArticle": "Across thousands of years, nearby Milky Way stars drift noticeably across the sky due to proper motion, binary acceleration, and gravitational deflection. Blinking archival plates across multiple epochs lets astronomers separate moving foreground interlopers from stationary extragalactic backgrounds.",
       "probePurpose": "Probe 1419 compares historical epoch plates against current exposures to mask drifting foreground stars from deep-sky seam coordinates.",
-      "warmthNote": "The landing zone narrows as warmth falls. Cold readings show smaller changes in position.",
+      "warmthNote": "When warm, the landing zone is wider. When cold, smaller changes in position stand out.",
       "guide": {
         "goalSummary": "Mark the next position of the moving star. Watch for a change in direction or speed.",
         "controlsDesktop": "Press E to see all three frames together. Click your prediction or move the marker with the arrows and press Enter.",
@@ -139,7 +139,7 @@
       "physicalPrinciple": "Gravity bends the probe’s path. The closer the pass, the stronger the pull.",
       "physicsArticle": "Under Keplerian mechanics and Oberth periapsis acceleration, a trajectory skimming a massive well exchanges momentum with the moving potential, curving smoothly along Roche equipotentials. Tracing these ballistic geodesics models how spiral galaxies and tidal companions deflect passing light.",
       "probePurpose": "Probe 1419 plots caustic deflection paths around interacting galaxy potentials like M51 to test whether natural gravitational shear could mimic sharp geometric edges.",
-      "warmthNote": "Warm readings give you more room at the gate. Cold readings show the probe’s speed and how close it passes the star.",
+      "warmthNote": "When warm, you have more room at the gate. When cold, the probe’s speed and closest pass appear.",
       "guide": {
         "goalSummary": "Send the probe through the green gate. Avoid the star and the thickest dust.",
         "controlsDesktop": "Pull back to aim and release to launch. Return to the start of your drag to cancel. You can also aim with the arrows and launch with Space.",
@@ -166,7 +166,7 @@
       "warmthNote": "Warm H%: luminous solar halo · Cold H%: sharp photometric dip trace.",
       "passes": [
         {"label": "Orbit", "tip": "Change the orbit until the dips are spaced alike. Slide the timing rail to bring them together."},
-        {"label": "Two planets", "tip": "Match one set of dips first. Switch planets with Tab and line up the other set."},
+        {"label": "Two planets", "tip": "Match one set of dips first. Then switch to the other planet and line up its set."},
         {"label": "Planet size", "tip": "Once the dips line up, choose the size that makes their depths match."}
       ],
       "supportedScales": ["planet"],
@@ -201,7 +201,7 @@
       "physicalPrinciple": "When several dishes point at the same radio source, their signals reinforce one another.",
       "physicsArticle": "Very Long Baseline Interferometry combines widely separated receivers so angular resolution scales with the full baseline distance rather than a single dish diameter. Cross-correlating arrival phases across perimeter dishes rejects false multipath reflections and locks onto true emission bearings.",
       "probePurpose": "Probe 1419 uses distributed interferometric baselines across galaxy clusters to separate genuine synchrotron shock fronts from ghost echoes.",
-      "warmthNote": "The beams are easier to line up while warm. As warmth drops, the beams narrow.",
+      "warmthNote": "When warm, the beams are easier to line up. When cold, the beams narrow.",
       "guide": {
         "goalSummary": "Aim every dish at the same bright pulse. Watch where the beams cross.",
         "controlsDesktop": "Drag a dish or its beam. Use Tab to select a dish and the left and right arrows to turn it.",
@@ -246,7 +246,7 @@
       "probePurpose": "Probe 1419 rotates its crossed analyzer along the Horsehead rim to test whether straight-edge horizon notches sit physically behind magnetized Milky Way dust.",
       "warmthNote": "Warm H%: forgiving polarizer extinction angle · Cold H%: crisp crossed-filter lock.",
       "passes": [
-        {"label": "Glare", "tip": "Turn the rim until the dark bands open up. Click the bright points inside."},
+        {"label": "Glare", "tip": "Turn the rim until the dark bands open up. Pick out the bright points inside."},
         {"label": "Filaments", "tip": "If a knot fades before you reach it, turn the rim a little to bring it back."},
         {"label": "Drift", "tip": "Make a small correction each time the glare starts to return."}
       ],
@@ -266,8 +266,8 @@
       "warmthNote": "Warm H%: warm amber photon integration · Cold H%: strict cryo-cyan frame rejection.",
       "passes": [
         {"label": "Shutter", "tip": "Watch the light gather inside the lens. Close the shutter during a flash."},
-        {"label": "Aperture", "tip": "Narrow the iris for a streak near the rim. Close the shutter for a hit near the center."},
-        {"label": "Rejection", "tip": "Once the exposure is full, compare all four frames. Reject the one with the stray streak."}
+        {"label": "Aperture", "tip": "Narrow the iris for a streak near the rim. Close the shutter for a flare in the middle."},
+        {"label": "Rejection", "tip": "Once the exposure is full, compare all four frames. Reject the one with a streak or bright speck."}
       ],
       "supportedScales": ["galaxy_cluster"],
       "supportsAnomalyBleed": true,
@@ -282,7 +282,7 @@
       "physicalPrinciple": "Two stars orbit a common center. The heavier star makes the smaller circle.",
       "physicsArticle": "Two orbiting stars revolve around a shared center of mass whose position satisfies barycentric equilibrium, with the heavier star hugging closer to the fulcrum. Measuring orbital radius and angular speed via Kepler's third law weighs even an unseen compact remnant.",
       "probePurpose": "Probe 1419 weighs binary remnants such as the Southern Ring core to verify that its onboard orbital ephemeris clockwork remains free of timing drift.",
-      "warmthNote": "Warmth widens the range that holds steady. Cold readings show the mass and distance on each side.",
+      "warmthNote": "When warm, a wider range holds steady. When cold, the mass and distance show on each side.",
       "guide": {
         "goalSummary": "Balance the pair about the pivot. Use the size of the orbit and the pace of the stars to judge the fit.",
         "controlsDesktop": "Drag the star or press ↑ and ↓ to change the radius. Drag the mass dial or press Q and E to change its mass.",
@@ -303,10 +303,10 @@
       "instrumentCode": "CEP-15",
       "title": "Cepheid Distance Ladder",
       "subtitle": "Heartbeat Photometer & Distance Ruler",
-      "physicalPrinciple": "The time between pulses tells us how bright a Cepheid is. How faint it looks tells us how far away it is.",
+      "physicalPrinciple": "The time between pulses tells us how bright a Cepheid really is. How faint it looks tells us how far away it is.",
       "physicsArticle": "Cepheid variable stars expand and brighten rhythmically under the kappa-mechanism, with their true luminosity tightly locked to their pulsation period by the Leavitt law. Comparing intrinsic brightness against apparent flux measures distances out to tens of megaparsecs.",
       "probePurpose": "Probe 1419 calibrates megaparsec Cepheid rungs in M106 to anchor the cosmological scale bar before testing boundary geometry at gigalight-year range.",
-      "warmthNote": "Warm readings allow a broader match. Cold readings show the remaining difference in brightness.",
+      "warmthNote": "When warm, a broader match works. When cold, the remaining difference in brightness shows.",
       "guide": {
         "goalSummary": "Find the star with the same pulse. Match its brightness, taking dust into account on the last pass.",
         "controlsDesktop": "Click a reference star or press its number. Drag the distance rail. On the final pass, adjust the dust rail too. Tab switches rails.",
@@ -329,10 +329,10 @@
       "instrumentCode": "ECH-16",
       "title": "Supernova Light-Echoes",
       "subtitle": "Light-Echo Triangulation & Blast Rewind",
-      "physicalPrinciple": "Light from a single flash can reach us years later after reflecting off clouds of dust.",
+      "physicalPrinciple": "Light from one flash can bounce off clouds of dust and reach us years later.",
       "physicsArticle": "When a supernova flash strikes surrounding interstellar dust sheets, scattered photons arrive late along expanding paraboloidal wavefronts governed by light-travel geometry. Rewinding tangent echo rings pinpoints the original detonation center in three dimensions.",
       "probePurpose": "Probe 1419 traces Tycho remnant light-echoes to prove that curved blast reflections cannot produce static, ruled facets across deep sky.",
-      "warmthNote": "The ring settles more easily while warm. Cold readings show smaller errors in the fit.",
+      "warmthNote": "When warm, the ring settles more easily. When cold, smaller errors in the fit show.",
       "guide": {
         "goalSummary": "Find the flash that produced the arcs. When the time ring appears, wind the echoes back to their source.",
         "controlsDesktop": "Drag the crosshair or move it with the arrows. Press Space to send a test ring. Turn the time ring with a drag or the wheel.",
@@ -356,7 +356,7 @@
       "physicalPrinciple": "Overlapping fields should show the same galaxies, down to the direction of their spiral arms.",
       "physicsArticle": "Projecting antipodal patches of a closed spherical surface onto flat survey tiles requires translating, rotating, and parity-inverting opposing edges until boundary stars align. When opposite sectors lock seamlessly, they prove the two fields share one continuous geometric shell.",
       "probePurpose": "Probe 1419 uses the Horizon Seam Stitcher in late shifts to align opposing 46.5-billion-light-year sky tiles and extract the enclosure's spherical coordinates.",
-      "warmthNote": "The two views settle together more easily while warm. Cold readings show how far the field has turned.",
+      "warmthNote": "When warm, the two views settle together more easily. When cold, the field angle shows how far it has turned.",
       "guide": {
         "goalSummary": "Bring the two views together until each galaxy appears only once.",
         "controlsDesktop": "Drag the field to move it. Turn the rim or use Q and E to rotate. M flips the image. When a scale ring appears, use Z and X to resize.",
@@ -380,7 +380,7 @@
       "physicalPrinciple": "Light taking two paths can form bright and dark rings. The rings stand out when the paths are closely matched.",
       "physicsArticle": "A Michelson interferometer splits incoming light down two optical arms and recombines them at a detector. Only when the optical path difference falls within the white-light coherence envelope do crisp concentric Haidinger interference fringes emerge from phase noise.",
       "probePurpose": "Probe 1419 equalizes archival Shift-1 and Shift-5 delay paths on its optical bench to measure the 20-year light-travel phase lag across the survey net.",
-      "warmthNote": "Warm readings hold the pattern over a wider range. Cold readings show the difference in path length.",
+      "warmthNote": "When warm, the pattern holds over a wider range. When cold, the difference in path length shows.",
       "guide": {
         "goalSummary": "Bring out the brightest pattern you can and hold it steady.",
         "controlsDesktop": "Drag the mirror handles. Use W and S for the first rail and I and K for the second.",
@@ -404,7 +404,7 @@
       "physicalPrinciple": "Visible light, infrared and X-rays reveal different parts of a cloud of gas and dust.",
       "physicsArticle": "Comparing co-registered 0.55-micron optical, 2.12-micron near-infrared, and 4-keV X-ray frames reveals structures invisible in any single band. Dense molecular pillars extinguish visible starlight while infrared exposes nascent cores and X-rays cut cleanly to energetic stellar engines.",
       "probePurpose": "Probe 1419 sweeps the multi-band loupe across dense star-forming columns like M16 to confirm that foreground dust knots never mimic deep-field seams.",
-      "warmthNote": "Warmth gives you a wider lens. Cold readings show how strongly each source stands out.",
+      "warmthNote": "When warm, the lens is wider. When cold, each source’s strength shows.",
       "guide": {
         "goalSummary": "Find the hidden stars. Check the same patch of sky in different bands before you mark a source.",
         "controlsDesktop": "Drag the lens or use the arrows. Switch bands with 1–3 or Space. Click a star or press Enter with the lens over it.",
@@ -428,7 +428,7 @@
       "physicalPrinciple": "A galaxy can bend light from a single quasar along several paths. We see the same flash arrive at different times.",
       "physicsArticle": "Under Refsdal time-delay cosmography, light from a flickering distant quasar follows four unequal geodesic paths around a foreground galaxy's gravity well. Because each path differs in geometric length and gravitational potential, the same flare cadence arrives staggered across four mirrored images.",
       "probePurpose": "Probe 1419 matches staggered quasar flare cadences on Q2237+0305 to distinguish genuine strong-lensing mirages from background boundary reflections.",
-      "warmthNote": "Warm readings broaden the peaks. Cold readings show the delay between flashes.",
+      "warmthNote": "When warm, the peaks broaden. When cold, the delay between flashes shows.",
       "guide": {
         "goalSummary": "Find every copy of the pulse at the top. Compare the number of peaks and the spaces between them.",
         "controlsDesktop": "Click a star or its trace. You can also move between stars with Tab or the arrows and mark one with Enter.",
@@ -452,7 +452,7 @@
       "physicalPrinciple": "As the telescope moves, nearby stars appear to swing farther than distant ones.",
       "physicsArticle": "Rocking an observatory across a known baseline shifts nearby stars back and forth inversely with distance, whereas objects at cosmological range show zero trigonometric parallax. Separating periodic parallax loops from straight proper-motion tracks sorts foreground stars from deep-space structure.",
       "probePurpose": "Probe 1419 runs a final orbital baseline swing to prove the repeating boundary geometry exhibits zero parallax and sits at the cosmological horizon.",
-      "warmthNote": "Warm readings leave longer trails. Cold readings show how far the stars move across the sky.",
+      "warmthNote": "When warm, the trails linger longer. When cold, the star shift across the sky shows.",
       "guide": {
         "goalSummary": "Sort the stars by how far they swing. Look for one that keeps moving when the others turn back.",
         "controlsDesktop": "Drag the sky or the lower arc to change your viewpoint. Space pauses the sweep. Click a star or use ↑ and ↓ to select one and Enter to mark it.",

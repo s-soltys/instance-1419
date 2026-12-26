@@ -52,6 +52,7 @@ export function renderMinigameStudioHtml(opts: {
             <button data-look="darkroom" title="Subdued sky without extra stars and dust">Darkroom</button>
           </div>
           <button id="mgs-compare" title="Freeze this exposure on the left and try another look on the right">Compare</button>
+          <button id="mgs-review-btn" type="button" title="Before &amp; after visual review for all 21 instruments">Review (21)</button>
           <button id="mgs-setup" aria-expanded="false" aria-controls="mgs-settings">Setup</button>
           <button id="mgs-expand" aria-label="Play without studio controls" title="Play without studio controls (Esc to return)">
             <svg width="15" height="15" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true">

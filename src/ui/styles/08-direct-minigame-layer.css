@@ -86,6 +86,9 @@
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
   column-gap: 10px;
   row-gap: 2px;
 }
@@ -106,6 +109,7 @@
 }
 
 .mg-instrument-sub, .mg-title-inline {
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -170,6 +174,10 @@
 
 body:has(#qa-pull-tab:not(.hidden)) .mg-stage-group {
   translate: 0 16px;
+}
+
+body:has(#qa-pull-tab:not(.hidden)) .mg-top-left {
+  max-width: calc(50vw - 118px - clamp(22px, 2.2vw, 42px));
 }
 
 #minigame-mount {
