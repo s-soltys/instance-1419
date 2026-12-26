@@ -1,3 +1,4 @@
+import { instrumentHeader } from '../kit/instrumentPanel';
 import { dreamWorld as dreamWorldData, uiCopy } from '../../content';
 
 /**
@@ -229,37 +230,7 @@ export function renderShellHtml(): string {
           <div id="showcase-mount" style="width:100%;height:100%;"></div>
 
           <div class="minigame-overlay hidden" id="minigame-overlay" data-vibe="warm">
-            <div class="mg-top-hud">
-              <div class="mg-top-left">
-                <span class="mg-code-pill" id="mg-instrument-code">WAV-01</span>
-                <span class="mg-title-inline" id="mg-instrument-title">CARINA RIFT NURSERY</span>
-                <span class="mg-instrument-sub" id="mg-instrument-sub">Carina Wave Tuner</span>
-                <div class="mg-stage-group" aria-label="Stage progress">
-                  <div class="mg-stage-pips" id="mg-stage-pips">
-                    <span class="mg-pip active" data-stage="1"></span>
-                    <span class="mg-pip" data-stage="2"></span>
-                    <span class="mg-pip" data-stage="3"></span>
-                    <span class="mg-pip hidden" data-stage="4"></span>
-                  </div>
-                  <span class="mg-stage-label" id="mg-stage-label">PASS I · COARSE</span>
-                </div>
-              </div>
-              <div class="mg-top-right">
-                <button class="mg-console-btn mg-guide-btn" id="mg-btn-guide" type="button" title="Field Guide (?)" aria-label="Instrument Field Guide">?</button>
-                <button class="mg-console-btn" id="mg-btn-close" type="button">BACK</button>
-              </div>
-            </div>
-            <aside class="mg-field-guide-card hidden" id="mg-field-guide-card" aria-label="Instrument Field Guide">
-              <div class="mg-guide-head">
-                <strong id="mg-guide-title">INSTRUMENT GUIDE</strong>
-                <button class="mg-console-btn" id="mg-btn-guide-close" type="button">CLOSE</button>
-              </div>
-              <p class="mg-guide-target-action hidden" id="mg-guide-target-action-wrap"><strong>TARGET ACTION:</strong> <span id="mg-guide-target-action"></span></p>
-              <p><strong>PHYSICAL PRINCIPLE:</strong> <span id="mg-guide-principle"></span></p>
-              <p><strong>VISUAL GOAL:</strong> <span id="mg-guide-goal"></span></p>
-              <p><strong>COGNITIVE EFFECT:</strong> <span id="mg-guide-warmth"></span></p>
-              <p><strong>CONTROLS:</strong> <span id="mg-guide-controls"></span></p>
-            </aside>
+            ${instrumentHeader('BACK')}
             <div id="minigame-mount"></div>
             <div class="mg-capture-finale iris-stage hidden" id="mg-capture-finale" aria-live="polite">
               <div class="iris-stage-canvas-mount" id="mg-finale-canvas-mount" aria-hidden="true"></div>
@@ -282,7 +253,7 @@ export function renderShellHtml(): string {
               </div>
             </div>
             <div class="mg-bottom-console">
-              <div class="mg-cue-line" id="mg-cue-whisper">Inspect optical field to begin</div>
+              <div class="mg-cue-line" id="mg-cue-whisper" role="status">Inspect optical field to begin</div>
               <div class="mg-hint-line hidden" id="mg-hint-line" role="status" aria-live="polite"></div>
               <button class="mg-console-btn mg-helper-btn hidden" id="mg-helper-btn" type="button"></button>
             </div>

@@ -1,4 +1,4 @@
-import { defaultHintLadder, HintCoach } from '../../../engine/minigames/core/hintCoach';
+import { instrumentHintLadder, HintCoach } from '../../../engine/minigames/core/hintCoach';
 import type { HudHeartbeatSnapshot, IMinigame, InstrumentHint } from '../../../engine/minigames/types';
 
 const TICK_MS = 250;
@@ -31,11 +31,7 @@ export class InstrumentHintView {
   /** Start coaching the instrument that just mounted. */
   start(mg: IMinigame): void {
     this.stop();
-    const guideLadder = defaultHintLadder(mg.getFieldGuide?.(), this.source.isTouch());
-    this.coach = new HintCoach((stage) => {
-      const own = mg.getHints?.(stage);
-      return own && own.length > 0 ? own : guideLadder;
-    });
+    this.coach = new HintCoach(instrumentHintLadder(mg, this.source.isTouch()));
     this.timer = window.setInterval(() => this.tick(), TICK_MS);
   }
 

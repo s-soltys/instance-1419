@@ -1,14 +1,11 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
-import { drawMachinedBezelHandle, drawParamStatusStrip } from '../render/OpticalBezelWidgets';
-import { drawGlowPolylineXY } from '../render/OpticalDrawUtils';
-const COPY = instrumentCopy('wave_shaper');
-import { drawOpticalStar } from '../render/StarPSFAtlas';
+import { getWaveLayout, drawOscilloscope, STEPS as WAVE_STEPS, type WaveParamKey } from './signal/oscilloscope';
 import { clamp, lerp } from '../tactilePhysics';
-import type { CosmicPlateId, InstrumentFieldGuide, MinigameVariantSpec } from '../types';
+import type { CosmicPlateId, MinigameVariantSpec } from '../types';
 
-type WaveParamKey = 'phase' | 'freq' | 'amp' | 'harm';
+const COPY = instrumentCopy('wave_shaper');
 
 interface WaveVariantProfile {
   harmOrder: 2 | 3;
@@ -19,8 +16,6 @@ interface WaveVariantProfile {
   travelSpeed: number;
   envelopeDepth: number;
 }
-
-const WAVE_STEPS = 112;
 
 function wrap01(v: number): number {
   const m = v % 1;
@@ -115,11 +110,10 @@ export class WaveShaperGame extends BaseCosmicMinigame {
   private dragStartY = 0;
   private dragStartPhase = 0;
   private dragStartFreq = 0;
-  private lastDragBadgeAlpha = 0;
+  private lockedMask = 0;
 
   private readonly targetXY = new Float32Array((WAVE_STEPS + 1) * 2);
   private readonly userXY = new Float32Array((WAVE_STEPS + 1) * 2);
-  private readonly ghostXY = new Float32Array((WAVE_STEPS + 1) * 2);
 
   private currentMatch = 0;
   private prevMatch01 = 0;
@@ -140,6 +134,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
 
   protected override onSetupStage(stage: 1 | 2 | 3 | 4, rng: () => number): void {
     this.activeDrag = null;
+    this.lockedMask = 0;
     this.selectedStripIdx = -1;
     this.shimmerCooldown = 0;
 
@@ -266,32 +261,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
     return Math.abs(this.userHarm - this.targetHarm) <= tol;
   }
 
-  private getWaveLayout(w: number, h: number) {
-    const compact = h < 450;
-    const waveLeft = w * 0.145;
-    const waveRight = w * 0.855;
-    const waveW = waveRight - waveLeft;
-    const waveCy = h * 0.47;
-    const waveAmpPx = compact ? h * 0.19 : h * 0.215;
-    const padX = compact ? 12 : 16;
-    const padY = compact ? 12 : 16;
-    const frameLeft = waveLeft - padX;
-    const frameRight = waveRight + padX;
-    const frameTop = waveCy - waveAmpPx - padY;
-    const frameBottom = waveCy + waveAmpPx + padY;
-    return {
-      compact,
-      waveLeft,
-      waveRight,
-      waveW,
-      waveCy,
-      waveAmpPx,
-      frameLeft,
-      frameRight,
-      frameTop,
-      frameBottom,
-    };
-  }
+  private readonly getWaveLayout = getWaveLayout;
 
   private applyAxisValue(key: WaveParamKey, raw01: number): void {
     const magnetTol = 0.055 * this.profile.detentWellScale;
@@ -311,10 +281,10 @@ export class WaveShaperGame extends BaseCosmicMinigame {
   private applyFrameDrag(key: WaveParamKey, px: number, py: number): void {
     const layout = this.getWaveLayout(this.width, this.height);
     if (key === 'phase' || key === 'freq') {
-      const raw = (px - layout.frameLeft) / Math.max(1, layout.frameRight - layout.frameLeft);
+      const raw = (px - layout.waveLeft) / Math.max(1, layout.waveW);
       this.applyAxisValue(key, raw);
     } else {
-      const raw = 1 - (py - layout.frameTop) / Math.max(1, layout.frameBottom - layout.frameTop);
+      const raw = 1 - (py - layout.frameTop - 9) / Math.max(1, layout.frameBottom - layout.frameTop - 18);
       this.applyAxisValue(key, raw);
     }
   }
@@ -326,8 +296,8 @@ export class WaveShaperGame extends BaseCosmicMinigame {
 
     // 1. Top oscilloscope frame horizontal vernier rail (Wavenumber k)
     if (
-      px >= layout.frameLeft - 10 &&
-      px <= layout.frameRight + 10 &&
+      px >= layout.waveLeft - 8 &&
+      px <= layout.waveRight + 8 &&
       Math.abs(py - layout.frameTop) <= 15
     ) {
       this.activeDrag = 'freq';
@@ -339,8 +309,8 @@ export class WaveShaperGame extends BaseCosmicMinigame {
 
     // 2. Bottom oscilloscope frame horizontal vernier rail (Phase φ)
     if (
-      px >= layout.frameLeft - 10 &&
-      px <= layout.frameRight + 10 &&
+      px >= layout.waveLeft - 8 &&
+      px <= layout.waveRight + 8 &&
       Math.abs(py - layout.frameBottom) <= 15
     ) {
       this.activeDrag = 'phase';
@@ -379,12 +349,13 @@ export class WaveShaperGame extends BaseCosmicMinigame {
     }
 
     // 5. Direct wave aperture drag (X = Phase, Y = Wavenumber)
+    if (px < layout.frameLeft || px > layout.frameRight || py < layout.frameTop || py > layout.frameBottom) return;
     this.activeDrag = 'wave';
+    this.selectedStripIdx = -1;
     this.dragStartX = px;
     this.dragStartY = py;
     this.dragStartPhase = this.userPhase;
     this.dragStartFreq = this.userFreq;
-    this.lastDragBadgeAlpha = 1;
   }
 
   protected override onPointerMove(ev: PointerLocalEvent): void {
@@ -394,12 +365,13 @@ export class WaveShaperGame extends BaseCosmicMinigame {
       return;
     }
 
-    this.lastDragBadgeAlpha = 1;
-    const dx = (ev.x - this.dragStartX) / Math.max(170, ev.w * 0.46);
+    const range = this.variantCfg.freqRange;
+    const dx = (ev.x - this.dragStartX) * lerp(range[0], range[1], this.dragStartFreq)
+      / this.getWaveLayout(this.width, this.height).waveW;
     const dy = (this.dragStartY - ev.y) / Math.max(130, ev.h * 0.4);
     const magnetTol = 0.055 * this.profile.detentWellScale;
 
-    let nextPhase = wrap01(this.dragStartPhase + dx);
+    let nextPhase = wrap01(this.dragStartPhase - dx);
     if (circularDist01(nextPhase, this.targetPhase) < magnetTol) {
       nextPhase = circularLerp01(nextPhase, this.targetPhase, 0.38);
     }
@@ -421,7 +393,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
     const keys = this.getStripKeys();
     const targetParam: WaveParamKey =
       this.selectedStripIdx >= 0 && this.selectedStripIdx < keys.length ? keys[this.selectedStripIdx] : 'freq';
-    const delta = -deltaY * 0.00075;
+    const delta = clamp(-deltaY * .00055, -.038, .038);
     if (targetParam === 'phase') {
       this.applyAxisValue('phase', wrap01(this.userPhase + delta));
     } else if (targetParam === 'freq') {
@@ -441,7 +413,9 @@ export class WaveShaperGame extends BaseCosmicMinigame {
     if (e.key === 'Tab') {
       e.preventDefault();
       const dir = e.shiftKey ? -1 : 1;
-      this.selectedStripIdx = (this.selectedStripIdx + dir + keys.length) % keys.length;
+      this.selectedStripIdx = this.selectedStripIdx < 0
+        ? dir < 0 ? keys.length - 1 : 0
+        : (this.selectedStripIdx + dir + keys.length) % keys.length;
       haptic('vernierTick', 0.35);
       return;
     }
@@ -454,7 +428,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
       return;
     }
 
-    const step = e.shiftKey ? 0.012 : 0.03;
+    const step = e.shiftKey ? 0.005 : 0.025;
     const adjustParam = (param: WaveParamKey, delta: number) => {
       if (param === 'phase') this.userPhase = wrap01(this.userPhase + delta);
       else if (param === 'freq') this.userFreq = clamp(this.userFreq + delta, 0, 1);
@@ -490,13 +464,24 @@ export class WaveShaperGame extends BaseCosmicMinigame {
   }
 
   protected override onUpdate(dt: number): void {
-    this.lastDragBadgeAlpha = Math.max(0, this.lastDragBadgeAlpha - dt * 1.8);
     this.shimmerCooldown = Math.max(0, this.shimmerCooldown - dt);
 
     const match = this.computeMatch01();
     this.currentMatch = match;
-    this.accSum += match;
-    this.accCount += 1;
+    const mask = (this.isParamLocked('phase') ? 1 : 0) | (this.isParamLocked('freq') ? 2 : 0)
+      | (this.stage > 1 && this.isParamLocked('amp') ? 4 : 0)
+      | (this.stage > 2 && this.isParamLocked('harm') ? 8 : 0);
+    if (mask & ~this.lockedMask) {
+      this.ctx.audio?.playTumblerClick(.6, true);
+      haptic('vernierTick', .6);
+    }
+    this.lockedMask = mask;
+    // The four individual detents and whole-wave capture must agree. Settle
+    // inside all wells to remove accumulated phase error across the aperture.
+    if (mask === (1 << (this.stage + 1)) - 1 && match < this.getLockThreshold()) {
+      this.userFreq = this.targetFreq;
+      this.userPhase = this.targetPhase;
+    }
 
     if (match > 0.76 && this.elapsedSec - this.lastTickAt > 0.16 && Math.abs(match - this.prevMatch01) > 0.012) {
       this.lastTickAt = this.elapsedSec;
@@ -536,6 +521,10 @@ export class WaveShaperGame extends BaseCosmicMinigame {
 
     const lockThreshold = this.getLockThreshold();
     if (match >= lockThreshold) {
+      // Score the acquired signal. Looking at the instrument before tuning
+      // used to lower accuracy, even for an otherwise perfect sweep.
+      this.accSum += match * dt;
+      this.accCount += dt;
       this.lockHoldSec += dt;
       if (this.lockHoldSec >= this.lockHoldTargetSec) {
         this.particles.emitPhotonSparks(this.width * 0.5, layout.waveCy, 5, 52, this.palette.lockHex);
@@ -547,6 +536,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
         );
       }
     } else {
+      if (this.lockHoldSec > .22 && this.lockHoldSec - dt * 1.6 <= .22) this.mastery.recordMistake();
       this.lockHoldSec = Math.max(0, this.lockHoldSec - dt * 1.6);
     }
   }
@@ -555,9 +545,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
     const match = this.currentMatch;
     const overallClr = clamp((this.stage - 1) * 0.22 + match * 0.78, 0, 1);
     const layout = this.getWaveLayout(w, h);
-    const { compact, waveLeft, waveRight, waveW, waveCy, waveAmpPx, frameLeft, frameRight, frameTop, frameBottom } =
-      layout;
-
+    const { compact, waveLeft, waveW, waveCy, waveAmpPx } = layout;
     const reactivePulse = 0.012 * match * Math.sin(this.elapsedSec * 2.1);
     this.drawBackdropAndAmbient(c2d, w, h, {
       blurPx: lerp(11, 0, overallClr),
@@ -571,7 +559,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
 
     const travel = this.elapsedSec * this.variantCfg.travelSpeed;
     const fidelityJitter = this.profile.jitterAmplitude * 0.035;
-    const wobble = clamp((1 - match) * 1.1 + fidelityJitter, 0, 1.1);
+    const wobble = clamp((1 - match) * .52 + fidelityJitter, 0, .6);
 
     for (let i = 0; i <= WAVE_STEPS; i++) {
       const u = i / WAVE_STEPS;
@@ -589,217 +577,19 @@ export class WaveShaperGame extends BaseCosmicMinigame {
       this.targetXY[idx + 1] = yt;
       this.userXY[idx] = x;
       this.userXY[idx + 1] = yu;
-      this.ghostXY[idx] = x;
-      this.ghostXY[idx + 1] = yu + Math.sin(u * 20 - this.elapsedSec * 6.5) * 6.5 * wobble;
     }
 
-    // Optical baseline axis + subtle spectral line badge
-    c2d.save();
-    c2d.strokeStyle =
-      this.palette.mode === 'cold' ? 'rgba(158, 232, 255, 0.24)' : 'rgba(200, 224, 248, 0.18)';
-    c2d.lineWidth = 1;
-    c2d.setLineDash([4, 6]);
-    c2d.beginPath();
-    c2d.moveTo(waveLeft, waveCy);
-    c2d.lineTo(waveRight, waveCy);
-    c2d.stroke();
-    c2d.setLineDash([]);
-
-    // Vertical oscilloscope phase graticule ticks in Cold mode or when near lock
-    if (this.palette.mode === 'cold' || match > 0.72) {
-      const tickAlpha = this.palette.mode === 'cold' ? 0.18 : (match - 0.72) * 0.55;
-      c2d.strokeStyle = `rgba(${this.palette.accentRgb}, ${tickAlpha.toFixed(3)})`;
-      c2d.beginPath();
-      const divs = 8;
-      for (let d = 0; d <= divs; d++) {
-        const tx = waveLeft + (d / divs) * waveW;
-        const half = d % 2 === 0 ? 7 : 4;
-        c2d.moveTo(tx, waveCy - half);
-        c2d.lineTo(tx, waveCy + half);
-      }
-      c2d.stroke();
-    }
-
-    // Clean emission line tag + Cold numeric residual spaced cleanly on ALL viewports (Desktop, Cold, Mobile!)
-    c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
-    c2d.fillStyle = `rgba(${this.palette.secondaryRgb}, 0.8)`;
-    c2d.textAlign = 'left';
-    c2d.fillText(`FTS · ${this.variantCfg.lineLabel}`, frameLeft, frameTop - (compact ? 26 : 36));
-    if (this.profile.showNumericDeltas) {
-      const dPhiDeg = Math.round(circularDist01(this.userPhase, this.targetPhase) * 360);
-      const dNu = Math.abs(this.userFreq - this.targetFreq) * (this.variantCfg.freqRange[1] - this.variantCfg.freqRange[0]);
-      c2d.textAlign = 'right';
-      c2d.fillStyle = match >= this.getLockThreshold() ? this.palette.lockHex : this.palette.accentHex;
-      c2d.fillText(`Δφ ${dPhiDeg}° · Δk ${dNu.toFixed(2)}`, frameRight, frameTop - (compact ? 26 : 36));
-    }
-    c2d.restore();
-
-    // Translucent interference ribbon between mismatched waves
-    if (match < 0.92) {
-      c2d.save();
-      c2d.beginPath();
-      c2d.moveTo(this.targetXY[0], this.targetXY[1]);
-      for (let i = 1; i <= WAVE_STEPS; i++) {
-        c2d.lineTo(this.targetXY[i * 2], this.targetXY[i * 2 + 1]);
-      }
-      for (let i = WAVE_STEPS; i >= 0; i--) {
-        c2d.lineTo(this.userXY[i * 2], this.userXY[i * 2 + 1]);
-      }
-      c2d.closePath();
-      c2d.fillStyle = `rgba(${this.palette.accentRgb}, ${(0.11 * (1 - match)).toFixed(3)})`;
-      c2d.fill();
-      c2d.restore();
-    }
-
-    // Target traveling wave (dashed luminous reference)
-    c2d.save();
-    c2d.strokeStyle = `rgba(255, 255, 255, ${(0.42 + match * 0.24).toFixed(2)})`;
-    c2d.lineWidth = 2;
-    c2d.setLineDash([7, 6]);
-    c2d.beginPath();
-    c2d.moveTo(this.targetXY[0], this.targetXY[1]);
-    for (let i = 1; i <= WAVE_STEPS; i++) {
-      c2d.lineTo(this.targetXY[i * 2], this.targetXY[i * 2 + 1]);
-    }
-    c2d.stroke();
-    c2d.restore();
-
-    // Chromatic ghost echo when misaligned
-    if (wobble > 0.14) {
-      c2d.save();
-      c2d.strokeStyle = `rgba(255, 118, 92, ${(0.24 * Math.min(1, wobble)).toFixed(2)})`;
-      c2d.lineWidth = 1.4;
-      c2d.beginPath();
-      c2d.moveTo(this.ghostXY[0], this.ghostXY[1]);
-      for (let i = 1; i <= WAVE_STEPS; i++) {
-        c2d.lineTo(this.ghostXY[i * 2], this.ghostXY[i * 2 + 1]);
-      }
-      c2d.stroke();
-      c2d.restore();
-    }
-
-    // Player live wave via 2-pass optical bloom (ZERO shadowBlur!)
-    const waveColor = match >= this.getLockThreshold() ? this.palette.lockHex : this.palette.accentHex;
-    drawGlowPolylineXY(c2d, this.userXY, WAVE_STEPS + 1, waveColor, 2.7, {
-      outerWidthMul: lerp(2.6, 3.6, match),
-      outerAlpha: lerp(0.18, 0.34, match),
-      coreAlpha: 0.96,
-    });
-
-    // Flowing photon wave-packets along curve using pre-rendered PSF sprite (zero gradients)
-    const moteCount = 6;
-    for (let m = 0; m < moteCount; m++) {
-      const u = (this.elapsedSec * (0.26 + match * 0.22) + m / moteCount) % 1;
-      const idx = Math.min(WAVE_STEPS, Math.floor(u * WAVE_STEPS)) * 2;
-      drawOpticalStar(c2d, this.userXY[idx], this.userXY[idx + 1], 2.2 + match * 1.4, {
-        colorHex: match >= 0.84 ? this.palette.lockHex : waveColor,
-        spikes: 0,
-        alpha: 0.55 + match * 0.4,
-        vibeMode: this.palette.mode,
-      });
-    }
-
-    // Subtle canvas-drag Δφ/Δν affordance badge inside aperture
-    if (this.lastDragBadgeAlpha > 0.02) {
-      c2d.save();
-      c2d.globalAlpha = this.lastDragBadgeAlpha * 0.8;
-      c2d.font = '600 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-      c2d.fillStyle = this.palette.secondaryHex;
-      c2d.textAlign = 'center';
-      c2d.fillText('← PHASE φ →   ↑ WAVENUMBER k ↓', w * 0.5, frameBottom - 6);
-      c2d.restore();
-    }
-
-    // Apparatus-attached Oscilloscope Frame Rails (replaces detached bottom slider row!)
-    const phaseDeg = Math.round(this.userPhase * 360 - 180);
-    const freqVal = lerp(this.variantCfg.freqRange[0], this.variantCfg.freqRange[1], this.userFreq);
-    const fluxMjy = Math.round(lerp(18, 96, this.userAmp));
-    const harmLabel = `${this.variantCfg.harmOrder}×`;
-
-    const phaseLocked = this.isParamLocked('phase');
-    const freqLocked = this.isParamLocked('freq');
-    const ampLocked = this.isParamLocked('amp');
-    const harmLocked = this.isParamLocked('harm');
-
-    // Oscilloscope aperture glass border
-    c2d.save();
-    c2d.strokeStyle = 'rgba(186, 214, 240, 0.16)';
-    c2d.lineWidth = 1;
-    c2d.strokeRect(frameLeft, frameTop, frameRight - frameLeft, frameBottom - frameTop);
-
-    // 1. Top Frame Horizontal Vernier Rail — Wavenumber k (padded inward so knob arrows never clip border!)
-    this.drawAttachedHorizontalRail(
-      c2d,
-      frameLeft + 14,
-      frameRight - 14,
-      frameTop,
-      this.userFreq,
-      freqLocked,
-      this.activeDrag === 'freq' || this.selectedStripIdx === 1,
-      `k ${freqVal.toFixed(1)}×`,
-      'WAVENUMBER k',
-      -1,
-      compact
-    );
-
-    // 2. Bottom Frame Horizontal Vernier Rail — Phase φ (padded inward so knob arrows never clip border!)
-    this.drawAttachedHorizontalRail(
-      c2d,
-      frameLeft + 14,
-      frameRight - 14,
-      frameBottom,
-      this.userPhase,
-      phaseLocked,
-      this.activeDrag === 'phase' || this.selectedStripIdx === 0,
-      `φ ${phaseDeg >= 0 ? '+' : ''}${phaseDeg}°`,
-      'PHASE φ',
-      1,
-      compact
-    );
-
-    // 3. Stage 2+: Left Y-Axis Vertical Caliper Rail — Flux Amplitude
-    if (this.stage >= 2) {
-      this.drawAttachedVerticalRail(
-        c2d,
-        frameLeft,
-        frameTop,
-        frameBottom,
-        this.userAmp,
-        ampLocked,
-        this.activeDrag === 'amp' || this.selectedStripIdx === 2,
-        `${fluxMjy} mJy`,
-        'FLUX',
-        -1,
-        compact
-      );
-    }
-
-    // 4. Stage 3: Right Y-Axis Vertical Caliper Rail — Harmonic Overtone
-    if (this.stage >= 3) {
-      this.drawAttachedVerticalRail(
-        c2d,
-        frameRight,
-        frameTop,
-        frameBottom,
-        this.userHarm,
-        harmLocked,
-        this.activeDrag === 'harm' || this.selectedStripIdx === 3,
-        `${(this.userHarm * 0.45).toFixed(2)}`,
-        `${harmLabel} HARM`,
-        1,
-        compact
-      );
-    }
-    c2d.restore();
-
-    // Inline per-parameter lock status strip so players immediately know which axis blocks completion
-    const stripItems: Array<{ label: string; locked: boolean; deltaText?: string }> = [
-      { label: 'SPACING', locked: this.isParamLocked('freq') },
-      { label: 'TIMING', locked: this.isParamLocked('phase') },
-    ];
-    if (this.stage >= 2) stripItems.push({ label: 'HEIGHT', locked: this.isParamLocked('amp') });
-    if (this.stage >= 3) stripItems.push({ label: 'OVERTONE', locked: this.isParamLocked('harm') });
-    drawParamStatusStrip(c2d, w * 0.5, compact ? frameBottom + 24 : frameBottom + 36, stripItems, this.palette.accentHex, this.palette.lockHex);
+    const range = this.variantCfg.freqRange;
+    const dPhi = Math.round(circularDist01(this.userPhase, this.targetPhase) * 360);
+    const dNu = Math.abs(this.userFreq - this.targetFreq) * (range[1] - range[0]);
+    drawOscilloscope(c2d, layout, {
+      palette: this.palette, tag: this.variantCfg.lineLabel,
+      delta: this.profile.showNumericDeltas ? `Δφ ${dPhi}° · Δk ${dNu.toFixed(2)}` : '',
+      stage: this.stage, selected: this.selectedStripIdx, active: this.activeDrag,
+      time: this.elapsedSec, lock: match >= this.getLockThreshold(), match,
+      phase: this.userPhase, freq: this.userFreq, cycles: lerp(range[0], range[1], this.userFreq),
+      amp: this.userAmp, harm: this.userHarm, order: this.variantCfg.harmOrder, lockedMask: this.lockedMask,
+    }, this.userXY, this.targetXY);
 
     this.drawSharedOverlays(
       c2d,
@@ -815,120 +605,6 @@ export class WaveShaperGame extends BaseCosmicMinigame {
           }
         : undefined
     );
-  }
-
-  private drawAttachedHorizontalRail(
-    c2d: CanvasRenderingContext2D,
-    x0: number,
-    x1: number,
-    y: number,
-    val01: number,
-    locked: boolean,
-    highlighted: boolean,
-    valText: string,
-    titleText: string,
-    labelDir: -1 | 1,
-    compact: boolean
-  ): void {
-    const col = locked ? this.palette.lockHex : highlighted ? '#ffffff' : this.palette.accentHex;
-    const knobX = lerp(x0, x1, clamp(val01, 0, 1));
-
-    c2d.strokeStyle = locked ? `rgba(${this.palette.lockRgb}, 0.75)` : 'rgba(186, 214, 240, 0.34)';
-    c2d.lineWidth = locked || highlighted ? 2 : 1.4;
-    c2d.beginPath();
-    c2d.moveTo(x0, y);
-    c2d.lineTo(x1, y);
-    c2d.stroke();
-
-    c2d.strokeStyle = 'rgba(200, 224, 248, 0.28)';
-    c2d.lineWidth = 1;
-    c2d.beginPath();
-    for (let i = 0; i <= 16; i++) {
-      const tx = lerp(x0, x1, i / 16);
-      const tick = i % 4 === 0 ? 4.5 : 2.5;
-      c2d.moveTo(tx, y - tick);
-      c2d.lineTo(tx, y + tick);
-    }
-    c2d.stroke();
-
-    if (locked) {
-      c2d.strokeStyle = this.palette.lockHex;
-      c2d.lineWidth = 1.4;
-      c2d.beginPath();
-      c2d.moveTo(knobX - 9, y - 4);
-      c2d.lineTo(knobX - 9, y + 4);
-      c2d.moveTo(knobX + 9, y - 4);
-      c2d.lineTo(knobX + 9, y + 4);
-      c2d.stroke();
-    }
-
-    drawMachinedBezelHandle(c2d, knobX, y, compact ? 7.5 : 9.5, col, { active: highlighted, locked, orientation: 'horizontal' });
-
-    const textY = labelDir < 0 ? y - (compact ? 14 : 16) : y + (compact ? 22 : 24);
-    c2d.font = `600 ${compact ? 8 : 8.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-    c2d.textAlign = 'left';
-    c2d.fillStyle = locked ? this.palette.lockHex : 'rgba(196, 220, 244, 0.72)';
-    c2d.fillText(titleText, x0, textY);
-
-    c2d.textAlign = 'right';
-    c2d.fillStyle = col;
-    c2d.fillText(locked ? `${valText} ✓` : valText, x1, textY);
-  }
-
-  private drawAttachedVerticalRail(
-    c2d: CanvasRenderingContext2D,
-    x: number,
-    yTop: number,
-    yBot: number,
-    val01: number,
-    locked: boolean,
-    highlighted: boolean,
-    valText: string,
-    titleText: string,
-    side: -1 | 1,
-    compact: boolean
-  ): void {
-    const col = locked ? this.palette.lockHex : highlighted ? '#ffffff' : this.palette.accentHex;
-    const knobY = lerp(yBot, yTop, clamp(val01, 0, 1));
-
-    c2d.strokeStyle = locked ? `rgba(${this.palette.lockRgb}, 0.75)` : 'rgba(186, 214, 240, 0.34)';
-    c2d.lineWidth = locked || highlighted ? 2 : 1.4;
-    c2d.beginPath();
-    c2d.moveTo(x, yTop);
-    c2d.lineTo(x, yBot);
-    c2d.stroke();
-
-    c2d.strokeStyle = 'rgba(200, 224, 248, 0.28)';
-    c2d.lineWidth = 1;
-    c2d.beginPath();
-    for (let i = 0; i <= 10; i++) {
-      const ty = lerp(yBot, yTop, i / 10);
-      const tick = i % 5 === 0 ? 5 : 2.8;
-      c2d.moveTo(x - tick, ty);
-      c2d.lineTo(x + tick, ty);
-    }
-    c2d.stroke();
-
-    if (locked) {
-      c2d.strokeStyle = this.palette.lockHex;
-      c2d.lineWidth = 1.4;
-      c2d.beginPath();
-      c2d.moveTo(x - 4, knobY - 9);
-      c2d.lineTo(x + 4, knobY - 9);
-      c2d.moveTo(x - 4, knobY + 9);
-      c2d.lineTo(x + 4, knobY + 9);
-      c2d.stroke();
-    }
-
-    drawMachinedBezelHandle(c2d, x, knobY, compact ? 7.5 : 9.5, col, { active: highlighted, locked, orientation: 'vertical' });
-
-    c2d.font = `600 ${compact ? 7.5 : 8.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-    c2d.textAlign = side < 0 ? 'right' : 'left';
-    const tx = x + side * (compact ? 9 : 11);
-    c2d.fillStyle = locked ? this.palette.lockHex : 'rgba(196, 220, 244, 0.7)';
-    c2d.fillText(titleText, tx, knobY - 4);
-    c2d.fillStyle = col;
-    c2d.fillText(locked ? `${valText} ✓` : valText, tx, knobY + 8);
   }
 
   protected override getStageProgress01(): number {
@@ -961,21 +637,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
       proofFragmentSuffix: 'wave',
       dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
       telemetrySummary: `${this.activeVariant?.label ?? 'Wave'} · Match ${(avgAcc * 100).toFixed(0)}%`,
-      physicalPrinciple: 'Fourier Transform Spectroscopy & Nondispersive Harmonic Wave Superposition',
+      physicalPrinciple: this.getFieldGuide().physicalPrinciple,
     });
-  }
-
-  getFieldGuide(): InstrumentFieldGuide {
-    return {
-      title: this.title,
-      physicalPrinciple:
-        'Fourier-transform spectroscopy decomposes nebular emission into coherent wave modes: wavenumber k sets spatial frequency, φ aligns interference phase, and higher harmonics shape ionized ridges.',
-      goalSummary:
-        'Match the dashed emission reference across 3 stages (Phase+Wavenumber → +Flux Amplitude → +Harmonic Overtone) until resonance locks.',
-      controlsDesktop:
-        'Drag wave aperture (X=Phase, Y=Wavenumber) or attached frame rails; Tab/1–4 + Arrows or wheel fine-tune.',
-      controlsTouch: 'Touch and drag directly on the wave or the caliper rails attached to the oscilloscope frame.',
-      warmthEffect: 'Warm H% widens amber resonance wells; Cold H% tightens tolerances and reveals live Δφ/Δk residuals.',
-    };
   }
 }

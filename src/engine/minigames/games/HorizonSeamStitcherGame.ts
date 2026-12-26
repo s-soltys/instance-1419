@@ -3,7 +3,8 @@ import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMi
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { uiCopy } from '../../../content';
 import { getPlateCanvasPair } from '../render/BackdropCachePipeline';
-import { drawRealGalaxyStamp, preloadGalaxyStamps } from '../render/GalaxyStampAtlas';
+import { drawCorrection, drawRegistration, drawRegistrationGuide, paintGalaxy } from './imaging/horizon';
+import { preloadGalaxyStamps } from '../render/GalaxyStampAtlas';
 import { drawZeissBezel } from '../render/OpticalCraftPrimitives';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
 import { drawOpticalStar } from '../render/StarPSFAtlas';
@@ -13,7 +14,6 @@ import { angleDiffRad, clamp, lerp } from '../tactilePhysics';
 import type {
   CosmicPlateId,
   HudActionButtonSpec,
-  InstrumentFieldGuide,
   InstrumentHint,
   MinigameVariantSpec,
   SpectralClass,
@@ -154,10 +154,10 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
     this.flipAnimT = 1;
     if (this.canvas?.style) this.canvas.style.cursor = 'default';
 
-    this.northNx = 0.54 + (rng() - 0.5) * 0.1;
-    this.northNy = 0.41 + (rng() - 0.5) * 0.07;
-    this.patchNx = 0.27 + rng() * 0.07;
-    this.patchNy = 0.44 + (rng() - 0.5) * 0.08;
+    this.northNx = 0.665 + (rng() - 0.5) * 0.05;
+    this.northNy = 0.465 + (rng() - 0.5) * 0.04;
+    this.patchNx = 0.335 + (rng() - 0.5) * 0.05;
+    this.patchNy = 0.48 + (rng() - 0.5) * 0.04;
 
     // Non-zero randomized target rotation on Stages 2–3 (never hardcoded 0°!)
     if (stage === 1) {
@@ -200,7 +200,8 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
     // Asymmetric constellation so handedness & rotation are unmistakably distinct
     for (let i = 0; i < repeatingCount; i++) {
       const a = (i * Math.PI * 2) / repeatingCount + (i % 2 === 0 ? 0.14 : -0.22) + rng() * 0.25;
-      const r = 0.048 + (i === 0 ? 0.105 : 0.03 + rng() * 0.095);
+      const r = (0.05 + (i === 0 ? 0.105 : 0.03 + rng() * 0.095)) *
+        (this.isScaleActive() ? 0.82 : 1);
       const sp = specPool[i % specPool.length];
       this.galaxies.push({
         rx: Math.cos(a) * r,
@@ -304,7 +305,7 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
   }
 
   private getPatchRadiusPx(): number {
-    return Math.min(this.width, this.height) * (this.compact ? 0.22 : 0.21);
+    return Math.min(this.width * 0.14, this.height * (this.compact ? 0.22 : 0.24));
   }
 
   private classifyPatchRingHit(px: number, py: number): 'scale' | 'bezel_rot' | 'patch' {
@@ -351,6 +352,7 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
       return;
     }
 
+    if (distFromPatch > this.getPatchRadiusPx()) return;
     this.dragMode = 'patch';
     this.hoverZone = 'patch';
     this.dragOffsetX = ev.x / Math.max(1, this.width) - this.patchNx;
@@ -410,14 +412,11 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
     if (this.dragMode === 'patch') {
       let nx = clamp(ev.x / Math.max(1, this.width) - this.dragOffsetX, 0.14, 0.86);
       let ny = clamp(ev.y / Math.max(1, this.height) - this.dragOffsetY, 0.2, 0.68);
-      // ONLY apply magnetic position snap if mirror flip & rotation are already matched!
-      if (this.isFlipMatched() && Math.abs(angleDiffRad(this.patchRot, this.targetRot)) <= this.getRotTolRad() * 1.4) {
-        const snapPx = this.getPosTolPx() * 1.35 * this.profile.detentWellScale;
-        const dPx = Math.hypot((nx - this.northNx) * this.width, (ny - this.northNy) * this.height);
-        if (dPx < snapPx) {
-          nx = lerp(nx, this.northNx, 0.42);
-          ny = lerp(ny, this.northNy, 0.42);
-        }
+      // Position, orientation and scale are independent detents.
+      const distance = Math.hypot((nx - this.northNx) * this.width, (ny - this.northNy) * this.height);
+      if (distance <= this.getPosTolPx()) {
+        nx = this.northNx;
+        ny = this.northNy;
       }
       this.patchNx = nx;
       this.patchNy = ny;
@@ -425,6 +424,8 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
   }
 
   protected onPointerUp(): void {
+    if (this.dragMode === 'bezel_rot' && this.isRotMatched()) this.patchRot = this.targetRot;
+    if (this.dragMode === 'scale' && this.isScaleMatched()) this.patchScale = this.targetScale;
     this.dragMode = null;
     if (this.canvas?.style) {
       this.canvas.style.cursor =
@@ -530,7 +531,7 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
     if (this.stageClearTimer > 0) return;
 
     // Count individual galaxy overlaps for tactile micro-feedback chimes
-    const scalePx = Math.min(this.width, this.height);
+    const scalePx = this.getPatchRadiusPx() / 0.24;
     const nCx = this.northNx * this.width;
     const nCy = this.northNy * this.height;
     const pCx = this.patchNx * this.width;
@@ -550,7 +551,13 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
 
     this.syncShowcaseCoupling(false);
 
-    if (this.isAlignedNow()) {
+    if (this.isAlignedNow() && this.flipAnimT >= 1) {
+      // Let the paired photographic images converge during the lock hold.
+      const settle = 1 - Math.exp(-dt * 12);
+      this.patchNx = lerp(this.patchNx, this.northNx, settle);
+      this.patchNy = lerp(this.patchNy, this.northNy, settle);
+      this.patchRot = lerp(this.patchRot, this.targetRot, settle);
+      this.patchScale = lerp(this.patchScale, this.targetScale, settle);
       this.lockHoldSec += dt;
       if (this.lockHoldSec >= this.lockHoldTargetSec) {
         this.triggerStageClear(
@@ -570,7 +577,7 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
       proofFragmentSuffix: 'horizonseam',
       dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
       telemetrySummary: `Antipodal Seam · ${this.elapsedSec.toFixed(1)}s`,
-      physicalPrinciple: 'Antipodal Spherical Enclosure Projection Symmetry (Δ = 180.0° · 93.0 Gly)',
+      physicalPrinciple: this.getFieldGuide().physicalPrinciple,
       thresholds: { maxCleanMistakes: 2, maxCleanAssists: 2 },
     });
   }
@@ -586,54 +593,9 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
     return COPY.s3;
   }
 
-  /**
-   * Renders a real feathered JWST/Hubble galaxy cutout stamp layered with subtle
-   * chiral spiral / ring optical structure so orientation & mirror flips stay crystal-clear
-   * while completely replacing cartoon wireframe squiggles.
-   */
-  private drawMiniGalaxy(
-    c2d: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    g: HorizonGalaxy,
-    rotRad: number,
-    scaleMul: number,
-    flipSignX: number,
-    flipSignY: number,
-    tintHex: string,
-    alpha: number,
-    isOverlayPlate: boolean
-  ): void {
-    // 100% real feathered JWST/Hubble photographic galaxy cutouts (natural aspect, zero marbles!)
-    const r = Math.max(20, g.size * scaleMul * 1.9);
-    const stampIdx = g.morph === 'spiral' ? (g.spiralChirality > 0 ? 0 : 4) : g.morph === 'ring' ? 1 : g.morph === 'lenticular' ? 2 : 3;
-    const aspectY = g.morph === 'lenticular' ? 0.48 : g.morph === 'ring' ? 0.78 : g.morph === 'pair' ? 0.68 : 0.74;
-    c2d.save();
-    c2d.translate(x, y);
-    c2d.rotate(rotRad + g.tilt);
-    c2d.scale(flipSignX, flipSignY * aspectY);
-    drawRealGalaxyStamp(c2d, stampIdx, 0, 0, r * 1.15, {
-      alpha: clamp(alpha * 0.92, 0, 1),
-      tintHex: isOverlayPlate ? tintHex : g.tintHex,
-      additive: true,
-    });
-    c2d.scale(1, 1 / aspectY);
-    // Subtle etched Zeiss astrometric registration cross-ticks (micro-precision, zero clipart!)
-    c2d.strokeStyle = tintHex;
-    c2d.globalAlpha = alpha * 0.36;
-    c2d.lineWidth = 0.8;
-    const t0 = r * 0.56;
-    const t1 = r * 0.76;
-    c2d.beginPath();
-    c2d.moveTo(-t1, 0); c2d.lineTo(-t0, 0); c2d.moveTo(t0, 0); c2d.lineTo(t1, 0);
-    c2d.moveTo(0, -t1 * aspectY); c2d.lineTo(0, -t0 * aspectY); c2d.moveTo(0, t0 * aspectY); c2d.lineTo(0, t1 * aspectY);
-    c2d.stroke();
-    c2d.restore();
-  }
-
   protected onRender(c2d: CanvasRenderingContext2D, w: number, h: number): void {
     const compact = this.compact;
-    const scalePx = Math.min(w, h);
+    const scalePx = this.getPatchRadiusPx() / 0.24;
     const aligned = this.isAlignedNow();
     const corr = this.computeCorrelation01();
     const nCx = this.northNx * w;
@@ -643,10 +605,11 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
     const patchR = this.getPatchRadiusPx();
 
     this.drawBackdropAndAmbient(c2d, w, h, {
-      blurPx: 2.5,
-      alpha: 0.54,
-      brightness: 0.86,
-      tintAlpha: 0.38,
+      blurPx: 1.2,
+      alpha: 0.64,
+      brightness: 0.9,
+      tintAlpha: 0.28,
+      parallaxX: 0, parallaxY: 0,
       gridAlpha: 0,
       reticleDuck: { cx: pCx, cy: pCy, r: patchR + 18 },
     });
@@ -694,6 +657,11 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
       c2d.restore();
     }
 
+    c2d.save();
+    c2d.fillStyle = 'rgba(1, 6, 12, 0.6)';
+    c2d.beginPath(); c2d.arc(nCx, nCy, patchR, 0, Math.PI * 2); c2d.fill();
+    c2d.restore();
+
     // Fixed North Horizon Template Galaxies (warm amber-gold photographic register)
     for (let i = 0; i < this.galaxies.length; i++) {
       const g = this.galaxies[i];
@@ -707,31 +675,32 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
           vibeMode: this.palette.mode,
         });
       } else {
-        this.drawMiniGalaxy(c2d, gx, gy, g, 0, 1, 1, 1, g.tintHex, 0.92, false);
+        paintGalaxy(c2d, gx, gy, g, 0, 1, 1, 1, g.tintHex, 0.97, false, patchR);
       }
     }
 
     // North Horizon Zeiss reference bezel + label (cool ice-slate in Cold mode, warm amber-gold in Warm mode)
     const northCol = this.palette.mode === 'cold' ? '#c8dceb' : '#ffd79b';
     drawZeissBezel(c2d, nCx, nCy, patchR, aligned ? this.palette.lockHex : northCol, {
-      alpha: aligned ? 0.52 : 0.24,
+      alpha: aligned ? 0.64 : 0.57,
       tickCount: 36,
       majorEvery: 6,
       innerRingOffset: 0,
       lineWidth: 0.9,
     });
     c2d.save();
-    c2d.font = '600 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+    c2d.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
     c2d.fillStyle = this.palette.mode === 'cold' ? 'rgba(208, 228, 244, 0.84)' : 'rgba(255, 224, 174, 0.78)';
     c2d.textAlign = 'center';
-    c2d.fillText(this.variantProfile.raLabelNorth, nCx, nCy - patchR - 10);
+    c2d.fillText(this.variantProfile.raLabelNorth, nCx, nCy - patchR - (this.isScaleActive() ? 37 : 17));
     c2d.restore();
 
     // Draggable South-Sky Translucent Photographic Comparison Lens with optical-prism mirror flip squash!
     const flipMismatch = this.patchFlipped !== this.targetFlipped;
     const flipSignX = flipMismatch && this.variantProfile.flipAxis === 'horizontal' ? -1 : 1;
     const flipSignY = flipMismatch && this.variantProfile.flipAxis === 'vertical' ? -1 : 1;
-    const flipSquash = this.flipAnimT < 1 ? Math.max(0.06, Math.abs(Math.cos(this.flipAnimT * Math.PI))) : 1;
+    // Change parity at the instant the lens is edge-on, never at the start of the flip.
+    const flipSquash = -Math.cos(this.flipAnimT * Math.PI);
     const drawScaleX = flipSignX * (this.variantProfile.flipAxis === 'horizontal' ? flipSquash : 1);
     const drawScaleY = flipSignY * (this.variantProfile.flipAxis === 'vertical' ? flipSquash : 1);
     const relRot = this.patchRot - this.targetRot;
@@ -740,7 +709,8 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
     c2d.save();
     c2d.beginPath();
     c2d.arc(pCx, pCy, patchR, 0, Math.PI * 2);
-    c2d.fillStyle = aligned ? `rgba(${this.palette.lockRgb}, 0.14)` : 'rgba(10, 22, 38, 0.36)';
+    const separation = clamp(this.getPosErrorPx() / (2 * patchR), 0, 1);
+    c2d.fillStyle = aligned ? `rgba(${this.palette.lockRgb}, 0.08)` : `rgba(5, 14, 26, ${0.12 + separation * 0.47})`;
     c2d.fill();
     c2d.clip?.();
 
@@ -760,18 +730,15 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
     for (let i = 0; i < this.galaxies.length; i++) {
       const g = this.galaxies[i];
       if (g.isForegroundDecoy) continue;
-      const off = this.transformPatchGalaxy(g, scalePx);
-      const squashedOffX =
-        this.variantProfile.flipAxis === 'horizontal' ? off.x * flipSquash : off.x;
-      const squashedOffY =
-        this.variantProfile.flipAxis === 'vertical' ? off.y * flipSquash : off.y;
-      const gx = pCx + squashedOffX;
-      const gy = pCy + squashedOffY;
-      const dToNorth = Math.hypot(pCx + off.x - (nCx + g.rx * scalePx), pCy + off.y - (nCy + g.ry * scalePx));
+      const rx = g.rx * scalePx * drawScaleX * relScale;
+      const ry = g.ry * scalePx * drawScaleY * relScale;
+      const gx = pCx + Math.cos(relRot) * rx - Math.sin(relRot) * ry;
+      const gy = pCy + Math.sin(relRot) * rx + Math.cos(relRot) * ry;
+      const dToNorth = Math.hypot(gx - (nCx + g.rx * scalePx), gy - (nCy + g.ry * scalePx));
       const matchedThis = this.flipAnimT >= 0.9 && dToNorth <= 14;
       const overlayCol = matchedThis ? this.palette.lockHex : '#8be0ff';
 
-      this.drawMiniGalaxy(
+      paintGalaxy(
         c2d,
         gx,
         gy,
@@ -781,8 +748,8 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
         drawScaleX,
         drawScaleY,
         overlayCol,
-        matchedThis ? 0.96 : 0.82,
-        true
+        matchedThis ? 0.46 : 0.84,
+        true, patchR
       );
 
       // Subtle hairline alignment bracket when an individual galaxy fuses
@@ -796,6 +763,12 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
       }
     }
     c2d.restore();
+
+    const centered = this.getPosErrorPx() <= this.getPosTolPx();
+    const pinInk = centered ? this.palette.lockHex : northCol;
+    drawRegistration(c2d, nCx, nCy, pinInk, false, centered);
+    drawRegistration(c2d, pCx, pCy, centered ? pinInk : '#92e0ff', true, centered);
+    if (!centered && !this.isScaleActive()) drawRegistrationGuide(c2d, pCx, pCy, nCx, nCy, patchR, this.palette);
 
     // Comparison Lens Machined Zeiss Rotation Bezel + Outer Concentric Scale Ring (V4 Stage 3)
     const rotMatched = this.isRotMatched();
@@ -831,6 +804,9 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
         c2d.lineTo(pCx + Math.cos(a) * outer, pCy + Math.sin(a) * outer);
       }
       c2d.stroke();
+
+      if (!rotMatched) drawCorrection(c2d, pCx, pCy, patchR, this.patchRot - Math.PI / 2,
+        this.targetRot - Math.PI / 2, this.palette.lockHex);
 
       // Mint target alignment tick on bezel
       const targetTickAng = this.targetRot - Math.PI * 0.5;
@@ -880,7 +856,7 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
 
       const degDisplay = Math.round((this.patchRot * 180) / Math.PI);
       const degTxt = `${degDisplay >= 0 ? '+' : ''}${degDisplay}°`;
-      c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
       c2d.fillStyle = rotMatched ? this.palette.lockHex : this.palette.accentHex;
       c2d.textAlign = 'center';
       c2d.fillText(degTxt, pCx + Math.cos(notchAng) * (patchR - 15), pCy + Math.sin(notchAng) * (patchR - 15) + 3);
@@ -914,6 +890,9 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
         { outerWidthMul: 2.4, outerAlpha: scaleMatched || scaleHovered ? 0.26 : 0.12, coreAlpha: 0.9 }
       );
 
+      if (!scaleMatched) drawCorrection(c2d, pCx, pCy, scaleRingR,
+        Math.PI / 2 + (this.patchScale - 1) * 2, Math.PI / 2 + (this.targetScale - 1) * 2, this.palette.lockHex);
+
       // Radial ± caliper chevrons on opposite flanks of the outer scale ring
       c2d.strokeStyle = scaleCol;
       c2d.lineWidth = 1.4;
@@ -929,17 +908,17 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
       }
       c2d.stroke();
 
-      c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
       c2d.fillStyle = scaleCol;
       c2d.textAlign = 'right';
       c2d.fillText('−', pCx - scaleRingR - 7, pCy + 3);
       c2d.textAlign = 'left';
-      c2d.fillText(`+ ${this.patchScale.toFixed(2)}×`, pCx + scaleRingR + 14, pCy + 3);
+      c2d.fillText(`+ ${this.patchScale.toFixed(2)}×`, pCx + scaleRingR + 14, pCy - 9);
     }
 
     // Small chirality parity badge below comparison lens
     const badgeOffset = scaleActive ? patchR + 34 : patchR + 16;
-    c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
+    c2d.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
     c2d.textAlign = 'center';
     c2d.fillStyle = aligned ? this.palette.lockHex : 'rgba(158, 232, 255, 0.82)';
     const parityStr = this.stage === 3 ? (this.patchFlipped ? ' · PARITY INV' : ' · PARITY STD') : '';
@@ -985,21 +964,5 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
       { afterSec: 26, text: h.rotateNext, applies: () => stage >= 2 && this.isFlipMatched() && !this.isRotMatched() },
       { afterSec: 36, text: h.scaleNext, applies: () => this.isScaleActive() && !this.isScaleMatched() },
     ];
-  }
-
-  getFieldGuide(): InstrumentFieldGuide {
-    return {
-      title: this.title,
-      physicalPrinciple:
-        'From 10 light-years outside Sol–Centauri, opposite sky hemispheres (Δ = 180.0°) at 93.0 billion light-years display mirrored duplicate high-z galaxies—exposing a finite spherical projection enclosure.',
-      goalSummary:
-        'Slide, rotate, mirror-flip, and scale-match the translucent South-Sky lens until all repeating distant galaxies fuse 1:1.',
-      controlsDesktop:
-        'Drag patch interior (or Arrows/WASD) to slide; turn rim bezel (Q/E or wheel); scale via outer ring (Z/X / [/]) on V4 Stage 3; press M to mirror.',
-      controlsTouch:
-        'Touch-drag patch interior to slide, drag the rim bezel to rotate, drag the outer scale ring on V4 Stage 3, and tap MIRROR FLIP.',
-      warmthEffect:
-        'Warm H% provides forgiving alignment capture and golden seam glow; Cold H% sharpens angular Δθ telemetry and wireframe enclosure facets.',
-    };
   }
 }

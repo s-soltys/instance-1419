@@ -1,16 +1,20 @@
+import { instrumentEntry } from '../core/instrumentCopy';
+import { paintWash } from './stellar/opticalWashes';
+import { drawSignalStrip } from './stellar/photometry';
+import { drawMachinedBezelHandle } from '../render/OpticalBezelWidgets';
+import { drawStellarDisc } from './stellar/stellarDisc';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { drawSoftGalaxyHalo } from '../render/InstrumentSprites';
 import { drawZeissBezel } from '../render/OpticalCraftPrimitives';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
-import { drawLimbDarkenedStar, drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
+import { drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
 
 const COPY = instrumentCopy('cepheid_ladder');
 import { clamp, lerp } from '../tactilePhysics';
 import type {
   CosmicPlateId,
-  InstrumentFieldGuide,
   MinigameVariantSpec,
   SpectralClass,
 } from '../types';
@@ -139,6 +143,8 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
   private targetRedden = 0;
   private userRedden = 0;
   private targetLastCycle = -1;
+  private seats = 0;
+  private readonly signal = new Float32Array(97);
   private pulsePool: PulseRingSlot[] = [];
   private pulseCursor = 0;
 
@@ -196,6 +202,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
     this.keyboardFocusStrip = 'dist';
     if (this.canvas?.style) this.canvas.style.cursor = 'default';
     this.targetLastCycle = -1;
+    this.seats = 0;
     this.phaseBOpenT = 1;
     for (let i = 0; i < this.pulsePool.length; i++) {
       this.pulsePool[i].active = false;
@@ -274,12 +281,11 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
   private selectReference(idx: number): void {
     if (idx < 0 || idx >= this.refs.length || this.stageClearTimer > 0) return;
     const r = this.refs[idx];
-    const wasMatched = this.selectedRefIdx === this.targetRefIdx;
+    if (this.selectedRefIdx === this.targetRefIdx || this.selectedRefIdx === r.idx) return;
     this.selectedRefIdx = r.idx;
     const ok = r.idx === this.targetRefIdx;
-    if (ok && !wasMatched) {
-      this.phaseBOpenT = 0;
-    }
+    if (ok) this.phaseBOpenT = 0;
+    else this.mastery.recordMistake();
     this.ctx.audio?.playTumblerClick(0.85, ok);
     this.ctx.audio?.playStereoSonarEcho?.((r.x / Math.max(1, this.width)) * 2 - 1, 0.35, r.pitchHz);
     haptic(ok ? 'phaseSnapLock' : 'rejectThud', ok ? 0.8 : 0.55);
@@ -292,16 +298,16 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
 
   private getPhaseBLayout(w: number, h: number) {
     const compact = h < 450;
-    const bandTop = compact ? 132 : 228;
+    const bandTop = compact ? 132 : h * 0.39;
     const bandBot = compact ? h - 58 : h - 76;
     const bandCy = (bandTop + bandBot) * 0.5;
     const lensCx = w * (compact ? 0.23 : 0.25);
     const lensCy = bandCy - (compact ? 6 : 10);
-    const lensR = compact ? 42 : 66;
+    const lensR = compact ? 42 : clamp(h * 0.136, 56, 144);
     const plotLeft = w * (compact ? 0.43 : 0.44);
-    const plotW = w * (compact ? 0.43 : 0.43);
+    const plotW = w * (compact ? 0.43 : 0.42);
     const plotRight = plotLeft + plotW;
-    const plotH = Math.min(compact ? 132 : 230, Math.max(96, (bandBot - bandTop) * 0.78));
+    const plotH = Math.min(compact ? 132 : 366, Math.max(96, (bandBot - bandTop) * 0.78));
     const plotTop = bandCy - plotH * 0.5;
     const plotBot = plotTop + plotH;
     return { compact, lensCx, lensCy, lensR, plotLeft, plotRight, plotTop, plotBot, plotW, plotH };
@@ -369,19 +375,28 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
       }
     }
 
-    let bestRef: ReferenceCepheid | null = null;
-    let bestDist = this.compact ? 44 : 50;
-    for (let i = 0; i < this.refs.length; i++) {
-      const r = this.refs[i];
-      const d = Math.hypot(ev.x - r.x, ev.y - r.y);
-      if (d < bestDist) {
-        bestDist = d;
-        bestRef = r;
-      }
-    }
-    if (bestRef) {
-      this.selectReference(bestRef.idx);
-    }
+    const index = this.referenceAt(ev);
+    if (index !== null) this.selectReference(index);
+  }
+
+  private referenceLayout(w: number, h: number) {
+    const compact = h < 450;
+    const count = this.refs.length;
+    const scale = compact ? 0.58 : clamp(Math.min(w / 1280, h / 720), 0.74, 1.4);
+    const step = Math.min(w * 0.87 / count, 270 * scale);
+    const half = Math.min(step * 0.44, 112 * scale);
+    const y = compact ? Math.max(62, h * 0.17) : h * 0.188;
+    const top = y - 34 * scale;
+    const bottom = y + 100 * scale;
+    return { scale, y, top, bottom, half, step, left: (w - step * (count - 1)) / 2 };
+  }
+
+  private referenceAt(ev: PointerLocalEvent) {
+    if (this.selectedRefIdx === this.targetRefIdx) return null;
+    const g = this.referenceLayout(ev.w, ev.h);
+    const index = Math.round((ev.x - g.left) / g.step);
+    if (index < 0 || index >= this.refs.length || Math.abs(ev.x - (g.left + index * g.step)) > g.half) return null;
+    return ev.y >= g.top && ev.y <= g.bottom ? index : null;
   }
 
   protected onPointerMove(ev: PointerLocalEvent): void {
@@ -436,17 +451,8 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
       if (this.canvas?.style) this.canvas.style.cursor = 'default';
     }
 
-    // Track subtle hover reticle on reference Cepheids
-    let hovered: number | null = null;
-    let best = 46;
-    for (let i = 0; i < this.refs.length; i++) {
-      const d = Math.hypot(ev.x - this.refs[i].x, ev.y - this.refs[i].y);
-      if (d < best) {
-        best = d;
-        hovered = this.refs[i].idx;
-      }
-    }
-    this.hoveredRefIdx = hovered;
+    this.hoveredRefIdx = this.referenceAt(ev);
+    if (this.hoveredRefIdx !== null) this.canvas.style.cursor = 'pointer';
   }
 
   protected onPointerUp(): void {
@@ -465,7 +471,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
     if (this.stageClearTimer > 0 || this.selectedRefIdx !== this.targetRefIdx) return false;
     const dir = deltaY > 0 ? -1 : 1;
     const step = 0.028;
-    if (this.stage === 3 && (this.hoverControl === 'dust_rail' || this.keyboardFocusStrip === 'dust')) {
+    if (this.stage === 3 && (this.hoverControl === 'dust_rail' || (!this.hoverControl && this.keyboardFocusStrip === 'dust'))) {
       this.userRedden = clamp(this.userRedden + dir * step, 0, 1);
     } else {
       this.userDist = clamp(this.userDist + dir * step, 0, 1);
@@ -477,7 +483,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
   protected onKeyDown(e: KeyboardEvent): void {
     if (this.stageClearTimer > 0) return;
 
-    if (e.key >= '1' && e.key <= '4') {
+    if (!e.repeat && e.key >= '1' && e.key <= '4') {
       const idx = Number(e.key) - 1;
       if (idx < this.refs.length) {
         e.preventDefault();
@@ -514,7 +520,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
       const dir = e.key === 'ArrowUp' ? 1 : -1;
-      if (this.stage === 3) {
+      if (this.stage === 3 && this.keyboardFocusStrip === 'dust') {
         this.userRedden = clamp(this.userRedden + dir * step, 0, 1);
         this.keyboardFocusStrip = 'dust';
       } else {
@@ -543,6 +549,14 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
 
   protected onUpdate(dt: number): void {
     const tempoMatched = this.selectedRefIdx === this.targetRefIdx;
+    if (tempoMatched && this.stageClearTimer <= 0) {
+      const flags = Number(this.isDistMatched()) | Number(this.stage === 3 && this.isReddenMatched()) << 1;
+      if (flags & ~this.seats) {
+        this.ctx.audio?.playTumblerClick(0.65, true);
+        haptic('vernierTick', 0.65);
+      }
+      this.seats = flags;
+    }
     if (this.phaseBOpenT < 1) {
       this.phaseBOpenT = Math.min(1, this.phaseBOpenT + dt / 0.36);
     }
@@ -569,7 +583,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
       if (!tempoMatched) {
         this.spawnPulseRing(
           this.width * 0.5,
-          (this.compact ? this.height * 0.52 : this.height * 0.53) - (this.compact ? 14 : 26),
+          this.height * 0.546,
           this.palette.accentHex
         );
         this.ctx.audio?.playStereoSonarEcho?.(0, 0.52, targ.pitchHz);
@@ -609,7 +623,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
       proofFragmentSuffix: 'cepheid',
       dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
       telemetrySummary: `Distance Rung ${dMpc} Mpc · ${this.elapsedSec.toFixed(1)}s`,
-      physicalPrinciple: 'Leavitt Period-Luminosity Law, Kappa-Mechanism Pulsation & Inverse-Square Photometry',
+      physicalPrinciple: this.getFieldGuide().physicalPrinciple,
       thresholds: { maxCleanMistakes: 2, mistakePenalty: 0.08 },
     });
   }
@@ -625,29 +639,18 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
 
   protected getPromptText(): string {
     if (this.selectedRefIdx !== this.targetRefIdx) {
-      return this.stage === 1 ? COPY.s1 : this.stage === 2 ? COPY.s2 : COPY.s3;
+      return this.stage === 1 ? COPY.s1 : this.stage === 2 || !this.variantProfile.hasOvertoneDecoy ? COPY.s2 : COPY.s3;
     }
-    return 'Slide the curve or distance rail until both waves overlap.';
+    const entry = instrumentEntry(this.id);
+    return (this.stage === 3 ? entry?.matchDust : entry?.matchDistance) ?? COPY.s2;
   }
 
   private drawSparkline(c2d: CanvasRenderingContext2D, cx: number, yTop: number, freqHz: number, phaseOffset: number, isOvertone: boolean, color: string, wSpark: number, hSpark: number): void {
-    const x0 = cx - wSpark * 0.5;
-    c2d.save();
-    c2d.strokeStyle = 'rgba(200, 224, 248, 0.16)';
-    c2d.lineWidth = 0.75;
-    c2d.beginPath(); c2d.moveTo(x0, yTop + hSpark * 0.5); c2d.lineTo(x0 + wSpark, yTop + hSpark * 0.5); c2d.moveTo(cx, yTop); c2d.lineTo(cx, yTop + hSpark); c2d.stroke();
-    c2d.strokeStyle = color; c2d.globalAlpha = 0.95; c2d.lineWidth = this.compact ? 1.35 : 1.75;
-    c2d.beginPath();
-    let tipX = x0 + wSpark; let tipY = yTop + hSpark * 0.5;
-    for (let i = 0; i <= 48; i++) {
-      const u = i / 48;
-      const val = evalCepheidWave((this.elapsedSec - (1 - u) * 1.45) * freqHz + phaseOffset, isOvertone);
-      tipX = x0 + u * wSpark; tipY = yTop + hSpark - val * hSpark;
-      if (i === 0) c2d.moveTo(tipX, tipY); else c2d.lineTo(tipX, tipY);
+    for (let k = 0; k < this.signal.length; k++) {
+      const u = k / (this.signal.length - 1);
+      this.signal[k] = evalCepheidWave((this.elapsedSec - (1 - u) * 1.84) * freqHz + phaseOffset, isOvertone);
     }
-    c2d.stroke();
-    c2d.fillStyle = '#fff'; c2d.beginPath(); c2d.arc(tipX, tipY, 2.2, 0, Math.PI * 2); c2d.fill();
-    c2d.restore();
+    drawSignalStrip(c2d, cx, yTop + hSpark / 2, wSpark, hSpark, color, this.signal, wSpark > 210);
   }
 
   private drawPhotometricLightCurvePlot(
@@ -705,7 +708,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
     const yShift = (this.targetDist - this.userDist) * (plotH * 0.56);
     const extAmp =
       this.stage === 3 ? lerp(1, 0.72, clamp(Math.abs(deltaEbv) / 0.55, 0, 1)) : 1;
-    const steps = 64;
+    const steps = 144;
     const cyclesSpan = 2.15;
     const basePhase = this.elapsedSec * freqHz;
 
@@ -751,7 +754,8 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
 
     // 3. Left Y-Axis: Welded DISTANCE (Mpc) Vertical Photometric Magnitude Rail
     const distThumbY = lerp(plotBot, plotTop, this.userDist);
-    const distActive = this.activeControl === 'dist_rail' || this.hoverControl === 'dist_rail';
+    const distActive = this.activeControl === 'dist_rail' || this.hoverControl === 'dist_rail'
+      || (!this.hoverControl && this.keyboardFocusStrip === 'dist');
     c2d.strokeStyle = distCol;
     c2d.lineWidth = distActive ? 2.6 : 2.0;
     c2d.beginPath();
@@ -771,22 +775,12 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
     c2d.stroke();
 
     // Draggable Distance pip on left Y-axis
-    const pipR = compact ? 5.6 : 6.4;
-    c2d.fillStyle = 'rgba(5, 10, 18, 0.94)';
-    c2d.strokeStyle = distCol;
-    c2d.lineWidth = 1.9;
-    c2d.beginPath();
-    c2d.arc(plotLeft, distThumbY, pipR, 0, Math.PI * 2);
-    c2d.fill();
-    c2d.stroke();
-    c2d.fillStyle = '#ffffff';
-    c2d.beginPath();
-    c2d.arc(plotLeft, distThumbY, 1.8, 0, Math.PI * 2);
-    c2d.fill();
+    drawMachinedBezelHandle(c2d, plotLeft, distThumbY, compact ? 6 : 8, distCol,
+      { active: distActive, locked: distMatched, orientation: 'vertical' });
 
     // Left axis telemetry labels
     const dUser = this.distMpcFrom01(this.userDist);
-    c2d.font = `600 ${compact ? 8 : 8.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.font = `600 ${compact ? 8 : 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;
     c2d.textAlign = 'left';
     c2d.fillStyle = distMatched ? this.palette.lockHex : this.palette.secondaryHex;
     c2d.fillText(distMatched ? 'DISTANCE · LOCK' : 'DISTANCE (MPC)', plotLeft, plotTop - 7);
@@ -805,7 +799,8 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
     // 4. Right Y-Axis (Stage 3): Welded IR DE-REDDENING Dust-Extinction Rail
     if (this.stage === 3) {
       const dustThumbY = lerp(plotBot, plotTop, this.userRedden);
-      const dustActive = this.activeControl === 'dust_rail' || this.hoverControl === 'dust_rail';
+      const dustActive = this.activeControl === 'dust_rail' || this.hoverControl === 'dust_rail'
+        || (!this.hoverControl && this.keyboardFocusStrip === 'dust');
       c2d.strokeStyle = dustCol;
       c2d.lineWidth = dustActive ? 2.6 : 2.0;
       c2d.beginPath();
@@ -831,17 +826,14 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
         c2d.stroke();
       }
 
-      c2d.fillStyle = 'rgba(5, 10, 18, 0.94)';
-      c2d.strokeStyle = dustCol;
-      c2d.lineWidth = 1.9;
-      c2d.beginPath();
-      c2d.arc(plotRight, dustThumbY, pipR, 0, Math.PI * 2);
-      c2d.fill();
-      c2d.stroke();
-      c2d.fillStyle = '#ffffff';
-      c2d.beginPath();
-      c2d.arc(plotRight, dustThumbY, 1.8, 0, Math.PI * 2);
-      c2d.fill();
+      drawMachinedBezelHandle(c2d, plotRight, dustThumbY, compact ? 6 : 8, dustCol,
+        { active: dustActive, locked: reddenMatched, orientation: 'vertical' });
+      if (!compact) {
+        c2d.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+        c2d.textAlign = 'center';
+        c2d.fillStyle = distActive ? distCol : dustCol;
+        c2d.fillText(distActive ? '◀    TAB    ↑ ↓' : '↑ ↓    TAB    ▶', (plotLeft + plotRight) / 2, plotBot + 24);
+      }
 
       const ebv = this.ebvFrom01(this.userRedden);
       c2d.textAlign = 'right';
@@ -865,7 +857,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
     const tempoMatched = this.selectedRefIdx === this.targetRefIdx;
     const lay = this.getPhaseBLayout(w, h);
     const cx = tempoMatched ? lay.lensCx : w * 0.5;
-    const cy = tempoMatched ? lay.lensCy : compact ? h * 0.52 : h * 0.53;
+    const cy = tempoMatched ? lay.lensCy : h * 0.546;
     const lensR = lay.lensR;
 
     this.drawBackdropAndAmbient(c2d, w, h, {
@@ -891,41 +883,38 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
     c2d.restore();
 
     // Top Row: Calibrated Zeiss Reference Glass Comparator Plates + Wide Readable Sparklines
-    const refY = compact ? Math.max(62, h * 0.17) : h * 0.22;
-    const spanW = Math.min(w * 0.84, this.refs.length * (compact ? 176 : 246));
-    const startX = (w - spanW) * 0.5 + spanW / (this.refs.length * 2);
-    const stepX = spanW / this.refs.length;
-    const sparkW = compact ? 74 : 132;
-    const sparkH = compact ? 18 : 30;
+    const row = this.referenceLayout(w, h);
+    const sparkW = row.half * 1.67;
+    const sparkH = row.scale * 37;
 
     for (let i = 0; i < this.refs.length; i++) {
       const r = this.refs[i];
-      r.x = startX + i * stepX;
-      r.y = refY;
+      r.x = row.left + i * row.step;
+      r.y = row.y;
       const wave = evalCepheidWave(this.elapsedSec * r.freqHz + r.phaseOffset, r.isOvertone);
       const pulseScale = 0.74 + 0.34 * wave;
       const selected = this.selectedRefIdx === r.idx;
-      const hovered = this.hoveredRefIdx === r.idx;
+      const hovered = !tempoMatched && this.hoveredRefIdx === r.idx;
       const isCorrect = r.idx === this.targetRefIdx;
-      const col = selected ? (isCorrect ? this.palette.lockHex : '#ff8b5e') : hovered ? this.palette.accentHex : this.palette.secondaryHex;
+      const col = selected ? (isCorrect ? this.palette.lockHex : '#ff8b5e') : hovered ? this.palette.accentHex : '#d8e6f4';
 
-      // Frameless etched Zeiss glass calibration strip (NO opaque rounded HTML quiz cards!)
-      const plateW = sparkW + (compact ? 24 : 38);
-      const plateTop = r.y - (compact ? 17 : 28);
-      const plateBot = r.y + (compact ? 50 : 84);
       c2d.save();
-      c2d.fillStyle = hovered || selected ? 'rgba(18, 30, 46, 0.24)' : 'rgba(10, 18, 30, 0.14)';
-      c2d.fillRect(r.x - plateW * 0.5, plateTop, plateW, plateBot - plateTop);
-      c2d.strokeStyle = selected ? col : hovered ? `rgba(${this.palette.accentRgb}, 0.72)` : 'rgba(186, 218, 244, 0.28)';
-      c2d.lineWidth = selected ? 1.5 : 0.95;
+      paintWash(c2d, 'reference', r.x - row.half, row.top, row.half * 2, row.bottom - row.top);
+      c2d.strokeStyle = selected || hovered ? col : 'rgba(166, 209, 250, 0.46)';
+      c2d.lineWidth = selected || hovered ? 1.65 : 1;
       c2d.beginPath();
-      c2d.moveTo(r.x - plateW * 0.5, plateTop); c2d.lineTo(r.x + plateW * 0.5, plateTop);
-      c2d.moveTo(r.x - plateW * 0.5, plateBot); c2d.lineTo(r.x + plateW * 0.5, plateBot);
+      for (const sign of [-1, 1]) {
+        const edge = r.x + sign * row.half;
+        c2d.moveTo(edge, row.top + 8); c2d.lineTo(edge, row.top);
+        c2d.lineTo(edge - sign * row.half * 0.55, row.top);
+        c2d.moveTo(edge, row.bottom - 8); c2d.lineTo(edge, row.bottom);
+        c2d.lineTo(r.x, row.bottom);
+      }
       c2d.stroke();
       c2d.restore();
 
       // Photorealistic PSF Cepheid shifting hotter (F) at peak and warmer (K) at trough!
-      const starR = clamp(r.baseRadius * (compact ? 0.56 : 0.78) * pulseScale, 5.2, compact ? 11 : 15);
+      const starR = clamp(r.baseRadius * row.scale * 1.58 * pulseScale, 5.2, compact ? 12 : 29);
       const peakCls: SpectralClass = selected ? (isCorrect ? 'LOCK' : 'ALERT') : wave > 0.55 ? 'F' : 'K';
       drawOpticalStar(c2d, r.x, r.y, starR, {
         spectralClass: peakCls,
@@ -934,11 +923,11 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
         vibeMode: this.palette.mode,
       });
 
-      const labelY = r.y + (compact ? 16 : 26);
+      const labelY = r.y + 32 * row.scale;
       c2d.save();
       c2d.font = compact
         ? '600 8px ui-monospace, SFMono-Regular, Menlo, monospace'
-        : '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        : `600 ${Math.max(11, 12 * row.scale)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       c2d.fillStyle = col;
       c2d.textAlign = 'center';
       c2d.fillText(`${i + 1} · ${r.label}`, r.x, labelY);
@@ -994,7 +983,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
       c2d.arc(cx, cy, Math.max(4, drawLensR - 1), Math.PI * 0.5, Math.PI * 1.5);
       c2d.closePath();
       c2d.clip?.();
-      drawLimbDarkenedStar(c2d, cx, cy, refDiscR, tWave > 0.55 ? 'F' : 'G', 0.96 * openEase);
+      drawStellarDisc(c2d, cx, cy, refDiscR, tWave > 0.55 ? 'F' : 'G', 0.96 * openEase);
       drawOpticalStar(c2d, cx, cy, refDiscR * 0.42, {
         spectralClass: 'F',
         spikes: 0,
@@ -1019,7 +1008,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
       if (deltaEbv > 0.08) rightClass = deltaEbv > 0.24 ? 'M' : 'K';
       else if (deltaEbv < -0.08) rightClass = deltaEbv < -0.24 ? 'O' : 'B';
 
-      drawLimbDarkenedStar(c2d, cx, cy, targDiscR, rightClass, 0.96 * openEase);
+      drawStellarDisc(c2d, cx, cy, targDiscR, rightClass, 0.96 * openEase);
       drawOpticalStar(c2d, cx, cy, targDiscR * 0.42, {
         spectralClass: rightClass,
         spikes: 0,
@@ -1067,7 +1056,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
       c2d.stroke();
       if (typeof c2d.setLineDash === 'function') c2d.setLineDash([]);
 
-      c2d.font = '600 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.font = `600 ${compact ? 9 : 11}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       c2d.fillStyle = this.palette.secondaryHex;
       c2d.textAlign = 'right';
       c2d.fillText('REF CANDLE', cx - 10, cy - drawLensR - 8);
@@ -1078,7 +1067,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
       const tol = this.getActiveTol();
       const dustBad = this.stage === 3 && Math.abs(this.userRedden - this.targetRedden) > tol;
       const distBad = Math.abs(this.userDist - this.targetDist) > tol;
-      const needleW = compact ? 92 : 124;
+      const needleW = compact ? 92 : 174;
       const needleY = cy + drawLensR + (compact ? 11 : 14);
       const balanceFrac = clamp(Math.log2(clamp(combinedScale, 0.35, 2.8)) * 0.85, -1, 1);
 
@@ -1127,8 +1116,8 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
       this.drawPhotometricLightCurvePlot(c2d, lay, targ.freqHz, deltaEbv, openEase);
     } else {
       // Phase A: Large Zeiss Photometer Primary Scope + Wide Live Oscilloscope (cleanly separated on mobile!)
-      const scopeR = compact ? 28 : 54;
-      const scopeY = compact ? h * 0.56 : cy - 26;
+      const scopeR = compact ? 28 : Math.min(92, h * 0.095);
+      const scopeY = cy;
       drawZeissBezel(c2d, cx, scopeY, scopeR, this.palette.accentHex, {
         alpha: 0.52,
         tickCount: 36,
@@ -1142,28 +1131,30 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
         alpha: 0.84 + tWave * 0.16,
         vibeMode: this.palette.mode,
       });
-      const labelY = compact ? h * 0.67 : cy + 42;
+      drawStellarDisc(c2d, cx, scopeY, scopeR * tPulse * 0.48, tWave > 0.55 ? 'F' : 'G');
+      const labelY = compact ? h * 0.67 : cy + scopeR + 21;
       c2d.save();
-      c2d.font = `600 ${compact ? 9 : 10.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      c2d.font = `600 ${compact ? 9 : 13}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       c2d.fillStyle = this.palette.accentHex;
       c2d.textAlign = 'center';
       c2d.fillText(`UNKNOWN CEPHEID · ${this.variantProfile.galaxyLabel}`, cx, labelY);
       c2d.restore();
-      const bigW = compact ? 220 : 340;
-      const bigH = compact ? 26 : 46;
+      const bigW = compact ? 220 : Math.min(612, w * 0.37);
+      const bigH = compact ? 26 : Math.min(90, h * 0.086);
       this.drawSparkline(c2d, cx, labelY + (compact ? 8 : 14), targ.freqHz, 0, false, this.palette.accentHex, bigW, bigH);
       // Hover ghost overlay directly on unknown oscilloscope so matching feels optical!
-      if (this.hoveredRefIdx !== null) {
-        const hr = this.refs[this.hoveredRefIdx];
+      const compareIdx = this.hoveredRefIdx ?? this.selectedRefIdx;
+      if (compareIdx !== null) {
+        const hr = this.refs[compareIdx];
         if (hr) {
           c2d.save();
           c2d.strokeStyle = 'rgba(220, 240, 255, 0.45)';
           c2d.setLineDash([4, 4]);
           c2d.lineWidth = 1.4;
           c2d.beginPath();
-          for (let i = 0; i <= 32; i++) {
-            const u = i / 32;
-            const v = evalCepheidWave((this.elapsedSec - (1 - u) * 1.45) * hr.freqHz + hr.phaseOffset, hr.isOvertone);
+          for (let i = 0; i <= 96; i++) {
+            const u = i / 96;
+            const v = evalCepheidWave((this.elapsedSec - (1 - u) * 1.84) * hr.freqHz, hr.isOvertone);
             const px = cx - bigW * 0.5 + u * bigW;
             const py = labelY + (compact ? 8 : 14) + bigH - v * bigH;
             if (i === 0) c2d.moveTo(px, py); else c2d.lineTo(px, py);
@@ -1197,21 +1188,5 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
 
   protected override verifySolved(_stage: 1 | 2 | 3): boolean {
     return this.isMatchNow();
-  }
-
-  getFieldGuide(): InstrumentFieldGuide {
-    return {
-      title: this.title,
-      physicalPrinciple:
-        'Classical Cepheid variables obey Leavitt’s Period–Luminosity Law with sharp fast-rise sawtooth pulsations; matching apparent flux via 1/d² distance scaling & R_V=3.1 IR de-reddening calibrates extragalactic distances.',
-      goalSummary:
-        'Select the Reference Cepheid sharing the target’s asymmetric heartbeat cadence, then flush-match the Split-Mirror Comparator using Distance (Mpc) and IR De-Reddening.',
-      controlsDesktop:
-        'Click (or press 1–4) the matching Reference Cepheid above, then drag the light curve or left/right Y-axis rails (or Tab/Arrows/wheel).',
-      controlsTouch:
-        'Tap the matching Cepheid above, then slide the candidate light curve or Y-axis rails onto the Reference template.',
-      warmthEffect:
-        'Warm H% provides wider photometric lock margins and softer pulsation cues; Cold H% tightens megaparsec precision and reveals distance modulus μ.',
-    };
   }
 }

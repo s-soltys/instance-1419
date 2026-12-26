@@ -1,3 +1,5 @@
+import { drawSignalStrip } from './stellar/photometry';
+import { candidateDistance, drawLensedArcs, drawSignalLeader, layoutLenses, lensGeometry, type LensCandidate } from './stellar/lensField';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
@@ -10,17 +12,14 @@ const COPY = instrumentCopy('einstein_cross');
 import { clamp, lerp } from '../tactilePhysics';
 import type {
   CosmicPlateId,
-  InstrumentFieldGuide,
   MinigameVariantSpec,
   SpectralClass,
 } from '../types';
 
 type QuasarMotif = 'double_tap' | 'triple_staccato' | 'sawtooth_echo' | 'staggered_burst';
 
-interface MirageStar {
+interface MirageStar extends LensCandidate {
   id: number;
-  nx: number;
-  ny: number;
   isMirage: boolean;
   delaySec: number;
   delayDays: number;
@@ -30,8 +29,6 @@ interface MirageStar {
   spectralClass: SpectralClass;
   selected: boolean;
   rejectFlash: number;
-  quadCtrlDx: number;
-  quadCtrlDy: number;
 }
 
 interface MirageVariantProfile {
@@ -173,11 +170,17 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
     return clamp(0.18 + p * 0.82, 0.18, 1.0);
   }
 
-  private getEinsteinRingPx(w: number, h: number): { cx: number; cy: number; rx: number; ry: number } {
-    const cx = w * 0.5;
-    const cy = h * (h < 450 ? 0.59 : 0.54);
-    const ringR = Math.min(w, h) * (h < 450 ? 0.19 : 0.215);
-    return { cx, cy, rx: ringR * 1.14, ry: ringR * 0.88 };
+  private layoutWidth = 0;
+  private layoutHeight = 0;
+  private readonly signal = new Float32Array(97);
+
+  private layoutField(w: number, h: number) {
+    if (w !== this.layoutWidth || h !== this.layoutHeight) {
+      this.layoutWidth = w;
+      this.layoutHeight = h;
+      layoutLenses(this.stars, w, h);
+    }
+    return lensGeometry(w, h);
   }
 
   protected onSetupStage(stage: 1 | 2 | 3, rng: () => number): void {
@@ -186,66 +189,31 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
 
     const mirageCount = stage === 1 ? 2 : 4;
     const decoyCount = stage === 1 ? 3 : stage === 2 ? 3 : 5;
-    const refW = Math.max(844, this.width);
-    const refH = Math.max(390, this.height);
-    const ring = this.getEinsteinRingPx(refW, refH);
-    const minSepPx = this.compact ? 58 : 70;
-
     // Naturalized spectral pool: BOTH mirages and field decoys draw from natural AGN/star colors!
     const quasarClasses: readonly SpectralClass[] = ['A', 'B', 'F'];
     const decoyClasses: readonly SpectralClass[] = ['A', 'B', 'F', 'G', 'K'];
     const qClass = quasarClasses[Math.floor(rng() * quasarClasses.length)];
 
     this.stars = [];
-    const placedPx: Array<{ x: number; y: number }> = [];
-
-    const isClearPx = (x: number, y: number): boolean => {
-      // Clear of central lensing galaxy core
-      if (Math.hypot(x - ring.cx, y - ring.cy) < 46) return false;
-      // Clear of HUD margins
-      if (x < refW * 0.12 || x > refW * 0.88 || y < refH * 0.22 || y > refH * 0.72) return false;
-      for (let i = 0; i < placedPx.length; i++) {
-        if (Math.hypot(x - placedPx[i].x, y - placedPx[i].y) < minSepPx) return false;
-      }
-      return true;
-    };
-
     const baseAng = rng() * Math.PI * 2;
     const delayStepsDays = stage === 1 ? [0, 18] : [0, 11, 26, 44];
 
-    // 1. Place lensed mirage images (symmetric cross OR realistic asymmetric fold/cusp quad!)
+    // Reserve angular sectors before placing stars. Independent rejection sampling
+    // can run out of room on the ninth candidate and stack multiple signals.
+    const count = mirageCount + decoyCount;
+    const folded = this.variantProfile.foldCuspGeometry && mirageCount === 4;
+    const occupied = new Set<number>();
+    const makeCandidate = (slot: number) => ({
+      angle: (baseAng + (slot + (rng() - 0.5) * 0.21) * Math.PI * 2 / count) % (2 * Math.PI),
+      distance: 0.92 + rng() * 0.19,
+      nx: 0, ny: 0, traceX: 0, traceY: 0, quadCtrlDx: 0, quadCtrlDy: 0,
+    });
     for (let i = 0; i < mirageCount; i++) {
-      let ang = baseAng + (i * Math.PI * 2) / mirageCount + (rng() - 0.5) * 0.28;
-      let rMul = 0.94 + rng() * 0.14;
-      if (this.variantProfile.foldCuspGeometry && mirageCount === 4) {
-        // Cusp/Fold Quad: 3 clustered along one bright arc + 1 counter-image opposite!
-        const foldOffsets = [-0.62, 0.0, 0.62, Math.PI];
-        ang = baseAng + foldOffsets[i] + (rng() - 0.5) * 0.12;
-        rMul = i === 3 ? 0.84 : 1.02 + (i === 1 ? 0.06 : 0);
-      }
-
-      let x = ring.cx + Math.cos(ang) * ring.rx * rMul;
-      let y = ring.cy + Math.sin(ang) * ring.ry * rMul;
-      if (!isClearPx(x, y)) {
-        for (let k = 0; k < 20; k++) {
-          const aTry = ang + (k % 2 === 0 ? 1 : -1) * k * 0.14;
-          const xTry = clamp(ring.cx + Math.cos(aTry) * ring.rx * rMul, refW * 0.14, refW * 0.86);
-          const yTry = clamp(ring.cy + Math.sin(aTry) * ring.ry * rMul, refH * 0.24, refH * 0.7);
-          if (isClearPx(xTry, yTry)) {
-            x = xTry;
-            y = yTry;
-            break;
-          }
-        }
-      }
-      placedPx.push({ x, y });
-
-      const perpX = -(y - ring.cy) * 0.24;
-      const perpY = (x - ring.cx) * 0.24;
+      const slot = folded ? [0, 1, 2, Math.round(count / 2) + 1][i] : Math.round(i * count / mirageCount);
+      occupied.add(slot);
       this.stars.push({
+        ...makeCandidate(slot),
         id: this.stars.length,
-        nx: clamp(x / refW, 0.12, 0.88),
-        ny: clamp(y / refH, 0.22, 0.72),
         isMirage: true,
         delaySec: i * (stage === 3 ? 0.44 : 0.34),
         delayDays: delayStepsDays[i] ?? i * 14,
@@ -255,29 +223,12 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
         spectralClass: qClass,
         selected: false,
         rejectFlash: 0,
-        quadCtrlDx: perpX / refW,
-        quadCtrlDy: perpY / refH,
       });
     }
 
-    // 2. Place naturalized field decoys — including near-ring & inner-ring interlopers so ring position doesn't spoil!
+    const remaining = Array.from({ length: count }, (_, i) => i).filter(i => !occupied.has(i));
     for (let d = 0; d < decoyCount; d++) {
-      let x = refW * 0.2;
-      let y = refH * 0.3;
       const nearRing = d < (stage === 3 ? 2 : 1);
-      for (let attempt = 0; attempt < 48; attempt++) {
-        const ang = rng() * Math.PI * 2;
-        const rMul = nearRing ? 0.84 + rng() * 0.22 : 1.06 + rng() * 0.2;
-        const candX = ring.cx + Math.cos(ang) * ring.rx * rMul;
-        const candY = ring.cy + Math.sin(ang) * ring.ry * rMul;
-        if (isClearPx(candX, candY)) {
-          x = candX;
-          y = candY;
-          break;
-        }
-      }
-      placedPx.push({ x, y });
-
       const decoyKind: MirageStar['decoyKind'] =
         stage === 1
           ? d === 0
@@ -298,8 +249,7 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
 
       this.stars.push({
         id: this.stars.length,
-        nx: clamp(x / refW, 0.12, 0.88),
-        ny: clamp(y / refH, 0.22, 0.72),
+        ...makeCandidate(remaining[d]),
         isMirage: false,
         delaySec: 0,
         delayDays: 0,
@@ -309,11 +259,13 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
         spectralClass: cls,
         selected: false,
         rejectFlash: 0,
-        quadCtrlDx: 0,
-        quadCtrlDy: 0,
       });
     }
 
+    // Clockwise tab order keeps the reference pattern from leaking the answer.
+    this.stars.sort((a, b) => a.angle - b.angle);
+    this.layoutWidth = 0;
+    this.layoutField(this.width, this.height);
     this.syncShowcaseCoupling(true);
   }
 
@@ -338,8 +290,7 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
     let bestDist = ev.pointerType === 'touch' ? 44 : 38;
     for (let i = 0; i < this.stars.length; i++) {
       const s = this.stars[i];
-      if (s.selected) continue;
-      const d = Math.hypot(ev.x - s.nx * this.width, ev.y - s.ny * this.height);
+      const d = candidateDistance(s, ev.x, ev.y, this.width, this.height);
       if (d < bestDist) {
         bestDist = d;
         clicked = s;
@@ -355,7 +306,7 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
     let best = 38;
     for (let i = 0; i < this.stars.length; i++) {
       const s = this.stars[i];
-      const d = Math.hypot(ev.x - s.nx * this.width, ev.y - s.ny * this.height);
+      const d = candidateDistance(s, ev.x, ev.y, this.width, this.height);
       if (d < best) {
         best = d;
         hovered = s.id;
@@ -382,7 +333,7 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
 
       const mirages = this.stars.filter((s) => s.isMirage);
       if (mirages.every((s) => s.selected)) {
-        const ring = this.getEinsteinRingPx(this.width, this.height);
+        const ring = this.layoutField(this.width, this.height);
         this.triggerStageClear(
           `EINSTEIN CROSS ${this.stage}/${this.maxStages} · Δt COLLAPSED`,
           0.85,
@@ -446,7 +397,7 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
       proofFragmentSuffix: 'einstein',
       dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
       telemetrySummary: `Mirage Collapsed · ${this.wrongTapCount} misses`,
-      physicalPrinciple: 'Refsdal Gravitational Time-Delay Cosmography & Strong Lensing Geodesics',
+      physicalPrinciple: this.getFieldGuide().physicalPrinciple,
       thresholds: { maxCleanMistakes: 2, mistakePenalty: 0.07 },
     });
   }
@@ -471,33 +422,23 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
   }
 
   private drawReferenceCadenceLegend(c2d: CanvasRenderingContext2D, w: number, h: number): void {
-    const compact = h < 450;
+    const scale = lensGeometry(w, h).scale;
     const cx = w * 0.5;
-    const y = compact ? 38 : 56;
-    const barW = compact ? 156 : 228;
-    const barH = compact ? 18 : 30;
-    const bx = cx - barW * 0.5;
-    const traceBaseY = y + barH + (compact ? 11 : 14);
-    // Frameless etched Zeiss reference strip (zero rounded HTML box, generous ring clearance!)
+    const labelY = Math.max(h < 450 ? 46 : 68, 0.103 * h);
     c2d.save();
-    c2d.strokeStyle = `rgba(${this.palette.accentRgb}, 0.44)`;
-    c2d.lineWidth = 0.9;
-    c2d.beginPath();
-    c2d.moveTo(bx - 12, y - 2); c2d.lineTo(bx + barW + 12, y - 2);
-    c2d.moveTo(bx - 12, traceBaseY + 3); c2d.lineTo(bx + barW + 12, traceBaseY + 3);
-    c2d.stroke();
-    c2d.font = `600 ${compact ? 7.5 : 8.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-    c2d.fillStyle = this.palette.accentHex; c2d.textAlign = 'center';
-    c2d.fillText(`${this.variantProfile.systemName} · ${this.variantProfile.motifLabel}`, cx, y + 6);
-    c2d.strokeStyle = 'rgba(200, 224, 248, 0.16)'; c2d.lineWidth = 0.75; c2d.beginPath(); c2d.moveTo(bx, traceBaseY); c2d.lineTo(bx + barW, traceBaseY); c2d.stroke();
-    c2d.strokeStyle = this.palette.accentHex; c2d.globalAlpha = 0.96; c2d.lineWidth = 1.8; c2d.beginPath();
-    for (let k = 0; k <= 56; k++) { const u = k / 56; const px = bx + u * barW; const py = traceBaseY - this.evalQuasarMotif(this.elapsedSec - (1 - u) * 3.8, this.variantProfile.motif) * (barH - 4); if (k === 0) c2d.moveTo(px, py); else c2d.lineTo(px, py); }
-    c2d.stroke(); c2d.restore();
+    c2d.font = `600 ${Math.max(9, 12 * scale)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.fillStyle = this.palette.accentHex;
+    c2d.textAlign = 'center';
+    c2d.fillText(`${this.variantProfile.systemName} · ${this.variantProfile.motifLabel}`, cx, labelY);
+    c2d.restore();
+    for (let k = 0; k < this.signal.length; k++) {
+      this.signal[k] = this.evalQuasarMotif(this.elapsedSec - (1 - k / (this.signal.length - 1)) * 4.2, this.variantProfile.motif);
+    }
+    drawSignalStrip(c2d, cx, labelY + 28 * scale, 268 * scale, 34 * scale, this.palette.accentHex, this.signal, true);
   }
 
   protected onRender(c2d: CanvasRenderingContext2D, w: number, h: number): void {
-    const compact = this.compact;
-    const ring = this.getEinsteinRingPx(w, h);
+    const ring = this.layoutField(w, h);
     const collapseFrac = this.stageClearTimer > 0 ? clamp(1 - this.stageClearTimer / 0.85, 0, 1) : 0;
 
     this.drawBackdropAndAmbient(c2d, w, h, {
@@ -510,14 +451,15 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
 
     this.drawReferenceCadenceLegend(c2d, w, h);
 
+    drawLensedArcs(c2d, ring, this.variantProfile.lensTiltRad, collapseFrac);
     // Central Elliptical Lensing Galaxy (photographic cutout + rich de Vaucouleurs golden core)
-    drawRealGalaxyStamp(c2d, 3, ring.cx, ring.cy, compact ? 42 : 58, {
+    drawRealGalaxyStamp(c2d, 2, ring.cx, ring.cy, 86 * ring.scale, {
       tilt: this.variantProfile.lensTiltRad,
       scaleX: 1.25,
       scaleY: 0.78,
-      alpha: 0.82,
+      alpha: 0.62,
     });
-    drawEllipticalLensGalaxy(c2d, ring.cx, ring.cy, compact ? 22 : 32, this.variantProfile.lensTiltRad, '255, 208, 138');
+    drawEllipticalLensGalaxy(c2d, ring.cx, ring.cy, 47 * ring.scale, this.variantProfile.lensTiltRad, '255, 208, 138');
     drawZeissBezel(c2d, ring.cx, ring.cy, Math.max(ring.rx, ring.ry) * 1.18, this.palette.accentHex, {
       alpha: 0.22,
       tickCount: 48,
@@ -577,11 +519,6 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
       }
     }
 
-    // Render All Stars + Crisp Legible Scrolling Cadence Traces (spans >=1.5 full periods — NEVER flat!)
-    const traceW = compact ? 54 : 80;
-    const traceH = compact ? 14 : 20;
-    const histSec = 4.2;
-
     for (let i = 0; i < this.stars.length; i++) {
       const s = this.stars[i];
       const sx = s.nx * w;
@@ -620,7 +557,7 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
       }
 
       // Naturalized PSF Star Sprite (identical AGN tint across mirages & near-ring decoys!)
-      const starR = (6.8 + amp * 5.8) * s.magScale * (compact ? 0.92 : 1.0);
+      const starR = (11 + amp * 8) * s.magScale * Math.max(0.82, ring.scale);
       drawOpticalStar(c2d, drawX, drawY, starR, {
         spectralClass: s.selected ? 'LOCK' : s.spectralClass,
         spikes: amp > 0.68 ? 4 : 0,
@@ -634,7 +571,7 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
         c2d.strokeStyle = s.selected ? this.palette.lockHex : 'rgba(210, 232, 250, 0.28)';
         c2d.lineWidth = s.selected ? 1.35 : 0.95;
         c2d.beginPath();
-        c2d.arc(drawX, drawY, compact ? 7.5 : 9, 0, Math.PI * 2);
+        c2d.arc(drawX, drawY, Math.max(10, 14 * ring.scale), 0, Math.PI * 2);
         c2d.stroke();
         c2d.restore();
       }
@@ -645,7 +582,7 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
         c2d.globalAlpha = 0.62;
         c2d.lineWidth = 1.2;
         c2d.beginPath();
-        c2d.arc(drawX, drawY, 16, 0, Math.PI * 2);
+        c2d.arc(drawX, drawY, 22 * ring.scale, 0, Math.PI * 2);
         c2d.stroke();
         c2d.restore();
       }
@@ -661,40 +598,22 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
         c2d.restore();
       }
 
-      // Scrolling Cadence Sparkline directly beneath every star (NEVER hidden on compact!)
       if (collapseFrac === 0) {
-        const bx = drawX - traceW * 0.5;
-        const by = drawY + (compact ? 14 : 18);
-        c2d.save();
-        c2d.fillStyle = 'rgba(4, 9, 17, 0.72)';
-        c2d.fillRect(bx - 3, by - 2, traceW + 6, traceH + 4);
-        c2d.strokeStyle = 'rgba(196, 224, 248, 0.16)';
-        c2d.lineWidth = 0.75;
-        c2d.beginPath(); c2d.moveTo(bx - 3, by + traceH + 2); c2d.lineTo(bx + traceW + 3, by + traceH + 2); c2d.stroke();
-        c2d.strokeStyle = traceCol;
-        c2d.globalAlpha = hovered || s.selected ? 0.96 : 0.84;
-        c2d.lineWidth = compact ? 1.15 : 1.35;
-        c2d.beginPath();
-        const steps = 28;
-        for (let k = 0; k <= steps; k++) {
-          const u = k / steps;
-          const vRaw = this.evalPulseAt(s, this.elapsedSec - (1 - u) * histSec);
-          const v = s.decoyKind === 'steady' ? clamp(vRaw + Math.sin(u * 37 + s.id * 4.3 + this.elapsedSec * 5.2) * 0.045, 0.02, 0.98) : vRaw;
-          const xPt = bx + u * traceW;
-          const yPt = by + traceH - v * traceH;
-          if (k === 0) c2d.moveTo(xPt, yPt);
-          else c2d.lineTo(xPt, yPt);
+        const active = s.selected || hovered;
+        for (let k = 0; k < this.signal.length; k++) {
+          const u = k / (this.signal.length - 1);
+          this.signal[k] = this.evalPulseAt(s, this.elapsedSec - (1 - u) * 4.2);
         }
-        c2d.stroke();
-
-        // Refsdal gravitational time-delay tag once a lensed image is confirmed!
+        drawSignalLeader(c2d, drawX, drawY, s, ring, traceCol, active);
+        drawSignalStrip(c2d, s.traceX, s.traceY, ring.traceW, ring.traceH, traceCol, this.signal, active);
         if (s.selected) {
-          c2d.font = '600 7.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+          c2d.save();
+          c2d.font = `600 ${Math.max(9, 11 * ring.scale)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
           c2d.fillStyle = this.palette.lockHex;
           c2d.textAlign = 'center';
-          c2d.fillText(s.delayDays === 0 ? 'Δt 0d' : `Δt +${s.delayDays}d`, drawX, by + traceH + 9);
+          c2d.fillText(s.delayDays === 0 ? 'Δt 0d' : `Δt +${s.delayDays}d`, s.traceX, s.traceY + ring.traceH * 0.5 + 13);
+          c2d.restore();
         }
-        c2d.restore();
       }
     }
 
@@ -712,21 +631,5 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
   protected override verifySolved(_stage: 1 | 2 | 3): boolean {
     const mirages = this.stars.filter((s) => s.isMirage);
     return mirages.length > 0 && mirages.every((s) => s.selected);
-  }
-
-  getFieldGuide(): InstrumentFieldGuide {
-    return {
-      title: this.title,
-      physicalPrinciple:
-        'Strong gravitational lensing splits one background quasar into 2–4 images whose identical flare bursts arrive staggered by days (Refsdal time-delay cosmography), while foreground variable stars oscillate independently.',
-      goalSummary:
-        'Compare the scrolling light-curve cadence under each star against the top reference quasar burst and select every time-delayed mirage copy.',
-      controlsDesktop:
-        'Hover stars to audition their flare cadence and click all mirage images (or Tab/Arrows + Enter/Space).',
-      controlsTouch:
-        'Compare the scrolling cadence trace beneath each star and tap every time-delayed mirage image.',
-      warmthEffect:
-        'Warm H% broadens burst peaks and enhances hover cadence chimes; Cold H% sharpens spikes and reveals Refsdal Δt days & H₀ telemetry.',
-    };
   }
 }

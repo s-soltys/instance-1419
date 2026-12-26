@@ -252,7 +252,7 @@ export function drawBlinkComparatorFrame(
     }
     c2d.fillStyle = isTarg ? (stageLocked ? lockHex : secondaryHex) : isAct ? accentHex : 'rgba(196, 218, 238, 0.52)';
     const yrs = ep * dtYr;
-    const yrStr = dtYr < 1 ? yrs.toFixed(1) : yrs.toFixed(0);
+    const yrStr = yrs.toFixed(dtYr < 0.5 ? 2 : dtYr < 1 ? 1 : 0);
     c2d.fillText(isTarg ? (stageLocked ? 'EP 4 ✓' : 'EP 4 ?') : `EP ${ep + 1} +${yrStr}y`, midX, lineY - 9);
   }
   c2d.restore();

@@ -1,3 +1,4 @@
+import { drawBarrel, drawLeaves, drawHazard, hazardEndpoints, type HazardTrack } from './imaging/shutter';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { getPlateCanvasPair } from '../render/BackdropCachePipeline';
@@ -14,19 +15,6 @@ import type {
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 
 const COPY = instrumentCopy('exposure_stacker');
-
-interface HazardTrack {
-  /** Isotropic aperture-centered coordinates (scaled by min(w, h) -> consistent on desktop & mobile!). */
-  offsetScale: number;
-  dirX: number;
-  dirY: number;
-  telegraphSec: number;
-  maxTelegraphSec: number;
-  progress: number;
-  speed: number;
-  /** True = central unavoidable flare (crimson -> CLOSE SHUTTER); false = peripheral grazing streak (amber -> NARROW IRIS). */
-  isFlare: boolean;
-}
 
 interface SubFrameCard {
   id: number;
@@ -59,7 +47,7 @@ interface ExposureScenarioConfig {
 const TAU = Math.PI * 2;
 const BEZEL_START_ANG = Math.PI * 0.72;
 const BEZEL_SPAN_RAD = Math.PI * 1.56;
-const IRIS_MIN = 0.14;
+const IRIS_MIN = 0;
 const IRIS_MAX = 1.0;
 
 function angleDeltaRad(a: number, b: number): number {
@@ -152,6 +140,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
   private noiseSpecks: Float32Array = new Float32Array(0);
   private stageHazardRng: () => number = () => 0.5;
   private lastSparkAt = -10;
+  private hoveredCard = -1;
 
   protected override onMount(): void {
     this.scenario = SCENARIOS[this.iterationIndex % SCENARIOS.length];
@@ -188,6 +177,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     this.exposure01 = 0;
     this.shutterOpen = false;
     this.shutterBlade01 = 0;
+    this.hoveredCard = -1;
     this.iris01 = stage === 1 ? 0.74 : stage === 2 ? 0.68 : 0.72;
     this.dragMode = null;
     this.hazards = [];
@@ -238,7 +228,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     const barrelR = maxR + (compact ? 14 : 18);
     return {
       cx: w * 0.5,
-      cy: compact ? h * 0.45 : h * 0.46,
+      cy: compact ? h * 0.45 : h * 0.49,
       scale,
       minR,
       maxR,
@@ -306,7 +296,8 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
       });
       if (this.scenario.pairedGrazers && this.stage >= 2) {
         this.hazards.push({
-          offsetScale: -off,
+          // Reversing the velocity also reverses its normal.
+          offsetScale: off,
           dirX: -dirX,
           dirY: -dirY,
           telegraphSec: lead + 0.18,
@@ -318,24 +309,6 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
       }
       this.ctx.audio?.playProximityTick?.(0.45);
     }
-  }
-
-  private hazardEndpointsPx(
-    hz: HazardTrack,
-    cx: number,
-    cy: number,
-    scale: number
-  ): { x0: number; y0: number; x1: number; y1: number } {
-    const normX = -hz.dirY;
-    const normY = hz.dirX;
-    const offPx = hz.offsetScale * scale;
-    const spanPx = scale * 0.52;
-    return {
-      x0: cx + normX * offPx - hz.dirX * spanPx,
-      y0: cy + normY * offPx - hz.dirY * spanPx,
-      x1: cx + normX * offPx + hz.dirX * spanPx,
-      y1: cy + normY * offPx + hz.dirY * spanPx,
-    };
   }
 
   private rejectCard(card: SubFrameCard): void {
@@ -407,7 +380,19 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
   }
 
   protected override onPointerMove(ev: PointerLocalEvent): void {
-    if (!this.dragMode || this.stageClearTimer > 0 || this.phase !== 'expose') return;
+    if (this.stageClearTimer > 0) return;
+    if (this.phase === 'inspect') {
+      this.hoveredCard = this.subFrames.findIndex(c =>
+        ev.x >= c.x && ev.x <= c.x + c.w && ev.y >= c.y && ev.y <= c.y + c.h);
+      this.canvas.style.cursor = this.hoveredCard >= 0 ? 'pointer' : 'default';
+      return;
+    }
+    if (!this.dragMode) {
+      const {cx, cy, apR, barrelR} = this.getApertureGeometry(ev.w, ev.h);
+      const d = Math.hypot(ev.x - cx, ev.y - cy);
+      this.canvas.style.cursor = d < apR - 10 ? 'pointer' : d <= barrelR + 24 ? 'grab' : 'default';
+      return;
+    }
     const { cx, cy, minR, maxR } = this.getApertureGeometry(this.width, this.height);
     const ang = Math.atan2(ev.y - cy, ev.x - cx);
     if (this.dragMode === 'bezel') {
@@ -450,6 +435,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
   protected override onKeyDown(e: KeyboardEvent): void {
     if (this.stageClearTimer > 0) return;
     if (this.phase === 'inspect') {
+      if (e.repeat) return;
       const num = Number(e.key);
       if (num >= 1 && num <= this.subFrames.length) {
         this.rejectCard(this.subFrames[num - 1]);
@@ -459,7 +445,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     if (e.code === 'Space' && !e.repeat) {
       e.preventDefault();
       this.setShutter(true);
-    } else if (e.key === 'Enter') {
+    } else if (e.key === 'Enter' && !e.repeat) {
       e.preventDefault();
       this.setShutter(!this.shutterOpen);
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.key === 'q' || e.key === 'Q') {
@@ -506,7 +492,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
         hz.telegraphSec = Math.max(0, hz.telegraphSec - dt);
       } else {
         hz.progress += hz.speed * dt;
-        const { x0, y0, x1, y1 } = this.hazardEndpointsPx(hz, cx, cy, scale);
+        const { x0, y0, x1, y1 } = hazardEndpoints(hz, cx, cy, scale);
         const headX = lerp(x0, x1, hz.progress);
         const headY = lerp(y0, y1, hz.progress);
         const tailP = Math.max(0, hz.progress - 0.17);
@@ -518,6 +504,10 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
         const u = len2 > 0 ? clamp(((cx - headX) * sx + (cy - headY) * sy) / len2, 0, 1) : 0;
         if (Math.hypot(cx - (headX + sx * u), cy - (headY + sy * u)) <= apR + 2) {
           hittingOpenSensor = true;
+          if (this.shutterOpen && !hz.spoiled) {
+            hz.spoiled = true;
+            this.mastery.recordMistake();
+          }
         }
       }
     }
@@ -579,7 +569,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
 
   private renderInspectSubFrames(c2d: CanvasRenderingContext2D, w: number, h: number): void {
     const compact = this.compact;
-    const cardW = compact ? Math.min(138, w * 0.19) : Math.min(170, w * 0.185);
+    const cardW = compact ? Math.min(138, w * 0.19) : Math.min(h * 0.36, w * 0.19);
     const cardH = cardW * 0.92;
     const gap = compact ? 14 : 24;
     const totalW = cardW * 4 + gap * 3;
@@ -591,7 +581,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
       const card = this.subFrames[i];
       const u = clamp((this.inspectEnterT - i * 0.08) / 0.76, 0, 1);
       const cardEase = 1 - Math.pow(1 - u, 3);
-      const slideY = (1 - cardEase) * 26;
+      const slideY = (1 - cardEase) * 26 - (this.hoveredCard === i ? 5 : 0);
       const wrongFlash = this.wrongCardFlashes[i] ?? 0;
 
       card.x = startX + i * (cardW + gap);
@@ -606,8 +596,8 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
         ? this.palette.lockHex
         : wrongFlash > 0.05
         ? '#ff6b6b'
-        : this.palette.secondaryHex;
-      c2d.lineWidth = card.rejected || wrongFlash > 0.05 ? 2.2 : 1.4;
+        : this.hoveredCard === i ? this.palette.accentHex : this.palette.secondaryHex;
+      c2d.lineWidth = card.rejected || wrongFlash > 0.05 || this.hoveredCard === i ? 2.2 : 0.8;
       c2d.fillRect(card.x, card.y, card.w, card.h);
       c2d.strokeRect(card.x, card.y, card.w, card.h);
 
@@ -622,11 +612,12 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
 
       // Single fast cropped blit from cached sharp plate (ZERO full-screen blur redraws!)
       if (pair && typeof c2d.drawImage === 'function') {
-        const sw = pair.sharp.width * 0.46;
-        const sh = pair.sharp.height * 0.46;
-        const sx = clamp(pair.sharp.width * (0.27 + card.cropOffsetX), 0, pair.sharp.width - sw);
-        const sy = clamp(pair.sharp.height * (0.27 + card.cropOffsetY), 0, pair.sharp.height - sh);
-        c2d.globalAlpha = 0.88;
+        // Preserve the optical aspect of each galaxy at any viewport ratio.
+        const sh = Math.min(pair.sharp.width * ih / iw, pair.sharp.height) * 0.54;
+        const sw = sh * iw / ih;
+        const sx = (pair.sharp.width - sw) * (0.5 + card.cropOffsetX);
+        const sy = (pair.sharp.height - sh) * (0.5 + card.cropOffsetY);
+        c2d.globalAlpha = 0.88 * cardEase;
         c2d.drawImage(pair.sharp, sx, sy, sw, sh, ix, iy, iw, ih);
         c2d.globalAlpha = 1;
       }
@@ -710,7 +701,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
       c2d.restore();
 
       c2d.save();
-      c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
       c2d.fillStyle = card.rejected ? this.palette.lockHex : this.palette.secondaryHex;
       c2d.textAlign = 'center';
       c2d.fillText(
@@ -725,10 +716,11 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
   protected onRender(c2d: CanvasRenderingContext2D, w: number, h: number): void {
     // Cached outer dark backdrop (ZERO per-frame ctx.filter!)
     this.drawBackdropAndAmbient(c2d, w, h, {
-      blurPx: 12,
-      alpha: 0.28,
-      brightness: 0.72,
-      tintAlpha: 0.5,
+      blurPx: 1.8,
+      alpha: 0.7,
+      brightness: 0.92,
+      parallaxX: 0, parallaxY: 0,
+      tintAlpha: 0.24,
     });
 
     if (this.phase === 'inspect') {
@@ -739,6 +731,8 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
 
     const { cx, cy, scale, apR, barrelR, compact } = this.getApertureGeometry(w, h);
     const pair = getPlateCanvasPair(this.activePlateId, w, h);
+
+    drawBarrel(c2d, cx, cy, barrelR, apR);
 
     // Clipped Circular Sensor Developing Plate (0ms cached blurred->sharp crossfade, ZERO ctx.filter!)
     c2d.save();
@@ -793,87 +787,8 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
       }
     }
 
-    // Real 8-Leaf Curved Metallic Zeiss Iris Diaphragm (closes smoothly to curved pinwheel!)
-    const bladeCover = 1 - this.shutterBlade01;
-    if (bladeCover > 0.02) {
-      const openInnerR = apR * this.shutterBlade01 * 0.98;
-      c2d.globalAlpha = clamp(0.48 + bladeCover * 0.5, 0, 0.96);
-      c2d.fillStyle = '#070d17';
-      c2d.strokeStyle = 'rgba(186, 216, 244, 0.38)';
-      c2d.lineWidth = 1.15;
-      for (let b = 0; b < 8; b++) {
-        const a0 = (b * Math.PI) / 4 + bladeCover * 0.44;
-        const aNext = a0 + Math.PI / 4;
-        const aMid = a0 + Math.PI / 6;
-        const aCtrl = a0 + Math.PI / 8;
-        const p0x = cx + Math.cos(a0) * openInnerR;
-        const p0y = cy + Math.sin(a0) * openInnerR;
-        const p1x = cx + Math.cos(aNext) * openInnerR;
-        const p1y = cy + Math.sin(aNext) * openInnerR;
-        const ctrlR = Math.max(openInnerR + 8, apR * 0.52);
-
-        c2d.beginPath();
-        c2d.moveTo(p0x, p0y);
-        c2d.lineTo(cx + Math.cos(aMid) * apR * 1.14, cy + Math.sin(aMid) * apR * 1.14);
-        c2d.lineTo(cx + Math.cos(aNext + 0.32) * apR * 1.18, cy + Math.sin(aNext + 0.32) * apR * 1.18);
-        if (typeof c2d.quadraticCurveTo === 'function') {
-          c2d.quadraticCurveTo(cx + Math.cos(aCtrl) * ctrlR, cy + Math.sin(aCtrl) * ctrlR, p1x, p1y);
-        } else {
-          c2d.lineTo(p1x, p1y);
-        }
-        c2d.closePath();
-        c2d.fill();
-        c2d.stroke();
-      }
-      c2d.globalAlpha = 1;
-    }
+    drawLeaves(c2d, cx, cy, apR, this.shutterBlade01);
     c2d.restore();
-
-    // Passing Telegraphed Isotropic Hazards (Crimson = central close-shutter; Amber = peripheral dodge-iris!)
-    for (let i = 0; i < this.hazards.length; i++) {
-      const hz = this.hazards[i];
-      const col = hz.isFlare ? '#ff6c6c' : '#ffb86c';
-      const { x0, y0, x1, y1 } = this.hazardEndpointsPx(hz, cx, cy, scale);
-
-      c2d.save();
-      if (hz.telegraphSec > 0) {
-        const urgency = 1 - hz.telegraphSec / Math.max(0.01, hz.maxTelegraphSec);
-        c2d.strokeStyle = col;
-        c2d.globalAlpha = 0.25 + 0.32 * urgency + 0.16 * Math.sin(this.elapsedSec * 16);
-        c2d.setLineDash?.(hz.isFlare ? [4, 4] : [7, 7]);
-        c2d.lineWidth = hz.isFlare ? 1.8 : 1.3;
-        c2d.beginPath();
-        c2d.moveTo(x0, y0);
-        c2d.lineTo(x1, y1);
-        c2d.stroke();
-
-        // Warning origin beacon
-        const bx = lerp(x0, x1, 0.08);
-        const by = lerp(y0, y1, 0.08);
-        c2d.setLineDash?.([]);
-        c2d.globalAlpha = 0.92;
-        c2d.fillStyle = col;
-        c2d.beginPath();
-        c2d.arc(bx, by, hz.isFlare ? 5.2 : 4.2, 0, Math.PI * 2);
-        c2d.fill();
-      } else {
-        const hx = lerp(x0, x1, hz.progress);
-        const hy = lerp(y0, y1, hz.progress);
-        const tx = lerp(x0, x1, Math.max(0, hz.progress - 0.17));
-        const ty = lerp(y0, y1, Math.max(0, hz.progress - 0.17));
-        drawGlowStroke(
-          c2d,
-          (ctx) => {
-            ctx.moveTo(tx, ty);
-            ctx.lineTo(hx, hy);
-          },
-          col,
-          hz.isFlare ? 4.4 : 2.6,
-          { outerWidthMul: 2.8, outerAlpha: 0.3 }
-        );
-      }
-      c2d.restore();
-    }
 
     // Aperture Iris Ring + Concentric Zeiss f-stop Bezel Collar (replaces detached bottom slider!)
     const fStop = lerp(5.6, 2.0, this.iris01);
@@ -947,18 +862,18 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     c2d.stroke();
 
     const fStops: readonly [number, string][] = [
-      [0.14, 'f/5.6'],
+      [0, 'f/5.6'],
       [0.44, 'f/4.0'],
       [0.78, 'f/2.8'],
       [1.0, 'f/2.0'],
     ];
-    c2d.font = `600 ${compact ? 7.5 : 8.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.font = `600 ${compact ? 8.5 : 11}px ui-monospace, SFMono-Regular, Menlo, monospace`;
     c2d.textAlign = 'center';
     for (let i = 0; i < fStops.length; i++) {
       const [val, lbl] = fStops[i];
       const a = this.irisToBezelAngle(val);
-      const lr = barrelR + (compact ? 17 : 18);
-      c2d.fillStyle = val >= 0.65 ? `rgba(${this.palette.lockRgb}, 0.72)` : 'rgba(196, 220, 244, 0.52)';
+      const lr = barrelR + (compact ? 20 : 32);
+      c2d.fillStyle = val >= 0.65 ? `rgba(${this.palette.lockRgb}, 0.86)` : 'rgba(196, 220, 244, 0.81)';
       c2d.fillText(lbl, cx + Math.cos(a) * lr, cy + Math.sin(a) * lr + 3);
     }
 
@@ -993,7 +908,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
 
     // Inline bottom-gap f-stop etch on lens barrel
     const modeTag = this.iris01 > 0.65 ? 'FAST' : this.iris01 < 0.42 ? 'DODGE' : 'MID';
-    c2d.font = `600 ${compact ? 8.5 : 9.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.font = `600 ${compact ? 8.5 : 11}px ui-monospace, SFMono-Regular, Menlo, monospace`;
     c2d.fillStyle = irisCol;
     c2d.textAlign = 'center';
     c2d.fillText(`f/${fStop.toFixed(1)} · ${modeTag}`, cx, cy + barrelR * 0.94);
@@ -1008,15 +923,24 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     }
 
     // Live f-stop & SNR readout cleanly above top of barrel arc (zero mobile collision!)
-    c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+    c2d.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
     c2d.fillStyle = 'rgba(204, 224, 244, 0.76)';
     c2d.textAlign = 'center';
     c2d.fillText(
       `${this.scenario.labelTag} · f/${fStop.toFixed(1)} · SNR ${snrSigma.toFixed(1)}σ`,
       cx,
-      compact ? 32 : 48
+      compact ? 32 : cy - barrelR - 42
     );
     c2d.restore();
+
+    if (this.hazards.length) {
+      // Keep projected debris trails off the stage label and instruction line.
+      c2d.save();
+      c2d.beginPath(); c2d.arc(cx, cy, barrelR + (compact ? 14 : 32), 0, Math.PI * 2);
+      c2d.clip();
+      for (const hz of this.hazards) drawHazard(c2d, hz, cx, cy, scale, apR);
+      c2d.restore();
+    }
 
     this.drawSharedOverlays(
       c2d,
@@ -1029,7 +953,6 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
             radius: apR + 6,
             progress01: this.exposure01,
             colorHex: this.spoilFlash > 0.1 ? '#ff6b6b' : this.palette.lockHex,
-            label: `${Math.round(this.exposure01 * 100)}%`,
           }
         : undefined
     );

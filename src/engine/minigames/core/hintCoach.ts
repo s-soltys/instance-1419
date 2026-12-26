@@ -1,5 +1,6 @@
-import { uiCopy } from '../../../content';
-import type { InstrumentFieldGuide, InstrumentHint } from '../types';
+import { instrumentEntry } from './instrumentCopy';
+import { pacing, uiCopy } from '../../../content';
+import type { IMinigame, InstrumentFieldGuide, InstrumentHint } from '../types';
 
 /** Progress gains smaller than this do not count as "making progress" (filters jitter). */
 const PROGRESS_EPSILON = 0.02;
@@ -14,6 +15,24 @@ export function defaultHintLadder(guide: InstrumentFieldGuide | null | undefined
     { afterSec: 40, text: `${uiCopy.instrumentHints.goalPrefix}${guide.goalSummary}` },
     { afterSec: 80, text: `${uiCopy.instrumentHints.controlsPrefix}${controls}` },
   ].filter((h) => h.text.trim().length > 8);
+}
+
+/** Keep live conditional hints where a game can diagnose the exact mistake. */
+export function instrumentHintLadder(mg: IMinigame, touch: boolean) {
+  const guide = mg.getFieldGuide?.();
+  const fallback = defaultHintLadder(guide, touch);
+  const controls = touch ? guide?.controlsTouch : guide?.controlsDesktop;
+  const passes = instrumentEntry(mg.id)?.passes.map(pass => {
+    if (!('tip' in pass) || !controls) return fallback;
+    return [
+      { afterSec: pacing.minigames.passTipSec, text: pass.tip },
+      { afterSec: pacing.minigames.passControlsSec, text: uiCopy.instrumentHints.controlsPrefix + controls },
+    ];
+  });
+  return (stage: number) => {
+    const own = mg.getHints?.(stage);
+    return own?.length ? own : passes?.[stage - 1] ?? fallback;
+  };
 }
 
 /**

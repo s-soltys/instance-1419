@@ -24,6 +24,8 @@
   },
   "minigames": {
     "lockHoldTargetSec": 1.12,
+    "passTipSec": 22,
+    "passControlsSec": 48,
     "stageHoldSec": 1.1,
     "stageVeilCloseSec": 0.48,
     "stageVeilOpenSec": 0.72,

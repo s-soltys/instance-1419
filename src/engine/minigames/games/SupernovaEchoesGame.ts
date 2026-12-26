@@ -1,16 +1,17 @@
+import { drawDustSheet, drawNormal } from './stellar/echoes';
+import { drawStellarDisc } from './stellar/stellarDisc';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { drawTaperedEchoArc, drawZeissBezel } from '../render/OpticalCraftPrimitives';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
-import { drawLimbDarkenedStar, drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
+import { drawOpticalStar } from '../render/StarPSFAtlas';
 
 const COPY = instrumentCopy('supernova_echoes');
 import { clamp, lerp } from '../tactilePhysics';
 import type {
   CosmicPlateId,
   HudActionButtonSpec,
-  InstrumentFieldGuide,
   MinigameVariantSpec,
 } from '../types';
 
@@ -192,7 +193,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
     }
 
     const decoyCount =
-      stage === 3 ? (this.variantProfile.extraStage2Decoy ? 2 : 1) : stage === 2 && this.variantProfile.extraStage2Decoy ? 1 : 0;
+      stage === 1 ? 0 : stage === 3 && this.variantProfile.extraStage2Decoy ? 2 : 1;
 
     for (let d = 0; d < decoyCount; d++) {
       const ang = Math.atan2(0.44 - this.decoyNy, 0.5 - this.decoyNx) + (d === 0 ? 0.55 : -0.85) + (rng() - 0.5) * 0.3;
@@ -302,12 +303,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
   }
 
   private applyRewindFromCollarAngle(angRad: number): void {
-    let nextR = this.collarAngleToRewind(angRad);
-    const mag = 0.045 * this.profile.detentWellScale;
-    if (Math.abs(nextR - this.rewindTargetVal) < mag) {
-      nextR = lerp(nextR, this.rewindTargetVal, 0.42);
-    }
-    this.rewindVal = clamp(nextR, 0, 1);
+    this.rewindVal = this.collarAngleToRewind(angRad);
   }
 
   protected onPointerDown(ev: PointerLocalEvent): void {
@@ -358,7 +354,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
   }
 
   protected onPointerUp(): void {
-    if (this.dragMode === 'compass' && this.phase === 'locate') {
+    if (this.dragMode === 'compass' && this.phase === 'locate' && (!this.pingActive || this.pingProgress01 > 0.14)) {
       this.triggerPing();
     }
     this.dragMode = null;
@@ -380,6 +376,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
       this.triggerPing();
       return;
     }
+    const move = e.shiftKey ? 4 : 14;
     const step = e.shiftKey ? 0.012 : 0.028;
     if (this.phase === 'rewind') {
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
@@ -393,16 +390,16 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
     }
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
-      this.moveCompassTo(this.compassNx * this.width - 14, this.compassNy * this.height);
+      this.moveCompassTo(this.compassNx * this.width - move, this.compassNy * this.height);
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
-      this.moveCompassTo(this.compassNx * this.width + 14, this.compassNy * this.height);
+      this.moveCompassTo(this.compassNx * this.width + move, this.compassNy * this.height);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      this.moveCompassTo(this.compassNx * this.width, this.compassNy * this.height - 14);
+      this.moveCompassTo(this.compassNx * this.width, this.compassNy * this.height - move);
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      this.moveCompassTo(this.compassNx * this.width, this.compassNy * this.height + 14);
+      this.moveCompassTo(this.compassNx * this.width, this.compassNy * this.height + move);
     }
   }
 
@@ -442,7 +439,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
   }
 
   protected onUpdate(dt: number): void {
-    this.normalStubFlash = Math.max(0, this.normalStubFlash - dt * 0.58);
+    this.normalStubFlash = Math.max(0, this.normalStubFlash - dt * 0.38);
 
     const bounds = this.getSafePlayBounds(this.width, this.height);
     const ux = this.compassNx * this.width;
@@ -515,6 +512,9 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
             haptic('phaseSnapLock', 0.95);
             this.ctx.audio?.playPhaseLock?.(this.stage);
             this.phase = 'rewind';
+            this.dragMode = null;
+            this.pingActive = false;
+            this.hoverCollar = false;
             this.lockHoldSec = 0;
             this.stageFlash = 1;
             this.stageFlashText = 'ORIGIN LOCKED · REWIND SHELLS TO t = 0.0 yr';
@@ -527,6 +527,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
       }
     } else if (this.phase === 'rewind') {
       if (this.isRewindFocused()) {
+        if (this.lockHoldSec === 0) haptic('vernierTick', 0.64);
         this.lockHoldSec += dt;
         if (this.lockHoldSec >= 0.48) {
           this.triggerStageClear(
@@ -547,7 +548,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
       proofFragmentSuffix: 'echoes',
       dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
       telemetrySummary: `Detonation Epicenter · ${this.elapsedSec.toFixed(1)}s`,
-      physicalPrinciple: 'Supernova Paraboloid Light-Echo Triangulation (ρ ∝ √(2czt)) & Temporal Wavefront Focus',
+      physicalPrinciple: this.getFieldGuide().physicalPrinciple,
       thresholds: { maxCleanMistakes: 2, maxCleanAssists: 3 },
     });
   }
@@ -584,7 +585,9 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
     });
 
     // Render wispy pre-baked interstellar dust sheets & paraboloid light-echo wavefront arcs
-    const tYears = this.epochYearsFromVal(this.rewindVal);
+    // From the moment the collar seats, the shell, readout and lock must show
+    // the same epoch. An accepted negative offset used to show a red overshoot.
+    const tYears = this.isRewindFocused() ? 0 : this.epochYearsFromVal(this.rewindVal);
     const overCollapsed = this.phase === 'rewind' && tYears < -1.2;
 
     c2d.save();
@@ -597,36 +600,11 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
       const waveR = 20 + Math.sqrt(waveT) * (bounds.maxR * 1.04);
       const hitGlow = clamp(1 - Math.abs(waveR - pos.cloudR) / 48, 0.22, 1);
 
-      // Tangentially stretched wispy interstellar dust sheets (ZERO circular spotlight orbs!)
-      const dustTint = arc.pingResonanceFlash > 0.35 ? '#7ad4b6' : '#7baed0';
-      const puffAlpha = 0.24 + hitGlow * 0.28 + arc.pingResonanceFlash * 0.26;
-      const wispW = this.compact ? 42 : 62;
-      const wispH = this.compact ? 16 : 24;
-      c2d.save();
-      c2d.translate(pos.px, pos.py);
-      c2d.rotate(arc.angle + Math.PI * 0.5);
-      c2d.scale(1, wispH / wispW);
-      drawSoftDustPuff(c2d, 0, 0, wispW, dustTint, puffAlpha);
-      drawSoftDustPuff(c2d, wispW * 0.28, arc.puffOffsetY * 0.4, wispW * 0.62, '#c8e4f6', puffAlpha * 0.62);
-      drawSoftDustPuff(c2d, -wispW * 0.24, -arc.puffOffsetY * 0.35, wispW * 0.54, '#a2cce8', puffAlpha * 0.48);
-      c2d.restore();
-
-      // Local SHORT curvature-normal stub vector during TEST PING on ALL clouds (including decoy!)
-      // Length ~0.35*cloudR so player visually extends converging normals — ZERO spoiler lines to (cx, cy)!
-      if (this.normalStubFlash > 0.04 && this.phase === 'locate') {
-        const stubLen = pos.cloudR * 0.35;
-        const stubEndX = pos.px - Math.cos(arc.angle) * stubLen;
-        const stubEndY = pos.py - Math.sin(arc.angle) * stubLen;
-        c2d.strokeStyle = arc.pingResonanceFlash > 0.35 ? this.palette.lockHex : 'rgba(220, 236, 250, 0.55)';
-        c2d.globalAlpha = this.normalStubFlash * 0.52;
-        c2d.lineWidth = 1.25;
-        if (typeof c2d.setLineDash === 'function') c2d.setLineDash([4, 5]);
-        c2d.beginPath();
-        c2d.moveTo(pos.px, pos.py);
-        c2d.lineTo(stubEndX, stubEndY);
-        c2d.stroke();
-        if (typeof c2d.setLineDash === 'function') c2d.setLineDash([]);
-        c2d.globalAlpha = 1;
+      drawDustSheet(c2d, pos.px, pos.py, pos.cloudR, arc.angle, arc.puffOffsetX, arc.puffOffsetY,
+        arc.pingResonanceFlash, hitGlow, this.compact);
+      if (this.phase === 'locate') {
+        drawNormal(c2d, pos.px, pos.py, pos.cloudR, arc.angle, this.normalStubFlash,
+          arc.pingResonanceFlash, this.palette.lockHex);
       }
 
       if (this.phase === 'rewind' && !arc.isDecoy) {
@@ -641,13 +619,17 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
         for (let wave = 0; wave < 2; wave++) {
           const t = (this.elapsedSec * this.variantProfile.sweepSpeed * arc.speedMul + arc.phaseOffset + wave * 0.5) % 1;
           const r = 20 + Math.sqrt(t) * (bounds.maxR * 1.04);
+          const centerY = pos.cy + Math.sin(arc.angle) * r;
+          const clearance = Math.min(centerY - 55, h - 88 - centerY);
+          const feather = clamp(clearance / 52, 0, 1);
+          if (!feather) continue;
           const distFromCloud = Math.abs(r - pos.cloudR);
           const flash = clamp(1 - distFromCloud / 64, 0.22, 1);
           const resonated = arc.pingResonanceFlash > 0.35;
-          const strokeCol = resonated ? this.palette.lockHex : this.palette.secondaryHex;
+          const strokeCol = resonated ? this.palette.lockHex : '#deefff';
           drawTaperedEchoArc(c2d, pos.cx, pos.cy, r, arc.angle, arc.span * 1.08, strokeCol, {
             maxWidth: 2.2 + flash * 1.8 + arc.pingResonanceFlash * 0.8,
-            peakAlpha: clamp((1 - t * 0.55) * flash * 0.9 + arc.pingResonanceFlash * 0.22, 0.14, 0.96),
+            peakAlpha: feather * clamp((1 - t * 0.55) * flash + arc.pingResonanceFlash * 0.22, 0.32, 0.96),
           });
         }
       }
@@ -656,7 +638,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
 
     // Subtle 2.5D iso-delay paraboloid perspective rings during Rewind focus
     if (this.phase === 'rewind') {
-      const focusClose = clamp(1 - Math.abs(this.rewindVal - this.rewindTargetVal) / 0.35, 0, 1);
+      const focusClose = this.isRewindFocused() ? 1 : clamp(1 - Math.abs(this.rewindVal - this.rewindTargetVal) / 0.35, 0, 1);
       drawInclinedAstrometryRing(
         c2d,
         ex,
@@ -668,7 +650,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
         { backAlpha: 0.08, frontAlpha: 0.22, ticks: 6 }
       );
       if (focusClose > 0.35) {
-        drawLimbDarkenedStar(c2d, ex, ey, lerp(5, 16, focusClose), overCollapsed ? 'ALERT' : 'O', focusClose * 0.85);
+        drawStellarDisc(c2d, ex, ey, lerp(5, 16, focusClose), overCollapsed ? 'ALERT' : 'O', focusClose * 0.85);
         drawOpticalStar(c2d, ex, ey, lerp(6, 15, focusClose), {
           spectralClass: overCollapsed ? 'ALERT' : this.isRewindFocused() ? 'LOCK' : 'B',
           spikes: 6,
@@ -734,16 +716,16 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
     c2d.lineTo(reticleX, reticleY + 28);
     c2d.stroke();
     if (this.phase === 'locate' && !locked) {
-      c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.font = `600 ${this.compact ? 9 : 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       c2d.fillStyle = ringCol;
       c2d.globalAlpha = 0.82;
       c2d.textAlign = 'center';
-      c2d.fillText(this.compact ? 'DRAG · PING' : 'DRAG · SPACE PING', reticleX, reticleY + Math.min(64, bounds.maxR * 0.36) + 12);
+      c2d.fillText(this.compact ? 'DRAG · PING' : 'DRAG · SPACE PING', reticleX, reticleY + (reticleY > h * 0.56 ? -52 : 56));
     }
 
     if (this.profile.showNumericDeltas && this.phase === 'locate') {
       const errArcsec = (this.getEpicenterErrorPx() / Math.max(1, bounds.maxR)) * 42;
-      c2d.font = '600 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.font = `600 ${this.compact ? 9 : 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       c2d.fillStyle = locked ? this.palette.lockHex : 'rgba(186, 224, 248, 0.82)';
       c2d.textAlign = 'left';
       c2d.fillText(`ΔR ${errArcsec.toFixed(1)}″`, reticleX + 24, reticleY - 6);
@@ -773,7 +755,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
             cx: reticleX,
             cy: reticleY,
             radius: 26,
-            progress01: this.lockHoldSec / (this.phase === 'locate' ? this.lockHoldTargetSec : 0.78),
+            progress01: this.lockHoldSec / (this.phase === 'locate' ? this.lockHoldTargetSec : 0.48),
           }
         : undefined
     );
@@ -873,7 +855,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
     c2d.stroke();
 
     // 4. Active illuminated collar sweep
-    const knobAng = this.rewindToCollarAngle(this.rewindVal);
+    const knobAng = this.rewindToCollarAngle(focused ? this.rewindTargetVal : this.rewindVal);
     if (knobAng > REWIND_COLLAR_START + 0.004) {
       drawGlowStroke(
         c2d,
@@ -935,7 +917,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
     // 6. Inline T -XX.X YR readout in the open bottom gap of the 270° collar
     const minusAng = REWIND_COLLAR_START - 0.1;
     const plusAng = collarEndAng + 0.1;
-    c2d.font = `600 ${this.compact ? 8.5 : 9.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.font = `600 ${this.compact ? 8.5 : 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;
     c2d.textAlign = 'center';
     c2d.fillStyle = 'rgba(196, 222, 244, 0.48)';
     c2d.fillText('−', ex + Math.cos(minusAng) * collarR, ey + Math.sin(minusAng) * collarR + 3);
@@ -945,7 +927,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
       Math.abs(tYears) < 0.8 && focused
         ? 'T 0.0 YR · LOCK'
         : `T ${tYears > 0 ? '+' : ''}${tYears.toFixed(1)} YR`;
-    c2d.font = `600 ${this.compact ? 9 : 10}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.font = `600 ${this.compact ? 9 : 13}px ui-monospace, SFMono-Regular, Menlo, monospace`;
     c2d.fillStyle = focused ? this.palette.lockHex : isActive ? '#ffffff' : colHex;
     c2d.fillText(epochStr, ex, ey + collarR * 0.9);
     c2d.restore();
@@ -966,21 +948,5 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
       return this.phase === 'rewind' && this.isRewindFocused();
     }
     return true;
-  }
-
-  getFieldGuide(): InstrumentFieldGuide {
-    return {
-      title: this.title,
-      physicalPrinciple:
-        'Supernova blasts illuminate foreground dust sheets along expanding light-delay paraboloids (ρ ∝ √(2czt)); comparing test-ping circle curvature locates the progenitor so light echoes can be focused back to t = 0.0 yr.',
-      goalSummary:
-        'Move the Wavefront Compass and fire TEST PING rings until curvature aligns tangentially with all true dust arcs, then rewind the echo shells to t = 0.0 yr.',
-      controlsDesktop:
-        'Drag compass (or Arrow keys) onto epicenter; Space / TEST PING emits curvature ripples; twist 270° rewind collar (or ←/→ / wheel) to t = 0.0 yr.',
-      controlsTouch:
-        'Touch-drag the compass and tap TEST PING; drag around the 270° rewind collar to focus shells onto t = 0.0 yr.',
-      warmthEffect:
-        'Warm H% widens geometric epicenter and rewind focus detents; Cold H% tightens tolerance and exposes angular ΔR residuals.',
-    };
   }
 }

@@ -21,7 +21,8 @@ export interface VernierItemInput {
   rightText?: string;
 }
 
-export function stageLabel(stage: 1 | 2 | 3 | 4, maxStages: 2 | 3 | 4 = 3): string {
+export function stageLabel(stage: 1 | 2 | 3 | 4, maxStages: 2 | 3 | 4 = 3, name?: string): string {
+  if (name) return `PASS ${['I', 'II', 'III', 'IV'][stage - 1]} · ${name.toUpperCase()}`;
   if (maxStages === 4) {
     if (stage === 1) return 'PASS I · OUTER';
     if (stage === 2) return 'PASS II · MID';

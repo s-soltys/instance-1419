@@ -1,23 +1,12 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame } from '../core/BaseCosmicMinigame';
-import { drawFeatheredSynchrotronBeam } from '../render/OpticalCraftPrimitives';
-import { drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
-import { drawLimbDarkenedStar, drawOpticalStar } from '../render/StarPSFAtlas';
+import { drawOpticalStar } from '../render/StarPSFAtlas';
+import { drawPulsar, pulsarReadout, type StarKnot } from './signal/pulsar';
 import { angleDiffRad, clamp, lerp, wrapAngleRad } from '../tactilePhysics';
 import type { CosmicPlateId, InstrumentFieldGuide, MinigameVariantSpec, SpectralClass } from '../types';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 
 const COPY = instrumentCopy('pulsar_echo');
-
-interface StarKnot {
-  idx: number;
-  angle: number;
-  orbitFrac: number;
-  pitchHz: number;
-  spectral: SpectralClass;
-  catchFlash: number;
-  wrongFlash: number;
-}
 
 interface PulsarVariantProfile {
   periodMs: number;
@@ -102,7 +91,7 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
   private perfectBannerTimer = 0;
   private perfectBannerText = '';
   private wrongTapCount = 0;
-  private overridePrompt: string | null = null;
+  private lastMiss = -10;
   private lastMeridianHalf = 0;
 
   // Pre-seeded accretion dust orbital phases (zero per-frame allocs)
@@ -127,7 +116,7 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
     this.sweepDir = 1;
     this.reversalTelegraph = 0;
     this.surgeTimer = 0;
-    this.overridePrompt = null;
+    this.lastMiss = -10;
     this.perfectBannerTimer = 0;
     this.lastCatchAt = -10;
 
@@ -213,7 +202,7 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
 
   private getGeometry(w: number, h: number) {
     // Clamped radius on 844x390 so outer knots + shrinking timing halo stay safely within [54px, h-62px]
-    const orbitRx = Math.min(w * 0.27, this.compact ? h * 0.285 : h * 0.32);
+    const orbitRx = Math.min(w * 0.27, this.compact ? h * 0.285 : h * 0.35);
     const orbitRy = orbitRx * this.variantCfg.tiltY;
     return {
       cx: w * 0.5,
@@ -246,7 +235,7 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
       target.catchFlash = 1;
       this.catches += 1;
       this.lastCatchAt = this.elapsedSec;
-      this.overridePrompt = null;
+      this.lastMiss = -10;
 
       const phaseErrMs = Math.round((diff / (Math.PI * 2)) * this.variantCfg.periodMs * 10) / 10;
       this.lastPhaseErrMs = phaseErrMs;
@@ -296,7 +285,7 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
       this.particles.emitLockCausticRing(kPos.x, kPos.y, 14, '#ff8652');
       this.ctx.audio?.playSolenoidClack(false);
       haptic('rejectThud', 0.62);
-      this.overridePrompt = COPY.wait;
+      this.lastMiss = this.elapsedSec;
       this.emitHud(true);
     }
   }
@@ -373,7 +362,7 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
 
     this.drawBackdropAndAmbient(c2d, w, h, {
       blurPx: lerp(5, 0, overall),
-      alpha: lerp(0.56, 0.92, overall),
+      alpha: lerp(.5, .76, overall),
       brightness: lerp(0.84, 1.12, overall),
       scale: 1.03,
       tintAlpha: 0.36,
@@ -382,23 +371,6 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
     });
 
     const activeTarget = this.knots[this.activeKnotIdx];
-    const inZone = activeTarget && this.stageClearTimer <= 0 ? this.isBeamOnKnot(activeTarget) : false;
-
-    // 2.5D tilted accretion shells (front/back z-fade via OpticalDrawUtils)
-    drawInclinedAstrometryRing(c2d, cx, cy, orbitRx * 0.92, orbitRy * 0.92, 0, this.palette.accentRgb, {
-      backAlpha: 0.12,
-      frontAlpha: 0.28,
-      lineWidth: 1.8,
-      ticks: this.palette.mode === 'cold' ? 12 : 4,
-    });
-    drawInclinedAstrometryRing(c2d, cx, cy, orbitRx * 0.78, orbitRy * 0.78, 0, this.palette.secondaryRgb, {
-      backAlpha: 0.08,
-      frontAlpha: 0.18,
-      lineWidth: 1.1,
-      ticks: 0,
-      dashBack: [3, 4],
-    });
-
     // Subtle orbiting accretion dust specks (zero gradients!)
     for (let i = 0; i < this.dustAngles.length; i++) {
       const a = this.dustAngles[i];
@@ -414,182 +386,23 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
       });
     }
 
-    // Sweeping synchrotron light-cones matched to exact catch window (ZERO per-frame radial gradients!)
-    const tol = this.getCatchToleranceRad();
-    const coneSpread = tol * 0.78;
-    const coneLen = orbitRx * (this.stage === 3 ? 1.32 : 1.18);
-    const coneRgb = inZone
-      ? this.palette.lockRgb
-      : this.reversalTelegraph > 0
-      ? '255, 152, 107'
-      : this.palette.accentRgb;
-
-    const drawLayeredCone = (ang: number) => {
-      const hex = inZone ? this.palette.lockHex : this.reversalTelegraph > 0 ? '#ff986b' : '#eef8ff';
-      c2d.save();
-      c2d.translate(cx, cy);
-      c2d.scale(1, this.variantCfg.tiltY);
-      drawFeatheredSynchrotronBeam(
-        c2d,
-        0,
-        0,
-        ang,
-        coneLen,
-        Math.max(coneSpread * 1.15, tol * 0.72),
-        hex,
-        coneRgb,
-        inZone ? 1.25 : 0.92
-      );
-      c2d.restore();
-    };
-
-    drawLayeredCone(this.beamAngle);
-    if (this.stage >= 2) drawLayeredCone(this.beamAngle + Math.PI);
-
-    // Subtle magnetosphere dipole field loops flanking the neutron star
-    c2d.save();
-    c2d.translate(cx, cy);
-    c2d.rotate(this.beamAngle);
-    c2d.strokeStyle = `rgba(${this.palette.secondaryRgb}, 0.2)`;
-    c2d.lineWidth = 1;
-    const loopR = orbitRx * 0.24;
-    for (const sign of [-1, 1]) {
-      c2d.beginPath();
-      c2d.ellipse(0, sign * loopR * 0.58, loopR * 0.85, loopR * 0.52, 0, 0, Math.PI * 2);
-      c2d.stroke();
-    }
-    c2d.restore();
-
-    // Orbiting accretion star-knots via StarPSFAtlas (locked diffraction spikes!)
-    for (let i = 0; i < this.knots.length; i++) {
-      const knot = this.knots[i];
-      const pos = this.knotScreenPos(knot, cx, cy, orbitRx, orbitRy);
-      const isTarget = knot.idx === this.activeKnotIdx && this.stageClearTimer <= 0;
-
-      if (knot.wrongFlash > 0.05) {
-        drawOpticalStar(c2d, pos.x, pos.y, 10.5, {
-          spectralClass: 'ALERT',
-          spikes: 6,
-          alpha: 0.95,
-          vibeMode: this.palette.mode,
-        });
-      } else if (knot.catchFlash > 0.08) {
-        drawOpticalStar(c2d, pos.x, pos.y, 13.5, {
-          spectralClass: 'LOCK',
-          spikes: 6,
-          alpha: 1,
-          vibeMode: this.palette.mode,
-        });
-      } else if (isTarget) {
-        const diff = this.getBeamClosestDiff(knot);
-        const closeness = clamp(1 - diff / 1.4, 0, 1);
-        const starCol = inZone ? this.palette.lockHex : this.palette.accentHex;
-        drawOpticalStar(c2d, pos.x, pos.y, inZone ? 12.5 : 10, {
-          spectralClass: inZone ? 'LOCK' : this.palette.mode === 'cold' ? 'O' : 'G',
-          spikes: 6,
-          alpha: inZone ? 1 : 0.9,
-          vibeMode: this.palette.mode,
-          timeSec: this.elapsedSec,
-        });
-
-        // Contracting timing halo synced to beam arrival
-        const shrinkR = lerp(this.compact ? 28 : 38, 14, closeness);
-        c2d.save();
-        c2d.strokeStyle = starCol;
-        c2d.lineWidth = inZone ? 2.4 : 1.5;
-        c2d.globalAlpha = 0.42 + closeness * 0.56;
-        c2d.beginPath();
-        c2d.arc(pos.x, pos.y, shrinkR, 0, Math.PI * 2);
-        c2d.stroke();
-        c2d.restore();
-      } else {
-        drawOpticalStar(c2d, pos.x, pos.y, 5.8, {
-          spectralClass: knot.spectral,
-          spikes: 4,
-          alpha: 0.58,
-          vibeMode: this.palette.mode,
-          timeSec: this.elapsedSec,
-          scintPhase: knot.idx * 1.3,
-        });
-      }
-    }
-
-    // Central magnetized neutron star core (pre-rendered limb-darkened disc + PSF flare, ZERO gradients)
-    drawLimbDarkenedStar(c2d, cx, cy, this.compact ? 11 : 14, this.variantCfg.coreSpectral, 0.95);
-    drawOpticalStar(c2d, cx, cy, this.compact ? 10 : 13, {
-      spectralClass: inZone ? 'LOCK' : this.reversalTelegraph > 0 ? 'ALERT' : this.variantCfg.coreSpectral,
-      spikes: 4,
-      alpha: 0.88,
-      vibeMode: this.palette.mode,
+    drawPulsar(c2d, {
+      cx, cy, orbitRx, orbitRy, palette: this.palette,
+      angle: this.beamAngle, dir: this.sweepDir, twin: this.stage >= 2,
+      warning: this.reversalTelegraph, surge: this.surgeTimer, core: this.variantCfg.coreSpectral,
+      catches: this.catches, needed: this.catchesNeeded, time: this.elapsedSec,
+      target: this.stageClearTimer > 0 ? null : activeTarget,
+      diff: this.getBeamClosestDiff(activeTarget), tolerance: this.getCatchToleranceRad(), knots: this.knots,
     });
-
-    // Diegetic catch-progress collar segments + directional spin chevron around neutron core
-    const collarR = orbitRx * 0.34;
-    const segSpan = (Math.PI * 2) / this.catchesNeeded;
-    c2d.save();
-    for (let s = 0; s < this.catchesNeeded; s++) {
-      const a0 = -Math.PI * 0.5 + s * segSpan + 0.08;
-      const a1 = -Math.PI * 0.5 + (s + 1) * segSpan - 0.08;
-      c2d.strokeStyle = s < this.catches ? this.palette.lockHex : 'rgba(200, 224, 248, 0.18)';
-      c2d.lineWidth = s < this.catches ? 2.4 : 1.3;
-      c2d.beginPath();
-      c2d.arc(cx, cy, collarR, a0, a1);
-      c2d.stroke();
-    }
-
-    // Spin direction chevron mounted cleanly on the catch-progress collar rim (zero floating caret!)
-    const chevR = collarR;
-    const chevAng = this.beamAngle + this.sweepDir * 0.42;
-    const chx = cx + Math.cos(chevAng) * chevR;
-    const chy = cy + Math.sin(chevAng) * chevR;
-    const tang = chevAng + this.sweepDir * Math.PI * 0.5;
-    c2d.strokeStyle = this.reversalTelegraph > 0 ? '#ff986b' : this.palette.secondaryHex;
-    c2d.globalAlpha = 0.68;
-    c2d.lineWidth = 1.4;
-    c2d.beginPath();
-    c2d.moveTo(chx - Math.cos(tang - 0.55) * 4.5, chy - Math.sin(tang - 0.55) * 4.5);
-    c2d.lineTo(chx, chy);
-    c2d.lineTo(chx - Math.cos(tang + 0.55) * 4.5, chy - Math.sin(tang + 0.55) * 4.5);
-    c2d.stroke();
-    c2d.globalAlpha = 1;
-
-    // Stage 3 Heterodyne Phase-Slip / Crust-Glitch Telegraph Ring
+    const readoutY = this.compact ? 58 : 78;
+    pulsarReadout(c2d, w * .06, readoutY,
+      `P ${this.variantCfg.periodMs} ms · B ${this.variantCfg.bFieldText}`, this.palette.secondaryHex, this.compact);
     if (this.reversalTelegraph > 0) {
-      c2d.strokeStyle = '#ff986b';
-      c2d.lineWidth = 2.2;
-      c2d.setLineDash([6, 4]);
-      c2d.beginPath();
-      c2d.arc(cx, cy, collarR + 18, 0, Math.PI * 2);
-      c2d.stroke();
-      c2d.setLineDash([]);
-      c2d.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-      c2d.fillStyle = '#ffbc8c';
-      c2d.textAlign = 'center';
-      c2d.fillText(
-        this.variantCfg.stage3Glitch === 'phase_slip' ? '⇄ HETERODYNE PHASE SLIP' : '⚡ CRUST GLITCH SURGE',
-        cx,
-        cy - collarR - 24
-      );
+      pulsarReadout(c2d, w * .06, readoutY + 22,
+        this.variantCfg.stage3Glitch === 'phase_slip' ? '⇄ PHASE SLIP' : '↠ SURGE', '#ffbc8c', this.compact);
     } else if (this.perfectBannerTimer > 0) {
-      c2d.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-      c2d.fillStyle = this.palette.lockHex;
-      c2d.globalAlpha = clamp(this.perfectBannerTimer * 1.6, 0, 1);
-      c2d.textAlign = 'center';
-      c2d.fillText(this.perfectBannerText, cx, cy - collarR - 18);
+      pulsarReadout(c2d, w * .06, readoutY + 22, this.perfectBannerText, this.palette.lockHex, this.compact);
     }
-
-    // Subtle real neutron star ephemeris tag (top-left safe margin)
-    c2d.globalAlpha = 0.72;
-    c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
-    c2d.fillStyle = this.palette.secondaryHex;
-    c2d.textAlign = 'left';
-    c2d.fillText(
-      `P ${this.variantCfg.periodMs.toFixed(1)}ms · B ${this.variantCfg.bFieldText}`,
-      w * 0.06,
-      this.compact ? 58 : 76
-    );
-    c2d.restore();
-
     this.drawSharedOverlays(c2d, w, h);
   }
 
@@ -598,7 +411,7 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
   }
 
   protected override getPromptText(): string {
-    if (this.overridePrompt) return this.overridePrompt;
+    if (this.elapsedSec - this.lastMiss < .7 && !this.isBeamOnKnot(this.knots[this.activeKnotIdx])) return COPY.wait;
     const vars = { done: this.catches, n: this.catchesNeeded };
     if (this.stage === 1) return fillCopy(COPY.catch, vars);
     if (this.stage === 2) return fillCopy(COPY.catchTwin, vars);

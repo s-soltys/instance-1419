@@ -1,10 +1,11 @@
+import { drawDebris, drawResizeGuides, drawStop } from './stellar/occultation';
+import { drawStellarDisc } from './stellar/stellarDisc';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawLyotSpiderMount } from '../render/OpticalBezelWidgets';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import {
   drawCrescentPlanet,
-  drawLimbDarkenedStar,
   drawOpticalStar,
 } from '../render/StarPSFAtlas';
 import { clamp, lerp } from '../tactilePhysics';
@@ -140,8 +141,9 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
     this.lastPinchDist = 0;
 
     this.maskNx = 0.2;
-    this.maskNy = this.compact ? 0.41 : 0.44;
+    this.maskNy = this.compact ? 0.41 : 0.49;
     this.maskSize01 = stage === 1 ? 0.45 : 0.86;
+    this.sizeWasValid = stage === 1;
     this.servoLocked = false;
     this.servoHoldSec = 0;
     this.servoMaxSec = stage === 1 ? 8.5 : stage === 2 ? 6.0 : 5.2;
@@ -217,7 +219,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
 
   private getStarCenterPx(w: number, h: number): { sx: number; sy: number; scale: number } {
     const compact = h < 450;
-    const baseY = compact ? 0.455 : 0.44;
+    const baseY = compact ? 0.473 : 0.49;
     let nx: number;
     let ny: number;
     if (this.stage === 1) {
@@ -261,6 +263,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
     return this.palette.mode === 'warm' ? 0.094 : this.palette.mode === 'cold' ? 0.064 : 0.08;
   }
 
+  private sizeWasValid = false;
   private getMaskSizeStatus(): 'ok' | 'too_small' | 'too_wide' {
     if (this.stage === 1) return 'ok';
     if (this.maskSize01 < MASK_SIZE_MIN_VALID) return 'too_small';
@@ -426,7 +429,13 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
       }
     }
 
-    if (!this.dragging) return;
+    if (!this.dragging) {
+      const d = Math.hypot(ev.x - this.maskNx * ev.w, ev.y - this.maskNy * ev.h);
+      const r = this.getMaskRadiusPx(Math.min(ev.w, ev.h));
+      this.canvas.style.cursor = this.stage >= 2 && d > r * 0.8 && d <= r + 30
+        ? 'ew-resize' : d <= r ? 'grab' : this.servoLocked ? 'crosshair' : 'default';
+      return;
+    }
     if (this.dragging === 'size') {
       const mx = this.maskNx * this.width;
       const my = this.maskNy * this.height;
@@ -534,6 +543,12 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
       }
     }
 
+    const valid = this.getMaskSizeStatus() === 'ok';
+    if (valid && !this.sizeWasValid) {
+      this.ctx.audio?.playTumblerClick(0.65, true);
+      haptic('vernierTick', 0.72);
+    }
+    this.sizeWasValid = valid;
     const { visibility } = this.getOccultationQuality();
     this.ctx.audio?.updateBeatSynth({
       beatHz: (1 - visibility) * 6.0,
@@ -563,6 +578,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
     if (this.scenario.debrisRing || this.scenario.edgeOnDisk) {
       const rx = scale * (this.scenario.edgeOnDisk ? 0.28 : 0.255);
       const ry = scale * (this.scenario.edgeOnDisk ? 0.145 : 0.22);
+      drawDebris(c2d, sx, sy, rx, ry, this.scenario.diskTiltRad, visibility);
       drawInclinedAstrometryRing(c2d, sx, sy, rx, ry, this.scenario.diskTiltRad, this.palette.accentRgb, {
         backAlpha: 0.08 + visibility * 0.12,
         frontAlpha: 0.14 + visibility * 0.22,
@@ -599,46 +615,6 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
       c2d.restore();
     }
 
-    // Orbiting exoplanets (rendered BEFORE Lyot mask so too-wide mask genuinely occults inner worlds!)
-    for (let i = 0; i < this.planets.length; i++) {
-      const p = this.planets[i];
-      const pos = this.getPlanetScreenPos(p, sx, sy, scale);
-      const validInner = !p.requiresTightMask || this.isMaskSizeValid(true);
-      const clearOfMask = Math.hypot(pos.px - mx, pos.py - my) > mr + 2;
-      const canSee = p.found || (centered && validInner && clearOfMask && sizeStatus === 'ok');
-      const alpha = p.found ? 1 : canSee ? visibility : visibility * 0.14;
-
-      if (alpha > 0.16) {
-        const pr = p.found ? 6.8 : 5.6;
-        drawOpticalStar(c2d, pos.px, pos.py, pr * 0.72, {
-          spectralClass: p.found ? 'LOCK' : 'A',
-          spikes: 0,
-          alpha: alpha * 0.82,
-          vibeMode: this.palette.mode,
-        });
-        drawCrescentPlanet(
-          c2d,
-          pos.px,
-          pos.py,
-          pr,
-          Math.atan2(sy - pos.py, sx - pos.px),
-          p.found ? this.palette.lockHex : p.rimColor,
-          '#08101c'
-        );
-
-        if (!p.found && canSee && visibility >= 0.46) {
-          const pulse = 1 + 0.12 * Math.sin(this.elapsedSec * 5.2 + p.id);
-          c2d.save();
-          c2d.strokeStyle = this.servoLocked ? this.palette.lockHex : this.palette.accentHex;
-          c2d.lineWidth = 1.5;
-          c2d.beginPath();
-          c2d.arc(pos.px, pos.py, 17 * pulse, 0, Math.PI * 2);
-          c2d.stroke();
-          c2d.restore();
-        }
-      }
-    }
-
     // Host Star Glare: layered Eddington limb-darkened photosphere + Airy PSF that collapses cleanly on occultation!
     const unmaskedFactor = 1 - visibility * 0.76;
     drawOpticalStar(c2d, sx, sy, scale * lerp(0.055, 0.14, unmaskedFactor), {
@@ -648,7 +624,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
       vibeMode: this.palette.mode,
       timeSec: this.elapsedSec,
     });
-    drawLimbDarkenedStar(c2d, sx, sy, scale * 0.054, this.scenario.starClass, clamp(0.38 + unmaskedFactor * 0.62, 0.3, 1));
+    drawStellarDisc(c2d, sx, sy, scale * 0.054, this.scenario.starClass, clamp(0.38 + unmaskedFactor * 0.62, 0.3, 1));
 
     // Matte-Black Lyot Occulting Mask + Realistic Solar-Eclipse Bezel Corona
     c2d.save();
@@ -664,15 +640,6 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
       });
     }
 
-    // Subtle eclipse bezel corona ring when occulting star cleanly
-    if (centered && sizeStatus === 'ok') {
-      c2d.strokeStyle = this.palette.mode === 'cold' ? 'rgba(158, 232, 255, 0.52)' : 'rgba(255, 224, 165, 0.48)';
-      c2d.lineWidth = 3.5;
-      c2d.beginPath();
-      c2d.arc(mx, my, mr + 1.5, 0, Math.PI * 2);
-      c2d.stroke();
-    }
-
     const iwaArcsec = lerp(0.14, 0.64, this.maskSize01);
     const bezelStatusCol =
       sizeStatus === 'ok'
@@ -682,11 +649,15 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
         : '#ff7a6b';
 
     const stopColor = this.stage >= 2 && sizeStatus !== 'ok' ? bezelStatusCol : this.servoLocked || masked ? this.palette.lockHex : this.palette.accentHex;
-    c2d.fillStyle = 'rgba(3, 6, 12, 0.97)';
-    c2d.strokeStyle = stopColor;
-    c2d.lineWidth = this.servoLocked ? 2.2 : 1.8;
-    c2d.beginPath(); c2d.arc(mx, my, mr, 0, Math.PI * 2); c2d.fill(); c2d.stroke();
-    drawLyotSpiderMount(c2d, sx, sy, Math.min(w * 0.42, (this.compact ? h - 134 : h - 150) * 0.49), mx, my, mr, this.servoLocked ? this.palette.lockHex : this.palette.accentHex, this.palette.accentHex, this.stage === 1 && !this.servoLocked && !masked);
+    const fieldR = Math.min(w * 0.42, h * 0.338);
+    drawLyotSpiderMount(c2d, sx, sy, fieldR, mx, my, mr, this.servoLocked ? this.palette.lockHex : this.palette.accentHex, this.palette.accentHex, false);
+    drawStop(c2d, mx, my, mr, stopColor, centered, sizeStatus === 'ok', this.dragging === 'mask');
+    if (!centered && this.dragging !== 'mask') {
+      c2d.font = `600 ${this.compact ? 9 : 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      c2d.fillStyle = this.palette.accentHex;
+      c2d.textAlign = 'center';
+      c2d.fillText('DRAG TO STAR', mx, Math.max(65, my - mr - (this.stage === 1 ? 18 : 40)));
+    }
 
     // Subtle alignment crosshair inside the Lyot stop
     c2d.strokeStyle = 'rgba(220, 236, 252, 0.22)';
@@ -763,26 +734,10 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
       c2d.stroke();
       c2d.globalAlpha = 1;
 
-      // 4 tactile radial grip chevrons at N/S/E/W
-      c2d.strokeStyle = bezelStatusCol;
-      c2d.lineWidth = 1.6;
-      c2d.beginPath();
-      for (let k = 0; k < 4; k++) {
-        const a = (k * Math.PI) / 2;
-        const ca = Math.cos(a);
-        const sa = Math.sin(a);
-        const px0 = mx + ca * (collarR + 4.5);
-        const py0 = my + sa * (collarR + 4.5);
-        const perpX = -sa;
-        const perpY = ca;
-        c2d.moveTo(px0 - ca * 3.2 - perpX * 3.6, py0 - sa * 3.2 - perpY * 3.6);
-        c2d.lineTo(px0 + ca * 1.4, py0 + sa * 1.4);
-        c2d.lineTo(px0 - ca * 3.2 + perpX * 3.6, py0 - sa * 3.2 + perpY * 3.6);
-      }
-      c2d.stroke();
+      drawResizeGuides(c2d, mx, my, collarR, sizeStatus, bezelStatusCol, this.elapsedSec);
 
       // Inline arcsecond etch along bottom arc of the mask collar
-      c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.font = `600 ${this.compact ? 9 : 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       c2d.fillStyle = bezelStatusCol;
       c2d.textAlign = 'center';
       const statusSuffix =
@@ -791,7 +746,8 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
           : sizeStatus === 'too_small'
           ? ' · AIRY LEAK'
           : ' · ECLIPSING INNER ORBIT';
-      c2d.fillText(`${iwaArcsec.toFixed(2)}"${statusSuffix}`, mx, my + collarR + 15);
+      const labelY = masked && mr > 34 ? my + 19 : Math.min(h - 74, my + collarR + 33);
+      c2d.fillText(`${iwaArcsec.toFixed(2)}"${centered ? statusSuffix : ''}`, mx, labelY);
     }
 
     if (this.servoLocked) {
@@ -802,10 +758,10 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
       c2d.arc(mx, my, mr + 5.5, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac);
       c2d.stroke();
 
-      c2d.font = '600 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.font = `600 ${this.compact ? 9 : 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       c2d.fillStyle = sizeStatus === 'ok' ? this.palette.lockHex : bezelStatusCol;
       c2d.textAlign = 'center';
-      if (mr >= 24) {
+      if (mr >= 24 && masked) {
         c2d.fillText('LOCK', mx, my - 8);
       }
     } else if (this.stageClearTimer <= 0) {
@@ -817,17 +773,59 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
     }
     c2d.restore();
 
+    // Draw tags last so the collar never obscures a valid target.
+    for (let i = 0; i < this.planets.length; i++) {
+      const p = this.planets[i];
+      const pos = this.getPlanetScreenPos(p, sx, sy, scale);
+      const validInner = !p.requiresTightMask || this.isMaskSizeValid(true);
+      const clearOfMask = Math.hypot(pos.px - mx, pos.py - my) > mr + 2;
+      const canSee = p.found || (centered && validInner && clearOfMask && sizeStatus === 'ok');
+      const alpha = p.found && clearOfMask ? 1 : canSee && !p.found ? visibility : 0;
+
+      if (alpha > 0.16) {
+        const pr = this.compact ? 6 : Math.min(15, scale * 0.014);
+        drawOpticalStar(c2d, pos.px, pos.py, pr * 0.72, {
+          spectralClass: p.found ? 'LOCK' : 'A',
+          spikes: 0,
+          alpha: alpha * 0.82,
+          vibeMode: this.palette.mode,
+        });
+        drawCrescentPlanet(
+          c2d,
+          pos.px,
+          pos.py,
+          pr,
+          Math.atan2(sy - pos.py, sx - pos.px),
+          p.found ? this.palette.lockHex : p.rimColor,
+          '#08101c'
+        );
+
+        if (p.found || (canSee && visibility >= 0.46)) {
+          const pulse = 1 + 0.12 * Math.sin(this.elapsedSec * 5.2 + p.id);
+          c2d.save();
+          c2d.strokeStyle = this.servoLocked ? this.palette.lockHex : this.palette.accentHex;
+          c2d.lineWidth = p.found ? 2 : 1.5;
+          c2d.beginPath();
+          if (p.found) {
+            c2d.moveTo(pos.px - 5, pos.py); c2d.lineTo(pos.px - 1, pos.py + 4); c2d.lineTo(pos.px + 6, pos.py - 4);
+          } else c2d.arc(pos.px, pos.py, (pr + 9) * pulse, 0, Math.PI * 2);
+          c2d.stroke();
+          c2d.restore();
+        }
+      }
+    }
+
     // Subtle contrast & target readout at top of optical field
     const contrastExp = lerp(3.4, 6.2, masked ? 1 : visibility * 0.65);
     c2d.save();
-    c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+    c2d.font = `600 ${this.compact ? 9 : 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;
     c2d.fillStyle = 'rgba(204, 224, 244, 0.66)';
     c2d.textAlign = 'center';
     const sup = (s: string) => s.replace(/-/g, '⁻').replace(/\./g, '·').replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)]);
     const readout = this.profile.showNumericDeltas
       ? `${this.scenario.starLabel} · CONTRAST 10${sup(`-${contrastExp.toFixed(1)}`)} · IWA ${iwaArcsec.toFixed(2)}"`
       : `${this.scenario.starLabel} · CONTRAST 10${sup(`-${contrastExp.toFixed(1)}`)}`;
-    c2d.fillText(readout, w * 0.5, this.compact ? 30 : 44);
+    c2d.fillText(readout, w * 0.5, this.compact ? 48 : 78);
     c2d.restore();
 
     this.drawSharedOverlays(c2d, w, h);
@@ -842,9 +840,11 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
     const found = this.planets.filter((p) => p.found).length;
     const total = this.planets.length;
     const sizeStatus = this.getMaskSizeStatus();
-    if (this.servoLocked && sizeStatus === 'ok') {
+    const quality = this.getOccultationQuality();
+    if (quality.masked) {
       return fillCopy(COPY.promptLocked, { found, total });
     }
+    if (!quality.centered) return fillCopy(COPY.promptPlace, { found, total });
     if (sizeStatus === 'too_small') {
       return COPY.promptTooSmall;
     }

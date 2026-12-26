@@ -5,6 +5,8 @@
  * - Axis 3 (Horizon Drift): `chaosDrift` + `shift` -> subtle edge seam bleed & late-shift drift
  */
 
+export type FieldLook = 'observatory' | 'darkroom';
+
 export type VibeMode = 'warm' | 'balanced' | 'cold';
 
 export type TargetScaleClass =
@@ -64,6 +66,7 @@ export interface Minigame3DConfig {
 }
 
 export interface MinigameStateVector {
+  fieldLook?: FieldLook;
   humanity: number;           // Axis 1: Warmth (0..100)
   opticalFidelity: number;    // Axis 2: Optical Clarity (0.25..1.0)
   chaosDrift: number;         // Axis 3: Horizon Drift (0..100)
@@ -198,7 +201,7 @@ export interface HudHeartbeatSnapshot {
   stageIndex: 1 | 2 | 3 | 4;
   stageCount?: 2 | 3 | 4;
   stageLabel: string;
-  stageProgress: number; // 0..1 within stage or overall completion feel
+  stageProgress: number; // 0..1 across the instrument, including completed passes
   promptText: string;
   actionButton?: HudActionButtonSpec | null;
   variantTag?: string;

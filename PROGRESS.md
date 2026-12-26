@@ -204,3 +204,8 @@ Each agent session reads the latest entries here before starting work and append
 * **`run.sh`:** now `claude -p --model claude-haiku-5-5` with a per-run `ai-playtester` agent (model Haiku), Playwright MCP via `--strict-mcp-config`, no fallback model, `Agent`/`Bash`/web tools denied, `--max-budget-usd` (default $5). Refuses any non-`claude-haiku-*` model. OpenCode path removed.
 * **`stats.py`:** parses the stream-json transcript (tool calls, tokens, cost) and audits every model seen; a non-Haiku turn writes `MODEL_CHECK=FAIL` and `run.sh` exits 3.
 * **Verified:** CLI flag combination accepted by Claude Code 2.1.337 (init event reports `claude-haiku-5-5`), `stats.py` on a sample transcript, `bash -n run.sh`. A full run needs the Director's signed-in Mac.
+
+## Session 55 — 2026-12-26 — Desktop instrument checkpoint (P4-02)
+* Reworked the 21 instruments across imaging, stellar dynamics and signal analysis. Added a shared optical header, pause while reading the guide, pass-specific labels and tips, and revised the 13 legacy guides in the content catalog.
+* The studio at `?minigamestudio=1` uses the game’s WebGL backdrop, field guide and hint timer. Observatory and Darkroom can be compared with a draggable frozen exposure. Search, pass selection, deep links, and review export are available.
+* Checkpoint verification covered TypeScript, lint, 367 tests, simulation, narrative, hygiene and asset checks. Remaining work includes the full desktop studio sweep, review notes and release check. P4-02 also covers story and VO work outside this change.

@@ -1,3 +1,4 @@
+import { drawField, witness } from './imaging/focus';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { getPlateCanvasPair } from '../render/BackdropCachePipeline';
@@ -407,6 +408,10 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
   }
 
   protected override onPointerUp(): void {
+    // Seat a released ring in its detent. Cancellation leaves it where it was.
+    const active = this.rings[this.stage - 1];
+    if (active && this.dragMode === 'ring' && this.isAngleAligned()) active.angle = active.targetAngle;
+    if (this.dragMode === 'collar' && this.isFocalAligned()) this.focalDepth = this.targetFocalDepth;
     this.dragMode = null;
     this.setCanvasCursor(this.hoverZone ? 'grab' : 'default');
   }
@@ -523,11 +528,11 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     const { cx, cy, maxR } = layout;
 
     this.drawBackdropAndAmbient(c2d, w, h, {
-      blurPx: lerp(8, 2, match),
-      alpha: 0.64,
+      blurPx: lerp(2.6, 0.6, match),
+      alpha: 0.76,
       brightness: 0.88,
       scale: 1.04,
-      tintAlpha: 0.4,
+      tintAlpha: 0.26,
       starOpacity: 0.72,
       reticleDuck: { cx, cy, r: maxR * (this.stage >= 2 ? 1.24 : 1.06) },
     });
@@ -537,7 +542,7 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     const zoomScale = 1 + (this.focalDepth - this.targetFocalDepth) * 0.24;
     const landmarks = this.variantCfg.landmarks;
 
-    // Render all 3 concentric adaptive-optics lens shells using 0ms offscreen pair crossfade (ZERO ctx.filter!)
+    // Render the concentric adaptive-optics lens shells using 0ms offscreen pair crossfade (ZERO ctx.filter!)
     for (let i = 0; i < this.rings.length; i++) {
       const ring = this.rings[i];
       const rIn = ring.rInnerFrac * maxR;
@@ -567,19 +572,17 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
       const baseAlpha = isSolved ? 0.96 : isActive ? 0.92 : 0.46;
 
       if (pair && typeof c2d.drawImage === 'function') {
-        const dx = cx - drawSpan * 0.5;
-        const dy = cy - drawSpan * 0.5;
         if (blurMix <= 0.03) {
           c2d.globalAlpha = baseAlpha;
-          c2d.drawImage(pair.sharp, dx, dy, drawSpan, drawSpan);
+          drawField(c2d, pair.sharp, cx, cy, drawSpan);
         } else if (blurMix >= 0.97) {
           c2d.globalAlpha = baseAlpha;
-          c2d.drawImage(pair.blurred, dx, dy, drawSpan, drawSpan);
+          drawField(c2d, pair.blurred, cx, cy, drawSpan);
         } else {
           c2d.globalAlpha = baseAlpha;
-          c2d.drawImage(pair.blurred, dx, dy, drawSpan, drawSpan);
+          drawField(c2d, pair.blurred, cx, cy, drawSpan);
           c2d.globalAlpha = baseAlpha * (1 - blurMix);
-          c2d.drawImage(pair.sharp, dx, dy, drawSpan, drawSpan);
+          drawField(c2d, pair.sharp, cx, cy, drawSpan);
         }
       } else {
         c2d.fillStyle = isSolved
@@ -631,7 +634,7 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
             c2d,
             cx + Math.cos(lm.angleRad) * rMid,
             cy + Math.sin(lm.angleRad) * rMid,
-            isSolved ? 4.2 : 3.6,
+            isSolved ? 5.2 : 9.5,
             { spectralClass: isSolved ? 'LOCK' : lm.spectral, spikes: 4, alpha: lmAlpha, vibeMode: this.palette.mode }
           );
         }
@@ -703,19 +706,14 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
       c2d.restore();
     }
 
-    // Matching asymmetric outer bezel index markers (color-coded to each lensed arc, tucked inside collar!)
-    c2d.save();
+    const activeShell = this.rings[this.stage - 1];
+    const offset = angleDiffRad(activeShell.angle, activeShell.targetAngle);
     for (let l = 0; l < landmarks.length; l++) {
       const lm = landmarks[l];
-      c2d.strokeStyle = lm.colorHex;
-      c2d.globalAlpha = 0.78;
-      c2d.lineWidth = 2.2;
-      c2d.beginPath();
-      c2d.moveTo(cx + Math.cos(lm.angleRad) * (maxR * 1.005), cy + Math.sin(lm.angleRad) * (maxR * 1.005));
-      c2d.lineTo(cx + Math.cos(lm.angleRad) * (maxR * 1.055), cy + Math.sin(lm.angleRad) * (maxR * 1.055));
-      c2d.stroke();
+      const ink = this.isAngleAligned() ? this.palette.lockHex : lm.colorHex;
+      witness(c2d, cx, cy, lm.angleRad, l, maxR, ink, true);
+      witness(c2d, cx, cy, lm.angleRad + offset, l, activeShell.rOuterFrac * maxR, ink, false);
     }
-    c2d.restore();
 
     // Inner aperture core: subtle Einstein caustic / deflector lens core (plus hex seam lattice on final stage)
     const coreR = (this.rings[this.rings.length - 1]?.rInnerFrac ?? 0.19) * maxR - 2;
@@ -724,9 +722,8 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     c2d.arc(cx, cy, coreR, 0, TAU);
     c2d.clip?.();
     if (pair && typeof c2d.drawImage === 'function') {
-      const span = maxR * 1.4;
       c2d.globalAlpha = 0.68;
-      c2d.drawImage(pair.sharp, cx - span * 0.5, cy - span * 0.5, span, span);
+      drawField(c2d, pair.sharp, cx, cy, maxR * 2.24);
     }
     c2d.fillStyle = 'rgba(4, 10, 18, 0.48)';
     c2d.fillRect(cx - coreR, cy - coreR, coreR * 2, coreR * 2);
@@ -903,7 +900,7 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
         { outerWidthMul: 2.8, outerAlpha: 0.26, coreAlpha: 0.9, lineCap: 'round' }
       );
     } else {
-      c2d.strokeStyle = `rgba(${this.palette.lockRgb}, ${(0.24 + focProx * 0.34).toFixed(3)})`;
+      c2d.strokeStyle = `rgba(${this.palette.lockRgb}, ${(0.58 + focProx * 0.24).toFixed(3)})`;
       c2d.lineWidth = 2.0;
       c2d.beginPath();
       c2d.arc(cx, cy, collarR, zoneA0, zoneA1);
@@ -913,7 +910,7 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
     const witnessHalf = compact ? 5.2 : 6.6;
     c2d.strokeStyle = focOk
       ? this.palette.lockHex
-      : `rgba(${this.palette.lockRgb}, ${(0.42 + focProx * 0.4).toFixed(3)})`;
+      : `rgba(${this.palette.lockRgb}, ${(0.78 + focProx * 0.2).toFixed(3)})`;
     c2d.lineWidth = focOk ? 1.5 : 1.15;
     c2d.beginPath();
     // Zone end brackets
