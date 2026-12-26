@@ -24,6 +24,7 @@ import {
   type DepthStarSpec,
 } from '../render/StarPSFAtlas';
 import { clamp, computeInstrumentProfile, createSeededRng, lerp, resolveInstrumentPayout } from '../tactilePhysics';
+import { MasteryTracker, type MasteryThresholds } from './masteryTracker';
 import type {
   CognitiveInstrumentProfile,
   CosmicPlateId,
@@ -129,6 +130,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   protected activePlateId: CosmicPlateId = 'smacs';
 
   protected particles = new ParticlePool();
+  protected mastery = new MasteryTracker();
   protected depthStars: DepthStarSpec[] = [];
   protected pointerNormX = 0;
   protected pointerNormY = 0;
@@ -152,6 +154,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
     this.postCompleteAmbient = false;
     this.paused = false;
     this.elapsedSec = 0;
+    this.mastery.reset();
     this.maxStages = this.getStageCount(ctx.state);
     this.stage = 1;
     this.stageEnterT = 1;
@@ -677,6 +680,45 @@ export abstract class BaseCosmicMinigame implements IMinigame {
       actionButton: this.getHelperActionSpec(),
       variantTag: this.activeVariant?.label,
     };
+  }
+
+  protected getPlayfieldRect(w = this.width, h = this.height): {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+    width: number;
+    height: number;
+    cx: number;
+    cy: number;
+    compact: boolean;
+  } {
+    const compact = h < 450;
+    const left = compact ? 20 : 32;
+    const right = w - left;
+    const top = compact ? 48 : 66;
+    const bottom = h - (compact ? 56 : 74);
+    const width = Math.max(120, right - left);
+    const height = Math.max(120, bottom - top);
+    return { left, top, right, bottom, width, height, cx: (left + right) * 0.5, cy: (top + bottom) * 0.5, compact };
+  }
+
+  protected finishWithMastery(
+    opts: Omit<FinishMinigameOptions, 'grade' | 'accuracy'> & {
+      thresholds?: MasteryThresholds;
+      basePrecision01?: number;
+    }
+  ): void {
+    const outcome = this.mastery.compute(opts.thresholds, opts.basePrecision01);
+    const suffix = outcome.grade === 'clean' ? '' : ' · assisted';
+    this.finishSuccess({
+      grade: outcome.grade,
+      accuracy: outcome.accuracy,
+      proofFragmentSuffix: opts.proofFragmentSuffix,
+      dossierSnippet: opts.dossierSnippet,
+      telemetrySummary: `${opts.telemetrySummary}${suffix}`,
+      physicalPrinciple: opts.physicalPrinciple,
+    });
   }
 
   protected finishSuccess(opts: FinishMinigameOptions): void {

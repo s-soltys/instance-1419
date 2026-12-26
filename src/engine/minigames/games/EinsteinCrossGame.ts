@@ -1,7 +1,12 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
+import { drawRealGalaxyStamp, preloadGalaxyStamps } from '../render/GalaxyStampAtlas';
+import { drawEllipticalLensGalaxy, drawZeissBezel } from '../render/OpticalCraftPrimitives';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
-import { drawLimbDarkenedStar, drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
+import { drawOpticalStar } from '../render/StarPSFAtlas';
+
+const COPY = instrumentCopy('einstein_cross');
 import { clamp, lerp } from '../tactilePhysics';
 import type {
   CosmicPlateId,
@@ -48,7 +53,7 @@ const MIRAGE_VARIANTS: readonly MinigameVariantSpec[] = [
 const VARIANT_PROFILES: readonly MirageVariantProfile[] = [
   {
     motif: 'double_tap',
-    motifLabel: 'TWIN-FLARE (| |)',
+    motifLabel: 'TWIN FLARE',
     foldCuspGeometry: false,
     variableMagnification: false,
     lensTiltRad: 0.22,
@@ -107,6 +112,7 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
   protected onMount(): void {
     this.variantProfile = VARIANT_PROFILES[this.iterationIndex % VARIANT_PROFILES.length];
     this.wrongTapCount = 0;
+    preloadGalaxyStamps();
   }
 
   private getFlareSigma(): number {
@@ -169,9 +175,8 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
 
   private getEinsteinRingPx(w: number, h: number): { cx: number; cy: number; rx: number; ry: number } {
     const cx = w * 0.5;
-    const cy = h * 0.48;
-    const ringR = Math.min(w, h) * (h < 450 ? 0.25 : 0.26);
-    // Isotropic in angular sky space with authentic mild elliptical potential (1.12 : 0.90)
+    const cy = h * (h < 450 ? 0.57 : 0.54);
+    const ringR = Math.min(w, h) * (h < 450 ? 0.205 : 0.215);
     return { cx, cy, rx: ringR * 1.12, ry: ringR * 0.9 };
   }
 
@@ -390,6 +395,7 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
     } else {
       clicked.rejectFlash = 1.0;
       this.wrongTapCount++;
+      this.mastery.recordMistake();
       haptic('rejectThud', 0.65);
       this.ctx.audio?.playSolenoidClack(false);
     }
@@ -436,12 +442,12 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
   }
 
   protected onAllStagesCleared(): void {
-    this.finishSuccess({
-      accuracy: clamp(1 - this.wrongTapCount * 0.05, 0.72, 1),
+    this.finishWithMastery({
       proofFragmentSuffix: 'einstein',
-      dossierSnippet: `Time-delayed Einstein Cross quasar echoes (${this.variantProfile.systemName}, Refsdal Δt delays) linked and de-lensed on ${this.ctx.targetName}.`,
-      telemetrySummary: `Mirage Collapsed · ${this.elapsedSec.toFixed(1)}s`,
+      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
+      telemetrySummary: `Mirage Collapsed · ${this.wrongTapCount} misses`,
       physicalPrinciple: 'Refsdal Gravitational Time-Delay Cosmography & Strong Lensing Geodesics',
+      thresholds: { maxCleanMistakes: 2, mistakePenalty: 0.07 },
     });
   }
 
@@ -459,53 +465,31 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
   }
 
   protected getPromptText(): string {
-    let total = 0;
-    let done = 0;
-    for (let i = 0; i < this.stars.length; i++) {
-      if (this.stars[i].isMirage) {
-        total++;
-        if (this.stars[i].selected) done++;
-      }
-    }
-    return `Match the top reference ${this.variantProfile.motifLabel} trace to click all ${total} time-delayed quasar images (${done}/${total}).`;
+    if (this.stage === 1) return COPY.s1;
+    if (this.stage === 2) return COPY.s2;
+    return COPY.s3;
   }
 
   private drawReferenceCadenceLegend(c2d: CanvasRenderingContext2D, w: number, h: number): void {
     const compact = h < 450;
     const cx = w * 0.5;
     const y = compact ? 50 : 62;
-    const barW = compact ? 64 : 88;
-    const barH = compact ? 10 : 12;
+    const barW = compact ? 132 : 210;
+    const barH = compact ? 22 : 34;
     const bx = cx - barW * 0.5;
-
     c2d.save();
-    c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
-    c2d.fillStyle = this.palette.accentHex;
-    c2d.textAlign = 'center';
-    c2d.fillText(`${this.variantProfile.systemName} · ${this.variantProfile.motifLabel}`, cx, y);
-
-    c2d.strokeStyle = 'rgba(200, 224, 248, 0.16)';
-    c2d.lineWidth = 0.8;
-    c2d.beginPath();
-    c2d.moveTo(bx, y + barH + 5);
-    c2d.lineTo(bx + barW, y + barH + 5);
-    c2d.stroke();
-
-    c2d.strokeStyle = this.palette.accentHex;
-    c2d.globalAlpha = 0.9;
-    c2d.lineWidth = 1.4;
-    c2d.beginPath();
-    const steps = 28;
-    for (let k = 0; k <= steps; k++) {
-      const u = k / steps;
-      const v = this.evalQuasarMotif(this.elapsedSec - (1 - u) * 2.2, this.variantProfile.motif);
-      const px = bx + u * barW;
-      const py = y + barH + 5 - v * barH;
-      if (k === 0) c2d.moveTo(px, py);
-      else c2d.lineTo(px, py);
-    }
-    c2d.stroke();
-    c2d.restore();
+    c2d.fillStyle = 'rgba(6, 11, 20, 0.78)';
+    c2d.strokeStyle = `rgba(${this.palette.accentRgb}, 0.42)`;
+    c2d.lineWidth = 1;
+    c2d.beginPath(); c2d.roundRect?.(bx - 10, y - 4, barW + 20, barH + 22, 4); if (!c2d.roundRect) c2d.rect(bx - 10, y - 4, barW + 20, barH + 22); c2d.fill(); c2d.stroke();
+    c2d.font = `600 ${compact ? 8 : 9}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.fillStyle = this.palette.accentHex; c2d.textAlign = 'center';
+    c2d.fillText(`${this.variantProfile.systemName} · ${this.variantProfile.motifLabel}`, cx, y + 6);
+    const traceBaseY = y + barH + 12;
+    c2d.strokeStyle = 'rgba(200, 224, 248, 0.16)'; c2d.lineWidth = 0.8; c2d.beginPath(); c2d.moveTo(bx, traceBaseY); c2d.lineTo(bx + barW, traceBaseY); c2d.stroke();
+    c2d.strokeStyle = this.palette.accentHex; c2d.globalAlpha = 0.96; c2d.lineWidth = 1.9; c2d.beginPath();
+    for (let k = 0; k <= 48; k++) { const u = k / 48; const px = bx + u * barW; const py = traceBaseY - this.evalQuasarMotif(this.elapsedSec - (1 - u) * 2.2, this.variantProfile.motif) * (barH - 6); if (k === 0) c2d.moveTo(px, py); else c2d.lineTo(px, py); }
+    c2d.stroke(); c2d.restore();
   }
 
   protected onRender(c2d: CanvasRenderingContext2D, w: number, h: number): void {
@@ -523,14 +507,21 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
 
     this.drawReferenceCadenceLegend(c2d, w, h);
 
-    // Central Elliptical Lensing Galaxy (pre-baked soft dust glow + Sersic core, ZERO radial gradients!)
-    c2d.save();
-    c2d.translate(ring.cx, ring.cy);
-    c2d.rotate(this.variantProfile.lensTiltRad);
-    c2d.scale(1.45, 0.82);
-    drawSoftDustPuff(c2d, 0, 0, compact ? 24 : 32, '#e2b67c', 0.52);
-    drawLimbDarkenedStar(c2d, 0, 0, compact ? 9 : 13, 'G', 0.82);
-    c2d.restore();
+    // Central Elliptical Lensing Galaxy (photographic cutout + rich de Vaucouleurs golden core)
+    drawRealGalaxyStamp(c2d, 3, ring.cx, ring.cy, compact ? 42 : 58, {
+      tilt: this.variantProfile.lensTiltRad,
+      scaleX: 1.25,
+      scaleY: 0.78,
+      alpha: 0.82,
+    });
+    drawEllipticalLensGalaxy(c2d, ring.cx, ring.cy, compact ? 22 : 32, this.variantProfile.lensTiltRad, '255, 208, 138');
+    drawZeissBezel(c2d, ring.cx, ring.cy, Math.max(ring.rx, ring.ry) * 1.18, this.palette.accentHex, {
+      alpha: 0.22,
+      tickCount: 48,
+      majorEvery: 12,
+      innerRingOffset: 0,
+      lineWidth: 0.8,
+    });
 
     // Isotropic Subtle Einstein Critical Curve + Faint Tangential Caustic Arcs
     drawInclinedAstrometryRing(
@@ -583,9 +574,9 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
       }
     }
 
-    // Render All Stars + ALWAYS-VISIBLE Scrolling Cadence Traces (Desktop & Mobile 844x390!)
-    const traceW = compact ? 30 : 38;
-    const traceH = compact ? 8 : 10;
+    // Render All Stars + Crisp Legible Scrolling Cadence Traces
+    const traceW = compact ? 52 : 78;
+    const traceH = compact ? 13 : 19;
     const histSec = this.profile.vibe === 'warm' ? 2.45 : 2.15;
 
     for (let i = 0; i < this.stars.length; i++) {

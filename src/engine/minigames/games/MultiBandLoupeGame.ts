@@ -1,7 +1,11 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { getPlateCanvasPair } from '../render/BackdropCachePipeline';
+import { drawZeissBezel } from '../render/OpticalBezelWidgets';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
+
+const COPY = instrumentCopy('multiband_loupe');
 import { drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
 import { clamp, lerp, SpringActuator } from '../tactilePhysics';
 import type {
@@ -144,8 +148,8 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
   }
 
   private getLoupeRadiusPx(): number {
-    const base = this.compact ? 70 : 98;
-    if (this.profile.vibe === 'warm') return Math.round(base * 1.13);
+    const base = this.compact ? 54 : 96;
+    if (this.profile.vibe === 'warm') return Math.round(base * 1.1);
     if (this.profile.vibe === 'cold') return Math.round(base * 0.92);
     return base;
   }
@@ -187,9 +191,9 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
   protected onSetupStage(stage: 1 | 2 | 3, rng: () => number): void {
     this.band = 'optical';
     this.loupeNx = 0.5;
-    this.loupeNy = 0.42;
+    this.loupeNy = this.compact ? 0.36 : 0.42;
     this.loupeSpringX.snap(0.5);
-    this.loupeSpringY.snap(0.42);
+    this.loupeSpringY.snap(this.loupeNy);
     this.bandSwitchT = 1;
     this.dragging = false;
     this.decoyWarningText = '';
@@ -335,6 +339,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
     if (best.isDecoy) {
       best.rejectFlash = 1.0;
       this.wrongTapCount++;
+      this.mastery.recordMistake();
       this.decoyWarningText =
         best.band === 'infrared'
           ? 'DIFFUSE THERMAL KNOT — NO PROTOSTAR CORE'
@@ -485,11 +490,10 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
   }
 
   protected onAllStagesCleared(): void {
-    this.finishSuccess({
-      accuracy: clamp(1 - this.wrongTapCount * 0.05, 0.72, 1),
+    this.finishWithMastery({
       proofFragmentSuffix: 'multiband',
-      dossierSnippet: `Embedded Infrared protostars & high-energy X-ray pulsar cores isolated beneath ${this.variantProfile.regionTag} dust columns on ${this.ctx.targetName}.`,
-      telemetrySummary: `Multi-Band Survey Complete · ${this.elapsedSec.toFixed(1)}s`,
+      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
+      telemetrySummary: `Multi-Band Survey · ${this.wrongTapCount} misses · ${this.elapsedSec.toFixed(1)}s`,
       physicalPrinciple: 'Multi-Wavelength Dust Penetration (0.55 μm Optical · 2.12 μm NIR · 4 keV X-Ray)',
     });
   }
@@ -508,25 +512,10 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
   }
 
   protected getPromptText(): string {
-    if (this.decoyWarningTimer > 0 && this.decoyWarningText) {
-      return this.decoyWarningText;
-    }
-    let total = 0;
-    let found = 0;
-    for (let i = 0; i < this.targets.length; i++) {
-      if (!this.targets[i].isDecoy) {
-        total++;
-        if (this.targets[i].found) found++;
-      }
-    }
-    const bandTag = this.band.toUpperCase();
-    if (this.stage === 1) {
-      return `[${bandTag}] Sweep the loupe over molecular dust pillars, switch to INFRARED (2), and tag embedded protostars (${found}/${total}).`;
-    }
-    if (this.stage === 2) {
-      return `[${bandTag}] Switch OPT / IR / X-RAY to follow the X-ray jet clue & tag all ${total} true cosmic cores (${found}/${total}).`;
-    }
-    return `[${bandTag}] Ignore plain foreground optical stars — isolate the ${total} embedded IR protostars & X-ray pulsar (${found}/${total}).`;
+    if (this.decoyWarningTimer > 0 && this.decoyWarningText) return this.decoyWarningText;
+    if (this.stage === 1) return COPY.s1;
+    if (this.stage === 2) return COPY.s2;
+    return COPY.s3;
   }
 
   /**
@@ -865,6 +854,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
     c2d.restore(); // end loupe clip
 
     // Machined Zeiss Glass Loupe Bezel + Degree Ticks + Passband Header
+    drawZeissBezel(c2d, lx, ly, loupeR + 3, bandCol, { alpha: 0.44, tickCount: 72, majorEvery: 6, innerRingOffset: 0 });
     drawGlowStroke(
       c2d,
       (ctx) => {
@@ -927,7 +917,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
     const gap = compact ? 10 : 14;
     const totalW = tabDefs.length * tabW + (tabDefs.length - 1) * gap;
     const startX = (w - totalW) * 0.5;
-    const tabY = compact ? h - 86 : h - 108;
+    const tabY = compact ? h - 102 : h - 114;
 
     this.tabs.length = tabDefs.length;
     c2d.save();

@@ -59,7 +59,7 @@ const VARIANT_CONFIGS: readonly ConstellationVariantConfig[] = [
     starPalette: ['F', 'A', 'B', 'G'],
     decoyClass: 'M',
     parallaxBoost: 1.05,
-    sectorTag: 'HUDF REFERENCE',
+    sectorTag: '30 DORADUS NEBULA',
   },
   {
     starPalette: ['G', 'F', 'K', 'A'],
@@ -440,6 +440,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
 
   onHelperAction(actionId: string): void {
     if (actionId === 'replay' && !this.completed && this.mode !== 'stage_clear') {
+      this.mastery.recordAssist();
       this.startPlayback(true);
     }
   }
@@ -453,8 +454,8 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
       // Locked sidereal mount: zero autonomous star drift and zero cursor-driven parallax across all stages
       const ox = this.smoothPx * pointerScaleX;
       const oy = this.smoothPy * pointerScaleY;
-      this.posCacheX[i] = clamp(n.bx + ox, 0.07, 0.93) * w;
-      this.posCacheY[i] = clamp(n.by * compactShift + (this.compact ? 0.03 : 0) + oy, 0.14, this.compact ? 0.7 : 0.78) * h;
+      this.posCacheX[i] = clamp(lerp(0.5, n.bx + ox, 0.82), 0.16, 0.84) * w;
+      this.posCacheY[i] = clamp(n.by * compactShift + (this.compact ? 0.03 : 0) + oy, 0.16, this.compact ? 0.7 : 0.76) * h;
     }
   }
 
@@ -586,7 +587,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
       }
     } else {
       node.wrongFlash = 1;
-      this.wrongTapCount += 1;
+      this.wrongTapCount += 1; this.mastery.recordMistake();
       this.consecutiveWrongOnStep += 1;
       this.particles.emitLockCausticRing(sx, sy, 13, '#ff8652');
       this.ctx.audio?.playSolenoidClack(false);
@@ -985,14 +986,14 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
   }
 
   protected override onAllStagesCleared(): void {
-    const acc = clamp(1 - this.wrongTapCount * 0.04, 0.72, 1.0);
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
-    this.finishSuccess({
-      accuracy: acc,
+    const acc = clamp(1 - this.wrongTapCount * 0.055, 0.54, 1.0);
+    this.finishWithMastery({
+      basePrecision01: acc,
       proofFragmentSuffix: 'constellation',
       dossierSnippet: fillCopy(COPY.dossier, { sector: this.variantCfg.sectorTag, target: this.ctx.targetName }),
-      telemetrySummary: `${this.activeVariant?.label ?? 'Asterism'} · Precision ${(acc * 100).toFixed(0)}% · ${totalSec.toFixed(1)}s`,
+      telemetrySummary: `${this.activeVariant?.label ?? 'Asterism'} · ${this.wrongTapCount} misses`,
       physicalPrinciple: COPY.principle,
+      thresholds: { maxCleanMistakes: 2, maxCleanAssists: 1, mistakePenalty: 0.06, assistPenalty: 0.06 },
     });
   }
 

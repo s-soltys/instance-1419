@@ -1165,12 +1165,11 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
 
   protected onAllStagesCleared(): void {
     const avgAcc = clamp(this.accCount > 0 ? this.accSum / this.accCount : 0.94, 0.78, 1.0);
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
-    this.finishSuccess({
-      accuracy: avgAcc,
+    this.finishWithMastery({
+      basePrecision01: avgAcc,
       proofFragmentSuffix: 'transit',
       dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
-      telemetrySummary: `Light-Curve Fit ${(avgAcc * 100).toFixed(0)}% · ${totalSec.toFixed(1)}s`,
+      telemetrySummary: `Light-Curve Fit ${(avgAcc * 100).toFixed(0)}% · ${this.elapsedSec.toFixed(1)}s`,
       physicalPrinciple: COPY.principle,
     });
   }

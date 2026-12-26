@@ -1,7 +1,10 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawFeatheredRadioLobe, drawOutwardRadarWavefronts } from '../render/InstrumentSprites';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
+import { drawZeissBezel } from '../render/OpticalBezelWidgets';
 import { drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
+const COPY = instrumentCopy('radio_triangulation');
 import { drawOpticalStar } from '../render/StarPSFAtlas';
 import { angleDiffRad, clamp, lerp, SpringActuator, wrapAngleRad } from '../tactilePhysics';
 import type {
@@ -724,9 +727,9 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
       c2d.restore();
     }
 
-    // Authentic Radio Synchrotron Source (isophote contours + synchrotron lobes + wavefront pings)
+    // Authentic Radio Synchrotron Source (crisp legible isophote contours + lobes + wavefront pings)
     const { boost: pingBoost, ringFrac } = this.evalPingStrength();
-    const revealAlpha = clamp((this.cachedAvgClose - 0.36) / 0.5 + pingBoost * 0.62, 0.14, 1);
+    const revealAlpha = clamp((this.cachedAvgClose - 0.15) / 0.65 + pingBoost * 0.55 + 0.38, 0.42, 1);
 
     c2d.save();
     if (this.stage === 3) {
@@ -774,6 +777,13 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
       vibeMode: this.palette.mode,
     });
 
+    drawZeissBezel(c2d, cx, cy, radius, this.palette.accentHex, {
+      alpha: 0.34,
+      tickCount: 72,
+      majorEvery: 6,
+      innerRingOffset: 0,
+      lineWidth: 1.0,
+    });
     // Articulated Concave Parabolic Dish Turrets along perimeter
     for (let i = 0; i < this.dishes.length; i++) {
       const dish = this.dishes[i];
@@ -880,7 +890,7 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
     const infoLine = this.profile.showNumericDeltas
       ? `${this.scenario.bandLabel} · B=${this.scenario.baselineKm} km · θ=${thetaStr} mas · CORR ${Math.round(this.cachedAvgClose * 100)}%`
       : `${this.scenario.bandLabel} · VLBI CORRELATION ${Math.round(this.cachedAvgClose * 100)}%`;
-    c2d.fillText(infoLine, cx, compact ? cy - radius - 14 : cy - radius - 18);
+    c2d.fillText(infoLine, cx, compact ? cy - radius - 26 : cy - radius - 30);
     c2d.restore();
 
     this.drawSharedOverlays(
@@ -904,17 +914,9 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
   }
 
   protected getPromptText(): string {
-    if (this.stage === 1) {
-      return this.scenario.stage1Ghosts === 2
-        ? 'Aim both dishes to cross-check & cancel the twin multipath echoes, locking the true radio core.'
-        : 'Steer both perimeter dishes (or beams) to reject the ghost echo and correlate the true beacon.';
-    }
-    if (this.stage === 2) {
-      return 'Converge all 3 VLBI dishes on the gently drifting radio beacon — watch per-dish signal rings fill.';
-    }
-    return this.scenario.stage3DishCount === 4
-      ? 'Quad VLBI array active — converge all 4 dishes on the pulsing beacon to synthesize full baseline lock.'
-      : 'Track the rhythmic radio beacon pings with all 3 dishes until VLBI baseline chords lock mint green.';
+    if (this.stage === 1) return COPY.s1;
+    if (this.stage === 2) return COPY.s2;
+    return COPY.s3;
   }
 
   protected solveCurrentStage(stage: 1 | 2 | 3): void {
@@ -933,12 +935,10 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
   }
 
   protected onAllStagesCleared(): void {
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
-    this.finishSuccess({
-      accuracy: 0.95,
+    this.finishWithMastery({
       proofFragmentSuffix: 'triangulation',
-      dossierSnippet: `Sub-milliarcsecond VLBI correlation (${this.activeVariant?.label ?? 'Array'}, ${this.scenario.bandLabel}) locked on ${this.ctx.targetName}.`,
-      telemetrySummary: `VLBI Convergence 95% · ${this.scenario.baselineKm} km · ${totalSec.toFixed(1)}s`,
+      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
+      telemetrySummary: `VLBI Convergence · ${this.scenario.baselineKm} km · ${this.elapsedSec.toFixed(1)}s`,
       physicalPrinciple: 'Very Long Baseline Interferometry (VLBI, θ ≈ λ/B) & Multipath Ghost Rejection',
     });
   }

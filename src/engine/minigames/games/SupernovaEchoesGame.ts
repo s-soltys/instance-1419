@@ -1,7 +1,11 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
+import { drawZeissBezel } from '../render/OpticalCraftPrimitives';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import { drawLimbDarkenedStar, drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
+
+const COPY = instrumentCopy('supernova_echoes');
 import { clamp, lerp } from '../tactilePhysics';
 import type {
   CosmicPlateId,
@@ -539,12 +543,12 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
   }
 
   protected onAllStagesCleared(): void {
-    this.finishSuccess({
-      accuracy: 0.96,
+    this.finishWithMastery({
       proofFragmentSuffix: 'echoes',
-      dossierSnippet: `Paraboloid dust light-echo origin triangulated & rewound cleanly to core-collapse t = 0.0 yr (${this.variantProfile.remnantTag}) on ${this.ctx.targetName}.`,
+      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
       telemetrySummary: `Detonation Epicenter · ${this.elapsedSec.toFixed(1)}s`,
       physicalPrinciple: 'Supernova Paraboloid Light-Echo Triangulation (ρ ∝ √(2czt)) & Temporal Wavefront Focus',
+      thresholds: { maxCleanMistakes: 2, maxCleanAssists: 3 },
     });
   }
 
@@ -559,18 +563,8 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
   }
 
   protected getPromptText(): string {
-    if (this.phase === 'rewind') {
-      const yr = this.epochYearsFromVal(this.rewindVal);
-      if (yr < -1.5) {
-        return `OVER-COLLAPSED (${yr.toFixed(1)} yr) — wind the collar right back onto t = 0.0 yr core focus!`;
-      }
-      return 'Turn the 270° chronological rewind collar (or ←/→ / wheel) to collapse echoes onto t = 0.0 yr.';
-    }
-    const decoyCount = this.arcs.length - this.realCount;
-    if (decoyCount > 0) {
-      return `Drag compass & fire TEST PING until wavefront curvature matches the ${this.realCount} true dust arcs (ignore ${decoyCount} off-center decoy${decoyCount > 1 ? 's' : ''}).`;
-    }
-    return `Drag Wavefront Compass & fire TEST PING ripples until curvature rings align tangentially with all ${this.realCount} dust arcs.`;
+    if (this.phase === 'rewind') return COPY.s3;
+    return this.stage === 1 ? COPY.s1 : COPY.s2;
   }
 
   protected onRender(c2d: CanvasRenderingContext2D, w: number, h: number): void {
@@ -604,16 +598,16 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
       const hitGlow = clamp(1 - Math.abs(waveR - pos.cloudR) / 48, 0.22, 1);
 
       // Uniform interstellar dust cloud tint & alpha regardless of isDecoy (ZERO visual color spoiler!)
-      const dustTint = '#5e96ba';
-      const puffAlpha = 0.24 + hitGlow * 0.28 + arc.pingResonanceFlash * 0.24;
-      drawSoftDustPuff(c2d, pos.px, pos.py, this.compact ? 34 : 46, dustTint, puffAlpha);
+      const dustTint = arc.pingResonanceFlash > 0.35 ? '#7ad4b6' : '#6ca4c8';
+      const puffAlpha = 0.28 + hitGlow * 0.34 + arc.pingResonanceFlash * 0.3;
+      drawSoftDustPuff(c2d, pos.px, pos.py, this.compact ? 38 : 54, dustTint, puffAlpha);
       drawSoftDustPuff(
         c2d,
         pos.px + arc.puffOffsetX,
         pos.py + arc.puffOffsetY,
-        this.compact ? 24 : 32,
-        '#c2e4ff',
-        hitGlow * 0.18 + arc.pingResonanceFlash * 0.26
+        this.compact ? 26 : 36,
+        '#d6eeff',
+        0.16 + hitGlow * 0.24 + arc.pingResonanceFlash * 0.28
       );
 
       // Local SHORT curvature-normal stub vector during TEST PING on ALL clouds (including decoy!)
@@ -713,15 +707,15 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
       );
     }
 
-    // Proportional concentric reference rings (scaled to maxR — fits 844x390 cleanly!)
+    // Proportional concentric reference rings (legible Zeiss calibration rings scaled to maxR!)
     const ringCol = locked || this.phase === 'rewind' ? this.palette.lockHex : this.palette.accentHex;
     if (this.phase === 'locate') {
       c2d.strokeStyle = ringCol;
-      c2d.lineWidth = 1.1;
-      if (typeof c2d.setLineDash === 'function') c2d.setLineDash([4, 6]);
+      c2d.lineWidth = 1.25;
+      if (typeof c2d.setLineDash === 'function') c2d.setLineDash([5, 6]);
       const ratios = [0.28, 0.56, 0.84];
       for (let i = 0; i < ratios.length; i++) {
-        c2d.globalAlpha = 0.22 - i * 0.03;
+        c2d.globalAlpha = 0.34 - i * 0.05;
         c2d.beginPath();
         c2d.arc(ux, uy, bounds.maxR * ratios[i], 0, Math.PI * 2);
         c2d.stroke();
@@ -730,26 +724,31 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
     }
     c2d.restore();
 
-    // Compass Reticle & Cold-mode live ΔR residual readout
+    // Tactile Zeiss Origin Reticle with directional drag ticks & subtle DRAG & PING cue
     const reticleX = this.phase === 'rewind' ? ex : ux;
     const reticleY = this.phase === 'rewind' ? ey : uy;
+    drawZeissBezel(c2d, reticleX, reticleY, 22, ringCol, { alpha: 0.72, tickCount: 24, majorEvery: 6, innerRingOffset: 0, lineWidth: 1.35 });
     c2d.save();
     c2d.strokeStyle = ringCol;
     c2d.lineWidth = 1.8;
-    c2d.globalAlpha = 0.92;
+    c2d.globalAlpha = 0.96;
     c2d.beginPath();
-    c2d.arc(reticleX, reticleY, 17, 0, Math.PI * 2);
+    c2d.moveTo(reticleX - 28, reticleY);
+    c2d.lineTo(reticleX - 10, reticleY);
+    c2d.moveTo(reticleX + 10, reticleY);
+    c2d.lineTo(reticleX + 28, reticleY);
+    c2d.moveTo(reticleX, reticleY - 28);
+    c2d.lineTo(reticleX, reticleY - 10);
+    c2d.moveTo(reticleX, reticleY + 10);
+    c2d.lineTo(reticleX, reticleY + 28);
     c2d.stroke();
-    c2d.beginPath();
-    c2d.moveTo(reticleX - 23, reticleY);
-    c2d.lineTo(reticleX - 11, reticleY);
-    c2d.moveTo(reticleX + 11, reticleY);
-    c2d.lineTo(reticleX + 23, reticleY);
-    c2d.moveTo(reticleX, reticleY - 23);
-    c2d.lineTo(reticleX, reticleY - 11);
-    c2d.moveTo(reticleX, reticleY + 11);
-    c2d.lineTo(reticleX, reticleY + 23);
-    c2d.stroke();
+    if (this.phase === 'locate' && !locked) {
+      c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.fillStyle = ringCol;
+      c2d.globalAlpha = 0.82;
+      c2d.textAlign = 'center';
+      c2d.fillText('DRAG · SPACE PING', reticleX, reticleY + Math.min(64, bounds.maxR * 0.36) + 12);
+    }
 
     if (this.profile.showNumericDeltas && this.phase === 'locate') {
       const errArcsec = (this.getEpicenterErrorPx() / Math.max(1, bounds.maxR)) * 42;

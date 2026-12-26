@@ -1,5 +1,8 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
+import { drawFullSpectrumFan } from '../render/OpticalCraftPrimitives';
+const COPY = instrumentCopy('light_dispersion');
 import { getAspectFieldBox } from '../core/vernierWidgets';
 import { drawSpectralPrismFan } from '../render/InstrumentSprites';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
@@ -664,6 +667,13 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
       timeSec: this.elapsedSec,
     });
 
+    if (this.bands.length >= 2) {
+      const b0 = this.bands[0]; const bN = this.bands[this.bands.length - 1];
+      const a0 = this.baseAngle + b0.offsetSign * this.spread; const aN = this.baseAngle + bN.offsetSign * this.spread;
+      const d0 = Math.min(b0.drawDist, 0.72); const dN = Math.min(bN.drawDist, 0.72);
+      drawFullSpectrumFan(c2d, prX, prY, box.left + (this.prism.tx + Math.cos(a0) * d0) * box.scale, box.top + (this.prism.ty + Math.sin(a0) * d0) * box.scale, box.left + (this.prism.tx + Math.cos(aN) * dN) * box.scale, box.top + (this.prism.ty + Math.sin(aN) * dN) * box.scale, 0.24);
+    }
+
     // Dispersed chromatic rays + flowing photon streaks + wavelength detectors
     // Preserve authentic rainbow colors on lock — illuminate collector halo + crisp white-hot ray core!
     for (let i = 0; i < this.bands.length; i++) {
@@ -853,7 +863,7 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
             cy: prY,
             radius: this.compact ? 34 : 42,
             progress01: this.lockHoldSec / this.lockHoldTargetSec,
-            label: `LOCKED ${Math.round((this.lockHoldSec / this.lockHoldTargetSec) * 100)}%`,
+            label: `LOCKED ${Math.min(100, Math.round((this.lockHoldSec / this.lockHoldTargetSec) * 100))}%`,
           }
         : undefined
     );
@@ -990,14 +1000,7 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
   }
 
   protected override getPromptText(): string {
-    const opticWord = this.variantCfg.opticMode === 'grating' ? 'diffraction grating' : 'optical prism';
-    if (this.stage === 1) {
-      return `Rotate the ${opticWord} to aim both UV & Infrared rays into their wavelength collectors.`;
-    }
-    if (this.stage === 2) {
-      return `Aim the ${opticWord} AND drag the outer fan caliper arc (or ↑↓ / wheel) so UV, Visible, and Infrared collectors lock.`;
-    }
-    return 'Infrared pierces dense Av dust while UV/Visible scatter — route short rays clear and punch IR through the cloud!';
+    return this.stage === 1 ? COPY.s1 : this.stage === 2 ? COPY.s2 : COPY.s3;
   }
 
   protected override solveCurrentStage(_stage: 1 | 2 | 3): void {
@@ -1020,14 +1023,7 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
 
   protected override onAllStagesCleared(): void {
     const avgAcc = clamp(this.accCount > 0 ? this.accSum / this.accCount : 0.93, 0.74, 1.0);
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
-    this.finishSuccess({
-      accuracy: avgAcc,
-      proofFragmentSuffix: 'dispersion',
-      dossierSnippet: `Multi-band chromatic dispersion (${this.variantCfg.opticLabel}) & IR dust penetration locked on ${this.ctx.targetName}.`,
-      telemetrySummary: `${this.activeVariant?.label ?? 'Prism'} · Precision ${(avgAcc * 100).toFixed(0)}% · ${totalSec.toFixed(1)}s`,
-      physicalPrinciple: 'Cauchy Chromatic Refraction, Diffraction Gratings & Infrared Dust Penetration (Aλ ∝ λ⁻¹·⁷)',
-    });
+    this.finishWithMastery({ basePrecision01: avgAcc, proofFragmentSuffix: 'dispersion', dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }), telemetrySummary: `${this.activeVariant?.label ?? 'Prism'} · ${(avgAcc * 100).toFixed(0)}%`, physicalPrinciple: 'Cauchy Chromatic Refraction, Diffraction Gratings & Infrared Dust Penetration (Aλ ∝ λ⁻¹·⁷)' });
   }
 
   getFieldGuide(): InstrumentFieldGuide {

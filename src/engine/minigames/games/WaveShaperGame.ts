@@ -1,6 +1,9 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
+import { drawMachinedBezelHandle, drawParamStatusStrip } from '../render/OpticalBezelWidgets';
 import { drawGlowPolylineXY } from '../render/OpticalDrawUtils';
+const COPY = instrumentCopy('wave_shaper');
 import { drawOpticalStar } from '../render/StarPSFAtlas';
 import { clamp, lerp } from '../tactilePhysics';
 import type { CosmicPlateId, InstrumentFieldGuide, MinigameVariantSpec } from '../types';
@@ -621,7 +624,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
     c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
     c2d.fillStyle = `rgba(${this.palette.secondaryRgb}, 0.78)`;
     c2d.textAlign = 'left';
-    c2d.fillText(`FTS · ${this.variantCfg.lineLabel}`, frameLeft, frameTop - (compact ? 18 : 22));
+    c2d.fillText(`FTS · ${this.variantCfg.lineLabel}`, frameLeft, frameTop - (compact ? 28 : 34));
     if (this.profile.showNumericDeltas) {
       const dPhiDeg = Math.round(circularDist01(this.userPhase, this.targetPhase) * 360);
       const dNu = Math.abs(this.userFreq - this.targetFreq) * (this.variantCfg.freqRange[1] - this.variantCfg.freqRange[0]);
@@ -789,6 +792,15 @@ export class WaveShaperGame extends BaseCosmicMinigame {
     }
     c2d.restore();
 
+    // Inline per-parameter lock status strip so players immediately know which axis blocks completion
+    const stripItems: Array<{ label: string; locked: boolean; deltaText?: string }> = [
+      { label: 'SPACING', locked: this.isParamLocked('freq') },
+      { label: 'TIMING', locked: this.isParamLocked('phase') },
+    ];
+    if (this.stage >= 2) stripItems.push({ label: 'HEIGHT', locked: this.isParamLocked('amp') });
+    if (this.stage >= 3) stripItems.push({ label: 'OVERTONE', locked: this.isParamLocked('harm') });
+    drawParamStatusStrip(c2d, w * 0.5, compact ? frameBottom + 24 : frameBottom + 36, stripItems, this.palette.accentHex, this.palette.lockHex);
+
     this.drawSharedOverlays(
       c2d,
       w,
@@ -798,8 +810,8 @@ export class WaveShaperGame extends BaseCosmicMinigame {
             cx: w * 0.5,
             cy: waveCy,
             radius: compact ? 36 : 50,
-            progress01: this.lockHoldSec / this.lockHoldTargetSec,
-            label: `LOCKING ${Math.round((this.lockHoldSec / this.lockHoldTargetSec) * 100)}%`,
+            progress01: Math.min(1, this.lockHoldSec / this.lockHoldTargetSec),
+            label: `LOCKING ${Math.min(100, Math.round((this.lockHoldSec / this.lockHoldTargetSec) * 100))}%`,
           }
         : undefined
     );
@@ -850,19 +862,9 @@ export class WaveShaperGame extends BaseCosmicMinigame {
       c2d.stroke();
     }
 
-    c2d.fillStyle = '#050b14';
-    c2d.strokeStyle = col;
-    c2d.lineWidth = 1.8;
-    c2d.beginPath();
-    c2d.arc(knobX, y, compact ? 5.2 : 6, 0, Math.PI * 2);
-    c2d.fill();
-    c2d.stroke();
-    c2d.fillStyle = '#ffffff';
-    c2d.beginPath();
-    c2d.arc(knobX, y, 1.8, 0, Math.PI * 2);
-    c2d.fill();
+    drawMachinedBezelHandle(c2d, knobX, y, compact ? 7.5 : 9.5, col, { active: highlighted, locked, orientation: 'horizontal' });
 
-    const textY = labelDir < 0 ? y - (compact ? 7 : 8) : y + (compact ? 14 : 16);
+    const textY = labelDir < 0 ? y - (compact ? 14 : 16) : y + (compact ? 22 : 24);
     c2d.font = `600 ${compact ? 8 : 8.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
     c2d.textAlign = 'left';
     c2d.fillStyle = locked ? this.palette.lockHex : 'rgba(196, 220, 244, 0.72)';
@@ -918,17 +920,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
       c2d.stroke();
     }
 
-    c2d.fillStyle = '#050b14';
-    c2d.strokeStyle = col;
-    c2d.lineWidth = 1.8;
-    c2d.beginPath();
-    c2d.arc(x, knobY, compact ? 5.2 : 6, 0, Math.PI * 2);
-    c2d.fill();
-    c2d.stroke();
-    c2d.fillStyle = '#ffffff';
-    c2d.beginPath();
-    c2d.arc(x, knobY, 1.8, 0, Math.PI * 2);
-    c2d.fill();
+    drawMachinedBezelHandle(c2d, x, knobY, compact ? 7.5 : 9.5, col, { active: highlighted, locked, orientation: 'vertical' });
 
     c2d.font = `600 ${compact ? 7.5 : 8.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
     c2d.textAlign = side < 0 ? 'right' : 'left';
@@ -944,13 +936,10 @@ export class WaveShaperGame extends BaseCosmicMinigame {
   }
 
   protected override getPromptText(): string {
-    if (this.stage === 1) {
-      return `Match ${this.variantCfg.lineLabel} phase & wavenumber — calm interference wobble to clarify the nebula.`;
-    }
-    if (this.stage === 2) {
-      return 'Tune Flux Amplitude together with Phase & Wavenumber until the lock ring completes.';
-    }
-    return `Dial in the ${this.variantCfg.harmOrder}× Fourier overtone with Phase, Wavenumber & Flux to lock resonance.`;
+    if (this.lockHoldSec > 0.05) return COPY.lock;
+    if (this.stage === 1) return COPY.s1;
+    if (this.stage === 2) return COPY.s2;
+    return COPY.s3;
   }
 
   protected override solveCurrentStage(_stage: 1 | 2 | 3 | 4): void {
@@ -967,12 +956,11 @@ export class WaveShaperGame extends BaseCosmicMinigame {
 
   protected override onAllStagesCleared(): void {
     const avgAcc = clamp(this.accCount > 0 ? this.accSum / this.accCount : 0.94, 0.74, 1.0);
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
-    this.finishSuccess({
-      accuracy: avgAcc,
+    this.finishWithMastery({
+      basePrecision01: avgAcc,
       proofFragmentSuffix: 'wave',
-      dossierSnippet: `Resonant ${this.variantCfg.lineLabel} emission waveform locked across 3 stages on ${this.ctx.targetName}.`,
-      telemetrySummary: `${this.activeVariant?.label ?? 'Wave'} · Match ${(avgAcc * 100).toFixed(0)}% · ${totalSec.toFixed(1)}s`,
+      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
+      telemetrySummary: `${this.activeVariant?.label ?? 'Wave'} · Match ${(avgAcc * 100).toFixed(0)}%`,
       physicalPrinciple: 'Fourier Transform Spectroscopy & Nondispersive Harmonic Wave Superposition',
     });
   }

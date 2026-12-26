@@ -1,6 +1,7 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame } from '../core/BaseCosmicMinigame';
-import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
+import { drawFeatheredSynchrotronBeam } from '../render/OpticalCraftPrimitives';
+import { drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import { drawLimbDarkenedStar, drawOpticalStar } from '../render/StarPSFAtlas';
 import { angleDiffRad, clamp, lerp, wrapAngleRad } from '../tactilePhysics';
 import type { CosmicPlateId, InstrumentFieldGuide, MinigameVariantSpec, SpectralClass } from '../types';
@@ -291,6 +292,7 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
     } else {
       target.wrongFlash = 1;
       this.wrongTapCount += 1;
+      this.mastery.recordMistake();
       this.particles.emitLockCausticRing(kPos.x, kPos.y, 14, '#ff8652');
       this.ctx.audio?.playSolenoidClack(false);
       haptic('rejectThud', 0.62);
@@ -423,47 +425,22 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
       : this.palette.accentRgb;
 
     const drawLayeredCone = (ang: number) => {
+      const hex = inZone ? this.palette.lockHex : this.reversalTelegraph > 0 ? '#ff986b' : '#eef8ff';
       c2d.save();
-      if ('globalCompositeOperation' in c2d) c2d.globalCompositeOperation = 'lighter';
-
-      // Outer catch-window boundary sheen
-      c2d.fillStyle = `rgba(${coneRgb}, ${inZone ? '0.20' : '0.10'})`;
-      c2d.beginPath();
-      c2d.moveTo(cx, cy);
-      c2d.lineTo(cx + Math.cos(ang - tol) * coneLen, cy + Math.sin(ang - tol) * coneLen * this.variantCfg.tiltY);
-      c2d.lineTo(cx + Math.cos(ang + tol) * coneLen, cy + Math.sin(ang + tol) * coneLen * this.variantCfg.tiltY);
-      c2d.closePath();
-      c2d.fill();
-
-      // Inner collimated synchrotron jet cone
-      c2d.fillStyle = `rgba(${coneRgb}, ${inZone ? '0.32' : '0.18'})`;
-      c2d.beginPath();
-      c2d.moveTo(cx, cy);
-      c2d.lineTo(
-        cx + Math.cos(ang - coneSpread * 0.65) * coneLen * 0.92,
-        cy + Math.sin(ang - coneSpread * 0.65) * coneLen * 0.92 * this.variantCfg.tiltY
-      );
-      c2d.lineTo(
-        cx + Math.cos(ang + coneSpread * 0.65) * coneLen * 0.92,
-        cy + Math.sin(ang + coneSpread * 0.65) * coneLen * 0.92 * this.variantCfg.tiltY
-      );
-      c2d.closePath();
-      c2d.fill();
-      c2d.restore();
-
-      // Crisp 2-pass collimated beam centerline (ZERO shadowBlur!)
-      const tipX = cx + Math.cos(ang) * coneLen * 0.98;
-      const tipY = cy + Math.sin(ang) * coneLen * 0.98 * this.variantCfg.tiltY;
-      drawGlowStroke(
+      c2d.translate(cx, cy);
+      c2d.scale(1, this.variantCfg.tiltY);
+      drawFeatheredSynchrotronBeam(
         c2d,
-        (ctx) => {
-          ctx.moveTo(cx, cy);
-          ctx.lineTo(tipX, tipY);
-        },
-        inZone ? this.palette.lockHex : this.reversalTelegraph > 0 ? '#ff986b' : '#eef8ff',
-        inZone ? 2.6 : 1.9,
-        { outerWidthMul: 3.1, outerAlpha: inZone ? 0.34 : 0.22, coreAlpha: 0.95 }
+        0,
+        0,
+        ang,
+        coneLen,
+        Math.max(coneSpread * 1.15, tol * 0.72),
+        hex,
+        coneRgb,
+        inZone ? 1.25 : 0.92
       );
+      c2d.restore();
     };
 
     drawLayeredCone(this.beamAngle);
@@ -639,15 +616,15 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
   }
 
   protected override onAllStagesCleared(): void {
-    const acc = clamp(1 - this.wrongTapCount * 0.04, 0.72, 1.0);
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
+    const acc = clamp(1 - this.wrongTapCount * 0.055, 0.54, 1.0);
     const phaseNote = this.lastPhaseErrMs > 0 ? ` · Δt ±${this.lastPhaseErrMs.toFixed(1)}ms` : '';
-    this.finishSuccess({
-      accuracy: acc,
+    this.finishWithMastery({
+      basePrecision01: acc,
       proofFragmentSuffix: 'pulsar',
       dossierSnippet: fillCopy(COPY.dossier, { period: this.variantCfg.periodMs, target: this.ctx.targetName }),
-      telemetrySummary: `${this.activeVariant?.label ?? 'Pulsar'} · Sync ${(acc * 100).toFixed(0)}%${phaseNote} · ${totalSec.toFixed(1)}s`,
+      telemetrySummary: `${this.activeVariant?.label ?? 'Pulsar'} · ${this.wrongTapCount} misses${phaseNote}`,
       physicalPrinciple: COPY.principle,
+      thresholds: { maxCleanMistakes: 3, mistakePenalty: 0.06 },
     });
   }
 

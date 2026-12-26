@@ -1,6 +1,8 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
+const COPY = instrumentCopy('parallax_depth');
 import { drawOpticalStar } from '../render/StarPSFAtlas';
 import { clamp, lerp } from '../tactilePhysics';
 import type {
@@ -330,6 +332,7 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
       } else {
         bestStar.rejectFlash = 1.0;
         this.wrongTapCount++;
+        this.mastery.recordMistake();
         haptic('rejectThud', 0.65);
         this.ctx.audio?.playSolenoidClack(false);
       }
@@ -495,12 +498,12 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
   }
 
   protected onAllStagesCleared(): void {
-    this.finishSuccess({
-      accuracy: clamp(1 - this.wrongTapCount * 0.05, 0.72, 1),
+    this.finishWithMastery({
       proofFragmentSuffix: 'parallax',
-      dossierSnippet: `3D astrometric parallax shells (d = 1/p pc) & oblique rogue proper motion isolated (${this.variantProfile.surveyLabel}) on ${this.ctx.targetName}.`,
-      telemetrySummary: `Parallax Layers Sorted · ${this.elapsedSec.toFixed(1)}s`,
+      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
+      telemetrySummary: `Parallax Layers · ${this.wrongTapCount} misses · ${this.elapsedSec.toFixed(1)}s`,
       physicalPrinciple: 'Trigonometric Orbital Parallax (d_pc = 1 / p_arcsec) & Linear Proper Motion',
+      thresholds: { maxCleanMistakes: 2, mistakePenalty: 0.07 },
     });
   }
 
@@ -518,23 +521,7 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
   }
 
   protected getPromptText(): string {
-    let total = 0;
-    let done = 0;
-    for (let i = 0; i < this.stars.length; i++) {
-      if (this.stars[i].isTarget) {
-        total++;
-        if (this.stars[i].found) done++;
-      }
-    }
-    if (this.stage === 1) {
-      return `Judge swing amplitude (not brightness!) to click the ${total} widest-swinging NEAR foreground stars (${done}/${total}).`;
-    }
-    if (this.stage === 2) {
-      return `Isolate the ${total} moderate-swing MID-LAYER cluster stars gliding between foreground & deep sky (${done}/${total}).`;
-    }
-    const rCount = this.variantProfile.stage3RogueCount;
-    const mCount = total - rCount;
-    return `Press PAUSE ORBIT ROCK [Space] to freeze parallax — tag the ${rCount} oblique-drifting ROGUE star${rCount > 1 ? 's' : ''} + ${mCount} MID star${mCount > 1 ? 's' : ''} (${done}/${total}).`;
+    return this.stage === 1 ? COPY.s1 : this.stage === 2 ? COPY.s2 : COPY.s3;
   }
 
   private drawApertureAndOrbitalArc(c2d: CanvasRenderingContext2D, w: number, h: number): void {

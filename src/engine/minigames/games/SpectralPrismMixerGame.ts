@@ -701,31 +701,7 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
       tintAlpha: 0.52,
     });
 
-    // Subtle diegetic optical glass prism dispersion fan above Observed strip (desktop)
-    if (!compact) {
-      c2d.save();
-      const apexX = w * 0.5;
-      const apexY = topY - 38;
-      c2d.strokeStyle = 'rgba(220, 238, 255, 0.24)';
-      c2d.fillStyle = 'rgba(130, 180, 224, 0.06)';
-      c2d.lineWidth = 1;
-      c2d.beginPath();
-      c2d.moveTo(apexX, apexY);
-      c2d.lineTo(apexX - 18, apexY + 20);
-      c2d.lineTo(apexX + 18, apexY + 20);
-      c2d.closePath();
-      c2d.fill();
-      c2d.stroke();
-
-      c2d.strokeStyle = 'rgba(196, 222, 248, 0.12)';
-      c2d.beginPath();
-      c2d.moveTo(apexX - 16, apexY + 20);
-      c2d.lineTo(barX + barW * 0.08, topY - 12);
-      c2d.moveTo(apexX + 16, apexY + 20);
-      c2d.lineTo(barX + barW * 0.92, topY - 12);
-      c2d.stroke();
-      c2d.restore();
-    }
+    // Clean spectral strip composition (removed vestigial floating prism icon)
 
     // Subtle vertical resonance beams linking aligned spectral lines between top & bottom strips
     c2d.save();
@@ -798,11 +774,14 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
       }
 
       const active = this.selectedElements.has(el.id);
-      c2d.fillStyle = active ? `rgba(${this.palette.accentRgb}, 0.2)` : 'rgba(7, 13, 22, 0.84)';
-      c2d.strokeStyle = active ? el.color : 'rgba(186, 214, 240, 0.22)';
-      c2d.lineWidth = active ? 2 : 1.1;
+      c2d.fillStyle = active ? `rgba(${this.palette.accentRgb}, 0.18)` : 'rgba(6, 12, 20, 0.62)';
+      c2d.strokeStyle = active ? el.color : 'rgba(186, 214, 240, 0.18)';
+      c2d.lineWidth = active ? 1.8 : 0.9;
       c2d.fillRect(tx, tileY, tileW, tileH);
-      c2d.strokeRect(tx, tileY, tileW, tileH);
+      c2d.beginPath();
+      c2d.moveTo(tx, tileY); c2d.lineTo(tx + tileW, tileY);
+      c2d.moveTo(tx, tileY + tileH); c2d.lineTo(tx + tileW, tileY + tileH);
+      c2d.stroke();
 
       // Stacked Symbol + Name (never overflows narrow mobile tiles!)
       c2d.font = `700 ${compact ? 12 : 13.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
@@ -946,7 +925,7 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
             cy: lockCy,
             radius: lockRadius,
             progress01: this.lockHoldSec / this.lockHoldTargetSec,
-            label: `LOCKED ${Math.round((this.lockHoldSec / this.lockHoldTargetSec) * 100)}%`,
+            label: `LOCKED ${Math.min(100, Math.round((this.lockHoldSec / this.lockHoldTargetSec) * 100))}%`,
           }
         : undefined
     );
@@ -979,13 +958,12 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
   }
 
   protected onAllStagesCleared(): void {
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
-    this.finishSuccess({
-      accuracy: 0.96,
+    this.finishWithMastery({
       proofFragmentSuffix: 'prism',
       dossierSnippet: fillCopy(COPY.dossier, { variant: this.activeVariant?.label ?? 'Spectrograph', target: this.ctx.targetName }),
-      telemetrySummary: `Spectrograph Lock 96% · z=${this.targetZ >= 0 ? '+' : ''}${this.targetZ.toFixed(3)} · ${totalSec.toFixed(1)}s`,
+      telemetrySummary: `Spectrograph Lock · z=${this.targetZ >= 0 ? '+' : ''}${this.targetZ.toFixed(3)} · ${this.elapsedSec.toFixed(1)}s`,
       physicalPrinciple: COPY.principle,
+      thresholds: { maxCleanMistakes: 3, mistakePenalty: 0.05 },
     });
   }
 

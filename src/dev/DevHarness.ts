@@ -247,7 +247,7 @@ export class DevHarness {
                 </div>
                 <div class="qa-card-title" style="margin-top:12px;">DIRECTOR STUDIOS</div>
                 <div class="qa-btn-row">
-                  <a class="qa-btn primary" href="?endgamestudio=1" style="text-decoration:none;">Anomaly &amp; Endgame Studio</a>
+                  <a class="qa-btn primary" href="?minigamestudio=1" style="text-decoration:none;">Minigame Studio (21)</a><a class="qa-btn primary" href="?endgamestudio=1" style="text-decoration:none;">Anomaly &amp; Endgame Studio</a>
                   <a class="qa-btn" href="?dreamstudio=1" style="text-decoration:none;">Dream Studio</a>
                   <a class="qa-btn" href="?studio=1" style="text-decoration:none;">Cast Studio</a>
                 </div>

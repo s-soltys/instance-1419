@@ -1038,12 +1038,11 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
 
   protected override onAllStagesCleared(): void {
     const avgAcc = clamp(this.accCount > 0 ? this.accSum / this.accCount : 0.94, 0.74, 1.0);
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
-    this.finishSuccess({
-      accuracy: avgAcc,
+    this.finishWithMastery({
+      basePrecision01: avgAcc,
       proofFragmentSuffix: 'lens',
       dossierSnippet: fillCopy(COPY.dossier, { tag: this.variantCfg.shearTag, target: this.ctx.targetName }),
-      telemetrySummary: `${this.activeVariant?.label ?? 'Lens'} · Clarity ${(avgAcc * 100).toFixed(0)}% · ${totalSec.toFixed(1)}s`,
+      telemetrySummary: `${this.activeVariant?.label ?? 'Lens'} · Clarity ${(avgAcc * 100).toFixed(0)}%`,
       physicalPrinciple: COPY.principle,
     });
   }

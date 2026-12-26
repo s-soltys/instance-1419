@@ -1,5 +1,6 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
+import { drawMachinedBezelHandle, drawZeissBezel } from '../render/OpticalBezelWidgets';
 import { drawOpticalStar } from '../render/StarPSFAtlas';
 import { angleDiffRad, clamp } from '../tactilePhysics';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
@@ -612,16 +613,18 @@ export class PolarizationFilterGame extends BaseCosmicMinigame {
     c2d.stroke();
     c2d.setLineDash?.([]);
 
+    drawZeissBezel(c2d, cx, cy, lensR + 4, this.palette.accentHex, {
+      alpha: 0.48,
+      tickCount: 72,
+      majorEvery: 6,
+      innerRingOffset: 0,
+      degreeLabels: !compact,
+      lineWidth: 1.0,
+    });
     for (let side = -1; side <= 1; side += 2) {
       const gx = cx + cosA * (lensR + 2) * side;
       const gy = cy + sinA * (lensR + 2) * side;
-      c2d.fillStyle = '#07101c';
-      c2d.strokeStyle = this.palette.accentHex;
-      c2d.lineWidth = 1.8;
-      c2d.beginPath();
-      c2d.arc(gx, gy, 6.5, 0, Math.PI * 2);
-      c2d.fill();
-      c2d.stroke();
+      drawMachinedBezelHandle(c2d, gx, gy, 8.5, this.palette.accentHex, { active: false });
     }
 
     // Position Angle (0°–180° modulo pi) + Cold H% Stokes Q/U telemetry readout
@@ -634,7 +637,7 @@ export class PolarizationFilterGame extends BaseCosmicMinigame {
     const header = this.profile.showNumericDeltas
       ? `${this.scenario.labelTag} · PA ${paDeg.toFixed(1)}° · Q=${stokesQ.toFixed(2)} U=${stokesU.toFixed(2)}`
       : `${this.scenario.labelTag} · ANALYZER PA ${paDeg.toFixed(0)}°`;
-    c2d.fillText(header, cx, compact ? cy - lensR - 12 : cy - lensR - 16);
+    c2d.fillText(header, cx, compact ? cy - lensR - 18 : cy - lensR - 22);
     c2d.restore();
 
     this.drawSharedOverlays(c2d, w, h);
@@ -670,12 +673,10 @@ export class PolarizationFilterGame extends BaseCosmicMinigame {
   }
 
   protected onAllStagesCleared(): void {
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
-    this.finishSuccess({
-      accuracy: 0.96,
+    this.finishWithMastery({
       proofFragmentSuffix: 'polar',
       dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName, planes: this.planes.length }),
-      telemetrySummary: `Malus Filter Lock 96% · ${this.planes.length} Planes · ${totalSec.toFixed(1)}s`,
+      telemetrySummary: `Malus Filter Lock · ${this.planes.length} Planes · ${this.elapsedSec.toFixed(1)}s`,
       physicalPrinciple: COPY.principle,
     });
   }

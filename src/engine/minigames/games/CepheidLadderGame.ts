@@ -1,8 +1,12 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { drawSoftGalaxyHalo } from '../render/InstrumentSprites';
+import { drawZeissBezel } from '../render/OpticalCraftPrimitives';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import { drawLimbDarkenedStar, drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
+
+const COPY = instrumentCopy('cepheid_ladder');
 import { clamp, lerp } from '../tactilePhysics';
 import type {
   CosmicPlateId,
@@ -565,7 +569,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
       if (!tempoMatched) {
         this.spawnPulseRing(
           this.width * 0.5,
-          this.compact ? this.height * 0.51 : this.height * 0.52,
+          (this.compact ? this.height * 0.52 : this.height * 0.53) - (this.compact ? 14 : 26),
           this.palette.accentHex
         );
         this.ctx.audio?.playStereoSonarEcho?.(0, 0.52, targ.pitchHz);
@@ -601,12 +605,12 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
 
   protected onAllStagesCleared(): void {
     const dMpc = this.distMpcFrom01(this.targetDist).toFixed(1);
-    this.finishSuccess({
-      accuracy: 0.96,
+    this.finishWithMastery({
       proofFragmentSuffix: 'cepheid',
-      dossierSnippet: `Period-Luminosity standard candles calibrated (${this.variantProfile.galaxyLabel}, ${dMpc} Mpc) on the Split-Mirror Photometer for ${this.ctx.targetName}.`,
+      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
       telemetrySummary: `Distance Rung ${dMpc} Mpc · ${this.elapsedSec.toFixed(1)}s`,
       physicalPrinciple: 'Leavitt Period-Luminosity Law, Kappa-Mechanism Pulsation & Inverse-Square Photometry',
+      thresholds: { maxCleanMistakes: 2, mistakePenalty: 0.08 },
     });
   }
 
@@ -621,73 +625,33 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
 
   protected getPromptText(): string {
     if (this.selectedRefIdx !== this.targetRefIdx) {
-      return this.variantProfile.hasOvertoneDecoy && this.stage >= 2
-        ? 'Compare sawtooth sparkline shape & beat cadence (avoid smooth sinusoidal overtone) to select the matching Cepheid.'
-        : 'Compare the asymmetric Cepheid light-curve sparklines & beat cadence to select the matching Standard Candle above.';
+      return this.stage === 1 ? COPY.s1 : this.stage === 2 ? COPY.s2 : COPY.s3;
     }
-    if (this.stage === 3) {
-      return 'Split-Mirror active! Slide the light curve or left Y-axis Mpc rail & right Y-axis IR rail until curves & disks match.';
-    }
-    return 'Split-Mirror active! Drag the candidate light curve or left Y-axis Mpc rail flush onto the Reference template.';
+    return 'Slide the curve or distance rail until both waves overlap.';
   }
 
-  private drawSparkline(
-    c2d: CanvasRenderingContext2D,
-    cx: number,
-    yTop: number,
-    freqHz: number,
-    phaseOffset: number,
-    isOvertone: boolean,
-    color: string,
-    wSpark: number,
-    hSpark: number
-  ): void {
+  private drawSparkline(c2d: CanvasRenderingContext2D, cx: number, yTop: number, freqHz: number, phaseOffset: number, isOvertone: boolean, color: string, wSpark: number, hSpark: number): void {
     const x0 = cx - wSpark * 0.5;
-    const padX = 5;
-    const padY = 4;
     c2d.save();
-    // Recessed Zeiss micro-oscilloscope viewport
     c2d.fillStyle = 'rgba(4, 9, 17, 0.72)';
     c2d.strokeStyle = 'rgba(188, 220, 248, 0.2)';
     c2d.lineWidth = 0.9;
-    c2d.fillRect(x0 - padX, yTop - padY, wSpark + padX * 2, hSpark + padY * 2);
-    c2d.strokeRect(x0 - padX, yTop - padY, wSpark + padX * 2, hSpark + padY * 2);
-
-    // Subtle phase baseline + center tick
+    c2d.fillRect(x0 - 8, yTop - 7, wSpark + 16, hSpark + 14);
+    c2d.strokeRect(x0 - 8, yTop - 7, wSpark + 16, hSpark + 14);
     c2d.strokeStyle = 'rgba(200, 224, 248, 0.14)';
     c2d.lineWidth = 0.75;
+    c2d.beginPath(); c2d.moveTo(x0, yTop + hSpark * 0.5); c2d.lineTo(x0 + wSpark, yTop + hSpark * 0.5); c2d.moveTo(cx, yTop); c2d.lineTo(cx, yTop + hSpark); c2d.stroke();
+    c2d.strokeStyle = color; c2d.globalAlpha = 0.92; c2d.lineWidth = this.compact ? 1.3 : 1.7;
     c2d.beginPath();
-    c2d.moveTo(x0, yTop + hSpark * 0.5);
-    c2d.lineTo(x0 + wSpark, yTop + hSpark * 0.5);
-    c2d.moveTo(cx, yTop);
-    c2d.lineTo(cx, yTop + hSpark);
-    c2d.stroke();
-
-    c2d.strokeStyle = color;
-    c2d.globalAlpha = 0.88;
-    c2d.lineWidth = this.compact ? 1.2 : 1.45;
-    c2d.beginPath();
-    const steps = 26;
-    let tipX = x0 + wSpark;
-    let tipY = yTop + hSpark * 0.5;
-    for (let i = 0; i <= steps; i++) {
-      const u = i / steps;
-      const t = this.elapsedSec - (1 - u) * 1.45;
-      const val = evalCepheidWave(t * freqHz + phaseOffset, isOvertone);
-      const px = x0 + u * wSpark;
-      const py = yTop + hSpark - val * hSpark;
-      if (i === 0) c2d.moveTo(px, py);
-      else c2d.lineTo(px, py);
-      tipX = px;
-      tipY = py;
+    let tipX = x0 + wSpark; let tipY = yTop + hSpark * 0.5;
+    for (let i = 0; i <= 32; i++) {
+      const u = i / 32;
+      const val = evalCepheidWave((this.elapsedSec - (1 - u) * 1.45) * freqHz + phaseOffset, isOvertone);
+      tipX = x0 + u * wSpark; tipY = yTop + hSpark - val * hSpark;
+      if (i === 0) c2d.moveTo(tipX, tipY); else c2d.lineTo(tipX, tipY);
     }
     c2d.stroke();
-
-    c2d.fillStyle = '#ffffff';
-    c2d.globalAlpha = 0.9;
-    c2d.beginPath();
-    c2d.arc(tipX, tipY, 1.8, 0, Math.PI * 2);
-    c2d.fill();
+    c2d.fillStyle = '#fff'; c2d.beginPath(); c2d.arc(tipX, tipY, 2, 0, Math.PI * 2); c2d.fill();
     c2d.restore();
   }
 
@@ -931,63 +895,60 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
     }
     c2d.restore();
 
-    // Top Row: Reference Standard-Candle Cepheids + ALWAYS-VISIBLE Sparklines (including 844x390!)
-    const refY = compact ? Math.max(70, h * 0.18) : h * 0.2;
-    const spanW = Math.min(w * 0.78, this.refs.length * (compact ? 156 : 184));
+    // Top Row: Calibrated Zeiss Reference Glass Comparator Plates + Wide Readable Sparklines
+    const refY = compact ? Math.max(62, h * 0.17) : h * 0.22;
+    const spanW = Math.min(w * 0.84, this.refs.length * (compact ? 176 : 246));
     const startX = (w - spanW) * 0.5 + spanW / (this.refs.length * 2);
     const stepX = spanW / this.refs.length;
-    const sparkW = compact ? 38 : 58;
-    const sparkH = compact ? 10 : 14;
+    const sparkW = compact ? 74 : 132;
+    const sparkH = compact ? 18 : 30;
 
     for (let i = 0; i < this.refs.length; i++) {
       const r = this.refs[i];
       r.x = startX + i * stepX;
       r.y = refY;
       const wave = evalCepheidWave(this.elapsedSec * r.freqHz + r.phaseOffset, r.isOvertone);
-      const pulseScale = 0.72 + 0.34 * wave;
+      const pulseScale = 0.74 + 0.34 * wave;
       const selected = this.selectedRefIdx === r.idx;
       const hovered = this.hoveredRefIdx === r.idx;
       const isCorrect = r.idx === this.targetRefIdx;
-      const col = selected ? (isCorrect ? this.palette.lockHex : '#ff8b5e') : this.palette.secondaryHex;
+      const col = selected ? (isCorrect ? this.palette.lockHex : '#ff8b5e') : hovered ? this.palette.accentHex : this.palette.secondaryHex;
 
-      // Subtle clickable bracket ring so player immediately sees refs are interactive
+      // Glass reference plate backing framing star + wide oscilloscope as one optical unit
+      const plateW = sparkW + (compact ? 28 : 42);
+      const plateH = compact ? 74 : 118;
       c2d.save();
-      c2d.strokeStyle = selected ? col : hovered ? this.palette.accentHex : 'rgba(200, 224, 248, 0.2)';
-      c2d.lineWidth = selected ? 1.8 : 1;
-      if (!selected && typeof c2d.setLineDash === 'function') c2d.setLineDash([4, 5]);
+      c2d.fillStyle = hovered || selected ? 'rgba(12, 20, 32, 0.78)' : 'rgba(6, 11, 20, 0.62)';
+      c2d.strokeStyle = selected ? col : hovered ? `rgba(${this.palette.accentRgb}, 0.66)` : 'rgba(186, 218, 244, 0.22)';
+      c2d.lineWidth = selected ? 1.5 : 1;
       c2d.beginPath();
-      c2d.arc(r.x, r.y, compact ? 17 : 22, 0, Math.PI * 2);
+      c2d.roundRect?.(r.x - plateW * 0.5, r.y - (compact ? 18 : 30), plateW, plateH, 5);
+      if (!c2d.roundRect) c2d.rect(r.x - plateW * 0.5, r.y - (compact ? 18 : 30), plateW, plateH);
+      c2d.fill();
       c2d.stroke();
-      if (typeof c2d.setLineDash === 'function') c2d.setLineDash([]);
       c2d.restore();
 
       // Photorealistic PSF Cepheid shifting hotter (F) at peak and warmer (K) at trough!
-      const starR = clamp(r.baseRadius * (compact ? 0.44 : 0.58) * pulseScale, 3.8, compact ? 8.5 : 11.5);
+      const starR = clamp(r.baseRadius * (compact ? 0.48 : 0.66) * pulseScale, 4.2, compact ? 9.5 : 13);
       const peakCls: SpectralClass = selected ? (isCorrect ? 'LOCK' : 'ALERT') : wave > 0.55 ? 'F' : 'K';
       drawOpticalStar(c2d, r.x, r.y, starR, {
         spectralClass: peakCls,
         spikes: 6,
-        alpha: 0.68 + wave * 0.32,
+        alpha: 0.72 + wave * 0.28,
         vibeMode: this.palette.mode,
       });
 
-      // Text label positioned cleanly BELOW spike envelope (zero PSF spike intersection!)
-      const labelY = r.y + (compact ? 25 : 33);
+      const labelY = r.y + (compact ? 20 : 28);
       c2d.save();
       c2d.font = compact
         ? '600 8.5px ui-monospace, SFMono-Regular, Menlo, monospace'
-        : '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        : '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
       c2d.fillStyle = col;
       c2d.textAlign = 'center';
-      c2d.fillText(`${i + 1}·${r.label}`, r.x, labelY);
-      if (!compact && this.profile.showNumericDeltas) {
-        c2d.font = '500 8px ui-monospace, SFMono-Regular, Menlo, monospace';
-        c2d.fillStyle = 'rgba(186, 214, 240, 0.62)';
-        c2d.fillText(`M=${r.absMagV.toFixed(1)}`, r.x, labelY + 10);
-      }
+      c2d.fillText(`${i + 1} · ${r.label}`, r.x, labelY);
       c2d.restore();
 
-      const sparkTop = labelY + (compact ? 4 : this.profile.showNumericDeltas ? 14 : 6);
+      const sparkTop = labelY + (compact ? 6 : 11);
       this.drawSparkline(c2d, r.x, sparkTop, r.freqHz, r.phaseOffset, r.isOvertone, col, sparkW, sparkH);
     }
 
@@ -1169,23 +1130,52 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
       // Welded Cepheid Light-Curve Photometry Plot with left Y-axis Distance rail & right Y-axis IR rail
       this.drawPhotometricLightCurvePlot(c2d, lay, targ.freqHz, deltaEbv, openEase);
     } else {
-      // Phase A: Unknown Distant Cepheid pulsing at center + sparkline safely below PSF spikes
-      const targetR = clamp(targ.baseRadius * (compact ? 0.56 : 0.72) * tPulse, 5, compact ? 11 : 14);
-      drawOpticalStar(c2d, cx, cy, targetR, {
+      // Phase A: Large Zeiss Photometer Primary Scope + Wide Live Oscilloscope (cleanly separated on mobile!)
+      const scopeR = compact ? 28 : 54;
+      const scopeY = compact ? h * 0.56 : cy - 26;
+      drawZeissBezel(c2d, cx, scopeY, scopeR, this.palette.accentHex, {
+        alpha: 0.52,
+        tickCount: 36,
+        majorEvery: 9,
+        innerRingOffset: 4,
+      });
+      const targetR = clamp(targ.baseRadius * (compact ? 0.52 : 0.85) * tPulse, 5, compact ? 11 : 18);
+      drawOpticalStar(c2d, cx, scopeY, targetR, {
         spectralClass: tWave > 0.55 ? 'F' : 'K',
         spikes: 6,
-        alpha: 0.78 + tWave * 0.22,
+        alpha: 0.84 + tWave * 0.16,
         vibeMode: this.palette.mode,
       });
-
-      const labelY = cy + (compact ? 28 : 36);
+      const labelY = compact ? h * 0.67 : cy + 42;
       c2d.save();
-      c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c2d.font = `600 ${compact ? 9 : 10.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       c2d.fillStyle = this.palette.accentHex;
       c2d.textAlign = 'center';
       c2d.fillText(`UNKNOWN CEPHEID · ${this.variantProfile.galaxyLabel}`, cx, labelY);
       c2d.restore();
-      this.drawSparkline(c2d, cx, labelY + 6, targ.freqHz, 0, false, this.palette.accentHex, compact ? 52 : 76, compact ? 12 : 16);
+      const bigW = compact ? 220 : 340;
+      const bigH = compact ? 26 : 46;
+      this.drawSparkline(c2d, cx, labelY + (compact ? 8 : 14), targ.freqHz, 0, false, this.palette.accentHex, bigW, bigH);
+      // Hover ghost overlay directly on unknown oscilloscope so matching feels optical!
+      if (this.hoveredRefIdx !== null) {
+        const hr = this.refs[this.hoveredRefIdx];
+        if (hr) {
+          c2d.save();
+          c2d.strokeStyle = 'rgba(220, 240, 255, 0.45)';
+          c2d.setLineDash([4, 4]);
+          c2d.lineWidth = 1.4;
+          c2d.beginPath();
+          for (let i = 0; i <= 32; i++) {
+            const u = i / 32;
+            const v = evalCepheidWave((this.elapsedSec - (1 - u) * 1.45) * hr.freqHz + hr.phaseOffset, hr.isOvertone);
+            const px = cx - bigW * 0.5 + u * bigW;
+            const py = labelY + (compact ? 8 : 14) + bigH - v * bigH;
+            if (i === 0) c2d.moveTo(px, py); else c2d.lineTo(px, py);
+          }
+          c2d.stroke();
+          c2d.restore();
+        }
+      }
     }
 
     this.drawSharedOverlays(

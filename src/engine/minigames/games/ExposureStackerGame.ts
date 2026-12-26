@@ -351,6 +351,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
       );
     } else {
       this.inspectHintFlash = 1;
+      this.mastery.recordMistake();
       if (card.id >= 0 && card.id < this.wrongCardFlashes.length) {
         this.wrongCardFlashes[card.id] = 1.0;
       }
@@ -1082,13 +1083,12 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
   }
 
   protected onAllStagesCleared(): void {
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
-    this.finishSuccess({
-      accuracy: 0.96,
+    this.finishWithMastery({
       proofFragmentSuffix: 'exposure',
       dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
-      telemetrySummary: `Clean Stack SNR 18.0σ · ${totalSec.toFixed(1)}s`,
+      telemetrySummary: `Clean Stack SNR 18.0σ · ${this.elapsedSec.toFixed(1)}s`,
       physicalPrinciple: COPY.principle,
+      thresholds: { maxCleanMistakes: 1, mistakePenalty: 0.1 },
     });
   }
 

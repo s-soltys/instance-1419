@@ -1,9 +1,13 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { getPlateCanvasPair } from '../render/BackdropCachePipeline';
-import { drawSoftGalaxyHalo } from '../render/InstrumentSprites';
+import { drawRealGalaxyStamp, preloadGalaxyStamps } from '../render/GalaxyStampAtlas';
+import { drawFeatheredGalaxy, drawRingGalaxy, drawZeissBezel } from '../render/OpticalCraftPrimitives';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
 import { drawOpticalStar } from '../render/StarPSFAtlas';
+
+const COPY = instrumentCopy('horizon_seam_stitcher');
 import { angleDiffRad, clamp, lerp } from '../tactilePhysics';
 import type {
   CosmicPlateId,
@@ -115,6 +119,7 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
   protected onMount(): void {
     this.lockHoldTargetSec = 0.92;
     this.variantProfile = VARIANT_PROFILES[this.iterationIndex % VARIANT_PROFILES.length];
+    preloadGalaxyStamps();
   }
 
   private getPosTolPx(): number {
@@ -559,12 +564,12 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
   }
 
   protected onAllStagesCleared(): void {
-    this.finishSuccess({
-      accuracy: 0.96,
+    this.finishWithMastery({
       proofFragmentSuffix: 'horizonseam',
-      dossierSnippet: `Identical mirrored antipodal high-z galaxies overlapped 1:1 across 180.0° (93.0 Gly wall, offset 10 ly from Sol–Centauri) on ${this.ctx.targetName}.`,
-      telemetrySummary: `Antipodal Seam Correlation 96% · ${this.elapsedSec.toFixed(1)}s`,
+      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
+      telemetrySummary: `Antipodal Seam · ${this.elapsedSec.toFixed(1)}s`,
       physicalPrinciple: 'Antipodal Spherical Enclosure Projection Symmetry (Δ = 180.0° · 93.0 Gly)',
+      thresholds: { maxCleanMistakes: 2, maxCleanAssists: 2 },
     });
   }
 
@@ -574,23 +579,15 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
   }
 
   protected getPromptText(): string {
-    if (this.stage === 1) {
-      return 'Drag the translucent South-Sky comparison lens over the North Horizon until every distant galaxy overlaps 1:1.';
-    }
-    if (this.stage === 2) {
-      return 'Slide the South-Sky lens and turn its machined Zeiss rotation bezel (or Q/E / wheel) to fuse the cluster.';
-    }
-    if (this.isScaleActive()) {
-      return 'Flip MIRROR [M], turn the rotation bezel & drag the outer scale ring (Z/X) until all 6 galaxies lock.';
-    }
-    return this.variantProfile.hasForegroundDecoys
-      ? 'Flip MIRROR [M], rotate & slide the patch to lock the 6 repeating high-z galaxies (ignore non-repeating foreground stars).'
-      : 'Press MIRROR FLIP [M], rotate & slide the South-Sky patch until chiral spiral galaxies fuse 1:1 on the 93-BLY seam.';
+    if (this.stage === 1) return COPY.s1;
+    if (this.stage === 2) return COPY.s2;
+    return COPY.s3;
   }
 
   /**
-   * Draws a miniature procedural galaxy sprite (spiral with chiral arms, tilted lenticular,
-   * ring galaxy, or interacting dwarf pair) with ZERO per-frame gradients or shadowBlur.
+   * Renders a real feathered JWST/Hubble galaxy cutout stamp layered with subtle
+   * chiral spiral / ring optical structure so orientation & mirror flips stay crystal-clear
+   * while completely replacing cartoon wireframe squiggles.
    */
   private drawMiniGalaxy(
     c2d: CanvasRenderingContext2D,
@@ -605,102 +602,62 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
     alpha: number,
     isOverlayPlate: boolean
   ): void {
-    const r = g.size * scaleMul;
+    const r = Math.max(16, g.size * scaleMul * 1.48);
+    const stampIdx = g.morph === 'spiral' ? 0 : g.morph === 'ring' ? 1 : g.morph === 'lenticular' ? 2 : 4;
     c2d.save();
     c2d.translate(x, y);
     c2d.rotate(rotRad + g.tilt);
     c2d.scale(flipSignX, flipSignY);
 
-    // Pre-rendered luminous galactic halo beneath every miniature galaxy
-    drawSoftGalaxyHalo(c2d, 0, 0, r * 1.45, r * 1.05, 0, tintHex, alpha * 0.46);
-    c2d.globalAlpha = alpha;
+    // Real subtle JWST/Hubble photographic core (NO opaque round ball-bearing halo disc!)
+    drawRealGalaxyStamp(c2d, stampIdx, 0, 0, r * 1.15, {
+      alpha: alpha * (g.morph === 'lenticular' ? 0.16 : isOverlayPlate ? 0.28 : 0.34),
+      tintHex,
+      additive: true,
+    });
 
+    // Crisp feathered morphology cue so chiral winding & parity mirror flips remain unmistakable
     if (g.morph === 'spiral') {
-      // Multi-stroke tapered spiral arms with unambiguous chiral winding
-      c2d.strokeStyle = tintHex;
-      for (let arm = 0; arm < 2; arm++) {
-        c2d.lineWidth = isOverlayPlate ? 1.55 : 1.85;
-        c2d.beginPath();
-        const baseA = arm * Math.PI;
-        for (let step = 0; step <= 12; step++) {
-          const u = step / 12;
-          const a = baseA + g.spiralChirality * u * 2.25;
-          const rad = 1.6 + u * r * 1.2;
-          const px = Math.cos(a) * rad;
-          const py = Math.sin(a) * rad * 0.66;
-          if (step === 0) c2d.moveTo(px, py);
-          else c2d.lineTo(px, py);
-        }
-        c2d.stroke();
-      }
-      drawOpticalStar(c2d, 0, 0, r * 0.42, {
-        spectralClass: isOverlayPlate ? 'B' : g.spectralClass,
-        spikes: 0,
-        alpha: alpha * 0.92,
-        vibeMode: this.palette.mode,
-      });
-    } else if (g.morph === 'lenticular') {
-      // Edge-on galaxy disk + central dark dust lane slit
-      c2d.strokeStyle = tintHex;
-      c2d.lineWidth = 1.4;
-      if (typeof c2d.ellipse === 'function') {
-        c2d.beginPath();
-        c2d.ellipse(0, 0, r * 1.25, r * 0.34, 0, 0, Math.PI * 2);
-        c2d.stroke();
-      }
-      c2d.fillStyle = tintHex;
-      c2d.globalAlpha = alpha * 0.28;
-      if (typeof c2d.ellipse === 'function') {
-        c2d.beginPath();
-        c2d.ellipse(0, 0, r * 1.15, r * 0.28, 0, 0, Math.PI * 2);
-        c2d.fill();
-      }
-      c2d.globalAlpha = alpha * 0.9;
-      c2d.strokeStyle = '#040812';
-      c2d.lineWidth = 1.2;
-      c2d.beginPath();
-      c2d.moveTo(-r * 0.95, 0);
-      c2d.lineTo(r * 0.95, 0);
-      c2d.stroke();
-      drawOpticalStar(c2d, 0, 0, r * 0.34, {
-        spectralClass: isOverlayPlate ? 'A' : g.spectralClass,
-        spikes: 0,
-        alpha: alpha * 0.85,
-        vibeMode: this.palette.mode,
+      drawFeatheredGalaxy(c2d, 0, 0, {
+        radius: r * 0.95,
+        inclination: 0.72,
+        chirality: g.spiralChirality,
+        tintHex,
+        coreHex: isOverlayPlate ? '#e0f6ff' : '#fff0cc',
+        alpha: alpha * 0.76,
       });
     } else if (g.morph === 'ring') {
-      c2d.strokeStyle = tintHex;
-      c2d.lineWidth = 1.5;
-      if (typeof c2d.ellipse === 'function') {
-        c2d.beginPath();
-        c2d.ellipse(0, 0, r * 0.96, r * 0.62, 0, 0, Math.PI * 2);
-        c2d.stroke();
-      }
-      drawOpticalStar(c2d, 0, 0, r * 0.32, {
-        spectralClass: isOverlayPlate ? 'B' : g.spectralClass,
-        spikes: 0,
-        alpha: alpha * 0.9,
-        vibeMode: this.palette.mode,
-      });
-    } else {
-      // Interacting dwarf galaxy pair (asymmetric double-bulge with faint bridge)
-      c2d.strokeStyle = tintHex;
-      c2d.lineWidth = 1.1;
-      c2d.beginPath();
-      c2d.moveTo(-r * 0.55, -r * 0.15);
-      c2d.lineTo(r * 0.52, r * 0.18);
-      c2d.stroke();
-      drawOpticalStar(c2d, -r * 0.55, -r * 0.15, r * 0.4, {
-        spectralClass: isOverlayPlate ? 'B' : g.spectralClass,
-        spikes: 0,
-        alpha: alpha * 0.92,
-        vibeMode: this.palette.mode,
-      });
-      drawOpticalStar(c2d, r * 0.52, r * 0.18, r * 0.28, {
-        spectralClass: isOverlayPlate ? 'A' : 'K',
-        spikes: 0,
+      drawRingGalaxy(c2d, 0, 0, r * 0.92, 0, alpha * 0.82, tintHex, '#ffe4b8');
+    } else if (g.morph === 'lenticular') {
+      drawFeatheredGalaxy(c2d, 0, 0, {
+        radius: r * 1.05,
+        inclination: 0.34,
+        chirality: g.spiralChirality,
+        tintHex,
+        coreHex: isOverlayPlate ? '#e0f6ff' : '#ffdfad',
         alpha: alpha * 0.85,
-        vibeMode: this.palette.mode,
+      });
+      c2d.strokeStyle = 'rgba(4, 7, 13, 0.78)';
+      c2d.globalAlpha = alpha * 0.85;
+      c2d.lineWidth = 1.6;
+      c2d.beginPath();
+      c2d.moveTo(-r * 0.85, 0);
+      c2d.lineTo(r * 0.85, 0);
+      c2d.stroke();
+    } else {
+      drawFeatheredGalaxy(c2d, -r * 0.42, -r * 0.12, {
+        radius: r * 0.62,
+        inclination: 0.8,
+        chirality: 1,
+        tintHex,
+        alpha: alpha * 0.84,
+      });
+      drawFeatheredGalaxy(c2d, r * 0.46, r * 0.16, {
+        radius: r * 0.42,
+        inclination: 0.75,
+        chirality: -1,
+        tintHex: isOverlayPlate ? '#9de4ff' : '#ffd29a',
+        alpha: alpha * 0.76,
       });
     }
     c2d.restore();
@@ -776,12 +733,19 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
       }
     }
 
-    // North Horizon Subtle Astrometric Label
+    // North Horizon Zeiss reference bezel + label
+    drawZeissBezel(c2d, nCx, nCy, patchR, aligned ? this.palette.lockHex : '#ffd79b', {
+      alpha: aligned ? 0.52 : 0.24,
+      tickCount: 36,
+      majorEvery: 6,
+      innerRingOffset: 0,
+      lineWidth: 0.9,
+    });
     c2d.save();
     c2d.font = '600 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-    c2d.fillStyle = 'rgba(255, 224, 174, 0.72)';
+    c2d.fillStyle = 'rgba(255, 224, 174, 0.78)';
     c2d.textAlign = 'center';
-    c2d.fillText(this.variantProfile.raLabelNorth, nCx, nCy - patchR - 8);
+    c2d.fillText(this.variantProfile.raLabelNorth, nCx, nCy - patchR - 10);
     c2d.restore();
 
     // Draggable South-Sky Translucent Photographic Comparison Lens with optical-prism mirror flip squash!
@@ -1004,7 +968,7 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
 
     if (this.profile.showNumericDeltas && !compact) {
       c2d.fillStyle = aligned ? this.palette.lockHex : 'rgba(186, 224, 248, 0.68)';
-      c2d.fillText(`CORR ${Math.round(corr * 100)}% · 93.0 Gly`, pCx, pCy + badgeOffset + 11);
+      c2d.fillText(`CORR ${Math.round(corr * 100)}% · 93 BLY`, pCx, pCy + badgeOffset + 11);
     }
     c2d.restore();
 

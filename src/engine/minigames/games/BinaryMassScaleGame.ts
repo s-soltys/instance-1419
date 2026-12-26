@@ -1,6 +1,8 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
+const COPY = instrumentCopy('binary_mass_scale');
 import { drawLimbDarkenedStar, drawOpticalStar } from '../render/StarPSFAtlas';
 import { angleDiffRad, clamp, lerp } from '../tactilePhysics';
 import type {
@@ -821,14 +823,7 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
   }
 
   protected getPromptText(): string {
-    const m1Str = this.scenario.primaryMassSolar.toFixed(1);
-    if (this.stage === 1) {
-      return `Drag the companion star radially (or Up/Down) so the ${m1Str} M☉ star’s wobble hugs the dashed ring.`;
-    }
-    if (this.stage === 2) {
-      return `Scale the ${this.scenario.companionTitle} mass-halo ring (or Q/E / wheel) until wobble & cadence lock.`;
-    }
-    return `Drag companion radially onto the dashed track & scale the ${this.scenario.companionTitle} mass-halo ring (Q/E / wheel).`;
+    return this.stage === 1 ? COPY.s1 : this.stage === 2 ? COPY.s2 : COPY.s3;
   }
 
   private getParamTol(): number {
@@ -848,13 +843,11 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
   }
 
   protected onAllStagesCleared(): void {
-    const totalSec = Math.max(this.elapsedSec, (performance.now() - this.startedAt) / 1000);
     const m2 = this.getCompanionMassSolar(this.targetMass);
-    this.finishSuccess({
-      accuracy: 0.96,
+    this.finishWithMastery({
       proofFragmentSuffix: 'binary',
-      dossierSnippet: `Barycentric Keplerian balance (${this.activeVariant?.label ?? 'Binary'}: ${m2.toFixed(2)} M☉ ${this.scenario.companionTitle}) verified on ${this.ctx.targetName}.`,
-      telemetrySummary: `Mass Balance 96% · M₂=${m2.toFixed(2)} M☉ · ${totalSec.toFixed(1)}s`,
+      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
+      telemetrySummary: `Mass Balance · M₂=${m2.toFixed(2)} M☉ · ${this.elapsedSec.toFixed(1)}s`,
       physicalPrinciple: 'Barycenter Equilibrium (m₁r₁ = m₂r₂) & Binary Keplerian Third Law (ω ∝ √((M₁+M₂)/a³))',
     });
   }

@@ -1,6 +1,8 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
+import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
+const COPY = instrumentCopy('michelson_fringe');
 import { drawLimbDarkenedStar, drawOpticalStar } from '../render/StarPSFAtlas';
 import { clamp, lerp } from '../tactilePhysics';
 import type {
@@ -347,19 +349,10 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
   }
 
   protected onAllStagesCleared(): void {
-    const targetNoun =
-      this.variantProfile.targetKind === 'supergiant'
-        ? 'red supergiant angular photosphere'
-        : this.variantProfile.targetKind === 'disk_cavity'
-        ? 'protoplanetary inner disk cavity'
-        : this.variantProfile.targetKind === 'quasar_step'
-        ? 'anomalous right-angle quasar facet'
-        : 'hidden close binary pair';
-    this.finishSuccess({
-      accuracy: 0.96,
+    this.finishWithMastery({
       proofFragmentSuffix: 'michelson',
-      dossierSnippet: `Coherent Michelson interference fringes equalized at ${this.variantProfile.bandLabel}, resolving the ${targetNoun} on ${this.ctx.targetName}.`,
-      telemetrySummary: `Fringe Visibility 96% · ${this.elapsedSec.toFixed(1)}s`,
+      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
+      telemetrySummary: `Fringe Visibility · ${this.variantProfile.bandLabel} · ${this.elapsedSec.toFixed(1)}s`,
       physicalPrinciple: 'Michelson Optical Delay Interferometry & Gaussian White-Light Coherence Envelope',
     });
   }
@@ -371,14 +364,7 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
   }
 
   protected getPromptText(): string {
-    const toneAdj = this.palette.mode === 'cold' ? 'crisp cyan' : 'luminous';
-    if (this.stage === 1) {
-      return `Slide DELAY A along the trombone rail until the white-light packet snaps into ${toneAdj} coherent Haidinger fringes.`;
-    }
-    if (this.stage === 2) {
-      return `Actively track thermal mirror drift on DELAY A (watch visibility & audio beat) to hold coherent fringes locked.`;
-    }
-    return `Equalize both DELAY A (radial) & DELAY B (orthogonal) rails until the 2D interference lattice resolves the target.`;
+    return this.stage === 1 ? COPY.s1 : this.stage === 2 ? COPY.s2 : COPY.s3;
   }
 
   private drawResolvedTarget(
