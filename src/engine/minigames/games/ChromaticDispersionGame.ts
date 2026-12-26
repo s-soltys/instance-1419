@@ -1,6 +1,7 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
+import { uiCopy } from '../../../content';
 import { drawFullSpectrumFan, drawOrganicDustCloud } from '../render/OpticalCraftPrimitives';
 const COPY = instrumentCopy('light_dispersion');
 import { getAspectFieldBox } from '../core/vernierWidgets';
@@ -8,7 +9,7 @@ import { drawSpectralPrismFan } from '../render/InstrumentSprites';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
 import { drawOpticalStar } from '../render/StarPSFAtlas';
 import { angleDiffRad, clamp, lerp } from '../tactilePhysics';
-import type { CosmicPlateId, InstrumentFieldGuide, MinigameVariantSpec } from '../types';
+import type { CosmicPlateId, InstrumentFieldGuide, InstrumentHint, MinigameVariantSpec } from '../types';
 
 interface WavelengthBand {
   key: 'UV' | 'BLU' | 'VIS' | 'HA' | 'IR';
@@ -996,6 +997,14 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
   protected override onAllStagesCleared(): void {
     const avgAcc = clamp(this.accCount > 0 ? this.accSum / this.accCount : 0.93, 0.74, 1.0);
     this.finishWithMastery({ basePrecision01: avgAcc, proofFragmentSuffix: 'dispersion', dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }), telemetrySummary: `${this.activeVariant?.label ?? 'Prism'} · ${(avgAcc * 100).toFixed(0)}%`, physicalPrinciple: 'Cauchy Chromatic Refraction, Diffraction Gratings & Infrared Dust Penetration (Aλ ∝ λ⁻¹·⁷)' });
+  }
+
+  getHints(stage: number): readonly InstrumentHint[] {
+    const h = uiCopy.instrumentHints.dispersion;
+    return [
+      { afterSec: 20, text: h.rotate, applies: () => stage >= 1 && !this.verifySolved() },
+      { afterSec: 34, text: h.spread, applies: () => stage >= 2 && Math.abs(this.spread - this.targetSpread) > this.getSpreadTol() },
+    ];
   }
 
   getFieldGuide(): InstrumentFieldGuide {

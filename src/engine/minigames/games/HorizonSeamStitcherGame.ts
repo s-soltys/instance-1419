@@ -1,6 +1,7 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
+import { uiCopy } from '../../../content';
 import { getPlateCanvasPair } from '../render/BackdropCachePipeline';
 import { drawRealGalaxyStamp, preloadGalaxyStamps } from '../render/GalaxyStampAtlas';
 import { drawZeissBezel } from '../render/OpticalCraftPrimitives';
@@ -13,6 +14,7 @@ import type {
   CosmicPlateId,
   HudActionButtonSpec,
   InstrumentFieldGuide,
+  InstrumentHint,
   MinigameVariantSpec,
   SpectralClass,
 } from '../types';
@@ -974,6 +976,15 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
 
   protected override verifySolved(_stage: 1 | 2 | 3): boolean {
     return this.isAlignedNow();
+  }
+
+  getHints(stage: number): readonly InstrumentHint[] {
+    const h = uiCopy.instrumentHints.horizonSeam;
+    return [
+      { afterSec: 22, text: h.flipFirst, applies: () => stage === 3 && !this.isFlipMatched() },
+      { afterSec: 26, text: h.rotateNext, applies: () => stage >= 2 && this.isFlipMatched() && !this.isRotMatched() },
+      { afterSec: 36, text: h.scaleNext, applies: () => this.isScaleActive() && !this.isScaleMatched() },
+    ];
   }
 
   getFieldGuide(): InstrumentFieldGuide {

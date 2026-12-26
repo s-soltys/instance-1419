@@ -156,6 +156,24 @@
       "directionRed": "right, toward red",
       "directionBlue": "left, toward blue",
       "nudge": "A gap marker shows each line that's off. Keep the same elements and nudge the slider until every line turns green."
+    },
+    "horizonSeam": {
+      "flipFirst": "The spiral arms wind the wrong way. Press Mirror Flip so the left lens matches the right.",
+      "rotateNext": "The handedness matches. Turn the outer rim of the left lens until the top notch meets the green tick.",
+      "scaleNext": "On the outer ring, resize the left lens until the galaxy spacing matches the right."
+    },
+    "coronagraph": {
+      "centerMask": "Drag the black disc directly over the bright star until the ring lights up.",
+      "sizeSmall": "Light is still leaking past the rim. Drag the outer ring outward slightly to widen the disc.",
+      "sizeWide": "The disc is covering an inner planet. Pull the outer ring inward slightly to reveal it."
+    },
+    "dispersion": {
+      "rotate": "Drag the prism to sweep both beams together toward the open rings.",
+      "spread": "Drag along the outer curved arc to widen or narrow the fan between red and violet."
+    },
+    "radio": {
+      "crossBeams": "Drag each parabolic dish until its glowing cone points straight across the pulsing beacon.",
+      "ghostHint": "Ignore the faint dashed echo — lock every dish on the brightest ringed hotspot."
     }
   },
   "instruments": {

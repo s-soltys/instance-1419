@@ -11,10 +11,12 @@ import { clamp, lerp } from '../tactilePhysics';
 import type {
   CosmicPlateId,
   InstrumentFieldGuide,
+  InstrumentHint,
   MinigameVariantSpec,
   SpectralClass,
 } from '../types';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
+import { uiCopy } from '../../../content';
 
 const COPY = instrumentCopy('coronagraph_mask');
 
@@ -874,23 +876,16 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
   }
 
   protected onAllStagesCleared(): void {
-    this.finishWithMastery({
-      proofFragmentSuffix: 'coronagraph',
-      dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }),
-      telemetrySummary: `Contrast 10^-6.2 · IWA ${lerp(0.14, 0.64, this.maskSize01).toFixed(2)}" · ${this.elapsedSec.toFixed(1)}s`,
-      physicalPrinciple: COPY.principle,
-      thresholds: { maxCleanMistakes: 2, mistakePenalty: 0.06 },
-    });
+    this.finishWithMastery({ proofFragmentSuffix: 'coronagraph', dossierSnippet: fillCopy(COPY.dossier, { target: this.ctx.targetName }), telemetrySummary: `Contrast 10^-6.2 · IWA ${lerp(0.14, 0.64, this.maskSize01).toFixed(2)}" · ${this.elapsedSec.toFixed(1)}s`, physicalPrinciple: COPY.principle, thresholds: { maxCleanMistakes: 2, mistakePenalty: 0.06 } });
   }
 
-  getFieldGuide(): InstrumentFieldGuide {
-    return {
-      title: this.title,
-      physicalPrinciple: COPY.principle,
-      goalSummary: COPY.goal,
-      controlsDesktop: COPY.controlsDesktop,
-      controlsTouch: COPY.controlsTouch,
-      warmthEffect: COPY.warmth,
-    };
+  getHints(_stage: number): readonly InstrumentHint[] {
+    const h = uiCopy.instrumentHints.coronagraph;
+    return [
+      { afterSec: 20, text: h.centerMask, applies: () => !this.servoLocked },
+      { afterSec: 24, text: h.sizeSmall, applies: () => this.getMaskSizeStatus() === 'too_small' },
+      { afterSec: 24, text: h.sizeWide, applies: () => this.getMaskSizeStatus() === 'too_wide' },
+    ];
   }
+  getFieldGuide(): InstrumentFieldGuide { return { title: this.title, physicalPrinciple: COPY.principle, goalSummary: COPY.goal, controlsDesktop: COPY.controlsDesktop, controlsTouch: COPY.controlsTouch, warmthEffect: COPY.warmth }; }
 }

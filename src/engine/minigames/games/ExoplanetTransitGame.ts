@@ -823,13 +823,13 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     c2d.arc(x, y, 1.9, 0, Math.PI * 2);
     c2d.fill();
 
-    // Subtle radial caliper bracket tick
+    // Subtle radial caliper bracket tick + outward drag chevron
     c2d.strokeStyle = col;
     c2d.globalAlpha = 0.72;
     c2d.lineWidth = 1.2;
     c2d.beginPath();
-    c2d.moveTo(x + side * 6, y);
-    c2d.lineTo(x + side * 12, y);
+    c2d.moveTo(x + side * 6, y); c2d.lineTo(x + side * 12, y);
+    c2d.moveTo(x + side * 9, y - 3); c2d.lineTo(x + side * 12, y); c2d.lineTo(x + side * 9, y + 3);
     c2d.stroke();
     c2d.globalAlpha = 1;
 

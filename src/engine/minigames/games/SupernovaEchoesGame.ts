@@ -597,18 +597,19 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
       const waveR = 20 + Math.sqrt(waveT) * (bounds.maxR * 1.04);
       const hitGlow = clamp(1 - Math.abs(waveR - pos.cloudR) / 48, 0.22, 1);
 
-      // Uniform interstellar dust cloud tint & alpha regardless of isDecoy (ZERO visual color spoiler!)
-      const dustTint = arc.pingResonanceFlash > 0.35 ? '#7ad4b6' : '#6ca4c8';
-      const puffAlpha = 0.28 + hitGlow * 0.34 + arc.pingResonanceFlash * 0.3;
-      drawSoftDustPuff(c2d, pos.px, pos.py, this.compact ? 38 : 54, dustTint, puffAlpha);
-      drawSoftDustPuff(
-        c2d,
-        pos.px + arc.puffOffsetX,
-        pos.py + arc.puffOffsetY,
-        this.compact ? 26 : 36,
-        '#d6eeff',
-        0.16 + hitGlow * 0.24 + arc.pingResonanceFlash * 0.28
-      );
+      // Tangentially stretched wispy interstellar dust sheets (ZERO circular spotlight orbs!)
+      const dustTint = arc.pingResonanceFlash > 0.35 ? '#7ad4b6' : '#7baed0';
+      const puffAlpha = 0.24 + hitGlow * 0.28 + arc.pingResonanceFlash * 0.26;
+      const wispW = this.compact ? 42 : 62;
+      const wispH = this.compact ? 16 : 24;
+      c2d.save();
+      c2d.translate(pos.px, pos.py);
+      c2d.rotate(arc.angle + Math.PI * 0.5);
+      c2d.scale(1, wispH / wispW);
+      drawSoftDustPuff(c2d, 0, 0, wispW, dustTint, puffAlpha);
+      drawSoftDustPuff(c2d, wispW * 0.28, arc.puffOffsetY * 0.4, wispW * 0.62, '#c8e4f6', puffAlpha * 0.62);
+      drawSoftDustPuff(c2d, -wispW * 0.24, -arc.puffOffsetY * 0.35, wispW * 0.54, '#a2cce8', puffAlpha * 0.48);
+      c2d.restore();
 
       // Local SHORT curvature-normal stub vector during TEST PING on ALL clouds (including decoy!)
       // Length ~0.35*cloudR so player visually extends converging normals — ZERO spoiler lines to (cx, cy)!

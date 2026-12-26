@@ -357,7 +357,7 @@ export function drawOrganicDustCloud(
   // Silky feathered multi-lobe molecular dust cloud (ZERO sharp polygonal corners!)
   if (typeof c2d.createRadialGradient === 'function') {
     const defs = [
-      { ox: 0, oy: 0, r: 1.5, c0: `rgba(${rimRgb}, ${(0.28 * alpha).toFixed(3)})`, c1: `rgba(${rimRgb}, ${(0.1 * alpha).toFixed(3)})` },
+      { ox: 0, oy: 0, r: 1.56, c0: `rgba(${rimRgb}, ${(0.42 * alpha).toFixed(3)})`, c1: `rgba(${rimRgb}, ${(0.18 * alpha).toFixed(3)})` },
       { ox: -0.26, oy: -0.18, r: 0.96, c0: `rgba(18, 9, 6, ${(0.88 * alpha).toFixed(3)})`, c1: `rgba(28, 14, 9, ${(0.42 * alpha).toFixed(3)})` },
       { ox: 0.28, oy: 0.16, r: 0.88, c0: `rgba(12, 6, 5, ${(0.9 * alpha).toFixed(3)})`, c1: `rgba(22, 11, 8, ${(0.38 * alpha).toFixed(3)})` },
       { ox: -0.04, oy: 0.28, r: 0.78, c0: `rgba(8, 4, 4, ${(0.84 * alpha).toFixed(3)})`, c1: `rgba(16, 8, 6, ${(0.32 * alpha).toFixed(3)})` },

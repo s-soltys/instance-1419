@@ -2,6 +2,7 @@ import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawFeatheredRadioLobe, drawOutwardRadarWavefronts } from '../render/InstrumentSprites';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
+import { uiCopy } from '../../../content';
 import { drawZeissBezel } from '../render/OpticalBezelWidgets';
 import { drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 const COPY = instrumentCopy('radio_triangulation');
@@ -10,6 +11,7 @@ import { angleDiffRad, clamp, lerp, SpringActuator, wrapAngleRad } from '../tact
 import type {
   CosmicPlateId,
   InstrumentFieldGuide,
+  InstrumentHint,
   MinigameVariantSpec,
 } from '../types';
 
@@ -939,18 +941,11 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
     });
   }
 
+  getHints(stage: number): readonly InstrumentHint[] {
+    const h = uiCopy.instrumentHints.radio;
+    return [{ afterSec: 20, text: h.crossBeams, applies: () => this.cachedAvgClose < 0.85 }, { afterSec: 36, text: h.ghostHint, applies: () => stage !== 2 && this.ghosts.some((g) => !g.rejected) }];
+  }
   getFieldGuide(): InstrumentFieldGuide {
-    return {
-      title: this.title,
-      physicalPrinciple:
-        'Very Long Baseline Interferometry (VLBI) links distant radio dishes so baseline separation B yields ultra-sharp resolution θ ≈ λ/B while cancelling single-dish multipath ghosts.',
-      goalSummary:
-        'Aim perimeter parabolic dishes to reject false echoes and converge correlated beams on stationary and drifting radio beacons.',
-      controlsDesktop:
-        'Drag any perimeter dish or its beam inside the circle; Tab switches dishes, ArrowLeft/Right slews aim.',
-      controlsTouch: 'Touch-drag any rim dish or sweep its beam toward the radio beacon.',
-      warmthEffect:
-        'Warm H% broadens beam capture pockets; Cold H% narrows interferometric lobes and reveals baseline chord metrics.',
-    };
+    return { title: this.title, physicalPrinciple: 'Very Long Baseline Interferometry (VLBI) links distant radio dishes so baseline separation B yields ultra-sharp resolution θ ≈ λ/B while cancelling single-dish multipath ghosts.', goalSummary: 'Aim perimeter parabolic dishes to reject false echoes and converge correlated beams on stationary and drifting radio beacons.', controlsDesktop: 'Drag any perimeter dish or its beam inside the circle; Tab switches dishes, ArrowLeft/Right slews aim.', controlsTouch: 'Touch-drag any rim dish or sweep its beam toward the radio beacon.', warmthEffect: 'Warm H% broadens beam capture pockets; Cold H% narrows interferometric lobes and reveals baseline chord metrics.' };
   }
 }

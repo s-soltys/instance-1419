@@ -622,9 +622,10 @@ export class PolarizationFilterGame extends BaseCosmicMinigame {
       lineWidth: 1.0,
     });
     for (let side = -1; side <= 1; side += 2) {
-      const gx = cx + cosA * (lensR + 2) * side;
-      const gy = cy + sinA * (lensR + 2) * side;
-      drawMachinedBezelHandle(c2d, gx, gy, 8.5, this.palette.accentHex, { active: false });
+      const aH = this.polarizerAngle + (side < 0 ? Math.PI : 0);
+      drawMachinedBezelHandle(c2d, cx + cosA * (lensR + 2) * side, cy + sinA * (lensR + 2) * side, 8.5, this.palette.accentHex, { active: false });
+      c2d.strokeStyle = this.palette.accentHex; c2d.globalAlpha = 0.5; c2d.lineWidth = 1.1;
+      c2d.beginPath(); c2d.arc(cx, cy, lensR + 15, aH - 0.14, aH + 0.14); c2d.stroke(); c2d.globalAlpha = 1;
     }
 
     // Position Angle (0°–180° modulo pi) + Cold H% Stokes Q/U telemetry readout

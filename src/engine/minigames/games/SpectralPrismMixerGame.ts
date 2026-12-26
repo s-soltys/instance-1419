@@ -695,10 +695,10 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
     const layout = this.getSpectrumLayout(w, h);
     const { compact, barW, barX, barH, topY, midY, railY, tileY, tileH, lockCy, lockRadius } = layout;
     this.drawBackdropAndAmbient(c2d, w, h, {
-      blurPx: 5,
-      alpha: 0.42,
-      brightness: 0.74,
-      tintAlpha: 0.52,
+      blurPx: 4,
+      alpha: 0.58,
+      brightness: 0.88,
+      tintAlpha: 0.4,
     });
 
     // Clean spectral strip composition (removed vestigial floating prism icon)
