@@ -727,8 +727,8 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     this.drawBackdropAndAmbient(c2d, w, h, {
       blurPx: 12,
       alpha: 0.28,
-      brightness: 0.56,
-      tintAlpha: 0.64,
+      brightness: 0.72,
+      tintAlpha: 0.5,
     });
 
     if (this.phase === 'inspect') {
@@ -957,7 +957,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     for (let i = 0; i < fStops.length; i++) {
       const [val, lbl] = fStops[i];
       const a = this.irisToBezelAngle(val);
-      const lr = barrelR + (compact ? 11 : 14);
+      const lr = barrelR + (compact ? 17 : 18);
       c2d.fillStyle = val >= 0.65 ? `rgba(${this.palette.lockRgb}, 0.72)` : 'rgba(196, 220, 244, 0.52)';
       c2d.fillText(lbl, cx + Math.cos(a) * lr, cy + Math.sin(a) * lr + 3);
     }
@@ -998,23 +998,23 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     c2d.textAlign = 'center';
     c2d.fillText(`f/${fStop.toFixed(1)} · ${modeTag}`, cx, cy + barrelR * 0.94);
 
+    // Single clean central shutter cue ONLY via subtle glowing inner crosshair dot (zero duplicate "OPEN SHUTTER" stamp!)
     if (!this.shutterOpen && this.stageClearTimer <= 0) {
-      const fontSize = apR < 52 ? 8 : 9.5;
-      c2d.font = `600 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-      c2d.fillStyle = this.palette.secondaryHex;
-      c2d.textAlign = 'center';
-      c2d.fillText('TAP LENS', cx, cy - 3);
-      c2d.fillText('OPEN SHUTTER', cx, cy + fontSize + 1);
+      c2d.strokeStyle = this.palette.accentHex;
+      c2d.globalAlpha = 0.5 + 0.3 * Math.sin(this.elapsedSec * 3.2);
+      c2d.lineWidth = 1.2;
+      c2d.beginPath(); c2d.arc(cx, cy, Math.max(8, apR * 0.16), 0, Math.PI * 2); c2d.stroke();
+      c2d.globalAlpha = 1;
     }
 
-    // Live f-stop & SNR readout neatly above aperture
+    // Live f-stop & SNR readout cleanly above top of barrel arc (zero mobile collision!)
     c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
-    c2d.fillStyle = 'rgba(204, 224, 244, 0.68)';
+    c2d.fillStyle = 'rgba(204, 224, 244, 0.76)';
     c2d.textAlign = 'center';
     c2d.fillText(
       `${this.scenario.labelTag} · f/${fStop.toFixed(1)} · SNR ${snrSigma.toFixed(1)}σ`,
       cx,
-      compact ? 50 : 66
+      compact ? 32 : 48
     );
     c2d.restore();
 

@@ -173,7 +173,7 @@
       "warmth": "When warm, the comet moves slowly, almost like music. When cold, it moves faster and shows catalogue numbers."
     },
     "lens_focus": {
-      "outer": "Drag the outer ring until its colored arcs meet their ticks.",
+      "outer": "Drag the outer ring until its star ticks line up with the rim markers.",
       "middle": "Line up the next ring in, then twist the focus ring{orScroll} until sharp.",
       "core": "Line up the center ring, then twist the focus ring{orScroll} until sharp.",
       "coreSeam": "Line up the center ring, then twist the focus ring{orScroll} until the grid is sharp.",
@@ -300,7 +300,7 @@
       "dossier": "Binary mass ratio balanced cleanly on {target}."
     },
     "cepheid_ladder": {
-      "s1": "Match the pulsing star's curve to the reference glass with the same rhythm.",
+      "s1": "Match the pulsing star's curve to the reference card with the same rhythm.",
       "s2": "Compare the steep rise and slow fade to pick the right distance rung.",
       "s3": "Ignore the odd overtone wave and match the true pulsing period.",
       "dossier": "Pulsing star matched to its distance rung on {target}."
@@ -313,7 +313,7 @@
     },
     "supernova_echoes": {
       "s1": "Drag the crosshair and ping until the rings curve cleanly against every echo arc.",
-      "s2": "Skip the false outer arc and center the ring on the real blast.",
+      "s2": "Ignore the false echo and center the ring on the real blast.",
       "s3": "Rewind the echo shells back together until they meet at the flash.",
       "dossier": "Light-echo rings traced back to their blast center on {target}."
     },

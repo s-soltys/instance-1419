@@ -1,7 +1,7 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
-import { drawZeissBezel } from '../render/OpticalCraftPrimitives';
+import { drawTaperedEchoArc, drawZeissBezel } from '../render/OpticalCraftPrimitives';
 import { drawGlowStroke, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
 import { drawLimbDarkenedStar, drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
 
@@ -222,7 +222,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
     if (this.phase !== 'locate') return null;
     return {
       id: 'emit_ping',
-      label: 'TEST PING (SPACE)',
+      label: this.compact ? 'TEST PING' : 'TEST PING (SPACE)',
       active: this.pingActive,
     };
   }
@@ -635,15 +635,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
         const r = Math.max(3, Math.sqrt(clamp(normT, 0, 1.2)) * maxShellR * arc.sheetDepthMul);
         const arcAngle = overCollapsed ? arc.angle + Math.PI : arc.angle;
         const arcCol = overCollapsed ? '#ff7a6b' : this.isRewindFocused() ? this.palette.lockHex : this.palette.accentHex;
-        drawGlowStroke(
-          c2d,
-          (ctx) => {
-            ctx.arc(ex, ey, r, arcAngle - arc.span * 0.55, arcAngle + arc.span * 0.55);
-          },
-          arcCol,
-          2.6,
-          { outerAlpha: 0.24, coreAlpha: 0.92 }
-        );
+        drawTaperedEchoArc(c2d, ex, ey, r, arcAngle, arc.span * 1.12, arcCol, { maxWidth: 3.8, peakAlpha: 0.94 });
       } else if (this.phase === 'locate') {
         for (let wave = 0; wave < 2; wave++) {
           const t = (this.elapsedSec * this.variantProfile.sweepSpeed * arc.speedMul + arc.phaseOffset + wave * 0.5) % 1;
@@ -652,12 +644,10 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
           const flash = clamp(1 - distFromCloud / 64, 0.22, 1);
           const resonated = arc.pingResonanceFlash > 0.35;
           const strokeCol = resonated ? this.palette.lockHex : this.palette.secondaryHex;
-          c2d.strokeStyle = strokeCol;
-          c2d.globalAlpha = clamp((1 - t * 0.58) * flash * 0.9 + arc.pingResonanceFlash * 0.22, 0.12, 0.96);
-          c2d.lineWidth = 2.0 + flash * 1.4 + arc.pingResonanceFlash * 0.8;
-          c2d.beginPath();
-          c2d.arc(pos.cx, pos.cy, r, arc.angle - arc.span * 0.5, arc.angle + arc.span * 0.5);
-          c2d.stroke();
+          drawTaperedEchoArc(c2d, pos.cx, pos.cy, r, arc.angle, arc.span * 1.08, strokeCol, {
+            maxWidth: 2.2 + flash * 1.8 + arc.pingResonanceFlash * 0.8,
+            peakAlpha: clamp((1 - t * 0.55) * flash * 0.9 + arc.pingResonanceFlash * 0.22, 0.14, 0.96),
+          });
         }
       }
     }
@@ -747,7 +737,7 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
       c2d.fillStyle = ringCol;
       c2d.globalAlpha = 0.82;
       c2d.textAlign = 'center';
-      c2d.fillText('DRAG · SPACE PING', reticleX, reticleY + Math.min(64, bounds.maxR * 0.36) + 12);
+      c2d.fillText(this.compact ? 'DRAG · PING' : 'DRAG · SPACE PING', reticleX, reticleY + Math.min(64, bounds.maxR * 0.36) + 12);
     }
 
     if (this.profile.showNumericDeltas && this.phase === 'locate') {

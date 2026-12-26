@@ -537,19 +537,21 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
       c2d.stroke();
     }
 
-    // Spin direction chevron (flips amber during Stage 3 heterodyne telegraph!)
-    const chevR = collarR + 10;
-    const chevAng = this.beamAngle + this.sweepDir * 0.38;
+    // Spin direction chevron mounted cleanly on the catch-progress collar rim (zero floating caret!)
+    const chevR = collarR;
+    const chevAng = this.beamAngle + this.sweepDir * 0.42;
     const chx = cx + Math.cos(chevAng) * chevR;
     const chy = cy + Math.sin(chevAng) * chevR;
     const tang = chevAng + this.sweepDir * Math.PI * 0.5;
     c2d.strokeStyle = this.reversalTelegraph > 0 ? '#ff986b' : this.palette.secondaryHex;
-    c2d.lineWidth = 1.8;
+    c2d.globalAlpha = 0.68;
+    c2d.lineWidth = 1.4;
     c2d.beginPath();
-    c2d.moveTo(chx - Math.cos(tang - 0.55) * 6, chy - Math.sin(tang - 0.55) * 6);
+    c2d.moveTo(chx - Math.cos(tang - 0.55) * 4.5, chy - Math.sin(tang - 0.55) * 4.5);
     c2d.lineTo(chx, chy);
-    c2d.lineTo(chx - Math.cos(tang + 0.55) * 6, chy - Math.sin(tang + 0.55) * 6);
+    c2d.lineTo(chx - Math.cos(tang + 0.55) * 4.5, chy - Math.sin(tang + 0.55) * 4.5);
     c2d.stroke();
+    c2d.globalAlpha = 1;
 
     // Stage 3 Heterodyne Phase-Slip / Crust-Glitch Telegraph Ring
     if (this.reversalTelegraph > 0) {

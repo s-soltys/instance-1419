@@ -3,7 +3,7 @@ import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMi
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { getPlateCanvasPair } from '../render/BackdropCachePipeline';
 import { drawRealGalaxyStamp, preloadGalaxyStamps } from '../render/GalaxyStampAtlas';
-import { drawFeatheredGalaxy, drawRingGalaxy, drawZeissBezel } from '../render/OpticalCraftPrimitives';
+import { drawZeissBezel } from '../render/OpticalCraftPrimitives';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
 import { drawOpticalStar } from '../render/StarPSFAtlas';
 
@@ -602,64 +602,30 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
     alpha: number,
     isOverlayPlate: boolean
   ): void {
-    const r = Math.max(16, g.size * scaleMul * 1.48);
-    const stampIdx = g.morph === 'spiral' ? 0 : g.morph === 'ring' ? 1 : g.morph === 'lenticular' ? 2 : 4;
+    // 100% real feathered JWST/Hubble photographic galaxy cutouts (natural aspect, zero marbles!)
+    const r = Math.max(20, g.size * scaleMul * 1.9);
+    const stampIdx = g.morph === 'spiral' ? (g.spiralChirality > 0 ? 0 : 4) : g.morph === 'ring' ? 1 : g.morph === 'lenticular' ? 2 : 3;
+    const aspectY = g.morph === 'lenticular' ? 0.48 : g.morph === 'ring' ? 0.78 : g.morph === 'pair' ? 0.68 : 0.74;
     c2d.save();
     c2d.translate(x, y);
     c2d.rotate(rotRad + g.tilt);
-    c2d.scale(flipSignX, flipSignY);
-
-    // Real subtle JWST/Hubble photographic core (NO opaque round ball-bearing halo disc!)
+    c2d.scale(flipSignX, flipSignY * aspectY);
     drawRealGalaxyStamp(c2d, stampIdx, 0, 0, r * 1.15, {
-      alpha: alpha * (g.morph === 'lenticular' ? 0.16 : isOverlayPlate ? 0.28 : 0.34),
-      tintHex,
+      alpha: clamp(alpha * 0.92, 0, 1),
+      tintHex: isOverlayPlate ? tintHex : g.tintHex,
       additive: true,
     });
-
-    // Crisp feathered morphology cue so chiral winding & parity mirror flips remain unmistakable
-    if (g.morph === 'spiral') {
-      drawFeatheredGalaxy(c2d, 0, 0, {
-        radius: r * 0.95,
-        inclination: 0.72,
-        chirality: g.spiralChirality,
-        tintHex,
-        coreHex: isOverlayPlate ? '#e0f6ff' : '#fff0cc',
-        alpha: alpha * 0.76,
-      });
-    } else if (g.morph === 'ring') {
-      drawRingGalaxy(c2d, 0, 0, r * 0.92, 0, alpha * 0.82, tintHex, '#ffe4b8');
-    } else if (g.morph === 'lenticular') {
-      drawFeatheredGalaxy(c2d, 0, 0, {
-        radius: r * 1.05,
-        inclination: 0.34,
-        chirality: g.spiralChirality,
-        tintHex,
-        coreHex: isOverlayPlate ? '#e0f6ff' : '#ffdfad',
-        alpha: alpha * 0.85,
-      });
-      c2d.strokeStyle = 'rgba(4, 7, 13, 0.78)';
-      c2d.globalAlpha = alpha * 0.85;
-      c2d.lineWidth = 1.6;
-      c2d.beginPath();
-      c2d.moveTo(-r * 0.85, 0);
-      c2d.lineTo(r * 0.85, 0);
-      c2d.stroke();
-    } else {
-      drawFeatheredGalaxy(c2d, -r * 0.42, -r * 0.12, {
-        radius: r * 0.62,
-        inclination: 0.8,
-        chirality: 1,
-        tintHex,
-        alpha: alpha * 0.84,
-      });
-      drawFeatheredGalaxy(c2d, r * 0.46, r * 0.16, {
-        radius: r * 0.42,
-        inclination: 0.75,
-        chirality: -1,
-        tintHex: isOverlayPlate ? '#9de4ff' : '#ffd29a',
-        alpha: alpha * 0.76,
-      });
-    }
+    c2d.scale(1, 1 / aspectY);
+    // Subtle etched Zeiss astrometric registration cross-ticks (micro-precision, zero clipart!)
+    c2d.strokeStyle = tintHex;
+    c2d.globalAlpha = alpha * 0.36;
+    c2d.lineWidth = 0.8;
+    const t0 = r * 0.56;
+    const t1 = r * 0.76;
+    c2d.beginPath();
+    c2d.moveTo(-t1, 0); c2d.lineTo(-t0, 0); c2d.moveTo(t0, 0); c2d.lineTo(t1, 0);
+    c2d.moveTo(0, -t1 * aspectY); c2d.lineTo(0, -t0 * aspectY); c2d.moveTo(0, t0 * aspectY); c2d.lineTo(0, t1 * aspectY);
+    c2d.stroke();
     c2d.restore();
   }
 
@@ -675,13 +641,23 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
     const patchR = this.getPatchRadiusPx();
 
     this.drawBackdropAndAmbient(c2d, w, h, {
-      blurPx: 3,
-      alpha: 0.46,
-      brightness: 0.78,
-      tintAlpha: 0.46,
-      gridAlpha: aligned ? 0.22 : this.palette.mode === 'cold' ? 0.14 : 0.05,
+      blurPx: 2.5,
+      alpha: 0.54,
+      brightness: 0.86,
+      tintAlpha: 0.38,
+      gridAlpha: 0,
       reticleDuck: { cx: pCx, cy: pCy, r: patchR + 18 },
     });
+    // Subtle spherical RA/DEC meridian curves (replaces flat graph-paper grid!)
+    c2d.save();
+    c2d.strokeStyle = aligned ? `rgba(${this.palette.lockRgb}, 0.22)` : this.palette.mode === 'cold' ? 'rgba(158, 214, 240, 0.14)' : 'rgba(218, 200, 174, 0.08)';
+    c2d.lineWidth = 0.8;
+    for (let k = -2; k <= 2; k++) {
+      c2d.beginPath();
+      c2d.ellipse?.(w * 0.5, h * 0.5, w * 0.62, Math.max(40, Math.abs(k) * h * 0.22 + 52), 0, 0, Math.PI * 2);
+      c2d.stroke();
+    }
+    c2d.restore();
 
     // Multi-facet geodesic 93-BLY spherical enclosure lattice emerging as alignment climbs
     const seamVis = aligned ? 1 : clamp((corr - 0.58) / 0.42, 0, 1);
@@ -733,8 +709,9 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
       }
     }
 
-    // North Horizon Zeiss reference bezel + label
-    drawZeissBezel(c2d, nCx, nCy, patchR, aligned ? this.palette.lockHex : '#ffd79b', {
+    // North Horizon Zeiss reference bezel + label (cool ice-slate in Cold mode, warm amber-gold in Warm mode)
+    const northCol = this.palette.mode === 'cold' ? '#c8dceb' : '#ffd79b';
+    drawZeissBezel(c2d, nCx, nCy, patchR, aligned ? this.palette.lockHex : northCol, {
       alpha: aligned ? 0.52 : 0.24,
       tickCount: 36,
       majorEvery: 6,
@@ -743,7 +720,7 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
     });
     c2d.save();
     c2d.font = '600 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-    c2d.fillStyle = 'rgba(255, 224, 174, 0.78)';
+    c2d.fillStyle = this.palette.mode === 'cold' ? 'rgba(208, 228, 244, 0.84)' : 'rgba(255, 224, 174, 0.78)';
     c2d.textAlign = 'center';
     c2d.fillText(this.variantProfile.raLabelNorth, nCx, nCy - patchR - 10);
     c2d.restore();

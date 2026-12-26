@@ -493,10 +493,14 @@ export abstract class BaseCosmicMinigame implements IMinigame {
     const effectiveBlur = requestedBlur + this.profile.plateBlurPenaltyPx * clarityScale;
 
     const baseTintHex =
-      this.palette.mode === 'cold' ? '#041828' : this.palette.mode === 'warm' ? '#100804' : '#040812';
+      this.palette.mode === 'cold' ? '#051524' : this.palette.mode === 'warm' ? '#100804' : '#040812';
     const baseTintAlpha = opts?.tintAlpha ?? 0.44;
     const effectiveTintAlpha =
-      this.palette.mode === 'cold' ? clamp(baseTintAlpha + 0.09, 0, 0.72) : baseTintAlpha;
+      this.palette.mode === 'cold' ? clamp(baseTintAlpha + 0.06, 0, 0.68) : baseTintAlpha;
+    const coldGrade =
+      this.palette.mode === 'cold'
+        ? clamp(1 - (this.ctx?.state?.humanity ?? 22) / 48, 0.48, 0.92)
+        : 0;
 
     drawCachedCosmicBackdrop(c2d, w, h, {
       plateId: opts?.plateId ?? this.activePlateId,
@@ -513,6 +517,7 @@ export abstract class BaseCosmicMinigame implements IMinigame {
       compositeOver3D: opts?.compositeOver3D ?? this.is3DBackdropActive,
       parallaxX: opts?.parallaxX ?? this.pointerNormX,
       parallaxY: opts?.parallaxY ?? this.pointerNormY,
+      coldGrade,
     });
 
     drawAmbientStarfield3Depth(c2d, w, h, this.depthStars, this.elapsedSec, {
@@ -537,6 +542,27 @@ export abstract class BaseCosmicMinigame implements IMinigame {
       c2d.strokeStyle = `rgba(148, 224, 255, ${(bleed * (0.08 + 0.08 * pulse)).toFixed(3)})`;
       c2d.lineWidth = 0.85;
       c2d.strokeRect(inset, inset, Math.max(10, w - inset * 2), Math.max(10, h - inset * 2));
+      c2d.restore();
+    }
+
+    // Cold H% sterile Overseer corner registration brackets + subtle diagnostic edge ticks
+    if (this.palette.mode === 'cold') {
+      const pad = this.compact ? 10 : 18;
+      const arm = this.compact ? 14 : 22;
+      c2d.save();
+      c2d.strokeStyle = 'rgba(182, 226, 248, 0.34)';
+      c2d.lineWidth = 1.1;
+      c2d.beginPath();
+      c2d.moveTo(pad, pad + arm); c2d.lineTo(pad, pad); c2d.lineTo(pad + arm, pad);
+      c2d.moveTo(w - pad - arm, pad); c2d.lineTo(w - pad, pad); c2d.lineTo(w - pad, pad + arm);
+      c2d.moveTo(pad, h - pad - arm); c2d.lineTo(pad, h - pad); c2d.lineTo(pad + arm, h - pad);
+      c2d.moveTo(w - pad - arm, h - pad); c2d.lineTo(w - pad, h - pad); c2d.lineTo(w - pad, h - pad - arm);
+      // Mid-edge clinical fiducial ticks
+      c2d.moveTo(pad, h * 0.5 - 6); c2d.lineTo(pad + 5, h * 0.5 - 6);
+      c2d.moveTo(pad, h * 0.5 + 6); c2d.lineTo(pad + 5, h * 0.5 + 6);
+      c2d.moveTo(w - pad, h * 0.5 - 6); c2d.lineTo(w - pad - 5, h * 0.5 - 6);
+      c2d.moveTo(w - pad, h * 0.5 + 6); c2d.lineTo(w - pad - 5, h * 0.5 + 6);
+      c2d.stroke();
       c2d.restore();
     }
   }

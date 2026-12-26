@@ -215,7 +215,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
 
   private getStarCenterPx(w: number, h: number): { sx: number; sy: number; scale: number } {
     const compact = h < 450;
-    const baseY = compact ? 0.405 : 0.44;
+    const baseY = compact ? 0.455 : 0.44;
     let nx: number;
     let ny: number;
     if (this.stage === 1) {
@@ -684,7 +684,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
     c2d.strokeStyle = stopColor;
     c2d.lineWidth = this.servoLocked ? 2.2 : 1.8;
     c2d.beginPath(); c2d.arc(mx, my, mr, 0, Math.PI * 2); c2d.fill(); c2d.stroke();
-    drawLyotSpiderMount(c2d, sx, sy, Math.min(w * 0.42, (this.compact ? h - 102 : h - 150) * 0.49), mx, my, mr, this.servoLocked ? this.palette.lockHex : this.palette.accentHex, this.palette.accentHex, !this.servoLocked && !masked);
+    drawLyotSpiderMount(c2d, sx, sy, Math.min(w * 0.42, (this.compact ? h - 134 : h - 150) * 0.49), mx, my, mr, this.servoLocked ? this.palette.lockHex : this.palette.accentHex, this.palette.accentHex, this.stage === 1 && !this.servoLocked && !masked);
 
     // Subtle alignment crosshair inside the Lyot stop
     c2d.strokeStyle = 'rgba(220, 236, 252, 0.22)';
@@ -825,7 +825,7 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
     const readout = this.profile.showNumericDeltas
       ? `${this.scenario.starLabel} · CONTRAST 10${sup(`-${contrastExp.toFixed(1)}`)} · IWA ${iwaArcsec.toFixed(2)}"`
       : `${this.scenario.starLabel} · CONTRAST 10${sup(`-${contrastExp.toFixed(1)}`)}`;
-    c2d.fillText(readout, w * 0.5, this.compact ? 44 : 52);
+    c2d.fillText(readout, w * 0.5, this.compact ? 30 : 44);
     c2d.restore();
 
     this.drawSharedOverlays(c2d, w, h);

@@ -620,17 +620,17 @@ export class WaveShaperGame extends BaseCosmicMinigame {
       c2d.stroke();
     }
 
-    // Subtle astrophysical emission line tag + numeric residual above oscilloscope aperture
+    // Clean emission line tag + Cold numeric residual spaced cleanly on ALL viewports (Desktop, Cold, Mobile!)
     c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
-    c2d.fillStyle = `rgba(${this.palette.secondaryRgb}, 0.78)`;
+    c2d.fillStyle = `rgba(${this.palette.secondaryRgb}, 0.8)`;
     c2d.textAlign = 'left';
-    c2d.fillText(`FTS · ${this.variantCfg.lineLabel}`, frameLeft, frameTop - (compact ? 28 : 34));
+    c2d.fillText(`FTS · ${this.variantCfg.lineLabel}`, frameLeft, frameTop - (compact ? 26 : 36));
     if (this.profile.showNumericDeltas) {
       const dPhiDeg = Math.round(circularDist01(this.userPhase, this.targetPhase) * 360);
       const dNu = Math.abs(this.userFreq - this.targetFreq) * (this.variantCfg.freqRange[1] - this.variantCfg.freqRange[0]);
       c2d.textAlign = 'right';
       c2d.fillStyle = match >= this.getLockThreshold() ? this.palette.lockHex : this.palette.accentHex;
-      c2d.fillText(`Δφ ${dPhiDeg}° · Δk ${dNu.toFixed(2)}`, frameRight, frameTop - (compact ? 18 : 22));
+      c2d.fillText(`Δφ ${dPhiDeg}° · Δk ${dNu.toFixed(2)}`, frameRight, frameTop - (compact ? 26 : 36));
     }
     c2d.restore();
 
@@ -727,11 +727,11 @@ export class WaveShaperGame extends BaseCosmicMinigame {
     c2d.lineWidth = 1;
     c2d.strokeRect(frameLeft, frameTop, frameRight - frameLeft, frameBottom - frameTop);
 
-    // 1. Top Frame Horizontal Vernier Rail — Wavenumber k
+    // 1. Top Frame Horizontal Vernier Rail — Wavenumber k (padded inward so knob arrows never clip border!)
     this.drawAttachedHorizontalRail(
       c2d,
-      frameLeft,
-      frameRight,
+      frameLeft + 14,
+      frameRight - 14,
       frameTop,
       this.userFreq,
       freqLocked,
@@ -742,11 +742,11 @@ export class WaveShaperGame extends BaseCosmicMinigame {
       compact
     );
 
-    // 2. Bottom Frame Horizontal Vernier Rail — Phase φ
+    // 2. Bottom Frame Horizontal Vernier Rail — Phase φ (padded inward so knob arrows never clip border!)
     this.drawAttachedHorizontalRail(
       c2d,
-      frameLeft,
-      frameRight,
+      frameLeft + 14,
+      frameRight - 14,
       frameBottom,
       this.userPhase,
       phaseLocked,

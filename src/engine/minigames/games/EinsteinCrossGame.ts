@@ -175,9 +175,9 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
 
   private getEinsteinRingPx(w: number, h: number): { cx: number; cy: number; rx: number; ry: number } {
     const cx = w * 0.5;
-    const cy = h * (h < 450 ? 0.57 : 0.54);
-    const ringR = Math.min(w, h) * (h < 450 ? 0.205 : 0.215);
-    return { cx, cy, rx: ringR * 1.12, ry: ringR * 0.9 };
+    const cy = h * (h < 450 ? 0.59 : 0.54);
+    const ringR = Math.min(w, h) * (h < 450 ? 0.19 : 0.215);
+    return { cx, cy, rx: ringR * 1.14, ry: ringR * 0.88 };
   }
 
   protected onSetupStage(stage: 1 | 2 | 3, rng: () => number): void {
@@ -267,7 +267,7 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
       const nearRing = d < (stage === 3 ? 2 : 1);
       for (let attempt = 0; attempt < 48; attempt++) {
         const ang = rng() * Math.PI * 2;
-        const rMul = nearRing ? 0.82 + rng() * 0.4 : 1.32 + rng() * 0.58;
+        const rMul = nearRing ? 0.84 + rng() * 0.22 : 1.06 + rng() * 0.2;
         const candX = ring.cx + Math.cos(ang) * ring.rx * rMul;
         const candY = ring.cy + Math.sin(ang) * ring.ry * rMul;
         if (isClearPx(candX, candY)) {
@@ -473,22 +473,25 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
   private drawReferenceCadenceLegend(c2d: CanvasRenderingContext2D, w: number, h: number): void {
     const compact = h < 450;
     const cx = w * 0.5;
-    const y = compact ? 50 : 62;
-    const barW = compact ? 132 : 210;
-    const barH = compact ? 22 : 34;
+    const y = compact ? 38 : 56;
+    const barW = compact ? 156 : 228;
+    const barH = compact ? 18 : 30;
     const bx = cx - barW * 0.5;
+    const traceBaseY = y + barH + (compact ? 11 : 14);
+    // Frameless etched Zeiss reference strip (zero rounded HTML box, generous ring clearance!)
     c2d.save();
-    c2d.fillStyle = 'rgba(6, 11, 20, 0.78)';
-    c2d.strokeStyle = `rgba(${this.palette.accentRgb}, 0.42)`;
-    c2d.lineWidth = 1;
-    c2d.beginPath(); c2d.roundRect?.(bx - 10, y - 4, barW + 20, barH + 22, 4); if (!c2d.roundRect) c2d.rect(bx - 10, y - 4, barW + 20, barH + 22); c2d.fill(); c2d.stroke();
-    c2d.font = `600 ${compact ? 8 : 9}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    c2d.strokeStyle = `rgba(${this.palette.accentRgb}, 0.44)`;
+    c2d.lineWidth = 0.9;
+    c2d.beginPath();
+    c2d.moveTo(bx - 12, y - 2); c2d.lineTo(bx + barW + 12, y - 2);
+    c2d.moveTo(bx - 12, traceBaseY + 3); c2d.lineTo(bx + barW + 12, traceBaseY + 3);
+    c2d.stroke();
+    c2d.font = `600 ${compact ? 7.5 : 8.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
     c2d.fillStyle = this.palette.accentHex; c2d.textAlign = 'center';
     c2d.fillText(`${this.variantProfile.systemName} · ${this.variantProfile.motifLabel}`, cx, y + 6);
-    const traceBaseY = y + barH + 12;
-    c2d.strokeStyle = 'rgba(200, 224, 248, 0.16)'; c2d.lineWidth = 0.8; c2d.beginPath(); c2d.moveTo(bx, traceBaseY); c2d.lineTo(bx + barW, traceBaseY); c2d.stroke();
-    c2d.strokeStyle = this.palette.accentHex; c2d.globalAlpha = 0.96; c2d.lineWidth = 1.9; c2d.beginPath();
-    for (let k = 0; k <= 48; k++) { const u = k / 48; const px = bx + u * barW; const py = traceBaseY - this.evalQuasarMotif(this.elapsedSec - (1 - u) * 2.2, this.variantProfile.motif) * (barH - 6); if (k === 0) c2d.moveTo(px, py); else c2d.lineTo(px, py); }
+    c2d.strokeStyle = 'rgba(200, 224, 248, 0.16)'; c2d.lineWidth = 0.75; c2d.beginPath(); c2d.moveTo(bx, traceBaseY); c2d.lineTo(bx + barW, traceBaseY); c2d.stroke();
+    c2d.strokeStyle = this.palette.accentHex; c2d.globalAlpha = 0.96; c2d.lineWidth = 1.8; c2d.beginPath();
+    for (let k = 0; k <= 56; k++) { const u = k / 56; const px = bx + u * barW; const py = traceBaseY - this.evalQuasarMotif(this.elapsedSec - (1 - u) * 3.8, this.variantProfile.motif) * (barH - 4); if (k === 0) c2d.moveTo(px, py); else c2d.lineTo(px, py); }
     c2d.stroke(); c2d.restore();
   }
 
@@ -574,10 +577,10 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
       }
     }
 
-    // Render All Stars + Crisp Legible Scrolling Cadence Traces
-    const traceW = compact ? 52 : 78;
-    const traceH = compact ? 13 : 19;
-    const histSec = this.profile.vibe === 'warm' ? 2.45 : 2.15;
+    // Render All Stars + Crisp Legible Scrolling Cadence Traces (spans >=1.5 full periods — NEVER flat!)
+    const traceW = compact ? 54 : 80;
+    const traceH = compact ? 14 : 20;
+    const histSec = 4.2;
 
     for (let i = 0; i < this.stars.length; i++) {
       const s = this.stars[i];
@@ -663,14 +666,20 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
         const bx = drawX - traceW * 0.5;
         const by = drawY + (compact ? 14 : 18);
         c2d.save();
+        c2d.fillStyle = 'rgba(4, 9, 17, 0.72)';
+        c2d.fillRect(bx - 3, by - 2, traceW + 6, traceH + 4);
+        c2d.strokeStyle = 'rgba(196, 224, 248, 0.16)';
+        c2d.lineWidth = 0.75;
+        c2d.beginPath(); c2d.moveTo(bx - 3, by + traceH + 2); c2d.lineTo(bx + traceW + 3, by + traceH + 2); c2d.stroke();
         c2d.strokeStyle = traceCol;
-        c2d.globalAlpha = hovered || s.selected ? 0.92 : 0.72;
-        c2d.lineWidth = compact ? 1.15 : 1.3;
+        c2d.globalAlpha = hovered || s.selected ? 0.96 : 0.84;
+        c2d.lineWidth = compact ? 1.15 : 1.35;
         c2d.beginPath();
-        const steps = 18;
+        const steps = 28;
         for (let k = 0; k <= steps; k++) {
           const u = k / steps;
-          const v = this.evalPulseAt(s, this.elapsedSec - (1 - u) * histSec);
+          const vRaw = this.evalPulseAt(s, this.elapsedSec - (1 - u) * histSec);
+          const v = s.decoyKind === 'steady' ? clamp(vRaw + Math.sin(u * 37 + s.id * 4.3 + this.elapsedSec * 5.2) * 0.045, 0.02, 0.98) : vRaw;
           const xPt = bx + u * traceW;
           const yPt = by + traceH - v * traceH;
           if (k === 0) c2d.moveTo(xPt, yPt);

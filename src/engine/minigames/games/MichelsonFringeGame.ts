@@ -607,9 +607,10 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
     c2d.lineTo(rx + 4, py + 17);
     c2d.stroke();
 
-    // Crisp inline micron OPD readout directly on each rail carriage!
+    // Crisp inline arm position readout (distinct from OPD residual error above plate!)
     const opd = this.opdMicrons(val01);
-    const opdStr = `ΔL ${opd >= 0 ? '+' : ''}${opd.toFixed(1)} μm`;
+    const armTag = label === 'DELAY B' ? 'ARM B' : 'ARM A';
+    const opdStr = `${armTag} ${opd >= 0 ? '+' : ''}${opd.toFixed(1)} μm`;
     c2d.font = '600 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
     c2d.fillStyle = locked ? this.palette.lockHex : activeOrHover ? '#ffffff' : this.palette.accentHex;
     c2d.textAlign = inward > 0 ? 'right' : 'left';
@@ -641,15 +642,15 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
       reticleDuck: { cx: g.cx, cy: g.cy, r: g.plateR + 18 },
     });
 
-    // Circular Interferometer Plate
+    // Circular Interferometer Plate with translucent nebula bleed (live optics even at 0% coherence!)
     c2d.save();
     c2d.beginPath();
     c2d.arc(g.cx, g.cy, g.plateR, 0, Math.PI * 2);
-    c2d.fillStyle = 'rgba(4, 9, 17, 0.88)';
+    c2d.fillStyle = this.palette.mode === 'cold' ? 'rgba(6, 16, 26, 0.72)' : 'rgba(6, 11, 20, 0.68)';
     c2d.fill();
     c2d.clip?.();
 
-    // Axis A: Gaussian-enveloped concentric Haidinger / Michelson interference rings
+    // Axis A: live low-contrast ghost Haidinger rings even at 0% coherence -> sharpens dramatically as V -> 1!
     const ringCount = 15;
     const phaseA = errA * 22 + this.elapsedSec * (1 - visA) * 3.8;
     const fFreq = this.variantProfile.fringeFreq;
@@ -657,27 +658,27 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
       const frac = i / ringCount;
       const rr = frac * g.plateR;
       const cosTerm = 0.5 + 0.5 * Math.cos(frac * Math.PI * fFreq + phaseA);
-      // True Gaussian white-light fringe visibility modulation: I = 0.25 + V * (cos - 0.5)
-      const intensity = clamp(0.18 + visA * cosTerm * 0.82, 0.08, 1);
       const col = this.isAxisALocked()
         ? this.palette.lockHex
-        : visA > 0.45
+        : visA > 0.35
         ? this.palette.accentHex
-        : 'rgba(176, 196, 218, 0.45)';
+        : this.palette.secondaryHex;
+      const baseVis = Math.max(0.24, visA);
+      const intensity = clamp(0.2 + baseVis * cosTerm * 0.8, 0.14, 1);
       c2d.strokeStyle = col;
-      c2d.globalAlpha = lerp(0.08, 0.86, intensity * visA) * (1 - frac * 0.3);
-      c2d.lineWidth = lerp(3.4, 1.5, visA);
+      c2d.globalAlpha = lerp(0.16, 0.88, intensity * clamp(0.32 + visA * 0.68, 0, 1)) * (1 - frac * 0.24);
+      c2d.lineWidth = lerp(3.0, 1.5, visA);
       c2d.beginPath();
       c2d.arc(g.cx, g.cy, rr, 0, Math.PI * 2);
       c2d.stroke();
 
-      // Subtle 1st-order white-light spectral dispersion fringe on coherent rings
-      if (visA > 0.6 && i <= 5) {
+      // Subtle chromatic dispersion halo on inner rings (always hinted, blooms brightly near coherence!)
+      if (i <= 6) {
         c2d.strokeStyle = i % 2 === 0 ? '#8ac8ff' : '#ffb07c';
-        c2d.globalAlpha = (visA - 0.55) * 0.36;
+        c2d.globalAlpha = lerp(0.08, 0.38, visA) * (1 - i / 8);
         c2d.lineWidth = 0.9;
         c2d.beginPath();
-        c2d.arc(g.cx, g.cy, rr + (i % 2 === 0 ? -1.4 : 1.4), 0, Math.PI * 2);
+        c2d.arc(g.cx, g.cy, rr + (i % 2 === 0 ? -1.6 : 1.6), 0, Math.PI * 2);
         c2d.stroke();
       }
     }
@@ -705,21 +706,33 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
     // Resolved Astrophysical Target at Plate Center (zero "||" railroad artifact!)
     this.drawResolvedTarget(c2d, g.cx, g.cy, g.plateR, combined);
 
-    // Live etched White-Light Fringe Packet Oscilloscope Trace along lower rim of plate!
-    const oscW = g.plateR * 1.18;
-    const oscY = g.cy + g.plateR * 0.68;
-    const oscAmp = g.plateR * 0.13;
+    // Labeled 1D Fringe-Visibility Cross-Section Scope I(r) with live thermal jitter (never a dead flat bar!)
+    const oscW = g.plateR * 1.12;
+    const oscY = g.cy + g.plateR * 0.66;
+    const oscAmp = g.plateR * 0.14;
     c2d.save();
-    c2d.strokeStyle = locked ? this.palette.lockHex : this.palette.accentHex;
-    c2d.globalAlpha = 0.72;
-    c2d.lineWidth = 1.25;
+    c2d.strokeStyle = 'rgba(196, 224, 248, 0.24)';
+    c2d.lineWidth = 0.75;
+    c2d.setLineDash?.([2, 3]);
     c2d.beginPath();
-    const steps = 40;
+    c2d.moveTo(g.cx - oscW * 0.5, oscY);
+    c2d.lineTo(g.cx + oscW * 0.5, oscY);
+    c2d.stroke();
+    c2d.setLineDash?.([]); c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace'; c2d.textAlign = 'center';
+    c2d.fillStyle = 'rgba(4, 9, 17, 0.86)'; c2d.fillRect(g.cx - 34, oscY + 10, 68, 12);
+    c2d.globalAlpha = 1; c2d.fillStyle = 'rgba(212, 232, 248, 0.88)'; c2d.fillText('I(r) PACKET', g.cx, oscY + 18.5);
+    c2d.strokeStyle = locked ? this.palette.lockHex : this.palette.accentHex;
+    c2d.globalAlpha = 0.86;
+    c2d.lineWidth = 1.3;
+    c2d.beginPath();
+    const steps = 44;
+    const packetAmp = Math.max(0.16, combined);
     for (let k = 0; k <= steps; k++) {
       const u = k / steps;
-      const s = (u - 0.5) * 2; // -1..+1
-      const env = Math.exp(-s * s * 4.5);
-      const yOsc = oscY - env * combined * Math.cos(s * 18 + errA * 24) * oscAmp;
+      const s = (u - 0.5) * 2;
+      const env = Math.exp(-s * s * 4.2);
+      const jitter = (1 - combined) * Math.sin(s * 29 + this.elapsedSec * 7.5) * oscAmp * 0.12;
+      const yOsc = oscY - env * packetAmp * Math.cos(s * 18 + errA * 24) * oscAmp + jitter;
       const xOsc = g.cx + s * (oscW * 0.5);
       if (k === 0) c2d.moveTo(xOsc, yOsc);
       else c2d.lineTo(xOsc, yOsc);
@@ -747,7 +760,7 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
     c2d.textAlign = 'center';
     c2d.fillStyle = locked ? this.palette.lockHex : this.palette.secondaryHex;
     const topTag = this.profile.showNumericDeltas
-      ? `${this.variantProfile.bandLabel} · V = ${combined.toFixed(2)} · ΔL = ${(errA * 90).toFixed(1)} μm`
+      ? `${this.variantProfile.bandLabel} · V = ${combined.toFixed(2)} · OPD = ${(errA * 90).toFixed(1)} μm`
       : `${this.variantProfile.bandLabel} · COHERENCE ${Math.round(combined * 100)}%`;
     c2d.fillText(topTag, g.cx, g.cy - g.plateR - 8);
     c2d.restore();

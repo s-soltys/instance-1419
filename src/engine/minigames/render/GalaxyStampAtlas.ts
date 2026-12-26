@@ -84,14 +84,14 @@ export function getGalaxyStampCanvas(
     const mask = ctx.createRadialGradient(
       qSize * 0.5,
       qSize * 0.5,
-      qSize * 0.14,
+      qSize * 0.06,
       qSize * 0.5,
       qSize * 0.5,
-      qSize * 0.49
+      qSize * 0.46
     );
     mask.addColorStop(0, 'rgba(255,255,255,1)');
-    mask.addColorStop(0.58, 'rgba(255,255,255,0.88)');
-    mask.addColorStop(0.84, 'rgba(255,255,255,0.28)');
+    mask.addColorStop(0.38, 'rgba(255,255,255,0.82)');
+    mask.addColorStop(0.68, 'rgba(255,255,255,0.22)');
     mask.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = mask;
     ctx.fillRect(0, 0, qSize, qSize);

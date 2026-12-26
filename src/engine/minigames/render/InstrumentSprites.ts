@@ -66,10 +66,11 @@ class InstrumentSpriteCache {
         const lat = Math.abs(yNorm) / envelopeHalf;
         if (lat >= 1) continue;
 
-        const latFalloff = Math.pow(Math.cos(lat * Math.PI * 0.5), 2.15);
-        const hornFadeIn = smoothstep(0.0, 0.08, u);
-        const axialDecay = Math.exp(-u * 1.45) * smoothstep(1.0, 0.74, u);
-        const a = clamp(latFalloff * hornFadeIn * axialDecay * 0.82, 0, 1);
+        const latFalloff = Math.pow(Math.cos(lat * Math.PI * 0.5), 1.65);
+        const coreBoost = Math.exp(-lat * lat * 16) * 0.36;
+        const hornFadeIn = smoothstep(0.0, 0.05, u);
+        const axialDecay = Math.exp(-u * 0.72) * smoothstep(1.0, 0.72, u);
+        const a = clamp((latFalloff * 0.72 + coreBoost) * hornFadeIn * axialDecay, 0, 0.96);
         if (a < 0.004) continue;
 
         const idx = (py * w + px) * 4;

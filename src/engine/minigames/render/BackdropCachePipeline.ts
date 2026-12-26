@@ -330,6 +330,8 @@ export interface BackdropDrawOpts {
   /** Subtle normalized pointer parallax (-1..+1) shifting the plate +-5px */
   parallaxX?: number;
   parallaxY?: number;
+  /** Cold H% emotional desaturation grade (0..1): strips warm dust into sterile steel-cyan */
+  coldGrade?: number;
 }
 
 /**
@@ -361,6 +363,7 @@ export function drawCachedCosmicBackdrop(
     clipRect,
     parallaxX = 0,
     parallaxY = 0,
+    coldGrade = 0,
   } = opts;
 
   const isClipped = Boolean(clipCircle || clipRect);
@@ -436,6 +439,16 @@ export function drawCachedCosmicBackdrop(
     }
   }
 
+  // Cold H% sterile grade: desaturate warm NASA dust into drained Overseer steel-cyan (0ms Canvas2D blend!)
+  if (coldGrade > 0.02 && 'globalCompositeOperation' in c2d) {
+    c2d.save();
+    c2d.globalCompositeOperation = 'saturation'; c2d.globalAlpha = clamp(coldGrade * 0.72, 0, 0.78);
+    c2d.fillStyle = '#7b8a96'; c2d.fillRect(0, 0, w, h);
+    c2d.globalCompositeOperation = 'color'; c2d.globalAlpha = clamp(coldGrade * 0.42, 0, 0.5);
+    c2d.fillStyle = '#2d5878'; c2d.fillRect(0, 0, w, h);
+    c2d.restore();
+  }
+
   // Atmospheric veil tint (scaled gently in 3D composite mode so stars & 3D rigs remain visible)
   const effectiveTint = composite3D ? tintAlpha * 0.58 : tintAlpha;
   if (effectiveTint > 0.005) {
@@ -475,26 +488,12 @@ export function drawCachedCosmicBackdrop(
   }
 
   if (horizonDriftAlpha > 0.01 && !isClipped) {
-    const a = clamp(horizonDriftAlpha, 0, 0.18);
-    c2d.globalAlpha = a;
-    c2d.strokeStyle = '#9ee8ff';
-    c2d.lineWidth = 1;
-    c2d.beginPath();
-    // Subtle outer viewport corner geodesic ticks (zero central clutter)
-    const tick = 14;
-    const pad = 18;
-    c2d.moveTo(pad, pad + tick);
-    c2d.lineTo(pad, pad);
-    c2d.lineTo(pad + tick, pad);
-    c2d.moveTo(w - pad - tick, pad);
-    c2d.lineTo(w - pad, pad);
-    c2d.lineTo(w - pad, pad + tick);
-    c2d.moveTo(pad, h - pad - tick);
-    c2d.lineTo(pad, h - pad);
-    c2d.lineTo(pad + tick, h - pad);
-    c2d.moveTo(w - pad - tick, h - pad);
-    c2d.lineTo(w - pad, h - pad);
-    c2d.lineTo(w - pad, h - pad - tick);
+    const a = clamp(horizonDriftAlpha, 0, 0.18); const tick = 14; const pad = 18;
+    c2d.globalAlpha = a; c2d.strokeStyle = '#9ee8ff'; c2d.lineWidth = 1; c2d.beginPath();
+    c2d.moveTo(pad, pad + tick); c2d.lineTo(pad, pad); c2d.lineTo(pad + tick, pad);
+    c2d.moveTo(w - pad - tick, pad); c2d.lineTo(w - pad, pad); c2d.lineTo(w - pad, pad + tick);
+    c2d.moveTo(pad, h - pad - tick); c2d.lineTo(pad, h - pad); c2d.lineTo(pad + tick, h - pad);
+    c2d.moveTo(w - pad - tick, h - pad); c2d.lineTo(w - pad, h - pad); c2d.lineTo(w - pad, h - pad - tick);
     c2d.stroke();
   }
 

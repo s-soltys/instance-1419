@@ -2,10 +2,13 @@ import { clamp } from '../tactilePhysics';
 export {
   drawBlinkComparatorFrame,
   drawEquipotentialContours,
+  drawLabelBacking,
   drawLyotSpiderMount,
   drawMachinedBezelHandle,
+  drawOrganicDustCloud,
   drawParamStatusStrip,
   drawPullbackHintCue,
+  drawTaperedEchoArc,
   drawZeissBezel,
 } from './OpticalBezelWidgets';
 

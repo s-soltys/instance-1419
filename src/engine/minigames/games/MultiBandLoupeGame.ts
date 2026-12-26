@@ -662,12 +662,12 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
     const bandCol = this.getBandColor(this.band);
     const dustOpacity = this.getDustOpacity();
 
-    // Cached backdrop (ZERO per-frame ctx.filter!)
+    // Cached backdrop with lifted Pillars dust silhouettes so sweeping feels richly tactile
     this.drawBackdropAndAmbient(c2d, w, h, {
-      blurPx: 5,
-      alpha: 0.46,
-      brightness: 0.72,
-      tintAlpha: 0.54,
+      blurPx: 3.5,
+      alpha: 0.64,
+      brightness: 0.88,
+      tintAlpha: 0.42,
       reticleDuck: { cx: lx, cy: ly, r: loupeR + 14 },
     });
 
@@ -891,15 +891,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
     }
     c2d.restore();
 
-    // Target-aware subtle instrument sector header + Cold SNR telemetry
-    c2d.save();
-    c2d.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
-    c2d.fillStyle = `rgba(${this.palette.secondaryRgb}, 0.66)`;
-    c2d.textAlign = 'left';
-    c2d.fillText(`${this.ctx.targetName.toUpperCase()} · ${this.variantProfile.regionTag}`, w * 0.06, compact ? 58 : 76);
-    c2d.restore();
-
-    // Unified Diegetic Spectral Filter Tabs (ZERO duplicate DOM CYCLE BAND button, >=36px tall!)
+    // Unified Diegetic Spectral Filter Tabs (ZERO duplicate title or clunky corner-bracket boxes!)
     const tabDefs: Array<{ band: SpectralBand; label: string; compactLabel: string; passband: string }> =
       this.stage === 1
         ? [
@@ -929,11 +921,11 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       const active = this.band === d.band;
       const tCol = this.getBandColor(d.band);
 
-      // Sleek diegetic Zeiss etched tab (bottom hairline accent, no clunky HTML pill boxes)
-      c2d.fillStyle = active ? 'rgba(14, 22, 36, 0.86)' : 'rgba(6, 11, 20, 0.58)';
+      // Sleek frameless Zeiss etched filter tab (bottom rail glow, translucent glass!)
+      c2d.fillStyle = active ? 'rgba(18, 28, 44, 0.34)' : 'rgba(8, 14, 24, 0.14)';
       c2d.fillRect(tx, tabY, tabW, tabH);
-      c2d.strokeStyle = active ? tCol : 'rgba(186, 214, 240, 0.22)';
-      c2d.lineWidth = active ? 2 : 1;
+      c2d.strokeStyle = active ? tCol : 'rgba(196, 224, 248, 0.28)';
+      c2d.lineWidth = active ? 2 : 0.9;
       c2d.beginPath();
       c2d.moveTo(tx, tabY + tabH);
       c2d.lineTo(tx + tabW, tabY + tabH);

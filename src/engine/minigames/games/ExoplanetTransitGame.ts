@@ -599,10 +599,10 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     const lockedNow = match >= this.getMatchThreshold() && (this.stage < 3 || this.userSizeIdx === this.targetSizeIdx);
 
     this.drawBackdropAndAmbient(c2d, w, h, {
-      blurPx: 4,
-      alpha: 0.46,
-      brightness: 0.8,
-      tintAlpha: 0.46,
+      blurPx: 3.5,
+      alpha: 0.62,
+      brightness: 0.88,
+      tintAlpha: 0.38,
       reticleDuck: { cx: g.starCx, cy: g.starCy, r: g.maxRx * 0.72 },
     });
 
@@ -934,18 +934,15 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
       this.residualCurveXY[idx + 1] = mapY(1.0 + (fu - ft) * 0.55);
     }
 
-    // Cold H%: crisp faint photometric residual hairline
+    // Cold H%: crisp faint photometric baseline only (zero inverted ghost-dip spikes above 1.000!)
     if (this.profile.showNumericDeltas) {
       c2d.save();
-      c2d.strokeStyle = 'rgba(158, 232, 255, 0.24)';
-      c2d.lineWidth = 1;
-      c2d.lineJoin = 'round';
-      c2d.lineCap = 'round';
+      c2d.strokeStyle = 'rgba(158, 232, 255, 0.2)';
+      c2d.lineWidth = 0.9;
+      c2d.setLineDash?.([3, 4]);
       c2d.beginPath();
-      c2d.moveTo(this.residualCurveXY[0], this.residualCurveXY[1]);
-      for (let i = 1; i <= CURVE_SAMPLES; i++) {
-        c2d.lineTo(this.residualCurveXY[i * 2], this.residualCurveXY[i * 2 + 1]);
-      }
+      c2d.moveTo(g.gLeft, mapY(1.0));
+      c2d.lineTo(g.gRight, mapY(1.0));
       c2d.stroke();
       c2d.restore();
     }

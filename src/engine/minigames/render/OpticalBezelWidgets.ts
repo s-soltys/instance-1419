@@ -197,56 +197,63 @@ export function drawBlinkComparatorFrame(
   lockRgb: string
 ): void {
   c2d.save();
+  // Subtle optical glass inner contrast feather (NO opaque black doughnut hiding HUDF!)
   if (typeof c2d.createRadialGradient === 'function') {
-    const well = c2d.createRadialGradient(cx, cy, lensR * 0.62, cx, cy, lensR * 1.18);
-    well.addColorStop(0, 'rgba(0,0,0,0)');
-    well.addColorStop(1, 'rgba(2,5,10,0.68)');
-    c2d.fillStyle = well;
+    const rim = c2d.createRadialGradient(cx, cy, lensR * 0.76, cx, cy, lensR);
+    rim.addColorStop(0, 'rgba(0,0,0,0)');
+    rim.addColorStop(0.86, 'rgba(18, 34, 52, 0.08)');
+    rim.addColorStop(1, 'rgba(188, 224, 248, 0.14)');
+    c2d.fillStyle = rim;
     c2d.beginPath();
-    c2d.arc(cx, cy, lensR * 1.18, 0, TAU);
+    c2d.arc(cx, cy, lensR, 0, TAU);
     c2d.fill();
   }
-  c2d.strokeStyle = `rgba(${secondaryRgb}, 0.12)`;
+  c2d.strokeStyle = `rgba(${secondaryRgb}, 0.16)`;
   c2d.lineWidth = 0.85;
   c2d.beginPath();
   c2d.moveTo(cx - lensR + 8, cy); c2d.lineTo(cx + lensR - 8, cy);
   c2d.moveTo(cx, cy - lensR + 8); c2d.lineTo(cx, cy + lensR - 8);
   c2d.stroke();
   c2d.restore();
-  drawZeissBezel(c2d, cx, cy, lensR, accentHex, { alpha: 0.42, tickCount: 72, majorEvery: 6, innerRingOffset: 5 });
+  drawZeissBezel(c2d, cx, cy, lensR, accentHex, { alpha: 0.48, tickCount: 72, majorEvery: 6, innerRingOffset: 5 });
 
-  const stripW = compact ? 228 : 284;
-  const stripH = compact ? 20 : 24;
-  const sx = cx - stripW * 0.5;
-  const cellW = stripW / 4;
+  // Frameless etched horizontal Zeiss epoch rail (replaces rounded HTML pill tab bar!)
+  const railW = compact ? 236 : 304;
+  const sx = cx - railW * 0.5;
+  const cellW = railW / 4;
+  const lineY = stripY + (compact ? 17 : 20);
   c2d.save();
-  c2d.fillStyle = 'rgba(6, 10, 18, 0.78)';
-  c2d.strokeStyle = `rgba(${secondaryRgb}, 0.24)`;
-  c2d.lineWidth = 0.9;
+  c2d.strokeStyle = `rgba(${secondaryRgb}, 0.28)`;
+  c2d.lineWidth = 1;
   c2d.beginPath();
-  c2d.roundRect?.(sx, stripY, stripW, stripH, 3);
-  if (!c2d.roundRect) c2d.rect(sx, stripY, stripW, stripH);
-  c2d.fill();
+  c2d.moveTo(sx, lineY);
+  c2d.lineTo(sx + railW, lineY);
   c2d.stroke();
   c2d.font = compact ? '600 8px ui-monospace, SFMono-Regular, Menlo, monospace' : '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
   c2d.textAlign = 'center';
   c2d.textBaseline = 'middle';
   for (let ep = 0; ep < 4; ep++) {
     const px = sx + ep * cellW;
+    const midX = px + cellW * 0.5;
     const isAct = ep < 3 && (showAllEpochs || ep === activeEpochIdx);
     const isTarg = ep === 3;
+    c2d.strokeStyle = isTarg ? (stageLocked ? lockHex : `rgba(${secondaryRgb}, 0.48)`) : isAct ? accentHex : `rgba(${secondaryRgb}, 0.3)`;
+    c2d.lineWidth = isAct || (isTarg && stageLocked) ? 2 : 1;
+    c2d.beginPath();
+    c2d.moveTo(midX, lineY - 4);
+    c2d.lineTo(midX, lineY + 4);
+    c2d.stroke();
     if (isAct || (isTarg && stageLocked)) {
-      c2d.fillStyle = isTarg ? `rgba(${lockRgb}, 0.26)` : `rgba(${accentRgb}, 0.24)`;
-      c2d.fillRect(px + 1, stripY + 1, cellW - 2, stripH - 2);
+      c2d.fillStyle = isTarg ? `rgba(${lockRgb}, 0.92)` : `rgba(${accentRgb}, 0.92)`;
+      c2d.beginPath();
+      c2d.moveTo(px + 6, lineY);
+      c2d.lineTo(px + cellW - 6, lineY);
+      c2d.stroke();
     }
-    if (ep > 0) {
-      c2d.strokeStyle = `rgba(${secondaryRgb}, 0.16)`;
-      c2d.beginPath(); c2d.moveTo(px, stripY + 3); c2d.lineTo(px, stripY + stripH - 3); c2d.stroke();
-    }
-    c2d.fillStyle = isTarg ? (stageLocked ? lockHex : secondaryHex) : isAct ? accentHex : 'rgba(190, 214, 236, 0.48)';
+    c2d.fillStyle = isTarg ? (stageLocked ? lockHex : secondaryHex) : isAct ? accentHex : 'rgba(196, 218, 238, 0.52)';
     const yrs = ep * dtYr;
     const yrStr = dtYr < 1 ? yrs.toFixed(1) : yrs.toFixed(0);
-    c2d.fillText(isTarg ? (stageLocked ? 'EP 4 ✓' : 'EP 4 ?') : `EP ${ep + 1} +${yrStr}y`, px + cellW * 0.5, stripY + stripH * 0.5 + 0.5);
+    c2d.fillText(isTarg ? (stageLocked ? 'EP 4 ✓' : 'EP 4 ?') : `EP ${ep + 1} +${yrStr}y`, midX, lineY - 9);
   }
   c2d.restore();
 }
@@ -284,8 +291,112 @@ export function drawLyotSpiderMount(
     c2d.fillStyle = accentHex;
     c2d.globalAlpha = 0.84;
     c2d.textAlign = 'center';
-    c2d.fillText('DRAG TO STAR', mx, my + mr + 14);
+    c2d.fillText('DRAG TO STAR', mx, my - mr - 22);
   }
+  c2d.restore();
+}
+
+/**
+ * Draws a Gaussian-tapered calligraphic supernova light-echo filament arc (0 → peak → 0).
+ * Eliminates blunt uniform-width yellow noodle caps completely.
+ */
+export function drawTaperedEchoArc(
+  c2d: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  midAngle: number,
+  spanRad: number,
+  colorHex: string,
+  opts?: { maxWidth?: number; peakAlpha?: number; segments?: number }
+): void {
+  const segs = Math.max(8, opts?.segments ?? 18);
+  const maxW = opts?.maxWidth ?? 3.6;
+  const peakA = clamp(opts?.peakAlpha ?? 0.9, 0, 1);
+  const a0 = midAngle - spanRad * 0.5;
+  c2d.save();
+  c2d.strokeStyle = colorHex;
+  c2d.lineCap = 'butt';
+  const overlap = 0.012;
+  for (let i = 0; i < segs; i++) {
+    const u0 = i / segs;
+    const u1 = (i + 1) / segs;
+    const um = (u0 + u1) * 0.5;
+    const taper = Math.pow(Math.sin(um * Math.PI), 1.35);
+    if (taper < 0.04) continue;
+    c2d.globalAlpha = peakA * taper;
+    c2d.lineWidth = Math.max(0.6, maxW * taper);
+    c2d.beginPath();
+    c2d.arc(cx, cy, radius, a0 + u0 * spanRad - overlap * 0.5, a0 + u1 * spanRad + overlap * 0.5);
+    c2d.stroke();
+  }
+  c2d.strokeStyle = '#fff9eb';
+  c2d.globalAlpha = peakA * 0.34;
+  c2d.lineWidth = 0.85;
+  c2d.beginPath();
+  c2d.arc(cx, cy, radius, midAngle - spanRad * 0.24, midAngle + spanRad * 0.24);
+  c2d.stroke();
+  c2d.restore();
+}
+
+/**
+ * Draws an organic multi-lobed backlit molecular dust cloud (replaces flat dashed circles/blobs).
+ */
+export function drawOrganicDustCloud(
+  c2d: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  seed = 1,
+  rimRgb = '196, 118, 68',
+  alpha = 0.92
+): void {
+  const lobes = 7;
+  c2d.save();
+  c2d.translate(cx, cy);
+  // Silky feathered multi-lobe molecular dust cloud (ZERO sharp polygonal corners!)
+  if (typeof c2d.createRadialGradient === 'function') {
+    const defs = [
+      { ox: 0, oy: 0, r: 1.5, c0: `rgba(${rimRgb}, ${(0.28 * alpha).toFixed(3)})`, c1: `rgba(${rimRgb}, ${(0.1 * alpha).toFixed(3)})` },
+      { ox: -0.26, oy: -0.18, r: 0.96, c0: `rgba(18, 9, 6, ${(0.88 * alpha).toFixed(3)})`, c1: `rgba(28, 14, 9, ${(0.42 * alpha).toFixed(3)})` },
+      { ox: 0.28, oy: 0.16, r: 0.88, c0: `rgba(12, 6, 5, ${(0.9 * alpha).toFixed(3)})`, c1: `rgba(22, 11, 8, ${(0.38 * alpha).toFixed(3)})` },
+      { ox: -0.04, oy: 0.28, r: 0.78, c0: `rgba(8, 4, 4, ${(0.84 * alpha).toFixed(3)})`, c1: `rgba(16, 8, 6, ${(0.32 * alpha).toFixed(3)})` },
+      { ox: 0.12, oy: -0.24, r: 0.74, c0: `rgba(10, 5, 4, ${(0.82 * alpha).toFixed(3)})`, c1: `rgba(20, 10, 7, ${(0.28 * alpha).toFixed(3)})` },
+    ];
+    for (let i = 0; i < defs.length; i++) {
+      const d = defs[i];
+      const ang = seed * 1.3 + i * 0.9;
+      const ox = (d.ox * Math.cos(ang) - d.oy * Math.sin(ang)) * radius;
+      const oy = (d.ox * Math.sin(ang) + d.oy * Math.cos(ang)) * radius;
+      const g = c2d.createRadialGradient(ox, oy, 0, ox, oy, radius * d.r);
+      g.addColorStop(0, d.c0);
+      g.addColorStop(0.56, d.c1);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c2d.fillStyle = g;
+      c2d.beginPath();
+      c2d.arc(ox, oy, radius * d.r, 0, TAU);
+      c2d.fill();
+    }
+    void lobes;
+  }
+  c2d.restore();
+}
+
+/** Draws a crisp hairline pill backing behind star/planet labels so text never collides with lines. */
+export function drawLabelBacking(
+  c2d: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  text: string,
+  align: CanvasTextAlign = 'center',
+  padX = 4,
+  h = 12
+): void {
+  const tw = typeof c2d.measureText === 'function' ? c2d.measureText(text).width : text.length * 5.6;
+  const rx = align === 'center' ? x - tw * 0.5 - padX : align === 'right' ? x - tw - padX : x - padX;
+  c2d.save();
+  c2d.fillStyle = 'rgba(4, 8, 15, 0.76)';
+  c2d.fillRect(rx, y - h * 0.5 - 1, tw + padX * 2, h);
   c2d.restore();
 }
 

@@ -2,9 +2,9 @@ import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { getAspectFieldBox } from '../core/vernierWidgets';
-import { drawEquipotentialContours, drawPullbackHintCue } from '../render/OpticalBezelWidgets';
+import { drawEquipotentialContours, drawOrganicDustCloud, drawPullbackHintCue } from '../render/OpticalBezelWidgets';
 import { drawGlowPolylineXY, drawGlowStroke } from '../render/OpticalDrawUtils';
-import { drawLimbDarkenedStar, drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
+import { drawLimbDarkenedStar, drawOpticalStar } from '../render/StarPSFAtlas';
 
 const COPY = instrumentCopy('gravity_slingshot');
 import { clamp } from '../tactilePhysics';
@@ -744,30 +744,24 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
       starOpacity: 0.74,
     });
 
-    // Visible Dense Dust Hazard Nebulae with warm backlit amber rim + subtle danger hatch ring
+    // Organic Multi-Layered Molecular Dust Cloud Hazards (ZERO dashed arcade circles or colliding text!)
     for (let i = 0; i < this.stageSpec.hazards.length; i++) {
       const d = this.stageSpec.hazards[i];
       const px = toPxX(d.tx);
       const py = toPxY(d.ty);
       const rPx = d.radius * box.scale;
-
-      drawSoftDustPuff(c2d, px, py, rPx * 1.38, '#7a3f1e', 0.42);
-      drawSoftDustPuff(c2d, px, py, rPx * 1.16, '#26140c', 0.92);
-      drawSoftDustPuff(c2d, px - rPx * 0.22, py - rPx * 0.14, rPx * 0.78, '#4d2612', 0.78);
-      drawSoftDustPuff(c2d, px + rPx * 0.2, py + rPx * 0.16, rPx * 0.68, '#1a0c07', 0.86);
-
+      drawOrganicDustCloud(c2d, px, py, rPx * 1.12, i + 1.3 + this.stage, this.palette.mode === 'cold' ? '120, 178, 212' : '212, 124, 68', 0.94);
       c2d.save();
-      c2d.strokeStyle = 'rgba(255, 138, 92, 0.56)';
-      c2d.lineWidth = 1.1;
-      c2d.setLineDash([4, 5]);
+      c2d.strokeStyle = this.palette.mode === 'cold' ? 'rgba(150, 208, 238, 0.34)' : 'rgba(255, 168, 112, 0.34)';
+      c2d.lineWidth = 0.85;
       c2d.beginPath();
-      c2d.arc(px, py, rPx * 0.98, 0, Math.PI * 2);
+      c2d.moveTo(px, py + rPx * 0.96);
+      c2d.lineTo(px, py + rPx * 1.18);
       c2d.stroke();
-      c2d.setLineDash([]);
       c2d.font = '600 7.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-      c2d.fillStyle = 'rgba(255, 178, 132, 0.68)';
+      c2d.fillStyle = this.palette.mode === 'cold' ? 'rgba(176, 222, 246, 0.72)' : 'rgba(255, 198, 148, 0.72)';
       c2d.textAlign = 'center';
-      c2d.fillText('DENSE DUST', px, py + 3);
+      c2d.fillText('τ > 4.2 · EXTINCTION', px, py + rPx * 1.18 + 10);
       c2d.restore();
     }
 
@@ -867,35 +861,35 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
       c2d.restore();
     }
 
-    // Rotating Segmented Magnetic Receiver Gate
+    // Precision Zeiss Orbital Capture Gate (thin vernier brackets, zero flat arcade blob!)
     const gate = this.getGatePosAt(this.simClockSec);
     const gx = toPxX(gate.tx);
     const gy = toPxY(gate.ty);
     const gateR = this.getEffectiveGateRadius() * box.scale;
     c2d.save();
-    c2d.fillStyle = `rgba(${this.palette.lockRgb}, ${this.stageClearTimer > 0 ? '0.26' : '0.09'})`;
+    c2d.strokeStyle = `rgba(${this.palette.lockRgb}, ${this.stageClearTimer > 0 ? '0.68' : '0.26'})`;
+    c2d.lineWidth = 0.9;
     c2d.beginPath();
-    c2d.arc(gx, gy, gateR, 0, Math.PI * 2);
-    c2d.fill();
-
-    // 3 counter-rotating magnetic collector arc brackets
-    const gateSpin = this.elapsedSec * (this.stageClearTimer > 0 ? 2.4 : 0.75);
+    c2d.arc(gx, gy, gateR * 1.06, 0, Math.PI * 2);
+    c2d.stroke();
+    const gateSpin = this.elapsedSec * (this.stageClearTimer > 0 ? 1.8 : 0.45);
     c2d.strokeStyle = this.palette.lockHex;
-    c2d.lineWidth = 2.2;
-    for (let s = 0; s < 3; s++) {
-      const sa = gateSpin + (s * Math.PI * 2) / 3;
+    c2d.lineWidth = 1.9;
+    for (let s = 0; s < 4; s++) {
+      const sa = gateSpin + (s * Math.PI) / 2;
       c2d.beginPath();
-      c2d.arc(gx, gy, gateR, sa - 0.38, sa + 0.38);
+      c2d.arc(gx, gy, gateR, sa - 0.28, sa + 0.28);
+      c2d.stroke();
+      c2d.beginPath();
+      c2d.moveTo(gx + Math.cos(sa) * (gateR - 5), gy + Math.sin(sa) * (gateR - 5));
+      c2d.lineTo(gx + Math.cos(sa) * (gateR + 6), gy + Math.sin(sa) * (gateR + 6));
       c2d.stroke();
     }
-    c2d.globalAlpha = 0.52;
-    c2d.lineWidth = 1.1;
-    for (let s = 0; s < 3; s++) {
-      const sa = -gateSpin * 1.3 + (s * Math.PI * 2) / 3;
-      c2d.beginPath();
-      c2d.arc(gx, gy, gateR * 0.56, sa - 0.45, sa + 0.45);
-      c2d.stroke();
-    }
+    c2d.globalAlpha = 0.42;
+    c2d.lineWidth = 0.9;
+    c2d.beginPath();
+    c2d.arc(gx, gy, gateR * 0.48, 0, Math.PI * 2);
+    c2d.stroke();
     c2d.restore();
 
     // Ghost Echo of Previous Missed Launch Trail (enables instant precision micro-tuning!)

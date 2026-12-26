@@ -1,12 +1,12 @@
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
-import { drawFullSpectrumFan } from '../render/OpticalCraftPrimitives';
+import { drawFullSpectrumFan, drawOrganicDustCloud } from '../render/OpticalCraftPrimitives';
 const COPY = instrumentCopy('light_dispersion');
 import { getAspectFieldBox } from '../core/vernierWidgets';
 import { drawSpectralPrismFan } from '../render/InstrumentSprites';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
-import { drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
+import { drawOpticalStar } from '../render/StarPSFAtlas';
 import { angleDiffRad, clamp, lerp } from '../tactilePhysics';
 import type { CosmicPlateId, InstrumentFieldGuide, MinigameVariantSpec } from '../types';
 
@@ -600,6 +600,14 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
     c2d.setLineDash([]);
     c2d.restore();
 
+    // Clip dispersed spectrum strictly inside safe spectrograph window (NEVER crosses HUD prompt!)
+    const specClipTop = this.compact ? 42 : 58;
+    const specClipBot = h - (this.compact ? 58 : 82);
+    c2d.save();
+    c2d.beginPath();
+    c2d.rect(0, specClipTop, w, Math.max(80, specClipBot - specClipTop));
+    c2d.clip?.();
+
     // Continuous feathered rainbow spectral fan emerging from prism / grating
     if (this.bands.length >= 2) {
       const a0 = this.baseAngle - this.spread;
@@ -616,32 +624,16 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
       );
     }
 
-    // Stage 3 Organic Bok Globule Interstellar Dust Clouds (cached drawSoftDustPuff — ZERO dashed circles!)
+    // Stage 3 Organic Bok Globule Interstellar Dust Clouds
     for (let d = 0; d < this.dustClouds.length; d++) {
       const cloud = this.dustClouds[d];
       const dx = box.left + cloud.tx * box.scale;
       const dy = box.top + cloud.ty * box.scale;
       const rPx = cloud.radius * box.scale;
-
-      // Multi-lobe organic dark carbonaceous silhouette + faint warm dust scatter motes
-      drawSoftDustPuff(c2d, dx, dy, rPx * 1.32, '#1d100a', 0.95);
-      drawSoftDustPuff(c2d, dx - rPx * 0.28, dy - rPx * 0.16, rPx * 0.9, '#2a160d', 0.84);
-      drawSoftDustPuff(c2d, dx + rPx * 0.24, dy + rPx * 0.2, rPx * 0.82, '#140a06', 0.9);
-      drawSoftDustPuff(c2d, dx + rPx * 0.12, dy - rPx * 0.24, rPx * 0.65, '#4c2614', 0.34);
-
-      for (let m = 0; m < 4; m++) {
-        const ma = d * 1.9 + m * 1.57 + this.elapsedSec * 0.12;
-        drawOpticalStar(c2d, dx + Math.cos(ma) * rPx * 0.82, dy + Math.sin(ma) * rPx * 0.82, 1.5, {
-          spectralClass: 'K',
-          spikes: 0,
-          alpha: 0.34,
-          vibeMode: this.palette.mode,
-        });
-      }
-
+      drawOrganicDustCloud(c2d, dx, dy, rPx * 1.15, d + 2.4, this.palette.mode === 'cold' ? '120, 178, 212' : '196, 118, 68', 0.94);
       c2d.save();
       c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
-      c2d.fillStyle = 'rgba(255, 198, 146, 0.72)';
+      c2d.fillStyle = this.palette.mode === 'cold' ? 'rgba(176, 222, 246, 0.78)' : 'rgba(255, 198, 146, 0.78)';
       c2d.textAlign = 'center';
       c2d.fillText(`Av ${cloud.extinctionAv.toFixed(1)}`, dx, dy + 3);
       c2d.restore();
@@ -726,35 +718,31 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
         });
       }
 
-      // Wavelength detector collector ring + label
+      // Etched Zeiss Slit-Detector Aperture + label
       const detX = box.left + band.targetTx * box.scale;
       const detY = box.top + band.targetTy * box.scale;
       const detR = this.compact ? 14 : 17;
       c2d.save();
-      if (band.hit) {
-        c2d.strokeStyle = this.palette.lockHex;
-        c2d.globalAlpha = 0.42;
-        c2d.lineWidth = 1.4;
-        c2d.beginPath();
-        c2d.arc(detX, detY, detR + 5, 0, Math.PI * 2);
-        c2d.stroke();
-        c2d.globalAlpha = 1;
-      }
+      c2d.fillStyle = band.hit ? `rgba(${this.palette.lockRgb}, 0.22)` : 'rgba(5, 10, 18, 0.78)';
       c2d.strokeStyle = band.hit ? this.palette.lockHex : band.color;
-      c2d.fillStyle = band.hit ? `rgba(${this.palette.lockRgb}, 0.24)` : 'rgba(8, 14, 24, 0.72)';
-      c2d.lineWidth = band.hit ? 2.5 : 1.7;
+      c2d.lineWidth = band.hit ? 2.1 : 1.4;
+      c2d.beginPath(); c2d.arc(detX, detY, detR, 0, Math.PI * 2); c2d.fill(); c2d.stroke();
+      c2d.lineWidth = 0.9;
+      c2d.globalAlpha = 0.65;
       c2d.beginPath();
-      c2d.arc(detX, detY, detR, 0, Math.PI * 2);
-      c2d.fill();
+      c2d.moveTo(detX - detR - 5, detY); c2d.lineTo(detX - detR + 4, detY);
+      c2d.moveTo(detX + detR - 4, detY); c2d.lineTo(detX + detR + 5, detY);
+      c2d.moveTo(detX, detY - detR - 5); c2d.lineTo(detX, detY - detR + 4);
+      c2d.moveTo(detX, detY + detR - 4); c2d.lineTo(detX, detY + detR + 5);
       c2d.stroke();
-
-      // Label placed cleanly outward to the right of detector ring (never colliding with bottom strip!)
+      c2d.globalAlpha = 1;
       c2d.font = '600 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
       c2d.fillStyle = band.hit ? this.palette.lockHex : band.color;
       c2d.textAlign = 'left';
-      c2d.fillText(band.label, detX + detR + 7, detY + 3);
+      c2d.fillText(band.label, detX + detR + 9, detY + 3);
       c2d.restore();
     }
+    c2d.restore(); // end spectrograph safe clip
 
     // Zeiss Optical Goniometer Gimbal Ring + Crown-Glass Prism / NIRSpec Grating
     const sz = this.compact ? 22 : 27;
@@ -792,45 +780,29 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
       }
       c2d.stroke();
     } else {
+      // Faceted Optical Crown-Glass Prism (dual-facet refractive shading + specular bevel, ZERO per-frame gradient!)
       c2d.beginPath();
-      c2d.moveTo(0, -sz * 1.02);
-      c2d.lineTo(sz * 0.92, sz * 0.74);
-      c2d.lineTo(-sz * 0.92, sz * 0.74);
-      c2d.closePath();
-      c2d.fillStyle = 'rgba(176, 224, 255, 0.16)';
+      c2d.moveTo(0, -sz * 1.04); c2d.lineTo(sz * 0.94, sz * 0.76); c2d.lineTo(-sz * 0.94, sz * 0.76); c2d.closePath();
+      c2d.fillStyle = 'rgba(136, 194, 240, 0.2)';
       c2d.fill();
-
-      c2d.beginPath();
-      c2d.moveTo(0, -sz * 1.02);
-      c2d.lineTo(0, sz * 0.12);
-      c2d.lineTo(sz * 0.92, sz * 0.74);
-      c2d.closePath();
-      c2d.fillStyle = 'rgba(220, 244, 255, 0.14)';
-      c2d.fill();
-
-      c2d.beginPath();
-      c2d.moveTo(0, -sz * 1.02);
-      c2d.lineTo(sz * 0.92, sz * 0.74);
-      c2d.lineTo(-sz * 0.92, sz * 0.74);
-      c2d.closePath();
-      c2d.strokeStyle = '#e4f6ff';
-      c2d.lineWidth = 1.8;
+      c2d.strokeStyle = 'rgba(218, 242, 255, 0.8)';
+      c2d.lineWidth = 1.4;
       c2d.stroke();
-
-      // Internal spectral bend lines showing Cauchy dispersion inside the glass
+      // Left backlit specular facet + right cool shadow facet
+      c2d.beginPath();
+      c2d.moveTo(0, -sz * 1.04); c2d.lineTo(-sz * 0.08, sz * 0.14); c2d.lineTo(-sz * 0.94, sz * 0.76); c2d.closePath();
+      c2d.fillStyle = 'rgba(232, 248, 255, 0.16)'; c2d.fill();
+      c2d.beginPath();
+      c2d.moveTo(0, -sz * 1.04); c2d.lineTo(sz * 0.12, sz * 0.12); c2d.lineTo(sz * 0.94, sz * 0.76); c2d.closePath();
+      c2d.fillStyle = 'rgba(64, 112, 158, 0.18)'; c2d.fill();
+      c2d.strokeStyle = 'rgba(255, 255, 255, 0.34)'; c2d.lineWidth = 0.8;
+      c2d.beginPath(); c2d.moveTo(-sz * 0.45, -sz * 0.04); c2d.lineTo(sz * 0.45, -sz * 0.1); c2d.stroke();
+      // Internal Cauchy dispersion split rays
       const redY = lerp(-0.14, 0.14, clamp(this.spread / SPREAD_MAX, 0, 1)) * sz;
-      c2d.strokeStyle = 'rgba(255, 168, 148, 0.55)';
-      c2d.lineWidth = 1.25;
-      c2d.beginPath();
-      c2d.moveTo(-sz * 0.44, -sz * 0.05);
-      c2d.lineTo(sz * 0.45, -sz * 0.12 - redY * 0.25);
-      c2d.stroke();
-
-      c2d.strokeStyle = 'rgba(164, 198, 255, 0.55)';
-      c2d.beginPath();
-      c2d.moveTo(-sz * 0.44, -sz * 0.05);
-      c2d.lineTo(sz * 0.48, sz * 0.16 + redY * 0.35);
-      c2d.stroke();
+      c2d.strokeStyle = 'rgba(255, 138, 118, 0.74)'; c2d.lineWidth = 1.35;
+      c2d.beginPath(); c2d.moveTo(-sz * 0.44, -sz * 0.05); c2d.lineTo(sz * 0.48, -sz * 0.14 - redY * 0.28); c2d.stroke();
+      c2d.strokeStyle = 'rgba(148, 186, 255, 0.74)';
+      c2d.beginPath(); c2d.moveTo(-sz * 0.44, -sz * 0.05); c2d.lineTo(sz * 0.5, sz * 0.18 + redY * 0.38); c2d.stroke();
     }
     c2d.restore();
 

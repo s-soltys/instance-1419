@@ -148,8 +148,9 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
     for (let i = 0; i < count; i++) {
       const sp = specs[i];
       const laneFrac = (laneIndices[i] + 0.5) / count;
-      const baseNy = lerp(0.21, 0.62, laneFrac) + (rng() - 0.5) * 0.015;
-      const baseNx = 0.22 + rng() * 0.56;
+      const baseNy = lerp(0.28, 0.62, laneFrac) + (rng() - 0.5) * 0.015;
+      // Clamp horizontal baseline tightly inside circular aperture reticle (never floating outside!)
+      const baseNx = 0.37 + rng() * 0.26;
 
       // Decouple apparent brightness & color from distance!
       const apparentRadius = 5.0 + rng() * 3.8;
@@ -202,9 +203,10 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
   }
 
   protected getHelperActionSpec(): HudActionButtonSpec {
+    const keyTag = this.compact ? '' : ' [SPACE]';
     return {
       id: 'toggle_autorock',
-      label: this.autoRock ? 'PAUSE ORBIT ROCK [SPACE]' : 'AUTO-ROCK ORBIT [SPACE]',
+      label: this.autoRock ? `PAUSE ORBIT ROCK${keyTag}` : `AUTO-ROCK ORBIT${keyTag}`,
       active: this.autoRock,
     };
   }
@@ -269,8 +271,8 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
   private getApertureLayout(w = this.width, h = this.height) {
     const compact = h < 450;
     const cx = w * 0.5;
-    const cy = compact ? h * 0.41 : h * 0.43;
-    const apR = Math.min(w * 0.4, compact ? h * 0.34 : h * 0.34);
+    const cy = compact ? h * 0.465 : h * 0.44;
+    const apR = Math.min(w * 0.4, compact ? h * 0.295 : h * 0.335);
     return { compact, cx, cy, apR };
   }
 
@@ -531,13 +533,13 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
     const isActive = this.dragMode === 'arc' || this.hoverArc;
 
     c2d.save();
-    // Subtle schematic depth swing legend at top-center (zero color spoiler!)
-    const legY = compact ? 52 : 62;
+    // Subtle schematic depth swing legend cleanly above circular aperture (zero ring collision!)
+    const legY = Math.min(compact ? 36 : 48, cy - apR - (compact ? 18 : 20));
     c2d.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
-    c2d.fillStyle = 'rgba(204, 226, 246, 0.72)';
+    c2d.fillStyle = 'rgba(204, 226, 246, 0.78)';
     c2d.textAlign = 'center';
     const modeLabel = this.variantProfile.elliptical2D ? '2D ELLIPSE' : '±1.0 AU';
-    c2d.fillText(`${modeLabel} · NEAR ↔↔  ·  MID ↔  ·  DEEP ·`, w * 0.5, legY);
+    c2d.fillText(`${modeLabel} · NEAR ↔↔  ·  MID ↔  ·  DEEP ·`, w * 0.5, Math.max(compact ? 32 : 42, legY));
 
     // Subtle circular starfield aperture reticle ring
     c2d.strokeStyle = `rgba(${this.palette.secondaryRgb}, 0.14)`;

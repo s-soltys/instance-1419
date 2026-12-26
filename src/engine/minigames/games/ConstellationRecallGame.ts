@@ -898,17 +898,17 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
         scintPhase: node.driftPhase,
       });
 
-      // Resting Zeiss target ring so interactive nodes pop cleanly against background field stars
+      // Resting Zeiss target ring so interactive nodes pop cleanly against bright Tarantula knots
       if (!alreadyConnected && node.wrongFlash <= 0.05) {
-        const restBreath = 0.2 + 0.06 * Math.sin(this.elapsedSec * 2.1 + node.driftPhase);
+        const restBreath = 0.48 + 0.14 * Math.sin(this.elapsedSec * 2.1 + node.driftPhase);
+        const rr = rad * (isHovered ? 1.85 : 1.48);
         c2d.save();
         c2d.strokeStyle = isHovered ? this.palette.accentHex : this.palette.secondaryHex;
-        c2d.globalAlpha = isHovered ? 0.62 : restBreath;
-        c2d.lineWidth = isHovered ? 1.5 : 1.0;
-        c2d.beginPath();
-        c2d.arc(sx, sy, rad * (isHovered ? 1.85 : 1.38), 0, Math.PI * 2);
-        c2d.stroke();
-        c2d.restore();
+        c2d.globalAlpha = isHovered ? 0.88 : restBreath;
+        c2d.lineWidth = isHovered ? 1.7 : 1.25;
+        c2d.beginPath(); c2d.arc(sx, sy, rr, 0, Math.PI * 2);
+        c2d.moveTo(sx - rr - 4, sy); c2d.lineTo(sx - rr, sy); c2d.moveTo(sx + rr, sy); c2d.lineTo(sx + rr + 4, sy);
+        c2d.stroke(); c2d.restore();
       }
 
       // Subtle Zeiss reticle ring on connected or flashing stars
