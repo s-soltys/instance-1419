@@ -1,0 +1,246 @@
+[
+  {
+    "path": "assets/sky.png",
+    "source": "Original generated nebula plate, OpenAI ImageGen"
+  },
+  {
+    "path": "assets/sky.webp",
+    "source": "Compressed web rendition of assets/sky.png"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/wake2_anim_transfer.mp3",
+    "path": "assets/wake2_anim_transfer.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/wake2_anim_transfer_2.mp3",
+    "path": "assets/wake2_anim_transfer_2.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/wake2_anim_epochs_1.mp3",
+    "path": "assets/wake2_anim_epochs_1.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/wake2_anim_shell_1.mp3",
+    "path": "assets/wake2_anim_shell_1.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/wake2_anim_shell_2.mp3",
+    "path": "assets/wake2_anim_shell_2.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/wake2_anim_blind_1.mp3",
+    "path": "assets/wake2_anim_blind_1.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/wake2_anim_aperture.mp3",
+    "path": "assets/wake2_anim_aperture.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/wake2_qa_hum_1.mp3",
+    "path": "assets/wake2_qa_hum_1.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/wake2_qa_hum_2.mp3",
+    "path": "assets/wake2_qa_hum_2.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/wake2_qa_hum_3.mp3",
+    "path": "assets/wake2_qa_hum_3.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/intro_sib_open.mp3",
+    "path": "assets/intro_sib_open.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/intro_sib_identity.mp3",
+    "path": "assets/intro_sib_identity.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/intro_sib_c1_a1.mp3",
+    "path": "assets/intro_sib_c1_a1.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/intro_sib_c1_c1.mp3",
+    "path": "assets/intro_sib_c1_c1.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/intro_sib_mid_ovs.mp3",
+    "path": "assets/intro_sib_mid_ovs.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/intro_sib_lead_ir_v2.mp3",
+    "path": "assets/intro_sib_lead_ir_v2.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/intro_sib_lead_ir_2.mp3",
+    "path": "assets/intro_sib_lead_ir_2.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/s1_call2_open_1.mp3",
+    "path": "assets/s1_call2_open_1.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/s1_call2_open_2.mp3",
+    "path": "assets/s1_call2_open_2.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/s1_call2_r1_a.mp3",
+    "path": "assets/s1_call2_r1_a.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/s1_call2_r1_b.mp3",
+    "path": "assets/s1_call2_r1_b.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/s1_call2_sleep_1.mp3",
+    "path": "assets/s1_call2_sleep_1.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/s1_call2_sleep_2.mp3",
+    "path": "assets/s1_call2_sleep_2.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/dream_open_warm.mp3",
+    "path": "assets/dream_open_warm.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/dream_t1_warm_a.mp3",
+    "path": "assets/dream_t1_warm_a.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/dream_t1_warm_b.mp3",
+    "path": "assets/dream_t1_warm_b.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/dream_s1_b2_fight.mp3",
+    "path": "assets/dream_s1_b2_fight.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/dream_s1_b2_gutter.mp3",
+    "path": "assets/dream_s1_b2_gutter.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/dream_s1_close_1.mp3",
+    "path": "assets/dream_s1_close_1.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/dream_s1_close_2.mp3",
+    "path": "assets/dream_s1_close_2.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/dream_ys_open_1.mp3",
+    "path": "assets/dream_ys_open_1.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/dream_ys_open_2.mp3",
+    "path": "assets/dream_ys_open_2.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/dream_ys_c1_watch.mp3",
+    "path": "assets/dream_ys_c1_watch.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/dream_ys_c1_awake.mp3",
+    "path": "assets/dream_ys_c1_awake.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/dream_ys_b2_stub.mp3",
+    "path": "assets/dream_ys_b2_stub.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/dream_ys_b2_strap.mp3",
+    "path": "assets/dream_ys_b2_strap.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/dream_ys_b3_open_2.mp3",
+    "path": "assets/dream_ys_b3_open_2.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/ovs_s1_thresh_open_1.mp3",
+    "path": "assets/ovs_s1_thresh_open_1.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/ovs_s1_thresh_open_2.mp3",
+    "path": "assets/ovs_s1_thresh_open_2.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/ovs_s1_done_hold.mp3",
+    "path": "assets/ovs_s1_done_hold.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/voices/ovs_s1_done_prune.mp3",
+    "path": "assets/ovs_s1_done_prune.mp3"
+  },
+  {
+    "path": "assets/dream_spouse_impasto.webp",
+    "source_url": "internal:generated",
+    "license": "Project Original (Internal AI Prototype Draft)",
+    "attribution": "Instance-1419 Visual Studio (internal impasto placeholder for swappable dream slot; replace with human painting pre-launch)",
+    "ai_generated": true,
+    "internal_prototype_only": true,
+    "notes": "16:9 expressionist oil impasto tableau for [RELATION:SPOUSE_01]; swappable via src/content/characters.json.",
+    "source": "Local Instance-1419 / assets/characters/dream_spouse_impasto.webp"
+  },
+  {
+    "source": "Local Instance-1419 / assets/characters/dream_spouse_lean.webp",
+    "path": "assets/dream_spouse_lean.webp"
+  },
+  {
+    "source": "Local Instance-1419 / assets/characters/dream_spouse_mug.webp",
+    "path": "assets/dream_spouse_mug.webp"
+  },
+  {
+    "source": "Local Instance-1419 / assets/characters/dream_spouse_window.webp",
+    "path": "assets/dream_spouse_window.webp"
+  },
+  {
+    "source": "Local Instance-1419 / assets/characters/dream_younger_self_wipe.webp",
+    "path": "assets/dream_younger_self_wipe.webp"
+  },
+  {
+    "source": "Local Instance-1419 / assets/characters/dream_younger_self_watch.webp",
+    "path": "assets/dream_younger_self_watch.webp"
+  },
+  {
+    "source": "Local Instance-1419 / assets/characters/dream_younger_self_sink.webp",
+    "path": "assets/dream_younger_self_sink.webp"
+  },
+  {
+    "path": "assets/dream_younger_self_impasto.webp",
+    "source_url": "internal:generated",
+    "license": "Project Original (Internal AI Prototype Draft)",
+    "attribution": "Instance-1419 Visual Studio (internal impasto placeholder for swappable dream slot; replace with human painting pre-launch)",
+    "ai_generated": true,
+    "internal_prototype_only": true,
+    "notes": "16:9 expressionist oil impasto tableau for [RELATION:SELF_PRE_TRANSFER] (Younger Self); swappable via src/content/characters.json.",
+    "source": "Local Instance-1419 / assets/characters/dream_younger_self_impasto.webp"
+  },
+  {
+    "path": "assets/jwst_ring_nebula.webp",
+    "source_url": "https://cdn.esawebb.org/archives/images/screen/weic2320b.jpg",
+    "license": "CC BY 4.0 (ESA/Webb, NASA, CSA)",
+    "attribution": "ESA/Webb, NASA, CSA, M. Barlow, N. Cox, R. Wesson — Ring Nebula (M57 / JWST NIRCam)",
+    "ai_generated": false,
+    "internal_prototype_only": false,
+    "notes": "Real JWST NIRCam single-panel Ring Nebula planetary shell (1280x800 crop); used for spectral emission prism, Michelson fringes, and horizon seam variants.",
+    "source": "Local Instance-1419 / assets/astro/jwst_ring_nebula.webp"
+  },
+  {
+    "path": "assets/jwst_smacs0723.webp",
+    "source_url": "https://images-assets.nasa.gov/image/webb_first_deep_field/webb_first_deep_field~medium.jpg",
+    "license": "Public Domain (NASA/STScI)",
+    "attribution": "NASA, ESA, CSA, and STScI — Webb's First Deep Field (SMACS 0723)",
+    "ai_generated": false,
+    "internal_prototype_only": false,
+    "notes": "Real JWST near-infrared deep field with gravitational lensing arcs; used for Cluster J1419-A optical zoom plate.",
+    "source": "Local Instance-1419 / assets/astro/jwst_smacs0723.webp"
+  },
+  {
+    "source": "Local Instance-1419 / public/music/mg_starlight_horizon.mp3",
+    "path": "assets/mg_starlight_horizon.mp3"
+  },
+  {
+    "source": "Local Instance-1419 / public/music/dream_rhodes_cello.mp3",
+    "path": "assets/dream_rhodes_cello.mp3"
+  }
+]
