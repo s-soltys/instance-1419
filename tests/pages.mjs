@@ -18,12 +18,17 @@ try {
       return player
     }
   })
-  page.on('pageerror', (err) => errors.push(err.message))
+  page.on('pageerror', (err) => {
+    console.error(err)
+    errors.push(err.message)
+  })
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
   })
+  const requests = []
   await page.route('**/*', (route) => {
     const url = route.request().url()
+    requests.push(url)
     const file = resolve(root, url.slice(base.length) || 'index.html')
     if (
       !url.startsWith(base) ||
@@ -40,6 +45,10 @@ try {
   await page.waitForTimeout(1000)
   await page.screenshot({ path: 'artifacts/pages.png' })
   assert.equal(await page.locator('#cinema canvas').count(), 1)
+  assert(
+    !requests.some((url) => url.includes('jwst_')),
+    'No telescope plates on the title',
+  )
   await page.keyboard.press('Enter')
   await page.locator('#skip').waitFor()
   await page.waitForFunction(() => window.players[1].currentTime > 0.1)
@@ -65,6 +74,15 @@ try {
   await page.keyboard.press('Escape')
   await page.locator('#skip').click()
   await page.locator('#replay').waitFor()
+  await page.waitForFunction(() =>
+    performance
+      .getEntriesByType('resource')
+      .some((r) => r.name.includes('jwst_ring_nebula')),
+  )
+  assert(
+    !requests.some((url) => url.includes('jwst_smacs')),
+    'Wait for the prism before preloading cluster',
+  )
   assert.deepEqual(errors, [])
   assert.equal(
     JSON.parse(readFileSync(root + '/manifest.webmanifest', 'utf8')).scope,

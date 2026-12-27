@@ -48,8 +48,7 @@ function plate(url) {
   img.src = url
   return img
 }
-const m57 = plate(ring),
-  cluster = plate(field)
+let m57, cluster
 let rgb
 function separate() {
   rgb = [0, 1, 2].map((n) => {
@@ -72,6 +71,10 @@ export function instrument(name, canvas, complete) {
     progress = document.querySelector('#progress')
   const con = name === 'bearing',
     lens = name === 'lens'
+  // The next target can load during the preceding observation. Chapter
+  // select may jump straight to any instrument, so also load on demand.
+  if (!lens) m57 ??= plate(ring)
+  if (!con) cluster ??= plate(field)
   let done = false,
     step = 0,
     show = 0,
@@ -331,7 +334,8 @@ export function instrument(name, canvas, complete) {
       disk([208, 391, 500][j])
       c.clip()
       if (j < 2) c.rotate((offset(1 - j) * Math.PI) / 180)
-      if (cluster.complete && cluster.naturalWidth) c.drawImage(cluster, -517, -528, 1034, 1056)
+      if (cluster.complete && cluster.naturalWidth)
+        c.drawImage(cluster, -517, -528, 1034, 1056)
       if (ir) {
         c.rotate(-0.43)
         c.translate(0, -51)
