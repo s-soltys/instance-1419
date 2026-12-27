@@ -23,6 +23,12 @@ export const FEATURE_FLAGS: readonly FeatureFlag[] = [
     howToTest: 'Turn it on, then RESET SAVE (or open a fresh tab) and press Space on the first screen and watch the room appear.',
   },
   {
+    id: 'wake-eyelids',
+    label: 'Prologue: wake through opening eyelids',
+    summary: 'When you wake in the prologue, the intake room appears through eyelids: they open a crack, fall shut once, then open fully over about 4 s. Can be combined with wake-blur. Off: the room fades straight in.',
+    howToTest: 'Turn it on, then RESET SAVE (or open a fresh tab) and press Space on the first screen and watch the room appear.',
+  },
+  {
     id: 'overseer-focus',
     label: 'Shift 2: Overseer notices your focus',
     summary: 'After your second required Shift 2 scan, the Overseer says one line over the sky noticing how sharp you have been, before Dream 2. Off: the Overseer only speaks at the dream interrupt.',

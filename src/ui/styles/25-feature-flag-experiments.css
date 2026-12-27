@@ -21,3 +21,29 @@ html[data-flag-sleep-dim] #btn-enter-dream.is-gated:hover {
   color: rgba(224, 232, 242, 0.8);
   border-bottom-color: var(--hairline-strong);
 }
+
+/* wake-eyelids: when the player wakes, the intake room appears through eyelids that open, fall shut once, then open. */
+@property --i1419-lid {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 160%;
+}
+@keyframes i1419-wake-eyelids {
+  0% { --i1419-lid: 0%; }
+  24% { --i1419-lid: 26%; }
+  36% { --i1419-lid: 4%; }
+  60% { --i1419-lid: 48%; }
+  72% { --i1419-lid: 38%; }
+  100% { --i1419-lid: 160%; }
+}
+html[data-flag-wake-eyelids] .stage:has(#boot-screen[data-boot-visual='prologue_assistant']) .dream-visual-pane {
+  -webkit-mask-image: radial-gradient(ellipse 62% var(--i1419-lid) at 50% 50%, #000 55%, transparent 100%);
+  mask-image: radial-gradient(ellipse 62% var(--i1419-lid) at 50% 50%, #000 55%, transparent 100%);
+  animation: i1419-wake-eyelids 4.2s cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+/* wake-blur + wake-eyelids together: run both animations on the pane. */
+html[data-flag-wake-blur][data-flag-wake-eyelids] .stage:has(#boot-screen[data-boot-visual='prologue_assistant']) .dream-visual-pane {
+  animation:
+    i1419-wake-blur 3.6s cubic-bezier(0.3, 0, 0.2, 1) both,
+    i1419-wake-eyelids 4.2s cubic-bezier(0.4, 0, 0.3, 1) both;
+}
