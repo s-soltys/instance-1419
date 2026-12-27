@@ -1,0 +1,9 @@
+node_modules/
+artifacts/
+dist/
+*.app/
+.DS_Store
+
+web-dist/
+OVERNIGHT.md
+studies/

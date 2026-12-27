@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#090604" />
+    <meta
+      name="description"
+      content="Wake up inside a survey probe, align the stars, and answer a call from another copy of yourself. Play the first shift of Instance 1419."
+    />
+    <style>
+      html {
+        background: #090604;
+      }
+      #acquire {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        background: #090604;
+        color: #ebc690;
+        display: grid;
+        place-content: center;
+        text-align: center;
+        gap: 24px;
+        font: 12px system-ui;
+        letter-spacing: 0.31em;
+        text-transform: uppercase;
+        pointer-events: none;
+      }
+      #acquire:before {
+        content: '';
+        margin: auto;
+        width: 52px;
+        height: 52px;
+        border: 2px solid #eabb78;
+        border-color: #eabb78 #795635 #362417 transparent;
+        border-radius: 50%;
+        box-shadow:
+          inset 0 0 17px #e497513b,
+          0 0 25px #e4975120;
+        animation: acquiring 2s linear infinite;
+      }
+      @keyframes acquiring {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #acquire:before {
+          animation: none;
+        }
+      }
+      #acquire a {
+        pointer-events: auto;
+        color: inherit;
+      }
+    </style>
+    <title>Instance 1419 · Afterlight</title>
+  </head>
+  <body>
+    <div id="acquire" role="status">
+      Instance 1419<noscript>Enable JavaScript to play</noscript>
+    </div>
+    <script>
+      const loader = document.getElementById('acquire')
+      const retry = () => {
+        loader.innerHTML = '<a href="">Reconnect to probe</a>'
+      }
+      window.addEventListener(
+        'error',
+        (event) => {
+          if (event.target?.tagName === 'SCRIPT') retry()
+        },
+        true,
+      )
+      setTimeout(() => {
+        if (loader.isConnected) retry()
+      }, 25000)
+    </script>
+    <img id="sky" src="./assets/sky.png" fetchpriority="high" alt="" /><canvas
+      id="space"
+    ></canvas
+    ><canvas id="optics"></canvas>
+    <div id="wash"></div>
+    <div id="cinema"></div>
+    <main></main>
+    <header></header>
+    <aside hidden></aside>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

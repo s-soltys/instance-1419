@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+<radialGradient id="sun"><stop stop-color="#110b08"/><stop offset=".27" stop-color="#281109"/><stop offset=".33" stop-color="#dc721d"/><stop offset=".345" stop-color="#fff5bf"/><stop offset=".36" stop-color="#f6a148"/><stop offset=".54" stop-color="#391e0f"/><stop offset="1" stop-color="#090504"/></radialGradient>
+<linearGradient id="gold" x2="0.5" y2="1"><stop stop-color="#9f5825"/><stop offset=".45" stop-color="#ffebba"/><stop offset=".8" stop-color="#ba7a3a"/><stop offset="1" stop-color="#ffdfa1"/></linearGradient>
+</defs>
+<rect x="44" y="44" width="936" height="936" rx="211" fill="url(#sun)" stroke="#664633" stroke-width="4"/>
+<g fill="none" stroke="url(#gold)" transform="rotate(-20 512 512)">
+<circle cx="512" cy="512" r="334" stroke-width="84" stroke-dasharray="642 58"/>
+<circle cx="512" cy="512" r="391" stroke-width="5"/>
+<circle cx="512" cy="512" r="250" stroke-width="24" stroke-dasharray="360 32"/>
+<circle cx="512" cy="512" r="270" stroke-width="3"/>
+<circle cx="512" cy="512" r="199" stroke-width="3"/>
+</g></svg>

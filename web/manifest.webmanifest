@@ -1,0 +1,14 @@
+{
+  "id":"./",
+  "name":"Instance 1419 · Afterlight",
+  "short_name":"Afterlight",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#090604",
+  "theme_color":"#090604",
+  "icons":[
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}

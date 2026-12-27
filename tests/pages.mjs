@@ -1,0 +1,46 @@
+import { launch } from './browser.mjs'
+import { readFileSync, existsSync, mkdirSync } from 'node:fs'
+import { resolve, sep } from 'node:path'
+import assert from 'node:assert/strict'
+mkdirSync('artifacts', { recursive: true })
+const browser = await launch()
+const root = resolve('web-dist')
+const base = 'https://pages.invalid/instance-1419/pr-preview/afterlight/'
+const errors = []
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 768 } })
+  page.on('pageerror', (err) => errors.push(err.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  await page.route('**/*', (route) => {
+    const url = route.request().url()
+    const file = resolve(root, url.slice(base.length) || 'index.html')
+    if (
+      !url.startsWith(base) ||
+      !file.startsWith(root + sep) ||
+      !existsSync(file)
+    ) {
+      errors.push(url)
+      return route.abort()
+    }
+    return route.fulfill({ path: file })
+  })
+  await page.goto(base)
+  await page.locator('#acquire').waitFor({ state: 'detached', timeout: 20000 })
+  await page.waitForTimeout(1000)
+  await page.screenshot({ path: 'artifacts/pages.png' })
+  assert.equal(await page.locator('#cinema canvas').count(), 1)
+  await page.keyboard.press('Enter')
+  await page.locator('#skip').waitFor()
+  await page.locator('#skip').click()
+  await page.locator('#replay').waitFor()
+  assert.deepEqual(errors, [])
+  assert.equal(
+    JSON.parse(readFileSync(root + '/manifest.webmanifest', 'utf8')).scope,
+    './',
+  )
+  console.log('Nested path, title, briefing, acquisition PASS')
+} finally {
+  await browser.close()
+}

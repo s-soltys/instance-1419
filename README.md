@@ -1,0 +1,38 @@
+# Instance 1419 · Afterlight
+
+[Play the web preview](https://s-soltys.github.io/instance-1419/pr-preview/afterlight/) in a WebGL 2 browser. Afterlight lives on its own independent branch. The main game's deployment stays at the site root. The downloadable builds are generated locally with the commands below. Choose **Begin shift** to start with the caretaker. **Chapters** jumps to any of the nine scenes. Each jump changes the local checkpoint. The original game's saves are separate.
+
+## A visual proposal for the first shift
+
+The original opening asks the player to find small, labeled targets against a dark sky. The sibling 3D demo gives each one presence with a mechanical eyepiece. This version starts one step earlier, with the question of what it means to wake inside a telescope.
+
+The model is an artificial eclipse. Three disconnected bronze castings orbit a black lens, and the light changes with the speaker's voice. A large engraved 9 repeats that iris. The graphic continues into the instruments, where the edge of the image becomes the progress indicator. Try dragging the probe during a call. At sleep the rings disappear, and a painted room takes up their space.
+
+The two contacts use different camera angles. The second probe interrupts the familiar silhouette of the first. The break in the cluster makes that difference in viewpoint useful to the story. Two mirrors have recorded something that looks identical.
+
+This slice condenses the opening and Shift 1. It keeps the original English recordings and dialogue, three required sightings, both relay calls, the kitchen, the bathroom mirror and the choice to keep both rooms or give up the mirror. It ends at hibernation. It omits the intake scene, free sky navigation, optional Carina scan, later shifts and the full campaign's memory simulation. The choice affects the last scene of this run. Chapter select can replay either outcome.
+
+## Playing
+
+- Use the mouse or touch. On the title, Up and Down select a row and Enter starts it. Drag the probe to turn it. F toggles full screen, M toggles sound, and Escape opens or closes the menu. F selects a star during the bearing puzzle.
+- In conversations, press Space or Enter to advance and 1 or 2 to reply. The small speaker beside the line replays its recording.
+- **Sol–Centauri** flashes four anchor stars. Repeat the order by selecting stars or pressing their letters. Replay the signal with R.
+- **Ring Nebula** has two dispersed color channels. Slide both to their white marks, watching the nebula resolve. Up and Down switch tracks. Left and Right fine-tune.
+- **Cluster J1419-A** starts in visible light. Choose Near-IR or press Space. Rotate each broken section of the line into place with a circular drag or use the two dials. Send the completed frame.
+- For smaller screens, landscape gives the artwork the most room. Reduced motion is available under Options.
+
+## Build and verification
+
+Run `npm ci` using Node 22. For a web release, `npm run pages` writes a relocatable app into `web-dist`. It loads media separately and has a path-scoped web manifest. Run `node tests/pages.mjs` to test a nested path in Chromium. To publish from this repository, commit the tested source and push to the independent `afterlight` branch, then run `npm run publish:pages`. This uses a clean sibling checkout named `instance-1419-pages`, creates it if absent and writes only `pr-preview/afterlight/` on `gh-pages`. The main site preserves this directory. The publish command requires repository push access. Check `release.json` in the preview against the source commit after Pages finishes. Set `GAME_URL` to the preview URL when running `node tests/play.mjs` to test the hosted version.
+
+Run `npm ci` and `npm run dev` for development. `npm run build` emits the single offline file. `npm run mac` also builds and ad-hoc signs the local Swift / WebKit application and checks that its renderer reaches the first spoken line. It needs the macOS command line tools. The app is for local use and isn't notarized.
+
+`npm test` builds and plays both branches through the offline file using Chromium. Set `CHROME_PATH` if needed. Screenshots land in [artifacts](artifacts). The paths include desktop pointer input, emulated landscape touch, a missed star, prism and plate alignment, opposite audits, chapter selection and a reload. The native check covers startup. The mobile checks are simulated.
+
+Phaser 3 manages the opening scene, animated selection and title input. Three.js renders the probe, including independently moving rings and a custom shader. Software WebGL uses a stable camera between interactions. Canvas draws the optical instruments. Dialogue, range inputs and settings use web controls. The Mac app hosts this same build in its own window.
+
+## Sources
+
+Media is bundled. No sibling checkout is needed to play or build. `import.mjs` is an optional refresh tool for the original local checkout at `../instance-1419`. It recopies the chosen plates, voice clips, score, paintings and selected lines from `spike_shift1.ink`. The source checkout had local revisions. The demo uses what was present on disk.
+
+The generated sky, Webb image credits, and project sources are listed in [the manifest](assets/MANIFEST.json). See [third-party notices](NOTICE.txt). The original project marks dream paintings as internal drafts. This public playtest reuses media from the original public project. Replace draft art and review media rights before a commercial release.
