@@ -6,12 +6,37 @@ export const media = (id) => clips['../assets/' + id + '.mp3']
 const score = new Audio(),
   voice = new Audio()
 score.loop = true
+
+// Cache only small voice clips for immediate next lines. Media playback stays
+// synchronous with input for Safari, even if a speculative request fails.
+const warm = new Map()
+export function prime(id) {
+  if (
+    import.meta.env.MODE !== 'pages' ||
+    muted ||
+    navigator.connection?.saveData
+  )
+    return
+  const url = media(id)
+  if (!url || warm.has(id)) return
+  warm.set(id, null)
+  fetch(url, { priority: 'low' })
+    .then(async (response) => {
+      if (!response.ok) throw new Error('Voice unavailable')
+      const blob = await response.blob()
+      warm.set(id, URL.createObjectURL(blob))
+    })
+    .catch(() => warm.delete(id))
+}
+
 let muted = false,
   ctx,
   analyser,
   data,
   current = '',
-  pending = false
+  pending = false,
+  menuPaused = false,
+  suspended = false
 export function unlock() {
   if (!ctx) {
     ctx = new AudioContext()
@@ -36,7 +61,11 @@ export function toggle() {
   return muted
 }
 export function pause(flag) {
-  if (flag) {
+  menuPaused = flag
+  const next = flag || document.hidden
+  if (next === suspended) return
+  suspended = next
+  if (suspended) {
     pending = !voice.paused
     voice.pause()
     score.pause()
@@ -45,6 +74,7 @@ export function pause(flag) {
     if (current) score.play().catch(() => {})
   }
 }
+document.addEventListener('visibilitychange', () => pause(menuPaused))
 export function music(dream) {
   const id = dream ? 'dream_rhodes_cello' : 'mg_starlight_horizon'
   if (id === current) return
@@ -57,7 +87,7 @@ export function speak(id) {
   voice.pause()
   voice.onended = null
   if (id) {
-    voice.src = media(id)
+    voice.src = warm.get(id) || media(id)
     voice.volume = 1
     voice.play().catch(() => {})
   }

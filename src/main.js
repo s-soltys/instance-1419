@@ -157,6 +157,8 @@ function full() {
 function title() {
   ending = ''
   stage('menu', 'menu')
+  const start = story[checkpoint || 'wake']
+  if (start) sound.prime(start[0])
   if (!cinema)
     cinema = opening({
       active: () => mode === 'menu' && !paused,
@@ -286,6 +288,22 @@ function line() {
       )
   sound.speak(id)
   const choice = Array.isArray(after)
+  // A reply leads to a named scene, a direct follow-up line or an instrument.
+  const upcoming = choice ? after.map(([, to]) => to) : [after]
+  for (const entry of upcoming) {
+    const next = story[entry]?.[0] ?? entry
+    if (!lines[next]) continue
+    sound.prime(next)
+    if (
+      art[next] &&
+      import.meta.env.MODE === 'pages' &&
+      !navigator.connection?.saveData
+    ) {
+      const image = new Image()
+      image.fetchPriority = 'low'
+      image.src = paintings['../assets/dream_' + art[next] + '.webp']
+    }
+  }
   const advance = tasks[after]
     ? 'Open optics'
     : after === 'kitchen'
@@ -321,6 +339,7 @@ function line() {
 function task(id) {
   stage('scan', id)
   const [code, name, type, hint, result, next, cta] = tasks[id]
+  if (story[next]) sound.prime(story[next][0])
   const index = Object.keys(tasks).indexOf(id)
   main.innerHTML = `<section class="brief">${section('0' + (index + 1) + ' &nbsp; / &nbsp; ' + code)}<h2>${name}</h2>
  <div class="sub">${type}</div><p>${hint}</p><div id="controls"></div></section>

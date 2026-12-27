@@ -9,6 +9,15 @@ const base = 'https://pages.invalid/instance-1419/pr-preview/afterlight/'
 const errors = []
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 768 } })
+  await page.addInitScript(() => {
+    const OldAudio = window.Audio
+    window.players = []
+    window.Audio = function () {
+      const player = new OldAudio()
+      window.players.push(player)
+      return player
+    }
+  })
   page.on('pageerror', (err) => errors.push(err.message))
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
@@ -33,6 +42,27 @@ try {
   assert.equal(await page.locator('#cinema canvas').count(), 1)
   await page.keyboard.press('Enter')
   await page.locator('#skip').waitFor()
+  await page.waitForFunction(() => window.players[1].currentTime > 0.1)
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(
+    () =>
+      window.players[1].src.startsWith('blob:') &&
+      window.players[1].currentTime > 0.08,
+  )
+  const hidden = (flag) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, 'hidden', { value, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, flag)
+  await hidden(true)
+  assert(await page.evaluate(() => window.players.every((a) => a.paused)))
+  await hidden(false)
+  await page.waitForFunction(() => window.players.every((a) => !a.paused))
+  await page.keyboard.press('Escape')
+  await hidden(true)
+  await hidden(false)
+  assert(await page.evaluate(() => window.players.every((a) => a.paused)))
+  await page.keyboard.press('Escape')
   await page.locator('#skip').click()
   await page.locator('#replay').waitFor()
   assert.deepEqual(errors, [])
