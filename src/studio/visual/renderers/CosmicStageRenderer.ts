@@ -51,6 +51,7 @@ export class CosmicStageRenderer {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.2, 120);
   private readonly keyLight: THREE.DirectionalLight;
+  private readonly shadowDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   private lastW = 0;
   private lastH = 0;
   private lastDpr = 0;
@@ -94,7 +95,9 @@ export class CosmicStageRenderer {
 
   private rafId = 0;
   private lastMs = 0;
-  private elapsed = 0;
+  private worldTime = 0;
+  private timeScale = 1;
+  private liveAudio = 0;
   private active = false;
   private disposed = false;
 
@@ -106,7 +109,7 @@ export class CosmicStageRenderer {
     this.renderer.domElement.style.cursor = 'grab';
   };
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, private readonly getAudioEnergy?: () => number) {
     this.container = container;
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -150,6 +153,12 @@ export class CosmicStageRenderer {
       this.orrery.root,
       this.diagrams.root
     );
+    // Own the shared shadow pass so its shader program is released with the stage.
+    this.scene.traverse((object) => {
+      if (object instanceof THREE.Mesh && object.castShadow && !object.customDepthMaterial) {
+        object.customDepthMaterial = this.shadowDepth;
+      }
+    });
 
     this.bindEvents();
     this.resize();
@@ -159,7 +168,7 @@ export class CosmicStageRenderer {
     const phaseChanged = next.phase !== this.config.phase || next.subject !== this.config.subject;
     this.config = { ...next };
     if (phaseChanged || replayBloom) {
-      this.phaseStartedAt = this.elapsed;
+      this.phaseStartedAt = this.worldTime;
       this.bloomFromPoint = replayBloom;
     }
     this.turn = 0;
@@ -169,7 +178,7 @@ export class CosmicStageRenderer {
   }
 
   replayColdStartBloom(): void {
-    this.phaseStartedAt = this.elapsed;
+    this.phaseStartedAt = this.worldTime;
     this.bloomFromPoint = true;
   }
 
@@ -179,6 +188,14 @@ export class CosmicStageRenderer {
 
   setSpectralMode(mode: CosmicSpectralMode): void {
     this.spectralMode = mode;
+  }
+
+  setTimeScale(scale: number): void {
+    this.timeScale = Number.isNaN(scale) ? 1 : THREE.MathUtils.clamp(scale, 0, 3);
+  }
+
+  getTimeScale(): number {
+    return this.timeScale;
   }
 
   setOrbit(turn: number, tilt: number): void {
@@ -192,7 +209,7 @@ export class CosmicStageRenderer {
 
   getSimulatedVoiceLevel(): number {
     if (!this.voicePulseEnabled) return 0;
-    const t = this.elapsed;
+    const t = this.worldTime;
     const phrase = Math.max(0, Math.sin(t * 1.15) * 0.65 + 0.35);
     const syllables = 0.5 + 0.5 * Math.sin(t * 9.4 + Math.sin(t * 3.1) * 1.4);
     return phrase * syllables * 0.78;
@@ -207,7 +224,8 @@ export class CosmicStageRenderer {
       this.loop(this.lastMs);
     } else {
       cancelAnimationFrame(this.rafId);
-      this.dragging = false;
+      this.rafId = 0;
+      this.onPointerUpBound();
     }
   }
 
@@ -221,8 +239,7 @@ export class CosmicStageRenderer {
     this.lastW = w;
     this.lastH = h;
     this.lastDpr = dpr;
-    this.renderer.setSize(w, h, false);
-    this.renderer.setPixelRatio(dpr);
+    this.renderer.setDrawingBufferSize(w, h, dpr);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -262,11 +279,13 @@ export class CosmicStageRenderer {
     this.rafId = requestAnimationFrame(this.loop);
     const dt = Math.min(0.08, Math.max(0.001, (nowMs - this.lastMs) / 1000));
     this.lastMs = nowMs;
-    this.elapsed += dt;
+    const worldDt = dt * this.timeScale;
+    this.worldTime += worldDt;
 
-    const damp = 1 - Math.exp(-5.0 * dt);
-    this.az += (this.turn + this.mouseX * 0.16 - this.az) * damp;
-    this.el += (this.tilt + this.mouseY * 0.12 - this.el) * damp;
+    // Orbit remains interactive even with the entire exposure held still.
+    const orbitDamp = 1 - Math.exp(-5 * dt);
+    this.az += (this.turn + this.mouseX * 0.16 - this.az) * orbitDamp;
+    this.el += (this.tilt + this.mouseY * 0.12 - this.el) * orbitDamp;
 
     const {
       subject,
@@ -278,8 +297,15 @@ export class CosmicStageRenderer {
       transparentBg = false,
     } = this.config;
     const phaseSpec = mode === 'wake' ? (PHASE_MAP[phase] ?? PHASE_MAP.point_bloom) : PHASE_MAP.point_bloom;
-    const phaseAge = Math.max(0, this.elapsed - this.phaseStartedAt);
-    const voice = this.getSimulatedVoiceLevel();
+    const phaseAge = Math.max(0, this.worldTime - this.phaseStartedAt);
+    if (this.getAudioEnergy && worldDt > 0) {
+      const sample = this.getAudioEnergy();
+      if (!this.active || this.disposed) return;
+      const energy = Number.isFinite(sample) ? THREE.MathUtils.clamp(sample, 0, 1) : 0;
+      this.liveAudio += (energy - this.liveAudio) * (1 - Math.exp(-10 * dt));
+    }
+    const voice = Math.min(1, this.getSimulatedVoiceLevel() + this.liveAudio * 0.55);
+    const damp = 1 - Math.exp(-5 * worldDt);
 
     const targetZoom =
       mode === 'hibernation'
@@ -306,7 +332,7 @@ export class CosmicStageRenderer {
     const activeShot: OverseerDiagramShot = mode === 'wake' ? phaseSpec.shot : 'none';
     const diagramRes = this.diagrams.update({
       shot: activeShot,
-      t: this.elapsed,
+      t: this.worldTime,
       age: phaseAge,
       az: this.az,
       el: this.el,
@@ -322,7 +348,7 @@ export class CosmicStageRenderer {
     let skyExposure = 1.0;
     let flareProgress = 0;
     if (this.flareAge >= 0) {
-      this.flareAge += dt;
+      this.flareAge += worldDt;
       const dur = 4.2;
       if (this.flareAge >= dur) {
         this.flareAge = -1;
@@ -335,7 +361,7 @@ export class CosmicStageRenderer {
         ? Math.min(1, phaseAge < 1.1 ? 0.01 : (phaseAge - 1.1) / 4.2)
         : 1.0;
       const res = this.firstSignal.update({
-        t: this.elapsed,
+        t: this.worldTime,
         mode,
         bloomProgress,
         voiceLevel: voice,
@@ -352,7 +378,7 @@ export class CosmicStageRenderer {
       skyExposure = res.skyExposure;
     } else if (subject === 'bronze_probe') {
       this.bronzeProbe.update({
-        t: this.elapsed,
+        t: this.worldTime,
         mode,
         voiceLevel: voice,
         az: this.az,
@@ -365,7 +391,7 @@ export class CosmicStageRenderer {
       });
     } else {
       this.orrery.update({
-        t: this.elapsed,
+        t: this.worldTime,
         mode,
         voiceLevel: voice,
         az: this.az,
@@ -378,7 +404,7 @@ export class CosmicStageRenderer {
 
     if (this.backdrop.mesh.visible) {
       this.backdrop.update({
-        t: this.elapsed,
+        t: this.worldTime,
         cold: subject === 'orrery' ? 1 : zeissTint * 0.72,
         exposure: mode === 'hibernation' ? 0.42 : skyExposure,
         warmthBoost: subject === 'bronze_probe' ? 0.25 : 0.0,
@@ -406,12 +432,14 @@ export class CosmicStageRenderer {
     window.removeEventListener('resize', this.onResizeBound);
 
     this.keyLight.dispose();
+    this.shadowDepth.dispose();
     this.backdrop.dispose();
     this.firstSignal.dispose();
     this.bronzeProbe.dispose();
     this.orrery.dispose();
     this.diagrams.dispose();
     this.renderer.dispose();
+    this.renderer.forceContextLoss();
     el.remove();
   }
 }

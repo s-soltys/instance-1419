@@ -406,6 +406,7 @@ export class VisualStudioApp {
       setTimeScale: (scale: number) => {
         this.timeScale = Math.max(0, Math.min(3, scale));
         this.walkEngine?.setTimeScale(this.timeScale);
+        this.cosmic?.setTimeScale(this.timeScale);
         this.renderControlsRail();
         this.syncBrowserUrl();
       },
@@ -497,7 +498,7 @@ export class VisualStudioApp {
 
   private ensureCosmic(): CosmicStageRenderer {
     if (!this.cosmic) {
-      this.cosmic = new CosmicStageRenderer(this.mountCosmic);
+      this.cosmic = new CosmicStageRenderer(this.mountCosmic, () => this.ambience.getAudioEnergy());
     }
     return this.cosmic;
   }
@@ -601,6 +602,7 @@ export class VisualStudioApp {
           zeissTint: v === 'c' ? 0.78 : v === 'b' ? 0.12 : v === 'd' ? 0.22 : 0,
         });
         cos.setSpectralMode(this.cosmicSpectral);
+        cos.setTimeScale(this.timeScale);
         cos.setVoicePulseEnabled(this.voicePulse);
         cos.setActive(true);
       }
@@ -620,16 +622,19 @@ export class VisualStudioApp {
           phase: this.overseerPhase,
           frameAlignment: 'left',
           transparentBg: false,
-          zeissTint: v === 'c' ? 0.85 : v === 'd' ? 0.48 : v === 'b' ? 0.28 : 0,
+          zeissTint: v === 'c' ? 0.85 : v === 'd' || v === 'e' ? 0.48 : v === 'b' ? 0.28 : 0,
         });
         cos.setSpectralMode(this.cosmicSpectral);
+        cos.setTimeScale(this.timeScale);
         cos.setVoicePulseEnabled(this.voicePulse);
         cos.setActive(true);
 
-        if (v === 'b' || v === 'd') {
+        if (v === 'b' || v === 'd' || v === 'e') {
           this.overlayFx.setOverseerPhaseLabel(phaseMeta.label);
           this.overlayFx.setVoiceLevel(this.voicePulse ? 0.65 : 0);
-          this.overlayFx.setKind(v === 'd' ? 'overseer_harmonic_scope' : 'overseer_zeiss_glass');
+          this.overlayFx.setKind(
+            v === 'e' ? 'overseer_tesseract_halo' : v === 'd' ? 'overseer_harmonic_scope' : 'overseer_zeiss_glass'
+          );
         }
       }
     } else if (this.stageId === 'sibling_comms') {
@@ -651,6 +656,7 @@ export class VisualStudioApp {
           relayMintTint: v === 'b' || v === 'd' ? 0.88 : 0,
         });
         cos.setSpectralMode(this.cosmicSpectral);
+        cos.setTimeScale(this.timeScale);
         cos.setVoicePulseEnabled(this.voicePulse);
         cos.setActive(true);
       }
@@ -706,7 +712,9 @@ export class VisualStudioApp {
               ? 'dream_motes_whisper'
               : v === 'c'
                 ? 'dream_motes_halo'
-                : 'dream_motes_psychedelic'
+                : v === 'e'
+                  ? 'dream_motes_prism_veil'
+                  : 'dream_motes_psychedelic'
         );
       }
     } else if (this.stageId === 'sky_optics') {
@@ -721,6 +729,7 @@ export class VisualStudioApp {
         b: 'sky_zeiss_brass_ticks',
         c: 'sky_zeiss_outer_ring',
         d: 'sky_microlens_jwst',
+        e: 'sky_einstein_cross',
       };
       this.overlayFx.setKind(skyFxMap[v] ?? 'sky_zeiss');
     } else if (this.stageId === 'hibernation_instruments') {
@@ -735,6 +744,7 @@ export class VisualStudioApp {
           zeissTint: 0.62,
         });
         cos.setSpectralMode(this.cosmicSpectral);
+        cos.setTimeScale(this.timeScale);
         cos.setVoicePulseEnabled(false);
         cos.setActive(true);
       } else {
@@ -743,6 +753,7 @@ export class VisualStudioApp {
           a: 'instrument_solar_brass',
           b: 'instrument_zeiss_brass_arc',
           d: 'instrument_cryo_frost',
+          e: 'instrument_quantum_interferometer',
         };
         this.overlayFx.setWarmth(this.humanityPct);
         this.overlayFx.setKind(fxMap[v] ?? 'instrument_zeiss_brass_arc');
@@ -1130,6 +1141,12 @@ export class VisualStudioApp {
           <option value="biolum_abyss" ${this.cosmicSpectral === 'biolum_abyss' ? 'selected' : ''}>Band: Bioluminescent Abyss</option>
           <option value="ultraviolet_x" ${this.cosmicSpectral === 'ultraviolet_x' ? 'selected' : ''}>Band: Chandra X-Ray Jets</option>
         </select>
+        <select class="vs-select-chip" id="vs-cosmic-time" aria-label="Cosmic Time Dilation" title="Dilate or freeze the Black Hole accretion & flare while still orbiting freely in 3D (Z toggles Freeze)">
+          <option value="1" ${Math.abs(this.timeScale - 1) < 0.05 ? 'selected' : ''}>Time: 1.0×</option>
+          <option value="0.25" ${Math.abs(this.timeScale - 0.25) < 0.05 ? 'selected' : ''}>Time: 0.25× Slow</option>
+          <option value="2.2" ${Math.abs(this.timeScale - 2.2) < 0.05 ? 'selected' : ''}>Time: 2.2× Hyper</option>
+          <option value="0" ${this.timeScale === 0 ? 'selected' : ''}>Time: ⏸ Frozen</option>
+        </select>
       `);
     }
     if (spec.supportsVoicePulse) {
@@ -1364,6 +1381,13 @@ export class VisualStudioApp {
       const val = (e.target as HTMLSelectElement).value as CosmicSpectralMode;
       this.cosmicSpectral = val;
       this.cosmic?.setSpectralMode(val);
+    });
+
+    this.controlsRailEl.querySelector<HTMLSelectElement>('#vs-cosmic-time')?.addEventListener('change', (e) => {
+      const val = Number((e.target as HTMLSelectElement).value);
+      this.timeScale = Number.isFinite(val) ? val : 1.0;
+      this.cosmic?.setTimeScale(this.timeScale);
+      this.walkEngine?.setTimeScale(this.timeScale);
     });
 
     this.controlsRailEl.querySelector('[data-act="toggle-voice"]')?.addEventListener('click', () => {
@@ -2168,14 +2192,12 @@ export class VisualStudioApp {
         this.syncBrowserUrl();
       }
     } else if (e.key.toLowerCase() === 'z') {
-      const spec = findStage(this.stageId);
-      if (spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0')) {
-        e.preventDefault();
-        this.timeScale = this.timeScale === 0 ? 1.0 : 0.0;
-        this.walkEngine?.setTimeScale(this.timeScale);
-        this.renderControlsRail();
-        this.syncBrowserUrl();
-      }
+      e.preventDefault();
+      this.timeScale = this.timeScale === 0 ? 1.0 : 0.0;
+      this.walkEngine?.setTimeScale(this.timeScale);
+      this.cosmic?.setTimeScale(this.timeScale);
+      this.renderControlsRail();
+      this.syncBrowserUrl();
     } else if (e.key.toLowerCase() === 'u') {
       const spec = findStage(this.stageId);
       if (spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0')) {

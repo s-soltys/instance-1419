@@ -100,6 +100,7 @@ export class DreamWalkEngine {
   private lastH = 0;
   private lastDpr = 0;
   private glideAngle = 0;
+  private glideWeight = 0;
 
   private readonly postScene = new THREE.Scene();
   private readonly postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -112,6 +113,7 @@ export class DreamWalkEngine {
   private rig: DreamWalkRig | null = null;
   private readonly atmosphereFx: DreamAtmosphereFxRig;
   private currentLayout: DreamLayoutMode = 'open_hub';
+  private currentBiome: DreamBiomeId | null = null;
   private filterId: EerieFilterId = 'oneiric_mikoshi';
   private intensity01 = 0.82;
   private splitX = 0.0;
@@ -345,27 +347,14 @@ export class DreamWalkEngine {
   }
 
   private resetFeedbackBuffers(): void {
+    // Pass 2 reads the current scene until it has overwritten a full history frame.
+    // Invalidating the read avoids allocating or clearing either target during a cut.
     this.feedbackPrimed = false;
-    const prevTarget = this.renderer.getRenderTarget();
-    const prevColor = new THREE.Color();
-    this.renderer.getClearColor(prevColor);
-    const prevAlpha = this.renderer.getClearAlpha();
-    this.renderer.setClearColor(0x000000, 1);
-    for (const rt of this.fbTargets) {
-      this.renderer.setRenderTarget(rt);
-      this.renderer.clear(true, false, false);
-    }
-    this.renderer.setRenderTarget(prevTarget);
-    this.renderer.setClearColor(prevColor, prevAlpha);
   }
 
   loadScene(layout: DreamLayoutMode, biome: DreamBiomeId, preservePosition = false): void {
-    const sameLayout = this.rig !== null && this.currentLayout === layout;
-    const prevX = this.posX;
-    const prevZ = this.posZ;
-    const prevYaw = this.yaw;
-    const prevPitch = this.pitch;
-
+    if (this.disposed) return;
+    const keepPose = preservePosition && this.rig !== null && this.currentLayout === layout;
     if (this.rig) {
       this.scene.remove(this.rig.root);
       this.rig.dispose();
@@ -373,6 +362,7 @@ export class DreamWalkEngine {
     }
 
     this.currentLayout = layout;
+    this.currentBiome = biome;
     const rig = buildDreamWalkEnvironment(layout, biome);
     this.rig = rig;
     this.scene.add(rig.root);
@@ -407,15 +397,8 @@ export class DreamWalkEngine {
     rig.setMirrorPruned(this.mirrorPruned);
     this.echoCooldowns.clear();
 
-    if (preservePosition && sameLayout) {
-      this.posX = prevX;
-      this.posZ = prevZ;
-      this.yaw = prevYaw;
-      this.pitch = prevPitch;
-    } else {
-      this.resetPosition();
-    }
-    this.resetFeedbackBuffers();
+    if (keepPose) this.resetFeedbackBuffers();
+    else this.resetPosition();
   }
 
   getLandmarks(): DreamLandmarkPoint[] {
@@ -432,18 +415,14 @@ export class DreamWalkEngine {
       this.yaw = 0;
       this.pitch = 0.04;
     }
-    this.prevPosX = this.posX;
-    this.prevPosZ = this.posZ;
-    this.prevYaw = this.yaw;
-    this.prevPitch = this.pitch;
-    this.resetFeedbackBuffers();
+    this.resetCameraHistory();
   }
 
   teleportTo(id: DreamLandmarkId): void {
     const lm = this.rig?.landmarks.find((l) => l.id === id);
     if (lm) {
       this.teleportToPoint(lm);
-      this.resetFeedbackBuffers();
+      this.resetCameraHistory();
     }
   }
 
@@ -458,13 +437,17 @@ export class DreamWalkEngine {
     this.posZ = clamped.z;
     this.yaw = yaw;
     this.pitch = clamp(pitch, -0.95, 1.05);
-    if (resetFeedback) {
-      this.prevPosX = this.posX;
-      this.prevPosZ = this.posZ;
-      this.prevYaw = this.yaw;
-      this.prevPitch = this.pitch;
-      this.resetFeedbackBuffers();
-    }
+    if (resetFeedback) this.resetCameraHistory();
+  }
+
+  private resetCameraHistory(): void {
+    this.prevPosX = this.posX;
+    this.prevPosZ = this.posZ;
+    this.prevYaw = this.yaw;
+    this.prevPitch = this.pitch;
+    this.motionEnergy = 0;
+    this.alignGlide();
+    this.resetFeedbackBuffers();
   }
 
   private teleportToPoint(lm: DreamLandmarkPoint): void {
@@ -503,7 +486,7 @@ export class DreamWalkEngine {
   }
 
   setAtmosphereFx(mode: DreamAtmosphereFxId): void {
-    this.atmosphereFx.setMode(mode);
+    if (!this.disposed) this.atmosphereFx.setMode(mode);
   }
 
   getAtmosphereFx(): DreamAtmosphereFxId {
@@ -542,6 +525,7 @@ export class DreamWalkEngine {
   }
 
   setSplitLeftFilter(id: 'raw' | EerieFilterId): void {
+    if (this.disposed) return;
     this.leftFilterId = id;
     if (id !== 'raw' && !this.leftTarget) {
       const rtType = this.supportsHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;
@@ -582,10 +566,14 @@ export class DreamWalkEngine {
   }
 
   setAutoGlide(enabled: boolean): void {
+    if (enabled && !this.autoGlide) this.alignGlide();
     this.autoGlide = enabled;
-    if (enabled) {
-      this.glideAngle = Math.atan2(this.posX, this.posZ);
-    }
+  }
+
+  private alignGlide(): void {
+    // At the centre, start down the current sightline instead of turning round.
+    this.glideAngle = Math.hypot(this.posX, this.posZ) < 0.1
+      ? this.yaw + Math.PI : Math.atan2(this.posX, this.posZ);
   }
 
   isAutoGlide(): boolean {
@@ -660,8 +648,10 @@ export class DreamWalkEngine {
       this.loop(this.lastMs);
     } else {
       cancelAnimationFrame(this.rafId);
-      this.keys.clear();
-      this.dragging = false;
+      this.rafId = 0;
+      this.onBlurBound();
+      this.touchWalkForward = false;
+      this.renderer.domElement.style.cursor = 'grab';
     }
   }
 
@@ -676,8 +666,7 @@ export class DreamWalkEngine {
     this.lastH = h;
     this.lastDpr = dpr;
 
-    this.renderer.setSize(w, h, false);
-    this.renderer.setPixelRatio(dpr);
+    this.renderer.setDrawingBufferSize(w, h, dpr);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
 
@@ -799,6 +788,7 @@ export class DreamWalkEngine {
     this.stride += Math.hypot(clamped.x - this.posX, clamped.z - this.posZ);
     this.posX = clamped.x;
     this.posZ = clamped.z;
+    if (this.autoGlide) this.alignGlide();
   }
 
   private stepAutoGlide(dt: number): void {
@@ -828,20 +818,51 @@ export class DreamWalkEngine {
       }
       return;
     }
-    // Open Hub: ease smoothly from current pose onto a meditative courtyard orbit (no sudden jump!)
-    this.glideAngle += dt * 0.14;
-    const targetX = Math.sin(this.glideAngle) * 5.4;
-    const targetZ = Math.cos(this.glideAngle) * 5.4;
-    const blend = 1 - Math.exp(-0.85 * dt);
-    const nextX = this.posX + (targetX - this.posX) * blend;
-    const nextZ = this.posZ + (targetZ - this.posZ) * blend;
-    const clamped = this.clampWalkPosition(nextX, nextZ);
-    this.stride += Math.hypot(clamped.x - this.posX, clamped.z - this.posZ);
-    this.posX = clamped.x;
-    this.posZ = clamped.z;
-    if (!this.dragging) {
-      this.yaw += dt * 0.22;
+    // A four-petal rose. Only the narrow tips extend beyond the circular plaza,
+    // straight down the four walkable arms and short of the threshold stairs.
+    this.glideAngle += dt * 0.1;
+    const sx = Math.sin(this.glideAngle), sz = Math.cos(this.glideAngle);
+    const radius = 5.6 + 5.9 * Math.cos(2 * this.glideAngle) ** 10;
+    const dx = sx * radius - this.posX, dz = sz * radius - this.posZ;
+    const distance = Math.hypot(dx, dz);
+    // Limit the approach speed even when joining from a distant shrine.
+    const blend = Math.min(1 - Math.exp(-2 * dt), 2.4 * dt / Math.max(distance, 0.001));
+    const next = this.clampWalkPosition(this.posX + dx * blend, this.posZ + dz * blend);
+    this.stride += Math.hypot(next.x - this.posX, next.z - this.posZ);
+    this.posX = next.x;
+    this.posZ = next.z;
+    if (this.dragging) return;
+
+    this.aimHubGlide(dt, sx, sz, dx, dz);
+  }
+
+  private aimHubGlide(dt: number, sx: number, sz: number, dx: number, dz: number): void {
+    // Crossfade the nearest sightlines through the diagonals. A little tangent
+    // lead keeps the next turn in frame even when the mirror has been pruned.
+    let lookX = sx * 0.25, lookZ = sz * 0.25, lookY = 0;
+    // The eclipse in the ruins sky shader is centred at (.18, .345, -1).
+    if (this.currentBiome === 'eclipse_ruins') {
+      const lift = Math.max(0, (0.18 * sx - sz) / Math.hypot(0.18, 1)) ** 12;
+      lookX += 0.18 * lift;
+      lookY += 0.345 * lift;
+      lookZ -= lift;
     }
+    for (const lm of this.getLandmarks()) {
+      if (lm.id === 'spawn' || (lm.id === 'mirror' && this.mirrorPruned)) continue;
+      const { x, y, z } = lm.lookAt;
+      const facing = Math.max(0, (sx * x + sz * z) / Math.max(0.01, Math.hypot(x, z)));
+      const weight = facing ** 4 / Math.max(0.1, Math.hypot(x - this.posX, z - this.posZ));
+      lookX += (x - this.posX) * weight;
+      lookZ += (z - this.posZ) * weight;
+      lookY += (y - 1.78) * weight;
+    }
+    const tangent = 0.22 / Math.max(Math.hypot(dx, dz), 0.25);
+    const targetYaw = Math.atan2(-lookX - dx * tangent, -lookZ - dz * tangent);
+    const diff = targetYaw - this.yaw;
+    const ease = 1 - Math.exp(-1.35 * dt);
+    this.yaw += clamp(Math.atan2(Math.sin(diff), Math.cos(diff)), -0.42, 0.42) * ease;
+    const horizon = Math.atan2(lookY, Math.hypot(lookX, lookZ)) + 0.022 * Math.sin(this.elapsed * 0.36);
+    this.pitch += (horizon - this.pitch) * ease;
   }
 
   private clampWalkPosition(x: number, z: number): { x: number; z: number } {
@@ -951,9 +972,12 @@ export class DreamWalkEngine {
       this.camera.fov = desiredFov;
       this.camera.updateProjectionMatrix();
     }
-    const roll = this.dreamWarpAmt > 0.002
+    const glide = this.autoGlide && !this.reducedMotion ? 1 : 0;
+    this.glideWeight += (glide - this.glideWeight) * (1 - Math.exp(-1.6 * dt));
+    const warpRoll = this.dreamWarpAmt > 0.002
       ? (Math.sin(this.elapsed * 0.28) * 0.026 + Math.cos(this.elapsed * 0.47) * 0.011) * this.dreamWarpAmt
       : 0;
+    const roll = warpRoll + this.glideWeight * 0.009 * Math.sin(this.elapsed * 0.29);
     const targetExtraY =
       this.camRigMode === 'aerial' ? 8.6 : this.camRigMode === 'levitate' ? 2.85 : 0;
     const targetPitchBias =
@@ -962,9 +986,12 @@ export class DreamWalkEngine {
     this.curCamExtraY += (targetExtraY - this.curCamExtraY) * camEase;
     this.curCamPitchBias += (targetPitchBias - this.curCamPitchBias) * camEase;
 
+    const breath = THREE.MathUtils.lerp(
+      Math.sin(this.elapsed * 0.62) * 0.24, Math.sin(this.elapsed * 0.24) * 0.6, this.glideWeight
+    );
     const levitate =
       this.dreamWarpAmt * (0.12 + 0.06 * Math.sin(this.elapsed * 0.55)) +
-      (this.curCamExtraY > 0.2 && !this.reducedMotion ? Math.sin(this.elapsed * 0.62) * 0.24 : 0);
+      (this.reducedMotion ? 0 : breath * THREE.MathUtils.smoothstep(this.curCamExtraY, 0.2, 1.2));
     const bob =
       this.reducedMotion || this.curCamExtraY > 1.2
         ? 0
@@ -974,6 +1001,7 @@ export class DreamWalkEngine {
     this.camera.updateMatrixWorld(true);
 
     const approach = this.checkEchoesAndLandmarks();
+    if (!this.active || this.disposed) return;
     const frozen = this.reducedMotion || this.timeScale === 0;
     this.rig?.update(this.worldTime, this.camera.position, frozen);
     this.atmosphereFx.update(this.worldTime, this.camera.position, frozen);
@@ -1033,6 +1061,7 @@ export class DreamWalkEngine {
 
     // Pass 3: Screen blit with tonemapping, grain, hue drift, audio synesthesia & optional split-compare wipe
     const audioEnergy = this.callbacks.getAudioEnergy ? this.callbacks.getAudioEnergy() : 0;
+    if (!this.active || this.disposed) return;
     const baseHueRad = (this.hueShiftDeg * Math.PI) / 180;
     this.blitMat.uniforms.uHueShift.value =
       this.chromaDriftOn && !this.reducedMotion ? baseHueRad + this.elapsed * 0.165 : baseHueRad;
@@ -1076,9 +1105,7 @@ export class DreamWalkEngine {
     this.scene.remove(this.atmosphereFx.root);
     this.atmosphereFx.dispose();
     this.water.geometry.dispose();
-    this.waterMat.dispose();
-    this.water.dispose();
-    this.sceneTarget.depthTexture?.dispose();
+    this.water.dispose(); // Reflector owns its material and reflection target.
     this.sceneTarget.dispose();
     this.fbTargets[0].dispose();
     this.fbTargets[1].dispose();
@@ -1088,6 +1115,7 @@ export class DreamWalkEngine {
     this.postMat.dispose();
     this.blitMat.dispose();
     this.renderer.dispose();
+    this.renderer.forceContextLoss();
     el.remove();
   }
 }

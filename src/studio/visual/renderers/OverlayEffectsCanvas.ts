@@ -6,18 +6,22 @@ export type OverlayEffectKind =
   | 'dream_motes_whisper'
   | 'dream_motes_halo'
   | 'dream_motes_psychedelic'
+  | 'dream_motes_prism_veil'
   | 'overseer_zeiss_glass'
   | 'overseer_harmonic_scope'
+  | 'overseer_tesseract_halo'
   | 'sibling_quantum_ribbon'
   | 'sky_zeiss'
   | 'sky_solar_brass'
   | 'sky_zeiss_brass_ticks'
   | 'sky_zeiss_outer_ring'
   | 'sky_microlens_jwst'
+  | 'sky_einstein_cross'
   | 'instrument_zeiss'
   | 'instrument_solar_brass'
   | 'instrument_zeiss_brass_arc'
-  | 'instrument_cryo_frost';
+  | 'instrument_cryo_frost'
+  | 'instrument_quantum_interferometer';
 
 interface DustMote {
   x: number;
@@ -27,6 +31,25 @@ interface DustMote {
 }
 
 const TAU = Math.PI * 2;
+const ICE = '#95e3ff';
+const GOLD = '#ffd397';
+
+function strokeArc(c: CanvasRenderingContext2D, radius: number, start = 0, end = TAU): void {
+  c.beginPath();
+  c.arc(0, 0, radius, start, end);
+  c.stroke();
+}
+
+function readout(c: CanvasRenderingContext2D, label: string, x: number, y: number, width: number): void {
+  c.globalCompositeOperation = 'source-over';
+  c.globalAlpha = 1;
+  c.font = '500 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+  c.textAlign = 'center';
+  c.fillStyle = '#bceaff';
+  c.shadowColor = '#020912';
+  c.shadowBlur = 4;
+  c.fillText(label, x, y, width);
+}
 
 /**
  * Lightweight DPR-capped 2D canvas overlay for:
@@ -41,6 +64,7 @@ export class OverlayEffectsCanvas {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly motes: DustMote[];
   private readonly smacsImg = new Image();
+  private readonly projected = new Float32Array(16 * 2);
 
   private kind: OverlayEffectKind = 'none';
   private warmth01 = 0.9;
@@ -171,11 +195,17 @@ export class OverlayEffectsCanvas {
       case 'dream_motes_psychedelic':
         this.drawDreamPsychedelicAura(c, w, h);
         break;
+      case 'dream_motes_prism_veil':
+        this.drawPrismVeil(c, w, h);
+        break;
       case 'overseer_zeiss_glass':
         this.drawOverseerZeissGlass(c, w, h);
         break;
       case 'overseer_harmonic_scope':
         this.drawOverseerHarmonicScope(c, w, h);
+        break;
+      case 'overseer_tesseract_halo':
+        this.drawTesseract(c, w, h);
         break;
       case 'sibling_quantum_ribbon':
         this.drawSiblingQuantumRibbon(c, w, h);
@@ -189,10 +219,14 @@ export class OverlayEffectsCanvas {
       case 'sky_microlens_jwst':
         this.drawSkyMicrolensJwst(c, w, h, dt);
         break;
+      case 'sky_einstein_cross':
+        this.drawEinsteinCross(c, w, h, dt);
+        break;
       case 'instrument_zeiss':
       case 'instrument_solar_brass':
       case 'instrument_zeiss_brass_arc':
       case 'instrument_cryo_frost':
+      case 'instrument_quantum_interferometer':
         this.drawInstrumentPlate(c, w, h, this.kind);
         break;
       default:
@@ -205,7 +239,8 @@ export class OverlayEffectsCanvas {
     w: number,
     h: number,
     withHalo: boolean,
-    densityScale: number
+    densityScale: number,
+    tint?: string
   ): void {
     const t = this.elapsed;
     const warmFactor = this.warmth01;
@@ -233,7 +268,7 @@ export class OverlayEffectsCanvas {
     // Floating warm motes restricted gracefully to the left painting zone (x < 0.65)
     c.save();
     c.globalCompositeOperation = 'lighter';
-    c.fillStyle = warmFactor > 0.45 ? '#ffd089' : '#a8d6f0';
+    c.fillStyle = tint ?? (warmFactor > 0.45 ? '#ffd089' : '#a8d6f0');
     const moteLimit = Math.max(24, Math.floor(this.motes.length * (0.45 + 0.55 * densityScale)));
     for (let idx = 0; idx < moteLimit; idx++) {
       const m = this.motes[idx];
@@ -246,7 +281,7 @@ export class OverlayEffectsCanvas {
     }
 
     // Delicate rising coffee/cup steam curls over left table area
-    c.strokeStyle = warmFactor > 0.45 ? '#ffe3b8' : '#b8d8eb';
+    c.strokeStyle = tint ?? (warmFactor > 0.45 ? '#ffe3b8' : '#b8d8eb');
     c.lineWidth = 5.5;
     for (const [sx, sy] of [
       [w * 0.25, h * 0.63],
@@ -261,6 +296,74 @@ export class OverlayEffectsCanvas {
         c.ellipse(cx, cy, 4 + p * 12, 16, 0.35 * Math.sin(t + p * 8), 0, TAU);
         c.stroke();
       }
+    }
+    c.restore();
+  }
+
+  private drawPrismVeil(c: CanvasRenderingContext2D, w: number, h: number): void {
+    const t = this.elapsed;
+    const warm = Math.max(0, Math.min(1, (this.warmth01 - 0.18) / 0.72));
+    const pearl = `rgb(${154 + 101 * warm} ${232 - 19 * warm} ${255 - 101 * warm})`;
+    const rose = `rgb(${132 + 123 * warm} ${191 - 33 * warm} ${255 - 109 * warm})`;
+    c.save();
+    c.beginPath();
+    c.rect(0, 0, Math.floor(w * 0.64), h);
+    c.clip();
+    this.drawDreamMotes(c, w, h, false, 0.58, pearl);
+    c.globalCompositeOperation = 'screen';
+
+    // A fan of grazing reflections. Separate the wavelengths at the shoulders,
+    // letting them converge to a white-gold hairline at the bend.
+    const film = c.createLinearGradient(0, h * 0.83, w * 0.39, 0);
+    film.addColorStop(0, 'transparent');
+    film.addColorStop(0.26, rose);
+    film.addColorStop(0.43, pearl);
+    film.addColorStop(0.51, '#fff9ee');
+    film.addColorStop(0.62, '#c2ebf5');
+    film.addColorStop(0.79, rose);
+    film.addColorStop(1, 'transparent');
+    for (let i = 0; i < 3; i++) {
+      const drift = Math.sin(t * (0.18 + i * 0.03) + i * 2.1);
+      const bend = 0.025 + i * 0.057 + 0.021 * drift;
+      for (let j = -1; j <= 1; j++) {
+        c.beginPath();
+        c.moveTo(-w * 0.02, h * (0.88 - i * 0.14 + j * 0.04));
+        c.bezierCurveTo(w * (bend + j * 0.012), h * 0.33, w * 0.04, h * (bend - j * 0.012),
+          w * (0.52 - i * 0.06), -h * 0.015);
+        c.strokeStyle = j === 0 ? film : j < 0 ? rose : pearl;
+        c.lineWidth = j === 0 ? 1 : 2.4;
+        c.globalAlpha = j === 0 ? 0.26 + 0.1 * drift : 0.08;
+        c.stroke();
+        c.lineWidth = h * 0.022;
+        c.globalAlpha = 0.023 + this.voiceLevel * 0.012;
+        c.stroke();
+      }
+    }
+
+    // Broken bokeh rims follow the outside of the portrait, leaving the table clear.
+    c.lineCap = 'round';
+    for (let i = 0; i < 22; i++) {
+      const m = this.motes[i];
+      const p = (m.phase + t * m.speed * 0.024) % 1;
+      const x = w * (0.02 + m.x * 0.105 + p ** 6 * 0.32);
+      const y = h * (1 - p) * 0.87;
+      const radius = h * 0.013 * m.size ** 2;
+      const a = m.phase * TAU + t * 0.12;
+      c.save();
+      c.translate(x, y);
+      c.fillStyle = pearl;
+      c.globalAlpha = Math.sin(p * Math.PI) * 0.055;
+      c.beginPath();
+      c.arc(0, 0, radius, 0, TAU);
+      c.fill();
+      c.strokeStyle = rose;
+      c.lineWidth = radius * 0.22;
+      strokeArc(c, radius, a - 1.1, a + 1.1);
+      c.globalAlpha *= 6;
+      c.strokeStyle = pearl;
+      c.lineWidth = 0.95;
+      strokeArc(c, radius, a - 0.85, a + 0.55);
+      c.restore();
     }
     c.restore();
   }
@@ -568,6 +671,92 @@ export class OverlayEffectsCanvas {
     c.restore();
   }
 
+  private drawTesseract(c: CanvasRenderingContext2D, w: number, h: number): void {
+    const r = Math.min(w * 0.24, h * 0.34);
+    const t = this.elapsed;
+    const pulse = 0.72 + 0.07 * Math.sin(t * 1.4) + 0.2 * this.voiceLevel;
+    // Bound the three turns away from the pole of S³ so the two cells stay legible.
+    const ax = 0.19 * Math.sin(t * 0.31);
+    const ay = 0.16 * Math.sin(t * 0.23 + 0.7);
+    const az = 0.14 * Math.sin(t * 0.37 - 0.5);
+    const sx = Math.sin(ax), cx = Math.cos(ax);
+    const sy = Math.sin(ay), cy = Math.cos(ay);
+    const sz = Math.sin(az), cz = Math.cos(az);
+    const yaw = 0.51 + 0.28 * Math.sin(t * 0.16);
+    const sinYaw = Math.sin(yaw), cosYaw = Math.cos(yaw);
+    const p = this.projected;
+    let extent = 0;
+    for (let i = 0; i < 16; i++) {
+      const x = i & 1 ? 1 : -1;
+      const y = i & 2 ? 1 : -1;
+      const z = i & 4 ? 1 : -1;
+      const fourth = i & 8 ? 1 : -1;
+      const u = x * sx + fourth * cx;
+      const v = y * sy + u * cy;
+      // S³ of radius 2 projected from W=2 onto W=0, then yaw and tilt the camera.
+      const k = 2 / (2 - (z * sz + v * cz));
+      const X = (x * cx - fourth * sx) * k;
+      const Y = (y * cy - u * sy) * k;
+      const Z = (z * cz - v * sz) * k;
+      const depth = Z * cosYaw - X * sinYaw;
+      const dx = X * cosYaw + Z * sinYaw;
+      const dy = (12 * Y - 5 * depth) / 13;
+      const dz = 9 - (5 * Y + 12 * depth) / 13;
+      // Stereographic lens on the unit viewing sphere, proportional to tan(θ/2).
+      const f = 1 / (Math.hypot(dx, dy, dz) + dz);
+      p[2 * i] = dx * f;
+      p[2 * i + 1] = dy * f;
+      // Fit the frame smoothly as the furthest vertex changes.
+      extent += ((dx * dx + dy * dy) * f * f) ** 8;
+    }
+
+    c.save();
+    c.translate(w * 0.315, h * 0.475);
+    c.globalCompositeOperation = 'screen';
+    const scale = r * 0.86 / extent ** (1 / 16);
+    const strut = c.createRadialGradient(0, 0, 0, 0, 0, r * 0.85);
+    strut.addColorStop(0, '#b992ff');
+    strut.addColorStop(0.52, '#eeeaff');
+    strut.addColorStop(1, '#a98bff');
+    // Each bit flip is one edge. Draw the 8 struts first, then 12 edges per cell.
+    for (let group = 0; group < 3; group++) {
+      const start = group === 2 ? 8 : 0;
+      c.beginPath();
+      for (let i = start; i < start + 8; i++) {
+        for (let bit = group === 0 ? 8 : 1; bit <= (group === 0 ? 8 : 4); bit *= 2) {
+          if (i & bit) continue;
+          const j = i | bit;
+          c.moveTo(p[i * 2] * scale, p[i * 2 + 1] * scale);
+          c.lineTo(p[j * 2] * scale, p[j * 2 + 1] * scale);
+        }
+      }
+      c.strokeStyle = group === 0 ? strut : group === 1 ? GOLD : ICE;
+      c.globalAlpha = pulse * 0.09;
+      c.lineWidth = 4;
+      c.stroke();
+      c.globalAlpha = pulse * (group === 0 ? 0.63 : 0.94);
+      c.lineWidth = group === 0 ? 0.85 : 1.15;
+      c.stroke();
+    }
+    const glow = c.createRadialGradient(0, 0, 0, 0, 0, 8);
+    glow.addColorStop(0, '#fff');
+    glow.addColorStop(0.25, '#d7efff66');
+    glow.addColorStop(1, '#98caff00');
+    for (let i = 0; i < 16; i++) {
+      c.save();
+      c.translate(p[i * 2] * scale, p[i * 2 + 1] * scale);
+      c.fillStyle = glow;
+      c.fillRect(-8, -8, 16, 16);
+      c.fillStyle = i < 8 ? GOLD : ICE;
+      c.beginPath();
+      c.arc(0, 0, 1.9, 0, TAU);
+      c.fill();
+      c.restore();
+    }
+    readout(c, `4D TESSERACT PROJECTION · ${this.overseerPhaseLabel}`, 0, r * 0.94, w * 0.54);
+    c.restore();
+  }
+
   private drawSkyReticle(
     c: CanvasRenderingContext2D,
     w: number,
@@ -683,11 +872,105 @@ export class OverlayEffectsCanvas {
     c.restore();
   }
 
-  private drawSkyMicrolensJwst(c: CanvasRenderingContext2D, w: number, h: number, dt: number): void {
-    this.drawSkyReticle(c, w, h, 'sky_zeiss_brass_ticks');
+  private followPointer(dt: number): void {
     const damp = 1 - Math.exp(-5.5 * dt);
     this.smoothPtrX += (this.pointerX - this.smoothPtrX) * damp;
     this.smoothPtrY += (this.pointerY - this.smoothPtrY) * damp;
+  }
+
+  private drawEinsteinCross(c: CanvasRenderingContext2D, w: number, h: number, dt: number): void {
+    this.followPointer(dt);
+    const x = w * this.smoothPtrX;
+    const y = h * this.smoothPtrY;
+    const r = Math.min(w, h) * 0.19;
+    const t = this.elapsed;
+    c.save();
+    c.translate(x, y);
+    c.globalCompositeOperation = 'screen';
+    c.strokeStyle = ICE;
+    c.lineWidth = 0.9;
+    c.globalAlpha = 0.35;
+    strokeArc(c, r);
+    for (let i = 0; i < 180; i++) {
+      const major = i % 15 === 0;
+      const mid = i % 5 === 0;
+      c.fillStyle = major ? GOLD : ICE;
+      c.globalAlpha = major ? 0.9 : mid ? 0.55 : 0.28;
+      c.fillRect(-0.5, r, major ? 1.4 : 0.9, r * (major ? 0.087 : mid ? 0.053 : 0.024));
+      c.rotate(TAU / 180);
+    }
+
+    c.save();
+    c.rotate(0.16 + 0.08 * Math.sin(t * 0.25));
+    const a = r * 0.32;
+    const shear = c.createLinearGradient(-a, 0, a, 0);
+    shear.addColorStop(0, GOLD);
+    shear.addColorStop(0.5, ICE);
+    shear.addColorStop(1, GOLD);
+    c.strokeStyle = shear;
+    c.beginPath();
+    for (let i = 0; i <= 128; i++) {
+      const u = i * TAU / 128;
+      c.lineTo(a * Math.cos(u) ** 3, a * Math.sin(u) ** 3);
+    }
+    c.closePath();
+    c.lineWidth = 3.5;
+    c.globalAlpha = 0.12;
+    c.stroke();
+    c.lineWidth = 1;
+    c.globalAlpha = 0.86;
+    c.stroke();
+
+    // Taper each tangential image from a pearl nucleus out to split spectral wings.
+    const band = c.createLinearGradient(0, -r * 0.2, 0, r * 0.2);
+    band.addColorStop(0, '#9ccaff00');
+    band.addColorStop(0.36, ICE);
+    band.addColorStop(0.5, '#fffefa');
+    band.addColorStop(0.64, GOLD);
+    band.addColorStop(1, '#ffb18300');
+    const star = c.createRadialGradient(0, 0, 0, 0, 0, r * 0.16);
+    star.addColorStop(0, '#fff');
+    star.addColorStop(0.12, '#fffae8');
+    star.addColorStop(0.35, '#a3e6ff5e');
+    star.addColorStop(1, '#9cafff00');
+    for (let i = 0; i < 4; i++) {
+      const d = r * (i % 2 ? 0.59 : 0.66);
+      const span = 0.4 + 0.05 * Math.sin(t * 0.75 + i * 1.5);
+      c.strokeStyle = band;
+      c.globalAlpha = 0.19;
+      c.lineWidth = r * 0.075;
+      strokeArc(c, d, -span, span);
+      c.lineWidth = 2;
+      c.globalAlpha = 0.92;
+      c.stroke();
+      c.globalAlpha = 0.38;
+      c.lineWidth = 0.85;
+      c.strokeStyle = i % 2 ? ICE : '#bc9aff';
+      strokeArc(c, d + 3.2, -span, span * 0.64);
+      c.strokeStyle = GOLD;
+      strokeArc(c, d - 3.2, -span * 0.64, span);
+      c.save();
+      c.translate(d, 0);
+      c.globalAlpha = 1;
+      c.fillStyle = star;
+      c.fillRect(-r * 0.16, -r * 0.16, r * 0.32, r * 0.32);
+      c.globalAlpha = 0.48;
+      c.fillStyle = '#fff';
+      c.fillRect(-r * 0.105, -0.5, r * 0.21, 1);
+      c.restore();
+      c.rotate(TAU / 4);
+    }
+    c.restore();
+    const half = Math.min(163, w * 0.47);
+    const labelX = Math.max(half, Math.min(w - half, x)) - x;
+    const labelY = y + r * 1.1 + 24 > h ? -r * 1.1 - 10 : r * 1.1 + 18;
+    readout(c, 'EINSTEIN CROSS CAUSTIC · θ_E = 1.42″ · QUAD-IMAGE LOCK', labelX, labelY, half * 2);
+    c.restore();
+  }
+
+  private drawSkyMicrolensJwst(c: CanvasRenderingContext2D, w: number, h: number, dt: number): void {
+    this.drawSkyReticle(c, w, h, 'sky_zeiss_brass_ticks');
+    this.followPointer(dt);
 
     const mx = this.smoothPtrX * w;
     const my = this.smoothPtrY * h;
@@ -762,11 +1045,87 @@ export class OverlayEffectsCanvas {
     c.restore();
   }
 
+  private drawInterferometer(c: CanvasRenderingContext2D, r: number): void {
+    const t = this.elapsed;
+    const chill = 1 - this.warmth01;
+    const phase = t * 0.065 + 0.04 * Math.sin(t * 0.86);
+    c.globalCompositeOperation = 'screen';
+    const glass = c.createRadialGradient(0, 0, r * 0.74, 0, 0, r * 1.12);
+    glass.addColorStop(0, '#78caff00');
+    glass.addColorStop(0.7, '#73beff26');
+    glass.addColorStop(0.79, '#bfdeff40');
+    glass.addColorStop(1, '#8799ff00');
+    c.fillStyle = glass;
+    c.fillRect(-r * 1.12, -r * 1.12, r * 2.24, r * 2.24);
+
+    // Equal-inclination fringes are evenly spaced in squared radius.
+    for (let i = 0; i < 16; i++) {
+      const u = (i / 16 + phase) % 1;
+      const envelope = Math.sin(u * Math.PI) ** 2;
+      const radius = r * Math.sqrt(0.48 + 0.57 * u);
+      c.strokeStyle = i % 2 ? GOLD : ICE;
+      c.globalAlpha = envelope * (i % 2 ? 0.29 : 0.48);
+      c.lineWidth = i % 2 ? 0.85 : 1.15;
+      strokeArc(c, radius);
+      c.lineWidth = r * 0.016;
+      c.globalAlpha *= 0.24;
+      c.stroke();
+    }
+    c.globalAlpha = 0.72;
+    c.strokeStyle = ICE;
+    c.lineWidth = 1.25;
+    strokeArc(c, r * 1.03);
+    c.globalAlpha = 0.32;
+    c.lineWidth = 0.8;
+    strokeArc(c, r * 1.075);
+
+    // Phase references share a faint central crossing and end in paired mirrors.
+    for (let axis = 0; axis < 2; axis++) {
+      c.save();
+      c.rotate(axis * TAU / 4);
+      const color = axis ? GOLD : ICE;
+      c.fillStyle = color;
+      c.globalAlpha = 0.34;
+      c.fillRect(-r * 1.05, -0.5, 2.1 * r, 1);
+      c.strokeStyle = color;
+      for (let side = 0; side < 2; side++) {
+        c.rotate(Math.PI);
+        c.lineWidth = 2.2;
+        c.globalAlpha = 0.9;
+        strokeArc(c, r * 1.05, -0.055, 0.055);
+        const beam = (t * 0.24 + axis * 0.25) % 1;
+        c.globalAlpha = Math.sin(beam * Math.PI) * 0.84;
+        c.fillRect(r * beam, -1, r * 0.05, 2);
+      }
+      c.restore();
+    }
+
+    // Stable seeded facets flash in sequence as the optical path changes.
+    c.fillStyle = '#e0f9ff';
+    for (let i = 0; i < 60; i++) {
+      const m = this.motes[i];
+      const flash = (0.5 + 0.5 * Math.sin(t * m.speed * 1.8 + TAU * m.phase)) ** 4;
+      const length = r * (0.005 + 0.014 * chill) * m.size * (0.6 + flash);
+      c.save();
+      c.rotate((i + m.x) * TAU / 60);
+      c.translate(0, r * (1.025 + 0.05 * m.phase));
+      c.globalAlpha = (0.24 + 0.74 * chill) * (0.28 + 0.72 * flash);
+      c.beginPath();
+      for (let j = 0; j < 12; j++) {
+        const len = length * (j % 2 ? 0.13 : j % 6 ? 0.58 : 1);
+        c.lineTo(Math.cos(j * TAU / 12) * len, Math.sin(j * TAU / 12) * len);
+      }
+      c.fill();
+      c.restore();
+    }
+    readout(c, 'MICHELSON CRYO-INTERFEROMETER · Δφ LOCK · SMACS 0723', 0, r * 1.17, this.width * 0.7);
+  }
+
   private drawInstrumentPlate(
     c: CanvasRenderingContext2D,
     w: number,
     h: number,
-    kind: 'instrument_zeiss' | 'instrument_solar_brass' | 'instrument_zeiss_brass_arc' | 'instrument_cryo_frost'
+    kind: Extract<OverlayEffectKind, `instrument_${string}`>
   ): void {
     const cx = w * 0.62;
     const cy = h * 0.50;
@@ -791,15 +1150,13 @@ export class OverlayEffectsCanvas {
     }
 
     // Subtle rotated optical rings inside SMACS 0723 deep field
-    c.strokeStyle =
-      kind === 'instrument_solar_brass' ? 'rgba(244, 196, 128, 0.52)' : 'rgba(186, 222, 246, 0.46)';
-    c.lineWidth = 1.4;
-    c.beginPath();
-    c.arc(0, 0, r * 0.72, 0, TAU);
-    c.stroke();
-    c.beginPath();
-    c.arc(0, 0, r * 0.42, 0, TAU);
-    c.stroke();
+    if (kind !== 'instrument_quantum_interferometer') {
+      c.strokeStyle =
+        kind === 'instrument_solar_brass' ? 'rgba(244, 196, 128, 0.52)' : 'rgba(186, 222, 246, 0.46)';
+      c.lineWidth = 1.4;
+      strokeArc(c, r * 0.72);
+      strokeArc(c, r * 0.42);
+    }
 
     // Radial edge shade inside glass
     const innerShade = c.createRadialGradient(0, 0, r * 0.62, 0, 0, r * 1.02);
@@ -810,7 +1167,9 @@ export class OverlayEffectsCanvas {
     c.restore();
 
     // Outer calibrated bezel housing
-    if (kind === 'instrument_zeiss') {
+    if (kind === 'instrument_quantum_interferometer') {
+      this.drawInterferometer(c, r);
+    } else if (kind === 'instrument_zeiss') {
       c.strokeStyle = 'rgba(200, 224, 244, 0.42)';
       c.lineWidth = 1.1;
       c.beginPath();
