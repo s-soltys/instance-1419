@@ -12,13 +12,16 @@ import {
   EERIE_FILTERS,
   exportStudioDirectionMarkdown,
   findStage,
+  loadCustomRecipes,
   loadStudioStore,
   OPUS_CURATED_PRESETS,
   OVERSEER_PHASES,
+  saveCustomRecipes,
   saveStudioStore,
   STUDIO_STAGES,
   TRIPPY_LAB_RECIPES,
   type OpusCuratedPreset,
+  type SavedCustomRecipe,
   type TrippyLabRecipe,
 } from './catalog';
 import type { DreamAtmosphereFxId } from './models/dreamAtmosphereFx';
@@ -88,6 +91,7 @@ export class VisualStudioApp {
   private readonly ambience = new StudioAmbienceAudio();
 
   private storeData: StudioStoreData;
+  private customRecipes: SavedCustomRecipe[];
   private stageId: StageId = 'title';
   private variant: VariantKey = 'b';
   private filterId: EerieFilterId = 'oneiric_mikoshi';
@@ -140,6 +144,7 @@ export class VisualStudioApp {
   constructor(host: HTMLElement) {
     this.host = host;
     this.storeData = loadStudioStore();
+    this.customRecipes = loadCustomRecipes();
 
     // Support direct deep links via studioUrl helper
     const parsedUrl = parseStudioUrlParams(window.location.search);
@@ -477,6 +482,7 @@ export class VisualStudioApp {
       },
       setCinemaTour: (enabled: boolean) => this.setCinemaTour(enabled),
       triggerRelativisticFlare: () => this.triggerRelativisticFlare(),
+      saveCustomRecipe: (title?: string) => this.saveCurrentCustomRecipe(title),
     };
   }
 
@@ -1064,13 +1070,18 @@ export class VisualStudioApp {
       const trippyPsych = psychFilters.slice(5);
       const activeFilterSpec = EERIE_FILTERS.find((f) => f.id === this.filterId);
 
+      const swatchDot = (f: typeof EERIE_FILTERS[number]) =>
+        f.swatch
+          ? `<span class="vs-filter-swatch" style="background:linear-gradient(135deg,${f.swatch[0]},${f.swatch[1]});"></span>`
+          : '';
+
       rows.push(`
         <div class="vs-control-row">
           <span class="vs-control-label">Psychedelic 1–5</span>
           ${corePsych
             .map(
               (f) =>
-                `<button class="vs-chip is-psych ${f.id === this.filterId ? 'is-active' : ''}" data-filter="${f.id}" type="button" title="${f.shortDesc}">${f.label}</button>`
+                `<button class="vs-chip is-psych ${f.id === this.filterId ? 'is-active' : ''}" data-filter="${f.id}" type="button" title="${f.shortDesc}">${swatchDot(f)}${f.label}</button>`
             )
             .join('')}
         </div>
@@ -1079,7 +1090,7 @@ export class VisualStudioApp {
           ${trippyPsych
             .map(
               (f) =>
-                `<button class="vs-chip is-psych ${f.id === this.filterId ? 'is-active' : ''}" data-filter="${f.id}" type="button" title="${f.shortDesc}">${f.label}</button>`
+                `<button class="vs-chip is-psych ${f.id === this.filterId ? 'is-active' : ''}" data-filter="${f.id}" type="button" title="${f.shortDesc}">${swatchDot(f)}${f.label}</button>`
             )
             .join('')}
         </div>
@@ -1173,6 +1184,7 @@ export class VisualStudioApp {
             <button class="vs-chip is-psych ${this.chromaDriftOn ? 'is-active' : ''}" data-act="toggle-chroma-drift" type="button" title="Continuous luminance-preserving harmonic hue drift across the dreamworld (U)">${this.chromaDriftOn ? '🌈 Drift ON' : '🌈 Chroma Drift (U)'}</button>
             <button class="vs-chip is-psych ${this.dreamWarpOn ? 'is-active' : ''}" data-act="toggle-warp" type="button" title="Hypnotic Vertigo FOV breathing, liquid roll & organic horizon sway (B)">${this.dreamWarpOn ? '🌀 Warp ON' : '🌀 Dream Warp (B)'}</button>
             <button class="vs-chip is-psych" data-act="remix-trip" type="button" title="Generate a fresh harmonic combination of biome, blended filters, and 3D phenomenon (R)">🎲 Remix (R)</button>
+            <button class="vs-chip is-compare" data-act="save-recipe" type="button" title="Save this exact biome, filter, lighting mood & FX recipe into your Showcase board (Y)">💾 Save (Y)</button>
             ${
               this.stageId === 'dream_hub' || this.stageId === 'dream_walk_threshold'
                 ? `<button class="vs-chip is-danger ${this.mirrorPruned ? 'is-active' : ''}" data-act="toggle-prune" type="button" title="Dissolve the Mirror shrine and step permanent Warmth H% down by -18% (K)">${this.mirrorPruned ? '↺ Restore (90%)' : '✂ Prune (-18% H)'}</button>`
@@ -1350,6 +1362,10 @@ export class VisualStudioApp {
 
     this.controlsRailEl.querySelector('[data-act="remix-trip"]')?.addEventListener('click', () => {
       this.remixTrippyScene();
+    });
+
+    this.controlsRailEl.querySelector('[data-act="save-recipe"]')?.addEventListener('click', () => {
+      this.saveCurrentCustomRecipe();
     });
 
     this.controlsRailEl.querySelector<HTMLSelectElement>('#vs-atmos-fx')?.addEventListener('change', (e) => {
@@ -1747,9 +1763,37 @@ export class VisualStudioApp {
       </div>
     `;
 
+    const customHtml =
+      this.customRecipes.length > 0
+        ? `
+      <div>
+        <div class="vs-board-group-title">💾 YOUR SAVED DIRECTOR RECIPES (${this.customRecipes.length} · STORED LOCALLY)</div>
+        <div class="vs-board-grid">
+          ${this.customRecipes
+            .map(
+              (r) => `
+            <div class="vs-custom-card-wrap">
+              <button class="vs-board-item is-opus" data-custom-recipe="${r.id}" type="button" style="width:100%;">
+                <div class="vs-board-item-top">
+                  <span>${r.tag}</span>
+                  <span>${r.leftFilter ? 'ALCHEMY BLEND' : r.filter.replace(/_/g, ' ')}</span>
+                </div>
+                <div class="vs-board-item-title">${r.title}</div>
+                <div class="vs-board-item-quote">${r.note}</div>
+              </button>
+              <button class="vs-custom-del" data-del-recipe="${r.id}" type="button" title="Delete saved recipe">×</button>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+    `
+        : '';
+
     const trippyHtml = `
       <div>
-        <div class="vs-board-group-title">✦ TRIPPY LAB · ${TRIPPY_LAB_RECIPES.length} CURATED ALCHEMY RECIPES (FILTERS 6–9 · BLENDS · PRISM FOLDS · SPECTRAL HORIZON)</div>
+        <div class="vs-board-group-title">✦ TRIPPY LAB · ${TRIPPY_LAB_RECIPES.length} CURATED ALCHEMY RECIPES (14 FILTERS · 10 BIOMES · 6 LIGHTING MOODS · 6 LENSES)</div>
         <div class="vs-board-grid">
           ${TRIPPY_LAB_RECIPES.map(
             (r) => `
@@ -1777,13 +1821,34 @@ export class VisualStudioApp {
             <button class="vs-dock-btn" data-m="close" type="button">CLOSE</button>
           </div>
         </div>
-        <div class="vs-modal-body">${trippyHtml}${opusHtml}${groupHtml}</div>
+        <div class="vs-modal-body">${customHtml}${trippyHtml}${opusHtml}${groupHtml}</div>
         <div class="vs-modal-foot">
-          <span>${pickedTotal} / ${STUDIO_STAGES.length} stages picked · Live game runtime untouched</span>
+          <span>${pickedTotal} / ${STUDIO_STAGES.length} stages picked · ${this.customRecipes.length} custom recipes · Live game runtime untouched</span>
           <a class="vs-dock-btn" href="?" style="text-decoration:none;">EXIT TO LIVE GAME ↗</a>
         </div>
       </section>
     `;
+
+    this.modalBackdropEl.querySelectorAll<HTMLButtonElement>('[data-custom-recipe]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.customRecipe;
+        const recipe = this.customRecipes.find((r) => r.id === id);
+        if (recipe) {
+          this.closeModal();
+          this.applyTrippyRecipe(recipe);
+        }
+      });
+    });
+
+    this.modalBackdropEl.querySelectorAll<HTMLButtonElement>('[data-del-recipe]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.delRecipe;
+        this.customRecipes = this.customRecipes.filter((r) => r.id !== id);
+        saveCustomRecipes(this.customRecipes);
+        this.renderModal();
+      });
+    });
 
     this.modalBackdropEl.querySelectorAll<HTMLButtonElement>('[data-trippy]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1816,7 +1881,7 @@ export class VisualStudioApp {
     this.modalBackdropEl.querySelector('[data-m="close"]')?.addEventListener('click', () => this.closeModal());
     this.modalBackdropEl.querySelector('[data-m="export"]')?.addEventListener('click', () => this.downloadMarkdown());
     this.modalBackdropEl.querySelector('[data-m="copy"]')?.addEventListener('click', () => {
-      const md = exportStudioDirectionMarkdown(this.storeData);
+      const md = exportStudioDirectionMarkdown(this.storeData, this.customRecipes);
       void navigator.clipboard?.writeText(md).then(() => {
         this.copyStatusText = '✓ COPIED';
         this.renderModal();
@@ -1891,7 +1956,7 @@ export class VisualStudioApp {
   }
 
   private downloadMarkdown(): void {
-    const md = exportStudioDirectionMarkdown(this.storeData);
+    const md = exportStudioDirectionMarkdown(this.storeData, this.customRecipes);
     const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -2084,6 +2149,59 @@ export class VisualStudioApp {
     if (!this.cosmic || this.mountCosmic.classList.contains('is-hidden')) return;
     this.cosmic.triggerRelativisticFlare();
     this.ambience.playRelativisticFlare();
+  }
+
+  private saveCurrentCustomRecipe(customTitle?: string): SavedCustomRecipe {
+    const spec = findStage(this.stageId);
+    const vSpec = spec.variants.find((v) => v.key === this.variant) ?? spec.variants[0];
+    const fSpec = EERIE_FILTERS.find((f) => f.id === this.filterId);
+    const leftSpec =
+      this.splitCompareOn && this.blendModeOn && this.splitLeftFilter !== 'raw'
+        ? EERIE_FILTERS.find((f) => f.id === this.splitLeftFilter)
+        : undefined;
+    const moodLabel =
+      this.lightMood !== 'default'
+        ? ` · ${DREAM_LIGHT_MOODS.find((m) => m.id === this.lightMood)?.label.replace('Light: ', '')}`
+        : '';
+    const fxLabel =
+      this.atmosphereFx !== 'none'
+        ? ` · ${DREAM_ATMOSPHERE_FX.find((a) => a.id === this.atmosphereFx)?.label.replace('Atmos: ', '')}`
+        : '';
+    const title =
+      customTitle?.trim() ||
+      `${vSpec.name.replace(/^0×A · /, '').replace(/ \(3D\)$/, '')} × ${
+        fSpec?.label.replace(/^\d+ · /, '') ?? this.filterId
+      }`;
+    const recipe: SavedCustomRecipe = {
+      id: `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: new Date().toISOString(),
+      rank: 100 + this.customRecipes.length + 1,
+      tag: `SAVED #${this.customRecipes.length + 1} · ${this.stageId.replace(/_/g, ' ').toUpperCase()}`,
+      title,
+      stageId: this.stageId,
+      variant: this.variant,
+      filter: this.filterId,
+      leftFilter: leftSpec ? leftSpec.id : undefined,
+      blendMix: leftSpec ? this.splitX : undefined,
+      intensity: this.filterIntensity,
+      warmthPct: this.humanityPct,
+      atmosphereFx: this.atmosphereFx,
+      lightMood: this.lightMood,
+      prismFold: this.prismFold,
+      camRigMode: this.camRigMode,
+      chromaDrift: this.chromaDriftOn,
+      dreamWarp: this.dreamWarpOn,
+      cosmicSpectral: this.cosmicSpectral,
+      note: `${spec.title} (${vSpec.badge})${moodLabel}${fxLabel} · ${this.humanityPct}% Warmth`,
+    };
+    this.customRecipes = [recipe, ...this.customRecipes].slice(0, 24);
+    saveCustomRecipes(this.customRecipes);
+    this.showEchoToast({
+      tag: 'RECIPE SAVED (★ SHOWCASE)',
+      title: recipe.title,
+      whisper: `${recipe.note} — press V to open your saved gallery.`,
+    });
+    return recipe;
   }
 
   private remixTrippyScene(): void {
@@ -2391,6 +2509,9 @@ export class VisualStudioApp {
     } else if (e.key.toLowerCase() === 'r') {
       e.preventDefault();
       this.remixTrippyScene();
+    } else if (e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      this.saveCurrentCustomRecipe();
     } else if (e.key.toLowerCase() === 'e') {
       e.preventDefault();
       this.setCinemaTour(!this.cinemaTourOn);

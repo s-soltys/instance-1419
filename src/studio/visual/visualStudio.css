@@ -467,6 +467,47 @@
 
 .vs-chip.is-psych {
   border-color: rgba(186, 152, 244, 0.28);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.vs-filter-swatch {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 5px rgba(255, 255, 255, 0.28);
+}
+
+.vs-custom-card-wrap {
+  position: relative;
+}
+
+.vs-custom-card-wrap .vs-board-item-top {
+  padding-right: 24px;
+}
+
+.vs-custom-del {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(12, 16, 26, 0.82);
+  color: rgba(242, 210, 200, 0.8);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.vs-custom-del:hover {
+  background: rgba(224, 72, 92, 0.42);
+  border-color: #ff8a98;
+  color: #fff;
 }
 
 .vs-chip.is-psych.is-active {

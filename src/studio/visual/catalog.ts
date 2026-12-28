@@ -362,6 +362,87 @@ export const TRIPPY_LAB_RECIPES: readonly TrippyLabRecipe[] = [
     camRigMode: 'levitate',
     note: 'Curved 180° Zeiss fisheye planetarium lens bending arched conservatory glass & stained-glass underwater caustics around the Horizon Wormhole.',
   },
+  {
+    rank: 25,
+    tag: '25 · BLOOD ECLIPSE HOROLOGY',
+    title: 'Crimson Quicksilver Clockwork Vault',
+    stageId: 'dream_hub',
+    variant: 'f',
+    filter: 'liquid_mercury',
+    intensity: 0.92,
+    warmthPct: 90,
+    atmosphereFx: 'eclipse_shards',
+    lightMood: 'blood_eclipse',
+    note: 'Submerged astronomical clock gears and upward golden sand refracted through molten liquid mercury under a deep crimson Blood Eclipse.',
+  },
+  {
+    rank: 26,
+    tag: '26 · MOEBIUS RISOGRAPH LIBRARY',
+    title: 'Hand-Printed Archive of 1,417 Watches',
+    stageId: 'dream_hub',
+    variant: 'h',
+    filter: 'solar_risograph',
+    intensity: 0.92,
+    warmthPct: 90,
+    atmosphereFx: 'memory_frames',
+    lightMood: 'opalescent_dawn',
+    note: '3-plate fluorescent coral, harvest gold & midnight indigo Risograph silkscreen print across 52 submerged library towers and 720 fluttering pages.',
+  },
+  {
+    rank: 27,
+    tag: '27 · GOLDEN-HOUR CONSERVATORY',
+    title: 'Sunlit Painted Greenhouse & Spores',
+    stageId: 'dream_hub',
+    variant: 'e',
+    filter: 'impasto_reverie',
+    intensity: 0.88,
+    warmthPct: 90,
+    atmosphereFx: 'starlight_spores',
+    lightMood: 'golden_hour',
+    camRigMode: 'levitate',
+    note: 'Warm afternoon golden hour pouring across arched Zeiss conservatory glass and weeping willows in wet oil impasto.',
+  },
+  {
+    rank: 28,
+    tag: '28 · UV MIDNIGHT QUICKSILVER',
+    title: 'Droste Liquid-Mirror Prism Labyrinth',
+    stageId: 'dream_hub',
+    variant: 'g',
+    filter: 'liquid_mercury',
+    intensity: 0.92,
+    warmthPct: 86,
+    atmosphereFx: 'biolum_jellyfish',
+    lightMood: 'ultraviolet_midnight',
+    prismFold: 4,
+    note: 'Infinite Droste portal bending liquid chrome monoliths and pulsing bioluminescent medusae under ultraviolet midnight fog.',
+  },
+  {
+    rank: 29,
+    tag: '29 · GLACIAL RISOGRAPH CATHEDRAL',
+    title: 'Prussian Cyanotype × Ice-Paper Print',
+    stageId: 'dream_walk_mirror',
+    variant: 'd',
+    filter: 'solar_risograph',
+    leftFilter: 'kintsugi_cyanotype',
+    blendMix: 0.48,
+    intensity: 0.92,
+    warmthPct: 36,
+    atmosphereFx: 'inverted_rain',
+    lightMood: 'glacial_cryo',
+    note: 'Full-frame Alchemy fusion of Glacial Cryo Risograph printmaking and Prussian-blue Kintsugi fractures beneath rising silver rain.',
+  },
+  {
+    rank: 30,
+    tag: '30 · MINKOWSKI QUASAR HORIZON',
+    title: 'Chandra X-Ray Jets Over 18,000 Stars',
+    stageId: 'title',
+    variant: 'e',
+    filter: 'oneiric_mikoshi',
+    intensity: 0.82,
+    warmthPct: 90,
+    cosmicSpectral: 'ultraviolet_x',
+    note: 'Twin helical synchrotron polar quasar jets occluding our live 18,000-star sky behind crisp Zeiss title restraint.',
+  },
 ] as const;
 
 export interface CinemaTourChapter {
@@ -528,7 +609,7 @@ export const CINEMA_TOUR_CHAPTERS: readonly CinemaTourChapter[] = [
   },
   {
     index: 11,
-    tag: 'CHAPTER 11 / 11 · ARCHIVE OF 1,417 WATCHES',
+    tag: 'CHAPTER 11 / 13 · ARCHIVE OF 1,417 WATCHES',
     title: 'Sunken Library & Fluttering Pages',
     subtitle: '52 submerged obsidian archive towers glowing with 1,417 memory cylinders and 720 rising pages.',
     durationMs: 10000,
@@ -540,6 +621,35 @@ export const CINEMA_TOUR_CHAPTERS: readonly CinemaTourChapter[] = [
     intensity: 0.88,
     warmthPct: 90,
     atmosphereFx: 'memory_frames',
+  },
+  {
+    index: 12,
+    tag: 'CHAPTER 12 / 13 · LIQUID MERCURY VAULT',
+    title: 'Blood Eclipse Quicksilver Horology',
+    subtitle: 'Molten chrome-opal reflections pooling across turning clockwork gears under crimson Blood Eclipse lighting.',
+    durationMs: 9500,
+    stageId: 'dream_hub',
+    variant: 'f',
+    filter: 'liquid_mercury',
+    intensity: 0.92,
+    warmthPct: 90,
+    atmosphereFx: 'eclipse_shards',
+    lightMood: 'blood_eclipse',
+  },
+  {
+    index: 13,
+    tag: 'CHAPTER 13 / 13 · SOLAR RISOGRAPH PRINT',
+    title: 'Hand-Printed Archive & Droste Portal',
+    subtitle: '3-plate coral, gold & midnight-indigo silkscreen print spiraling through conformal Droste recursion.',
+    durationMs: 10000,
+    stageId: 'dream_hub',
+    variant: 'h',
+    filter: 'solar_risograph',
+    intensity: 0.92,
+    warmthPct: 90,
+    atmosphereFx: 'memory_frames',
+    lightMood: 'opalescent_dawn',
+    prismFold: 4,
   },
 ] as const;
 
@@ -690,84 +800,98 @@ export const EERIE_FILTERS: readonly EerieFilterSpec[] = [
     id: 'oneiric_mikoshi',
     category: 'psychedelic',
     label: '1 · Oneiric Mikoshi',
+    swatch: ['#9b6cff', '#f6b868'],
     shortDesc: 'Dreamy non-digital Cyberpunk 2077 memory-space: 3D world-space contour pulse waves, velvet dissolution & silky ghost trails.',
   },
   {
     id: 'impasto_reverie',
     category: 'psychedelic',
     label: '2 · Impasto Reverie',
+    swatch: ['#e0944c', '#5878a8'],
     shortDesc: 'Living wet oil painting in 3D: directional Kuwahara brushstrokes, impasto glaze ridges & painterly distance melt.',
   },
   {
     id: 'opaline_mirage',
     category: 'psychedelic',
     label: '3 · Opaline Mirage',
+    swatch: ['#9cf0e8', '#f2b8e8'],
     shortDesc: 'Mother-of-pearl 3D normal interference, curved 4-band liquid prism dispersion & dreamy mirage refraction.',
   },
   {
     id: 'lucid_palimpsest',
     category: 'psychedelic',
     label: '4 · Lucid Palimpsest',
+    swatch: ['#d98850', '#589ce0'],
     shortDesc: 'Tarkovsky double-exposure depth-strata parallax ghosts, breathing tilt-shift bokeh & long motion light ribbons.',
   },
   {
     id: 'velvet_phosphene',
     category: 'psychedelic',
     label: '5 · Velvet Phosphene',
+    swatch: ['#e04ca8', '#68c8ff'],
     shortDesc: 'Closed-eye bioluminescent phosphene ribbons & 3D world-space nebular mist evolving with Warmth H%.',
   },
   {
     id: 'shimmer_refraction',
     category: 'psychedelic',
     label: '6 · Shimmer Refraction',
+    swatch: ['#6eead4', '#e8a2ff'],
     shortDesc: 'Annihilation-inspired living prism: breathing depth-warped air, soap-film edge iridescence & curved peripheral crystal echoes.',
   },
   {
     id: 'kintsugi_cyanotype',
     category: 'psychedelic',
     label: '7 · Kintsugi Cyanotype',
+    swatch: ['#1e5ea8', '#ffbd4a'],
     shortDesc: 'Herschel Prussian-blue solarized photogram crisscrossed by molten 3D world-space gold-leaf fracture veins.',
   },
   {
     id: 'abyssal_stargate',
     category: 'psychedelic',
     label: '8 · Abyssal Stargate',
+    swatch: ['#5b34e0', '#38d8f0'],
     shortDesc: 'Relativistic gravitational dream-lens pulling horizons into concentric mandala mist & long iridescent koi light-ribbons.',
   },
   {
     id: 'melting_solarium',
     category: 'psychedelic',
     label: '9 · Melting Solarium',
+    swatch: ['#f05a32', '#28d4c8'],
     shortDesc: '1960s liquid mineral-oil projection in 3D: swirling advection currents, orchid-vermilion-turquoise glaze & sunlit meniscus rings.',
   },
   {
     id: 'bioluminescent_sumie',
     category: 'psychedelic',
     label: '10 · Bioluminescent Sumi-e',
+    swatch: ['#20e2c8', '#f26a92'],
     shortDesc: 'Wet Japanese ink-wash bleeding across mulberry rice paper with glowing deep-sea cyan-coral silhouette fire & abyssal spores.',
   },
   {
     id: 'stained_glass_caustics',
     category: 'psychedelic',
     label: '11 · Stained-Glass Caustics',
+    swatch: ['#f4a438', '#34c4e8'],
     shortDesc: '3D world-space leaded cathedral stained-glass jewel panes washed in animated underwater golden-prismatic caustic webs.',
   },
   {
     id: 'aerochrome_kirlian',
     category: 'psychedelic',
     label: '12 · Aerochrome Kirlian',
+    swatch: ['#f02e56', '#4ce2f0'],
     shortDesc: 'Kodak Aerochrome crimson-rose infrared film stock radiating electric cyan-gold Kirlian corona halos off 3D silhouettes.',
   },
   {
     id: 'solar_risograph',
     category: 'psychedelic',
     label: '13 · Solar Risograph',
+    swatch: ['#ff5062', '#263a88'],
     shortDesc: 'Hand-printed 3-plate Japanese Risograph art-book print: misregistered indigo, fluorescent coral & harvest gold soy inks on cotton paper.',
   },
   {
     id: 'liquid_mercury',
     category: 'psychedelic',
     label: '14 · Liquid Mercury Opal',
+    swatch: ['#d6e4f2', '#c090e8'],
     shortDesc: 'Cocteau-inspired molten obsidian & rippling liquid quicksilver world reflecting a shimmering petrol-opal sky dome.',
   },
 ] as const;
@@ -1509,6 +1633,31 @@ export const STUDIO_STAGES: readonly StageSpec[] = [
 ] as const;
 
 export const STUDIO_STORAGE_KEY = 'i1419.visualstudio.picks.v2';
+export const STUDIO_CUSTOM_RECIPES_KEY = 'i1419.visualstudio.customRecipes.v1';
+
+export interface SavedCustomRecipe extends TrippyLabRecipe {
+  id: string;
+  createdAt: string;
+}
+
+export function loadCustomRecipes(): SavedCustomRecipe[] {
+  try {
+    const raw = localStorage.getItem(STUDIO_CUSTOM_RECIPES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as SavedCustomRecipe[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomRecipes(recipes: readonly SavedCustomRecipe[]): void {
+  try {
+    localStorage.setItem(STUDIO_CUSTOM_RECIPES_KEY, JSON.stringify(recipes));
+  } catch {
+    // Ignore private-mode storage failures
+  }
+}
 
 export function loadStudioStore(): StudioStoreData {
   try {
@@ -1529,7 +1678,10 @@ export function saveStudioStore(data: StudioStoreData): void {
   }
 }
 
-export function exportStudioDirectionMarkdown(data: StudioStoreData): string {
+export function exportStudioDirectionMarkdown(
+  data: StudioStoreData,
+  customRecipes: readonly SavedCustomRecipe[] = []
+): string {
   const lines: string[] = [
     '# Instance-1419 · Round 2 Visual Direction (0 × A Hybrids & Psychedelic Dream Filters)',
     '',
@@ -1557,7 +1709,14 @@ export function exportStudioDirectionMarkdown(data: StudioStoreData): string {
     }
     lines.push('');
   }
-  if (pickedCount === 0 && lines.length <= 4) {
+  if (customRecipes.length > 0) {
+    lines.push('## Saved Custom Director Recipes');
+    for (const cr of customRecipes) {
+      lines.push(`- **${cr.title}** (${cr.stageId} · ${cr.variant.toUpperCase()} · ${cr.filter}${cr.lightMood && cr.lightMood !== 'default' ? ` · ${cr.lightMood}` : ''}) — ${cr.note}`);
+    }
+    lines.push('');
+  }
+  if (pickedCount === 0 && customRecipes.length === 0 && lines.length <= 4) {
     lines.push('_No variants starred or annotated yet._');
   }
   return lines.join('\n');

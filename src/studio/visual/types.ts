@@ -84,6 +84,7 @@ export interface EerieFilterSpec {
   category: 'clean' | 'psychedelic';
   label: string;
   shortDesc: string;
+  swatch?: readonly [string, string];
 }
 
 export interface StageSelectionRecord {

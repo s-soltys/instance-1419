@@ -63,7 +63,10 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       'liquid_mercury',
     ]);
     expect(OVERSEER_PHASES).toHaveLength(7);
-    expect(CINEMA_TOUR_CHAPTERS).toHaveLength(11);
+    expect(CINEMA_TOUR_CHAPTERS).toHaveLength(13);
+    for (const f of psy) {
+      expect(f.swatch).toHaveLength(2);
+    }
   });
 
   it('resolves saved picks safely and exports preferredFilter, intensity, and notes to Markdown', () => {
@@ -158,7 +161,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       warmth: 28,
     });
 
-    expect(TRIPPY_LAB_RECIPES).toHaveLength(24);
+    expect(TRIPPY_LAB_RECIPES).toHaveLength(30);
     expect(DREAM_ATMOSPHERE_FX).toHaveLength(10);
     expect(DREAM_LIGHT_MOODS).toHaveLength(6);
     for (const r of TRIPPY_LAB_RECIPES) {
