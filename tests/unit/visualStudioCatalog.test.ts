@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CINEMA_TOUR_CHAPTERS,
   defaultVariantForStage,
   DREAM_ATMOSPHERE_FX,
   EERIE_FILTERS,
@@ -39,11 +40,11 @@ describe('Visual Direction Studio catalog & export contracts', () => {
     expect(totalVariants).toBe(47);
   });
 
-  it('exposes exactly 2 clean reference filters and 9 organic-psychedelic 3D filters', () => {
+  it('exposes exactly 2 clean reference filters and 11 organic-psychedelic 3D filters', () => {
     const clean = EERIE_FILTERS.filter((f) => f.category === 'clean');
     const psy = EERIE_FILTERS.filter((f) => f.category === 'psychedelic');
     expect(clean).toHaveLength(2);
-    expect(psy).toHaveLength(9);
+    expect(psy).toHaveLength(11);
     expect(psy.map((f) => f.id)).toEqual([
       'oneiric_mikoshi',
       'impasto_reverie',
@@ -54,8 +55,11 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       'kintsugi_cyanotype',
       'abyssal_stargate',
       'melting_solarium',
+      'bioluminescent_sumie',
+      'stained_glass_caustics',
     ]);
     expect(OVERSEER_PHASES).toHaveLength(7);
+    expect(CINEMA_TOUR_CHAPTERS).toHaveLength(8);
   });
 
   it('resolves saved picks safely and exports preferredFilter, intensity, and notes to Markdown', () => {

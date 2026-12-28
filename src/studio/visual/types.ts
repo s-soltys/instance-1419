@@ -25,7 +25,9 @@ export type EerieFilterId =
   | 'shimmer_refraction'
   | 'kintsugi_cyanotype'
   | 'abyssal_stargate'
-  | 'melting_solarium';
+  | 'melting_solarium'
+  | 'bioluminescent_sumie'
+  | 'stained_glass_caustics';
 
 export type OverseerPhaseId =
   | 'point_bloom'

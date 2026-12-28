@@ -171,4 +171,96 @@ vec3 solarium(vec3 src, Surface s, vec3 halo) {
   vec3 col = glazed + sunburst * (meniscus * 0.34 + s.rim * 0.24 + smoothstep(0.20, 1.1, luma(halo)) * 0.26);
   return col;
 }
+
+// 11 (Key - / 10): Bioluminescent Sumi-e — wet Japanese ink-wash on mulberry paper + deep-sea glowing spores & edge fire.
+vec3 sumie(vec3 src, Surface s, vec3 halo) {
+  float cold = 1.0 - smoothstep(0.20, 0.88, uWarmth);
+  vec2 inkFlow = curl(s.field * 0.36 + vec2(uTime * 0.025, -uTime * 0.032));
+  vec3 bleed = (src * 2.0 + scene(vUv + px * inkFlow * 3.6) + scene(vUv - px * inkFlow * 2.8)) * 0.25;
+  float y = luma(bleed);
+
+  // Hand-laid mulberry washi paper fibers + wet sumi ink pooling in crevices
+  float fiber = vnoise(vUv * uResolution * vec2(0.42, 0.14) + s.field * 0.7) * 0.6 +
+                vnoise(vUv * uResolution * vec2(0.12, 0.38)) * 0.4;
+  float washTone = smoothstep(0.03, 0.62, y / (0.32 + y));
+  vec3 sumiInk = vec3(0.015, 0.022, 0.048);
+  vec3 indigoWash = vec3(0.06, 0.11, 0.19);
+  vec3 vellum = mix(vec3(0.76, 0.84, 0.90), vec3(0.92, 0.87, 0.78), uWarmth * 0.75) * (0.88 + 0.22 * fiber);
+
+  vec3 paper = mix(sumiInk, indigoWash, smoothstep(0.05, 0.36, washTone));
+  paper = mix(paper, vellum, smoothstep(0.34, 0.86, washTone));
+  // Subtle dark ink contour edge around solid architecture
+  float inkContour = smoothstep(0.14, 0.55, s.rim) * s.solid * 0.55;
+  paper *= (1.0 - inkContour * 0.55);
+
+  // Bioluminescent coral-teal edge fire & delicate water/stone plankton stipple (never smearing across the sky or eclipse!)
+  vec3 bioTeal = vec3(0.14, 1.18, 1.04);
+  vec3 bioCoral = mix(vec3(1.24, 0.44, 0.68), vec3(0.46, 0.84, 1.28), cold);
+  float wave = 0.5 + 0.5 * sin(s.worldPos.y * 1.9 - uTime * 0.95 + s.vapor * 5.2);
+  vec3 bioHue = mix(bioTeal, bioCoral, wave * 0.65);
+
+  float rimGlow = smoothstep(0.14, 0.78, s.rim) * s.solid * (0.40 + 0.60 * smoothstep(2.0, 26.0, s.viewDist));
+  float isWater = (abs(s.worldPos.y) < 0.05) ? 1.0 : 0.0;
+  // Crisp bioluminescent plankton wave glints on water & fine rising mist pinpoints (zero streaks on eclipse!)
+  vec2 cell = floor(s.worldPos.xz * 2.4 + vec2(0.0, uTime * 0.35));
+  vec2 local = fract(s.worldPos.xz * 2.4 + vec2(0.0, uTime * 0.35)) - 0.5;
+  float h = hash21(cell);
+  float twinkle = 0.5 + 0.5 * sin(uTime * (2.2 + 3.0 * h) + h * 19.3);
+  float plankton = exp(-dot(local, local) * 34.0) * step(0.68, h) * twinkle * isWater * (1.0 - smoothstep(18.0, 44.0, s.viewDist));
+  float waterRim = pow(smoothstep(0.55, 0.95, vnoise(s.worldPos.xz * 1.1 + vec2(uTime * 0.14, -uTime * 0.18))), 2.6) * isWater * 0.42;
+
+  vec3 col = mix(paper, bleed * vec3(0.84, 0.96, 1.05), 0.24 * smoothstep(0.45, 1.4, y));
+  col += bioHue * (rimGlow * 0.68 + plankton * 1.35 + waterRim * 0.55);
+  col += mix(bioTeal, bioCoral, 0.45) * smoothstep(0.18, 1.1, luma(halo)) * 0.34;
+  return col;
+}
+
+// 12 (Key = / 11): Stained-Glass Caustics — 3D leaded cathedral glass facets + dancing underwater prismatic caustic webs.
+vec3 stainedGlass(vec3 src, Surface s, vec3 halo) {
+  float cold = 1.0 - smoothstep(0.20, 0.88, uWarmth);
+  float isWater = (abs(s.worldPos.y) < 0.04) ? 1.0 : 0.0;
+  float archMask = s.solid * (1.0 - 0.82 * isWater) * (1.0 - smoothstep(28.0, 58.0, s.viewDist));
+
+  // 3D world-space stained-glass pane tessellation (deterministic jewel hue per pane + bronze lead came)
+  vec3 gp = s.worldPos * 0.52;
+  vec2 q = gp.xz + gp.y * vec2(0.72, 0.58);
+  vec2 g = floor(q), f = fract(q);
+  float d1 = 8.0, d2 = 8.0;
+  vec2 bestId = g;
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      vec2 cell = vec2(float(x), float(y));
+      vec2 jitter = 0.16 + 0.68 * vec2(hash21(g + cell + 5.7), hash21(g + cell + 23.1));
+      float d = length(cell + jitter - f);
+      if (d < d1) { d2 = d1; d1 = d; bestId = g + cell; }
+      else if (d < d2) { d2 = d; }
+    }
+  }
+  float paneHue = hash21(bestId * 1.73 + 3.1);
+  vec3 jewel = mix(
+    mix(vec3(1.18, 0.64, 0.22), vec3(0.24, 0.66, 1.18), step(0.35, paneHue)),
+    mix(vec3(0.20, 0.94, 0.72), vec3(0.96, 0.34, 0.78), step(0.74, paneHue)),
+    step(0.55, paneHue)
+  );
+  jewel = mix(jewel, vec3(0.45, 0.78, 1.16), cold * 0.52);
+
+  float leadCame = (1.0 - smoothstep(0.015, 0.048, d2 - d1)) * archMask;
+  float y = luma(src);
+  vec3 backlit = mix(src, src * (0.48 + 0.95 * jewel) + jewel * (0.07 + 0.18 * smoothstep(0.15, 0.9, y)), archMask * 0.68);
+  backlit *= (1.0 - leadCame * 0.68);
+
+  // Double-octave animated underwater caustic light webs climbing every column, mirror & floor
+  vec2 cUv = s.worldPos.xz * 0.42 + s.worldPos.y * vec2(0.28, -0.34);
+  vec2 w1 = curl(cUv + vec2(uTime * 0.14, -uTime * 0.10));
+  vec2 w2 = curl(cUv * 1.65 - w1 * 0.85 + vec2(-uTime * 0.11, uTime * 0.16));
+  float ridgeA = exp(-12.0 * abs(sin((cUv.x + w1.x * 0.8) * 3.2) * cos((cUv.y + w1.y * 0.8) * 3.2)));
+  float ridgeB = exp(-10.0 * abs(sin((cUv.x * 1.4 - w2.y * 0.9) * 2.8) + cos((cUv.y * 1.4 + w2.x * 0.9) * 2.8)));
+  float heightFade = exp(-max(0.0, s.worldPos.y) * 0.16) * s.solid * (1.0 - smoothstep(26.0, 56.0, s.viewDist));
+  float caustic = (ridgeA * 0.62 + ridgeB * 0.48) * heightFade;
+
+  vec3 causticCol = mix(vec3(1.22, 0.90, 0.48), vec3(0.52, 0.96, 1.18), cold * 0.7 + 0.3 * sin(uTime * 0.4 + s.vapor * 3.0));
+  vec3 col = backlit + causticCol * caustic * (0.46 + 0.34 * isWater);
+  col += nacre(paneHue + uTime * 0.06) * smoothstep(0.16, 0.95, luma(halo)) * 0.32;
+  return col;
+}
 `;

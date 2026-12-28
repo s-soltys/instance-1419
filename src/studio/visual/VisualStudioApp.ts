@@ -4,6 +4,7 @@ import { OpticsScene } from '../../engine/OpticsScene';
 import { DreamWorldScene } from '../../ui/dream/DreamWorldScene';
 import { WakeupBriefingCanvas } from '../../ui/views/WakeupBriefingCanvas';
 import {
+  CINEMA_TOUR_CHAPTERS,
   defaultVariantForStage,
   DREAM_ATMOSPHERE_FX,
   DREAM_PRISM_MODES,
@@ -70,6 +71,7 @@ export class VisualStudioApp {
   private readonly splitHandleEl: HTMLDivElement;
   private readonly echoToastEl: HTMLDivElement;
   private readonly landmarkBadgeEl: HTMLDivElement;
+  private readonly cinemaBarEl: HTMLDivElement;
   private readonly modalBackdropEl: HTMLDivElement;
 
   // Lazy-created live renderers (only active stage's renderer ticks!)
@@ -101,6 +103,10 @@ export class VisualStudioApp {
   private dreamWarpOn = false;
   private filterTourOn = false;
   private filterTourTimer: number | null = null;
+  private cinemaTourOn = false;
+  private cinemaChapterIdx = 0;
+  private cinemaTimer: number | null = null;
+  private cinemaCueTimer: number | null = null;
   private autoTourPhases = false;
   private phaseTourTimer: number | null = null;
   private overseerPhase: OverseerPhaseId = 'point_bloom';
@@ -209,6 +215,7 @@ export class VisualStudioApp {
       <button class="vs-touch-walk is-hidden" type="button" aria-label="Hold to walk forward">▲ WALK</button>
       <div class="vs-echo-toast" aria-live="polite"></div>
       <div class="vs-landmark-badge" aria-live="polite"></div>
+      <div class="vs-cinema-bar is-hidden" aria-live="polite"></div>
       <div class="vs-modal-backdrop is-hidden" role="dialog" aria-modal="true"></div>
     `;
     this.host.innerHTML = '';
@@ -232,6 +239,7 @@ export class VisualStudioApp {
     this.splitHandleEl = this.root.querySelector('.vs-split-handle')!;
     this.echoToastEl = this.root.querySelector('.vs-echo-toast')!;
     this.landmarkBadgeEl = this.root.querySelector('.vs-landmark-badge')!;
+    this.cinemaBarEl = this.root.querySelector('.vs-cinema-bar')!;
     this.modalBackdropEl = this.root.querySelector('.vs-modal-backdrop')!;
 
     this.overlayFx = new OverlayEffectsCanvas(this.mountOverlayFx);
@@ -261,6 +269,9 @@ export class VisualStudioApp {
 
     this.activateCurrentStage(false);
     this.exposeStudioApi();
+    if (parsedUrl.tour) {
+      this.setCinemaTour(true);
+    }
   }
 
   private exposeStudioApi(): void {
@@ -382,6 +393,7 @@ export class VisualStudioApp {
         const r = TRIPPY_LAB_RECIPES.find((x) => x.rank === rank);
         if (r) this.applyTrippyRecipe(r);
       },
+      setCinemaTour: (enabled: boolean) => this.setCinemaTour(enabled),
       triggerRelativisticFlare: () => this.triggerRelativisticFlare(),
     };
   }
@@ -810,7 +822,8 @@ export class VisualStudioApp {
 
     this.dockEl.innerHTML = `
       <button class="vs-dock-btn" data-act="board" type="button" title="All stages & export (V)">STAGES (${String(spec.index).padStart(2, '0')}/${STUDIO_STAGES.length})</button>
-      <button class="vs-dock-btn is-opus-btn" data-act="opus" type="button" title="Jump to Claude Opus's 8 Curated Highlights & Trippy Lab Recipes">★ SHOWCASE</button>
+      <button class="vs-dock-btn is-opus-btn" data-act="opus" type="button" title="Jump to Curated Highlights & 12 Trippy Lab Recipes">★ SHOWCASE</button>
+      <button class="vs-dock-btn is-opus-btn ${this.cinemaTourOn ? 'is-active' : ''}" data-act="cinema-tour" type="button" title="Launch live real-time WebGL2 Cinema Tour across 8 curated highlights (E)">🎬 TOUR</button>
       <button class="vs-dock-btn is-icon" data-act="prev-stage" type="button" title="Previous stage">‹</button>
       <span class="vs-dock-stage-title">${spec.title}</span>
       <button class="vs-dock-btn is-icon" data-act="next-stage" type="button" title="Next stage">›</button>
@@ -837,6 +850,7 @@ export class VisualStudioApp {
     });
     this.dockEl.querySelector('[data-act="board"]')?.addEventListener('click', () => this.openModal('board'));
     this.dockEl.querySelector('[data-act="opus"]')?.addEventListener('click', () => this.openModal('board'));
+    this.dockEl.querySelector('[data-act="cinema-tour"]')?.addEventListener('click', () => this.setCinemaTour(!this.cinemaTourOn));
     this.dockEl.querySelector('[data-act="prev-stage"]')?.addEventListener('click', () => this.stepStage(-1));
     this.dockEl.querySelector('[data-act="next-stage"]')?.addEventListener('click', () => this.stepStage(1));
     this.dockEl.querySelector('[data-act="pick"]')?.addEventListener('click', () => this.togglePick());
@@ -890,7 +904,7 @@ export class VisualStudioApp {
             .join('')}
         </div>
         <div class="vs-control-row">
-          <span class="vs-control-label">Trippy Lab 6–9</span>
+          <span class="vs-control-label">Trippy Lab 6–11</span>
           ${trippyPsych
             .map(
               (f) =>
@@ -1719,6 +1733,8 @@ export class VisualStudioApp {
       '7': 'kintsugi_cyanotype',
       '8': 'abyssal_stargate',
       '9': 'melting_solarium',
+      '-': 'bioluminescent_sumie',
+      '=': 'stained_glass_caustics',
     };
     const nextFilter = map[key];
     if (!nextFilter) return false;
@@ -1878,6 +1894,92 @@ export class VisualStudioApp {
     this.renderControlsRail();
   }
 
+  private setCinemaTour(enabled: boolean): void {
+    this.cinemaTourOn = enabled;
+    if (this.cinemaTimer !== null) {
+      window.clearTimeout(this.cinemaTimer);
+      this.cinemaTimer = null;
+    }
+    if (this.cinemaCueTimer !== null) {
+      window.clearTimeout(this.cinemaCueTimer);
+      this.cinemaCueTimer = null;
+    }
+    if (!enabled) {
+      this.cinemaBarEl.classList.add('is-hidden');
+      this.cinemaBarEl.innerHTML = '';
+      this.toggleHud(false);
+      return;
+    }
+    this.cinemaChapterIdx = 0;
+    this.toggleHud(true);
+    this.runCinemaChapter(0);
+  }
+
+  private runCinemaChapter(idx: number): void {
+    if (!this.cinemaTourOn) return;
+    const ch = CINEMA_TOUR_CHAPTERS[idx % CINEMA_TOUR_CHAPTERS.length];
+    this.cinemaChapterIdx = idx % CINEMA_TOUR_CHAPTERS.length;
+    this.stageId = ch.stageId;
+    this.variant = ch.variant;
+    if (ch.filter) this.filterId = ch.filter;
+    this.filterIntensity = ch.intensity ?? 0.88;
+    this.humanityPct = ch.warmthPct ?? 90;
+    this.atmosphereFx = ch.atmosphereFx ?? 'none';
+    this.prismFold = ch.prismFold ?? 0;
+    this.chromaDriftOn = Boolean(ch.chromaDrift);
+    this.hueShiftDeg = 0;
+    this.dreamWarpOn = Boolean(ch.dreamWarp);
+    this.cosmicSpectral = ch.cosmicSpectral ?? 'default';
+    if (ch.overseerPhase) this.overseerPhase = ch.overseerPhase;
+    if (ch.leftFilter) {
+      this.splitCompareOn = true;
+      this.splitLeftFilter = ch.leftFilter;
+      this.splitX = ch.blendMix ?? 0.5;
+      this.blendModeOn = true;
+    } else {
+      this.splitCompareOn = false;
+      this.blendModeOn = false;
+    }
+    this.autoGlideOn = true;
+    this.activateCurrentStage(false);
+    this.ambience.setFilter(this.filterId);
+
+    this.cinemaBarEl.classList.remove('is-hidden');
+    this.cinemaBarEl.innerHTML = `
+      <div class="vs-cinema-meta">
+        <span class="vs-cinema-tag">${ch.tag}</span>
+        <strong class="vs-cinema-title">${ch.title}</strong>
+        <span class="vs-cinema-sub">${ch.subtitle}</span>
+      </div>
+      <div class="vs-cinema-actions">
+        <button class="vs-dock-btn" data-ct="next" type="button">NEXT ›</button>
+        <button class="vs-dock-btn is-active" data-ct="exit" type="button">EXIT TOUR (ESC)</button>
+      </div>
+    `;
+    this.cinemaBarEl.querySelector('[data-ct="next"]')?.addEventListener('click', () => {
+      if (this.cinemaTimer !== null) window.clearTimeout(this.cinemaTimer);
+      if (this.cinemaCueTimer !== null) window.clearTimeout(this.cinemaCueTimer);
+      this.runCinemaChapter(this.cinemaChapterIdx + 1);
+    });
+    this.cinemaBarEl.querySelector('[data-ct="exit"]')?.addEventListener('click', () => {
+      this.setCinemaTour(false);
+    });
+
+    if (ch.triggerFlareAtMs) {
+      this.cinemaCueTimer = window.setTimeout(() => {
+        if (this.cinemaTourOn) this.triggerRelativisticFlare();
+      }, ch.triggerFlareAtMs);
+    } else if (ch.triggerPulseAtMs) {
+      this.cinemaCueTimer = window.setTimeout(() => {
+        if (this.cinemaTourOn) this.triggerMemoryPulse(false);
+      }, ch.triggerPulseAtMs);
+    }
+
+    this.cinemaTimer = window.setTimeout(() => {
+      this.runCinemaChapter(this.cinemaChapterIdx + 1);
+    }, ch.durationMs);
+  }
+
   private handleKeyDown(e: KeyboardEvent): void {
     if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) {
       if (e.key === 'Escape') {
@@ -1893,6 +1995,12 @@ export class VisualStudioApp {
         e.preventDefault();
         this.closeModal();
       }
+      return;
+    }
+
+    if (this.cinemaTourOn && e.key === 'Escape') {
+      e.preventDefault();
+      this.setCinemaTour(false);
       return;
     }
 
@@ -1950,6 +2058,9 @@ export class VisualStudioApp {
     } else if (e.key.toLowerCase() === 'r') {
       e.preventDefault();
       this.remixTrippyScene();
+    } else if (e.key.toLowerCase() === 'e') {
+      e.preventDefault();
+      this.setCinemaTour(!this.cinemaTourOn);
     } else if (e.key.toLowerCase() === 'f') {
       e.preventDefault();
       this.triggerRelativisticFlare();
@@ -1958,7 +2069,7 @@ export class VisualStudioApp {
       this.dreamWarpOn = !this.dreamWarpOn;
       this.walkEngine?.setDreamWarp(this.dreamWarpOn);
       this.renderControlsRail();
-    } else if (/^[0-9]$/.test(e.key)) {
+    } else if (/^[0-9\-=]$/.test(e.key)) {
       if (this.selectFilterByHotkey(e.key)) e.preventDefault();
     }
   }
@@ -1972,6 +2083,8 @@ export class VisualStudioApp {
     this.cancelWarmthAnim();
     if (this.phaseTourTimer !== null) window.clearInterval(this.phaseTourTimer);
     if (this.filterTourTimer !== null) window.clearInterval(this.filterTourTimer);
+    if (this.cinemaTimer !== null) window.clearTimeout(this.cinemaTimer);
+    if (this.cinemaCueTimer !== null) window.clearTimeout(this.cinemaCueTimer);
     if (this.linkCopiedTimer !== null) window.clearTimeout(this.linkCopiedTimer);
     this.optics?.dispose();
     this.dreamCanvas?.dispose();

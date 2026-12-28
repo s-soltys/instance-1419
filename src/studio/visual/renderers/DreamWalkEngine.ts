@@ -41,6 +41,8 @@ const FILTER_INDEX: Record<EerieFilterId, number> = {
   kintsugi_cyanotype: 8,
   abyssal_stargate: 9,
   melting_solarium: 10,
+  bioluminescent_sumie: 11,
+  stained_glass_caustics: 12,
 };
 
 const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {

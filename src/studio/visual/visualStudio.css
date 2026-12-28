@@ -232,6 +232,62 @@
   display: inline-flex;
 }
 
+/* ==================== LIVE CINEMA TOUR LOWER-THIRD BAR ==================== */
+.vs-cinema-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: min(860px, calc(100vw - 32px));
+  padding: 12px 18px;
+  border-radius: 8px;
+  background: rgba(6, 9, 16, 0.78);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(244, 183, 112, 0.34);
+  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.52);
+}
+
+.vs-cinema-bar.is-hidden {
+  display: none;
+}
+
+.vs-cinema-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.vs-cinema-tag {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: #f4b770;
+}
+
+.vs-cinema-title {
+  font-family: 'Iowan Old Style', Georgia, serif;
+  font-weight: 500;
+  font-size: 18px;
+  color: #fff6e6;
+}
+
+.vs-cinema-sub {
+  font-size: 12px;
+  color: rgba(232, 226, 218, 0.78);
+}
+
+.vs-cinema-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 /* ==================== ACTIVE VARIANT BANNER (TOP-LEFT) ==================== */
 .vs-info-card {
   position: fixed;

@@ -355,6 +355,18 @@ export class StudioAmbienceAudio {
         lfoHz = 0.13;
         shimmerAmt = 0.55;
         wetAmt = 0.52;
+      } else if (this.filterId === 'bioluminescent_sumie') {
+        cutBias = -110;
+        qVal = 1.15;
+        lfoHz = 0.065;
+        shimmerAmt = 0.48;
+        wetAmt = 0.58;
+      } else if (this.filterId === 'stained_glass_caustics') {
+        cutBias = 240;
+        qVal = 1.9;
+        lfoHz = 0.10;
+        shimmerAmt = 0.92;
+        wetAmt = 0.60;
       }
     }
 

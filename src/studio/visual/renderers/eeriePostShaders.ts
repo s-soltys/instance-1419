@@ -481,7 +481,9 @@ void main() {
     else if (mode == 7) { col = shimmer(src, s, halo); hold = 0.82; }
     else if (mode == 8) { col = cyanotype(src, s, halo); hold = 0.74; }
     else if (mode == 9) { col = stargate(src, s, halo); hold = 0.89; }
-    else { col = solarium(src, s, halo); hold = 0.80; }
+    else if (mode == 10) { col = solarium(src, s, halo); hold = 0.80; }
+    else if (mode == 11) { col = sumie(src, s, halo); hold = 0.76; }
+    else { col = stainedGlass(src, s, halo); hold = 0.78; }
   }
   if (uDreamWarp > 0.001) {
     vec2 centered = vUv - 0.5;

@@ -198,6 +198,141 @@ export const TRIPPY_LAB_RECIPES: readonly TrippyLabRecipe[] = [
   },
 ] as const;
 
+export interface CinemaTourChapter {
+  index: number;
+  tag: string;
+  title: string;
+  subtitle: string;
+  durationMs: number;
+  stageId: StageId;
+  variant: VariantKey;
+  filter?: EerieFilterId;
+  leftFilter?: EerieFilterId;
+  blendMix?: number;
+  intensity?: number;
+  warmthPct?: number;
+  atmosphereFx?: DreamAtmosphereFxId;
+  prismFold?: 0 | 1 | 2 | 3;
+  chromaDrift?: boolean;
+  dreamWarp?: boolean;
+  cosmicSpectral?: CosmicSpectralMode;
+  overseerPhase?: OverseerPhaseId;
+  triggerFlareAtMs?: number;
+  triggerPulseAtMs?: number;
+}
+
+/** 8 live real-time WebGL2 Cinema Tour chapters for 1-click hands-free exhibition playback (?visualstudio=1&tour=1). */
+export const CINEMA_TOUR_CHAPTERS: readonly CinemaTourChapter[] = [
+  {
+    index: 1,
+    tag: 'CHAPTER 01 / 08 · SOLARIZED EVENT HORIZON',
+    title: 'Thin-Film Spectral Black Hole',
+    subtitle: '18,000-star live sky occluded by relativistic gravitational lensing & opalescent corona.',
+    durationMs: 9000,
+    stageId: 'title',
+    variant: 'c',
+    cosmicSpectral: 'solarized',
+    triggerFlareAtMs: 2800,
+  },
+  {
+    index: 2,
+    tag: 'CHAPTER 02 / 08 · NEURAL-OPTIC OVERSEER',
+    title: 'Air-Gapped Hull & Optical Interferometer',
+    subtitle: '3D containment cages inside voice-reactive 3:2/5:4 Lissajous resonance fringes.',
+    durationMs: 8500,
+    stageId: 'overseer_wakeup',
+    variant: 'd',
+    overseerPhase: 'exploded_hull',
+    cosmicSpectral: 'cherenkov',
+  },
+  {
+    index: 3,
+    tag: 'CHAPTER 03 / 08 · PRESERVED 2D PORTRAIT',
+    title: 'Across the Table · Living Watercolor Halo',
+    subtitle: 'Original wiped-impasto DreamCanvas framed by bioluminescent watercolor wisps & rising steam.',
+    durationMs: 7500,
+    stageId: 'dialogue_dream',
+    variant: 'd',
+    warmthPct: 88,
+  },
+  {
+    index: 4,
+    tag: 'CHAPTER 04 / 08 · KINTSUGI CYANOTYPE',
+    title: 'Golden Fractures & Upward Rain',
+    subtitle: 'Prussian-blue photogram veined with molten 3D gold leaf while amber rain rises into the eclipse.',
+    durationMs: 9500,
+    stageId: 'dream_hub',
+    variant: 'a',
+    filter: 'kintsugi_cyanotype',
+    intensity: 0.9,
+    warmthPct: 90,
+    atmosphereFx: 'inverted_rain',
+    triggerPulseAtMs: 3200,
+  },
+  {
+    index: 5,
+    tag: 'CHAPTER 05 / 08 · STAINED-GLASS CAUSTICS',
+    title: 'Drowned Rose-Window Cathedral',
+    subtitle: '3D leaded cathedral glass facets illuminated by dancing underwater prismatic caustic webs.',
+    durationMs: 9500,
+    stageId: 'dream_hub',
+    variant: 'd',
+    filter: 'stained_glass_caustics',
+    intensity: 0.9,
+    warmthPct: 90,
+    atmosphereFx: 'aurora_ribbons',
+  },
+  {
+    index: 6,
+    tag: 'CHAPTER 06 / 08 · 6-FOLD ASTRAL MANDALA',
+    title: 'Cathedral of Six Mirrors',
+    subtitle: 'Hexagonal peripheral prism fold fusing Opaline Mirage × Abyssal Stargate around Astrolabe Rings.',
+    durationMs: 10000,
+    stageId: 'dream_walk_mirror',
+    variant: 'c',
+    filter: 'opaline_mirage',
+    leftFilter: 'abyssal_stargate',
+    blendMix: 0.46,
+    intensity: 0.9,
+    warmthPct: 90,
+    atmosphereFx: 'celestial_rings',
+    prismFold: 2,
+    triggerPulseAtMs: 3600,
+  },
+  {
+    index: 7,
+    tag: 'CHAPTER 07 / 08 · BIOLUMINESCENT SUMI-E',
+    title: 'Wet Ink & Deep-Sea Spores',
+    subtitle: 'Japanese mulberry ink-wash ruins blooming with luminous cyan-coral edge fire & sky lanterns.',
+    durationMs: 9500,
+    stageId: 'dream_hub',
+    variant: 'b',
+    filter: 'bioluminescent_sumie',
+    intensity: 0.9,
+    warmthPct: 86,
+    atmosphereFx: 'ember_lanterns',
+    dreamWarp: true,
+  },
+  {
+    index: 8,
+    tag: 'CHAPTER 08 / 08 · ESCHER CHROMA HORIZON',
+    title: 'Inverted Liquid Solarium',
+    subtitle: 'Double-horizon fold melting 1960s liquid oil projection through continuous harmonic Chroma Drift.',
+    durationMs: 10000,
+    stageId: 'dream_walk_mirror',
+    variant: 'a',
+    filter: 'melting_solarium',
+    leftFilter: 'shimmer_refraction',
+    blendMix: 0.5,
+    intensity: 0.88,
+    warmthPct: 90,
+    atmosphereFx: 'starlight_spores',
+    prismFold: 3,
+    chromaDrift: true,
+    dreamWarp: true,
+  },
+] as const;
+
 export const DREAM_ATMOSPHERE_FX: ReadonlyArray<{ id: DreamAtmosphereFxId; label: string }> = [
   { id: 'none', label: 'Atmos: Default' },
   { id: 'inverted_rain', label: 'Atmos: ↑ Gold Rain' },
@@ -380,6 +515,18 @@ export const EERIE_FILTERS: readonly EerieFilterSpec[] = [
     category: 'psychedelic',
     label: '9 · Melting Solarium',
     shortDesc: '1960s liquid mineral-oil projection in 3D: swirling advection currents, orchid-vermilion-turquoise glaze & sunlit meniscus rings.',
+  },
+  {
+    id: 'bioluminescent_sumie',
+    category: 'psychedelic',
+    label: '10 · Bioluminescent Sumi-e',
+    shortDesc: 'Wet Japanese ink-wash bleeding across mulberry rice paper with glowing deep-sea cyan-coral silhouette fire & abyssal spores.',
+  },
+  {
+    id: 'stained_glass_caustics',
+    category: 'psychedelic',
+    label: '11 · Stained-Glass Caustics',
+    shortDesc: '3D world-space leaded cathedral stained-glass jewel panes washed in animated underwater golden-prismatic caustic webs.',
   },
 ] as const;
 

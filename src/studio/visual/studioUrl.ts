@@ -28,6 +28,7 @@ export interface StudioUrlState {
   warmth?: number;
   phase?: OverseerPhaseId;
   hudHidden?: boolean;
+  tour?: boolean;
 }
 
 /** Parse and validate ?visualstudio=1 URL parameters safely. */
@@ -105,6 +106,10 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
 
   if (params.get('hud') === '0') {
     out.hudHidden = true;
+  }
+
+  if (params.get('tour') === '1') {
+    out.tour = true;
   }
 
   return out;
