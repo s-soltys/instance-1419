@@ -246,6 +246,7 @@ export class VisualStudioApp {
       },
       setVariant: (v: VariantKey) => this.setVariant(v),
       setFilter: (f: EerieFilterId) => {
+        if (!EERIE_FILTERS.some((x) => x.id === f)) return;
         this.filterId = f;
         this.walkEngine?.setFilter(f);
         this.renderControlsRail();
@@ -261,7 +262,9 @@ export class VisualStudioApp {
         const on = x > 0.01 && x < 0.99;
         this.splitCompareOn = on;
         if (on) this.splitX = x;
-        if (leftFilter) this.splitLeftFilter = leftFilter;
+        if (leftFilter === 'raw' || (leftFilter && EERIE_FILTERS.some((f) => f.id === leftFilter))) {
+          this.splitLeftFilter = leftFilter;
+        }
         this.walkEngine?.setSplitLeftFilter(this.splitLeftFilter);
         this.walkEngine?.setSplitCompare(on ? this.splitX : 0);
         const spec = findStage(this.stageId);
@@ -280,6 +283,7 @@ export class VisualStudioApp {
         this.syncBrowserUrl();
       },
       setOverseerPhase: (phase: OverseerPhaseId, replay = false) => {
+        if (!OVERSEER_PHASES.some((p) => p.id === phase)) return;
         this.overseerPhase = phase;
         this.activateCurrentStage(false);
         if (replay) this.cosmic?.replayColdStartBloom();

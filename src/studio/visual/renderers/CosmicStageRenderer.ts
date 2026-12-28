@@ -266,7 +266,7 @@ export class CosmicStageRenderer {
       relayMintTint = 0,
       transparentBg = false,
     } = this.config;
-    const phaseSpec = mode === 'wake' ? PHASE_MAP[phase] : PHASE_MAP.point_bloom;
+    const phaseSpec = mode === 'wake' ? (PHASE_MAP[phase] ?? PHASE_MAP.point_bloom) : PHASE_MAP.point_bloom;
     const phaseAge = Math.max(0, this.elapsed - this.phaseStartedAt);
     const voice = this.getSimulatedVoiceLevel();
 
