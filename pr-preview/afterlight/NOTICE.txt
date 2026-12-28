@@ -1,6 +1,6 @@
 Afterlight is a local visual prototype based on the user's Instance 1419 project.
 Voice recordings, dialogue, music and draft paintings belong to the source project.
-The skies and four new dream paintings were generated with OpenAI ImageGen for Afterlight.
+The skies and six new dream paintings were generated with OpenAI ImageGen for Afterlight.
 See assets/MANIFEST.json for individual sources and prototype restrictions.
 Astronomical images are cropped and transformed for the interactive instruments.
 Webb's First Deep Field (SMACS 0723) — NASA, ESA, CSA, and STScI.
@@ -8,6 +8,27 @@ Ring Nebula — ESA/Webb, NASA, CSA, M. Barlow, N. Cox and R. Wesson.
 https://cdn.esawebb.org/archives/images/screen/weic2320b.jpg
 https://creativecommons.org/licenses/by/4.0/
 
+
+
+NASA, ESA, CSA, and STScI — Carina Nebula Cosmic Cliffs (NGC 3324 / JWST NIRCam)
+https://cdn.esawebb.org/archives/images/screen/weic2205a.jpg
+Public Domain (NASA/ESA/CSA/STScI)
+
+ESA/Webb, NASA, CSA, K. Misselt (University of Arizona), and A. Abergel (IAS/University Paris-Saclay, CNRS) — Horsehead Nebula (JWST NIRCam)
+https://cdn.esawebb.org/archives/images/screen/weic2411a.jpg
+https://creativecommons.org/licenses/by/4.0/
+
+NASA, ESA, and STScI — Hubble Ultra Deep Field (GSFC_20171208_Archive_e001651)
+https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001651/GSFC_20171208_Archive_e001651~medium.jpg
+Public Domain (NASA/STScI)
+
+NASA/ESA and The Hubble Heritage Team (STScI/AURA) — Sombrero Galaxy (M104 / Hubble)
+https://cdn.esahubble.org/archives/images/screen/opo0328a.jpg
+https://creativecommons.org/licenses/by/4.0/
+
+NASA, ESA, CSA, STScI, K. Pontoppidan (STScI), A. Pagan (STScI) — Rho Ophiuchi Cloud Complex (JWST NIRCam)
+https://cdn.esawebb.org/archives/images/screen/weic2316a.jpg
+https://creativecommons.org/licenses/by/4.0/
 
 node_modules/three/LICENSE
 The MIT License

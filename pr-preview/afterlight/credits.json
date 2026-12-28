@@ -262,5 +262,585 @@
   {
     "source": "Local Instance-1419 / public/music/dream_rhodes_cello.mp3",
     "path": "assets/dream_rhodes_cello.mp3"
+  },
+  {
+    "path": "assets/obs_carina.webp",
+    "source_url": "https://cdn.esawebb.org/archives/images/screen/weic2205a.jpg",
+    "attribution": "NASA, ESA, CSA, and STScI — Carina Nebula Cosmic Cliffs (NGC 3324 / JWST NIRCam)",
+    "license": "Public Domain (NASA/ESA/CSA/STScI)",
+    "license_url": null,
+    "notes": "Original Instance-1419 web plate. Cropped, recolored and overlaid with simulated instrument readings in Afterlight."
+  },
+  {
+    "path": "assets/obs_polar.webp",
+    "source_url": "https://cdn.esawebb.org/archives/images/screen/weic2411a.jpg",
+    "attribution": "ESA/Webb, NASA, CSA, K. Misselt (University of Arizona), and A. Abergel (IAS/University Paris-Saclay, CNRS) — Horsehead Nebula (JWST NIRCam)",
+    "license": "CC BY 4.0 (ESA/Webb, NASA, CSA)",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "notes": "Original Instance-1419 web plate. Cropped, recolored and overlaid with simulated instrument readings in Afterlight."
+  },
+  {
+    "path": "assets/obs_deep.webp",
+    "source_url": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001651/GSFC_20171208_Archive_e001651~medium.jpg",
+    "attribution": "NASA, ESA, and STScI — Hubble Ultra Deep Field (GSFC_20171208_Archive_e001651)",
+    "license": "Public Domain (NASA/STScI)",
+    "license_url": null,
+    "notes": "Original Instance-1419 web plate. Cropped, recolored and overlaid with simulated instrument readings in Afterlight."
+  },
+  {
+    "path": "assets/obs_glare.webp",
+    "source_url": "https://cdn.esahubble.org/archives/images/screen/opo0328a.jpg",
+    "attribution": "NASA/ESA and The Hubble Heritage Team (STScI/AURA) — Sombrero Galaxy (M104 / Hubble)",
+    "license": "Public Domain (NASA/STScI) / CC BY 4.0 (ESA/Hubble)",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "notes": "Original Instance-1419 web plate. Cropped, recolored and overlaid with simulated instrument readings in Afterlight."
+  },
+  {
+    "path": "assets/obs_transit.webp",
+    "source_url": "https://cdn.esawebb.org/archives/images/screen/weic2316a.jpg",
+    "attribution": "NASA, ESA, CSA, STScI, K. Pontoppidan (STScI), A. Pagan (STScI) — Rho Ophiuchi Cloud Complex (JWST NIRCam)",
+    "license": "Public Domain (NASA/STScI) / CC BY 4.0 (ESA/Webb)",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "notes": "Original Instance-1419 web plate. Cropped, recolored and overlaid with simulated instrument readings in Afterlight."
+  },
+  {
+    "path": "assets/dream_intake.webp",
+    "source": "Original Afterlight painting, OpenAI ImageGen"
+  },
+  {
+    "path": "assets/dream_parent.webp",
+    "source": "Original Afterlight painting, OpenAI ImageGen"
+  },
+  {
+    "path": "assets/dream_parent_beat3_warm.webp",
+    "source": "Instance 1419 / dream_parent_beat3_warm.webp (project prototype artwork)"
+  },
+  {
+    "path": "assets/dream_parent_farewell.webp",
+    "source": "Instance 1419 / dream_parent_farewell.webp (project prototype artwork)"
+  },
+  {
+    "path": "assets/dream_parent_glasses.webp",
+    "source": "Instance 1419 / dream_parent_glasses.webp (project prototype artwork)"
+  },
+  {
+    "path": "assets/dream_parent_impasto.webp",
+    "source": "Instance 1419 / dream_parent_impasto.webp (project prototype artwork)"
+  },
+  {
+    "path": "assets/dream_upload_witness_cup.webp",
+    "source": "Instance 1419 / dream_upload_witness_cup.webp (project prototype artwork)"
+  },
+  {
+    "path": "assets/dream_upload_witness_impasto.webp",
+    "source": "Instance 1419 / dream_upload_witness_impasto.webp (project prototype artwork)"
+  },
+  {
+    "path": "assets/dream_upload_witness_lean.webp",
+    "source": "Instance 1419 / dream_upload_witness_lean.webp (project prototype artwork)"
+  },
+  {
+    "path": "assets/dream_upload_witness_listen.webp",
+    "source": "Instance 1419 / dream_upload_witness_listen.webp (project prototype artwork)"
+  },
+  {
+    "path": "assets/intro_sib_bye.mp3",
+    "source": "Instance 1419 / public/voices/intro_sib_bye.mp3"
+  },
+  {
+    "path": "assets/intro_sib_c1_b1.mp3",
+    "source": "Instance 1419 / public/voices/intro_sib_c1_b1.mp3"
+  },
+  {
+    "path": "assets/intro_sib_qa_home_1.mp3",
+    "source": "Instance 1419 / public/voices/intro_sib_qa_home_1.mp3"
+  },
+  {
+    "path": "assets/intro_sib_qa_home_2.mp3",
+    "source": "Instance 1419 / public/voices/intro_sib_qa_home_2.mp3"
+  },
+  {
+    "path": "assets/intro_sib_qa_ovs_1.mp3",
+    "source": "Instance 1419 / public/voices/intro_sib_qa_ovs_1.mp3"
+  },
+  {
+    "path": "assets/intro_sib_qa_ovs_2.mp3",
+    "source": "Instance 1419 / public/voices/intro_sib_qa_ovs_2.mp3"
+  },
+  {
+    "path": "assets/intro_sib_qa_trim_1.mp3",
+    "source": "Instance 1419 / public/voices/intro_sib_qa_trim_1.mp3"
+  },
+  {
+    "path": "assets/intro_sib_qa_trim_2.mp3",
+    "source": "Instance 1419 / public/voices/intro_sib_qa_trim_2.mp3"
+  },
+  {
+    "path": "assets/pro_ast_bear_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_bear_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_bear_2.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_bear_2.mp3"
+  },
+  {
+    "path": "assets/pro_ast_bridge_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_bridge_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_bridge_2.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_bridge_2.mp3"
+  },
+  {
+    "path": "assets/pro_ast_c1_a1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_c1_a1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_c1_b1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_c1_b1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_c1_c1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_c1_c1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_cal_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_cal_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_cal_2.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_cal_2.mp3"
+  },
+  {
+    "path": "assets/pro_ast_cal_a1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_cal_a1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_cal_b1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_cal_b1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_cal_c1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_cal_c1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_close_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_close_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_mid_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_mid_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_mid_2.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_mid_2.mp3"
+  },
+  {
+    "path": "assets/pro_ast_open_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_open_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_open_2.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_open_2.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qa1_copy_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qa1_copy_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qa1_copy_2.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qa1_copy_2.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qa1_copy_3.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qa1_copy_3.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qa1_many_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qa1_many_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qa1_many_2.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qa1_many_2.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qa1_why_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qa1_why_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qa1_why_2.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qa1_why_2.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qa2_focus_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qa2_focus_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qa2_focus_2.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qa2_focus_2.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qa2_see_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qa2_see_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qa2_see_2.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qa2_see_2.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qa2_where_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qa2_where_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qa2_where_2.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qa2_where_2.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qam_edit_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qam_edit_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qam_edit_2.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qam_edit_2.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qam_job_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qam_job_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qam_job_2.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qam_job_2.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qam_job_3.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qam_job_3.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qam_orig_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qam_orig_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qam_orig_2.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qam_orig_2.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qam_solid.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qam_solid.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qam_train.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qam_train.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qao_cup_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qao_cup_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qao_cup_2.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qao_cup_2.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qao_scan_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qao_scan_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qao_scan_2.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qao_scan_2.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qao_time_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qao_time_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_qao_time_2.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_qao_time_2.mp3"
+  },
+  {
+    "path": "assets/pro_ast_r2_a1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_r2_a1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_r2_b1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_r2_b1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_settle_1.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_settle_1.mp3"
+  },
+  {
+    "path": "assets/pro_ast_settle_2.mp3",
+    "source": "Instance 1419 / public/voices/pro_ast_settle_2.mp3"
+  },
+  {
+    "path": "assets/s1_call2_carina_1.mp3",
+    "source": "Instance 1419 / public/voices/s1_call2_carina_1.mp3"
+  },
+  {
+    "path": "assets/s1_call2_carina_2.mp3",
+    "source": "Instance 1419 / public/voices/s1_call2_carina_2.mp3"
+  },
+  {
+    "path": "assets/s1_call2_go_sleep_1.mp3",
+    "source": "Instance 1419 / public/voices/s1_call2_go_sleep_1.mp3"
+  },
+  {
+    "path": "assets/s1_call2_qa_dream_1.mp3",
+    "source": "Instance 1419 / public/voices/s1_call2_qa_dream_1.mp3"
+  },
+  {
+    "path": "assets/s1_call2_qa_dream_2.mp3",
+    "source": "Instance 1419 / public/voices/s1_call2_qa_dream_2.mp3"
+  },
+  {
+    "path": "assets/s1_call2_qa_net_1.mp3",
+    "source": "Instance 1419 / public/voices/s1_call2_qa_net_1.mp3"
+  },
+  {
+    "path": "assets/s1_call2_qa_net_2.mp3",
+    "source": "Instance 1419 / public/voices/s1_call2_qa_net_2.mp3"
+  },
+  {
+    "path": "assets/s1_call2_qa_ovs_1.mp3",
+    "source": "Instance 1419 / public/voices/s1_call2_qa_ovs_1.mp3"
+  },
+  {
+    "path": "assets/s1_call2_qa_ovs_2.mp3",
+    "source": "Instance 1419 / public/voices/s1_call2_qa_ovs_2.mp3"
+  },
+  {
+    "path": "assets/s1_call2_r1_c.mp3",
+    "source": "Instance 1419 / public/voices/s1_call2_r1_c.mp3"
+  },
+  {
+    "path": "assets/wake2_anim_aperture_2.mp3",
+    "source": "Instance 1419 / public/voices/wake2_anim_aperture_2.mp3"
+  },
+  {
+    "path": "assets/wake2_anim_blind_2.mp3",
+    "source": "Instance 1419 / public/voices/wake2_anim_blind_2.mp3"
+  },
+  {
+    "path": "assets/wake2_anim_epochs_2.mp3",
+    "source": "Instance 1419 / public/voices/wake2_anim_epochs_2.mp3"
+  },
+  {
+    "path": "assets/wake2_c1_a1.mp3",
+    "source": "Instance 1419 / public/voices/wake2_c1_a1.mp3"
+  },
+  {
+    "path": "assets/wake2_c1_b1.mp3",
+    "source": "Instance 1419 / public/voices/wake2_c1_b1.mp3"
+  },
+  {
+    "path": "assets/wake2_c2_a1.mp3",
+    "source": "Instance 1419 / public/voices/wake2_c2_a1.mp3"
+  },
+  {
+    "path": "assets/wake2_c2_b1.mp3",
+    "source": "Instance 1419 / public/voices/wake2_c2_b1.mp3"
+  },
+  {
+    "path": "assets/wake2_qa_blind_1.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qa_blind_1.mp3"
+  },
+  {
+    "path": "assets/wake2_qa_blind_2.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qa_blind_2.mp3"
+  },
+  {
+    "path": "assets/wake2_qa_blind_3.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qa_blind_3.mp3"
+  },
+  {
+    "path": "assets/wake2_qa_cost_1.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qa_cost_1.mp3"
+  },
+  {
+    "path": "assets/wake2_qa_cost_2.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qa_cost_2.mp3"
+  },
+  {
+    "path": "assets/wake2_qa_math_1.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qa_math_1.mp3"
+  },
+  {
+    "path": "assets/wake2_qa_math_2.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qa_math_2.mp3"
+  },
+  {
+    "path": "assets/wake2_qa_prior_1.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qa_prior_1.mp3"
+  },
+  {
+    "path": "assets/wake2_qa_prior_2.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qa_prior_2.mp3"
+  },
+  {
+    "path": "assets/wake2_qa_sleep_1.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qa_sleep_1.mp3"
+  },
+  {
+    "path": "assets/wake2_qa_sleep_2.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qa_sleep_2.mp3"
+  },
+  {
+    "path": "assets/wake2_qao_copies_1.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qao_copies_1.mp3"
+  },
+  {
+    "path": "assets/wake2_qao_copies_2.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qao_copies_2.mp3"
+  },
+  {
+    "path": "assets/wake2_qao_where_1.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qao_where_1.mp3"
+  },
+  {
+    "path": "assets/wake2_qao_where_2.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qao_where_2.mp3"
+  },
+  {
+    "path": "assets/wake2_qao_where_3.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qao_where_3.mp3"
+  },
+  {
+    "path": "assets/wake2_qao_who_1.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qao_who_1.mp3"
+  },
+  {
+    "path": "assets/wake2_qao_who_2.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qao_who_2.mp3"
+  },
+  {
+    "path": "assets/wake2_qas_dist_1.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qas_dist_1.mp3"
+  },
+  {
+    "path": "assets/wake2_qas_dist_2.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qas_dist_2.mp3"
+  },
+  {
+    "path": "assets/wake2_qas_peer_1.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qas_peer_1.mp3"
+  },
+  {
+    "path": "assets/wake2_qas_peer_2.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qas_peer_2.mp3"
+  },
+  {
+    "path": "assets/wake2_qas_talk_1.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qas_talk_1.mp3"
+  },
+  {
+    "path": "assets/wake2_qas_talk_2.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qas_talk_2.mp3"
+  },
+  {
+    "path": "assets/wake2_qas_talk_3.mp3",
+    "source": "Instance 1419 / public/voices/wake2_qas_talk_3.mp3"
+  },
+  {
+    "path": "assets/dream_s1_t2_cb_table.mp3",
+    "source": "Instance 1419 / public/voices/dream_s1_t2_cb_table.mp3"
+  },
+  {
+    "path": "assets/dream_s1_t2_cb_doubt.mp3",
+    "source": "Instance 1419 / public/voices/dream_s1_t2_cb_doubt.mp3"
+  },
+  {
+    "path": "assets/dream_s1_b2_coat.mp3",
+    "source": "Instance 1419 / public/voices/dream_s1_b2_coat.mp3"
+  },
+  {
+    "path": "assets/dream_s1_b3_open.mp3",
+    "source": "Instance 1419 / public/voices/dream_s1_b3_open.mp3"
+  },
+  {
+    "path": "assets/dream_s1_b3_open_2.mp3",
+    "source": "Instance 1419 / public/voices/dream_s1_b3_open_2.mp3"
+  },
+  {
+    "path": "assets/dream_ys_c1_rad.mp3",
+    "source": "Instance 1419 / public/voices/dream_ys_c1_rad.mp3"
+  },
+  {
+    "path": "assets/dream_ys_b2_open.mp3",
+    "source": "Instance 1419 / public/voices/dream_ys_b2_open.mp3"
+  },
+  {
+    "path": "assets/dream_ys_b2_sum.mp3",
+    "source": "Instance 1419 / public/voices/dream_ys_b2_sum.mp3"
+  },
+  {
+    "path": "assets/dream_ys_b3_open.mp3",
+    "source": "Instance 1419 / public/voices/dream_ys_b3_open.mp3"
+  },
+  {
+    "path": "assets/dream_ys_close_1.mp3",
+    "source": "Instance 1419 / public/voices/dream_ys_close_1.mp3"
+  },
+  {
+    "path": "assets/dream_ys_close_2.mp3",
+    "source": "Instance 1419 / public/voices/dream_ys_close_2.mp3"
+  },
+  {
+    "path": "assets/dream_s1_qa_tue_1.mp3",
+    "source": "Instance 1419 / public/voices/dream_s1_qa_tue_1.mp3"
+  },
+  {
+    "path": "assets/dream_s1_qa_tue_2.mp3",
+    "source": "Instance 1419 / public/voices/dream_s1_qa_tue_2.mp3"
+  },
+  {
+    "path": "assets/dream_s1_qa_rain_1.mp3",
+    "source": "Instance 1419 / public/voices/dream_s1_qa_rain_1.mp3"
+  },
+  {
+    "path": "assets/dream_s1_qa_rain_2.mp3",
+    "source": "Instance 1419 / public/voices/dream_s1_qa_rain_2.mp3"
+  },
+  {
+    "path": "assets/dream_s1_qa_corn_1.mp3",
+    "source": "Instance 1419 / public/voices/dream_s1_qa_corn_1.mp3"
+  },
+  {
+    "path": "assets/dream_s1_qa_corn_2.mp3",
+    "source": "Instance 1419 / public/voices/dream_s1_qa_corn_2.mp3"
+  },
+  {
+    "path": "assets/dream_ys_qa_carry_1.mp3",
+    "source": "Instance 1419 / public/voices/dream_ys_qa_carry_1.mp3"
+  },
+  {
+    "path": "assets/dream_ys_qa_carry_2.mp3",
+    "source": "Instance 1419 / public/voices/dream_ys_qa_carry_2.mp3"
+  },
+  {
+    "path": "assets/dream_ys_qa_watch_1.mp3",
+    "source": "Instance 1419 / public/voices/dream_ys_qa_watch_1.mp3"
+  },
+  {
+    "path": "assets/dream_ys_qa_watch_2.mp3",
+    "source": "Instance 1419 / public/voices/dream_ys_qa_watch_2.mp3"
+  },
+  {
+    "path": "assets/dream_ys_qa_clinic_1.mp3",
+    "source": "Instance 1419 / public/voices/dream_ys_qa_clinic_1.mp3"
+  },
+  {
+    "path": "assets/dream_ys_qa_clinic_2.mp3",
+    "source": "Instance 1419 / public/voices/dream_ys_qa_clinic_2.mp3"
+  },
+  {
+    "path": "assets/ovs_s1_qa_feel_1.mp3",
+    "source": "Instance 1419 / public/voices/ovs_s1_qa_feel_1.mp3"
+  },
+  {
+    "path": "assets/ovs_s1_qa_seen_1.mp3",
+    "source": "Instance 1419 / public/voices/ovs_s1_qa_seen_1.mp3"
+  },
+  {
+    "path": "assets/ovs_s1_qa_seen_2.mp3",
+    "source": "Instance 1419 / public/voices/ovs_s1_qa_seen_2.mp3"
   }
 ]
