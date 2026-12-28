@@ -8,6 +8,8 @@ const VALID_ATMOS: readonly DreamAtmosphereFxId[] = [
   'starlight_spores',
   'eclipse_shards',
   'aurora_ribbons',
+  'celestial_rings',
+  'ember_lanterns',
 ];
 
 export interface StudioUrlState {
@@ -19,6 +21,7 @@ export interface StudioUrlState {
   split?: number;
   blend?: boolean;
   fx?: DreamAtmosphereFxId;
+  prism?: 0 | 1 | 2 | 3;
   warp?: boolean;
   warmth?: number;
   phase?: OverseerPhaseId;
@@ -70,6 +73,11 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
     out.fx = fx;
   }
 
+  if (params.has('prism')) {
+    const pv = Number(params.get('prism'));
+    if (pv === 1 || pv === 2 || pv === 3) out.prism = pv;
+  }
+
   if (params.get('warp') === '1') {
     out.warp = true;
   }
@@ -105,6 +113,7 @@ export function serializeStudioUrlParams(state: {
   splitX: number;
   blendModeOn?: boolean;
   atmosphereFx?: DreamAtmosphereFxId;
+  prismFold?: 0 | 1 | 2 | 3;
   dreamWarpOn?: boolean;
   humanityPct: number;
   overseerPhase: OverseerPhaseId;
@@ -129,6 +138,9 @@ export function serializeStudioUrlParams(state: {
     }
     if (state.atmosphereFx && state.atmosphereFx !== 'none') {
       params.set('fx', state.atmosphereFx);
+    }
+    if (state.prismFold && state.prismFold > 0) {
+      params.set('prism', String(state.prismFold));
     }
     if (state.dreamWarpOn) {
       params.set('warp', '1');

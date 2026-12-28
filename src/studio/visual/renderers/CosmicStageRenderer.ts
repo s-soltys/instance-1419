@@ -9,6 +9,7 @@ import {
   type BronzeProbeRig,
   type CosmicBackdropMode,
   type CosmicNebulaBackdrop,
+  type CosmicSpectralMode,
   type FirstSignalRig,
   type OrreryRig,
   type OverseerDiagramShot,
@@ -74,6 +75,7 @@ export class CosmicStageRenderer {
   private phaseStartedAt = 0;
   private bloomFromPoint = false;
   private flareAge = -1;
+  private spectralMode: CosmicSpectralMode = 'default';
 
   private dragging = false;
   private dragLastX = 0;
@@ -173,6 +175,10 @@ export class CosmicStageRenderer {
 
   triggerRelativisticFlare(): void {
     this.flareAge = 0;
+  }
+
+  setSpectralMode(mode: CosmicSpectralMode): void {
+    this.spectralMode = mode;
   }
 
   setOrbit(turn: number, tilt: number): void {
@@ -341,6 +347,7 @@ export class CosmicStageRenderer {
         relayMintTint,
         transparentComposite: transparentBg,
         flareProgress,
+        spectralMode: this.spectralMode,
       });
       skyExposure = res.skyExposure;
     } else if (subject === 'bronze_probe') {

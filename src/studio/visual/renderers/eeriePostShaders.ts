@@ -533,18 +533,50 @@ uniform sampler2D uRawScene;
 uniform float uTime;
 uniform float uSplitX;
 uniform float uBlendMode;
+uniform float uPrismFold;
 uniform float uGrainAmt;
 uniform float uApproach;
 uniform vec2 uResolution;
 ${HASH}
 
-void main() {
-  vec3 raw = texture2D(uRawScene, vUv).rgb * (1.0 - (uBlendMode > 0.5 ? 0.0 : 0.21) * smoothstep(0.16, 0.7, length(vUv - 0.5)));
-  vec3 filt = texture2D(uFiltered, vUv).rgb;
+vec3 sampleBlit(vec2 uv) {
+  vec2 cUv = clamp(uv, 0.001, 0.999);
+  vec3 raw = texture2D(uRawScene, cUv).rgb * (1.0 - (uBlendMode > 0.5 ? 0.0 : 0.21) * smoothstep(0.16, 0.7, length(cUv - 0.5)));
+  vec3 filt = texture2D(uFiltered, cUv).rgb;
   float mixT = uBlendMode > 0.5
-    ? clamp(1.0 - uSplitX + 0.045 * sin(uTime * 0.48 + length(vUv - 0.5) * 4.5), 0.0, 1.0)
-    : step(uSplitX, vUv.x);
-  vec3 col = mix(raw, filt, mixT);
+    ? clamp(1.0 - uSplitX + 0.045 * sin(uTime * 0.48 + length(cUv - 0.5) * 4.5), 0.0, 1.0)
+    : step(uSplitX, cUv.x);
+  return mix(raw, filt, mixT);
+}
+
+void main() {
+  vec3 col = sampleBlit(vUv);
+  int foldMode = int(floor(uPrismFold + 0.5));
+  if (foldMode == 1 || foldMode == 2) {
+    float aspect = uResolution.x / max(1.0, uResolution.y);
+    vec2 p = (vUv - 0.5) * vec2(aspect, 1.0);
+    float r = length(p);
+    float petals = foldMode == 1 ? 3.0 : 6.0;
+    float sector = 6.2831853 / petals;
+    float ang = atan(p.y, p.x + 1e-5) + uTime * (foldMode == 1 ? 0.055 : 0.075);
+    float folded = abs(mod(ang, sector) - sector * 0.5);
+    vec2 fUv = 0.5 + vec2(cos(folded), sin(folded)) * (r * (0.94 + 0.04 * sin(uTime * 0.45 + r * 4.0))) / vec2(aspect, 1.0);
+    vec2 chroma = vec2(-sin(folded), cos(folded)) * (0.0045 * smoothstep(0.15, 0.65, r));
+    vec3 kal = vec3(sampleBlit(fUv + chroma).r, sampleBlit(fUv).g, sampleBlit(fUv - chroma).b);
+    float mask = smoothstep(0.14, 0.46, r);
+    col = mix(col, mix(kal, max(col * 0.72, kal), 0.58), mask * (foldMode == 1 ? 0.78 : 0.88));
+  } else if (foldMode == 3) {
+    // Escher Horizon Fold: sky & flooded mirror sea invert softly into a double-horizon dream
+    float wave = 0.011 * sin(vUv.y * 9.5 + uTime * 0.48) + 0.007 * cos(vUv.x * 6.5 - uTime * 0.34);
+    vec2 invUv = vec2(vUv.x + wave, 1.0 - vUv.y);
+    vec3 inv = vec3(
+      sampleBlit(invUv + vec2(0.0028, 0.0)).r,
+      sampleBlit(invUv).g,
+      sampleBlit(invUv - vec2(0.0028, 0.0)).b
+    );
+    float edge = smoothstep(0.08, 0.42, abs(vUv.y - 0.5));
+    col = mix(col, max(col * 0.86, inv * 0.88), edge * 0.68);
+  }
   float y = dot(col, vec3(0.2126, 0.7152, 0.0722));
   gl_FragColor = vec4(col * (1.0 + 0.065 * uApproach * smoothstep(0.18, 1.1, y)), 1.0);
   #include <tonemapping_fragment>

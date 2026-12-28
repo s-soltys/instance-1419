@@ -105,6 +105,7 @@ export class DreamWalkEngine {
   private intensity01 = 0.82;
   private splitX = 0.0;
   private blendModeOn = false;
+  private prismFold: 0 | 1 | 2 | 3 = 0;
   private warmth01 = 0.9;
   private mirrorPruned = false;
   private reducedMotion = false;
@@ -287,6 +288,7 @@ export class DreamWalkEngine {
         uTime: { value: 0 },
         uSplitX: { value: this.splitX },
         uBlendMode: { value: 0 },
+        uPrismFold: { value: 0 },
         uGrainAmt: { value: 0.028 },
         uApproach: { value: 0 },
         uResolution: { value: new THREE.Vector2(1280, 720) },
@@ -459,6 +461,15 @@ export class DreamWalkEngine {
 
   getAtmosphereFx(): DreamAtmosphereFxId {
     return this.atmosphereFx.getMode();
+  }
+
+  setPrismFold(mode: 0 | 1 | 2 | 3): void {
+    this.prismFold = mode;
+    this.blitMat.uniforms.uPrismFold.value = mode;
+  }
+
+  getPrismFold(): 0 | 1 | 2 | 3 {
+    return this.prismFold;
   }
 
   setSplitLeftFilter(id: 'raw' | EerieFilterId): void {

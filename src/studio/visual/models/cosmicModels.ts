@@ -13,9 +13,12 @@ export interface CosmicNebulaBackdrop {
 interface GroupRig { root: THREE.Group; dispose(): void }
 interface View { t: number; voiceLevel: number; az: number; el: number }
 interface StageView extends View { mode: CosmicBackdropMode; reducedMotion: boolean }
+export type CosmicSpectralMode = 'default' | 'infrared' | 'cherenkov' | 'solarized';
+
 export interface FirstSignalRig extends GroupRig {
   update(params: StageView & { bloomProgress: number; hiddenByMap: boolean;
-    zeissTint?: number; relayMintTint?: number; transparentComposite?: boolean; flareProgress?: number;
+    zeissTint?: number; relayMintTint?: number; transparentComposite?: boolean;
+    flareProgress?: number; spectralMode?: CosmicSpectralMode;
   }): { skyExposure: number };
 }
 export interface BronzeProbeRig extends GroupRig {
@@ -134,7 +137,7 @@ function carrier(parent: THREE.Group, a: THREE.Vector3, b: THREE.Vector3, bend: 
     spark.scale.setScalar(.78 + .45 * power);
   };
 }
-function energy() { return { time: { value: 0 }, power: { value: 1 }, zeiss: { value: 0 }, composite: { value: false } }; }
+function energy() { return { time: { value: 0 }, power: { value: 1 }, zeiss: { value: 0 }, spectral: { value: 0 }, composite: { value: false } }; }
 // ONE + ONE blending. The brightest channel gives the least coverage needed for premultiplied light.
 const emission = { ...additive, premultipliedAlpha: true };
 const emit = `uniform bool composite;
@@ -151,12 +154,20 @@ function dust(parent: THREE.Group, uniforms: ReturnType<typeof energy>, count: n
   }
   const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(samples, 3));
   const points = attach(parent, new THREE.Points(geo, new THREE.ShaderMaterial({
-    ...emission, uniforms, vertexShader: `uniform float time,power,zeiss; varying vec3 heat; void main(){
+    ...emission, uniforms, vertexShader: `uniform float time,power,zeiss,spectral; varying vec3 heat; void main(){
         float r=position.x,a=position.y+time*1.73*pow(r,-1.5);
         float s=fract(position.y*743.71);
         vec4 v=modelViewMatrix*vec4(r*cos(a),r*sin(a),position.z,1.);
         vec3 ember=mix(vec3(.96,.24,.046),vec3(1.,.86,.52),s*s);
-        heat=mix(ember,mix(vec3(.36,.58,.82),vec3(.87,.95,1.),s*s),zeiss)*power*(.36-.17*cos(a))*(.25+.75*s);
+        vec3 base=mix(ember,mix(vec3(.36,.58,.82),vec3(.87,.95,1.),s*s),zeiss);
+        if(spectral>2.5){
+          base=vec3(.68,.62,.82)+vec3(.44,.40,.44)*cos(6.28318*(r*.24+a*.16+vec3(.04,.30,.62)));
+        }else if(spectral>1.5){
+          base=mix(vec3(.40,.68,1.35),vec3(.92,.62,1.38),s*s);
+        }else if(spectral>0.5){
+          base=mix(vec3(1.22,.22,.06),vec3(1.28,.86,.26),s*s);
+        }
+        heat=base*power*(.36-.17*cos(a))*(.25+.75*s);
         gl_Position=projectionMatrix*v;
         gl_PointSize=clamp((1.35+2.42*s*s)*length(modelViewMatrix[0].xyz)*15./(-v.z),1.,7.);
       }`,
@@ -177,8 +188,17 @@ export function createFirstSignalBlackHole(): FirstSignalRig {
     flare: { value: 0 },
     flareFlash: { value: 0 },
   };
-  const palette = `uniform float zeiss,relayTint; uniform vec3 relayColor;
-    vec3 tone(vec3 warm,vec3 ice){return mix(mix(warm,ice,zeiss),relayColor,relayTint);}`;
+  const palette = `uniform float zeiss,relayTint,spectral; uniform vec3 relayColor;
+    vec3 spectralShift(vec3 c, float phase) {
+      if (spectral < 0.5) return c;
+      float y = dot(c, vec3(0.299, 0.587, 0.114));
+      if (y < 1e-4) return vec3(0.0);
+      if (spectral < 1.5) return mix(c, vec3(1.48, 0.25, 0.08) * y + vec3(1.25, 0.84, 0.22) * y * y, 0.84);
+      if (spectral < 2.5) return mix(c, vec3(0.38, 0.72, 1.48) * y + vec3(0.84, 0.34, 1.32) * y * y, 0.85);
+      vec3 irid = vec3(0.66, 0.58, 0.78) + vec3(0.46, 0.42, 0.44) * cos(6.28318 * (phase * 0.42 + vec3(0.04, 0.30, 0.62)));
+      return mix(c, irid * y * 1.38 + vec3(1.18, 1.04, 0.96) * y * y * 0.55, 0.88);
+    }
+    vec3 tone(vec3 warm,vec3 ice){return spectralShift(mix(mix(warm,ice,zeiss),relayColor,relayTint), zeiss + 0.35);}`;
   const core = attach(primary, new THREE.Mesh(new THREE.SphereGeometry(1.5, 160, 96), new THREE.ShaderMaterial({
     uniforms: u, vertexShader: surface, fragmentShader: `${palette} varying vec3 N,V; uniform float power; uniform bool composite;
       void main(){
@@ -206,13 +226,14 @@ export function createFirstSignalBlackHole(): FirstSignalRig {
         float streak=grain(vec2(b*116.,dir.x*3.+time*.17))+.42*grain(vec2(b*263.,dir.x*5.-time*.23));
         float arch=exp(-abs(b)*9.)*(.13+streak*streak)+.73*exp(-abs(b+.064)*140.)*(1.+1.35*flareFlash);
         c+=tone(vec3(1.,.48,.15),vec3(.60,.81,1.))*arch*gain*(.39+.61*upper)*smoothstep(.05,.46,abs(dir.y));
+        c=spectralShift(c, r*1.45+atan(dir.y,dir.x+1e-5)*.32-time*.18);
         gl_FragColor=lightLayer(c*power*(1.-smoothstep(2.6,3.98,r)),1.);
       }`,
   })));
   const disk = attach(primary, new THREE.Group());
   attach(disk, new THREE.Mesh(new THREE.PlaneGeometry(11, 11), new THREE.ShaderMaterial({
     ...emission, uniforms: u, side: THREE.DoubleSide, forceSinglePass: true, vertexShader: plane,
-    fragmentShader: `${noise}${emit} varying vec2 p; uniform float time,power,zeiss,flare,flareFlash;
+    fragmentShader: `${noise}${palette}${emit} varying vec2 p; uniform float time,power,flare,flareFlash;
       void main(){
         float r=length(p),a=time*1.73*pow(max(1.,r),-1.5); vec2 d=p/max(.01,r);
         vec2 flow=mat2(cos(a),-sin(a),sin(a),cos(a))*d;
@@ -223,7 +244,7 @@ export function createFirstSignalBlackHole(): FirstSignalRig {
         float intensity=band*(.077+.53*fil*fil*fil)+.59*exp(-36.*abs(k-2.06))*(1.+1.25*flareFlash);
         vec3 c=mix(vec3(.68,.21,.066),vec3(1.,.68,.29),clamp(intensity*.7+.23*doppler,0.,1.));
         vec3 ice=mix(vec3(1.,.79,.52),vec3(.49,.69,.88),smoothstep(2.,4.5,r));
-        vec3 col=mix(c,ice,zeiss)*intensity*doppler;
+        vec3 col=spectralShift(mix(c,ice,zeiss)*intensity*doppler, r*.62+atan(d.y,d.x+1e-5)*.28+time*.14);
         if(flare>.001&&flare<.999){
           float rKnot=mix(4.65,1.92,pow(flare,.78));
           float angKnot=-flare*14.2;
@@ -257,12 +278,13 @@ export function createFirstSignalBlackHole(): FirstSignalRig {
       }`,
   })));
   return { root, dispose: cleanup(root), update({ t, mode, voiceLevel, az, el, bloomProgress, hiddenByMap, reducedMotion,
-    zeissTint, relayMintTint, transparentComposite = false, flareProgress = 0 }) {
+    zeissTint, relayMintTint, transparentComposite = false, flareProgress = 0, spectralMode = 'default' }) {
     const sleep = mode === 'hibernation', pair = mode === 'radio', bloom = ease(bloomProgress, .15, 1);
     const time = reducedMotion ? 0 : t * (sleep ? .095 : 1), roll = (pair ? -.21 : .17) + az;
     const fp = tintAmount(flareProgress);
     u.flare.value = fp;
     u.flareFlash.value = fp > 0 ? Math.exp(-Math.pow((fp - .78) / .14, 2)) : 0;
+    u.spectral.value = spectralMode === 'infrared' ? 1 : spectralMode === 'cherenkov' ? 2 : spectralMode === 'solarized' ? 3 : 0;
     root.visible = !hiddenByMap; system.visible = bloom > 0;
     system.scale.setScalar(Math.max(.001, bloom) * (sleep ? .62 : 1));
     primary.scale.setScalar(pair ? .76 : 1);

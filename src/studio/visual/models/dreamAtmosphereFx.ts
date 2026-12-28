@@ -5,7 +5,9 @@ export type DreamAtmosphereFxId =
   | 'inverted_rain'
   | 'starlight_spores'
   | 'eclipse_shards'
-  | 'aurora_ribbons';
+  | 'aurora_ribbons'
+  | 'celestial_rings'
+  | 'ember_lanterns';
 
 export interface DreamAtmosphereFxRig {
   root: THREE.Group;
@@ -328,6 +330,118 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
     };
   }
 
+  function buildCelestialRings(): void {
+    const g = new THREE.Group();
+    const ringMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: { uTime, uWarmth },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform float uTime;
+        uniform float uWarmth;
+        varying vec2 vUv;
+        void main() {
+          float ticks = exp(-pow(abs(fract(vUv.x * 72.0) - 0.5), 2.0) * 180.0);
+          float major = exp(-pow(abs(fract(vUv.x * 12.0) - 0.5), 2.0) * 120.0);
+          float pulse = 0.55 + 0.45 * sin(vUv.x * 18.85 - uTime * 1.1);
+          float rim = 1.0 - abs(vUv.y - 0.5) * 2.0;
+          vec3 warm = mix(vec3(1.25, 0.82, 0.34), vec3(0.92, 0.52, 1.12), 0.32 * pulse);
+          vec3 cold = vec3(0.46, 0.92, 1.25);
+          vec3 col = mix(cold, warm, uWarmth);
+          float glow = (0.28 + 0.45 * ticks + 0.72 * major) * smoothstep(0.0, 0.4, rim);
+          gl_FragColor = vec4(col * glow, clamp(glow * 0.65, 0.0, 1.0));
+        }
+      `,
+    });
+
+    const rings: THREE.Mesh[] = [];
+    const specs: Array<[number, number, number, number, number]> = [
+      [19.5, 0.12, 0.42, 0.25, 11.5],
+      [24.0, 0.14, -0.58, 0.48, 12.5],
+      [14.8, 0.09, 0.82, -0.35, 10.2],
+    ];
+    for (const [r, tube, rx, rz, y] of specs) {
+      const m = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 10, 160), ringMat);
+      m.position.set(0, y, -10);
+      m.rotation.set(rx, 0, rz);
+      m.frustumCulled = false;
+      g.add(m);
+      rings.push(m);
+    }
+
+    activeGroup = g;
+    root.add(g);
+    updater = (t) => {
+      rings[0].rotation.y = t * 0.14;
+      rings[1].rotation.y = -t * 0.11;
+      rings[1].rotation.x = -0.58 + Math.sin(t * 0.22) * 0.12;
+      rings[2].rotation.y = t * 0.19;
+      rings[2].rotation.z = -0.35 + Math.cos(t * 0.18) * 0.16;
+    };
+  }
+
+  function buildEmberLanterns(): void {
+    const g = new THREE.Group();
+    const rand = seededRand(44119);
+    const count = 88;
+    const geo = new THREE.CylinderGeometry(0.18, 0.13, 0.46, 8, 1, false);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xffc676,
+      transparent: true,
+      opacity: 0.86,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const mesh = new THREE.InstancedMesh(geo, mat, count);
+    mesh.frustumCulled = false;
+
+    const lanterns = Array.from({ length: count }, () => ({
+      x: (rand() - 0.5) * 44,
+      y0: rand() * 16,
+      z: (rand() - 0.5) * 44 - 6,
+      speed: 0.35 + rand() * 0.65,
+      swayAmp: 0.4 + rand() * 0.9,
+      phase: rand() * Math.PI * 2,
+      scale: 0.65 + rand() * 1.15,
+    }));
+    const pose = new THREE.Object3D();
+    g.add(mesh);
+    activeGroup = g;
+    root.add(g);
+
+    updater = (t) => {
+      mat.color.setHex(0x88d4ff).lerp(new THREE.Color(0xffbe68), uWarmth.value);
+      for (let i = 0; i < count; i++) {
+        const l = lanterns[i];
+        const y = 0.6 + ((l.y0 + t * l.speed) % 16.5);
+        pose.position.set(
+          l.x + Math.sin(t * 0.52 + l.phase) * l.swayAmp,
+          y,
+          l.z + Math.cos(t * 0.41 + l.phase) * l.swayAmp
+        );
+        pose.rotation.set(
+          Math.sin(t * 0.7 + l.phase) * 0.08,
+          t * 0.25 + l.phase,
+          Math.cos(t * 0.6 + l.phase) * 0.08
+        );
+        pose.scale.setScalar(l.scale * (0.9 + 0.12 * Math.sin(t * 2.1 + l.phase)));
+        pose.updateMatrix();
+        mesh.setMatrixAt(i, pose.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    };
+  }
+
   return {
     root,
     setMode(next) {
@@ -338,6 +452,8 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
       else if (next === 'starlight_spores') buildStarlightSpores();
       else if (next === 'eclipse_shards') buildEclipseShards();
       else if (next === 'aurora_ribbons') buildAuroraRibbons();
+      else if (next === 'celestial_rings') buildCelestialRings();
+      else if (next === 'ember_lanterns') buildEmberLanterns();
     },
     getMode() {
       return mode;

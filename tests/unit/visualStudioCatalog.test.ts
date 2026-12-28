@@ -135,7 +135,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
     });
 
     expect(TRIPPY_LAB_RECIPES).toHaveLength(8);
-    expect(DREAM_ATMOSPHERE_FX).toHaveLength(5);
+    expect(DREAM_ATMOSPHERE_FX).toHaveLength(7);
     for (const r of TRIPPY_LAB_RECIPES) {
       const st = findStage(r.stageId);
       expect(st.variants.some((v) => v.key === r.variant)).toBe(true);

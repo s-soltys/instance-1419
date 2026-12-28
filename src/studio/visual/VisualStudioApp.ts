@@ -6,6 +6,7 @@ import { WakeupBriefingCanvas } from '../../ui/views/WakeupBriefingCanvas';
 import {
   defaultVariantForStage,
   DREAM_ATMOSPHERE_FX,
+  DREAM_PRISM_MODES,
   EERIE_FILTERS,
   exportStudioDirectionMarkdown,
   findStage,
@@ -30,6 +31,7 @@ import type {
   VariantKey,
 } from './types';
 import { CosmicStageRenderer } from './renderers/CosmicStageRenderer';
+import type { CosmicSpectralMode } from './models/cosmicModels';
 import { DreamWalkEngine } from './renderers/DreamWalkEngine';
 import type { DreamBiomeId, DreamLayoutMode } from './models/dreamWalkModels';
 import { OverlayEffectsCanvas, type OverlayEffectKind } from './renderers/OverlayEffectsCanvas';
@@ -90,6 +92,8 @@ export class VisualStudioApp {
   private splitX = 0.5;
   private blendModeOn = false;
   private atmosphereFx: DreamAtmosphereFxId = 'none';
+  private prismFold: 0 | 1 | 2 | 3 = 0;
+  private cosmicSpectral: CosmicSpectralMode = 'default';
   private draggingSplit = false;
   private autoGlideOn = false;
   private dreamWarpOn = false;
@@ -154,6 +158,9 @@ export class VisualStudioApp {
     }
     if (parsedUrl.fx) {
       this.atmosphereFx = parsedUrl.fx;
+    }
+    if (parsedUrl.prism) {
+      this.prismFold = parsedUrl.prism;
     }
     if (parsedUrl.warp) {
       this.dreamWarpOn = true;
@@ -339,6 +346,18 @@ export class VisualStudioApp {
         this.walkEngine?.setAtmosphereFx(fx);
         this.renderControlsRail();
         this.syncBrowserUrl();
+      },
+      setPrismFold: (mode: 0 | 1 | 2 | 3) => {
+        if (mode !== 0 && mode !== 1 && mode !== 2 && mode !== 3) return;
+        this.prismFold = mode;
+        this.walkEngine?.setPrismFold(mode);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      },
+      setCosmicSpectral: (mode: CosmicSpectralMode) => {
+        this.cosmicSpectral = mode;
+        this.cosmic?.setSpectralMode(mode);
+        this.renderControlsRail();
       },
       applyTrippyRecipe: (rank: number) => {
         const r = TRIPPY_LAB_RECIPES.find((x) => x.rank === rank);
@@ -584,6 +603,7 @@ export class VisualStudioApp {
           this.splitCompareOn && this.blendModeOn && this.splitLeftFilter !== 'raw'
         );
         walk.setAtmosphereFx(this.atmosphereFx);
+        walk.setPrismFold(this.prismFold);
         walk.setDreamWarp(this.dreamWarpOn);
         walk.setWarmth(this.humanityPct);
         walk.setMirrorPruned(this.mirrorPruned);
@@ -914,6 +934,11 @@ export class VisualStudioApp {
                 (fx) => `<option value="${fx.id}" ${this.atmosphereFx === fx.id ? 'selected' : ''}>${fx.label}</option>`
               ).join('')}
             </select>
+            <select class="vs-select-chip" id="vs-prism-fold" aria-label="Optical Lens Kaleidoscope Fold" title="Bend peripheral dream geometry into a 3-fold prism, 6-fold mandala, or Escher double horizon (G)">
+              ${DREAM_PRISM_MODES.map(
+                (pm) => `<option value="${pm.id}" ${this.prismFold === pm.id ? 'selected' : ''}>${pm.label}</option>`
+              ).join('')}
+            </select>
             <button class="vs-chip is-psych" data-act="memory-pulse" type="button" title="Send a 3D spherical memory resonance wave across the room (M)">✦ Pulse (M)</button>
             <button class="vs-chip is-psych ${this.dreamWarpOn ? 'is-active' : ''}" data-act="toggle-warp" type="button" title="Hypnotic Vertigo FOV breathing, liquid roll & organic horizon sway (B)">${this.dreamWarpOn ? '🌀 Warp ON' : '🌀 Dream Warp (B)'}</button>
             <button class="vs-chip is-psych" data-act="remix-trip" type="button" title="Generate a fresh harmonic combination of biome, blended filters, and 3D phenomenon (R)">🎲 Remix (R)</button>
@@ -987,6 +1012,12 @@ export class VisualStudioApp {
     if (hasBlackHole3D) {
       miscControls.push(`
         <button class="vs-chip is-psych" data-act="relativistic-flare" type="button" title="Launch an infalling plasma knot spiraling into the event horizon & photon ring (F)">✦ Relativistic Flare (F)</button>
+        <select class="vs-select-chip" id="vs-cosmic-spectral" aria-label="Black Hole Spectral Band" title="Shift the Black Hole accretion & corona across scientific and trippy spectral bands">
+          <option value="default" ${this.cosmicSpectral === 'default' ? 'selected' : ''}>Band: Default</option>
+          <option value="infrared" ${this.cosmicSpectral === 'infrared' ? 'selected' : ''}>Band: JWST Infrared</option>
+          <option value="cherenkov" ${this.cosmicSpectral === 'cherenkov' ? 'selected' : ''}>Band: Cherenkov Violet</option>
+          <option value="solarized" ${this.cosmicSpectral === 'solarized' ? 'selected' : ''}>Band: Solarized Corona</option>
+        </select>
       `);
     }
     if (spec.supportsVoicePulse) {
@@ -1078,6 +1109,13 @@ export class VisualStudioApp {
       const val = (e.target as HTMLSelectElement).value as DreamAtmosphereFxId;
       this.atmosphereFx = val;
       this.walkEngine?.setAtmosphereFx(val);
+      this.syncBrowserUrl();
+    });
+
+    this.controlsRailEl.querySelector<HTMLSelectElement>('#vs-prism-fold')?.addEventListener('change', (e) => {
+      const val = Number((e.target as HTMLSelectElement).value) as 0 | 1 | 2 | 3;
+      this.prismFold = val;
+      this.walkEngine?.setPrismFold(val);
       this.syncBrowserUrl();
     });
 
@@ -1179,6 +1217,12 @@ export class VisualStudioApp {
       this.triggerRelativisticFlare();
     });
 
+    this.controlsRailEl.querySelector<HTMLSelectElement>('#vs-cosmic-spectral')?.addEventListener('change', (e) => {
+      const val = (e.target as HTMLSelectElement).value as CosmicSpectralMode;
+      this.cosmicSpectral = val;
+      this.cosmic?.setSpectralMode(val);
+    });
+
     this.controlsRailEl.querySelector('[data-act="toggle-voice"]')?.addEventListener('click', () => {
       this.voicePulse = !this.voicePulse;
       this.cosmic?.setVoicePulseEnabled(this.voicePulse);
@@ -1241,6 +1285,7 @@ export class VisualStudioApp {
         splitX: this.splitX,
         blendModeOn: this.blendModeOn,
         atmosphereFx: this.atmosphereFx,
+        prismFold: this.prismFold,
         dreamWarpOn: this.dreamWarpOn,
         humanityPct: this.humanityPct,
         overseerPhase: this.overseerPhase,
@@ -1502,6 +1547,7 @@ export class VisualStudioApp {
     this.splitCompareOn = false;
     this.blendModeOn = false;
     this.atmosphereFx = 'none';
+    this.prismFold = 0;
     this.dreamWarpOn = false;
     if (typeof preset.warmthPct === 'number') {
       this.humanityPct = preset.warmthPct;
@@ -1832,6 +1878,15 @@ export class VisualStudioApp {
     } else if (e.key.toLowerCase() === 'k') {
       e.preventDefault();
       this.runPruneRitual();
+    } else if (e.key.toLowerCase() === 'g') {
+      const spec = findStage(this.stageId);
+      if (spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0')) {
+        e.preventDefault();
+        this.prismFold = ((this.prismFold + 1) % 4) as 0 | 1 | 2 | 3;
+        this.walkEngine?.setPrismFold(this.prismFold);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      }
     } else if (e.key.toLowerCase() === 'r') {
       e.preventDefault();
       this.remixTrippyScene();

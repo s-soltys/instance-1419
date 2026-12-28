@@ -143,6 +143,15 @@ export const DREAM_ATMOSPHERE_FX: ReadonlyArray<{ id: DreamAtmosphereFxId; label
   { id: 'starlight_spores', label: 'Atmos: ✦ Bokeh Spores' },
   { id: 'eclipse_shards', label: 'Atmos: ◆ Eclipse Shards' },
   { id: 'aurora_ribbons', label: 'Atmos: 〰 Aurora Curtains' },
+  { id: 'celestial_rings', label: 'Atmos: ◯ Astrolabe Rings' },
+  { id: 'ember_lanterns', label: 'Atmos: ✧ Sky Lanterns' },
+];
+
+export const DREAM_PRISM_MODES: ReadonlyArray<{ id: 0 | 1 | 2 | 3; label: string }> = [
+  { id: 0, label: 'Lens: Normal' },
+  { id: 1, label: 'Lens: ◈ 3-Fold Prism' },
+  { id: 2, label: 'Lens: ✳ 6-Fold Mandala' },
+  { id: 3, label: 'Lens: ⇅ Escher Horizon' },
 ];
 
 export interface OpusCuratedPreset {
