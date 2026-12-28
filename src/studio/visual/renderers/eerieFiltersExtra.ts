@@ -1,9 +1,5 @@
 /**
- * Four additional high-concept, non-digital trippy 3D dream post-processing filters
- * (modes 7..10 in EERIE_POST_FRAGMENT — UI keys 6..9).
- * Pass 2 refined: organic warped kintsugi porcelain seams (zero hexagons/sky lines),
- * multi-layer soap-bubble Shimmer refraction, volumetric Star-Gate aurora tunnel,
- * and Joshua Light Show liquid mineral-oil Solarium currents.
+ * Dream post-processing filters for modes 7..13 in EERIE_POST_FRAGMENT.
  */
 export const EERIE_EXTRA_FILTERS_GLSL = /* glsl */ `
 // Domain-warped 3D world-space organic porcelain crack distance (real jagged kintsugi, not straight hexagons).
@@ -129,7 +125,7 @@ vec3 stargate(vec3 src, Surface s, vec3 halo) {
 
   // Silky volumetric aurora-mandala interference curtains in deep space (zero harsh wire lines!)
   float logR = log(max(r, 0.05));
-  float ang = atan(centered.y, centered.x + 1e-5);
+  float ang = atan(centered.y, r < 1e-5 ? 1e-5 : centered.x);
   float waveA = sin(logR * 10.5 - uTime * 0.72 + 1.4 * sin(ang * 4.0 + uTime * 0.24) + 3.6 * s.vapor);
   float waveB = cos(logR * 6.2 - uTime * 0.45 - 1.1 * sin(ang * 3.0 - uTime * 0.19) + 2.4 * s.vapor);
   float curtain = pow(max(0.0, waveA * 0.6 + waveB * 0.4), 3.0);
@@ -247,19 +243,25 @@ vec3 stainedGlass(vec3 src, Surface s, vec3 halo) {
   float leadCame = (1.0 - smoothstep(0.015, 0.048, d2 - d1)) * archMask;
   float y = luma(src);
   vec3 backlit = mix(src, src * (0.48 + 0.95 * jewel) + jewel * (0.07 + 0.18 * smoothstep(0.15, 0.9, y)), archMask * 0.68);
-  backlit *= (1.0 - leadCame * 0.68);
+  float leadDensity = mix(0.68, 0.27, smoothstep(22.0, 40.0, s.viewDist));
+  backlit *= 1.0 - leadCame * leadDensity;
 
   // Double-octave animated underwater caustic light webs climbing every column, mirror & floor
   vec2 cUv = s.worldPos.xz * 0.42 + s.worldPos.y * vec2(0.28, -0.34);
   vec2 w1 = curl(cUv + vec2(uTime * 0.14, -uTime * 0.10));
   vec2 w2 = curl(cUv * 1.65 - w1 * 0.85 + vec2(-uTime * 0.11, uTime * 0.16));
-  float ridgeA = exp(-12.0 * abs(sin((cUv.x + w1.x * 0.8) * 3.2) * cos((cUv.y + w1.y * 0.8) * 3.2)));
-  float ridgeB = exp(-10.0 * abs(sin((cUv.x * 1.4 - w2.y * 0.9) * 2.8) + cos((cUv.y * 1.4 + w2.x * 0.9) * 2.8)));
+  float a = 12.0 * sin((cUv.x + w1.x * 0.8) * 3.2) * cos((cUv.y + w1.y * 0.8) * 3.2);
+  float b = 10.0 * (sin((cUv.x * 1.4 - w2.y * 0.9) * 2.8) + cos((cUv.y * 1.4 + w2.x * 0.9) * 2.8));
+  float ridgeA = exp(-abs(a)), ridgeB = exp(-abs(b));
   float heightFade = exp(-max(0.0, s.worldPos.y) * 0.16) * s.solid * (1.0 - smoothstep(26.0, 56.0, s.viewDist));
   float caustic = (ridgeA * 0.62 + ridgeB * 0.48) * heightFade;
 
   vec3 causticCol = mix(vec3(1.22, 0.90, 0.48), vec3(0.52, 0.96, 1.18), cold * 0.7 + 0.3 * sin(uTime * 0.4 + s.vapor * 3.0));
   vec3 col = backlit + causticCol * caustic * (0.46 + 0.34 * isWater);
+  // Signed slopes split the light on either shoulder, leaving the golden crest intact.
+  float split = 0.62 * a * ridgeA * ridgeA + 0.48 * b * ridgeB * ridgeB;
+  vec3 fringe = mix(vec3(0.09, 0.87, 1.12), vec3(1.16, 0.22, 0.39), smoothstep(-0.06, 0.06, split));
+  col += fringe * abs(split) * heightFade * (0.52 + 0.16 * sin(s.vapor * 6.0 + uTime * 0.73));
   col += nacre(paneHue + uTime * 0.06) * smoothstep(0.16, 0.95, luma(halo)) * 0.32;
   return col;
 }
@@ -285,13 +287,32 @@ vec3 aerochrome(vec3 src, Surface s, vec3 halo) {
   // High-frequency Kirlian corona tendrils radiating softly off 3D architectural edges & koi silhouettes
   vec2 coronaFlow = curl(s.field * 0.72 + vec2(0.0, -uTime * 0.28));
   float discharge = fbm(s.field * 1.4 + coronaFlow * 1.35 + vec2(uTime * 0.18, -uTime * 0.24));
-  float coronaEdge = smoothstep(0.10, 0.78, s.rim) * (0.45 + 0.95 * pow(discharge, 1.7));
+  float coronaEdge = smoothstep(0.10, 0.78, s.rim) * (0.45 + 0.95 * pow(max(discharge, 0.0), 1.7));
+  float strand = discharge * 5.2 + dot(coronaFlow, vec2(0.42, -0.27));
+  float sparks = thread(strand - uTime * 0.43, 0.09) + 0.56 * thread(strand * 2.17 + uTime * 0.76, 0.065);
+  coronaEdge *= 1.0 + 0.18 * sparks;
   vec3 kirlianCyan = mix(vec3(0.28, 1.15, 1.28), vec3(0.45, 0.88, 1.38), cold);
   vec3 kirlianGold = mix(vec3(1.36, 0.78, 0.24), vec3(0.86, 0.62, 1.32), cold);
   vec3 coronaCol = mix(kirlianCyan, kirlianGold, 0.5 + 0.5 * sin(s.worldPos.y * 2.2 + uTime * 1.4 + s.vapor * 4.0));
 
   vec3 col = base + coronaCol * coronaEdge * (0.72 + 0.28 * s.solid);
-  col += mix(aeroRose, kirlianCyan, 0.4) * smoothstep(0.16, 1.05, luma(halo)) * 0.34;
-  return col;
+  // The shared HDR halo supplies the broad red scatter. A smaller diffusion
+  // kernel softens the transition nearest a bright mirror or a pin of fire.
+  float inner = 0.0;
+  for (int i = 0; i < 6; i++) {
+    float tap = luma(scene(vUv + disk[i] * px * (0.0045 * uResolution.y)));
+    inner += smoothstep(0.52, 1.55, tap);
+  }
+  float scatter = luma(halo);
+  vec3 emulsion = mix(vec3(1.22, 0.27, 0.18), vec3(0.82, 0.38, 1.12), cold);
+  col += emulsion * (0.38 * scatter / (0.45 + scatter) + 0.034 * inner);
+  col += mix(aeroRose, kirlianCyan, 0.4) * smoothstep(0.16, 1.05, scatter) * 0.34;
+
+  // Protect unlit sky inside the eclipse, including the shared bloom added
+  // after this filter. Keep dark solid silhouettes eligible for edge light.
+  float diskMask = (1.0 - s.solid) * (1.0 - smoothstep(0.009, 0.042, y));
+  vec3 tint = mix(vec3(1.05, 0.97, 0.89), vec3(0.70, 0.91, 1.11), 1.0 - smoothstep(0.18, 0.88, uWarmth));
+  tint += vec3(0.08, 0.01, -0.04) * cos(1.92 * uBiomeMood);
+  return mix(col, src - halo * tint * (0.085 + 0.095 * strength + 0.04 * uApproach), diskMask);
 }
 `;

@@ -37,7 +37,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       totalVariants += stage.variants.length;
     }
 
-    expect(totalVariants).toBe(55);
+    expect(totalVariants).toBe(59);
   });
 
   it('exposes exactly 2 clean reference filters and 12 organic-psychedelic 3D filters', () => {
@@ -60,7 +60,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       'aerochrome_kirlian',
     ]);
     expect(OVERSEER_PHASES).toHaveLength(7);
-    expect(CINEMA_TOUR_CHAPTERS).toHaveLength(8);
+    expect(CINEMA_TOUR_CHAPTERS).toHaveLength(10);
   });
 
   it('resolves saved picks safely and exports preferredFilter, intensity, and notes to Markdown', () => {
@@ -151,8 +151,8 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       warmth: 28,
     });
 
-    expect(TRIPPY_LAB_RECIPES).toHaveLength(18);
-    expect(DREAM_ATMOSPHERE_FX).toHaveLength(8);
+    expect(TRIPPY_LAB_RECIPES).toHaveLength(20);
+    expect(DREAM_ATMOSPHERE_FX).toHaveLength(10);
     for (const r of TRIPPY_LAB_RECIPES) {
       const st = findStage(r.stageId);
       expect(st.variants.some((v) => v.key === r.variant)).toBe(true);

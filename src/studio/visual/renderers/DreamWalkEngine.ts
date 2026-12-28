@@ -58,6 +58,7 @@ const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
   astral_glass: 5,
   observatory_garden: 6,
   hourglass_vault: 7,
+  prism_labyrinth: 8,
 };
 
 function clamp(v: number, lo: number, hi: number): number {

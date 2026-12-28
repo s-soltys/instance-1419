@@ -12,7 +12,8 @@ export type DreamBiomeId =
   | 'twilight_mist'
   | 'astral_glass'
   | 'observatory_garden'
-  | 'hourglass_vault';
+  | 'hourglass_vault'
+  | 'prism_labyrinth';
 export type DreamLayoutMode = 'pilgrimage_kitchen' | 'pilgrimage_mirror' | 'pilgrimage_threshold' | 'open_hub';
 export type DreamLandmarkId = 'spawn' | 'kitchen' | 'mirror' | 'bedside' | 'threshold';
 export interface DreamLandmarkPoint {
@@ -77,7 +78,31 @@ const spin = (g:THREE.Group,m:Mat,x:number,y:number,z:number,profile:number[][],
   put(g,m,new THREE.LatheGeometry(profile.map(([r,h])=>new THREE.Vector2(r,h)),n),x,y,z);
 const wire = (g:THREE.Group,m:Mat,r:number,...pts:number[][]) =>
   put(g,m,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x,y,z])=>new V(x,y,z))),18,r,6));
-const shapes={group,put,batch,ring,ball,spin,wire};
+// Shared by floating rock strata, garden fittings, clockwork and mirror doors.
+// Batched geometry transfers to the instances and the rig's disposal traversal.
+type InstanceRig={root:THREE.Group;ticks:((t:number)=>void)[]};
+function repeat(rig:InstanceRig,form:THREE.Group,count:number,pose:(o:THREE.Object3D,i:number,t:number)=>void) {
+  batch(form);
+  const fields:THREE.InstancedMesh[]=[], o=new THREE.Object3D();
+  for(const part of form.children)if(part instanceof THREE.Mesh){
+    const mesh=new THREE.InstancedMesh(part.geometry,part.material,count);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled=false; rig.root.add(mesh); fields.push(mesh);
+  }
+  rig.ticks.push(t=>{
+    for(let i=0;i<count;i++){
+      pose(o,i,t); if(o.matrixAutoUpdate)o.updateMatrix();
+      for(const field of fields)field.setMatrixAt(i,o.matrix);
+    }
+    for(const field of fields)field.instanceMatrix.needsUpdate=true;
+  });
+}
+function octahedron(){
+  const gem=new THREE.OctahedronGeometry(1), uv=gem.attributes.uv;
+  for(let j=0;j<uv.count;j++)uv.setXY(j,j%3===0?1:0,j%3===1?1:0);
+  return gem;
+}
+const shapes={group,put,batch,ring,ball,spin,wire,bevel,repeat,octahedron};
 export type DreamShapes = typeof shapes;
 function pleat(top:number,base:number,h:number,folds:number,depth:number) {
   const geo=new THREE.CylinderGeometry(top,base,h,folds*2,1,true), p=geo.attributes.position;
@@ -741,8 +766,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     // Matching oblique cuts leave an air gap between the two brass-clad
     // faces. Build once, then instance the three materials independently.
     const form=new THREE.Group(), rock=basalt.clone();
-    rock.color.setHex(0x505a75);
-    rock.emissive.setHex(0x151b2c);
+    rock.color.setHex(0x505a75); rock.emissive.setHex(0x151b2c);
     rock.flatShading=true;
     function cut(m:Mat,bottom:number,top:number,r0:number,r1:number,lean0:number,lean1:number,offset=0) {
       const geo=new THREE.CylinderGeometry(r1,r0,top-bottom,6).rotateY(PI/6);
@@ -762,12 +786,8 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     cut(rock,2.37,7.85,.99,.65,.48,-1.53,.054);
     cut(brass,7.85,7.94,.67,.67,-1.53,-1.53,.054);
     bevel(form,brass,.074,4.11,.048,.054,4.59,.744).rotation.x=-.054;
-    const seal=ring(form,gold,.164,.012,.054,4.33,.779);
-    seal.rotation.x=-.054;
-    batch(form);
-
-    const pillars:THREE.Matrix4[]=[], crystals:THREE.Matrix4[]=[];
-    const pose=new THREE.Object3D();
+    ring(form,gold,.164,.012,.054,4.33,.779).rotation.x=-.054;
+    const pillars:THREE.Matrix4[]=[], crystals:THREE.Matrix4[]=[], pose=new THREE.Object3D();
     for(const a of bearings)for(const s of sides)for(let i=0;i<(hub?4:9);i++){
       const z=hub?11.8+i*6.6:-10+i*7.75;
       const clearance=stairs && abs(z-16)<6?11.2:8.1;
@@ -783,8 +803,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
         pose.position.y=1.19+rand()*1.46+j*1.14;
         pose.rotation.set((rand()-.5)*.24,a+(s<0?1:-1)*(.76+rand()),(rand()-.5)*.34,'YXZ');
         pose.scale.set(width*factor,height*factor,width*factor);
-        pose.updateMatrix();
-        pillars.push(pose.matrix.clone());
+        pose.updateMatrix(); pillars.push(pose.matrix.clone());
       }
       for(let j=0;j<4;j++){
         const size=.082+rand()*.26;
@@ -795,29 +814,12 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
         pose.position.z+=(rand()-.5)*5.5;
         pose.rotation.set(rand()-.5,rand()*tau,rand()-.5);
         pose.scale.set(size,size*(1.22+rand()*1.68),size*.74);
-        pose.updateMatrix();
-        crystals.push(pose.matrix.clone());
+        pose.updateMatrix(); crystals.push(pose.matrix.clone());
       }
     }
-    const strata:THREE.InstancedMesh[]=[];
-    for(const part of form.children) {
-      if(!(part instanceof THREE.Mesh))continue;
-      const field=new THREE.InstancedMesh(part.geometry,part.material,pillars.length);
-      field.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      field.frustumCulled=false;
-      strata.push(field);
-      root.add(field);
-    }
-    const baseY=pillars.map(m=>m.elements[13]);
-    ticks.push(t=>{
-      for(let i=0;i<pillars.length;i++){
-        const m=pillars[i];
-        m.elements[13]=baseY[i]+.23*sin(.34*t+i*2.39996);
-        for(const field of strata)field.setMatrixAt(i,m);
-      }
-      for(const field of strata)field.instanceMatrix.needsUpdate=true;
+    repeat({root,ticks},form,pillars.length,(o,i,t)=>{
+      o.matrixAutoUpdate=false; o.matrix.copy(pillars[i]).elements[13]+=.23*sin(.34*t+i*2.39996);
     });
-
     const prism=shader(`
       vec3 fc=cross(dFdx(p),dFdy(p));
       vec3 facet=dot(fc,fc)>1e-12?normalize(fc):vec3(0.,1.,0.);
@@ -839,10 +841,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
        p.y+=.26*sin(t*.4+phase);`,'alpha');
     prism.forceSinglePass=true;
     // Barycentric coordinates give a hairline bevel on all eight facets.
-    const gem=new THREE.OctahedronGeometry(1);
-    const uv=gem.attributes.uv;
-    for(let j=0;j<uv.count;j++)uv.setXY(j,j%3===0?1:0,j%3===1?1:0);
-    const fragments=new THREE.InstancedMesh(gem,prism,crystals.length);
+    const fragments=new THREE.InstancedMesh(octahedron(),prism,crystals.length);
     crystals.forEach((m,i)=>fragments.setMatrixAt(i,m));
     fragments.frustumCulled=false;
     root.add(fragments);
@@ -856,7 +855,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     gl_FragColor=vec4(1.,.51,.13,pow(sin(v.y*1.57),2.)*flicker*.18*exp(-dist*.056));`);
   const falls:number[][]=[];
   const tintExtra=extra && buildExtraBiome(extra.garden,{...shapes,root,world,walkBounds,stairs,rand,ticks,shader,
-    stone,brass,oak,tile,gold,basalt});
+    stone,brass,oak,tile,gold,basalt},extra.prism);
   if(mist) sanctuary();
   else if(astral) archipelago();
   else if(!extra) for(const a of bearings) for(let i=0;i<(hub?3:10);i++) for(const s of sides) {
@@ -924,7 +923,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
       }
     }
   }
-  if(mist||astral) motes(mist?'dew':'stars');
+  if(mist||astral||extra?.prism) motes(mist?'dew':'stars');
   else if(!extra) particles(root,night?11500:3100,hub?59:71,night?11:16,night?-8:red?.88:.14,night?'vec3(.43,.64,.89)':red?'vec3(1.9,.35,.08)':'vec3(.62,.67,.64)',night).position.z=hub?0:18;
   if(!hub && lampCentres.length)motes('dust');
   const moving:THREE.Object3D[]=[];

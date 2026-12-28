@@ -11,6 +11,8 @@ const VALID_ATMOS: readonly DreamAtmosphereFxId[] = [
   'celestial_rings',
   'ember_lanterns',
   'memory_frames',
+  'biolum_jellyfish',
+  'portal_vortex',
 ];
 
 export interface StudioUrlState {

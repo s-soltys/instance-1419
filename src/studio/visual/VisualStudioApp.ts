@@ -766,7 +766,13 @@ export class VisualStudioApp {
 
   private resolveWalkScene(stageId: StageId, v: VariantKey): { layout: DreamLayoutMode; biome: DreamBiomeId } {
     const sharedBiome = (): DreamBiomeId | null =>
-      v === 'e' ? 'observatory_garden' : v === 'f' ? 'hourglass_vault' : null;
+      v === 'e'
+        ? 'observatory_garden'
+        : v === 'f'
+          ? 'hourglass_vault'
+          : v === 'g'
+            ? 'prism_labyrinth'
+            : null;
     const extra = sharedBiome();
     if (stageId === 'dream_hub') {
       const biome: DreamBiomeId =
