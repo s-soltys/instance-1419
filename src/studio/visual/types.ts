@@ -30,7 +30,9 @@ export type EerieFilterId =
   | 'stained_glass_caustics'
   | 'aerochrome_kirlian'
   | 'solar_risograph'
-  | 'liquid_mercury';
+  | 'liquid_mercury'
+  | 'ukiyoe_woodblock'
+  | 'klimt_mosaic';
 
 export type OverseerPhaseId =
   | 'point_bloom'

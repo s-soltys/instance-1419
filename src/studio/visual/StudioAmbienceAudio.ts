@@ -413,6 +413,18 @@ export class StudioAmbienceAudio {
         lfoHz = 0.11;
         shimmerAmt = 0.96;
         wetAmt = 0.62;
+      } else if (this.filterId === 'ukiyoe_woodblock') {
+        cutBias = -125;
+        qVal = 0.95;
+        lfoHz = 0.06;
+        shimmerAmt = 0.24;
+        wetAmt = 0.40;
+      } else if (this.filterId === 'klimt_mosaic') {
+        cutBias = 230;
+        qVal = 2.0;
+        lfoHz = 0.105;
+        shimmerAmt = 0.94;
+        wetAmt = 0.56;
       }
     }
 

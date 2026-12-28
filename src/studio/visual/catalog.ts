@@ -443,6 +443,32 @@ export const TRIPPY_LAB_RECIPES: readonly TrippyLabRecipe[] = [
     cosmicSpectral: 'ultraviolet_x',
     note: 'Twin helical synchrotron polar quasar jets occluding our live 18,000-star sky behind crisp Zeiss title restraint.',
   },
+  {
+    rank: 31,
+    tag: '31 · HOKUSAI WOODBLOCK OBSERVATORY',
+    title: 'Carved Cherrywood Conservatory & Lanterns',
+    stageId: 'dream_hub',
+    variant: 'e',
+    filter: 'ukiyoe_woodblock',
+    intensity: 0.92,
+    warmthPct: 90,
+    atmosphereFx: 'ember_lanterns',
+    lightMood: 'golden_hour',
+    note: 'Edo-period carved black woodblock keylines, bokashi vermilion-indigo sky wash and stylized sea crests inside the glass conservatory.',
+  },
+  {
+    rank: 32,
+    tag: '32 · KLIMT GOLD-LEAF CATHEDRAL',
+    title: 'Byzantine Smalti Tesserae & Aurora',
+    stageId: 'dream_walk_mirror',
+    variant: 'd',
+    filter: 'klimt_mosaic',
+    intensity: 0.92,
+    warmthPct: 90,
+    atmosphereFx: 'aurora_ribbons',
+    lightMood: 'opalescent_dawn',
+    note: 'Drowned gothic ribs and floor transformed into shimmering 24k gold-leaf, lapis lazuli & emerald Byzantine mosaic tiles.',
+  },
 ] as const;
 
 export interface CinemaTourChapter {
@@ -893,6 +919,20 @@ export const EERIE_FILTERS: readonly EerieFilterSpec[] = [
     label: '14 · Liquid Mercury Opal',
     swatch: ['#d6e4f2', '#c090e8'],
     shortDesc: 'Cocteau-inspired molten obsidian & rippling liquid quicksilver world reflecting a shimmering petrol-opal sky dome.',
+  },
+  {
+    id: 'ukiyoe_woodblock',
+    category: 'psychedelic',
+    label: '15 · Ukiyo-e Woodblock',
+    swatch: ['#1e3e82', '#e85838'],
+    shortDesc: 'Hokusai/Hiroshige carved cherrywood block print: crisp sumi outlines, bokashi indigo-vermilion pigment wash & stylized sea crests.',
+  },
+  {
+    id: 'klimt_mosaic',
+    category: 'psychedelic',
+    label: '16 · Klimt Gold Mosaic',
+    swatch: ['#f5be3e', '#2650c4'],
+    shortDesc: 'Gustav Klimt & Ravenna Byzantine hammered 24k gold-leaf tesserae inlaid with shimmering lapis lazuli, emerald & garnet tiles.',
   },
 ] as const;
 
@@ -1564,6 +1604,14 @@ export const STUDIO_STAGES: readonly StageSpec[] = [
         blendTag: '55% 0 · 45% FX',
         summary: 'Cursor-tracking gravitational astroid caustic diamond projecting quadruple tangential lensed star arcs & spectral prism crescents across our live 18,000-star sky.',
       },
+      {
+        key: 'f',
+        badge: 'F',
+        name: '0×A · Celestial Astrolabe & Constellation Rete',
+        origin: 'hybrid',
+        blendTag: '60% 0 · 40% FX',
+        summary: 'Projects a slowly rotating brass-and-cyan stereographic astrolabe rete, ecliptic declination arcs & cursor-reactive glowing constellation threads over our 18,000-star sky.',
+      },
     ],
   },
   {
@@ -1627,6 +1675,14 @@ export const STUDIO_STAGES: readonly StageSpec[] = [
         origin: 'hybrid',
         blendTag: '55% 0 · 45% FX',
         summary: 'Wraps the JWST SMACS 0723 deep-field plate in breathing Michelson-Morley golden-cyan optical interference fringes, dual laser phase beams & cryo frost glints.',
+      },
+      {
+        key: 'f',
+        badge: 'F',
+        name: '0×A · Pulsar Beam & Gravitational-Wave Plate',
+        origin: 'hybrid',
+        blendTag: '55% 0 · 45% FX',
+        summary: 'Surrounds the JWST SMACS 0723 plate with sweeping lighthouse pulsar synchrotron beams, pulsing quadrupole gravitational-wave strain rings & Zeiss phase ticks.',
       },
     ],
   },

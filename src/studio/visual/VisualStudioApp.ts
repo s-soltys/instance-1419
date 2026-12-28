@@ -785,6 +785,7 @@ export class VisualStudioApp {
         c: 'sky_zeiss_outer_ring',
         d: 'sky_microlens_jwst',
         e: 'sky_einstein_cross',
+        f: 'sky_astrolabe_constellations',
       };
       this.overlayFx.setKind(skyFxMap[v] ?? 'sky_zeiss');
     } else if (this.stageId === 'hibernation_instruments') {
@@ -809,6 +810,7 @@ export class VisualStudioApp {
           b: 'instrument_zeiss_brass_arc',
           d: 'instrument_cryo_frost',
           e: 'instrument_quantum_interferometer',
+          f: 'instrument_pulsar_ripples',
         };
         this.overlayFx.setWarmth(this.humanityPct);
         this.overlayFx.setKind(fxMap[v] ?? 'instrument_zeiss_brass_arc');
@@ -1086,7 +1088,7 @@ export class VisualStudioApp {
             .join('')}
         </div>
         <div class="vs-control-row">
-          <span class="vs-control-label">Trippy Lab 6–14</span>
+          <span class="vs-control-label">Trippy Lab 6–16</span>
           ${trippyPsych
             .map(
               (f) =>

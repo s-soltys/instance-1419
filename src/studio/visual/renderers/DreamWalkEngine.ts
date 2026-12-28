@@ -49,6 +49,8 @@ const FILTER_INDEX: Record<EerieFilterId, number> = {
   aerochrome_kirlian: 13,
   solar_risograph: 14,
   liquid_mercury: 15,
+  ukiyoe_woodblock: 16,
+  klimt_mosaic: 17,
 };
 
 const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {

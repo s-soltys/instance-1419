@@ -300,7 +300,13 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
         ? 'ZEISS IRIS STAGE (ORIGINAL)'
         : variant === 'a'
           ? 'SOLAR BRASS · PERIMETER PROGRESS RING'
-          : '0×A HYBRID · ZEISS CALIPERS + BRASS PROGRESS ARC';
+          : variant === 'd'
+            ? '0×A HYBRID · CRYO-FROST FILIGREE & 22° PARHELIA'
+            : variant === 'e'
+              ? '0×A HYBRID · MICHELSON CRYO-INTERFEROMETER'
+              : variant === 'f'
+                ? '0×A HYBRID · PULSAR SYNCHROTRON & GW STRAIN'
+                : '0×A HYBRID · ZEISS CALIPERS + BRASS PROGRESS ARC';
     return `
       <div class="vs-inst-left-brief ${variant === '0' ? 'is-cyan' : 'is-brass'}">
         <div class="vs-eyebrow-tag">03 &nbsp; / &nbsp; LNS-04</div>

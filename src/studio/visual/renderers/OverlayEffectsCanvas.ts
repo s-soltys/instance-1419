@@ -19,11 +19,13 @@ export type OverlayEffectKind =
   | 'sky_zeiss_outer_ring'
   | 'sky_microlens_jwst'
   | 'sky_einstein_cross'
+  | 'sky_astrolabe_constellations'
   | 'instrument_zeiss'
   | 'instrument_solar_brass'
   | 'instrument_zeiss_brass_arc'
   | 'instrument_cryo_frost'
-  | 'instrument_quantum_interferometer';
+  | 'instrument_quantum_interferometer'
+  | 'instrument_pulsar_ripples';
 
 interface DustMote {
   x: number;
@@ -230,11 +232,15 @@ export class OverlayEffectsCanvas {
       case 'sky_einstein_cross':
         this.drawEinsteinCross(c, w, h, dt);
         break;
+      case 'sky_astrolabe_constellations':
+        this.drawSkyAstrolabe(c, w, h, dt);
+        break;
       case 'instrument_zeiss':
       case 'instrument_solar_brass':
       case 'instrument_zeiss_brass_arc':
       case 'instrument_cryo_frost':
       case 'instrument_quantum_interferometer':
+      case 'instrument_pulsar_ripples':
         this.drawInstrumentPlate(c, w, h, this.kind);
         break;
       default:
@@ -1341,6 +1347,185 @@ export class OverlayEffectsCanvas {
     readout(c, 'MICHELSON CRYO-INTERFEROMETER · Δφ LOCK · SMACS 0723', 0, r * 1.17, this.width * 0.7);
   }
 
+  private drawSkyAstrolabe(c: CanvasRenderingContext2D, w: number, h: number, dt: number): void {
+    // Rotating brass-and-cyan celestial astrolabe rete + cursor-reactive glowing constellation threads
+    const t = this.elapsed;
+    const ease = 1 - Math.exp(-8 * dt);
+    this.smoothPtrX += (this.pointerX - this.smoothPtrX) * ease;
+    this.smoothPtrY += (this.pointerY - this.smoothPtrY) * ease;
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const r = Math.min(w, h) * 0.42;
+    const ptrX = this.smoothPtrX * w;
+    const ptrY = this.smoothPtrY * h;
+
+    const vig = c.createRadialGradient(cx, cy, r * 0.7, cx, cy, Math.hypot(w, h) * 0.56);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(2, 6, 14, 0.54)');
+    c.fillStyle = vig;
+    c.fillRect(0, 0, w, h);
+
+    c.save();
+    c.translate(cx, cy);
+    c.globalCompositeOperation = 'screen';
+
+    // Outer calibrated right-ascension degree ring (24 hour ticks + 72 minor)
+    c.strokeStyle = 'rgba(244, 196, 128, 0.34)';
+    c.lineWidth = 1.1;
+    strokeArc(c, r);
+    c.strokeStyle = 'rgba(154, 214, 242, 0.24)';
+    strokeArc(c, r * 0.94);
+
+    for (let i = 0; i < 72; i++) {
+      const a = (i / 72) * TAU;
+      const major = i % 3 === 0;
+      c.save();
+      c.rotate(a);
+      c.strokeStyle = major ? 'rgba(244, 196, 128, 0.58)' : 'rgba(154, 214, 242, 0.24)';
+      c.lineWidth = major ? 1.2 : 0.7;
+      c.beginPath();
+      c.moveTo(0, -r * 0.94);
+      c.lineTo(0, -r * (major ? 1.03 : 0.99));
+      c.stroke();
+      c.restore();
+    }
+
+    // Slowly rotating stereographic eccentric ecliptic ring (the astrolabe rete!)
+    c.save();
+    c.rotate(t * 0.032);
+    c.strokeStyle = 'rgba(246, 194, 118, 0.42)';
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.arc(r * 0.14, -r * 0.08, r * 0.64, 0, TAU);
+    c.stroke();
+    c.strokeStyle = 'rgba(140, 216, 248, 0.28)';
+    c.setLineDash([4, 8]);
+    c.beginPath();
+    c.arc(-r * 0.12, r * 0.10, r * 0.48, 0, TAU);
+    c.stroke();
+    c.setLineDash([]);
+
+    // Stereographic meridian declination arcs
+    for (let k = -2; k <= 2; k++) {
+      c.strokeStyle = 'rgba(162, 216, 244, 0.14)';
+      c.lineWidth = 0.85;
+      c.beginPath();
+      c.ellipse(0, 0, r * 0.92, Math.max(12, r * (0.18 + Math.abs(k) * 0.19)), (k * Math.PI) / 9, 0, TAU);
+      c.stroke();
+    }
+
+    // 14 golden astrolabe star pointers along the rete connected into a soft constellation web near the pointer
+    const nodes: Array<[number, number]> = [];
+    for (let i = 0; i < 14; i++) {
+      const m = this.motes[i * 3];
+      const ang = (i / 14) * TAU + m.phase * 0.45;
+      const rad = r * (0.24 + 0.62 * m.x);
+      const nx = Math.cos(ang) * rad;
+      const ny = Math.sin(ang) * rad;
+      nodes.push([nx, ny]);
+      const wx = cx + nx * Math.cos(t * 0.032) - ny * Math.sin(t * 0.032);
+      const wy = cy + nx * Math.sin(t * 0.032) + ny * Math.cos(t * 0.032);
+      const near = Math.max(0, 1 - Math.hypot(wx - ptrX, wy - ptrY) / (r * 0.72));
+      const g = c.createRadialGradient(nx, ny, 0, nx, ny, 7 + near * 10);
+      g.addColorStop(0, near > 0.2 ? 'rgba(255, 232, 178, 0.92)' : 'rgba(182, 230, 255, 0.68)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(nx, ny, 7 + near * 10, 0, TAU);
+      c.fill();
+    }
+    for (let i = 0; i < nodes.length; i++) {
+      const [ax, ay] = nodes[i];
+      const [bx, by] = nodes[(i + 1) % nodes.length];
+      c.strokeStyle = i % 2 === 0 ? 'rgba(244, 198, 128, 0.22)' : 'rgba(136, 214, 248, 0.20)';
+      c.lineWidth = 0.85;
+      c.beginPath();
+      c.moveTo(ax, ay);
+      c.lineTo(bx, by);
+      c.stroke();
+    }
+    c.restore();
+
+    readout(c, 'CELESTIAL ASTROLABE RETE · EPOCH J43828 · RA / DEC LOCK', 0, -r * 0.84, w * 0.62);
+    c.restore();
+  }
+
+  private drawPulsarRipples(c: CanvasRenderingContext2D, r: number): void {
+    // Twin lighthouse pulsar synchrotron beams + quadrupole gravitational-wave strain rings around SMACS 0723
+    const t = this.elapsed;
+    const warm = Math.max(0, Math.min(1, (this.warmth01 - 0.18) / 0.72));
+    const waveCol = warm > 0.35 ? 'rgba(244, 176, 108, 0.38)' : 'rgba(126, 216, 255, 0.42)';
+
+    c.save();
+    c.globalCompositeOperation = 'screen';
+
+    // 4 expanding quadrupole gravitational-wave strain rings (alternating h+ elliptical squeeze!)
+    for (let i = 0; i < 4; i++) {
+      const phase = (t * 0.26 + i * 0.25) % 1;
+      const rad = r * (0.98 + phase * 0.28);
+      const strain = 0.055 * Math.sin(t * 2.2 + i * 1.5);
+      const alpha = Math.sin(phase * Math.PI) * 0.55;
+      c.save();
+      c.rotate(t * 0.12 + i * 0.4);
+      c.scale(1 + strain, 1 - strain);
+      c.strokeStyle = waveCol;
+      c.globalAlpha = alpha;
+      c.lineWidth = 1.3;
+      strokeArc(c, rad);
+      c.restore();
+    }
+
+    // Sweeping bipolar pulsar synchrotron lighthouse plumes radiating softly OUTSIDE the glass bezel (leaving JWST clear!)
+    c.save();
+    c.rotate(t * 0.42);
+    for (let s = 0; s < 2; s++) {
+      c.rotate(Math.PI);
+      // 3 layered nested angular plumes for silky Gaussian edge falloff (zero hard triangle edges!)
+      for (const [halfAng, alphaScale] of [
+        [0.24, 0.28],
+        [0.14, 0.48],
+        [0.06, 0.75],
+      ] as const) {
+        const cone = c.createRadialGradient(0, 0, r * 0.98, 0, 0, r * 1.36);
+        cone.addColorStop(0, warm > 0.35 ? `rgba(255, 212, 142, ${(0.34 * alphaScale).toFixed(3)})` : `rgba(146, 228, 255, ${(0.36 * alphaScale).toFixed(3)})`);
+        cone.addColorStop(0.55, `rgba(176, 148, 255, ${(0.14 * alphaScale).toFixed(3)})`);
+        cone.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = cone;
+        c.beginPath();
+        c.arc(0, 0, r * 1.36, -halfAng, halfAng);
+        c.arc(0, 0, r * 1.01, halfAng, -halfAng, true);
+        c.closePath();
+        c.fill();
+      }
+    }
+    c.restore();
+
+    // Precision outer Zeiss caliper ring + lock progress arc
+    c.strokeStyle = 'rgba(196, 228, 248, 0.46)';
+    c.lineWidth = 1.2;
+    strokeArc(c, r * 1.03);
+    c.strokeStyle = warm > 0.35 ? '#ffc478' : '#94e2ff';
+    c.lineWidth = 3.0;
+    c.lineCap = 'round';
+    strokeArc(c, r * 1.09, -Math.PI / 2, -Math.PI / 2 + TAU * this.lockProgress);
+    c.lineCap = 'butt';
+
+    // Synchronized pulsar heartbeat pips around the perimeter
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * TAU;
+      const pulse = Math.pow(0.5 + 0.5 * Math.cos(a - t * 0.42 * 2), 8);
+      c.save();
+      c.rotate(a);
+      c.fillStyle = pulse > 0.4 ? '#fff4d8' : 'rgba(164, 218, 246, 0.55)';
+      c.globalAlpha = 0.25 + 0.72 * pulse;
+      c.fillRect(-0.8, -r * 1.06, 1.6, 5 + pulse * 8);
+      c.restore();
+    }
+    c.restore();
+
+    readout(c, 'PULSAR SYNCHROTRON · QUADRUPOLE GW STRAIN h₊ / hₓ · SMACS 0723', 0, r * 1.18, this.width * 0.72);
+  }
+
   private drawInstrumentPlate(
     c: CanvasRenderingContext2D,
     w: number,
@@ -1389,6 +1574,8 @@ export class OverlayEffectsCanvas {
     // Outer calibrated bezel housing
     if (kind === 'instrument_quantum_interferometer') {
       this.drawInterferometer(c, r);
+    } else if (kind === 'instrument_pulsar_ripples') {
+      this.drawPulsarRipples(c, r);
     } else if (kind === 'instrument_zeiss') {
       c.strokeStyle = 'rgba(200, 224, 244, 0.42)';
       c.lineWidth = 1.1;
