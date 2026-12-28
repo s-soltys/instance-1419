@@ -317,7 +317,7 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  max-width: min(720px, calc(100vw - 36px));
+  max-width: min(820px, calc(100vw - 36px));
   padding: 10px 13px;
   background: rgba(8, 10, 16, 0.84);
   backdrop-filter: blur(12px);
@@ -1201,6 +1201,24 @@
   background: rgba(244, 183, 112, 0.14);
 }
 
+.vs-board-item.is-opus {
+  border-color: rgba(186, 152, 244, 0.28);
+  background: linear-gradient(135deg, rgba(164, 120, 236, 0.08), rgba(244, 183, 112, 0.06));
+}
+
+.vs-board-item.is-opus:hover {
+  border-color: #e6b8ff;
+  background: linear-gradient(135deg, rgba(186, 134, 248, 0.18), rgba(244, 183, 112, 0.12));
+}
+
+.vs-board-item-quote {
+  font-family: 'Iowan Old Style', Georgia, serif;
+  font-style: italic;
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: rgba(236, 228, 218, 0.78);
+}
+
 .vs-board-item-top {
   display: flex;
   justify-content: space-between;
@@ -1250,4 +1268,125 @@
 
 .vs-note-textarea:focus {
   outline: 1px solid #f4b770;
+}
+
+/* ==================== RESPONSIVE COMPACT / MOBILE LANDSCAPE ==================== */
+@media (max-height: 540px), (max-width: 960px) {
+  .vs-dock {
+    top: 6px;
+    padding: 4px 7px;
+    gap: 5px;
+  }
+
+  .vs-dock-btn,
+  .vs-variant-pill {
+    height: 24px;
+    padding: 0 7px;
+    font-size: 9.5px;
+  }
+
+  .vs-dock-stage-title {
+    max-width: 130px;
+    font-size: 9.5px;
+  }
+
+  .vs-info-card {
+    top: 40px;
+    left: 10px;
+    width: min(290px, 44vw);
+    padding: 6px 9px;
+  }
+
+  .vs-info-name {
+    font-size: 13px;
+    margin: 0;
+  }
+
+  .vs-info-summary {
+    display: none;
+  }
+
+  .vs-controls-rail {
+    left: 10px;
+    bottom: 8px;
+    max-width: calc(100vw - 20px);
+    padding: 6px 9px;
+    gap: 4px;
+  }
+
+  .vs-root.has-right-ribbon .vs-controls-rail {
+    max-width: min(56vw, calc(100vw - 320px));
+  }
+
+  .vs-control-row {
+    gap: 4px;
+  }
+
+  .vs-chip {
+    height: 20px;
+    padding: 0 6px;
+    font-size: 9px;
+  }
+
+  .vs-filter-caption,
+  .vs-walk-hint {
+    display: none;
+  }
+
+  .vs-slider-wrap input[type='range'] {
+    width: 76px;
+  }
+
+  .vs-split-pill {
+    top: 42px;
+    font-size: 8.5px;
+    padding: 2px 6px;
+  }
+
+  .vs-dialogue-ribbon {
+    width: min(320px, 41vw);
+    padding: 44px 14px 12px 24px;
+  }
+
+  .vs-dialogue-ribbon.is-orig-comms {
+    top: 42px;
+    right: 10px;
+    bottom: 10px;
+    padding: 10px 12px;
+  }
+
+  .vs-ribbon-head {
+    margin-bottom: 6px;
+  }
+
+  .vs-warmth-track {
+    margin-bottom: 8px;
+  }
+
+  .vs-dialogue-feed {
+    gap: 6px;
+    padding-bottom: 8px;
+  }
+
+  .vs-entry.is-history,
+  .vs-entry.is-player {
+    display: none;
+  }
+
+  .vs-entry p,
+  .vs-entry p.vs-mono-line {
+    font-size: 11px;
+    line-height: 1.38;
+  }
+
+  .vs-choices {
+    padding-top: 6px;
+    gap: 4px;
+  }
+
+  .vs-choice {
+    padding: 4px 7px;
+    font-size: 11px;
+    line-height: 1.25;
+  }
 }

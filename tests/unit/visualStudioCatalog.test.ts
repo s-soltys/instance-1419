@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import {
+  defaultVariantForStage,
+  EERIE_FILTERS,
+  exportStudioDirectionMarkdown,
+  findStage,
+  OPUS_CURATED_PRESETS,
+  OVERSEER_PHASES,
+  STUDIO_STAGES,
+} from '../../src/studio/visual/catalog';
+import type { StudioStoreData } from '../../src/studio/visual/types';
+
+describe('Visual Direction Studio catalog & export contracts', () => {
+  it('defines 10 sequential stages with unique IDs, valid defaults, and 0xA hybrids', () => {
+    expect(STUDIO_STAGES).toHaveLength(10);
+    const ids = new Set<string>();
+    let totalVariants = 0;
+
+    for (let i = 0; i < STUDIO_STAGES.length; i++) {
+      const stage = STUDIO_STAGES[i];
+      expect(stage.index).toBe(i + 1);
+      expect(ids.has(stage.id)).toBe(false);
+      ids.add(stage.id);
+
+      const keys = new Set(stage.variants.map((v) => v.key));
+      expect(keys.size).toBe(stage.variants.length);
+      expect(keys.has(stage.defaultVariant)).toBe(true);
+      expect(stage.variants.some((v) => v.origin === 'hybrid')).toBe(true);
+
+      if (stage.defaultFilter) {
+        expect(EERIE_FILTERS.some((f) => f.id === stage.defaultFilter)).toBe(true);
+      }
+      totalVariants += stage.variants.length;
+    }
+
+    expect(totalVariants).toBe(42);
+  });
+
+  it('exposes exactly 2 clean reference filters and 5 organic-psychedelic 3D filters', () => {
+    const clean = EERIE_FILTERS.filter((f) => f.category === 'clean');
+    const psy = EERIE_FILTERS.filter((f) => f.category === 'psychedelic');
+    expect(clean).toHaveLength(2);
+    expect(psy).toHaveLength(5);
+    expect(psy.map((f) => f.id)).toEqual([
+      'oneiric_mikoshi',
+      'impasto_reverie',
+      'opaline_mirage',
+      'lucid_palimpsest',
+      'velvet_phosphene',
+    ]);
+    expect(OVERSEER_PHASES).toHaveLength(7);
+  });
+
+  it('resolves saved picks safely and exports preferredFilter, intensity, and notes to Markdown', () => {
+    const hub = findStage('dream_hub');
+    expect(defaultVariantForStage(hub, {})).toBe(hub.defaultVariant);
+    expect(defaultVariantForStage(hub, { dream_hub: { pick: 'c', notes: {} } })).toBe('c');
+    // Invalid saved key falls back to stage default
+    expect(
+      defaultVariantForStage(hub, {
+        dream_hub: { pick: 'z' as never, notes: {} },
+      })
+    ).toBe(hub.defaultVariant);
+
+    const sampleStore: StudioStoreData = {
+      title: { pick: 'c', notes: { c: 'Silver disk + Zeiss serif feels photographed.' } },
+      dream_hub: {
+        pick: 'b',
+        preferredFilter: 'oneiric_mikoshi',
+        preferredIntensity: 0.88,
+        notes: { b: 'Twilight Mist indigo 3D matches original Dream Cloud mood.' },
+      },
+    };
+    const md = exportStudioDirectionMarkdown(sampleStore);
+    expect(md).toContain('01. Title Screen');
+    expect(md).toContain('[x] **C · 0×A · Quiet Zeiss Aperture Eclipse**');
+    expect(md).toContain('04. Dream Hub · Multi-Room 3D vs 2D Cloud');
+    expect(md).toContain('1 · Oneiric Mikoshi (88% intensity)');
+    expect(md).toContain('Twilight Mist indigo 3D matches original Dream Cloud mood.');
+  });
+
+  it('validates all 8 Claude Opus curated showcase presets against live stages and all 5 psychedelic filters', () => {
+    expect(OPUS_CURATED_PRESETS).toHaveLength(8);
+    const seenFilters = new Set<string>();
+    for (const p of OPUS_CURATED_PRESETS) {
+      const stage = findStage(p.stageId);
+      expect(stage.id).toBe(p.stageId);
+      expect(stage.variants.some((v) => v.key === p.variant)).toBe(true);
+      if (p.filter) {
+        expect(EERIE_FILTERS.some((f) => f.id === p.filter)).toBe(true);
+        seenFilters.add(p.filter);
+      }
+    }
+    expect(seenFilters.size).toBe(5);
+  });
+});

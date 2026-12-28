@@ -9,10 +9,13 @@ import {
   exportStudioDirectionMarkdown,
   findStage,
   loadStudioStore,
+  OPUS_CURATED_PRESETS,
   OVERSEER_PHASES,
   saveStudioStore,
   STUDIO_STAGES,
+  type OpusCuratedPreset,
 } from './catalog';
+import { StudioAmbienceAudio } from './StudioAmbienceAudio';
 import type {
   DreamLandmarkId,
   EerieFilterId,
@@ -69,6 +72,7 @@ export class VisualStudioApp {
   private cosmic: CosmicStageRenderer | null = null;
   private walkEngine: DreamWalkEngine | null = null;
   private overlayFx: OverlayEffectsCanvas;
+  private readonly ambience = new StudioAmbienceAudio();
 
   private storeData: StudioStoreData;
   private stageId: StageId = 'title';
@@ -78,6 +82,7 @@ export class VisualStudioApp {
   private splitCompareOn = false;
   private splitX = 0.5;
   private draggingSplit = false;
+  private autoGlideOn = false;
   private overseerPhase: OverseerPhaseId = 'point_bloom';
   private humanityPct = 90;
   private voicePulse = true;
@@ -171,7 +176,7 @@ export class VisualStudioApp {
       <button class="vs-dock-btn vs-restore-hud" type="button">SHOW STUDIO (H)</button>
       <div class="vs-info-card"></div>
       <div class="vs-controls-rail"></div>
-      <div class="vs-walk-hint is-hidden">WASD / ARROWS WALK · SHIFT RUN · DRAG TO LOOK</div>
+      <div class="vs-walk-hint is-hidden">WASD WALK · DRAG LOOK · 1–5 FILTERS · 0 CLEAN · X SPLIT · C GLIDE</div>
       <div class="vs-echo-toast" aria-live="polite"></div>
       <div class="vs-landmark-badge" aria-live="polite"></div>
       <div class="vs-modal-backdrop is-hidden" role="dialog" aria-modal="true"></div>
@@ -508,6 +513,7 @@ export class VisualStudioApp {
         walk.setSplitCompare(this.splitCompareOn ? this.splitX : 0);
         walk.setWarmth(this.humanityPct);
         walk.setMirrorPruned(this.mirrorPruned);
+        walk.setAutoGlide(this.autoGlideOn);
         walk.setActive(true);
       }
     } else if (this.stageId === 'dialogue_dream') {
@@ -559,6 +565,13 @@ export class VisualStudioApp {
         this.overlayFx.setKind(fxMap[v] ?? 'instrument_zeiss_brass_arc');
       }
     }
+
+    const hasRightRibbon =
+      this.stageId === 'overseer_wakeup' ||
+      this.stageId === 'sibling_comms' ||
+      this.stageId === 'dialogue_dream';
+    this.root.classList.toggle('has-right-ribbon', hasRightRibbon);
+    this.ambience.setMood(spec.supportsWalk || this.stageId === 'dialogue_dream', this.humanityPct);
 
     this.walkHintEl.classList.toggle('is-hidden', !is3DWalkActive || this.hudHidden);
     this.updateSplitHandleUi(is3DWalkActive);
@@ -667,6 +680,7 @@ export class VisualStudioApp {
       <span class="vs-dock-sep"></span>
       <button class="vs-dock-btn ${isPicked ? 'is-picked is-active' : ''}" data-act="pick" type="button" title="Star / Pick variant (P)">${isPicked ? '★ PICKED' : '☆ PICK'}</button>
       <button class="vs-dock-btn ${hasNote ? 'is-active' : ''}" data-act="note" type="button" title="Write note on this look (N)">${hasNote ? '✎ NOTE' : 'NOTE'}</button>
+      <button class="vs-dock-btn is-icon ${this.ambience.isEnabled() ? 'is-active' : ''}" data-act="sound" type="button" title="Toggle ambient D-Lydian space-dream drone">${this.ambience.isEnabled() ? '♪ ON' : '♪'}</button>
       <button class="vs-dock-btn is-icon" data-act="hide" type="button" title="Hide Studio UI (H)">HIDE</button>
     `;
 
@@ -678,6 +692,11 @@ export class VisualStudioApp {
     this.dockEl.querySelector('[data-act="next-stage"]')?.addEventListener('click', () => this.stepStage(1));
     this.dockEl.querySelector('[data-act="pick"]')?.addEventListener('click', () => this.togglePick());
     this.dockEl.querySelector('[data-act="note"]')?.addEventListener('click', () => this.openModal('note'));
+    this.dockEl.querySelector('[data-act="sound"]')?.addEventListener('click', () => {
+      this.ambience.toggle();
+      this.ambience.setMood(spec.supportsWalk || this.stageId === 'dialogue_dream', this.humanityPct);
+      this.renderChrome();
+    });
     this.dockEl.querySelector('[data-act="hide"]')?.addEventListener('click', () => this.toggleHud(true));
 
     this.infoCardEl.innerHTML = `
@@ -731,7 +750,8 @@ export class VisualStudioApp {
             <input id="vs-intensity-slider" type="range" min="0" max="100" step="1" value="${Math.round(this.filterIntensity * 100)}" />
             <span class="vs-slider-val" id="vs-intensity-val">${Math.round(this.filterIntensity * 100)}%</span>
           </span>
-          <button class="vs-chip is-compare ${this.splitCompareOn ? 'is-active' : ''}" data-act="toggle-split" type="button" title="Compare raw Clean 3D (left) vs Psychedelic Filter (right)">${this.splitCompareOn ? '⇆ Split ON' : '⇆ Split Compare'}</button>
+          <button class="vs-chip is-compare ${this.splitCompareOn ? 'is-active' : ''}" data-act="toggle-split" type="button" title="Compare raw Clean 3D (left) vs Psychedelic Filter (right) (X)">${this.splitCompareOn ? '⇆ Split ON' : '⇆ Split (X)'}</button>
+          <button class="vs-chip is-compare ${this.autoGlideOn ? 'is-active' : ''}" data-act="toggle-glide" type="button" title="Hands-free cinematic walk & look (C)">${this.autoGlideOn ? '❚❚ Glide ON' : '▶ Auto-Glide (C)'}</button>
         </div>
         ${activeFilterSpec ? `<div class="vs-filter-caption">${activeFilterSpec.shortDesc}</div>` : ''}
       `);
@@ -853,10 +873,11 @@ export class VisualStudioApp {
     });
 
     this.controlsRailEl.querySelector('[data-act="toggle-split"]')?.addEventListener('click', () => {
-      this.splitCompareOn = !this.splitCompareOn;
-      this.walkEngine?.setSplitCompare(this.splitCompareOn ? this.splitX : 0);
-      this.updateSplitHandleUi(true);
-      this.renderControlsRail();
+      this.toggleSplitCompare();
+    });
+
+    this.controlsRailEl.querySelector('[data-act="toggle-glide"]')?.addEventListener('click', () => {
+      this.toggleAutoGlide();
     });
 
     this.controlsRailEl.querySelectorAll<HTMLButtonElement>('[data-landmark]').forEach((btn) => {
@@ -910,6 +931,7 @@ export class VisualStudioApp {
       this.walkEngine?.setWarmth(this.humanityPct);
       this.dreamCanvas?.setState(this.humanityPct, false, false, this.personaId, this.postureKey, false);
       this.overlayFx.setWarmth(this.humanityPct);
+      this.ambience.setMood(spec.supportsWalk || this.stageId === 'dialogue_dream', this.humanityPct);
       this.renderStageOverlay();
     });
 
@@ -1068,6 +1090,26 @@ export class VisualStudioApp {
       )
       .join('');
 
+    const opusHtml = `
+      <div>
+        <div class="vs-board-group-title">★ CLAUDE OPUS CURATED TRAILER PICKS (1-CLICK JUMP)</div>
+        <div class="vs-board-grid">
+          ${OPUS_CURATED_PRESETS.map(
+            (p) => `
+            <button class="vs-board-item is-opus" data-opus="${p.rank}" type="button">
+              <div class="vs-board-item-top">
+                <span>${p.chapterTag}</span>
+                <span>${p.filter ? p.filter.replace(/_/g, ' ') : `VARIANT ${p.variant.toUpperCase()}`}</span>
+              </div>
+              <div class="vs-board-item-title">${p.title}</div>
+              <div class="vs-board-item-quote">“${p.quote}”</div>
+            </button>
+          `
+          ).join('')}
+        </div>
+      </div>
+    `;
+
     this.modalBackdropEl.innerHTML = `
       <section class="vs-modal">
         <div class="vs-modal-head">
@@ -1078,7 +1120,7 @@ export class VisualStudioApp {
             <button class="vs-dock-btn" data-m="close" type="button">CLOSE</button>
           </div>
         </div>
-        <div class="vs-modal-body">${groupHtml}</div>
+        <div class="vs-modal-body">${opusHtml}${groupHtml}</div>
         <div class="vs-modal-foot">
           <span>${pickedTotal} / ${STUDIO_STAGES.length} stages picked · Live game runtime untouched</span>
           <a class="vs-dock-btn" href="?" style="text-decoration:none;">EXIT TO LIVE GAME ↗</a>
@@ -1086,6 +1128,16 @@ export class VisualStudioApp {
       </section>
     `;
 
+    this.modalBackdropEl.querySelectorAll<HTMLButtonElement>('[data-opus]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rank = Number(btn.dataset.opus);
+        const preset = OPUS_CURATED_PRESETS.find((p) => p.rank === rank);
+        if (preset) {
+          this.closeModal();
+          this.applyOpusPreset(preset);
+        }
+      });
+    });
     this.modalBackdropEl.querySelectorAll<HTMLButtonElement>('[data-jump]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.jump as StageId;
@@ -1104,6 +1156,29 @@ export class VisualStudioApp {
     });
   }
 
+  private applyOpusPreset(preset: OpusCuratedPreset): void {
+    this.stageId = preset.stageId;
+    this.variant = preset.variant;
+    this.splitCompareOn = false;
+    if (typeof preset.warmthPct === 'number') {
+      this.humanityPct = preset.warmthPct;
+    }
+    if (preset.filter) {
+      this.filterId = preset.filter;
+    }
+    if (typeof preset.intensity === 'number') {
+      this.filterIntensity = preset.intensity;
+    }
+    if (preset.stageId === 'dialogue_dream') {
+      this.personaId = 'phantom_spouse';
+      this.postureKey = 'base';
+    }
+    this.activateCurrentStage(false);
+    if (preset.landmark) {
+      this.walkEngine?.teleportTo(preset.landmark);
+    }
+  }
+
   private downloadMarkdown(): void {
     const md = exportStudioDirectionMarkdown(this.storeData);
     const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
@@ -1113,6 +1188,49 @@ export class VisualStudioApp {
     a.download = 'instance-1419-visual-direction.md';
     a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 3000);
+  }
+
+  private toggleSplitCompare(): void {
+    const spec = findStage(this.stageId);
+    const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
+    if (!is3DWalk) return;
+    this.splitCompareOn = !this.splitCompareOn;
+    this.walkEngine?.setSplitCompare(this.splitCompareOn ? this.splitX : 0);
+    this.updateSplitHandleUi(true);
+    this.renderControlsRail();
+  }
+
+  private toggleAutoGlide(): void {
+    const spec = findStage(this.stageId);
+    const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
+    if (!is3DWalk) return;
+    this.autoGlideOn = !this.autoGlideOn;
+    this.walkEngine?.setAutoGlide(this.autoGlideOn);
+    this.renderControlsRail();
+  }
+
+  private selectFilterByHotkey(key: string): boolean {
+    const spec = findStage(this.stageId);
+    const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
+    if (!is3DWalk) return false;
+    const map: Record<string, EerieFilterId> = {
+      '0': 'filmic_clean',
+      '1': 'oneiric_mikoshi',
+      '2': 'impasto_reverie',
+      '3': 'opaline_mirage',
+      '4': 'lucid_palimpsest',
+      '5': 'velvet_phosphene',
+    };
+    const nextFilter = map[key];
+    if (!nextFilter) return false;
+    this.filterId = nextFilter;
+    const rec = (this.storeData[this.stageId] ??= { notes: {} });
+    rec.preferredFilter = nextFilter;
+    rec.preferredIntensity = this.filterIntensity;
+    saveStudioStore(this.storeData);
+    this.walkEngine?.setFilter(nextFilter);
+    this.renderControlsRail();
+    return true;
   }
 
   private handleKeyDown(e: KeyboardEvent): void {
@@ -1151,6 +1269,14 @@ export class VisualStudioApp {
     } else if (e.key.toLowerCase() === 'h') {
       e.preventDefault();
       this.toggleHud(!this.hudHidden);
+    } else if (e.key.toLowerCase() === 'c') {
+      e.preventDefault();
+      this.toggleAutoGlide();
+    } else if (e.key.toLowerCase() === 'x') {
+      e.preventDefault();
+      this.toggleSplitCompare();
+    } else if (/^[0-5]$/.test(e.key)) {
+      if (this.selectFilterByHotkey(e.key)) e.preventDefault();
     }
   }
 
@@ -1167,6 +1293,7 @@ export class VisualStudioApp {
     this.cosmic?.dispose();
     this.walkEngine?.dispose();
     this.overlayFx.dispose();
+    this.ambience.dispose();
     const w = window as unknown as Record<string, unknown>;
     delete w.__i1419VisualStudio;
     this.root.remove();

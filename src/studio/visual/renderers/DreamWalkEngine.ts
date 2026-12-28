@@ -90,6 +90,8 @@ export class DreamWalkEngine {
   private warmth01 = 0.9;
   private mirrorPruned = false;
   private reducedMotion = false;
+  private autoGlide = false;
+  private glideDir = -1;
 
   // Walker state
   private posX = 0;
@@ -410,6 +412,14 @@ export class DreamWalkEngine {
     this.rig?.setMirrorPruned(pruned);
   }
 
+  setAutoGlide(enabled: boolean): void {
+    this.autoGlide = enabled;
+  }
+
+  isAutoGlide(): boolean {
+    return this.autoGlide;
+  }
+
   setActive(active: boolean): void {
     if (this.disposed || this.active === active) return;
     this.active = active;
@@ -495,7 +505,12 @@ export class DreamWalkEngine {
 
     const fwd = down('w', 'arrowup') - down('s', 'arrowdown');
     const side = down('d') - down('a');
-    if (fwd === 0 && side === 0) return;
+    if (fwd === 0 && side === 0) {
+      if (this.autoGlide && !this.reducedMotion) {
+        this.stepAutoGlide(dt);
+      }
+      return;
+    }
 
     const mag = Math.hypot(fwd, side);
     const speed = ((down('shift') ? 7.6 : 4.2) * dt) / mag;
@@ -506,6 +521,46 @@ export class DreamWalkEngine {
     this.stride += Math.hypot(clamped.x - this.posX, clamped.z - this.posZ);
     this.posX = clamped.x;
     this.posZ = clamped.z;
+  }
+
+  private stepAutoGlide(dt: number): void {
+    const b = this.rig?.walkBounds;
+    if (!b) return;
+    if (b.kind === 'corridor') {
+      const lo = Math.max(b.minZ + 3.2, 4.5);
+      const hi = Math.min(b.maxZ - 2.0, 42.0);
+      let nextZ = this.posZ + this.glideDir * dt * 2.15;
+      if (nextZ <= lo) {
+        nextZ = lo;
+        this.glideDir = 1;
+      } else if (nextZ >= hi) {
+        nextZ = hi;
+        this.glideDir = -1;
+      }
+      const nextX = b.curveFn(nextZ);
+      this.stride += Math.hypot(nextX - this.posX, nextZ - this.posZ);
+      this.posX = nextX;
+      this.posZ = nextZ;
+      if (!this.dragging) {
+        const lookZ = clamp(nextZ + this.glideDir * 7.5, 0, b.maxZ);
+        const lookX = b.curveFn(lookZ);
+        const targetYaw = Math.atan2(-(lookX - nextX), -(lookZ - nextZ)) + Math.sin(this.elapsed * 0.42) * 0.18;
+        const diff = Math.atan2(Math.sin(targetYaw - this.yaw), Math.cos(targetYaw - this.yaw));
+        this.yaw += diff * (1 - Math.exp(-2.2 * dt));
+      }
+      return;
+    }
+    // Open Hub: gentle meditative orbit around the central compass plaza so all 4 shrines & trails shine
+    const angle = this.elapsed * 0.14;
+    const radius = 5.4;
+    const nextX = Math.sin(angle) * radius;
+    const nextZ = Math.cos(angle) * radius;
+    this.stride += Math.hypot(nextX - this.posX, nextZ - this.posZ);
+    this.posX = nextX;
+    this.posZ = nextZ;
+    if (!this.dragging) {
+      this.yaw += dt * 0.22;
+    }
   }
 
   private clampWalkPosition(x: number, z: number): { x: number; z: number } {

@@ -376,9 +376,20 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   const mirror=group(root);
   function lookingGlass() {
     const g=group(mirror), rim=brass.clone(), china=tile.clone(), frost=new Color(0x456482);
-    const glass=shader(`vec2 q=v*7.;float mist=n(q*.52)+.26*n(q*7.+t*.08),drop=n(q*vec2(36.,12.)+vec2(0.,t*.11));
-      vec3 sea=vec3(.025,.25,.35)+vec3(.28,.92,1.)*(caustic(q)*.58+drop*.17+v.y*.45);
-      vec3 c=mix(sea,vec3(.76,.97,1.),smoothstep(.42,1.,mist+drop*.09));
+    const glass=shader(`
+      vec2 q=v*7., wipe=v*2.-1.;
+      // A single curved sweep stays fixed on the glass as the water moves beneath it.
+      wipe.y-=.08+.14*wipe.x-.19*wipe.x*wipe.x;
+      float mist=n(q*.82), grain=n(q*vec2(2.,9.));
+      float edge=length(wipe*vec2(1.,1.52))+.18*(mist-.5)+.07*(grain-.5);
+      float steam=smoothstep(.49,.74,edge);
+      float drop=n(q*vec2(36.,12.)+vec2(0.,t*.11));
+      float horizon=v.y-.54+.018*sin(q.x*2.+t*.21);
+      vec3 dusk=mix(vec3(.025,.25,.35),vec3(.17,.14,.42),smoothstep(-.04,.34,horizon));
+      dusk+=vec3(.32,.14,.08)*exp(-abs(horizon)*16.);
+      vec3 sea=dusk+vec3(.28,.92,1.)*(caustic(q)*.58+v.y*.45);
+      vec3 fog=vec3(.76,.97,1.)*(.76+.23*mist+.12*drop);
+      vec3 c=mix(sea,fog,steam*(.78-.24*smoothstep(8.,30.,dist)));
       gl_FragColor=vec4(mix(c,vec3(.13,.25,.5),loss),1.-smoothstep(.0,1.,loss));`,'','alpha');
     put(g,glass,new THREE.CircleGeometry(1.82,80),0,2.08,0).scale.x=.63;
     for(const r of [1.82,1.91,2.02]) ring(g,rim,r,r===1.91?.105:.043,0,2.08,0).scale.x=.63;
@@ -502,11 +513,12 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   if(hub||stairs||layout==='pilgrimage_mirror'){
     const x=stairs?5.6:0,z=hub?-24:stairs?16:0;
     mirror.position.set(x,stairs?0:.12,z); mirror.rotation.y=stairs?-.76:0; lookingGlass();
-    landmark('mirror','Steamed Mirror','A patch of clear glass.',stairs?curveFn(18):hub?0:curveFn(3),z+(stairs?2:3),new V(x,2,z),0x92efff);
+    const mirrorZ=z+(stairs?4.2:5.1);
+    landmark('mirror','Steamed Mirror','A patch of clear glass.',hub?0:curveFn(mirrorZ),mirrorZ,new V(x,1.85,z),0x92efff);
   }
   const bearings=hub?[0,PI/2,PI,-PI/2]:[0];
   if(hub) {
-    bedside(group(world,-24,.12,0,PI/2)); landmark('bedside','Bedside','The lamp is still on.',-21.1,0,new V(-24,1.42,0),0xffdd97);
+    bedside(group(world,-24,.12,0,PI/2)); landmark('bedside','Bedside','The lamp is still on.',-20.2,0,new V(-24,1.38,0),0xffdd97);
     motes('dust');
     put(world,basalt,new THREE.CylinderGeometry(8.5,8.65,.42,96),0,-.09,0);
     for(const r of [.64,.83,3.8,4,7.88,8.33]) ring(world,r===.64?gold:brass,r,.027,0,.12,0).rotation.x=PI/2;

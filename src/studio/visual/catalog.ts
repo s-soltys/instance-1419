@@ -1,4 +1,6 @@
 import type {
+  DreamLandmarkId,
+  EerieFilterId,
   EerieFilterSpec,
   OverseerPhaseId,
   StageId,
@@ -6,6 +8,105 @@ import type {
   StudioStoreData,
   VariantKey,
 } from './types';
+
+export interface OpusCuratedPreset {
+  rank: number;
+  chapterTag: string;
+  title: string;
+  stageId: StageId;
+  variant: VariantKey;
+  filter?: EerieFilterId;
+  intensity?: number;
+  warmthPct?: number;
+  landmark?: DreamLandmarkId;
+  quote: string;
+}
+
+/** Exact 8 selections curated by Claude Opus 5.6 for the Round 2 Visual Direction Trailer. */
+export const OPUS_CURATED_PRESETS: readonly OpusCuratedPreset[] = [
+  {
+    rank: 1,
+    chapterTag: '01 · OPENING COSMOS',
+    title: 'Silver Disk, Gold Horizon',
+    stageId: 'title',
+    variant: 'c',
+    quote: 'The disk is silver and only the horizon burns gold. It looks photographed, and the quiet serif title trusts it.',
+  },
+  {
+    rank: 2,
+    chapterTag: '02 · ACROSS THE TABLE',
+    title: 'The Face Memory Wiped Away',
+    stageId: 'dialogue_dream',
+    variant: 'b',
+    warmthPct: 88,
+    quote: 'The face is wiped away, but the hands and the steam are not. That is how memory keeps a person.',
+  },
+  {
+    rank: 3,
+    chapterTag: '03 · IMPASTO REVERIE',
+    title: 'Two Cups, Two Empty Chairs',
+    stageId: 'dream_walk_kitchen',
+    variant: 'a',
+    filter: 'impasto_reverie',
+    intensity: 0.86,
+    warmthPct: 90,
+    landmark: 'kitchen',
+    quote: 'The same table, now a painting you can walk up to. Two cups still steaming, two empty chairs.',
+  },
+  {
+    rank: 4,
+    chapterTag: '04 · ONEIRIC MIKOSHI',
+    title: 'The Eclipse Turns Violet',
+    stageId: 'dream_hub',
+    variant: 'a',
+    filter: 'oneiric_mikoshi',
+    intensity: 0.88,
+    warmthPct: 90,
+    quote: 'On one side, stone. On the other, violet haze, columns thinning to glass and koi smeared into lantern light.',
+  },
+  {
+    rank: 5,
+    chapterTag: '05 · LUCID PALIMPSEST',
+    title: 'Three Mirrors, One Turning Head',
+    stageId: 'dream_walk_mirror',
+    variant: 'c',
+    filter: 'lucid_palimpsest',
+    intensity: 0.9,
+    warmthPct: 90,
+    quote: 'Turn your head and the world lags behind: three mirrors, copper and blue ghosts, koi drawn out into streaks.',
+  },
+  {
+    rank: 6,
+    chapterTag: '06 · OPALINE MIRAGE',
+    title: 'Mother-of-Pearl Drowned Cathedral',
+    stageId: 'dream_walk_mirror',
+    variant: 'd',
+    filter: 'opaline_mirage',
+    intensity: 0.88,
+    warmthPct: 90,
+    quote: 'Opaline needed architecture. These ribs catch it like wet shell, and one pale mirror waits at the end of the nave.',
+  },
+  {
+    rank: 7,
+    chapterTag: '07 · VELVET PHOSPHENE',
+    title: 'Warmth Leaves the Room',
+    stageId: 'dream_walk_threshold',
+    variant: 'b',
+    filter: 'velvet_phosphene',
+    intensity: 0.89,
+    warmthPct: 28,
+    quote: 'The room never changes shape. Magenta veins drain to ice blue, and the white door stays exactly as bright.',
+  },
+  {
+    rank: 8,
+    chapterTag: '08 · CRYO CODA',
+    title: 'One Small Ring, Five Years',
+    stageId: 'hibernation_instruments',
+    variant: 'c',
+    warmthPct: 28,
+    quote: 'After all that color, one small silver ring in the dark and a five-year sleep. The restraint is what lands.',
+  },
+] as const;
 
 export const EERIE_FILTERS: readonly EerieFilterSpec[] = [
   {
