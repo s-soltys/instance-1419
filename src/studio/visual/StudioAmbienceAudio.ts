@@ -425,6 +425,18 @@ export class StudioAmbienceAudio {
         lfoHz = 0.105;
         shimmerAmt = 0.94;
         wetAmt = 0.56;
+      } else if (this.filterId === 'copperplate_etching') {
+        cutBias = -150;
+        qVal = 0.85;
+        lfoHz = 0.055;
+        shimmerAmt = 0.18;
+        wetAmt = 0.34;
+      } else if (this.filterId === 'turner_stormlight') {
+        cutBias = 110;
+        qVal = 1.65;
+        lfoHz = 0.14;
+        shimmerAmt = 0.78;
+        wetAmt = 0.62;
       }
     }
 

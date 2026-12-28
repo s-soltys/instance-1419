@@ -3,6 +3,7 @@ import type { DreamAtmosphereFxId } from './models/dreamAtmosphereFx';
 import type {
   DreamLandmarkId,
   DreamLightMoodId,
+  DreamPrismFoldMode,
   EerieFilterId,
   EerieFilterSpec,
   OverseerPhaseId,
@@ -25,7 +26,7 @@ export interface TrippyLabRecipe {
   warmthPct: number;
   atmosphereFx?: DreamAtmosphereFxId;
   lightMood?: DreamLightMoodId;
-  prismFold?: 0 | 1 | 2 | 3 | 4 | 5;
+  prismFold?: DreamPrismFoldMode;
   camRigMode?: 'eye' | 'levitate' | 'aerial';
   chromaDrift?: boolean;
   dreamWarp?: boolean;
@@ -469,6 +470,32 @@ export const TRIPPY_LAB_RECIPES: readonly TrippyLabRecipe[] = [
     lightMood: 'opalescent_dawn',
     note: 'Drowned gothic ribs and floor transformed into shimmering 24k gold-leaf, lapis lazuli & emerald Byzantine mosaic tiles.',
   },
+  {
+    rank: 33,
+    tag: '33 · PIRANESI COPPERPLATE LIBRARY',
+    title: '17th-Century Star Atlas of 1,417 Watches',
+    stageId: 'dream_hub',
+    variant: 'h',
+    filter: 'copperplate_etching',
+    intensity: 0.92,
+    warmthPct: 90,
+    atmosphereFx: 'celestial_rings',
+    note: 'Hand-engraved 4-angle sepia burin cross-hatching on antique vellum with gilt highlights across 52 archive towers & astrolabe rings.',
+  },
+  {
+    rank: 34,
+    tag: '34 · TURNER POINCARÉ STORM-LIGHT',
+    title: 'Non-Euclidean Romantic Eclipse Horizon',
+    stageId: 'dream_hub',
+    variant: 'a',
+    filter: 'turner_stormlight',
+    intensity: 0.92,
+    warmthPct: 90,
+    atmosphereFx: 'aurora_ribbons',
+    lightMood: 'golden_hour',
+    prismFold: 6,
+    note: 'J.M.W. Turner incandescent sulfur-gold & rose-slate sea glaze curved cleanly inside a breathing Hyperbolic Poincaré Disk.',
+  },
 ] as const;
 
 export interface CinemaTourChapter {
@@ -486,7 +513,7 @@ export interface CinemaTourChapter {
   warmthPct?: number;
   atmosphereFx?: DreamAtmosphereFxId;
   lightMood?: DreamLightMoodId;
-  prismFold?: 0 | 1 | 2 | 3 | 4 | 5;
+  prismFold?: DreamPrismFoldMode;
   chromaDrift?: boolean;
   dreamWarp?: boolean;
   cosmicSpectral?: CosmicSpectralMode;
@@ -692,13 +719,15 @@ export const DREAM_ATMOSPHERE_FX: ReadonlyArray<{ id: DreamAtmosphereFxId; label
   { id: 'portal_vortex', label: 'Atmos: ◎ Horizon Wormhole' },
 ];
 
-export const DREAM_PRISM_MODES: ReadonlyArray<{ id: 0 | 1 | 2 | 3 | 4 | 5; label: string }> = [
+export const DREAM_PRISM_MODES: ReadonlyArray<{ id: DreamPrismFoldMode; label: string }> = [
   { id: 0, label: 'Lens: Normal' },
   { id: 1, label: 'Lens: ◈ 3-Fold Prism' },
   { id: 2, label: 'Lens: ✳ 6-Fold Mandala' },
   { id: 3, label: 'Lens: ⇅ Escher Horizon' },
   { id: 4, label: 'Lens: ✦ Droste Portal' },
   { id: 5, label: 'Lens: ◎ IMAX Fisheye' },
+  { id: 6, label: 'Lens: ◐ Poincaré Disk' },
+  { id: 7, label: 'Lens: ≋ Anamorphic Mirage' },
 ];
 
 export const DREAM_LIGHT_MOODS: ReadonlyArray<{ id: DreamLightMoodId; label: string }> = [
@@ -934,6 +963,20 @@ export const EERIE_FILTERS: readonly EerieFilterSpec[] = [
     swatch: ['#f5be3e', '#2650c4'],
     shortDesc: 'Gustav Klimt & Ravenna Byzantine hammered 24k gold-leaf tesserae inlaid with shimmering lapis lazuli, emerald & garnet tiles.',
   },
+  {
+    id: 'copperplate_etching',
+    category: 'psychedelic',
+    label: '17 · Copperplate Etching',
+    swatch: ['#d8c49e', '#382418'],
+    shortDesc: '17th-century Hevelius star atlas & Piranesi burin cross-hatching on antique vellum illuminated with delicate gilt celestial highlights.',
+  },
+  {
+    id: 'turner_stormlight',
+    category: 'psychedelic',
+    label: '18 · Turner Storm-Light',
+    swatch: ['#f4a842', '#3a4c78'],
+    shortDesc: 'J.M.W. Turner incandescent romantic seascape glaze: diagonal painterly brushwork, crepuscular sky shafts & molten gold sea light.',
+  },
 ] as const;
 
 export const OVERSEER_PHASES: ReadonlyArray<{ id: OverseerPhaseId; label: string; animCue: string }> = [
@@ -1072,6 +1115,14 @@ export const STUDIO_STAGES: readonly StageSpec[] = [
         origin: 'hybrid',
         blendTag: '50% 0 · 50% 4D',
         summary: 'True 4D-to-2D stereographic projection of a rotating 16-vertex hypercube in Zeiss cyan & champagne-gold breathing around the 3D Black Hole & all 7 phases.',
+      },
+      {
+        key: 'f',
+        badge: 'F',
+        name: '0×A · Celestial Orrery & Ephemeris Rings',
+        origin: 'hybrid',
+        blendTag: '55% 0 · 45% FX',
+        summary: 'Surrounds the 3D Overseer Black Hole & all 7 phases with tilted brass-and-cyan planetary ephemeris rings (Sol, α Centauri, 10 LY Shell, 1419 ⇄ 1420) & voice-reactive beads.',
       },
     ],
   },

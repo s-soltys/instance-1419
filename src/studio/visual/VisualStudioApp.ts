@@ -30,6 +30,7 @@ import { parseStudioUrlParams, serializeStudioUrlParams } from './studioUrl';
 import type {
   DreamLandmarkId,
   DreamLightMoodId,
+  DreamPrismFoldMode,
   EerieFilterId,
   OverseerPhaseId,
   StageId,
@@ -105,7 +106,7 @@ export class VisualStudioApp {
   private timeScale = 1.0;
   private atmosphereFx: DreamAtmosphereFxId = 'none';
   private lightMood: DreamLightMoodId = 'default';
-  private prismFold: 0 | 1 | 2 | 3 | 4 | 5 = 0;
+  private prismFold: DreamPrismFoldMode = 0;
   private camRigMode: DreamCameraRigMode = 'eye';
   private chromaDriftOn = false;
   private hueShiftDeg = 0;
@@ -403,8 +404,8 @@ export class VisualStudioApp {
         this.renderControlsRail();
         this.syncBrowserUrl();
       },
-      setPrismFold: (mode: 0 | 1 | 2 | 3 | 4 | 5) => {
-        if (mode !== 0 && mode !== 1 && mode !== 2 && mode !== 3 && mode !== 4 && mode !== 5) return;
+      setPrismFold: (mode: DreamPrismFoldMode) => {
+        if (mode < 0 || mode > 7 || !Number.isInteger(mode)) return;
         this.prismFold = mode;
         this.walkEngine?.setPrismFold(mode);
         this.renderControlsRail();
@@ -673,18 +674,24 @@ export class VisualStudioApp {
           phase: this.overseerPhase,
           frameAlignment: 'left',
           transparentBg: false,
-          zeissTint: v === 'c' ? 0.85 : v === 'd' || v === 'e' ? 0.48 : v === 'b' ? 0.28 : 0,
+          zeissTint: v === 'c' ? 0.85 : v === 'd' || v === 'e' || v === 'f' ? 0.48 : v === 'b' ? 0.28 : 0,
         });
         cos.setSpectralMode(this.cosmicSpectral);
         cos.setTimeScale(this.timeScale);
         cos.setVoicePulseEnabled(this.voicePulse);
         cos.setActive(true);
 
-        if (v === 'b' || v === 'd' || v === 'e') {
+        if (v === 'b' || v === 'd' || v === 'e' || v === 'f') {
           this.overlayFx.setOverseerPhaseLabel(phaseMeta.label);
           this.overlayFx.setVoiceLevel(this.voicePulse ? 0.65 : 0);
           this.overlayFx.setKind(
-            v === 'e' ? 'overseer_tesseract_halo' : v === 'd' ? 'overseer_harmonic_scope' : 'overseer_zeiss_glass'
+            v === 'f'
+              ? 'overseer_orrery_rings'
+              : v === 'e'
+                ? 'overseer_tesseract_halo'
+                : v === 'd'
+                  ? 'overseer_harmonic_scope'
+                  : 'overseer_zeiss_glass'
           );
         }
       }
@@ -1088,7 +1095,7 @@ export class VisualStudioApp {
             .join('')}
         </div>
         <div class="vs-control-row">
-          <span class="vs-control-label">Trippy Lab 6–16</span>
+          <span class="vs-control-label">Trippy Lab 6–18</span>
           ${trippyPsych
             .map(
               (f) =>
@@ -1385,7 +1392,7 @@ export class VisualStudioApp {
     });
 
     this.controlsRailEl.querySelector<HTMLSelectElement>('#vs-prism-fold')?.addEventListener('change', (e) => {
-      const val = Number((e.target as HTMLSelectElement).value) as 0 | 1 | 2 | 3 | 4 | 5;
+      const val = Number((e.target as HTMLSelectElement).value) as DreamPrismFoldMode;
       this.prismFold = val;
       this.walkEngine?.setPrismFold(val);
       this.syncBrowserUrl();
@@ -2220,7 +2227,7 @@ export class VisualStudioApp {
     const moodList = DREAM_LIGHT_MOODS.map((m) => m.id);
     const nextMood = Math.random() < 0.5 ? moodList[Math.floor(Math.random() * moodList.length)] : 'default';
     const nextWarp = Math.random() < 0.45;
-    const nextPrism = (Math.random() < 0.4 ? (1 + Math.floor(Math.random() * 5)) : 0) as 0 | 1 | 2 | 3 | 4 | 5;
+    const nextPrism = (Math.random() < 0.4 ? (1 + Math.floor(Math.random() * 7)) : 0) as DreamPrismFoldMode;
     const nextDrift = Math.random() < 0.3;
     const walkVariants = spec.variants.filter((v) => !(this.stageId === 'dream_hub' && v.key === '0'));
     const nextVar = walkVariants[Math.floor(Math.random() * walkVariants.length)];
@@ -2465,7 +2472,7 @@ export class VisualStudioApp {
       const spec = findStage(this.stageId);
       if (spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0')) {
         e.preventDefault();
-        this.prismFold = ((this.prismFold + 1) % 6) as 0 | 1 | 2 | 3 | 4 | 5;
+        this.prismFold = ((this.prismFold + 1) % 8) as DreamPrismFoldMode;
         this.walkEngine?.setPrismFold(this.prismFold);
         this.renderControlsRail();
         this.syncBrowserUrl();

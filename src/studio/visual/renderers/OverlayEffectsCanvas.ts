@@ -11,6 +11,7 @@ export type OverlayEffectKind =
   | 'overseer_zeiss_glass'
   | 'overseer_harmonic_scope'
   | 'overseer_tesseract_halo'
+  | 'overseer_orrery_rings'
   | 'sibling_quantum_ribbon'
   | 'sibling_light_cone'
   | 'sky_zeiss'
@@ -213,6 +214,9 @@ export class OverlayEffectsCanvas {
         break;
       case 'overseer_tesseract_halo':
         this.drawTesseract(c, w, h);
+        break;
+      case 'overseer_orrery_rings':
+        this.drawOverseerOrrery(c, w, h);
         break;
       case 'sibling_quantum_ribbon':
         this.drawSiblingQuantumRibbon(c, w, h);
@@ -980,6 +984,78 @@ export class OverlayEffectsCanvas {
       c.restore();
     }
     readout(c, `4D TESSERACT PROJECTION · ${this.overseerPhaseLabel}`, 0, r * 0.94, w * 0.54);
+    c.restore();
+  }
+
+  private drawOverseerOrrery(c: CanvasRenderingContext2D, w: number, h: number): void {
+    // Calibrated concentric brass-and-cyan ephemeris tracks orbiting the 3D Overseer Black Hole
+    const cx = w * 0.315;
+    const cy = h * 0.475;
+    const r = Math.min(w * 0.25, h * 0.36);
+    const t = this.elapsed;
+    const vBoost = 1 + this.voiceLevel * 0.35;
+
+    c.save();
+    c.translate(cx, cy);
+    c.globalCompositeOperation = 'screen';
+
+    const tracks: Array<{ rad: number; tilt: number; speed: number; color: string; label: string; dash?: number[] }> = [
+      { rad: r * 0.54, tilt: -0.22, speed: 0.38, color: GOLD, label: 'SOL' },
+      { rad: r * 0.72, tilt: 0.18, speed: -0.24, color: ICE, label: 'α CENTAURI', dash: [6, 8] },
+      { rad: r * 0.88, tilt: -0.08, speed: 0.15, color: GOLD, label: '10.0 LY SHELL' },
+      { rad: r * 1.04, tilt: 0.28, speed: -0.11, color: '#9cf0d4', label: '1419 ⇄ 1420', dash: [3, 6] },
+    ];
+
+    for (let i = 0; i < tracks.length; i++) {
+      const tr = tracks[i];
+      c.save();
+      c.rotate(tr.tilt);
+      c.strokeStyle = tr.color;
+      c.globalAlpha = 0.24 + (i === 2 ? 0.14 : 0);
+      c.lineWidth = i === 2 ? 1.3 : 0.9;
+      if (tr.dash) c.setLineDash(tr.dash);
+      c.beginPath();
+      c.ellipse(0, 0, tr.rad, tr.rad * (0.48 + i * 0.13), 0, 0, TAU);
+      c.stroke();
+      c.setLineDash([]);
+
+      // Orbiting ephemeris bead & subtle vernier tag
+      const ang = t * tr.speed + i * 1.7;
+      const bx = Math.cos(ang) * tr.rad;
+      const by = Math.sin(ang) * tr.rad * (0.48 + i * 0.13);
+      const bg = c.createRadialGradient(bx, by, 0, bx, by, 9 * vBoost);
+      bg.addColorStop(0, '#fff9ee');
+      bg.addColorStop(0.45, tr.color);
+      bg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.globalAlpha = 0.82;
+      c.fillStyle = bg;
+      c.beginPath();
+      c.arc(bx, by, 9 * vBoost, 0, TAU);
+      c.fill();
+
+      c.globalAlpha = 0.62;
+      c.font = '500 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      c.fillStyle = tr.color;
+      c.textAlign = 'left';
+      c.fillText(tr.label, bx + 9, by + 3);
+      c.restore();
+    }
+
+    // Calibrated outer zenith/nadir Zeiss compass ticks
+    c.strokeStyle = 'rgba(154, 214, 242, 0.34)';
+    c.lineWidth = 0.9;
+    for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * TAU;
+      c.save();
+      c.rotate(a);
+      c.beginPath();
+      c.moveTo(0, -r * 1.07);
+      c.lineTo(0, -r * (k % 6 === 0 ? 1.13 : 1.095));
+      c.stroke();
+      c.restore();
+    }
+
+    readout(c, `EPHEMERIS ORRERY · 41,802 YR · ${this.overseerPhaseLabel}`, 0, r * 0.96, w * 0.56);
     c.restore();
   }
 

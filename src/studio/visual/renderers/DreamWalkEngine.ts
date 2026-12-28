@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
-import type { DreamLandmarkId, DreamLightMoodId, EerieFilterId } from '../types';
+import type { DreamLandmarkId, DreamLightMoodId, DreamPrismFoldMode, EerieFilterId } from '../types';
 import {
   buildDreamWalkEnvironment,
   type DreamBiomeId,
@@ -51,6 +51,8 @@ const FILTER_INDEX: Record<EerieFilterId, number> = {
   liquid_mercury: 15,
   ukiyoe_woodblock: 16,
   klimt_mosaic: 17,
+  copperplate_etching: 18,
+  turner_stormlight: 19,
 };
 
 const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
@@ -205,7 +207,7 @@ export class DreamWalkEngine {
     'kintsugi_cyanotype',
     'liquid_mercury',
   ];
-  private prismFold: 0 | 1 | 2 | 3 | 4 | 5 = 0;
+  private prismFold: DreamPrismFoldMode = 0;
   private loupeOn = false;
   private loupeRadius = 0.285;
   private readonly loupeTarget = new THREE.Vector2(0.5, 0.5);
@@ -598,12 +600,12 @@ export class DreamWalkEngine {
     return this.atmosphereFx.getMode();
   }
 
-  setPrismFold(mode: 0 | 1 | 2 | 3 | 4 | 5): void {
+  setPrismFold(mode: DreamPrismFoldMode): void {
     this.prismFold = mode;
     this.blitMat.uniforms.uPrismFold.value = mode;
   }
 
-  getPrismFold(): 0 | 1 | 2 | 3 | 4 | 5 {
+  getPrismFold(): DreamPrismFoldMode {
     return this.prismFold;
   }
 

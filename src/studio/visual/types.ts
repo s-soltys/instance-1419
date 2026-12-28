@@ -32,7 +32,11 @@ export type EerieFilterId =
   | 'solar_risograph'
   | 'liquid_mercury'
   | 'ukiyoe_woodblock'
-  | 'klimt_mosaic';
+  | 'klimt_mosaic'
+  | 'copperplate_etching'
+  | 'turner_stormlight';
+
+export type DreamPrismFoldMode = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export type OverseerPhaseId =
   | 'point_bloom'

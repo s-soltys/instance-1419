@@ -105,4 +105,85 @@ vec3 klimtMosaic(vec3 src, Surface s, vec3 halo) {
   float eclipseMask = (1.0 - s.solid) * (1.0 - smoothstep(0.009, 0.042, y));
   return mix(col, src * 0.4, eclipseMask * 0.85);
 }
+
+// 18 (17 · Copperplate Etching): 17th-century Hevelius celestial atlas & Piranesi burin cross-hatching on antique vellum.
+vec3 copperplateEtching(vec3 src, Surface s, vec3 halo) {
+  float cold = 1.0 - smoothstep(0.20, 0.88, uWarmth);
+  float y = luma(src);
+  float tone = clamp(y / (0.34 + y), 0.0, 1.0);
+
+  // Subtle laid-parchment cotton grain (warm antique ivory -> icy cyanotype vellum at low Warmth H%)
+  float fiber = vnoise(vUv * uResolution * vec2(0.45, 0.12)) * 0.55 +
+                vnoise(vUv * uResolution * 0.22 + s.field * 0.5) * 0.45;
+  vec3 vellum = mix(vec3(0.95, 0.89, 0.76), vec3(0.80, 0.88, 0.94), cold) * (0.90 + 0.16 * fiber);
+  vec3 sepiaInk = mix(vec3(0.11, 0.075, 0.055), vec3(0.045, 0.088, 0.165), cold);
+  vec3 goldLeaf = mix(vec3(1.18, 0.84, 0.32), vec3(0.56, 0.92, 1.12), cold);
+
+  // Progressive 4-layer copperplate burin cross-hatching modulated gently by 3D curl flow so lines follow organic contours
+  vec2 flow = curl(s.field * 0.32) * 1.4;
+  vec2 g = gl_FragCoord.xy * 0.52 + flow;
+  float h1 = 0.5 + 0.5 * sin((g.x + g.y) * 1.55);          // +45 deg primary hatch
+  float h2 = 0.5 + 0.5 * sin((g.x - g.y) * 1.55);          // -45 deg cross hatch
+  float h3 = 0.5 + 0.5 * sin(g.y * 1.85 + sin(g.x * 0.08) * 1.4); // horizontal shadow engraving
+  float h4 = 0.5 + 0.5 * sin(g.x * 2.10);                  // deep vertical shadow burin
+
+  float ink = 0.0;
+  ink = max(ink, smoothstep(0.76, 0.42, tone) * smoothstep(0.46, 0.88, h1) * 0.62);
+  ink = max(ink, smoothstep(0.54, 0.24, tone) * smoothstep(0.44, 0.86, h2) * 0.78);
+  ink = max(ink, smoothstep(0.34, 0.11, tone) * smoothstep(0.40, 0.84, h3) * 0.88);
+  ink = max(ink, smoothstep(0.18, 0.04, tone) * (0.55 + 0.45 * smoothstep(0.36, 0.82, h4)) * 0.95);
+
+  // Crisp engraved architectural keylines around columns, mirrors & shrines
+  float lumEdge = abs(luma(scene(vUv + vec2(px.x * 1.5, 0.0))) - luma(scene(vUv - vec2(px.x * 1.5, 0.0)))) +
+                  abs(luma(scene(vUv + vec2(0.0, px.y * 1.5))) - luma(scene(vUv - vec2(0.0, px.y * 1.5))));
+  float contour = clamp(smoothstep(0.12, 0.52, s.rim) * s.solid * 0.95 + smoothstep(0.14, 0.44, lumEdge) * 0.56, 0.0, 1.0);
+  ink = clamp(max(ink, contour), 0.0, 0.96);
+
+  vec3 col = mix(vellum, sepiaInk, ink);
+  // Subtle illuminated gilt wash on bright mirrors, lanterns, koi & eclipse corona
+  float giltMask = smoothstep(0.54, 1.45, y) * 0.58 + smoothstep(0.18, 1.05, luma(halo)) * 0.34;
+  col = mix(col, mix(col, goldLeaf * (0.65 + 0.55 * tone), 0.68), clamp(giltMask, 0.0, 0.85));
+
+  // Rich cross-hatched midnight umber eclipse disk
+  float eclipseMask = (1.0 - s.solid) * (1.0 - smoothstep(0.009, 0.038, y));
+  return mix(col, sepiaInk * 0.55, eclipseMask * 0.92);
+}
+
+// 19 (18 · Turner Storm-Light): J.M.W. Turner incandescent romantic seascape glaze, painterly sky shafts & molten sea.
+vec3 turnerStormlight(vec3 src, Surface s, vec3 halo) {
+  float cold = 1.0 - smoothstep(0.20, 0.88, uWarmth);
+  float farMask = smoothstep(3.5, 30.0, s.viewDist);
+  float isWater = (abs(s.worldPos.y) < 0.05) ? 1.0 : 0.0;
+
+  // Sweeping diagonal romantic impasto brushstroke smear & wind-driven atmospheric haze
+  vec2 wind = vec2(0.76, 0.42);
+  vec2 eddy = curl(s.field * 0.22 + vec2(uTime * 0.04, -uTime * 0.025));
+  vec2 brushStep = px * (wind * (2.6 + 6.8 * farMask) + eddy * (1.8 + 3.4 * farMask)) * strength;
+  vec3 smear = (src * 2.0 + scene(vUv + brushStep) + scene(vUv - brushStep) + scene(vUv + brushStep * 2.0) * 0.6) / 4.6;
+  float y = luma(smear);
+  float tone = y / (0.36 + y);
+
+  // Turner radiant light-shaft glaze: stormy indigo-slate shadows -> burnt sienna/rose clouds -> incandescent sulfur-gold sun
+  vec3 stormSlate = mix(vec3(0.08, 0.11, 0.19), vec3(0.05, 0.11, 0.22), cold);
+  vec3 burntSienna = mix(vec3(0.74, 0.29, 0.16), vec3(0.22, 0.44, 0.74), cold);
+  vec3 roseCloud = mix(vec3(0.96, 0.56, 0.48), vec3(0.46, 0.68, 0.94), cold);
+  vec3 sulfurSun = mix(vec3(1.36, 1.04, 0.52), vec3(0.76, 0.96, 1.18), cold);
+
+  float cloudMist = fbm(s.field * 0.15 + eddy * 0.85 + vec2(uTime * 0.03, -uTime * 0.02));
+  vec3 glaze = mix(stormSlate, burntSienna, smoothstep(0.08, 0.46, tone));
+  glaze = mix(glaze, roseCloud, smoothstep(0.36, 0.74, tone + cloudMist * 0.24));
+  glaze = mix(glaze, sulfurSun, smoothstep(0.68, 0.98, tone));
+
+  // Smooth diagonal crepuscular light shafts streaming across distant mist (gentle painterly rays, zero zigzags)
+  float shaftCoord = (vUv.x * 1.15 - vUv.y * 0.68) * 3.6 + cloudMist * 0.42 + uTime * 0.04;
+  float shafts = pow(0.5 + 0.5 * sin(shaftCoord * 3.14159), 2.4) * (0.20 + 0.65 * farMask);
+  float waterGold = pow(smoothstep(0.35, 0.92, vnoise(s.worldPos.xz * 0.9 + vec2(uTime * 0.12, -uTime * 0.09))), 2.2) * isWater;
+
+  vec3 col = mix(smear, glaze, 0.56 + 0.24 * farMask);
+  col += mix(roseCloud, sulfurSun, 0.65) * (shafts * 0.22 + waterGold * 0.44 + smoothstep(0.16, 1.05, luma(halo)) * 0.44);
+  col += sulfurSun * smoothstep(0.16, 0.76, s.rim) * s.solid * 0.24;
+  // Keep unlit eclipse disk a crisp dark romantic velvet silhouette
+  float eclipseMask = (1.0 - s.solid) * (1.0 - smoothstep(0.009, 0.042, luma(src)));
+  return mix(col, stormSlate * 0.32, eclipseMask * 0.88);
+}
 `;

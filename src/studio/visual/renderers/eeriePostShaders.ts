@@ -528,7 +528,9 @@ void main() {
     else if (mode == 14) { col = risograph(src, s, halo); hold = 0.72; }
     else if (mode == 15) { col = liquidMercury(src, s, halo); hold = 0.84; }
     else if (mode == 16) { col = ukiyoeWoodblock(src, s, halo); hold = 0.70; }
-    else { col = klimtMosaic(src, s, halo); hold = 0.78; }
+    else if (mode == 17) { col = klimtMosaic(src, s, halo); hold = 0.78; }
+    else if (mode == 18) { col = copperplateEtching(src, s, halo); hold = 0.68; }
+    else { col = turnerStormlight(src, s, halo); hold = 0.80; }
   }
   if (uDreamWarp > 0.001) {
     vec2 centered = vUv - 0.5;
@@ -647,6 +649,34 @@ vec3 lensTap(sampler2D frame, vec2 uv, vec2 disp, int foldMode) {
     scale += 0.027 * edge * (1.0 - radius) * breath;
     vec2 fringe = (uv - 0.5) * (0.0042 * edge * edge);
     return glassTap(frame, 0.5 + (uv - 0.5) * scale, disp + fringe);
+  }
+  if (foldMode == 6) {
+    // Hyperbolic Poincare Disk: smooth non-Euclidean dream curvature outside a clear navigable core.
+    float diskR = 0.485 * min(aspect.x, 1.0) * 1.18;
+    float rn = r / max(diskR, 1e-4);
+    float warp = rn < 1.0 ? (rn / (1.0 + 0.36 * (1.0 - rn * rn))) : (1.0 / max(rn, 1.001));
+    float swirlAng = 0.14 * smoothstep(0.32, 1.15, rn) * sin(uTime * 0.28 + rn * 2.4);
+    vec2 dir = r > 1e-4 ? p / r : vec2(1.0, 0.0);
+    vec2 mapped = turn(dir, swirlAng) * (warp * diskR);
+    vec2 fringe = disp + (dir / aspect) * (0.0038 * smoothstep(0.45, 1.05, rn));
+    vec3 hyp = glassTap(frame, 0.5 + mapped / aspect, fringe);
+    float rimGlow = exp(-72.0 * (rn - 0.96) * (rn - 0.96));
+    hyp += rimGlow * vec3(0.56, 0.84, 1.08) * 0.34;
+    return hyp;
+  }
+  if (foldMode == 7) {
+    // Liquid Water-Mirror Anamorphosis: 35mm Panavision dream horizon rippled at zenith & nadir.
+    float edgeBand = smoothstep(0.24, 0.48, abs(uv.y - 0.5));
+    float rippleX = 0.014 * edgeBand * sin(uv.y * 28.0 - uTime * 1.45 + sin(uv.x * 7.0) * 1.2);
+    float rippleY = 0.009 * edgeBand * cos(uv.x * 16.0 + uTime * 1.15);
+    vec2 anaUv = vec2(uv.x + rippleX, uv.y + rippleY);
+    vec2 anaFringe = disp + vec2(0.0046 * edgeBand, 0.0);
+    vec3 base = glassTap(frame, anaUv, anaFringe);
+    vec3 streakL = glassTap(frame, anaUv + vec2(0.018, 0.0), vec2(0.0));
+    vec3 streakR = glassTap(frame, anaUv - vec2(0.018, 0.0), vec2(0.0));
+    vec3 streak = max(streakL, streakR);
+    float flare = smoothstep(0.65, 1.85, dot(streak, vec3(0.2126, 0.7152, 0.0722)));
+    return base + streak * vec3(0.65, 0.86, 1.15) * flare * 0.22;
   }
   return glassTap(frame, uv, disp);
 }
