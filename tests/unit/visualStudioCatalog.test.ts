@@ -151,7 +151,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       warmth: 28,
     });
 
-    expect(TRIPPY_LAB_RECIPES).toHaveLength(22);
+    expect(TRIPPY_LAB_RECIPES).toHaveLength(24);
     expect(DREAM_ATMOSPHERE_FX).toHaveLength(10);
     for (const r of TRIPPY_LAB_RECIPES) {
       const st = findStage(r.stageId);

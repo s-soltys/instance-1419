@@ -96,7 +96,7 @@ export class VisualStudioApp {
   private loupeOn = false;
   private timeScale = 1.0;
   private atmosphereFx: DreamAtmosphereFxId = 'none';
-  private prismFold: 0 | 1 | 2 | 3 = 0;
+  private prismFold: 0 | 1 | 2 | 3 | 4 | 5 = 0;
   private camRigMode: DreamCameraRigMode = 'eye';
   private chromaDriftOn = false;
   private hueShiftDeg = 0;
@@ -378,8 +378,8 @@ export class VisualStudioApp {
         this.renderControlsRail();
         this.syncBrowserUrl();
       },
-      setPrismFold: (mode: 0 | 1 | 2 | 3) => {
-        if (mode !== 0 && mode !== 1 && mode !== 2 && mode !== 3) return;
+      setPrismFold: (mode: 0 | 1 | 2 | 3 | 4 | 5) => {
+        if (mode !== 0 && mode !== 1 && mode !== 2 && mode !== 3 && mode !== 4 && mode !== 5) return;
         this.prismFold = mode;
         this.walkEngine?.setPrismFold(mode);
         this.renderControlsRail();
@@ -1225,7 +1225,7 @@ export class VisualStudioApp {
     });
 
     this.controlsRailEl.querySelector<HTMLSelectElement>('#vs-prism-fold')?.addEventListener('change', (e) => {
-      const val = Number((e.target as HTMLSelectElement).value) as 0 | 1 | 2 | 3;
+      const val = Number((e.target as HTMLSelectElement).value) as 0 | 1 | 2 | 3 | 4 | 5;
       this.prismFold = val;
       this.walkEngine?.setPrismFold(val);
       this.syncBrowserUrl();
@@ -1911,7 +1911,7 @@ export class VisualStudioApp {
     const atmosList = DREAM_ATMOSPHERE_FX.map((a) => a.id);
     const nextAtmos = atmosList[Math.floor(Math.random() * atmosList.length)];
     const nextWarp = Math.random() < 0.45;
-    const nextPrism = (Math.random() < 0.35 ? (1 + Math.floor(Math.random() * 3)) : 0) as 0 | 1 | 2 | 3;
+    const nextPrism = (Math.random() < 0.4 ? (1 + Math.floor(Math.random() * 5)) : 0) as 0 | 1 | 2 | 3 | 4 | 5;
     const nextDrift = Math.random() < 0.3;
     const walkVariants = spec.variants.filter((v) => !(this.stageId === 'dream_hub' && v.key === '0'));
     const nextVar = walkVariants[Math.floor(Math.random() * walkVariants.length)];
@@ -2140,7 +2140,7 @@ export class VisualStudioApp {
       const spec = findStage(this.stageId);
       if (spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0')) {
         e.preventDefault();
-        this.prismFold = ((this.prismFold + 1) % 4) as 0 | 1 | 2 | 3;
+        this.prismFold = ((this.prismFold + 1) % 6) as 0 | 1 | 2 | 3 | 4 | 5;
         this.walkEngine?.setPrismFold(this.prismFold);
         this.renderControlsRail();
         this.syncBrowserUrl();

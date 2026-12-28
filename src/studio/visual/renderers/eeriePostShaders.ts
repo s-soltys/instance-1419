@@ -75,6 +75,32 @@ float rainRipples(vec2 xz, float t) {
   return ring * step(0.35, h);
 }
 
+// Two submerged strata slide at different rates under a moving eye. Snell's
+// law bounds the lateral travel even when the surface is nearly edge-on.
+vec3 submergedLight(vec2 p, vec3 eye, vec2 swell, float t) {
+  vec2 ray = -0.75 * eye.xz * inversesqrt(0.4375 + 0.5625 * eye.y * eye.y);
+  vec2 q = (p + ray * 1.4 + swell * 0.85) * 3.8;
+  vec2 bent = q + 1.27 * sin(q.yx * 0.87 + vec2(t, -0.73 * t));
+  bent += 0.68 * sin(bent.yx * 1.67 - t * 0.51);
+  float focus = sin(bent.x + t * 0.48) + sin(bent.y - t * 0.62) + 0.62 * cos(dot(q, vec2(0.71, -0.95)) + t);
+  float lace = 1.0 / (1.0 + 240.0 * focus * focus);
+  lace *= (0.54 + 0.46 * cos(bent.y + bent.x)) * (1.0 - smoothstep(0.06, 0.34, fwidth(focus)));
+
+  vec2 deep = (p + ray * 4.8 + swell * 1.5) * 2.45;
+  vec2 id = floor(deep);
+  float h = hash21(id);
+  vec2 offset = fract(deep) - 0.5 - 0.73 * (vec2(hash21(id + 7.1), hash21(id - 3.2)) - 0.5);
+  float d2 = dot(offset, offset);
+  float spark = exp(-3600.0 * d2) + 0.085 * exp(-186.0 * d2);
+  spark *= smoothstep(0.62, 0.92, h) * (0.58 + 0.42 * sin(t * (2.1 + h) + 74.0 * h));
+  spark *= 1.0 - smoothstep(0.018, 0.078, length(fwidth(deep)));
+  vec3 ice = vec3(0.13, 0.80, 1.0), gold = vec3(1.0, 0.59, 0.18);
+  float warmth = smoothstep(0.05, 0.95, uWarmth);
+  vec3 light = mix(ice, gold, warmth) * lace * 0.028;
+  light += mix(ice, gold, mix(warmth, h, 0.25)) * spark * 0.64;
+  return light * (1.0 + 1.6 * uDreamSheen);
+}
+
 void main() {
   vec2 p = vWorldPos.xz;
   float t = uTime * 0.34;
@@ -86,10 +112,15 @@ void main() {
 
   float rain = uRain > 0.02 ? (rainRipples(p, uTime) + rainRipples(p * 1.45 + 17.3, uTime * 1.18)) * uRain : 0.0;
   float pulseRing = 0.0;
+  vec3 pulseGlint = vec3(0.0);
   if (uPulseStrength > 0.001) {
     float pd = length(vWorldPos - uPulseOrigin) - uPulseRadius;
     pulseRing = exp(-pd * pd * 0.45) * uPulseStrength;
     pulseRing += 0.42 * exp(-(pd + 1.8) * (pd + 1.8) * 0.85) * uPulseStrength;
+    vec2 crests = pd + vec2(-0.15, 1.65) + 0.14 * (nB - 0.5);
+    vec2 peaks = exp(-crests * crests * vec2(23.0, 36.0));
+    vec3 prism = mix(vec3(1.0, 0.54, 0.12), vec3(0.55, 0.23, 1.0), 0.5 + 0.5 * sin(pd * 5.2 + nA * 3.0 - t));
+    pulseGlint = mix(prism, vec3(0.22, 0.87, 1.0), uPulseCold) * dot(peaks, vec2(0.42, 0.32)) * uPulseStrength;
   }
 
   vec2 swell = vec2(nB - 0.5, nA + 0.52 * nB + 0.24 * nC - 0.88) * vec2(0.013, 0.052);
@@ -105,15 +136,22 @@ void main() {
 
   float gleam = smoothstep(0.83, 1.0, nC) * smoothstep(0.22, 0.82, nA);
   vec3 abyss = uWaterGlow * (0.35 + 0.28 * nA) * mix(0.65, 1.05, uWarmth);
+  abyss += submergedLight(p, viewDir, swell, t) * smoothstep(0.12, 0.68, ndotv);
   vec3 col = mix(abyss, refl * uWaterTint * (0.82 + 0.34 * nB), fresnel);
   col += gleam * refl * 0.42 + uWaterGlow * rain * 0.36;
 
   float crest = smoothstep(0.52, 0.94, nB * 0.72 + nC * 0.28 + rain * 0.12);
   vec3 pearl = nacre(ndotv * 1.7 + nA + 0.33 * nB + 0.06 * t);
   col += pearl * (0.055 + 0.24 * refl) * crest * fresnel * uDreamSheen * distAtten;
+  if (uDreamSheen > 0.05) {
+    float thickness = 1.7 * ndotv + 0.58 * nA + 0.17 * nB + 0.09 * t;
+    vec3 film = 0.5 + 0.5 * cos(thickness * vec3(9.2, 11.4, 13.9) + vec3(0.0, 1.4, 3.1));
+    float grazing = fresnel * (1.0 - smoothstep(0.08, 0.56, ndotv));
+    col += film * (0.024 + refl * 0.17) * grazing * (uDreamSheen - 0.05) * distAtten;
+  }
   if (pulseRing > 0.001) {
     vec3 waveTint = mix(mix(vec3(1.0, 0.76, 0.42), vec3(0.66, 0.42, 1.0), 0.38), vec3(0.54, 0.88, 1.0), uPulseCold);
-    col += waveTint * pulseRing * (0.45 + 0.55 * fresnel) * distAtten;
+    col += (waveTint * pulseRing * (0.45 + 0.55 * fresnel) + pulseGlint) * distAtten;
   }
 
   // Exponential distance fog matching the 3D scene FogExp2
@@ -547,9 +585,70 @@ uniform float uApproach;
 uniform vec2 uResolution;
 ${HASH}
 
-vec3 sampleBlit(vec2 uv) {
+// Single-level render targets. Explicit LOD also keeps the sparse glass
+// edge taps independent of derivatives across a portal seam.
+vec3 glassTap(sampler2D frame, vec2 uv, vec2 disp) {
+  vec3 c = textureLod(frame, clamp(uv, 0.001, 0.999), 0.0).rgb;
+  if (dot(disp, disp) > 1e-14) {
+    c.r = textureLod(frame, clamp(uv + disp, 0.001, 0.999), 0.0).r;
+    c.b = textureLod(frame, clamp(uv - disp, 0.001, 0.999), 0.0).b;
+  }
+  return c;
+}
+
+vec2 turn(vec2 p, float angle) {
+  float c = cos(angle), s = sin(angle);
+  return mat2(c, s, -s, c) * p;
+}
+
+vec3 lensTap(sampler2D frame, vec2 uv, vec2 disp, int foldMode) {
+  vec2 aspect = vec2(max(1.0, uResolution.x) / max(1.0, uResolution.y), 1.0);
+  vec2 p = (uv - 0.5) * aspect;
+  float r = length(p);
+  if (foldMode == 4) {
+    float mask = smoothstep(0.22, 0.34, length((vUv - 0.5) * aspect));
+    if (mask == 0.0) return glassTap(frame, uv, disp);
+    // Droste Infinite Portal. Translate in log radius, rotate the unit ray
+    // directly (no angular branch cut), then exponentiate back to the scene.
+    float depth = log(max(r, 1e-4) / 0.22) / 0.42 + 0.32 + 0.052 * sin(uTime * 0.37);
+    float layer = floor(depth), phase = fract(depth);
+    float twist = 0.20 + 0.105 * sin(uTime * 0.23);
+    vec2 ray = turn(p / max(r, 1e-4), layer * twist + 0.06 * sin(uTime * 0.31));
+    vec2 echo = ray * (0.25 * min(aspect.x, 1.0) * exp(0.42 * phase));
+    float rim = exp(-980.0 * (phase - 0.94) * (phase - 0.94));
+    rim *= 1.0 - smoothstep(0.97, 1.0, phase);
+    vec2 fringe = disp + ray / aspect * (0.0024 * rim);
+    vec3 portal = glassTap(frame, 0.5 + echo / aspect, fringe);
+    // Crossfade into the adjacent scale before wrapping. Both sides of the
+    // boundary then land on the same ray, at exactly the same magnification.
+    if (phase > 0.88) {
+      vec2 next = turn(echo, twist) * exp(-0.42);
+      vec3 inner = glassTap(frame, 0.5 + next / aspect, fringe);
+      portal = mix(portal, inner, smoothstep(0.88, 1.0, phase));
+    }
+    portal += rim * (0.018 + 0.12 * portal) * vec3(0.58, 0.88, 1.0);
+    if (mask < 1.0) portal = mix(glassTap(frame, uv, disp), portal, mask);
+    return portal;
+  }
+  if (foldMode == 5) {
+    // Liquid IMAX Fisheye Dome. Map the diagonal to a 180-degree dome
+    // with stereographic half-angle projection. Keep the corners pinned.
+    float radius = clamp(2.0 * r / length(aspect), 1e-4, 1.0);
+    float scale = tan(0.78539816 * radius) / radius;
+    scale *= 0.84 + 0.16 * radius * radius;
+    float edge = smoothstep(0.44, 1.0, radius);
+    float breath = sin(8.0 * radius - uTime * 0.48 + 1.6 * sin(4.0 * p.y + uTime * 0.29));
+    scale += 0.027 * edge * (1.0 - radius) * breath;
+    vec2 fringe = (uv - 0.5) * (0.0042 * edge * edge);
+    return glassTap(frame, 0.5 + (uv - 0.5) * scale, disp + fringe);
+  }
+  return glassTap(frame, uv, disp);
+}
+
+// Keep the comparison wipe and the magnifier registered to screen space.
+vec3 sampleBlit(vec2 uv, int foldMode) {
   vec2 cUv = clamp(uv, 0.001, 0.999);
-  vec3 raw = texture2D(uRawScene, cUv).rgb * (1.0 - (uBlendMode > 0.5 ? 0.0 : 0.21) * smoothstep(0.16, 0.7, length(cUv - 0.5)));
+  vec3 raw = lensTap(uRawScene, cUv, vec2(0.0), foldMode) * (1.0 - (uBlendMode > 0.5 ? 0.0 : 0.21) * smoothstep(0.16, 0.7, length(cUv - 0.5)));
   if (uLoupeOn > 0.5) {
     float aspect = uResolution.x / max(1.0, uResolution.y);
     vec2 dp = (cUv - uLoupeCenter) * vec2(aspect, 1.0);
@@ -560,11 +659,7 @@ vec3 sampleBlit(vec2 uv) {
       float rn = r / rad;
       vec2 lensUv = clamp(uLoupeCenter + (dp * (0.90 + 0.10 * rn * rn)) / vec2(aspect, 1.0), 0.001, 0.999);
       vec2 disp = (dp / max(r, 1e-4)) * (0.0032 * rn * rn) / vec2(aspect, 1.0);
-      vec3 filt = vec3(
-        texture2D(uFiltered, clamp(lensUv + disp, 0.001, 0.999)).r,
-        texture2D(uFiltered, lensUv).g,
-        texture2D(uFiltered, clamp(lensUv - disp, 0.001, 0.999)).b
-      );
+      vec3 filt = lensTap(uFiltered, lensUv, disp, foldMode);
       float rimCoat = smoothstep(0.84, 1.0, rn);
       filt += vec3(0.14, 0.24, 0.30) * rimCoat * 0.42;
       float edgeMask = 1.0 - smoothstep(rad - 0.004, rad, r);
@@ -572,12 +667,14 @@ vec3 sampleBlit(vec2 uv) {
     }
     return raw;
   }
-  vec3 filt = texture2D(uFiltered, cUv).rgb;
+  vec3 filt = lensTap(uFiltered, cUv, vec2(0.0), foldMode);
   float mixT = uBlendMode > 0.5
     ? clamp(1.0 - uSplitX + 0.045 * sin(uTime * 0.48 + length(cUv - 0.5) * 4.5), 0.0, 1.0)
     : step(uSplitX, cUv.x);
   return mix(raw, filt, mixT);
 }
+
+vec3 sampleBlit(vec2 uv) { return sampleBlit(uv, 0); }
 
 vec3 rotateHue(vec3 col, float angle) {
   float c = cos(angle), s = sin(angle);
@@ -587,8 +684,8 @@ vec3 rotateHue(vec3 col, float angle) {
 }
 
 void main() {
-  vec3 col = sampleBlit(vUv);
   int foldMode = int(floor(uPrismFold + 0.5));
+  vec3 col = sampleBlit(vUv, foldMode);
   if (foldMode == 1 || foldMode == 2) {
     float aspect = uResolution.x / max(1.0, uResolution.y);
     vec2 p = (vUv - 0.5) * vec2(aspect, 1.0);

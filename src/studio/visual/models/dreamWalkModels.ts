@@ -155,6 +155,7 @@ function surface(kind:'stone'|'brass'|'oak'|'dock'|'tile', tint:number, random:(
 }
 
 const noise = `
+float bearingAngle(vec2 q){return dot(q,q)<1e-12?0.:atan(q.y,q.x);}
 float hash(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.103,.0973));a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
@@ -274,7 +275,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   function shader(fragment:string, vertex='', mode:'solid'|'alpha'|'add'='add', varyings=''){
     return new THREE.ShaderMaterial({uniforms:{t:time,H:warmth,loss,haze},transparent:mode!=='solid',depthWrite:mode==='solid',
       side:THREE.DoubleSide,blending:mode==='add'?THREE.AdditiveBlending:THREE.NormalBlending,
-      vertexShader:`uniform float t,loss; varying vec2 v; varying vec3 p; varying float dist; ${varyings}
+      vertexShader:`uniform float t,H,loss; varying vec2 v; varying vec3 p; varying float dist; ${varyings}
         void main(){v=uv;p=position; ${vertex}
         vec4 mv=modelViewMatrix*vec4(p,1.); dist=length(mv.xyz);gl_Position=projectionMatrix*mv;}`,
       fragmentShader:`uniform float t,H,loss; uniform vec3 haze; varying vec2 v; varying vec3 p; varying float dist; ${varyings}
@@ -321,9 +322,11 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
       const phase=rand(), seed=rand(), radius=rand();
       if(local) {
         const centre=lampCentres[i%lampCentres.length], angle=tau*seed;
-        const r=.25+1.52*radius*radius;
-        coords.push(centre.x+r*cos(angle),centre.y-1.11,centre.z+r*sin(angle));
-        seeds.push(phase,(seed*31.7)%1);
+        // Reserve half the bedside dust for a slow convection layer just outside the linen.
+        const close=hub && centre.x<0 && i%4===1;
+        const r=close?.59+.31*radius:.25+1.52*radius*radius;
+        coords.push(centre.x+r*cos(angle),centre.y-(close?.19:1.11),centre.z+r*sin(angle));
+        seeds.push(phase,(seed*31.7)%1+(close?1:0));
       } else {
         const z=hub?(radius-.5)*63:radius*65-9;
         const x=(seed-.5)*(hub?63:36);
@@ -345,15 +348,16 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
       float r=length(gl_PointCoord-.5)*2.;
       float core=exp(-r*r*${trails?'7.':'16.'})+.24*pow(max(0.,1.-r),2.);
       vec3 warm=mix(vec3(.51,.68,1.),vec3(1.7,.88,.26),H);
-      vec3 pigment=${local?'warm':trails?'mix(vec3(.28,.65,1.3),mix(warm,vec3(1.4),.46),step(.43,v.y))'
+      vec3 pigment=${local?'mix(warm,vec3(1.6,.79,.24),step(1.,v.y)*.68)':trails?'mix(vec3(.28,.65,1.3),mix(warm,vec3(1.4),.46),step(.43,v.y))'
         :'mix(vec3(.52,.67,1.5),warm,step(.76,v.y))'};
       float fade=smoothstep(.0,.13,v.x)*(1.-smoothstep(.72,1.,v.x));
       float glint=.72+.27*sin(t*.58+v.y*83.);
       gl_FragColor=vec4(pigment,core*fade*glint*tail*exp(-dist*${local?'.11':'.034'})*smoothstep(.14,.68,dist));`,
-      `v.x=fract(v.x+t*(.68+.54*v.y)*${local?'.034':trails?'.017':'.008'});
-       p.y+=v.x*${local?'2.1':trails?'19.':'11.'};
+      `float nearby=step(1.,v.y);
+       v.x=fract(v.x+t*(.68+.54*v.y)*${local?'.034':trails?'.017':'.008'});
+       p.y+=v.x*${local?'mix(2.1,1.18,nearby)':trails?'19.':'11.'};
        float angle=v.y*83.+v.x*${trails?'13.':'4.'}+t*.12;
-       p.xz+=vec2(sin(angle),cos(1.3*angle))*${local?'.19':trails?'.44':'1.23'};
+       p.xz+=vec2(sin(angle),cos(1.3*angle))*${local?'mix(.19,.063,nearby)':trails?'.44':'1.23'};
        float distanceToEye=length((modelViewMatrix*vec4(p,1.)).xyz);
        tail=${trails?'1.-float(gl_VertexID%9)*.103':'1.'};
        gl_PointSize=clamp(${local?'18.':trails?'66.':'74.'}*(.58+v.y)/max(.1,distanceToEye),${trails?'2.8':'2.'},${local?'9.':'7.'});`,
@@ -379,9 +383,25 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     }
   }
   function kitchen(g:THREE.Group) {
-    const steam=shader(`float a=sin(v.x*3.14159)*sin(v.y*3.14159);
-      gl_FragColor=vec4(1.,.88,.75,a*a*(.12+.46*n(vec2(v.x*3.,v.y*5.-t*1.1))));`,
-      'p.x+=v.y*.116*sin(p.x*3.+v.y*8.-t*1.6);p.z+=v.y*.08*cos(t+v.y*7.);');
+    // Paired filaments. UV offsets keep the four plumes independent after world batching.
+    const steam=shader(`
+      float heat=smoothstep(.18,.9,H);
+      float curl=v.y*10.-t*1.55+phase;
+      float x=(v.x-.5)*2.+.17*sin(curl*1.6);
+      float vapour=exp(-x*x*6.)*(.44+.56*n(vec2(x*1.5+phase,v.y*8.-t*1.4)));
+      float fade=smoothstep(0.,.09,v.y)*(1.-smoothstep(.21,1.,v.y));
+      vec3 tint=mix(vec3(.39,.64,1.),vec3(1.,.82,.62),heat);
+      gl_FragColor=vec4(tint,vapour*fade*(.135+.42*heat));`,`
+      float heat=smoothstep(.18,.9,H);
+      phase=floor(v.x*.5)*2.37;v.x=mod(v.x,2.);
+      float curl=v.y*10.-t*1.55+phase;
+      vec3 across=vec3(normal.z,0.,-normal.x);
+      p-=across*(v.x-.5)*.24;
+      p.y-=v.y*.43*(1.-heat);
+      p.xz+=(.022+.077*v.y)*vec2(sin(curl),cos(curl*.84));
+      p+=transpose(mat3(viewMatrix))[0]*(v.x-.5)*(.11+.19*v.y)*(.52+.48*heat);`,
+      'add','varying float phase;');
+    steam.forceSinglePass=true;
     const leg=[[.044,0],[.06,.044],[.042,.105],[.053,.45],[.074,.52],[.046,.59],[.083,.69],[.069,.78],[.069,.91]];
     bevel(g,oak,2.52,.105,1.24,0,.922,0); bevel(g,oak,2.28,.15,1,0,.806,0);
     ring(g,stone,3.35,.24,0,2.5,-1.7,PI); ring(g,brass,3.05,.07,0,2.5,-1.7,PI); ring(g,gold,2.97,.016,0,2.5,-1.7,PI);
@@ -395,7 +415,11 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
       spin(g,tile,x,.975,0,[[0,0],[.092,0],[.11,.03],[.117,.213],[.121,.23],[.108,.23],[.097,.03],[0,.03]]);
       put(g,dark,new THREE.CircleGeometry(.108,32),x,1.17,0).rotation.x=-PI/2; ring(g,dark,.115,.008,x,1.205,0,tau-.23).rotation.x=PI/2;
       ring(g,tile,.064,.016,x+s*.118,1.086,0).scale.y=1.2; ball(g,dark,.013,x+.034,1.201,.11);
-      put(g,steam,new THREE.PlaneGeometry(.24,.81,8,26),x,1.593,0);
+      for(const k of sides){
+        const ribbon=new THREE.PlaneGeometry(.24,.81,1,32),uv=ribbon.attributes.uv;
+        for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)+3+s*2+k);
+        put(g,steam,ribbon,x,1.583,0);
+      }
       const seat=group(g,s*1.54,0,-.22+s*.18,-s*1.12+.16);
       bevel(seat,oak,.66,.095,.62,0,.51,0); bevel(seat,oak,.69,.14,.08,0,1.38,-.3);
       for(const k of sides) for(const j of sides) spin(seat,oak,.254*k,0,.245*j,leg,12).scale.set(.64,.56,.64);
@@ -405,6 +429,30 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     const slice=new THREE.Shape(); slice.moveTo(-.1,-.12); slice.lineTo(-.1,.04); slice.bezierCurveTo(-.18,.16,.18,.16,.1,.04); slice.lineTo(.1,-.12);
     put(g,oak,new THREE.ExtrudeGeometry(slice,{depth:.027,bevelSize:.009,bevelThickness:.006,bevelSegments:2}),0,1.01,.14).rotation.x=-PI/2;
     wire(g,brass,.012,[.32,1,.32],[.36,.989,.2],[.4,1,.07]); ball(g,brass,.042,.4,1,.04).scale.set(1,.27,1.65);
+    // A blown amber votive behind the plate. Bake the short throw into a
+    // feathered pool to avoid another point light on every surface in the biome.
+    const candle=group(g,0,.975,-.206);
+    const flicker='float fire=.91+.054*sin(t*7.1)+.035*sin(t*13.7+sin(t*3.8));';
+    const glass=shader(`${flicker}
+      float ribs=pow(.5+.5*cos(v.x*100.531),6.);
+      float glow=exp(-abs(v.y-.51)*5.)*fire;
+      gl_FragColor=vec4(vec3(1.,.26,.032)*(.42+glow*1.9+ribs*.55),.31+.22*ribs+.24*glow);`,'','alpha');
+    glass.side=THREE.FrontSide;
+    spin(candle,glass,0,0,0,[[.076,.016],[.093,.044],[.1,.11],[.091,.204],[.085,.229]],32);
+    for(const y of [.018,.228])ring(candle,brass,y<.1?.079:.086,.007,0,y,0).rotation.x=PI/2;
+    put(candle,tile,new THREE.CylinderGeometry(.065,.07,.07,24),0,.036,0);
+    put(candle,dark,new THREE.CylinderGeometry(.004,.004,.026,6),0,.08,0);
+    const flame=shader(`${flicker}
+      vec3 c=mix(vec3(5.,3.2,1.1),vec3(2.4,.36,.025),v.y);
+      gl_FragColor=vec4(c*fire*(.58+.65*H),1.);`,
+      `${flicker}p.y+=.13*v.y*(fire-.91);p.x+=v.y*v.y*(.012*sin(t*4.3)+.006*sin(t*9.));`,'solid');
+    spin(candle,flame,0,.084,0,[[.004,0],[.021,.021],[.023,.047],[.014,.078],[.006,.108],[0,.14]],16);
+    const pool=shader(`${flicker}
+      vec2 q=2.*v-1.;float r=dot(q,q);
+      float falloff=(exp(-r*4.)+.64*exp(-r*19.))*(1.-smoothstep(.73,1.,r));
+      gl_FragColor=vec4(1.5,.41,.057,falloff*fire*(.28+.57*H));`);
+    pool.forceSinglePass=true;
+    put(candle,pool,new THREE.PlaneGeometry(1.54,.79),0,.001,0).rotation.x=-PI/2;
     spin(g,brass,0,2.61,0,[[.37,0],[.29,.1],[.06,.23],[.013,.27],[.013,3.13]]);
     ball(g,shade,.14,0,2.57,0); lamp(g,0,2.41,0);
   }
@@ -434,38 +482,118 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
       ball(g,rim,.117,s*1.13,.088,.24).scale.z=1.45;
     }
     spin(g,china,0,0,.78,[[0,0],[.33,0],[.29,.09],[.145,.2],[.13,.7],[.49,.89],[.53,1],[.49,1.04],[.39,.92],[0,.84]]);
-    wire(g,rim,.026,[0,.99,.31],[0,1.26,.32],[0,1.28,.56],[0,1.17,.57]); batch(g);
-    const silk=shader(`float fin=step(1.5,v.x); float mottling=n(v*vec2(9.,6.));
-      vec3 c=mix(vec3(1.,.25,.055),vec3(1.,.87,.57),smoothstep(.56,.62,mottling));
-      float rim=pow(1.-min(1.,abs(facing)),2.4);
-      float nacre=.5+.5*sin(v.x*12.+facing*6.+t*.42);
-      vec3 pearl=mix(vec3(1.,.87,.69),vec3(.68,.87,1.),nacre);
-      c+=mix(pearl,vec3(1.45,.75,.19),H*(.74-.46*nacre))*(rim*.84+.15*fin);
-      if(v.x>3.5)c=vec3(.015);gl_FragColor=vec4(c*(1.15+.35*p.y),(.91-fin*(.42+.17*sin(v.y*49.)))*(1.-loss));`,
-      `p.z+=.16*pow(max(0.,.42-p.x),2.)*sin(t*3.2+p.x*5.+float(gl_InstanceID));
-       p=(instanceMatrix*vec4(p,1.)).xyz;
-       vec3 viewNormal=normalize(normalMatrix*mat3(instanceMatrix)*normal);
-       facing=dot(viewNormal,normalize(-(modelViewMatrix*vec4(p,1.)).xyz));`,'alpha','varying float facing;');
+    const tap=brass.clone();
+    wire(g,tap,.026,[0,.99,.31],[0,1.26,.32],[0,1.28,.56],[0,1.17,.57]); batch(g);
+    const iridescence=`
+      float heat=smoothstep(.18,.9,H);
+      float rim=pow(1.-clamp(abs(facing),0.,1.),2.3);
+      float nacre=.5+.5*cos(facing*8.+flank.x*12.+t*.42);
+      vec3 opal=mix(vec3(.33,1.,1.4),vec3(.84,.59,1.35),nacre);
+      vec3 gleam=mix(opal,vec3(1.65,.78,.21),heat*(.89-.51*nacre));
+      float erosion=flank.x+.18*(n(flank.xy*15.+flank.z)-.5)+.92-1.5*loss;`;
+    const swim=`
+      float id=float(gl_InstanceID);
+      flank=vec3(p.xy,id*2.39996);
+      // A travelling wave starts behind the eyes. Transport the normal by
+      // the inverse transpose of the lateral shear so the rim follows the bend.
+      float d=max(.31-p.x,0.);
+      float beat=t*(3.52+.47*sin(id*1.7))+flank.z;
+      float wave=beat-5.2*d;
+      float amp=.192*d*d;
+      float slope=amp*5.2*cos(wave)-.384*d*sin(wave);
+      p.z+=amp*sin(wave);
+      if(v.x>1.5 && v.x<3.5){
+        float reach=v.x-2.;
+        p.y+=reach*reach*.038*sin(beat-3.1*reach+v.y*2.);
+      }
+      vec3 bent=vec3(normal.x-slope*normal.z,normal.yz);
+      vec3 axis=normalMatrix*mat3(instanceMatrix)*bent;
+      p=(instanceMatrix*vec4(p,1.)).xyz;
+      vec3 eye=-(modelViewMatrix*vec4(p,1.)).xyz;
+      facing=dot(axis,eye)/max(.000001,length(axis)*length(eye));`;
+    const fishVaryings='varying float facing; varying vec3 flank;';
+    const scales=shader(iridescence+`
+      vec2 grid=flank.xy*vec2(23.,31.);
+      float lod=1.-smoothstep(.2,.82,length(fwidth(grid)));
+      grid.x+=.5*mod(floor(grid.y),2.);
+      float scallop=length((fract(grid)-vec2(.65,.5))*vec2(.81,1.));
+      float pearl=exp(-abs(scallop-.48)*31.)*lod*(1.-smoothstep(.12,.29,flank.x));
+      float mottle=n(flank.xy*vec2(6.,9.)+flank.z);
+      vec3 patches=mix(vec3(.94,.107,.016),vec3(.87,.75,.58),smoothstep(.48,.57,mottle));
+      vec3 c=mix(patches*vec3(.61,.8,1.3),patches,heat)*(.78+2.25*flank.y);
+      c+=gleam*(rim*(.68+.62*heat)+.085*nacre+.17*pearl);
+      if(v.x>3.5)c=vec3(.012)+.67*gleam*exp(-length(v-vec2(4.32,.68))*24.);
+      if(erosion<0.)discard;
+      gl_FragColor=vec4(c+opal*exp(-erosion*39.),1.);`,swim,'solid',fishVaryings);
+    scales.side=THREE.FrontSide;
+    const silk=shader(iridescence+`
+      float reach=v.x-2.;
+      float vein=pow(.5+.5*cos(62.832*v.y+.62*sin(reach*4.)),6.);
+      float hem=exp(-min(1.-reach,min(v.y,1.-v.y))*49.);
+      vec3 c=mix(gleam,opal,.37)+gleam*(vein*.42+hem+.48*rim);
+      float alpha=.14+.25*(1.-reach)+.21*vein+.39*hem+.12*rim;
+      gl_FragColor=vec4(c,min(alpha,1.)*smoothstep(0.,.065,erosion));`,swim,'alpha',fishVaryings);
+    silk.forceSinglePass=true;
     const form=new THREE.Group(), body=new THREE.SphereGeometry(1,20,12), b=body.attributes.position;
     for(let i=0;i<b.count;i++){const x=b.getX(i), taper=.62+.38*sin(2*x+.7); b.setXYZ(i,x*.46,b.getY(i)*.146*taper,b.getZ(i)*.1*taper);}
-    body.computeVertexNormals(); put(form,silk,body);
+    body.computeVertexNormals(); put(form,scales,body);
     for(const s of [-1,0,1]){
       const fin=new THREE.PlaneGeometry(1,1,10,8), f=fin.attributes.position, uv=fin.attributes.uv;
       for(let i=0;i<f.count;i++){const u=uv.getX(i),v=2*uv.getY(i)-1; uv.setX(i,u+2);
         f.setXYZ(i,-u*(.24+.17*v*v),(.03+.18*u)*v+.03*u,u*.021*sin(v*13));}
+      fin.computeVertexNormals();
       const tail=put(form,silk,fin,s?.09:-.38,s?-.025:0,s*.074); tail.rotation.x=s*1.18;
-      if(s){tail.scale.setScalar(.54);const eye=ball(form,silk,.017,.32,.022,s*.064).geometry.attributes.uv;
+      if(s){tail.scale.setScalar(.54);const eye=ball(form,scales,.017,.32,.022,s*.064).geometry.attributes.uv;
         for(let i=0;i<eye.count;i++)eye.setX(i,4+eye.getX(i));}
     }
     batch(form);
-    const school=new THREE.InstancedMesh((form.children[0] as THREE.Mesh).geometry,silk,28), pose=new THREE.Object3D();
-    mirror.add(school); school.frustumCulled=false;
-    const ash=particles(root,320,4,4,.21,'vec3(.33,.56,.78)*loss'); ash.position.copy(mirror.position);
+    // The depth-writing bodies occlude far eyes and fins. Share one matrix
+    // upload between the opaque and translucent draws.
+    const [trunks,fans]=form.children as THREE.Mesh[];
+    const school=new THREE.InstancedMesh(trunks.geometry,scales,28), pose=new THREE.Object3D();
+    const fins=new THREE.InstancedMesh(fans.geometry,silk,school.count);
+    fins.instanceMatrix=school.instanceMatrix;
+    mirror.add(school,fins); school.frustumCulled=fins.frustumCulled=false;
+    school.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    // Keep the frame in place. Birth points follow the ellipse in mirror-local
+    // space, including the angled shrine beside the threshold stairs.
+    const frostAsh=shader(`
+      vec2 q=gl_PointCoord*2.-1.;
+      float turn=v.y*47.+t*.34;
+      q=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*q;
+      float dust=exp(-dot(q,q)*4.);
+      float facet=1.-smoothstep(.68,.95,abs(q.x)*1.92+abs(q.y));
+      float glint=.5+.5*cos(turn*5.);
+      float shard=step(.79,v.y);
+      float opacity=mix(dust*.59,facet*(.43+.56*glint)*(.56+.44*step(0.,q.x)),shard);
+      float fade=smoothstep(.0,.11,v.x)*(1.-smoothstep(.38,1.,v.x));
+      vec3 ice=mix(vec3(.35,.59,.97),vec3(.84,1.17,1.52),glint);
+      gl_FragColor=vec4(ice,opacity*fade*loss*exp(-dist*.067));`,`
+      v=vec2(fract(uv.x+t*(.092+.069*uv.y)),uv.y);
+      float turn=uv.y*47.+v.x*4.7;
+      p.y+=v.x*(1.12+uv.y);
+      p.xz+=v.x*vec2(.31*sin(turn),.24*cos(turn*.81));
+      float depth=length((modelViewMatrix*vec4(p,1.)).xyz);
+      gl_PointSize=clamp(mix(31.,63.,step(.79,v.y))/max(.1,depth),2.,21.);`);
+    const starts:number[]=[],seeds:number[]=[];
+    for(let i=0;i<320;i++){
+      const a=rand()*tau;
+      starts.push(1.16*cos(a),2.08+1.84*sin(a),.106);
+      seeds.push(rand(),rand());
+    }
+    const flakes=new THREE.BufferGeometry();
+    flakes.setAttribute('position',new THREE.Float32BufferAttribute(starts,3));
+    flakes.setAttribute('uv',new THREE.Float32BufferAttribute(seeds,2));
+    const ash=new THREE.Points(flakes,frostAsh);
+    ash.frustumCulled=false;mirror.add(ash);
+    tap.transparent=china.transparent=true;
     ticks.push(t=>{
-      mirror.visible=loss.value<1; ash.visible=loss.value>.01;
-      for(const m of [rim,china]) {m.transparent=true;m.opacity=1-loss.value;m.color.copy(m===rim?brass.color:tile.color).lerp(frost,loss.value);}
-      if(!mirror.visible)return;
-      for(let i=0;i<28;i++){
+      school.visible=fins.visible=glass.visible=tap.visible=china.visible=loss.value<1;
+      ash.visible=loss.value>.01;
+      tap.opacity=china.opacity=1-loss.value;
+      rim.color.copy(brass.color).lerp(frost,.52*loss.value);
+      if(!school.visible)return;
+      for(let i=0;i<school.count;i++){
         const r=2.7+i%6*.66,a=i*2.4+t*.71/r;
         pose.position.set(sin(a)*r,1.24+(i*7%13)*.38+.28*cos(t*.63+i),cos(a)*r+1);
         pose.rotation.set(0,a,.13*sin(i+t*.63),'YXZ'); pose.scale.setScalar(.48+.107*(i%6)); pose.updateMatrix(); school.setMatrixAt(i,pose.matrix);
@@ -493,7 +621,18 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
       bevel(g,brass,1,.258,.04,.82,y,.445); bevel(g,oak,.96,.223,.045,.82,y,.46); ball(g,brass,.05,.82,y,.53);
     }
     spin(g,brass,.9,1.044,-.15,[[0,0],[.22,0],[.23,.04],[.18,.08],[.07,.13],[.12,.24],[.046,.39],[.028,.45],[.028,1.17]]);
-    put(g,shade,pleat(.32,.54,.67,56,.068),.9,2.17,-.15);
+    const linen=shader(`
+      float heat=smoothstep(.18,.9,H);
+      float fold=.5+.5*cos(v.x*351.8584);
+      float light=exp(-9.*(v.y-.43)*(v.y-.43));
+      float seam=exp(-abs(min(v.y,1.-v.y)-.049)*170.);
+      vec2 thread=v*vec2(320.,107.);
+      float weave=(n(thread)-.5)*(1.-smoothstep(.45,2.,length(fwidth(thread))));
+      vec3 flax=mix(vec3(.21,.32,.49),vec3(.93,.34,.087),heat);
+      vec3 bulb=mix(vec3(.65,.66,.57),vec3(2.6,1.46,.56),heat);
+      vec3 c=(flax+bulb*light)*(.58+.42*fold+.21*weave-.32*seam);
+      gl_FragColor=vec4(mix(c,haze,smoothstep(7.,38.,dist)),1.);`,'','solid');
+    put(g,linen,pleat(.32,.54,.67,56,.068),.9,2.17,-.15);
     for(const [r,y] of [[.527,1.835],[.31,2.505]]) ring(g,brass,r,.016,.9,y,-.15).rotation.x=PI/2;
     for(let j=0;j<19;j++) ball(g,brass,.011,1.22,1.52+j*.019,0);
     ball(g,gold,.024,1.22,1.5,0); lamp(g,.9,1.8,-.15);
@@ -502,6 +641,24 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
       wire(g,brass,.005,[.67+s*.17,1.09,.32],[.67+s*.16,1.06,.22],[.67-s*.09,1.059,.21]);
     }
     wire(g,brass,.006,[.65,1.09,.33],[.67,1.1,.33],[.69,1.09,.33]);
+    const clock=group(g,.414,1.227,.034,-.14);
+    put(clock,brass,new THREE.CylinderGeometry(.147,.147,.089,36)).rotation.x=PI/2;
+    put(clock,tile,new THREE.CircleGeometry(.128,36),0,0,.046);
+    ring(clock,brass,.132,.011,0,0,.048);
+    for(let i=0;i<12;i++){
+      const a=i*PI/6;
+      bevel(clock,dark,.007,i%3?.014:.026,.004,.106*sin(a),.106*cos(a),.05).rotation.z=-a;
+    }
+    for(const s of sides){
+      const hand=group(clock,0,0,.056);hand.rotation.z=s*1.04;
+      const length=s<0?.094:.062;
+      bevel(hand,dark,.011,length,.005,0,length/2,0);
+      ball(clock,brass,.069,s*.091,.137,0).scale.y=.61;
+      ball(clock,brass,.012,s*.103,.18,0);
+      bevel(clock,brass,.024,.077,.037,s*.088,-.146,0).rotation.z=s*.37;
+    }
+    ball(clock,brass,.014,0,0,.06);
+    wire(clock,brass,.007,[-.052,.15,0],[-.045,.205,0],[0,.22,0],[.045,.205,0],[.052,.15,0]);
     spin(g,clear,1.18,1.05,.26,[[0,0],[.08,0],[.097,.24],[.089,.24],[.078,.155],[0,.155]]);
     put(g,drape,new THREE.PlaneGeometry(4.5,4.2,68,24),0,2.17,-1);
   }
@@ -530,10 +687,10 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
       bevel(g,brass,.09,6.55,.14,1.43*s,5.22,.42);
     }
     bevel(g,stone,4.88,.75,1.18,0,8.85,0,.1); bevel(g,brass,4.68,.083,1.19,0,8.59,0);
-    const light=shader(`vec2 q=v-.5;float ray=n(vec2(atan(q.y,q.x+1e-5)*18.,t*.38));
+    const light=shader(`vec2 q=v-.5;float ray=n(vec2(bearingAngle(q)*18.,t*.38));
       float a=max(0.,1.-length(q)*1.62);gl_FragColor=vec4(vec3(1.,.87,.66)*(2.+ray+a*5.+sin(t*.72)*.44),1.);`,'','solid');
     put(g,light,new THREE.PlaneGeometry(2.93,6.6),0,5.28,.19);
-    put(g,shader(`vec2 q=v-.5;float rays=n(vec2(atan(q.y,q.x+1e-5)*22.,t*.32));
+    put(g,shader(`vec2 q=v-.5;float rays=n(vec2(bearingAngle(q)*22.,t*.32));
       gl_FragColor=vec4(1.,.91,.73,pow(max(0.,1.-2.*length(q)),2.)*(.65+rays));`),new THREE.PlaneGeometry(13,15),0,5,.82);
   }
   function landmark(id:DreamLandmarkId,label:string,cue:string,x:number,z:number,lookAt:THREE.Vector3,accentHex:number) {
@@ -565,7 +722,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
       float r=length(q);
       float line=abs(r-4.19);
       float arc=(exp(-line*43.)+.36*exp(-abs(r-4.31)*61.))*(1.-smoothstep(1.1,1.8,q.x));
-      float etch=abs(fract(atan(q.x,q.y)*31.+.5)-.5);
+      float etch=abs(fract(bearingAngle(q.yx)*31.+.5)-.5);
       arc+=.38*exp(-etch*13.)*smoothstep(4.32,4.36,r)*(1.-smoothstep(4.4,4.51,r))*(1.-q.x*.56);
       float shaft=exp(-q.x*28.)*smoothstep(2.6,3.2,q.y)*(1.-smoothstep(5.5,6.6,q.y));
       float arrow=abs(q.y+1.76*q.x-7.18);
@@ -735,7 +892,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     // footprint keeps the thin edges legible as the viewer moves underneath.
     const dial=shader(`
       float r=length(p.xy)-1.;
-      float a=atan(p.y,p.x)/6.2831853;
+      float a=bearingAngle(p.xy)/6.2831853;
       float pixel=max(.0004,fwidth(r));
       float rule=1.-smoothstep(.00025,.00072+pixel*.82,abs(r));
       float bevel=1.-smoothstep(.00012,.00049+pixel*.69,abs(r-.005));
@@ -826,7 +983,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     const prism=shader(`
       vec3 fc=cross(dFdx(p),dFdy(p));
       vec3 facet=dot(fc,fc)>1e-12?normalize(fc):vec3(0.,1.,0.);
-      vec3 eye=normalize(cameraPosition-p);
+      vec3 eye=(cameraPosition-p)/max(.00001,length(cameraPosition-p));
       vec3 ray=reflect(-eye,facet);
       float fresnel=pow(1.-clamp(abs(dot(facet,eye)),0.,1.),2.);
       float edge=min(min(v.x,v.y),1.-v.x-v.y);

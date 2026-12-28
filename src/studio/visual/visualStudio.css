@@ -90,6 +90,8 @@
   gap: 8px;
   padding: 6px 10px;
   max-width: calc(100vw - 24px);
+  overflow-x: auto;
+  scrollbar-width: none;
   background: rgba(8, 10, 16, 0.84);
   backdrop-filter: blur(14px);
   border: 1px solid rgba(235, 190, 126, 0.24);

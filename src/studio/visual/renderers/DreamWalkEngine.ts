@@ -116,7 +116,7 @@ export class DreamWalkEngine {
   private intensity01 = 0.82;
   private splitX = 0.0;
   private blendModeOn = false;
-  private prismFold: 0 | 1 | 2 | 3 = 0;
+  private prismFold: 0 | 1 | 2 | 3 | 4 | 5 = 0;
   private loupeOn = false;
   private loupeRadius = 0.285;
   private readonly loupeTarget = new THREE.Vector2(0.5, 0.5);
@@ -510,12 +510,12 @@ export class DreamWalkEngine {
     return this.atmosphereFx.getMode();
   }
 
-  setPrismFold(mode: 0 | 1 | 2 | 3): void {
+  setPrismFold(mode: 0 | 1 | 2 | 3 | 4 | 5): void {
     this.prismFold = mode;
     this.blitMat.uniforms.uPrismFold.value = mode;
   }
 
-  getPrismFold(): 0 | 1 | 2 | 3 {
+  getPrismFold(): 0 | 1 | 2 | 3 | 4 | 5 {
     return this.prismFold;
   }
 

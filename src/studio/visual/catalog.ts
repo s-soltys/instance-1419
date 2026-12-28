@@ -23,7 +23,7 @@ export interface TrippyLabRecipe {
   intensity: number;
   warmthPct: number;
   atmosphereFx?: DreamAtmosphereFxId;
-  prismFold?: 0 | 1 | 2 | 3;
+  prismFold?: 0 | 1 | 2 | 3 | 4 | 5;
   camRigMode?: 'eye' | 'levitate' | 'aerial';
   chromaDrift?: boolean;
   dreamWarp?: boolean;
@@ -333,6 +333,33 @@ export const TRIPPY_LAB_RECIPES: readonly TrippyLabRecipe[] = [
     cosmicSpectral: 'ultraviolet_x',
     note: 'Twin helical synchrotron plasma jets erupting along the black hole spin axis in ultraviolet X-ray emission over 18,000 real stars.',
   },
+  {
+    rank: 23,
+    tag: '23 · DROSTE INFINITE PORTAL',
+    title: 'Recursive Library of 1,417 Watches',
+    stageId: 'dream_hub',
+    variant: 'h',
+    filter: 'abyssal_stargate',
+    intensity: 0.9,
+    warmthPct: 90,
+    atmosphereFx: 'memory_frames',
+    prismFold: 4,
+    note: 'Log-polar conformal Droste recursion spiraling 52 submerged library towers and glowing watch cylinders around a navigable mirror core.',
+  },
+  {
+    rank: 24,
+    tag: '24 · IMAX FISHEYE CONSERVATORY',
+    title: '180° Planetarium Dome & Sky Wormhole',
+    stageId: 'dream_hub',
+    variant: 'e',
+    filter: 'stained_glass_caustics',
+    intensity: 0.9,
+    warmthPct: 90,
+    atmosphereFx: 'portal_vortex',
+    prismFold: 5,
+    camRigMode: 'levitate',
+    note: 'Curved 180° Zeiss fisheye planetarium lens bending arched conservatory glass & stained-glass underwater caustics around the Horizon Wormhole.',
+  },
 ] as const;
 
 export interface CinemaTourChapter {
@@ -349,7 +376,7 @@ export interface CinemaTourChapter {
   intensity?: number;
   warmthPct?: number;
   atmosphereFx?: DreamAtmosphereFxId;
-  prismFold?: 0 | 1 | 2 | 3;
+  prismFold?: 0 | 1 | 2 | 3 | 4 | 5;
   chromaDrift?: boolean;
   dreamWarp?: boolean;
   cosmicSpectral?: CosmicSpectralMode;
@@ -526,11 +553,13 @@ export const DREAM_ATMOSPHERE_FX: ReadonlyArray<{ id: DreamAtmosphereFxId; label
   { id: 'portal_vortex', label: 'Atmos: ◎ Horizon Wormhole' },
 ];
 
-export const DREAM_PRISM_MODES: ReadonlyArray<{ id: 0 | 1 | 2 | 3; label: string }> = [
+export const DREAM_PRISM_MODES: ReadonlyArray<{ id: 0 | 1 | 2 | 3 | 4 | 5; label: string }> = [
   { id: 0, label: 'Lens: Normal' },
   { id: 1, label: 'Lens: ◈ 3-Fold Prism' },
   { id: 2, label: 'Lens: ✳ 6-Fold Mandala' },
   { id: 3, label: 'Lens: ⇅ Escher Horizon' },
+  { id: 4, label: 'Lens: ✦ Droste Portal' },
+  { id: 5, label: 'Lens: ◎ IMAX Fisheye' },
 ];
 
 export interface OpusCuratedPreset {
