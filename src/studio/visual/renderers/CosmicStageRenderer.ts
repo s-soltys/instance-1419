@@ -381,6 +381,12 @@ export class CosmicStageRenderer {
     this.renderer.render(this.scene, this.camera);
   };
 
+  captureSnapshotDataUrl(): string | null {
+    if (this.disposed || !this.active) return null;
+    this.renderer.render(this.scene, this.camera);
+    return this.renderer.domElement.toDataURL('image/png');
+  }
+
   dispose(): void {
     if (this.disposed) return;
     this.setActive(false);

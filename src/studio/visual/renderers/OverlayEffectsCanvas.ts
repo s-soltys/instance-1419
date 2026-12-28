@@ -5,7 +5,9 @@ export type OverlayEffectKind =
   | 'dream_motes_warm'
   | 'dream_motes_whisper'
   | 'dream_motes_halo'
+  | 'dream_motes_psychedelic'
   | 'overseer_zeiss_glass'
+  | 'sibling_quantum_ribbon'
   | 'sky_zeiss'
   | 'sky_solar_brass'
   | 'sky_zeiss_brass_ticks'
@@ -165,8 +167,14 @@ export class OverlayEffectsCanvas {
       case 'dream_motes_halo':
         this.drawDreamMotes(c, w, h, true, 0.62);
         break;
+      case 'dream_motes_psychedelic':
+        this.drawDreamPsychedelicAura(c, w, h);
+        break;
       case 'overseer_zeiss_glass':
         this.drawOverseerZeissGlass(c, w, h);
+        break;
+      case 'sibling_quantum_ribbon':
+        this.drawSiblingQuantumRibbon(c, w, h);
         break;
       case 'sky_zeiss':
       case 'sky_solar_brass':
@@ -250,6 +258,137 @@ export class OverlayEffectsCanvas {
         c.stroke();
       }
     }
+    c.restore();
+  }
+
+  private drawDreamPsychedelicAura(c: CanvasRenderingContext2D, w: number, h: number): void {
+    // Living bioluminescent watercolor wisps & rising iridescent bokeh softly framing the left portrait
+    const t = this.elapsed;
+    const warm = this.warmth01;
+    const voiceBoost = 1 + this.voiceLevel * 0.45;
+    this.drawDreamMotes(c, w, h, true, 0.72);
+
+    c.save();
+    c.globalCompositeOperation = 'screen';
+    const plumes: Array<[number, number, number, string]> = [
+      [
+        w * 0.16 + Math.sin(t * 0.34) * 28,
+        h * 0.28 + Math.cos(t * 0.27) * 22,
+        h * 0.34 * voiceBoost,
+        warm > 0.45 ? 'rgba(188, 92, 232, 0.14)' : 'rgba(84, 152, 245, 0.15)',
+      ],
+      [
+        w * 0.42 + Math.cos(t * 0.29) * 24,
+        h * 0.72 + Math.sin(t * 0.31) * 18,
+        h * 0.32 * voiceBoost,
+        warm > 0.45 ? 'rgba(246, 158, 86, 0.14)' : 'rgba(92, 214, 236, 0.14)',
+      ],
+      [
+        w * 0.28 + Math.sin(t * 0.22 + 1.8) * 32,
+        h * 0.50 + Math.cos(t * 0.25 + 0.9) * 26,
+        h * 0.38,
+        warm > 0.45 ? 'rgba(92, 206, 204, 0.085)' : 'rgba(148, 126, 240, 0.11)',
+      ],
+    ];
+    for (const [px, py, rad, col] of plumes) {
+      const g = c.createRadialGradient(px, py, rad * 0.08, px, py, rad);
+      g.addColorStop(0, col);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.fillRect(0, 0, w * 0.66, h);
+    }
+
+    // Subtle iridescent silk breathing arcs curving around the portrait's edge
+    for (let k = 0; k < 3; k++) {
+      c.beginPath();
+      const baseY = h * (0.24 + k * 0.26);
+      for (let x = 0; x <= w * 0.62; x += 22) {
+        const nx = x / (w * 0.62);
+        const y = baseY + Math.sin(nx * 5.2 + t * (0.38 + k * 0.11) + k * 1.7) * (24 + 14 * this.voiceLevel);
+        if (x === 0) c.moveTo(x, y);
+        else c.lineTo(x, y);
+      }
+      const fade = c.createLinearGradient(0, 0, w * 0.62, 0);
+      fade.addColorStop(0, 'rgba(0,0,0,0)');
+      fade.addColorStop(0.35, warm > 0.45 ? 'rgba(244, 180, 122, 0.18)' : 'rgba(128, 212, 250, 0.18)');
+      fade.addColorStop(0.7, warm > 0.45 ? 'rgba(192, 114, 240, 0.14)' : 'rgba(148, 140, 245, 0.14)');
+      fade.addColorStop(1, 'rgba(0,0,0,0)');
+      c.strokeStyle = fade;
+      c.lineWidth = 1.6;
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  private drawSiblingQuantumRibbon(c: CanvasRenderingContext2D, w: number, h: number): void {
+    // 14-light-minute relativistic carrier wave packet curving gracefully between Probe 1419 & 1420
+    const t = this.elapsed;
+    const x1 = w * 0.305;
+    const y1 = h * 0.445;
+    const x2 = w * 0.438;
+    const y2 = h * 0.365;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 1.15);
+
+    c.save();
+    c.globalCompositeOperation = 'screen';
+
+    // Calibrated Zeiss-mint phase-lock halo around Probe 1420 (upper right orb)
+    for (let i = 0; i < 2; i++) {
+      const r = Math.min(w, h) * (0.085 + i * 0.036 + 0.008 * pulse);
+      c.strokeStyle = i === 0 ? 'rgba(116, 226, 192, 0.38)' : 'rgba(244, 188, 118, 0.22)';
+      c.lineWidth = 1.1;
+      c.setLineDash(i === 0 ? [6, 8] : [2, 6]);
+      c.save();
+      c.translate(x2, y2);
+      c.rotate(t * (i === 0 ? 0.18 : -0.12));
+      c.beginPath();
+      c.arc(0, 0, r, 0, TAU);
+      c.stroke();
+      c.restore();
+    }
+    c.setLineDash([]);
+
+    // Triple braided harmonic carrier ribbons flowing from 1419 (gold) to 1420 (mint)
+    for (let strand = -1; strand <= 1; strand++) {
+      c.beginPath();
+      for (let i = 0; i <= 64; i++) {
+        const u = i / 64;
+        const bx = x1 + (x2 - x1) * u;
+        const by = y1 + (y2 - y1) * u - Math.sin(u * Math.PI) * h * 0.09;
+        const env = Math.sin(u * Math.PI);
+        const wave = Math.sin(u * 18 - t * 3.2 + strand * 1.4) * (10 + 14 * this.voiceLevel) * env;
+        const px = bx - wave * 0.42;
+        const py = by + wave * 0.9;
+        if (i === 0) c.moveTo(px, py);
+        else c.lineTo(px, py);
+      }
+      const grad = c.createLinearGradient(x1, y1, x2, y2);
+      grad.addColorStop(0, 'rgba(255, 190, 112, 0.65)');
+      grad.addColorStop(0.5, 'rgba(156, 232, 214, 0.48)');
+      grad.addColorStop(1, 'rgba(110, 224, 188, 0.72)');
+      c.strokeStyle = grad;
+      c.lineWidth = strand === 0 ? 1.8 : 0.9;
+      c.stroke();
+    }
+
+    // Traveling light-delay packet spark gliding across the 14-minute bridge
+    const p = (t * 0.28) % 1;
+    const sx = x1 + (x2 - x1) * p;
+    const sy = y1 + (y2 - y1) * p - Math.sin(p * Math.PI) * h * 0.09;
+    const sg = c.createRadialGradient(sx, sy, 0, sx, sy, 22);
+    sg.addColorStop(0, 'rgba(220, 255, 242, 0.92)');
+    sg.addColorStop(0.45, 'rgba(118, 226, 192, 0.34)');
+    sg.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = sg;
+    c.beginPath();
+    c.arc(sx, sy, 22, 0, TAU);
+    c.fill();
+
+    c.globalCompositeOperation = 'source-over';
+    c.font = '500 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+    c.fillStyle = 'rgba(146, 230, 206, 0.78)';
+    c.textAlign = 'center';
+    c.fillText('14.0 LIGHT-MIN · PHASE LOCK · 1419 ⇄ 1420', (x1 + x2) * 0.5, Math.min(y1, y2) - h * 0.10);
     c.restore();
   }
 

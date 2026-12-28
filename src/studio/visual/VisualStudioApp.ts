@@ -541,25 +541,29 @@ export class VisualStudioApp {
         }
       }
     } else if (this.stageId === 'sibling_comms') {
-      if (v === '0' || v === 'b' || v === 'c') {
+      if (v === '0' || v === 'b' || v === 'c' || v === 'd') {
         const opt = this.ensureOptics();
         this.mountOptics.classList.remove('is-hidden');
         opt.setAmbientDrift(true);
         opt.setActive(true);
       }
-      if (v === 'a' || v === 'b') {
+      if (v === 'a' || v === 'b' || v === 'd') {
         const cos = this.ensureCosmic();
         this.mountCosmic.classList.remove('is-hidden');
         cos.configure({
           subject: 'first_signal',
           mode: 'radio',
           frameAlignment: 'left',
-          transparentBg: v === 'b',
-          zeissTint: v === 'b' ? 0.22 : 0,
-          relayMintTint: v === 'b' ? 0.88 : 0,
+          transparentBg: v === 'b' || v === 'd',
+          zeissTint: v === 'b' || v === 'd' ? 0.22 : 0,
+          relayMintTint: v === 'b' || v === 'd' ? 0.88 : 0,
         });
         cos.setVoicePulseEnabled(this.voicePulse);
         cos.setActive(true);
+      }
+      if (v === 'd') {
+        this.overlayFx.setVoiceLevel(this.voicePulse ? 0.65 : 0);
+        this.overlayFx.setKind('sibling_quantum_ribbon');
       }
     } else if (spec.supportsWalk) {
       if (this.stageId === 'dream_hub' && v === '0') {
@@ -597,7 +601,13 @@ export class VisualStudioApp {
         this.overlayFx.setWarmth(this.humanityPct);
         this.overlayFx.setVoiceLevel(this.voicePulse ? 0.65 : 0);
         this.overlayFx.setKind(
-          v === 'a' ? 'dream_motes_warm' : v === 'b' ? 'dream_motes_whisper' : 'dream_motes_halo'
+          v === 'a'
+            ? 'dream_motes_warm'
+            : v === 'b'
+              ? 'dream_motes_whisper'
+              : v === 'c'
+                ? 'dream_motes_halo'
+                : 'dream_motes_psychedelic'
         );
       }
     } else if (this.stageId === 'sky_optics') {
@@ -770,6 +780,7 @@ export class VisualStudioApp {
       <button class="vs-dock-btn ${isPicked ? 'is-picked is-active' : ''}" data-act="pick" type="button" title="Star / Pick variant (P)">${isPicked ? '★ PICKED' : '☆ PICK'}</button>
       <button class="vs-dock-btn ${hasNote ? 'is-active' : ''}" data-act="note" type="button" title="Write note on this look (N)">${hasNote ? '✎ NOTE' : 'NOTE'}</button>
       <button class="vs-dock-btn is-icon ${this.linkCopiedText ? 'is-active' : ''}" data-act="copy-link" type="button" title="Copy shareable deep-link to this exact scene & filter">${this.linkCopiedText || 'LINK'}</button>
+      <button class="vs-dock-btn is-icon" data-act="snap" type="button" title="Download a full-res PNG snapshot of the live WebGL frame">SNAP</button>
       <button class="vs-dock-btn is-icon ${this.ambience.isEnabled() ? 'is-active' : ''}" data-act="sound" type="button" title="Toggle ambient D-Lydian space-dream drone">${this.ambience.isEnabled() ? '♪ ON' : '♪'}</button>
       <button class="vs-dock-btn is-icon" data-act="hide" type="button" title="Hide Studio UI (H)">HIDE</button>
     `;
@@ -784,6 +795,7 @@ export class VisualStudioApp {
     this.dockEl.querySelector('[data-act="pick"]')?.addEventListener('click', () => this.togglePick());
     this.dockEl.querySelector('[data-act="note"]')?.addEventListener('click', () => this.openModal('note'));
     this.dockEl.querySelector('[data-act="copy-link"]')?.addEventListener('click', () => this.copyDeepLink());
+    this.dockEl.querySelector('[data-act="snap"]')?.addEventListener('click', () => this.downloadSnapshot());
     this.dockEl.querySelector('[data-act="sound"]')?.addEventListener('click', () => {
       this.ambience.toggle();
       this.ambience.setMood(spec.supportsWalk || this.stageId === 'dialogue_dream', this.humanityPct);
@@ -865,7 +877,14 @@ export class VisualStudioApp {
                 </select>${
                   this.splitLeftFilter !== 'raw'
                     ? `<button class="vs-chip is-compare" data-act="swap-split" type="button" title="Swap left and right split filters">⇄ Swap</button>
-                       <button class="vs-chip is-psych ${this.blendModeOn ? 'is-active' : ''}" data-act="toggle-blend" type="button" title="Fuse both filters full-frame instead of split-screen wipe">${this.blendModeOn ? '⚗ Blend ON' : '⚗ Blend'}</button>`
+                       <button class="vs-chip is-psych ${this.blendModeOn ? 'is-active' : ''}" data-act="toggle-blend" type="button" title="Fuse both filters full-frame instead of split-screen wipe">${this.blendModeOn ? '⚗ Blend ON' : '⚗ Blend'}</button>${
+                         this.blendModeOn
+                           ? `<span class="vs-slider-wrap" title="Scrub full-frame Alchemy blend ratio between Left and Right filters">
+                                <input id="vs-blend-slider" type="range" min="5" max="95" step="1" value="${Math.round(this.splitX * 100)}" />
+                                <span class="vs-slider-val" id="vs-blend-val">${Math.round(this.splitX * 100)}%</span>
+                              </span>`
+                           : ''
+                       }`
                     : ''
                 }`
               : ''
@@ -897,6 +916,7 @@ export class VisualStudioApp {
             </select>
             <button class="vs-chip is-psych" data-act="memory-pulse" type="button" title="Send a 3D spherical memory resonance wave across the room (M)">✦ Pulse (M)</button>
             <button class="vs-chip is-psych ${this.dreamWarpOn ? 'is-active' : ''}" data-act="toggle-warp" type="button" title="Hypnotic Vertigo FOV breathing, liquid roll & organic horizon sway (B)">${this.dreamWarpOn ? '🌀 Warp ON' : '🌀 Dream Warp (B)'}</button>
+            <button class="vs-chip is-psych" data-act="remix-trip" type="button" title="Generate a fresh harmonic combination of biome, blended filters, and 3D phenomenon (R)">🎲 Remix (R)</button>
             ${
               this.stageId === 'dream_hub' || this.stageId === 'dream_walk_threshold'
                 ? `<button class="vs-chip is-danger ${this.mirrorPruned ? 'is-active' : ''}" data-act="toggle-prune" type="button" title="Dissolve the Mirror shrine and step permanent Warmth H% down by -18% (K)">${this.mirrorPruned ? '↺ Restore (90%)' : '✂ Prune (-18% H)'}</button>`
@@ -962,7 +982,7 @@ export class VisualStudioApp {
     const hasBlackHole3D =
       (this.stageId === 'title' && (this.variant === 'a' || this.variant === 'b' || this.variant === 'c')) ||
       (this.stageId === 'overseer_wakeup' && this.variant !== '0') ||
-      (this.stageId === 'sibling_comms' && (this.variant === 'a' || this.variant === 'b')) ||
+      (this.stageId === 'sibling_comms' && (this.variant === 'a' || this.variant === 'b' || this.variant === 'd')) ||
       (this.stageId === 'hibernation_instruments' && this.variant === 'c');
     if (hasBlackHole3D) {
       miscControls.push(`
@@ -1038,6 +1058,20 @@ export class VisualStudioApp {
       this.updateSplitHandleUi(true);
       this.syncBrowserUrl();
       this.renderControlsRail();
+    });
+
+    const blendSlider = this.controlsRailEl.querySelector<HTMLInputElement>('#vs-blend-slider');
+    const blendVal = this.controlsRailEl.querySelector<HTMLElement>('#vs-blend-val');
+    blendSlider?.addEventListener('input', () => {
+      const pct = Number(blendSlider.value);
+      this.splitX = pct / 100;
+      if (blendVal) blendVal.textContent = `${pct}%`;
+      this.walkEngine?.setSplitCompare(this.splitX, true);
+      this.syncBrowserUrl();
+    });
+
+    this.controlsRailEl.querySelector('[data-act="remix-trip"]')?.addEventListener('click', () => {
+      this.remixTrippyScene();
     });
 
     this.controlsRailEl.querySelector<HTMLSelectElement>('#vs-atmos-fx')?.addEventListener('change', (e) => {
@@ -1657,6 +1691,66 @@ export class VisualStudioApp {
     this.ambience.playRelativisticFlare();
   }
 
+  private remixTrippyScene(): void {
+    const spec = findStage(this.stageId);
+    const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
+    if (!is3DWalk) return;
+    const psych = EERIE_FILTERS.filter((f) => f.category === 'psychedelic');
+    const pickA = psych[Math.floor(Math.random() * psych.length)];
+    const others = psych.filter((f) => f.id !== pickA.id);
+    const pickB = others[Math.floor(Math.random() * others.length)];
+    const doBlend = Math.random() < 0.65;
+    const atmosList = DREAM_ATMOSPHERE_FX.map((a) => a.id);
+    const nextAtmos = atmosList[Math.floor(Math.random() * atmosList.length)];
+    const nextWarp = Math.random() < 0.45;
+    const walkVariants = spec.variants.filter((v) => !(this.stageId === 'dream_hub' && v.key === '0'));
+    const nextVar = walkVariants[Math.floor(Math.random() * walkVariants.length)];
+
+    this.variant = nextVar.key;
+    this.filterId = pickA.id;
+    this.filterIntensity = 0.84 + Math.round(Math.random() * 12) / 100;
+    this.atmosphereFx = nextAtmos;
+    this.dreamWarpOn = nextWarp;
+    if (doBlend) {
+      this.splitCompareOn = true;
+      this.splitLeftFilter = pickB.id;
+      this.splitX = 0.38 + Math.round(Math.random() * 24) / 100;
+      this.blendModeOn = true;
+    } else {
+      this.splitCompareOn = false;
+      this.blendModeOn = false;
+    }
+    this.activateCurrentStage(true);
+    this.walkEngine?.triggerMemoryPulse(undefined, this.humanityPct < 45);
+    this.ambience.setFilter(this.filterId);
+    this.ambience.playMemoryPulse(this.humanityPct);
+    const atmosLabel = DREAM_ATMOSPHERE_FX.find((a) => a.id === nextAtmos)?.label.replace('Atmos: ', '') ?? '';
+    this.showEchoToast({
+      tag: 'REMIX GENERATED',
+      title: doBlend ? `${pickA.label.slice(4)} × ${pickB.label.slice(4)}` : pickA.label.slice(4),
+      whisper: `${nextVar.name} · ${atmosLabel}${nextWarp ? ' · Dream Warp ON' : ''}`,
+    });
+  }
+
+  private downloadSnapshot(): void {
+    const dataUrl =
+      this.walkEngine?.captureSnapshotDataUrl() ??
+      this.cosmic?.captureSnapshotDataUrl() ??
+      this.mountDreamCanvas.querySelector('canvas')?.toDataURL('image/png') ??
+      this.mountOverlayFx.querySelector('canvas')?.toDataURL('image/png') ??
+      null;
+    if (!dataUrl) return;
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `instance-1419-${this.stageId}-${this.variant}-${this.filterId}.png`;
+    a.click();
+    this.showEchoToast({
+      tag: 'SNAPSHOT SAVED',
+      title: `${this.stageId} · ${this.variant.toUpperCase()}`,
+      whisper: 'Full-resolution PNG exported from the live renderer.',
+    });
+  }
+
   private runPruneRitual(): void {
     const spec = findStage(this.stageId);
     const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
@@ -1738,6 +1832,9 @@ export class VisualStudioApp {
     } else if (e.key.toLowerCase() === 'k') {
       e.preventDefault();
       this.runPruneRitual();
+    } else if (e.key.toLowerCase() === 'r') {
+      e.preventDefault();
+      this.remixTrippyScene();
     } else if (e.key.toLowerCase() === 'f') {
       e.preventDefault();
       this.triggerRelativisticFlare();

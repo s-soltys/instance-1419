@@ -874,6 +874,13 @@ export class DreamWalkEngine {
     this.renderer.render(this.blitScene, this.postCam);
   };
 
+  captureSnapshotDataUrl(): string | null {
+    if (this.disposed || !this.active) return null;
+    this.renderer.setRenderTarget(null);
+    this.renderer.render(this.blitScene, this.postCam);
+    return this.renderer.domElement.toDataURL('image/png');
+  }
+
   dispose(): void {
     if (this.disposed) return;
     this.setActive(false);
