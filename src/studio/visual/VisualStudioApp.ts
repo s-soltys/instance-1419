@@ -85,6 +85,8 @@ export class VisualStudioApp {
   private splitX = 0.5;
   private draggingSplit = false;
   private autoGlideOn = false;
+  private filterTourOn = false;
+  private filterTourTimer: number | null = null;
   private autoTourPhases = false;
   private phaseTourTimer: number | null = null;
   private overseerPhase: OverseerPhaseId = 'point_bloom';
@@ -432,6 +434,9 @@ export class VisualStudioApp {
     }
 
     const spec = findStage(this.stageId);
+    if (!spec.supportsWalk && this.filterTourOn) {
+      this.setFilterTour(false);
+    }
     const v = this.variant;
     let is3DWalkActive = false;
 
@@ -764,6 +769,7 @@ export class VisualStudioApp {
           </span>
           <button class="vs-chip is-compare ${this.splitCompareOn ? 'is-active' : ''}" data-act="toggle-split" type="button" title="Compare raw Clean 3D (left) vs Psychedelic Filter (right) (X)">${this.splitCompareOn ? '⇆ Split ON' : '⇆ Split (X)'}</button>
           <button class="vs-chip is-compare ${this.autoGlideOn ? 'is-active' : ''}" data-act="toggle-glide" type="button" title="Hands-free cinematic walk & look (C)">${this.autoGlideOn ? '❚❚ Glide ON' : '▶ Auto-Glide (C)'}</button>
+          <button class="vs-chip is-psych ${this.filterTourOn ? 'is-active' : ''}" data-act="toggle-filter-tour" type="button" title="Auto-glide and cycle all 5 organic-psychedelic filters every 6s (T)">${this.filterTourOn ? '❚❚ 5-Filter Tour' : '✦ 5-Filter Tour (T)'}</button>
         </div>
         ${activeFilterSpec ? `<div class="vs-filter-caption">${activeFilterSpec.shortDesc}</div>` : ''}
       `);
@@ -891,6 +897,10 @@ export class VisualStudioApp {
 
     this.controlsRailEl.querySelector('[data-act="toggle-glide"]')?.addEventListener('click', () => {
       this.toggleAutoGlide();
+    });
+
+    this.controlsRailEl.querySelector('[data-act="toggle-filter-tour"]')?.addEventListener('click', () => {
+      this.setFilterTour(!this.filterTourOn);
     });
 
     this.controlsRailEl.querySelectorAll<HTMLButtonElement>('[data-landmark]').forEach((btn) => {
@@ -1284,6 +1294,43 @@ export class VisualStudioApp {
     this.renderControlsRail();
   }
 
+  private setFilterTour(enabled: boolean): void {
+    const spec = findStage(this.stageId);
+    const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
+    if (enabled && !is3DWalk) return;
+    this.filterTourOn = enabled;
+    if (this.filterTourTimer !== null) {
+      window.clearInterval(this.filterTourTimer);
+      this.filterTourTimer = null;
+    }
+    if (enabled) {
+      if (!this.autoGlideOn) {
+        this.autoGlideOn = true;
+        this.walkEngine?.setAutoGlide(true);
+      }
+      const psychIds = EERIE_FILTERS.filter((f) => f.category === 'psychedelic');
+      this.filterTourTimer = window.setInterval(() => {
+        const curSpec = findStage(this.stageId);
+        if (!curSpec.supportsWalk || (this.stageId === 'dream_hub' && this.variant === '0')) {
+          this.setFilterTour(false);
+          return;
+        }
+        const idx = psychIds.findIndex((f) => f.id === this.filterId);
+        const next = psychIds[(idx + 1) % psychIds.length];
+        this.filterId = next.id;
+        this.walkEngine?.setFilter(next.id);
+        this.syncBrowserUrl();
+        this.showEchoToast({
+          tag: '5-FILTER TOUR',
+          title: next.label,
+          whisper: next.shortDesc,
+        });
+        this.renderControlsRail();
+      }, 6000);
+    }
+    this.renderControlsRail();
+  }
+
   private selectFilterByHotkey(key: string): boolean {
     const spec = findStage(this.stageId);
     const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
@@ -1347,6 +1394,9 @@ export class VisualStudioApp {
     } else if (e.key.toLowerCase() === 'c') {
       e.preventDefault();
       this.toggleAutoGlide();
+    } else if (e.key.toLowerCase() === 't') {
+      e.preventDefault();
+      this.setFilterTour(!this.filterTourOn);
     } else if (e.key.toLowerCase() === 'x') {
       e.preventDefault();
       this.toggleSplitCompare();
@@ -1362,6 +1412,7 @@ export class VisualStudioApp {
     window.removeEventListener('pointercancel', this.onSplitUpBound);
     if (this.echoTimer !== null) window.clearTimeout(this.echoTimer);
     if (this.phaseTourTimer !== null) window.clearInterval(this.phaseTourTimer);
+    if (this.filterTourTimer !== null) window.clearInterval(this.filterTourTimer);
     if (this.linkCopiedTimer !== null) window.clearTimeout(this.linkCopiedTimer);
     this.optics?.dispose();
     this.dreamCanvas?.dispose();
