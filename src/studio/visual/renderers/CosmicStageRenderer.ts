@@ -1,0 +1,399 @@
+import * as THREE from 'three';
+import type { OverseerPhaseId } from '../types';
+import {
+  createBronzeEclipseProbe,
+  createCosmicNebulaBackdrop,
+  createFirstSignalBlackHole,
+  createOrreryGlobe,
+  createOverseerDiagrams,
+  type BronzeProbeRig,
+  type CosmicBackdropMode,
+  type CosmicNebulaBackdrop,
+  type FirstSignalRig,
+  type OrreryRig,
+  type OverseerDiagramShot,
+  type OverseerDiagramsRig,
+} from '../models/cosmicModels';
+
+export type CosmicSubjectKind = 'first_signal' | 'bronze_probe' | 'orrery';
+
+export interface CosmicStageConfig {
+  subject: CosmicSubjectKind;
+  mode: CosmicBackdropMode;
+  transparentBg?: boolean;
+  phase?: OverseerPhaseId;
+  frameAlignment?: 'left' | 'right' | 'center';
+}
+
+const PHASE_MAP: Record<
+  OverseerPhaseId,
+  { shot: OverseerDiagramShot; zoom: number; yaw: number; pitch: number; spread: number; open: number; bloom: number }
+> = {
+  point_bloom: { shot: 'none', zoom: 1.05, yaw: -0.58, pitch: -0.24, spread: 0, open: 0, bloom: 0.95 },
+  exploded_hull: { shot: 'none', zoom: 1.24, yaw: 1.08, pitch: -0.14, spread: 1.18, open: 0, bloom: 1.0 },
+  clock_dial: { shot: 'clock', zoom: 0.88, yaw: 0.24, pitch: -0.12, spread: 0, open: 0, bloom: 1.0 },
+  sol_centauri: { shot: 'home', zoom: 1.04, yaw: 0, pitch: 0, spread: 0, open: 0, bloom: 1.0 },
+  survey_net: { shot: 'net', zoom: 0.98, yaw: 0, pitch: 0, spread: 0, open: 0, bloom: 1.0 },
+  pair_link: { shot: 'pair', zoom: 1.14, yaw: 0, pitch: 0, spread: 0, open: 0, bloom: 1.0 },
+  aperture_open: { shot: 'none', zoom: 1.32, yaw: 0, pitch: 0, spread: 0.28, open: 0.85, bloom: 1.0 },
+};
+
+/**
+ * Interactive 3D Cosmic Stage renderer for Title, Overseer Cold-Start, Sibling Comms,
+ * and Black Hole Hibernation variants.
+ */
+export class CosmicStageRenderer {
+  private readonly container: HTMLElement;
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly scene = new THREE.Scene();
+  private readonly camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.2, 120);
+
+  private readonly backdrop: CosmicNebulaBackdrop;
+  private readonly firstSignal: FirstSignalRig;
+  private readonly bronzeProbe: BronzeProbeRig;
+  private readonly orrery: OrreryRig;
+  private readonly diagrams: OverseerDiagramsRig;
+
+  private config: CosmicStageConfig = {
+    subject: 'first_signal',
+    mode: 'title',
+    transparentBg: false,
+    phase: 'point_bloom',
+    frameAlignment: 'right',
+  };
+
+  private voicePulseEnabled = true;
+  private phaseStartedAt = 0;
+  private bloomFromPoint = false;
+
+  // Interactive pointer drag-to-orbit
+  private dragging = false;
+  private dragLastX = 0;
+  private dragLastY = 0;
+  private turn = 0;
+  private tilt = 0;
+  private mouseX = 0;
+  private mouseY = 0;
+  private az = 0;
+  private el = 0;
+  private curZoom = 1;
+  private curSpread = 0;
+  private curOpen = 0;
+  private curYaw = -0.58;
+  private curPitch = -0.24;
+
+  private rafId = 0;
+  private lastMs = 0;
+  private elapsed = 0;
+  private active = false;
+  private disposed = false;
+
+  private readonly onResizeBound = () => this.resize();
+  private readonly onPointerDownBound = (e: PointerEvent) => this.handlePointerDown(e);
+  private readonly onPointerMoveBound = (e: PointerEvent) => this.handlePointerMove(e);
+  private readonly onPointerUpBound = () => {
+    this.dragging = false;
+    this.renderer.domElement.style.cursor = 'grab';
+  };
+
+  constructor(container: HTMLElement) {
+    this.container = container;
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.14;
+    this.renderer.domElement.className = 'vs-canvas vs-cosmic-canvas';
+    this.renderer.domElement.style.cursor = 'grab';
+    this.container.appendChild(this.renderer.domElement);
+
+    // Cinematic warm/rim lighting rig for the Bronze Eclipse Probe & Orrery
+    this.scene.add(new THREE.HemisphereLight(0xffeed9, 0x565c78, 0.92));
+    const keyLight = new THREE.DirectionalLight(0xffebc9, 4.4);
+    keyLight.position.set(4, 6, 4.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    this.scene.add(keyLight);
+
+    const rimWarm = new THREE.DirectionalLight(0xffc07a, 6.4);
+    rimWarm.position.set(-5, 1.2, -4);
+    this.scene.add(rimWarm);
+
+    const rimAmber = new THREE.DirectionalLight(0xff9c4a, 2.6);
+    rimAmber.position.set(3, -2.2, -4);
+    this.scene.add(rimAmber);
+
+    this.backdrop = createCosmicNebulaBackdrop();
+    this.firstSignal = createFirstSignalBlackHole();
+    this.bronzeProbe = createBronzeEclipseProbe();
+    this.orrery = createOrreryGlobe();
+    this.diagrams = createOverseerDiagrams();
+
+    this.scene.add(
+      this.backdrop.mesh,
+      this.firstSignal.root,
+      this.bronzeProbe.root,
+      this.orrery.root,
+      this.diagrams.root
+    );
+
+    this.bindEvents();
+    this.resize();
+  }
+
+  configure(next: CosmicStageConfig, replayBloom = false): void {
+    const phaseChanged = next.phase !== this.config.phase || next.subject !== this.config.subject;
+    this.config = { ...next };
+    if (phaseChanged || replayBloom) {
+      this.phaseStartedAt = this.elapsed;
+      this.bloomFromPoint = replayBloom || (next.mode === 'wake' && next.phase === 'point_bloom');
+    }
+    this.turn = 0;
+    this.tilt = 0;
+    this.backdrop.mesh.visible = !next.transparentBg;
+    this.renderer.setClearAlpha(next.transparentBg ? 0 : 1);
+  }
+
+  replayColdStartBloom(): void {
+    this.phaseStartedAt = this.elapsed;
+    this.bloomFromPoint = true;
+  }
+
+  setVoicePulseEnabled(enabled: boolean): void {
+    this.voicePulseEnabled = enabled;
+  }
+
+  getSimulatedVoiceLevel(): number {
+    if (!this.voicePulseEnabled) return 0;
+    const t = this.elapsed;
+    // Natural speech-cadence envelope (short phrases + brief pauses)
+    const phrase = Math.max(0, Math.sin(t * 1.15) * 0.65 + 0.35);
+    const syllables = 0.5 + 0.5 * Math.sin(t * 9.4 + Math.sin(t * 3.1) * 1.4);
+    return phrase * syllables * 0.78;
+  }
+
+  setActive(active: boolean): void {
+    if (this.disposed || this.active === active) return;
+    this.active = active;
+    if (active) {
+      this.resize();
+      this.lastMs = performance.now();
+      this.loop(this.lastMs);
+    } else {
+      cancelAnimationFrame(this.rafId);
+      this.dragging = false;
+    }
+  }
+
+  resize(): void {
+    if (this.disposed) return;
+    const w = Math.max(1, this.container.clientWidth || window.innerWidth || 1280);
+    const h = Math.max(1, this.container.clientHeight || window.innerHeight || 720);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(dpr);
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  private bindEvents(): void {
+    const el = this.renderer.domElement;
+    el.addEventListener('pointerdown', this.onPointerDownBound);
+    window.addEventListener('pointermove', this.onPointerMoveBound);
+    window.addEventListener('pointerup', this.onPointerUpBound);
+    window.addEventListener('pointercancel', this.onPointerUpBound);
+    window.addEventListener('resize', this.onResizeBound);
+  }
+
+  private handlePointerDown(e: PointerEvent): void {
+    if (!this.active || e.button !== 0) return;
+    this.dragging = true;
+    this.dragLastX = e.clientX;
+    this.dragLastY = e.clientY;
+    this.renderer.domElement.style.cursor = 'grabbing';
+  }
+
+  private handlePointerMove(e: PointerEvent): void {
+    if (!this.active) return;
+    this.mouseX = e.clientX / Math.max(1, window.innerWidth) - 0.5;
+    this.mouseY = e.clientY / Math.max(1, window.innerHeight) - 0.5;
+    if (!this.dragging) return;
+    const dx = e.clientX - this.dragLastX;
+    const dy = e.clientY - this.dragLastY;
+    this.dragLastX = e.clientX;
+    this.dragLastY = e.clientY;
+    this.turn += dx * 0.0075;
+    this.tilt += dy * 0.0075;
+  }
+
+  private loop = (nowMs: number): void => {
+    if (!this.active || this.disposed) return;
+    this.rafId = requestAnimationFrame(this.loop);
+    const dt = Math.min(0.08, Math.max(0.001, (nowMs - this.lastMs) / 1000));
+    this.lastMs = nowMs;
+    this.elapsed += dt;
+
+    const damp = 1 - Math.exp(-5.0 * dt);
+    this.az += (this.turn + this.mouseX * 0.16 - this.az) * damp;
+    this.el += (this.tilt + this.mouseY * 0.12 - this.el) * damp;
+
+    const { subject, mode, phase = 'point_bloom', frameAlignment = 'right' } = this.config;
+    const phaseSpec = mode === 'wake' ? PHASE_MAP[phase] : PHASE_MAP.point_bloom;
+    const phaseAge = Math.max(0, this.elapsed - this.phaseStartedAt);
+    const voice = this.getSimulatedVoiceLevel();
+
+    // Smooth camera zoom & probe explosion interpolation
+    const targetZoom =
+      mode === 'hibernation'
+        ? 0.72
+        : mode === 'radio'
+          ? 0.96
+          : mode === 'wake'
+            ? phaseSpec.zoom
+            : subject === 'first_signal'
+              ? 1.04
+              : 0.98;
+    this.curZoom += (targetZoom - this.curZoom) * damp;
+    this.curSpread += ((mode === 'wake' ? phaseSpec.spread : 0) - this.curSpread) * damp;
+    this.curOpen += ((mode === 'wake' ? phaseSpec.open : 0) - this.curOpen) * damp;
+    this.curYaw += ((mode === 'wake' ? phaseSpec.yaw : -0.58) - this.curYaw) * damp;
+    this.curPitch += ((mode === 'wake' ? phaseSpec.pitch : -0.24) - this.curPitch) * damp;
+
+    this.camera.position.z = (15.6 * Math.max(1, 1.52 / Math.max(this.camera.aspect, 0.8))) / this.curZoom;
+    this.camera.updateProjectionMatrix();
+
+    // Asymmetric horizontal frustum shift matching Afterlight's crisp editorial balance
+    const shiftX = frameAlignment === 'left' ? 0.37 : frameAlignment === 'right' ? -0.40 : 0.0;
+    this.camera.projectionMatrix.elements[8] = shiftX;
+
+    // Overseer 3D Diagrams (clock, home, net, pair)
+    const activeShot: OverseerDiagramShot = mode === 'wake' ? phaseSpec.shot : 'none';
+    const diagramRes = this.diagrams.update({
+      shot: activeShot,
+      t: this.elapsed,
+      age: phaseAge,
+      az: this.az,
+      el: this.el,
+      voiceLevel: voice,
+    });
+    const hiddenByMap = diagramRes.hidesPrimarySubject;
+
+    this.firstSignal.root.visible = subject === 'first_signal';
+    this.bronzeProbe.root.visible = subject === 'bronze_probe' && !hiddenByMap;
+    this.orrery.root.visible = subject === 'orrery';
+
+    let skyExposure = 1.0;
+    if (subject === 'first_signal') {
+      const bloomProgress = this.bloomFromPoint
+        ? Math.min(1, phaseAge < 1.1 ? 0.01 : (phaseAge - 1.1) / 4.2)
+        : 1.0;
+      const res = this.firstSignal.update({
+        t: this.elapsed,
+        mode,
+        bloomProgress,
+        voiceLevel: voice,
+        az: this.az,
+        el: this.el,
+        hiddenByMap,
+        reducedMotion: false,
+      });
+      skyExposure = res.skyExposure;
+    } else if (subject === 'bronze_probe') {
+      this.bronzeProbe.update({
+        t: this.elapsed,
+        mode,
+        voiceLevel: voice,
+        az: this.az,
+        el: this.el,
+        yawOffset: this.curYaw,
+        pitchOffset: this.curPitch,
+        spread: this.curSpread,
+        openAmount: this.curOpen,
+        reducedMotion: false,
+      });
+    } else {
+      this.orrery.update({
+        t: this.elapsed,
+        mode,
+        voiceLevel: voice,
+        az: this.az,
+        el: this.el,
+        expand: this.curSpread,
+        hiddenByMap,
+        reducedMotion: false,
+      });
+    }
+
+    if (this.backdrop.mesh.visible) {
+      this.backdrop.update({
+        t: this.elapsed,
+        cold: subject === 'orrery' ? 1 : 0,
+        exposure: mode === 'hibernation' ? 0.45 : skyExposure,
+        warmthBoost: subject === 'bronze_probe' ? 0.25 : 0.0,
+      });
+    }
+
+    this.renderer.render(this.scene, this.camera);
+  };
+
+  dispose(): void {
+    this.disposed = true;
+    this.setActive(false);
+    const el = this.renderer.domElement;
+    el.removeEventListener('pointerdown', this.onPointerDownBound);
+    window.removeEventListener('pointermove', this.onPointerMoveBound);
+    window.removeEventListener('pointerup', this.onPointerUpBound);
+    window.removeEventListener('pointercancel', this.onPointerUpBound);
+    window.removeEventListener('resize', this.onResizeBound);
+
+    this.backdrop.dispose();
+    this.firstSignal.dispose();
+    this.bronzeProbe.dispose();
+    this.orrery.dispose();
+    this.diagrams.dispose();
+    this.renderer.dispose();
+    el.remove();
+  }
+}
+
+/**
+ * Pure SVG engraved INSTANCE 1419 seal inspired by Afterlight's title lettering
+ * (broken A and orbital 9 echoing the telescope aperture — zero Phaser dependency).
+ */
+export function renderEngravedSealSvg(): string {
+  return `
+    <svg class="vs-engraved-seal" viewBox="0 0 680 310" fill="none" aria-label="INSTANCE 1419">
+      <defs>
+        <linearGradient id="vsSealGold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fff8dd"/>
+          <stop offset="52%" stop-color="#ffdea2"/>
+          <stop offset="84%" stop-color="#e1ac69"/>
+          <stop offset="100%" stop-color="#ffe9c2"/>
+        </linearGradient>
+        <filter id="vsSealGlow" x="-15%" y="-15%" width="130%" height="130%">
+          <feGaussianBlur stdDeviation="3.5" result="blur"/>
+          <feMerge>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+      </defs>
+      <g transform="translate(15, 22)" filter="url(#vsSealGlow)">
+        <g stroke="url(#vsSealGold)" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 3V56 M44 56V4L100 55V3 M194 5H155 C133 5 133 29 155 29H177 C200 29 200 54 177 54H138 M224 5H290 M257 5V56 M300 56L332 3L364 56 M400 56V4L456 55V3 M550 9A29 26 0 1 0 550 50 M590 5H649 M590 29H641 M590 54H649"/>
+        </g>
+        <circle cx="332" cy="47" r="3.8" fill="#ffcd89"/>
+        <g transform="translate(-20, 0)">
+          <path d="M95 143L141 106V263 M293 104L194 223H328 M295 157V264 M369 143L415 106V263 M477 165A60 60 0 1 0 597 165A60 60 0 1 0 477 165 M583 204L530 266"
+            stroke="url(#vsSealGold)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M584 169 A48 48 0 1 1 564 126" stroke="#ffdf9f" stroke-width="1.2" opacity="0.72"/>
+          <circle cx="537" cy="165" r="5" fill="#ffdf9f"/>
+        </g>
+      </g>
+    </svg>
+  `;
+}

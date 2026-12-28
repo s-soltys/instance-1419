@@ -1,0 +1,74 @@
+export type StudioGroupId = 'cosmic' | 'dream_walks' | 'dialogue' | 'optics';
+
+export type StageId =
+  | 'title'
+  | 'overseer_wakeup'
+  | 'sibling_comms'
+  | 'dream_hub'
+  | 'dream_walk_kitchen'
+  | 'dream_walk_mirror'
+  | 'dream_walk_threshold'
+  | 'dialogue_dream'
+  | 'sky_optics'
+  | 'hibernation_instruments';
+
+export type VariantKey = '0' | 'a' | 'b' | 'c';
+
+export type EerieFilterId =
+  | 'filmic_clean'
+  | 'nocturne_halation'
+  | 'submerged_glass'
+  | 'memory_ash'
+  | 'solarized_eclipse'
+  | 'liminal_static';
+
+export type OverseerPhaseId =
+  | 'point_bloom'
+  | 'exploded_hull'
+  | 'clock_dial'
+  | 'sol_centauri'
+  | 'survey_net'
+  | 'pair_link'
+  | 'aperture_open';
+
+export type DreamLandmarkId = 'spawn' | 'kitchen' | 'mirror' | 'bedside' | 'threshold';
+
+export interface VariantSpec {
+  key: VariantKey;
+  badge: string;
+  name: string;
+  origin: 'original' | 'afterlight' | 'elevated' | 'hybrid';
+  summary: string;
+}
+
+export interface StageSpec {
+  id: StageId;
+  index: number;
+  group: StudioGroupId;
+  groupLabel: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  defaultVariant: VariantKey;
+  supportsWalk: boolean;
+  supportsEerieFilter: boolean;
+  supportsWarmth: boolean;
+  supportsOverseerPhase: boolean;
+  supportsVoicePulse: boolean;
+  supportsPosture: boolean;
+  variants: VariantSpec[];
+}
+
+export interface EerieFilterSpec {
+  id: EerieFilterId;
+  label: string;
+  shortDesc: string;
+}
+
+export interface StageSelectionRecord {
+  pick?: VariantKey;
+  preferredFilter?: EerieFilterId;
+  notes: Partial<Record<VariantKey, string>>;
+}
+
+export type StudioStoreData = Partial<Record<StageId, StageSelectionRecord>>;
