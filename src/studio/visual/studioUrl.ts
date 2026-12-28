@@ -5,6 +5,7 @@ export interface StudioUrlState {
   stage?: StageId;
   variant?: VariantKey;
   filter?: EerieFilterId;
+  leftFilter?: 'raw' | EerieFilterId;
   intensity?: number;
   split?: number;
   warmth?: number;
@@ -31,6 +32,11 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
   const filter = params.get('filter') as EerieFilterId | null;
   if (filter && EERIE_FILTERS.some((f) => f.id === filter)) {
     out.filter = filter;
+  }
+
+  const leftFilter = params.get('leftFilter');
+  if (leftFilter === 'raw' || (leftFilter && EERIE_FILTERS.some((f) => f.id === leftFilter))) {
+    out.leftFilter = leftFilter as 'raw' | EerieFilterId;
   }
 
   if (params.has('intensity')) {
@@ -68,6 +74,7 @@ export function serializeStudioUrlParams(state: {
   supportsOverseerPhase: boolean;
   supportsWarmth: boolean;
   filterId: EerieFilterId;
+  leftFilterId?: 'raw' | EerieFilterId;
   intensity: number;
   splitCompareOn: boolean;
   splitX: number;
@@ -85,6 +92,9 @@ export function serializeStudioUrlParams(state: {
     params.set('intensity', state.intensity.toFixed(2));
     if (state.splitCompareOn) {
       params.set('split', state.splitX.toFixed(2));
+      if (state.leftFilterId && state.leftFilterId !== 'raw') {
+        params.set('leftFilter', state.leftFilterId);
+      }
     }
   }
   if (state.supportsOverseerPhase) {

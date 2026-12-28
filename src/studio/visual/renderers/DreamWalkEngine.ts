@@ -72,6 +72,8 @@ export class DreamWalkEngine {
   private readonly supportsHalfFloat: boolean;
   private readonly sceneTarget: THREE.WebGLRenderTarget;
   private readonly fbTargets: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
+  private leftTarget: THREE.WebGLRenderTarget | null = null;
+  private leftFilterId: 'raw' | EerieFilterId = 'raw';
   private fbReadIdx = 0;
   private feedbackPrimed = false;
   private lastW = 0;
@@ -416,6 +418,25 @@ export class DreamWalkEngine {
     this.blitMat.uniforms.uSplitX.value = this.splitX;
   }
 
+  setSplitLeftFilter(id: 'raw' | EerieFilterId): void {
+    this.leftFilterId = id;
+    if (id !== 'raw' && !this.leftTarget) {
+      const rtType = this.supportsHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;
+      this.leftTarget = new THREE.WebGLRenderTarget(
+        this.sceneTarget.width,
+        this.sceneTarget.height,
+        {
+          type: rtType,
+          samples: 0,
+          minFilter: THREE.LinearFilter,
+          magFilter: THREE.LinearFilter,
+          depthBuffer: false,
+          stencilBuffer: false,
+        }
+      );
+    }
+  }
+
   private syncWaterFogFromRig(): void {
     if (!this.rig) return;
     const fc = this.rig.fogConfig;
@@ -491,6 +512,7 @@ export class DreamWalkEngine {
     this.sceneTarget.setSize(tw, th);
     this.fbTargets[0].setSize(tw, th);
     this.fbTargets[1].setSize(tw, th);
+    this.leftTarget?.setSize(tw, th);
     (this.postMat.uniforms.uResolution.value as THREE.Vector2).set(tw, th);
     (this.blitMat.uniforms.uResolution.value as THREE.Vector2).set(tw, th);
     this.resetFeedbackBuffers();
@@ -731,8 +753,20 @@ export class DreamWalkEngine {
     this.feedbackPrimed = true;
     this.fbReadIdx = 1 - this.fbReadIdx;
 
+    // Optional Pass 2b: Head-to-head Split Compare between ANY two filters (zero cost when leftFilterId === 'raw')
+    let leftTex: THREE.Texture = this.sceneTarget.texture;
+    if (this.splitX > 0.005 && this.leftFilterId !== 'raw' && this.leftTarget) {
+      this.postMat.uniforms.uFilterMode.value = FILTER_INDEX[this.leftFilterId];
+      this.postMat.uniforms.uPrevFrame.value = this.sceneTarget.texture;
+      this.renderer.setRenderTarget(this.leftTarget);
+      this.renderer.render(this.postScene, this.postCam);
+      this.postMat.uniforms.uFilterMode.value = FILTER_INDEX[this.filterId];
+      leftTex = this.leftTarget.texture;
+    }
+
     // Pass 3: Screen blit with tonemapping, grain & optional split-compare wipe
     this.blitMat.uniforms.uFiltered.value = writeFb.texture;
+    this.blitMat.uniforms.uRawScene.value = leftTex;
     this.blitMat.uniforms.uTime.value = this.elapsed;
     this.blitMat.uniforms.uApproach.value = approach;
 
@@ -766,6 +800,8 @@ export class DreamWalkEngine {
     this.sceneTarget.dispose();
     this.fbTargets[0].dispose();
     this.fbTargets[1].dispose();
+    this.leftTarget?.dispose();
+    this.leftTarget = null;
     this.postGeo.dispose();
     this.postMat.dispose();
     this.blitMat.dispose();

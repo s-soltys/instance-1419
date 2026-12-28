@@ -80,6 +80,7 @@ export class VisualStudioApp {
   private stageId: StageId = 'title';
   private variant: VariantKey = 'b';
   private filterId: EerieFilterId = 'oneiric_mikoshi';
+  private splitLeftFilter: 'raw' | EerieFilterId = 'raw';
   private filterIntensity = 0.82;
   private splitCompareOn = false;
   private splitX = 0.5;
@@ -137,6 +138,9 @@ export class VisualStudioApp {
       this.splitCompareOn = true;
       this.splitX = parsedUrl.split;
     }
+    if (parsedUrl.leftFilter) {
+      this.splitLeftFilter = parsedUrl.leftFilter;
+    }
     if (typeof parsedUrl.warmth === 'number') {
       this.humanityPct = parsedUrl.warmth;
     }
@@ -169,7 +173,7 @@ export class VisualStudioApp {
       <button class="vs-dock-btn vs-restore-hud" type="button">SHOW STUDIO (H)</button>
       <div class="vs-info-card"></div>
       <div class="vs-controls-rail"></div>
-      <div class="vs-walk-hint is-hidden">WASD WALK · DRAG LOOK · 1–5 FILTERS · 0 CLEAN · X SPLIT · C GLIDE</div>
+      <div class="vs-walk-hint is-hidden">WASD · DRAG · 1–5 · X SPLIT · C GLIDE</div>
       <button class="vs-touch-walk is-hidden" type="button" aria-label="Hold to walk forward">▲ WALK</button>
       <div class="vs-echo-toast" aria-live="polite"></div>
       <div class="vs-landmark-badge" aria-live="polite"></div>
@@ -245,21 +249,26 @@ export class VisualStudioApp {
         this.filterId = f;
         this.walkEngine?.setFilter(f);
         this.renderControlsRail();
+        this.syncBrowserUrl();
       },
       setIntensity: (val: number) => {
         this.filterIntensity = Math.max(0, Math.min(1, val));
         this.walkEngine?.setIntensity(this.filterIntensity);
         this.renderControlsRail();
+        this.syncBrowserUrl();
       },
-      setSplit: (x: number) => {
+      setSplit: (x: number, leftFilter?: 'raw' | EerieFilterId) => {
         const on = x > 0.01 && x < 0.99;
         this.splitCompareOn = on;
         if (on) this.splitX = x;
+        if (leftFilter) this.splitLeftFilter = leftFilter;
+        this.walkEngine?.setSplitLeftFilter(this.splitLeftFilter);
         this.walkEngine?.setSplitCompare(on ? this.splitX : 0);
         const spec = findStage(this.stageId);
         const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
         this.updateSplitHandleUi(is3DWalk);
         this.renderControlsRail();
+        this.syncBrowserUrl();
       },
       setWarmth: (pct: number) => {
         this.humanityPct = Math.max(18, Math.min(100, Math.round(pct)));
@@ -268,6 +277,7 @@ export class VisualStudioApp {
         this.overlayFx.setWarmth(this.humanityPct);
         this.renderStageOverlay();
         this.renderControlsRail();
+        this.syncBrowserUrl();
       },
       setOverseerPhase: (phase: OverseerPhaseId, replay = false) => {
         this.overseerPhase = phase;
@@ -521,6 +531,7 @@ export class VisualStudioApp {
         walk.loadScene(layout, biome, preserveWalkPos);
         walk.setFilter(this.filterId);
         walk.setIntensity(this.filterIntensity);
+        walk.setSplitLeftFilter(this.splitLeftFilter);
         walk.setSplitCompare(this.splitCompareOn ? this.splitX : 0);
         walk.setWarmth(this.humanityPct);
         walk.setMirrorPruned(this.mirrorPruned);
@@ -651,6 +662,16 @@ export class VisualStudioApp {
     this.splitHandleEl.classList.toggle('is-hidden', !show);
     if (show) {
       this.splitHandleEl.style.left = `${(this.splitX * 100).toFixed(2)}%`;
+      const leftPill = this.splitHandleEl.querySelector('.vs-split-left');
+      const rightPill = this.splitHandleEl.querySelector('.vs-split-right');
+      const leftLabel =
+        this.splitLeftFilter === 'raw'
+          ? 'CLEAN 3D'
+          : (EERIE_FILTERS.find((f) => f.id === this.splitLeftFilter)?.label.toUpperCase() ?? 'LEFT');
+      const rightLabel =
+        EERIE_FILTERS.find((f) => f.id === this.filterId)?.label.toUpperCase() ?? 'PSYCHEDELIC';
+      if (leftPill) leftPill.textContent = leftLabel;
+      if (rightPill) rightPill.textContent = rightLabel;
     }
   }
 
@@ -767,7 +788,18 @@ export class VisualStudioApp {
             <input id="vs-intensity-slider" type="range" min="0" max="100" step="1" value="${Math.round(this.filterIntensity * 100)}" />
             <span class="vs-slider-val" id="vs-intensity-val">${Math.round(this.filterIntensity * 100)}%</span>
           </span>
-          <button class="vs-chip is-compare ${this.splitCompareOn ? 'is-active' : ''}" data-act="toggle-split" type="button" title="Compare raw Clean 3D (left) vs Psychedelic Filter (right) (X)">${this.splitCompareOn ? '⇆ Split ON' : '⇆ Split (X)'}</button>
+          <button class="vs-chip is-compare ${this.splitCompareOn ? 'is-active' : ''}" data-act="toggle-split" type="button" title="Compare Clean 3D or another filter (left) vs active filter (right) (X)">${this.splitCompareOn ? '⇆ Split ON' : '⇆ Split (X)'}</button>
+          ${
+            this.splitCompareOn
+              ? `<select class="vs-select-chip" id="vs-left-filter" aria-label="Left split-compare filter" title="Pick what appears on the left side of the split compare">
+                  <option value="raw" ${this.splitLeftFilter === 'raw' ? 'selected' : ''}>Left: Clean 3D</option>
+                  ${EERIE_FILTERS.map(
+                    (f) =>
+                      `<option value="${f.id}" ${this.splitLeftFilter === f.id ? 'selected' : ''}>Left: ${f.label}</option>`
+                  ).join('')}
+                </select>`
+              : ''
+          }
           <button class="vs-chip is-compare ${this.autoGlideOn ? 'is-active' : ''}" data-act="toggle-glide" type="button" title="Hands-free cinematic walk & look (C)">${this.autoGlideOn ? '❚❚ Glide ON' : '▶ Auto-Glide (C)'}</button>
           <button class="vs-chip is-psych ${this.filterTourOn ? 'is-active' : ''}" data-act="toggle-filter-tour" type="button" title="Auto-glide and cycle all 5 organic-psychedelic filters every 6s (T)">${this.filterTourOn ? '❚❚ 5-Filter Tour' : '✦ 5-Filter Tour (T)'}</button>
         </div>
@@ -875,8 +907,18 @@ export class VisualStudioApp {
         rec.preferredIntensity = this.filterIntensity;
         saveStudioStore(this.storeData);
         this.walkEngine?.setFilter(nextFilter);
+        this.updateSplitHandleUi(true);
+        this.syncBrowserUrl();
         this.renderControlsRail();
       });
+    });
+
+    this.controlsRailEl.querySelector<HTMLSelectElement>('#vs-left-filter')?.addEventListener('change', (e) => {
+      const val = (e.target as HTMLSelectElement).value as 'raw' | EerieFilterId;
+      this.splitLeftFilter = val;
+      this.walkEngine?.setSplitLeftFilter(val);
+      this.updateSplitHandleUi(true);
+      this.syncBrowserUrl();
     });
 
     const intensitySlider = this.controlsRailEl.querySelector<HTMLInputElement>('#vs-intensity-slider');
@@ -1018,6 +1060,7 @@ export class VisualStudioApp {
         supportsOverseerPhase: spec.supportsOverseerPhase,
         supportsWarmth: spec.supportsWarmth,
         filterId: this.filterId,
+        leftFilterId: this.splitLeftFilter,
         intensity: this.filterIntensity,
         splitCompareOn: this.splitCompareOn,
         splitX: this.splitX,
@@ -1352,6 +1395,7 @@ export class VisualStudioApp {
     saveStudioStore(this.storeData);
     this.walkEngine?.setFilter(nextFilter);
     this.renderControlsRail();
+    this.syncBrowserUrl();
     return true;
   }
 
