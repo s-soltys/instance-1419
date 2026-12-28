@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   defaultVariantForStage,
+  DREAM_ATMOSPHERE_FX,
   EERIE_FILTERS,
   exportStudioDirectionMarkdown,
   findStage,
   OPUS_CURATED_PRESETS,
   OVERSEER_PHASES,
   STUDIO_STAGES,
+  TRIPPY_LAB_RECIPES,
 } from '../../src/studio/visual/catalog';
 import { parseStudioUrlParams, serializeStudioUrlParams } from '../../src/studio/visual/studioUrl';
 import type { StudioStoreData } from '../../src/studio/visual/types';
@@ -111,6 +113,9 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       intensity: 0.88,
       splitCompareOn: true,
       splitX: 0.5,
+      blendModeOn: true,
+      atmosphereFx: 'aurora_ribbons',
+      dreamWarpOn: true,
       humanityPct: 28,
       overseerPhase: 'point_bloom',
     });
@@ -123,8 +128,21 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       leftFilter: 'oneiric_mikoshi',
       intensity: 0.88,
       split: 0.5,
+      blend: true,
+      fx: 'aurora_ribbons',
+      warp: true,
       warmth: 28,
     });
+
+    expect(TRIPPY_LAB_RECIPES).toHaveLength(8);
+    expect(DREAM_ATMOSPHERE_FX).toHaveLength(5);
+    for (const r of TRIPPY_LAB_RECIPES) {
+      const st = findStage(r.stageId);
+      expect(st.variants.some((v) => v.key === r.variant)).toBe(true);
+      expect(EERIE_FILTERS.some((f) => f.id === r.filter)).toBe(true);
+      if (r.leftFilter) expect(EERIE_FILTERS.some((f) => f.id === r.leftFilter)).toBe(true);
+      if (r.atmosphereFx) expect(DREAM_ATMOSPHERE_FX.some((a) => a.id === r.atmosphereFx)).toBe(true);
+    }
 
     const dirty = parseStudioUrlParams(
       '?visualstudio=1&stage=nonexistent&variant=z&filter=bogus&intensity=5&warmth=3&split=0&phase=bad'

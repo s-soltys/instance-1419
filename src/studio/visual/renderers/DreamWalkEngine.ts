@@ -10,6 +10,11 @@ import {
   type DreamWalkRig,
 } from '../models/dreamWalkModels';
 import {
+  createDreamAtmosphereFx,
+  type DreamAtmosphereFxId,
+  type DreamAtmosphereFxRig,
+} from '../models/dreamAtmosphereFx';
+import {
   DREAM_WATER_FRAGMENT,
   DREAM_WATER_VERTEX,
   EERIE_POST_FRAGMENT,
@@ -94,10 +99,12 @@ export class DreamWalkEngine {
   private readonly blitMat: THREE.ShaderMaterial;
 
   private rig: DreamWalkRig | null = null;
+  private readonly atmosphereFx: DreamAtmosphereFxRig;
   private currentLayout: DreamLayoutMode = 'open_hub';
   private filterId: EerieFilterId = 'oneiric_mikoshi';
   private intensity01 = 0.82;
   private splitX = 0.0;
+  private blendModeOn = false;
   private warmth01 = 0.9;
   private mirrorPruned = false;
   private reducedMotion = false;
@@ -211,6 +218,9 @@ export class DreamWalkEngine {
     this.waterMat = this.water.material as THREE.ShaderMaterial;
     this.scene.add(this.water);
 
+    this.atmosphereFx = createDreamAtmosphereFx();
+    this.scene.add(this.atmosphereFx.root);
+
     // Pass 1 RenderTarget with real GPU DepthTexture (WebGL2: samples=0 required for DepthTexture)
     const depthTex = new THREE.DepthTexture(1280, 720);
     depthTex.type = THREE.UnsignedIntType;
@@ -276,6 +286,7 @@ export class DreamWalkEngine {
         uRawScene: { value: this.sceneTarget.texture },
         uTime: { value: 0 },
         uSplitX: { value: this.splitX },
+        uBlendMode: { value: 0 },
         uGrainAmt: { value: 0.028 },
         uApproach: { value: 0 },
         uResolution: { value: new THREE.Vector2(1280, 720) },
@@ -435,9 +446,19 @@ export class DreamWalkEngine {
     this.waterMat.uniforms.uDreamSheen.value = isPsy ? this.intensity01 : 0.0;
   }
 
-  setSplitCompare(splitX: number): void {
+  setSplitCompare(splitX: number, blendMode = false): void {
     this.splitX = clamp(splitX, 0, 1);
+    this.blendModeOn = blendMode;
     this.blitMat.uniforms.uSplitX.value = this.splitX;
+    this.blitMat.uniforms.uBlendMode.value = blendMode ? 1.0 : 0.0;
+  }
+
+  setAtmosphereFx(mode: DreamAtmosphereFxId): void {
+    this.atmosphereFx.setMode(mode);
+  }
+
+  getAtmosphereFx(): DreamAtmosphereFxId {
+    return this.atmosphereFx.getMode();
   }
 
   setSplitLeftFilter(id: 'raw' | EerieFilterId): void {
@@ -470,6 +491,7 @@ export class DreamWalkEngine {
     this.warmth01 = clamp(humanityPct / 100, 0, 1);
     this.postMat.uniforms.uWarmth.value = this.warmth01;
     this.waterMat.uniforms.uWarmth.value = this.warmth01;
+    this.atmosphereFx.setWarmth(this.warmth01);
     this.rig?.setWarmth(this.warmth01);
     this.syncWaterFogFromRig();
   }
@@ -771,15 +793,15 @@ export class DreamWalkEngine {
     this.dreamWarpAmt += (targetWarp - this.dreamWarpAmt) * (1 - Math.exp(-2.8 * dt));
     this.postMat.uniforms.uDreamWarp.value = this.dreamWarpAmt;
 
-    const desiredFov = 58 + (this.dreamWarpAmt > 0.002 ? Math.sin(this.elapsed * 0.44) * 5.4 * this.dreamWarpAmt : 0);
+    const desiredFov = 58 + (this.dreamWarpAmt > 0.002 ? Math.sin(this.elapsed * 0.34) * 2.2 * this.dreamWarpAmt : 0);
     if (Math.abs(this.camera.fov - desiredFov) > 0.01) {
       this.camera.fov = desiredFov;
       this.camera.updateProjectionMatrix();
     }
     const roll = this.dreamWarpAmt > 0.002
-      ? (Math.sin(this.elapsed * 0.31) * 0.044 + Math.cos(this.elapsed * 0.53) * 0.018) * this.dreamWarpAmt
+      ? (Math.sin(this.elapsed * 0.28) * 0.026 + Math.cos(this.elapsed * 0.47) * 0.011) * this.dreamWarpAmt
       : 0;
-    const levitate = this.dreamWarpAmt * (0.14 + 0.08 * Math.sin(this.elapsed * 0.62));
+    const levitate = this.dreamWarpAmt * (0.12 + 0.06 * Math.sin(this.elapsed * 0.55));
     const bob = this.reducedMotion ? 0 : 0.032 * Math.sin(this.stride * 4.1) + 0.012 * Math.sin(this.elapsed * 1.2);
     this.camera.position.set(this.posX, floorY + 1.66 + bob + levitate, this.posZ);
     this.camera.rotation.set(this.pitch, this.yaw, roll, 'YXZ');
@@ -787,6 +809,7 @@ export class DreamWalkEngine {
 
     const approach = this.checkEchoesAndLandmarks();
     this.rig?.update(this.elapsed, this.camera.position, this.reducedMotion);
+    this.atmosphereFx.update(this.elapsed, this.camera.position, this.reducedMotion);
     this.waterMat.uniforms.uTime.value = this.elapsed;
 
     // Step active 3D Memory Pulse shockwave (0 -> 58m over 3.2s)
@@ -830,9 +853,9 @@ export class DreamWalkEngine {
     this.feedbackPrimed = true;
     this.fbReadIdx = 1 - this.fbReadIdx;
 
-    // Optional Pass 2b: Head-to-head Split Compare between ANY two filters (zero cost when leftFilterId === 'raw')
+    // Optional Pass 2b: Head-to-head Split Compare OR Full-Frame Alchemy Blend (zero cost when leftFilterId === 'raw')
     let leftTex: THREE.Texture = this.sceneTarget.texture;
-    if (this.splitX > 0.005 && this.leftFilterId !== 'raw' && this.leftTarget) {
+    if ((this.splitX > 0.005 || this.blendModeOn) && this.leftFilterId !== 'raw' && this.leftTarget) {
       this.postMat.uniforms.uFilterMode.value = FILTER_INDEX[this.leftFilterId];
       this.postMat.uniforms.uPrevFrame.value = this.sceneTarget.texture;
       this.renderer.setRenderTarget(this.leftTarget);
@@ -870,6 +893,8 @@ export class DreamWalkEngine {
       this.rig.dispose();
       this.rig = null;
     }
+    this.scene.remove(this.atmosphereFx.root);
+    this.atmosphereFx.dispose();
     this.water.geometry.dispose();
     this.waterMat.dispose();
     this.water.dispose();

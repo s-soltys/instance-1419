@@ -1,3 +1,4 @@
+import type { DreamAtmosphereFxId } from './models/dreamAtmosphereFx';
 import type {
   DreamLandmarkId,
   EerieFilterId,
@@ -8,6 +9,141 @@ import type {
   StudioStoreData,
   VariantKey,
 } from './types';
+
+export interface TrippyLabRecipe {
+  rank: number;
+  tag: string;
+  title: string;
+  stageId: StageId;
+  variant: VariantKey;
+  filter: EerieFilterId;
+  leftFilter?: EerieFilterId;
+  blendMix?: number; // 0..1 when fusing leftFilter + filter full-frame!
+  intensity: number;
+  warmthPct: number;
+  atmosphereFx?: DreamAtmosphereFxId;
+  dreamWarp?: boolean;
+  note: string;
+}
+
+/** 8 wild, non-digital Trippy Lab recipes combining our 9 filters, Alchemy Blends, 3D Phenomena & Dream Warp. */
+export const TRIPPY_LAB_RECIPES: readonly TrippyLabRecipe[] = [
+  {
+    rank: 1,
+    tag: '01 · KINTSUGI + INVERTED RAIN',
+    title: 'Golden Fractures Rising Into Blue',
+    stageId: 'dream_hub',
+    variant: 'a',
+    filter: 'kintsugi_cyanotype',
+    intensity: 0.92,
+    warmthPct: 90,
+    atmosphereFx: 'inverted_rain',
+    note: 'Herschel Prussian-blue ruins veined with molten gold leaf while golden rain falls UPWARD into the eclipse.',
+  },
+  {
+    rank: 2,
+    tag: '02 · SOLARIUM LIQUID OIL',
+    title: 'Acid-Amber Kitchen Mirage',
+    stageId: 'dream_walk_kitchen',
+    variant: 'a',
+    filter: 'melting_solarium',
+    intensity: 0.9,
+    warmthPct: 90,
+    atmosphereFx: 'starlight_spores',
+    dreamWarp: true,
+    note: '1960s mineral-oil projection currents melting across stone pillars & steaming cups with drifting bioluminescent spores.',
+  },
+  {
+    rank: 3,
+    tag: '03 · ALCHEMY BLEND (50/50)',
+    title: 'Shimmer Cathedral × Opaline Shell',
+    stageId: 'dream_hub',
+    variant: 'd',
+    filter: 'shimmer_refraction',
+    leftFilter: 'opaline_mirage',
+    blendMix: 0.5,
+    intensity: 0.92,
+    warmthPct: 90,
+    atmosphereFx: 'aurora_ribbons',
+    note: 'Full-frame 50/50 Alchemy fusion of Annihilation soap-bubble Shimmer & Mother-of-Pearl Opaline beneath 3D aurora curtains.',
+  },
+  {
+    rank: 4,
+    tag: '04 · STARGATE + DREAM WARP',
+    title: '2001 Astral Mirror Vortex',
+    stageId: 'dream_walk_mirror',
+    variant: 'c',
+    filter: 'abyssal_stargate',
+    intensity: 0.94,
+    warmthPct: 90,
+    atmosphereFx: 'eclipse_shards',
+    dreamWarp: true,
+    note: 'Gravitational lensing, orbiting obsidian shards, Vertigo FOV breath & long rainbow koi trails toward the steamed mirror.',
+  },
+  {
+    rank: 5,
+    tag: '05 · ALCHEMY BLEND (45/55)',
+    title: 'Kintsugi Cyanotype × Melting Solarium',
+    stageId: 'dream_hub',
+    variant: 'b',
+    filter: 'melting_solarium',
+    leftFilter: 'kintsugi_cyanotype',
+    blendMix: 0.45,
+    intensity: 0.92,
+    warmthPct: 86,
+    atmosphereFx: 'aurora_ribbons',
+    note: 'Molten gold porcelain fractures bleeding into swirling orchid-vermilion oil projection under sweeping twilight aurora.',
+  },
+  {
+    rank: 6,
+    tag: '06 · GLACIAL KINTSUGI (22%)',
+    title: 'Platinum Ice Threshold',
+    stageId: 'dream_walk_threshold',
+    variant: 'b',
+    filter: 'kintsugi_cyanotype',
+    intensity: 0.92,
+    warmthPct: 22,
+    atmosphereFx: 'inverted_rain',
+    note: 'Low-Warmth permanent pruning aesthetic: molten gold freezes into hairline platinum ice while silver drops rise into the door.',
+  },
+  {
+    rank: 7,
+    tag: '07 · ALCHEMY BLEND (50/50)',
+    title: 'Mikoshi Violet × Velvet Phosphene',
+    stageId: 'dream_hub',
+    variant: 'b',
+    filter: 'velvet_phosphene',
+    leftFilter: 'oneiric_mikoshi',
+    blendMix: 0.5,
+    intensity: 0.9,
+    warmthPct: 90,
+    atmosphereFx: 'starlight_spores',
+    dreamWarp: true,
+    note: 'Dreamy non-digital Cyberpunk memory tides fused with closed-eye magenta phosphene ribbons and floating bokeh spores.',
+  },
+  {
+    rank: 8,
+    tag: '08 · STARGATE × PALIMPSEST',
+    title: 'Double-Exposure Eclipse Shards',
+    stageId: 'dream_hub',
+    variant: 'c',
+    filter: 'abyssal_stargate',
+    leftFilter: 'lucid_palimpsest',
+    blendMix: 0.48,
+    intensity: 0.92,
+    warmthPct: 72,
+    atmosphereFx: 'eclipse_shards',
+    note: 'Tarkovsky copper-cobalt memory ghosts braided into gravitational Stargate streaks around 48 orbiting monolith crystals.',
+  },
+] as const;
+
+export const DREAM_ATMOSPHERE_FX: ReadonlyArray<{ id: DreamAtmosphereFxId; label: string }> = [
+  { id: 'none', label: 'Atmos: Default' },
+  { id: 'inverted_rain', label: 'Atmos: ↑ Gold Rain' },
+  { id: 'starlight_spores', label: 'Atmos: ✦ Bokeh Spores' },
+  { id: 'eclipse_shards', label: 'Atmos: ◆ Eclipse Shards' },
+  { id: 'aurora_ribbons', label: 'Atmos: 〰 Aurora Curtains' },
+];
 
 export interface OpusCuratedPreset {
   rank: number;

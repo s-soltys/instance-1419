@@ -1,5 +1,14 @@
 import { EERIE_FILTERS, OVERSEER_PHASES, STUDIO_STAGES } from './catalog';
+import type { DreamAtmosphereFxId } from './models/dreamAtmosphereFx';
 import type { EerieFilterId, OverseerPhaseId, StageId, VariantKey } from './types';
+
+const VALID_ATMOS: readonly DreamAtmosphereFxId[] = [
+  'none',
+  'inverted_rain',
+  'starlight_spores',
+  'eclipse_shards',
+  'aurora_ribbons',
+];
 
 export interface StudioUrlState {
   stage?: StageId;
@@ -8,6 +17,9 @@ export interface StudioUrlState {
   leftFilter?: 'raw' | EerieFilterId;
   intensity?: number;
   split?: number;
+  blend?: boolean;
+  fx?: DreamAtmosphereFxId;
+  warp?: boolean;
   warmth?: number;
   phase?: OverseerPhaseId;
   hudHidden?: boolean;
@@ -49,6 +61,19 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
     if (Number.isFinite(val) && val > 0.01 && val < 0.99) out.split = val;
   }
 
+  if (params.get('blend') === '1') {
+    out.blend = true;
+  }
+
+  const fx = params.get('fx') as DreamAtmosphereFxId | null;
+  if (fx && VALID_ATMOS.includes(fx)) {
+    out.fx = fx;
+  }
+
+  if (params.get('warp') === '1') {
+    out.warp = true;
+  }
+
   if (params.has('warmth')) {
     const val = Number(params.get('warmth'));
     if (Number.isFinite(val)) out.warmth = Math.max(18, Math.min(100, Math.round(val)));
@@ -78,6 +103,9 @@ export function serializeStudioUrlParams(state: {
   intensity: number;
   splitCompareOn: boolean;
   splitX: number;
+  blendModeOn?: boolean;
+  atmosphereFx?: DreamAtmosphereFxId;
+  dreamWarpOn?: boolean;
   humanityPct: number;
   overseerPhase: OverseerPhaseId;
 }): string {
@@ -95,6 +123,15 @@ export function serializeStudioUrlParams(state: {
       if (state.leftFilterId && state.leftFilterId !== 'raw') {
         params.set('leftFilter', state.leftFilterId);
       }
+      if (state.blendModeOn) {
+        params.set('blend', '1');
+      }
+    }
+    if (state.atmosphereFx && state.atmosphereFx !== 'none') {
+      params.set('fx', state.atmosphereFx);
+    }
+    if (state.dreamWarpOn) {
+      params.set('warp', '1');
     }
   }
   if (state.supportsOverseerPhase) {

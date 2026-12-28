@@ -532,14 +532,19 @@ uniform sampler2D uFiltered;
 uniform sampler2D uRawScene;
 uniform float uTime;
 uniform float uSplitX;
+uniform float uBlendMode;
 uniform float uGrainAmt;
 uniform float uApproach;
 uniform vec2 uResolution;
 ${HASH}
 
 void main() {
-  vec3 raw = texture2D(uRawScene, vUv).rgb * (1.0 - 0.21 * smoothstep(0.16, 0.7, length(vUv - 0.5)));
-  vec3 col = mix(raw, texture2D(uFiltered, vUv).rgb, step(uSplitX, vUv.x));
+  vec3 raw = texture2D(uRawScene, vUv).rgb * (1.0 - (uBlendMode > 0.5 ? 0.0 : 0.21) * smoothstep(0.16, 0.7, length(vUv - 0.5)));
+  vec3 filt = texture2D(uFiltered, vUv).rgb;
+  float mixT = uBlendMode > 0.5
+    ? clamp(1.0 - uSplitX + 0.045 * sin(uTime * 0.48 + length(vUv - 0.5) * 4.5), 0.0, 1.0)
+    : step(uSplitX, vUv.x);
+  vec3 col = mix(raw, filt, mixT);
   float y = dot(col, vec3(0.2126, 0.7152, 0.0722));
   gl_FragColor = vec4(col * (1.0 + 0.065 * uApproach * smoothstep(0.18, 1.1, y)), 1.0);
   #include <tonemapping_fragment>
@@ -549,7 +554,7 @@ void main() {
   float grain = (hash21(p) + hash21(p + 18.37) - 1.0) * 0.7;
   gl_FragColor.rgb += grain * uGrainAmt * smoothstep(0.0, 0.09, y);
   float distancePx = abs(vUv.x - uSplitX) * uResolution.x;
-  if (uSplitX > 0.005 && distancePx < 1.2) {
+  if (uBlendMode < 0.5 && uSplitX > 0.005 && distancePx < 1.2) {
     float coverage = max(0.0, 1.0 - distancePx) + 0.085 * (1.0 - smoothstep(0.0, 1.2, distancePx));
     gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.896, 0.69), min(coverage, 1.0));
   }

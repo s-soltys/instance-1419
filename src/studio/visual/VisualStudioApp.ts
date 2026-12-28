@@ -5,6 +5,7 @@ import { DreamWorldScene } from '../../ui/dream/DreamWorldScene';
 import { WakeupBriefingCanvas } from '../../ui/views/WakeupBriefingCanvas';
 import {
   defaultVariantForStage,
+  DREAM_ATMOSPHERE_FX,
   EERIE_FILTERS,
   exportStudioDirectionMarkdown,
   findStage,
@@ -13,8 +14,11 @@ import {
   OVERSEER_PHASES,
   saveStudioStore,
   STUDIO_STAGES,
+  TRIPPY_LAB_RECIPES,
   type OpusCuratedPreset,
+  type TrippyLabRecipe,
 } from './catalog';
+import type { DreamAtmosphereFxId } from './models/dreamAtmosphereFx';
 import { StudioAmbienceAudio } from './StudioAmbienceAudio';
 import { parseStudioUrlParams, serializeStudioUrlParams } from './studioUrl';
 import type {
@@ -84,6 +88,8 @@ export class VisualStudioApp {
   private filterIntensity = 0.82;
   private splitCompareOn = false;
   private splitX = 0.5;
+  private blendModeOn = false;
+  private atmosphereFx: DreamAtmosphereFxId = 'none';
   private draggingSplit = false;
   private autoGlideOn = false;
   private dreamWarpOn = false;
@@ -142,6 +148,15 @@ export class VisualStudioApp {
     }
     if (parsedUrl.leftFilter) {
       this.splitLeftFilter = parsedUrl.leftFilter;
+    }
+    if (parsedUrl.blend) {
+      this.blendModeOn = true;
+    }
+    if (parsedUrl.fx) {
+      this.atmosphereFx = parsedUrl.fx;
+    }
+    if (parsedUrl.warp) {
+      this.dreamWarpOn = true;
     }
     if (typeof parsedUrl.warmth === 'number') {
       this.humanityPct = parsedUrl.warmth;
@@ -261,15 +276,16 @@ export class VisualStudioApp {
         this.renderControlsRail();
         this.syncBrowserUrl();
       },
-      setSplit: (x: number, leftFilter?: 'raw' | EerieFilterId) => {
+      setSplit: (x: number, leftFilter?: 'raw' | EerieFilterId, blendMode?: boolean) => {
         const on = x > 0.01 && x < 0.99;
         this.splitCompareOn = on;
         if (on) this.splitX = x;
         if (leftFilter === 'raw' || (leftFilter && EERIE_FILTERS.some((f) => f.id === leftFilter))) {
           this.splitLeftFilter = leftFilter;
         }
+        if (typeof blendMode === 'boolean') this.blendModeOn = blendMode;
         this.walkEngine?.setSplitLeftFilter(this.splitLeftFilter);
-        this.walkEngine?.setSplitCompare(on ? this.splitX : 0);
+        this.walkEngine?.setSplitCompare(on ? this.splitX : 0, on && this.blendModeOn && this.splitLeftFilter !== 'raw');
         const spec = findStage(this.stageId);
         const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
         this.updateSplitHandleUi(is3DWalk);
@@ -315,6 +331,18 @@ export class VisualStudioApp {
         this.dreamWarpOn = enabled;
         this.walkEngine?.setDreamWarp(enabled);
         this.renderControlsRail();
+        this.syncBrowserUrl();
+      },
+      setAtmosphereFx: (fx: DreamAtmosphereFxId) => {
+        if (!DREAM_ATMOSPHERE_FX.some((a) => a.id === fx)) return;
+        this.atmosphereFx = fx;
+        this.walkEngine?.setAtmosphereFx(fx);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      },
+      applyTrippyRecipe: (rank: number) => {
+        const r = TRIPPY_LAB_RECIPES.find((x) => x.rank === rank);
+        if (r) this.applyTrippyRecipe(r);
       },
       triggerRelativisticFlare: () => this.triggerRelativisticFlare(),
     };
@@ -547,7 +575,12 @@ export class VisualStudioApp {
         walk.setFilter(this.filterId);
         walk.setIntensity(this.filterIntensity);
         walk.setSplitLeftFilter(this.splitLeftFilter);
-        walk.setSplitCompare(this.splitCompareOn ? this.splitX : 0);
+        walk.setSplitCompare(
+          this.splitCompareOn ? this.splitX : 0,
+          this.splitCompareOn && this.blendModeOn && this.splitLeftFilter !== 'raw'
+        );
+        walk.setAtmosphereFx(this.atmosphereFx);
+        walk.setDreamWarp(this.dreamWarpOn);
         walk.setWarmth(this.humanityPct);
         walk.setMirrorPruned(this.mirrorPruned);
         walk.setAutoGlide(this.autoGlideOn);
@@ -671,12 +704,15 @@ export class VisualStudioApp {
     const rect = this.root.getBoundingClientRect();
     if (rect.width <= 0) return;
     this.splitX = Math.max(0.08, Math.min(0.92, (e.clientX - rect.left) / rect.width));
-    this.walkEngine?.setSplitCompare(this.splitX);
+    this.walkEngine?.setSplitCompare(
+      this.splitX,
+      this.blendModeOn && this.splitLeftFilter !== 'raw'
+    );
     this.updateSplitHandleUi(true);
   }
 
   private updateSplitHandleUi(is3DWalkActive: boolean): void {
-    const show = is3DWalkActive && this.splitCompareOn;
+    const show = is3DWalkActive && this.splitCompareOn && !(this.blendModeOn && this.splitLeftFilter !== 'raw');
     this.splitHandleEl.classList.toggle('is-hidden', !show);
     if (show) {
       this.splitHandleEl.style.left = `${(this.splitX * 100).toFixed(2)}%`;
@@ -717,7 +753,7 @@ export class VisualStudioApp {
 
     this.dockEl.innerHTML = `
       <button class="vs-dock-btn" data-act="board" type="button" title="All stages & export (V)">STAGES (${String(spec.index).padStart(2, '0')}/${STUDIO_STAGES.length})</button>
-      <button class="vs-dock-btn is-opus-btn" data-act="opus" type="button" title="Jump to Claude Opus's 8 Curated Trailer Highlights">★ OPUS 8</button>
+      <button class="vs-dock-btn is-opus-btn" data-act="opus" type="button" title="Jump to Claude Opus's 8 Curated Highlights & Trippy Lab Recipes">★ SHOWCASE</button>
       <button class="vs-dock-btn is-icon" data-act="prev-stage" type="button" title="Previous stage">‹</button>
       <span class="vs-dock-stage-title">${spec.title}</span>
       <button class="vs-dock-btn is-icon" data-act="next-stage" type="button" title="Next stage">›</button>
@@ -828,7 +864,8 @@ export class VisualStudioApp {
                   ).join('')}
                 </select>${
                   this.splitLeftFilter !== 'raw'
-                    ? `<button class="vs-chip is-compare" data-act="swap-split" type="button" title="Swap left and right split filters">⇄ Swap</button>`
+                    ? `<button class="vs-chip is-compare" data-act="swap-split" type="button" title="Swap left and right split filters">⇄ Swap</button>
+                       <button class="vs-chip is-psych ${this.blendModeOn ? 'is-active' : ''}" data-act="toggle-blend" type="button" title="Fuse both filters full-frame instead of split-screen wipe">${this.blendModeOn ? '⚗ Blend ON' : '⚗ Blend'}</button>`
                     : ''
                 }`
               : ''
@@ -843,14 +880,21 @@ export class VisualStudioApp {
       if (landmarks.length > 0) {
         rows.push(`
           <div class="vs-control-row">
-            <span class="vs-control-label">Jump &amp; FX</span>
+            <span class="vs-control-label">Jump To</span>
             ${landmarks
               .map(
                 (lm) =>
                   `<button class="vs-chip" data-landmark="${lm.id}" type="button">${lm.label}</button>`
               )
               .join('')}
-            <span class="vs-control-sep"></span>
+          </div>
+          <div class="vs-control-row">
+            <span class="vs-control-label">Dream FX</span>
+            <select class="vs-select-chip" id="vs-atmos-fx" aria-label="3D Dream Atmosphere Phenomenon" title="Layer surreal 3D phenomena over any biome and filter">
+              ${DREAM_ATMOSPHERE_FX.map(
+                (fx) => `<option value="${fx.id}" ${this.atmosphereFx === fx.id ? 'selected' : ''}>${fx.label}</option>`
+              ).join('')}
+            </select>
             <button class="vs-chip is-psych" data-act="memory-pulse" type="button" title="Send a 3D spherical memory resonance wave across the room (M)">✦ Pulse (M)</button>
             <button class="vs-chip is-psych ${this.dreamWarpOn ? 'is-active' : ''}" data-act="toggle-warp" type="button" title="Hypnotic Vertigo FOV breathing, liquid roll & organic horizon sway (B)">${this.dreamWarpOn ? '🌀 Warp ON' : '🌀 Dream Warp (B)'}</button>
             ${
@@ -963,7 +1007,12 @@ export class VisualStudioApp {
     this.controlsRailEl.querySelector<HTMLSelectElement>('#vs-left-filter')?.addEventListener('change', (e) => {
       const val = (e.target as HTMLSelectElement).value as 'raw' | EerieFilterId;
       this.splitLeftFilter = val;
+      if (val === 'raw') this.blendModeOn = false;
       this.walkEngine?.setSplitLeftFilter(val);
+      this.walkEngine?.setSplitCompare(
+        this.splitCompareOn ? this.splitX : 0,
+        this.splitCompareOn && this.blendModeOn && val !== 'raw'
+      );
       this.updateSplitHandleUi(true);
       this.syncBrowserUrl();
       this.renderControlsRail();
@@ -980,6 +1029,22 @@ export class VisualStudioApp {
       this.updateSplitHandleUi(true);
       this.syncBrowserUrl();
       this.renderControlsRail();
+    });
+
+    this.controlsRailEl.querySelector('[data-act="toggle-blend"]')?.addEventListener('click', () => {
+      if (this.splitLeftFilter === 'raw') return;
+      this.blendModeOn = !this.blendModeOn;
+      this.walkEngine?.setSplitCompare(this.splitX, this.blendModeOn);
+      this.updateSplitHandleUi(true);
+      this.syncBrowserUrl();
+      this.renderControlsRail();
+    });
+
+    this.controlsRailEl.querySelector<HTMLSelectElement>('#vs-atmos-fx')?.addEventListener('change', (e) => {
+      const val = (e.target as HTMLSelectElement).value as DreamAtmosphereFxId;
+      this.atmosphereFx = val;
+      this.walkEngine?.setAtmosphereFx(val);
+      this.syncBrowserUrl();
     });
 
     const intensitySlider = this.controlsRailEl.querySelector<HTMLInputElement>('#vs-intensity-slider');
@@ -1013,6 +1078,7 @@ export class VisualStudioApp {
     this.controlsRailEl.querySelector('[data-act="toggle-warp"]')?.addEventListener('click', () => {
       this.dreamWarpOn = !this.dreamWarpOn;
       this.walkEngine?.setDreamWarp(this.dreamWarpOn);
+      this.syncBrowserUrl();
       this.renderControlsRail();
     });
 
@@ -1139,6 +1205,9 @@ export class VisualStudioApp {
         intensity: this.filterIntensity,
         splitCompareOn: this.splitCompareOn,
         splitX: this.splitX,
+        blendModeOn: this.blendModeOn,
+        atmosphereFx: this.atmosphereFx,
+        dreamWarpOn: this.dreamWarpOn,
         humanityPct: this.humanityPct,
         overseerPhase: this.overseerPhase,
       });
@@ -1291,6 +1360,26 @@ export class VisualStudioApp {
       </div>
     `;
 
+    const trippyHtml = `
+      <div>
+        <div class="vs-board-group-title">✦ TRIPPY LAB · 8 CURATED ALCHEMY RECIPES (FILTERS 6–9 · BLENDS · 3D PHENOMENA)</div>
+        <div class="vs-board-grid">
+          ${TRIPPY_LAB_RECIPES.map(
+            (r) => `
+            <button class="vs-board-item is-opus" data-trippy="${r.rank}" type="button">
+              <div class="vs-board-item-top">
+                <span>${r.tag}</span>
+                <span>${r.leftFilter ? 'ALCHEMY BLEND' : r.filter.replace(/_/g, ' ')}</span>
+              </div>
+              <div class="vs-board-item-title">${r.title}</div>
+              <div class="vs-board-item-quote">${r.note}</div>
+            </button>
+          `
+          ).join('')}
+        </div>
+      </div>
+    `;
+
     this.modalBackdropEl.innerHTML = `
       <section class="vs-modal">
         <div class="vs-modal-head">
@@ -1301,13 +1390,24 @@ export class VisualStudioApp {
             <button class="vs-dock-btn" data-m="close" type="button">CLOSE</button>
           </div>
         </div>
-        <div class="vs-modal-body">${opusHtml}${groupHtml}</div>
+        <div class="vs-modal-body">${trippyHtml}${opusHtml}${groupHtml}</div>
         <div class="vs-modal-foot">
           <span>${pickedTotal} / ${STUDIO_STAGES.length} stages picked · Live game runtime untouched</span>
           <a class="vs-dock-btn" href="?" style="text-decoration:none;">EXIT TO LIVE GAME ↗</a>
         </div>
       </section>
     `;
+
+    this.modalBackdropEl.querySelectorAll<HTMLButtonElement>('[data-trippy]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rank = Number(btn.dataset.trippy);
+        const recipe = TRIPPY_LAB_RECIPES.find((r) => r.rank === rank);
+        if (recipe) {
+          this.closeModal();
+          this.applyTrippyRecipe(recipe);
+        }
+      });
+    });
 
     this.modalBackdropEl.querySelectorAll<HTMLButtonElement>('[data-opus]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1337,10 +1437,38 @@ export class VisualStudioApp {
     });
   }
 
+  private applyTrippyRecipe(recipe: TrippyLabRecipe): void {
+    this.stageId = recipe.stageId;
+    this.variant = recipe.variant;
+    this.filterId = recipe.filter;
+    this.filterIntensity = recipe.intensity;
+    this.humanityPct = recipe.warmthPct;
+    this.atmosphereFx = recipe.atmosphereFx ?? 'none';
+    this.dreamWarpOn = Boolean(recipe.dreamWarp);
+    if (recipe.leftFilter) {
+      this.splitCompareOn = true;
+      this.splitLeftFilter = recipe.leftFilter;
+      this.splitX = recipe.blendMix ?? 0.5;
+      this.blendModeOn = true;
+    } else {
+      this.splitCompareOn = false;
+      this.blendModeOn = false;
+    }
+    this.activateCurrentStage(false);
+    this.showEchoToast({
+      tag: `TRIPPY LAB · ${recipe.tag}`,
+      title: recipe.title,
+      whisper: recipe.note,
+    });
+  }
+
   private applyOpusPreset(preset: OpusCuratedPreset): void {
     this.stageId = preset.stageId;
     this.variant = preset.variant;
     this.splitCompareOn = false;
+    this.blendModeOn = false;
+    this.atmosphereFx = 'none';
+    this.dreamWarpOn = false;
     if (typeof preset.warmthPct === 'number') {
       this.humanityPct = preset.warmthPct;
     }

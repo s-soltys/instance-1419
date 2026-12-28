@@ -14,6 +14,10 @@ import {
   type DreamLayoutMode,
 } from '../../src/studio/visual/models/dreamWalkModels';
 import {
+  createDreamAtmosphereFx,
+  type DreamAtmosphereFxId,
+} from '../../src/studio/visual/models/dreamAtmosphereFx';
+import {
   createOverseerDiagrams,
   type OverseerDiagramShot,
 } from '../../src/studio/visual/models/cosmicModels';
@@ -102,6 +106,7 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
     expect(EERIE_POST_FRAGMENT).toContain('solarium(');
     expect(DREAM_WATER_FRAGMENT).toContain('uDreamSheen');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uSplitX');
+    expect(FEEDBACK_BLIT_FRAGMENT).toContain('uBlendMode');
 
     // Pass 2 must stay linear HDR; Pass 3 owns tonemapping + sRGB colorspace conversion
     expect(EERIE_POST_FRAGMENT).not.toContain('#include <tonemapping_fragment>');
@@ -185,5 +190,25 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
     audio.dispose();
     audio.dispose(); // Idempotent
     expect(audio.isEnabled()).toBe(false);
+  });
+
+  it('cycles and disposes all surreal 3D DreamAtmosphereFx phenomena cleanly', () => {
+    const fx = createDreamAtmosphereFx();
+    const cam = new THREE.Vector3(0, 1.7, 6);
+    const modes: DreamAtmosphereFxId[] = [
+      'inverted_rain',
+      'starlight_spores',
+      'eclipse_shards',
+      'aurora_ribbons',
+      'none',
+    ];
+    for (const m of modes) {
+      fx.setMode(m);
+      expect(fx.getMode()).toBe(m);
+      fx.setWarmth(0.35);
+      fx.update(2.4, cam, false);
+    }
+    fx.dispose();
+    expect(fx.root.children).toHaveLength(0);
   });
 });
