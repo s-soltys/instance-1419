@@ -21,7 +21,11 @@ export type EerieFilterId =
   | 'impasto_reverie'
   | 'opaline_mirage'
   | 'lucid_palimpsest'
-  | 'velvet_phosphene';
+  | 'velvet_phosphene'
+  | 'shimmer_refraction'
+  | 'kintsugi_cyanotype'
+  | 'abyssal_stargate'
+  | 'melting_solarium';
 
 export type OverseerPhaseId =
   | 'point_bloom'

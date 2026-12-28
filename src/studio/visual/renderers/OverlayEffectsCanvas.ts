@@ -10,9 +10,11 @@ export type OverlayEffectKind =
   | 'sky_solar_brass'
   | 'sky_zeiss_brass_ticks'
   | 'sky_zeiss_outer_ring'
+  | 'sky_microlens_jwst'
   | 'instrument_zeiss'
   | 'instrument_solar_brass'
-  | 'instrument_zeiss_brass_arc';
+  | 'instrument_zeiss_brass_arc'
+  | 'instrument_cryo_frost';
 
 interface DustMote {
   x: number;
@@ -46,6 +48,10 @@ export class OverlayEffectsCanvas {
   private width = 1280;
   private height = 720;
   private dpr = 1;
+  private pointerX = 0.5;
+  private pointerY = 0.5;
+  private smoothPtrX = 0.5;
+  private smoothPtrY = 0.5;
   private rafId = 0;
   private lastMs = 0;
   private elapsed = 0;
@@ -53,6 +59,10 @@ export class OverlayEffectsCanvas {
   private disposed = false;
 
   private readonly onResizeBound = () => this.resize();
+  private readonly onPointerMoveBound = (e: PointerEvent) => {
+    this.pointerX = Math.max(0.08, Math.min(0.92, e.clientX / Math.max(1, window.innerWidth)));
+    this.pointerY = Math.max(0.12, Math.min(0.88, e.clientY / Math.max(1, window.innerHeight)));
+  };
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -81,6 +91,7 @@ export class OverlayEffectsCanvas {
     }));
 
     window.addEventListener('resize', this.onResizeBound);
+    window.addEventListener('pointermove', this.onPointerMoveBound);
     this.resize();
   }
 
@@ -163,9 +174,13 @@ export class OverlayEffectsCanvas {
       case 'sky_zeiss_outer_ring':
         this.drawSkyReticle(c, w, h, this.kind);
         break;
+      case 'sky_microlens_jwst':
+        this.drawSkyMicrolensJwst(c, w, h, dt);
+        break;
       case 'instrument_zeiss':
       case 'instrument_solar_brass':
       case 'instrument_zeiss_brass_arc':
+      case 'instrument_cryo_frost':
         this.drawInstrumentPlate(c, w, h, this.kind);
         break;
       default:
@@ -433,11 +448,90 @@ export class OverlayEffectsCanvas {
     c.restore();
   }
 
+  private drawSkyMicrolensJwst(c: CanvasRenderingContext2D, w: number, h: number, dt: number): void {
+    this.drawSkyReticle(c, w, h, 'sky_zeiss_brass_ticks');
+    const damp = 1 - Math.exp(-5.5 * dt);
+    this.smoothPtrX += (this.pointerX - this.smoothPtrX) * damp;
+    this.smoothPtrY += (this.pointerY - this.smoothPtrY) * damp;
+
+    const mx = this.smoothPtrX * w;
+    const my = this.smoothPtrY * h;
+    const t = this.elapsed;
+    const einsteinR = Math.min(w, h) * 0.145;
+
+    c.save();
+    c.translate(mx, my);
+    c.globalCompositeOperation = 'screen';
+
+    // Spectral thin-film Einstein gravitational microlensing ring following the pointer
+    const rings: Array<[number, string, number]> = [
+      [einsteinR * 0.96, 'rgba(255, 168, 102, 0.34)', 2.4],
+      [einsteinR * 1.0, 'rgba(156, 226, 255, 0.56)', 1.5],
+      [einsteinR * 1.04, 'rgba(196, 134, 255, 0.32)', 2.2],
+    ];
+    for (const [rad, stroke, lw] of rings) {
+      c.strokeStyle = stroke;
+      c.lineWidth = lw;
+      c.beginPath();
+      c.arc(0, 0, rad + Math.sin(t * 1.4 + rad * 0.04) * 1.8, 0, TAU);
+      c.stroke();
+    }
+
+    // Two orbiting tangential gravitational shear arcs (lensed background galaxy images!)
+    for (let k = 0; k < 2; k++) {
+      const a0 = t * 0.22 + k * Math.PI + 0.5;
+      c.strokeStyle = k === 0 ? 'rgba(255, 224, 166, 0.72)' : 'rgba(146, 226, 255, 0.68)';
+      c.lineWidth = 2.6;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.arc(0, 0, einsteinR * 1.01, a0 - 0.36, a0 + 0.36);
+      c.stroke();
+    }
+    c.lineCap = 'butt';
+
+    // 6-point JWST hexagonal gold/cyan diffraction spikes blooming softly at the lens focus
+    const spikeLen = einsteinR * 1.55;
+    for (let i = 0; i < 6; i++) {
+      c.save();
+      c.rotate((i * Math.PI) / 3 + t * 0.04);
+      const grad = c.createLinearGradient(-spikeLen, 0, spikeLen, 0);
+      grad.addColorStop(0, 'rgba(120, 200, 255, 0)');
+      grad.addColorStop(0.32, 'rgba(148, 220, 255, 0.26)');
+      grad.addColorStop(0.5, 'rgba(255, 236, 198, 0.85)');
+      grad.addColorStop(0.68, 'rgba(255, 178, 112, 0.26)');
+      grad.addColorStop(1, 'rgba(255, 160, 100, 0)');
+      c.strokeStyle = grad;
+      c.lineWidth = i % 2 === 0 ? 1.5 : 1.0;
+      c.beginPath();
+      c.moveTo(-spikeLen, 0);
+      c.lineTo(spikeLen, 0);
+      c.stroke();
+      c.restore();
+    }
+
+    // Center focal micro-glow + arcsecond readout
+    const core = c.createRadialGradient(0, 0, 0, 0, 0, 26);
+    core.addColorStop(0, 'rgba(255, 248, 230, 0.85)');
+    core.addColorStop(0.4, 'rgba(156, 224, 255, 0.24)');
+    core.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    c.fillStyle = core;
+    c.beginPath();
+    c.arc(0, 0, 26, 0, TAU);
+    c.fill();
+
+    c.globalCompositeOperation = 'source-over';
+    c.font = '500 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+    c.fillStyle = 'rgba(182, 228, 250, 0.78)';
+    c.textAlign = 'center';
+    c.fillText(`θ_E = 1.42″ · LENSING FOCUS`, 0, einsteinR + 18);
+    c.restore();
+  }
+
   private drawInstrumentPlate(
     c: CanvasRenderingContext2D,
     w: number,
     h: number,
-    kind: 'instrument_zeiss' | 'instrument_solar_brass' | 'instrument_zeiss_brass_arc'
+    kind: 'instrument_zeiss' | 'instrument_solar_brass' | 'instrument_zeiss_brass_arc' | 'instrument_cryo_frost'
   ): void {
     const cx = w * 0.62;
     const cy = h * 0.50;
@@ -543,6 +637,90 @@ export class OverlayEffectsCanvas {
       c.arc(0, 0, r * 1.11, -Math.PI / 2, -Math.PI / 2 + TAU * this.lockProgress);
       c.stroke();
       c.lineCap = 'butt';
+    } else if (kind === 'instrument_cryo_frost') {
+      // Warmth-reactive crystalline cryo-frost filigree + prismatic parhelia halo around SMACS 0723
+      const chill = 1 - this.warmth01;
+      const breath = 1 + 0.014 * Math.sin(t * 0.85);
+      c.save();
+      c.globalCompositeOperation = 'screen';
+      const parhelia = c.createRadialGradient(0, 0, r * 0.92, 0, 0, r * 1.24 * breath);
+      parhelia.addColorStop(0, 'rgba(0,0,0,0)');
+      parhelia.addColorStop(0.45, chill > 0.35 ? 'rgba(130, 214, 255, 0.32)' : 'rgba(244, 186, 118, 0.24)');
+      parhelia.addColorStop(0.68, 'rgba(196, 152, 255, 0.16)');
+      parhelia.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = parhelia;
+      c.beginPath();
+      c.arc(0, 0, r * 1.24 * breath, 0, TAU);
+      c.fill();
+
+      // Organic frosted-glass rim sheen + multi-scale feathery dendritic frost-fern crystals
+      const frostRim = c.createRadialGradient(0, 0, r * (1.02 - 0.24 * chill), 0, 0, r * 1.04);
+      frostRim.addColorStop(0, 'rgba(180, 232, 255, 0)');
+      frostRim.addColorStop(0.62, `rgba(148, 214, 252, ${(0.04 + 0.14 * chill).toFixed(3)})`);
+      frostRim.addColorStop(1, `rgba(214, 244, 255, ${(0.14 + 0.34 * chill).toFixed(3)})`);
+      c.fillStyle = frostRim;
+      c.beginPath();
+      c.arc(0, 0, r * 1.03, 0, TAU);
+      c.fill();
+
+      const crystalCount = 72;
+      const needleReach = r * (0.03 + 0.22 * chill);
+      for (let i = 0; i < crystalCount; i++) {
+        const seedA = Math.sin(i * 12.9898) * 43758.5453;
+        const frac = seedA - Math.floor(seedA);
+        const ang = (i / crystalCount) * TAU + (frac - 0.5) * 0.06;
+        const len = needleReach * (0.28 + 0.72 * Math.pow(frac, 1.4));
+        const curve = (frac - 0.5) * len * 0.38;
+        c.save();
+        c.rotate(ang);
+        const alpha = (0.14 + 0.42 * chill) * (0.45 + 0.55 * frac);
+        c.strokeStyle = chill > 0.3
+          ? `rgba(196, 238, 255, ${alpha.toFixed(3)})`
+          : `rgba(248, 212, 162, ${(alpha * 0.75).toFixed(3)})`;
+        c.lineWidth = i % 4 === 0 ? 1.15 : 0.65;
+        c.beginPath();
+        c.moveTo(0, -r * 1.015);
+        c.quadraticCurveTo(curve, -r * 1.015 + len * 0.52, curve * 0.6, -r * 1.015 + len);
+        c.stroke();
+
+        // Fine feathered crystalline side barbs at 45° along longer frost ferns
+        if (chill > 0.22 && len > r * 0.065) {
+          c.lineWidth = 0.55;
+          for (let b = 1; b <= 3; b++) {
+            const fracY = b * 0.24;
+            const py = -r * 1.015 + len * fracY;
+            const px = curve * fracY;
+            const blen = len * (0.34 - b * 0.075);
+            c.beginPath();
+            c.moveTo(px, py);
+            c.lineTo(px + blen * 0.72, py + blen * 0.68);
+            c.moveTo(px, py);
+            c.lineTo(px - blen * 0.72, py + blen * 0.68);
+            c.stroke();
+          }
+        }
+        c.restore();
+      }
+
+      // Twin 22-degree ice-crystal sundogs (parhelia) glowing on horizontal axis
+      for (const s of [-1, 1]) {
+        const sx = s * r * 1.09 * breath;
+        const sg = c.createRadialGradient(sx, 0, 0, sx, 0, r * 0.22);
+        sg.addColorStop(0, chill > 0.35 ? 'rgba(196, 240, 255, 0.72)' : 'rgba(255, 214, 152, 0.52)');
+        sg.addColorStop(0.5, 'rgba(164, 134, 255, 0.16)');
+        sg.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = sg;
+        c.beginPath();
+        c.arc(sx, 0, r * 0.22, 0, TAU);
+        c.fill();
+      }
+      c.restore();
+
+      c.strokeStyle = chill > 0.35 ? 'rgba(162, 224, 255, 0.72)' : 'rgba(244, 194, 128, 0.76)';
+      c.lineWidth = 2.4;
+      c.beginPath();
+      c.arc(0, 0, r * 1.04, 0, TAU);
+      c.stroke();
     } else {
       c.strokeStyle = 'rgba(255, 226, 184, 0.56)';
       c.lineWidth = 1.6;
@@ -576,6 +754,7 @@ export class OverlayEffectsCanvas {
     this.disposed = true;
     this.setActive(false);
     window.removeEventListener('resize', this.onResizeBound);
+    window.removeEventListener('pointermove', this.onPointerMoveBound);
     this.canvas.remove();
   }
 }

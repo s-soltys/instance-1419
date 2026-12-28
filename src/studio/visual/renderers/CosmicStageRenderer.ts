@@ -73,6 +73,7 @@ export class CosmicStageRenderer {
   private voicePulseEnabled = true;
   private phaseStartedAt = 0;
   private bloomFromPoint = false;
+  private flareAge = -1;
 
   private dragging = false;
   private dragLastX = 0;
@@ -168,6 +169,10 @@ export class CosmicStageRenderer {
   replayColdStartBloom(): void {
     this.phaseStartedAt = this.elapsed;
     this.bloomFromPoint = true;
+  }
+
+  triggerRelativisticFlare(): void {
+    this.flareAge = 0;
   }
 
   setOrbit(turn: number, tilt: number): void {
@@ -309,6 +314,16 @@ export class CosmicStageRenderer {
     this.orrery.root.visible = subject === 'orrery';
 
     let skyExposure = 1.0;
+    let flareProgress = 0;
+    if (this.flareAge >= 0) {
+      this.flareAge += dt;
+      const dur = 4.2;
+      if (this.flareAge >= dur) {
+        this.flareAge = -1;
+      } else {
+        flareProgress = this.flareAge / dur;
+      }
+    }
     if (subject === 'first_signal') {
       const bloomProgress = this.bloomFromPoint
         ? Math.min(1, phaseAge < 1.1 ? 0.01 : (phaseAge - 1.1) / 4.2)
@@ -325,6 +340,7 @@ export class CosmicStageRenderer {
         zeissTint,
         relayMintTint,
         transparentComposite: transparentBg,
+        flareProgress,
       });
       skyExposure = res.skyExposure;
     } else if (subject === 'bronze_probe') {

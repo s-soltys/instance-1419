@@ -1,17 +1,24 @@
+import type { EerieFilterId } from './types';
+
 /**
- * Optional procedural Web Audio D-Lydian space-dream ambience for ?visualstudio=1.
+ * Optional procedural Web Audio D-Lydian space-dream soundscape for ?visualstudio=1.
  * Muted by default (respects autoplay policy); softly blooms when toggled via dock.
- * Zero external asset dependencies; responds smoothly to stage mood & Warmth H%.
+ * Zero external asset dependencies; responds smoothly to stage mood, active psychedelic
+ * filter, Warmth H%, and interactive studio cues (Memory Pulse, Prune Dissolve, Aperture).
  */
 export class StudioAmbienceAudio {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private filter: BiquadFilterNode | null = null;
+  private lfo: OscillatorNode | null = null;
   private lfoGain: GainNode | null = null;
   private dreamVoiceGain: GainNode | null = null;
+  private shimmerVoiceGain: GainNode | null = null;
+  private wetGain: GainNode | null = null;
   private enabled = false;
   private isDreamMode = false;
   private warmth01 = 0.9;
+  private filterId: EerieFilterId = 'oneiric_mikoshi';
 
   isEnabled(): boolean {
     return this.enabled;
@@ -44,6 +51,114 @@ export class StudioAmbienceAudio {
     if (this.enabled) this.applyMix();
   }
 
+  setFilter(filterId: EerieFilterId): void {
+    this.filterId = filterId;
+    if (this.enabled) this.applyMix();
+  }
+
+  /** Resonant D-Lydian harmonic swell triggered by ✦ Memory Pulse (silent if ambience muted). */
+  playMemoryPulse(warmthPct: number): void {
+    if (!this.enabled || !this.ctx || !this.filter) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const h = Math.max(0, Math.min(1, warmthPct / 100));
+    const freqs = h > 0.45 ? [293.66, 440.0, 554.37, 739.99] : [293.66, 392.0, 523.25, 659.25];
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(f * 0.994, now);
+      osc.frequency.exponentialRampToValueAtTime(f, now + 0.25);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.055 / (idx + 1), now + 0.08 + idx * 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 2.4 + idx * 0.25);
+      osc.connect(g);
+      g.connect(this.filter!);
+      osc.start(now);
+      osc.stop(now + 3.0);
+    });
+  }
+
+  /** Descending crystalline glass sigh triggered by ✂ Prune (-18% H) ritual. */
+  playPruneDissolve(nextWarmthPct: number): void {
+    if (!this.enabled || !this.ctx || !this.filter) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const base = 369.99 + (nextWarmthPct / 100) * 70;
+    [base, base * 0.749, base * 0.5].forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, now + idx * 0.14);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.89, now + 2.1 + idx * 0.14);
+      g.gain.setValueAtTime(0.0001, now + idx * 0.14);
+      g.gain.linearRampToValueAtTime(0.055, now + 0.22 + idx * 0.14);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 2.4 + idx * 0.14);
+      osc.connect(g);
+      g.connect(this.filter!);
+      osc.start(now + idx * 0.14);
+      osc.stop(now + 2.8 + idx * 0.14);
+    });
+  }
+
+  /** Subtle mechanical Zeiss iris whir + soft detent click on Overseer Aperture Unseal. */
+  playOpticalAperture(): void {
+    if (!this.enabled || !this.ctx || !this.masterGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const bp = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(92, now);
+    osc.frequency.exponentialRampToValueAtTime(164, now + 0.9);
+    osc.frequency.exponentialRampToValueAtTime(118, now + 1.45);
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(360, now);
+    bp.Q.value = 3.2;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.045, now + 0.22);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 1.55);
+    osc.connect(bp);
+    bp.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 1.65);
+  }
+
+  /** Deep gravitational sub-swell + rising relativistic overtone for ✦ Relativistic Flare. */
+  playRelativisticFlare(): void {
+    if (!this.enabled || !this.ctx || !this.filter) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const sub = ctx.createOscillator();
+    const subG = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(55, now);
+    sub.frequency.exponentialRampToValueAtTime(110, now + 2.8);
+    sub.frequency.exponentialRampToValueAtTime(62, now + 4.0);
+    subG.gain.setValueAtTime(0.0001, now);
+    subG.gain.linearRampToValueAtTime(0.09, now + 2.4);
+    subG.gain.exponentialRampToValueAtTime(0.0001, now + 4.1);
+    sub.connect(subG);
+    subG.connect(this.filter);
+    sub.start(now);
+    sub.stop(now + 4.2);
+
+    const ring = ctx.createOscillator();
+    const ringG = ctx.createGain();
+    ring.type = 'triangle';
+    ring.frequency.setValueAtTime(329.63, now + 2.1);
+    ring.frequency.exponentialRampToValueAtTime(587.33, now + 3.2);
+    ringG.gain.setValueAtTime(0.0001, now + 2.1);
+    ringG.gain.linearRampToValueAtTime(0.045, now + 2.9);
+    ringG.gain.exponentialRampToValueAtTime(0.0001, now + 4.1);
+    ring.connect(ringG);
+    ringG.connect(this.filter);
+    ring.start(now + 2.1);
+    ring.stop(now + 4.2);
+  }
+
   private ensureGraph(): void {
     if (this.ctx) return;
     const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -69,8 +184,8 @@ export class StudioAmbienceAudio {
     delayR.delayTime.value = 0.47;
     const fbL = ctx.createGain();
     const fbR = ctx.createGain();
-    fbL.gain.value = 0.34;
-    fbR.gain.value = 0.34;
+    fbL.gain.value = 0.36;
+    fbR.gain.value = 0.36;
     const merger = ctx.createChannelMerger(2);
 
     filter.connect(master);
@@ -85,6 +200,7 @@ export class StudioAmbienceAudio {
 
     const wetGain = ctx.createGain();
     wetGain.gain.value = 0.38;
+    this.wetGain = wetGain;
     merger.connect(wetGain);
     wetGain.connect(master);
     master.connect(ctx.destination);
@@ -113,12 +229,11 @@ export class StudioAmbienceAudio {
     dreamBus.connect(filter);
     this.dreamVoiceGain = dreamBus;
 
-    const dreamNotes: Array<[number, number]> = [
+    for (const [freq, level] of [
       [185.0, 0.14],
       [277.18, 0.09],
       [440.0, 0.055],
-    ];
-    for (const [freq, level] of dreamNotes) {
+    ] as const) {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sine';
@@ -126,6 +241,26 @@ export class StudioAmbienceAudio {
       g.gain.value = level;
       osc.connect(g);
       g.connect(dreamBus);
+      osc.start();
+    }
+
+    // High crystalline overtone halo modulated by psychedelic filter mood (E5 + G#5)
+    const shimmerBus = ctx.createGain();
+    shimmerBus.gain.value = 0.0;
+    shimmerBus.connect(filter);
+    this.shimmerVoiceGain = shimmerBus;
+
+    for (const [freq, level] of [
+      [659.25, 0.028],
+      [830.61, 0.018],
+    ] as const) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      g.gain.value = level;
+      osc.connect(g);
+      g.connect(shimmerBus);
       osc.start();
     }
 
@@ -138,20 +273,100 @@ export class StudioAmbienceAudio {
     lfo.connect(lfoG);
     lfoG.connect(filter.frequency);
     lfo.start();
+    this.lfo = lfo;
     this.lfoGain = lfoG;
   }
 
   private applyMix(): void {
-    if (!this.ctx || !this.masterGain || !this.filter || !this.dreamVoiceGain || !this.lfoGain) return;
+    if (
+      !this.ctx ||
+      !this.masterGain ||
+      !this.filter ||
+      !this.dreamVoiceGain ||
+      !this.shimmerVoiceGain ||
+      !this.lfo ||
+      !this.lfoGain ||
+      !this.wetGain
+    ) {
+      return;
+    }
     const now = this.ctx.currentTime;
     this.masterGain.gain.cancelScheduledValues(now);
     this.masterGain.gain.setTargetAtTime(0.16, now, 0.65);
 
-    const baseCut = this.isDreamMode ? 760 : 420;
-    const warmCut = baseCut + this.warmth01 * (this.isDreamMode ? 420 : 180);
+    // Filter-responsive timbre coloration inside 3D Dream Walks
+    let cutBias = 0;
+    let qVal = 0.85;
+    let lfoHz = 0.09;
+    let shimmerAmt = 0.0;
+    let wetAmt = 0.38;
+    if (this.isDreamMode) {
+      if (this.filterId === 'oneiric_mikoshi') {
+        cutBias = 140;
+        qVal = 1.5;
+        lfoHz = 0.12;
+        shimmerAmt = 0.65;
+        wetAmt = 0.48;
+      } else if (this.filterId === 'impasto_reverie') {
+        cutBias = -140;
+        qVal = 0.7;
+        lfoHz = 0.07;
+        shimmerAmt = 0.15;
+        wetAmt = 0.34;
+      } else if (this.filterId === 'opaline_mirage') {
+        cutBias = 280;
+        qVal = 1.8;
+        lfoHz = 0.14;
+        shimmerAmt = 1.0;
+        wetAmt = 0.52;
+      } else if (this.filterId === 'lucid_palimpsest') {
+        cutBias = 60;
+        qVal = 1.2;
+        lfoHz = 0.17;
+        shimmerAmt = 0.5;
+        wetAmt = 0.56;
+      } else if (this.filterId === 'velvet_phosphene') {
+        cutBias = -60;
+        qVal = 1.9;
+        lfoHz = 0.08;
+        shimmerAmt = 0.42;
+        wetAmt = 0.46;
+      } else if (this.filterId === 'shimmer_refraction') {
+        cutBias = 320;
+        qVal = 2.2;
+        lfoHz = 0.19;
+        shimmerAmt = 0.95;
+        wetAmt = 0.58;
+      } else if (this.filterId === 'kintsugi_cyanotype') {
+        cutBias = 80;
+        qVal = 1.6;
+        lfoHz = 0.06;
+        shimmerAmt = 0.72;
+        wetAmt = 0.44;
+      } else if (this.filterId === 'abyssal_stargate') {
+        cutBias = 190;
+        qVal = 2.5;
+        lfoHz = 0.15;
+        shimmerAmt = 0.88;
+        wetAmt = 0.62;
+      } else if (this.filterId === 'melting_solarium') {
+        cutBias = -80;
+        qVal = 1.4;
+        lfoHz = 0.13;
+        shimmerAmt = 0.55;
+        wetAmt = 0.52;
+      }
+    }
+
+    const baseCut = this.isDreamMode ? 740 + cutBias : 420;
+    const warmCut = Math.max(220, baseCut + this.warmth01 * (this.isDreamMode ? 420 : 180));
     this.filter.frequency.setTargetAtTime(warmCut, now, 0.7);
+    this.filter.Q.setTargetAtTime(qVal, now, 0.7);
+    this.lfo.frequency.setTargetAtTime(lfoHz, now, 0.7);
     this.lfoGain.gain.setTargetAtTime(this.isDreamMode ? 210 : 100, now, 0.7);
     this.dreamVoiceGain.gain.setTargetAtTime(this.isDreamMode ? 0.85 : 0.18, now, 0.9);
+    this.shimmerVoiceGain.gain.setTargetAtTime(this.isDreamMode ? shimmerAmt : 0.0, now, 0.9);
+    this.wetGain.gain.setTargetAtTime(wetAmt, now, 0.8);
   }
 
   dispose(): void {
@@ -162,7 +377,10 @@ export class StudioAmbienceAudio {
     }
     this.masterGain = null;
     this.filter = null;
+    this.lfo = null;
     this.lfoGain = null;
     this.dreamVoiceGain = null;
+    this.shimmerVoiceGain = null;
+    this.wetGain = null;
   }
 }

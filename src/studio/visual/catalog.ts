@@ -151,6 +151,30 @@ export const EERIE_FILTERS: readonly EerieFilterSpec[] = [
     label: '5 · Velvet Phosphene',
     shortDesc: 'Closed-eye bioluminescent phosphene ribbons & 3D world-space nebular mist evolving with Warmth H%.',
   },
+  {
+    id: 'shimmer_refraction',
+    category: 'psychedelic',
+    label: '6 · Shimmer Refraction',
+    shortDesc: 'Annihilation-inspired living prism: breathing depth-warped air, soap-film edge iridescence & curved peripheral crystal echoes.',
+  },
+  {
+    id: 'kintsugi_cyanotype',
+    category: 'psychedelic',
+    label: '7 · Kintsugi Cyanotype',
+    shortDesc: 'Herschel Prussian-blue solarized photogram crisscrossed by molten 3D world-space gold-leaf fracture veins.',
+  },
+  {
+    id: 'abyssal_stargate',
+    category: 'psychedelic',
+    label: '8 · Abyssal Stargate',
+    shortDesc: 'Relativistic gravitational dream-lens pulling horizons into concentric mandala mist & long iridescent koi light-ribbons.',
+  },
+  {
+    id: 'melting_solarium',
+    category: 'psychedelic',
+    label: '9 · Melting Solarium',
+    shortDesc: '1960s liquid mineral-oil projection in 3D: swirling advection currents, orchid-vermilion-turquoise glaze & sunlit meniscus rings.',
+  },
 ] as const;
 
 export const OVERSEER_PHASES: ReadonlyArray<{ id: OverseerPhaseId; label: string; animCue: string }> = [
@@ -613,6 +637,14 @@ export const STUDIO_STAGES: readonly StageSpec[] = [
         blendTag: '50% 0 · 50% A',
         summary: 'Original crisp silver-cyan Zeiss reticle nested cleanly inside a faint low-opacity calibrated brass horizon ring.',
       },
+      {
+        key: 'd',
+        badge: 'D',
+        name: '0×A · Live Gravitational Microlens & JWST Spikes',
+        origin: 'hybrid',
+        blendTag: '60% 0 · 40% FX',
+        summary: 'Move your pointer across the 18,000-star sky: a floating thin-film Einstein lensing ring with tangential shear arcs and 6-point JWST spikes follows smoothly.',
+      },
     ],
   },
   {
@@ -660,6 +692,14 @@ export const STUDIO_STAGES: readonly StageSpec[] = [
         origin: 'hybrid',
         blendTag: '50% 0 · 50% A',
         summary: 'Slowly breathing champagne-silver Black Hole drifting in deep dark behind our understated Zeiss 5-year cryo hibernation readout.',
+      },
+      {
+        key: 'd',
+        badge: 'D',
+        name: '0×A · Cryo-Frost Filigree & Parhelia Halo',
+        origin: 'hybrid',
+        blendTag: '55% 0 · 45% FX',
+        summary: 'Slide Warmth H% down (90% → 18%) to watch geometric cryo-ice needles and twin 22° parhelia sundogs bloom organically around the SMACS 0723 eyepiece.',
       },
     ],
   },

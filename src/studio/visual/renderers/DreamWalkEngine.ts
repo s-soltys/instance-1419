@@ -31,6 +31,10 @@ const FILTER_INDEX: Record<EerieFilterId, number> = {
   opaline_mirage: 4,
   lucid_palimpsest: 5,
   velvet_phosphene: 6,
+  shimmer_refraction: 7,
+  kintsugi_cyanotype: 8,
+  abyssal_stargate: 9,
+  melting_solarium: 10,
 };
 
 const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
@@ -100,6 +104,15 @@ export class DreamWalkEngine {
   private autoGlide = false;
   private touchWalkForward = false;
   private glideDir = -1;
+
+  // Expanding 3D spherical Memory Pulse / Prune Fracture shockwave state
+  private pulseAge = -1;
+  private readonly pulseOrigin = new THREE.Vector3();
+  private pulseCold = 0;
+
+  // Breathing Vertigo Dream-Warp mode (organic FOV breath + liquid roll + peripheral warp)
+  private dreamWarpOn = false;
+  private dreamWarpAmt = 0;
 
   // Walker state
   private posX = 0;
@@ -182,6 +195,10 @@ export class DreamWalkEngine {
           uWaterGlow: { value: new THREE.Color(0.014, 0.024, 0.036) },
           uFogColor: { value: new THREE.Color(0x1b1518) },
           uFogDensity: { value: 0.022 },
+          uPulseOrigin: { value: new THREE.Vector3() },
+          uPulseRadius: { value: 0 },
+          uPulseStrength: { value: 0 },
+          uPulseCold: { value: 0 },
         },
         vertexShader: DREAM_WATER_VERTEX,
         fragmentShader: DREAM_WATER_FRAGMENT,
@@ -239,6 +256,11 @@ export class DreamWalkEngine {
         uCameraWorld: { value: new THREE.Matrix4() },
         uCameraPos: { value: new THREE.Vector3() },
         uResolution: { value: new THREE.Vector2(1280, 720) },
+        uPulseOrigin: { value: new THREE.Vector3() },
+        uPulseRadius: { value: 0 },
+        uPulseStrength: { value: 0 },
+        uPulseCold: { value: 0 },
+        uDreamWarp: { value: 0 },
       },
       vertexShader: EERIE_POST_VERTEX,
       fragmentShader: EERIE_POST_FRAGMENT,
@@ -470,6 +492,29 @@ export class DreamWalkEngine {
 
   setTouchWalk(walking: boolean): void {
     this.touchWalkForward = walking;
+  }
+
+  setDreamWarp(enabled: boolean): void {
+    this.dreamWarpOn = enabled;
+  }
+
+  isDreamWarp(): boolean {
+    return this.dreamWarpOn;
+  }
+
+  triggerMemoryPulse(origin?: { x: number; y: number; z: number }, cold = false): void {
+    this.pulseAge = 0;
+    this.pulseCold = cold ? 1 : 0;
+    if (origin) {
+      this.pulseOrigin.set(origin.x, origin.y, origin.z);
+    } else {
+      this.pulseOrigin.copy(this.camera.position);
+      this.pulseOrigin.y = Math.max(1.2, this.pulseOrigin.y);
+    }
+    (this.waterMat.uniforms.uPulseOrigin.value as THREE.Vector3).copy(this.pulseOrigin);
+    (this.postMat.uniforms.uPulseOrigin.value as THREE.Vector3).copy(this.pulseOrigin);
+    this.waterMat.uniforms.uPulseCold.value = this.pulseCold;
+    this.postMat.uniforms.uPulseCold.value = this.pulseCold;
   }
 
   setActive(active: boolean): void {
@@ -722,14 +767,46 @@ export class DreamWalkEngine {
     this.prevPitch = this.pitch;
 
     const floorY = this.rig ? this.rig.getFloorElevation(this.posX, this.posZ) : 0.12;
+    const targetWarp = this.dreamWarpOn && !this.reducedMotion ? 1 : 0;
+    this.dreamWarpAmt += (targetWarp - this.dreamWarpAmt) * (1 - Math.exp(-2.8 * dt));
+    this.postMat.uniforms.uDreamWarp.value = this.dreamWarpAmt;
+
+    const desiredFov = 58 + (this.dreamWarpAmt > 0.002 ? Math.sin(this.elapsed * 0.44) * 5.4 * this.dreamWarpAmt : 0);
+    if (Math.abs(this.camera.fov - desiredFov) > 0.01) {
+      this.camera.fov = desiredFov;
+      this.camera.updateProjectionMatrix();
+    }
+    const roll = this.dreamWarpAmt > 0.002
+      ? (Math.sin(this.elapsed * 0.31) * 0.044 + Math.cos(this.elapsed * 0.53) * 0.018) * this.dreamWarpAmt
+      : 0;
+    const levitate = this.dreamWarpAmt * (0.14 + 0.08 * Math.sin(this.elapsed * 0.62));
     const bob = this.reducedMotion ? 0 : 0.032 * Math.sin(this.stride * 4.1) + 0.012 * Math.sin(this.elapsed * 1.2);
-    this.camera.position.set(this.posX, floorY + 1.66 + bob, this.posZ);
-    this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+    this.camera.position.set(this.posX, floorY + 1.66 + bob + levitate, this.posZ);
+    this.camera.rotation.set(this.pitch, this.yaw, roll, 'YXZ');
     this.camera.updateMatrixWorld(true);
 
     const approach = this.checkEchoesAndLandmarks();
     this.rig?.update(this.elapsed, this.camera.position, this.reducedMotion);
     this.waterMat.uniforms.uTime.value = this.elapsed;
+
+    // Step active 3D Memory Pulse shockwave (0 -> 58m over 3.2s)
+    if (this.pulseAge >= 0) {
+      this.pulseAge += dt;
+      const dur = 3.2;
+      if (this.pulseAge >= dur) {
+        this.pulseAge = -1;
+        this.waterMat.uniforms.uPulseStrength.value = 0;
+        this.postMat.uniforms.uPulseStrength.value = 0;
+      } else {
+        const p = this.pulseAge / dur;
+        const radius = 1.2 + Math.pow(p, 0.78) * 58.0;
+        const env = Math.sin(Math.min(1, p / 0.14) * (Math.PI * 0.5)) * Math.pow(1 - p, 1.35);
+        this.waterMat.uniforms.uPulseRadius.value = radius;
+        this.waterMat.uniforms.uPulseStrength.value = env;
+        this.postMat.uniforms.uPulseRadius.value = radius;
+        this.postMat.uniforms.uPulseStrength.value = env;
+      }
+    }
 
     // Pass 1: Render 3D scene + DepthTexture
     this.renderer.setRenderTarget(this.sceneTarget);

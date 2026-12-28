@@ -1,3 +1,5 @@
+import { EERIE_EXTRA_FILTERS_GLSL } from './eerieFiltersExtra';
+
 /** Linear Dream Walk passes. Only the final display blit applies the renderer's output transform. */
 export const DREAM_WATER_VERTEX = /* glsl */ `
 uniform mat4 textureMatrix;
@@ -53,6 +55,11 @@ uniform vec3 uWaterTint;
 uniform vec3 uWaterGlow;
 uniform vec3 uFogColor;
 uniform float uFogDensity;
+uniform vec3 uPulseOrigin;
+uniform float uPulseRadius;
+uniform float uPulseStrength;
+uniform float uPulseCold;
+uniform float uDreamWarp;
 varying vec4 vProjected;
 varying vec3 vWorldPos;
 ${NOISE}
@@ -78,9 +85,15 @@ void main() {
   vec3 viewDir = toCam / max(dist, 0.001);
 
   float rain = uRain > 0.02 ? (rainRipples(p, uTime) + rainRipples(p * 1.45 + 17.3, uTime * 1.18)) * uRain : 0.0;
+  float pulseRing = 0.0;
+  if (uPulseStrength > 0.001) {
+    float pd = length(vWorldPos - uPulseOrigin) - uPulseRadius;
+    pulseRing = exp(-pd * pd * 0.45) * uPulseStrength;
+    pulseRing += 0.42 * exp(-(pd + 1.8) * (pd + 1.8) * 0.85) * uPulseStrength;
+  }
 
   vec2 swell = vec2(nB - 0.5, nA + 0.52 * nB + 0.24 * nC - 0.88) * vec2(0.013, 0.052);
-  swell += vec2(rain * 0.016, rain * 0.022);
+  swell += vec2(rain * 0.016, rain * 0.022) + vec2(pulseRing * 0.022, pulseRing * 0.034);
 
   float distAtten = min(1.0, 18.0 / max(dist, 1.0));
   vec2 projUv = vProjected.xy / max(vProjected.w, 0.0001) + swell * distAtten;
@@ -98,6 +111,10 @@ void main() {
   float crest = smoothstep(0.52, 0.94, nB * 0.72 + nC * 0.28 + rain * 0.12);
   vec3 pearl = nacre(ndotv * 1.7 + nA + 0.33 * nB + 0.06 * t);
   col += pearl * (0.055 + 0.24 * refl) * crest * fresnel * uDreamSheen * distAtten;
+  if (pulseRing > 0.001) {
+    vec3 waveTint = mix(mix(vec3(1.0, 0.76, 0.42), vec3(0.66, 0.42, 1.0), 0.38), vec3(0.54, 0.88, 1.0), uPulseCold);
+    col += waveTint * pulseRing * (0.45 + 0.55 * fresnel) * distAtten;
+  }
 
   // Exponential distance fog matching the 3D scene FogExp2
   float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
@@ -134,6 +151,11 @@ uniform mat4 uInvProjection;
 uniform mat4 uCameraWorld;
 uniform vec3 uCameraPos;
 uniform vec2 uResolution;
+uniform vec3 uPulseOrigin;
+uniform float uPulseRadius;
+uniform float uPulseStrength;
+uniform float uPulseCold;
+uniform float uDreamWarp;
 
 ${NOISE}
 vec2 px;
@@ -398,6 +420,7 @@ vec3 phosphene(vec3 src, Surface s) {
   ink += mix(aura, wire, vapor) * rings * s.solid * (0.068 + 0.18 * level);
   return ink + mix(aura, wire, vapor) * edge * (0.056 + 0.14 * cloud + 0.10 * filament) + aura * filament * level * 0.12;
 }
+${EERIE_EXTRA_FILTERS_GLSL}
 
 // The HDR history's first seven alpha texels store camera back, eye and a
 // negative validity flag. A reset supplies the raw scene (nonnegative alpha).
@@ -425,9 +448,11 @@ vec3 persist(vec3 col, vec3 worldPos, float hold, int mode) {
   float y = luma(old), drop = y - luma(col);
   float gate = smoothstep(0.055, 0.39, y) * smoothstep(0.01, 0.16, drop);
   gate *= 1.0 - smoothstep(0.48, 0.50, max(abs(uv.x - 0.5), abs(uv.y - 0.5)));
-  vec3 tint = mix(vec3(0.92, 0.94, 1.29), mode == 4 ? vec3(0.68, 1.12, 1.06) : vec3(1.37, 0.92, 0.69), uWarmth);
+  vec3 tint = mix(vec3(0.92, 0.94, 1.29), mode == 4 || mode == 7 ? vec3(0.68, 1.12, 1.06) : vec3(1.37, 0.92, 0.69), uWarmth);
+  if (mode == 9) tint = nacre(uTime * 0.14 + vUv.x * 0.8 + vUv.y * 0.5) * 1.25;
   gate /= 1.0 + 0.62 * max(0.0, drop - 0.82);
-  return mix(col, mix(old, tint * y, 0.18), gate * mix(hold, 0.66, uMotion) * strength);
+  float boost = clamp(hold + 0.08 * uDreamWarp, 0.0, 0.92);
+  return mix(col, mix(old, tint * y, mode == 9 ? 0.34 : 0.18), gate * mix(boost, 0.72, uMotion) * strength);
 }
 
 void main() {
@@ -439,22 +464,54 @@ void main() {
   float radius = mode == 1 || mode == 4 ? 0.019 : (mode == 2 ? 0.0065 : 0.012);
   vec3 halo = bloom(radius * uResolution.y, soft);
   float hold = 0.0;
+  Surface s;
+  bool hasSurface = false;
   if (mode < 2) {
     col = filmic(src, mode == 1);
   } else {
-    Surface s = surface(mode);
+    s = surface(mode);
+    hasSurface = true;
     worldPos = s.worldPos;
     strength *= 1.0 - 0.28 * uApproach * (1.0 - periphery) * (1.0 - smoothstep(2.0, 6.0, s.viewDist));
     if (mode == 2) { col = mikoshi(src, s, soft); hold = 0.83; }
     else if (mode == 3) { col = impasto(src, s); hold = 0.72; }
     else if (mode == 4) { col = opaline(s, halo); hold = 0.77; }
     else if (mode == 5) { col = palimpsest(src, s, halo); hold = 0.84; }
-    else { col = phosphene(src, s); hold = 0.76; }
+    else if (mode == 6) { col = phosphene(src, s); hold = 0.76; }
+    else if (mode == 7) { col = shimmer(src, s, halo); hold = 0.82; }
+    else if (mode == 8) { col = cyanotype(src, s, halo); hold = 0.74; }
+    else if (mode == 9) { col = stargate(src, s, halo); hold = 0.89; }
+    else { col = solarium(src, s, halo); hold = 0.80; }
+  }
+  if (uDreamWarp > 0.001) {
+    vec2 centered = vUv - 0.5;
+    float breathAng = 0.032 * sin(uTime * 0.42 + length(centered) * 5.2) * uDreamWarp * periphery;
+    vec2 warpOff = px * vec2(cos(breathAng * 28.0), sin(breathAng * 28.0)) * (4.2 * uDreamWarp * periphery);
+    vec3 chromaBreath = vec3(
+      scene(vUv + warpOff).r,
+      col.g,
+      scene(vUv - warpOff).b
+    );
+    col = mix(col, max(col, chromaBreath * 1.08), 0.32 * uDreamWarp * periphery);
   }
   float cool = 1.0 - smoothstep(0.18, 0.88, uWarmth);
   vec3 tint = mix(vec3(1.05, 0.97, 0.89), vec3(0.70, 0.91, 1.11), cool);
   tint += vec3(0.08, 0.01, -0.04) * cos(1.92 * uBiomeMood);
   col = mix(src, col, strength);
+  if (uPulseStrength > 0.001) {
+    if (!hasSurface) s = surface(2);
+    float distToWave = length(s.worldPos - uPulseOrigin) - uPulseRadius;
+    float shell = exp(-distToWave * distToWave * 0.32) * uPulseStrength;
+    float wake = exp(-max(0.0, -distToWave) * 0.22) * smoothstep(2.0, -0.5, distToWave) * uPulseStrength * 0.35;
+    vec2 radial = normalize((vUv - 0.5) + vec2(1e-5, 0.0));
+    vec3 refracted = scene(vUv + radial * px * (3.2 * shell * (1.0 - 0.4 * periphery)));
+    vec3 warmTone = mix(vec3(1.0, 0.72, 0.36), vec3(0.68, 0.40, 1.0), 0.36 + 0.25 * s.vapor);
+    vec3 coldTone = vec3(0.46, 0.86, 1.0);
+    vec3 pulseTint = mix(warmTone, coldTone, max(uPulseCold, cool * 0.85));
+    float contour = shell * (0.22 + 0.65 * s.rim + 0.28 * s.solid);
+    col = mix(col, max(col, refracted * (1.0 + 0.16 * shell)), shell * 0.55);
+    col += pulseTint * (contour * 0.52 + wake * (0.06 + 0.22 * s.rim));
+  }
   col += halo * tint * (0.085 + strength * (mode == 1 ? 0.22 : 0.095) + 0.04 * uApproach);
   col *= 1.0 - periphery * (mode == 1 ? 0.60 : 0.43);
   if (mode >= 2) col = persist(col, worldPos, hold, mode);

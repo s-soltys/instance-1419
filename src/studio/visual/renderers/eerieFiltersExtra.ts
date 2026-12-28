@@ -1,0 +1,174 @@
+/**
+ * Four additional high-concept, non-digital trippy 3D dream post-processing filters
+ * (modes 7..10 in EERIE_POST_FRAGMENT — UI keys 6..9).
+ * Pass 2 refined: organic warped kintsugi porcelain seams (zero hexagons/sky lines),
+ * multi-layer soap-bubble Shimmer refraction, volumetric Star-Gate aurora tunnel,
+ * and Joshua Light Show liquid mineral-oil Solarium currents.
+ */
+export const EERIE_EXTRA_FILTERS_GLSL = /* glsl */ `
+// Domain-warped 3D world-space organic porcelain crack distance (real jagged kintsugi, not straight hexagons).
+float kintsugiSeam(vec3 wp) {
+  vec3 p = wp * 0.36;
+  vec2 q = p.xz + p.y * vec2(0.67, -0.54);
+  // Organic fracture warp so cell edges wiggle like cracked ceramic glaze
+  q += 0.34 * curl(q * 1.45 + vec2(1.7, -2.3)) + 0.12 * curl(q * 4.1);
+  vec2 g = floor(q), f = fract(q);
+  float d1 = 8.0, d2 = 8.0;
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      vec2 cell = vec2(float(x), float(y));
+      vec2 jitter = vec2(hash21(g + cell + 11.3), hash21(g + cell + 47.9));
+      jitter = 0.14 + 0.72 * jitter;
+      float d = length(cell + jitter - f);
+      if (d < d1) { d2 = d1; d1 = d; }
+      else if (d < d2) { d2 = d; }
+    }
+  }
+  return d2 - d1;
+}
+
+// 7 (Key 6): Shimmer Refraction — Annihilation-inspired living soap-bubble prism & breathing air.
+vec3 shimmer(vec3 src, Surface s, vec3 halo) {
+  float farField = smoothstep(3.0, 26.0, s.viewDist);
+  vec2 flow = curl(s.field * 0.21 + vec2(uTime * 0.06, -uTime * 0.045));
+  vec2 eddy = curl(s.field * 0.62 - vec2(uTime * 0.04, uTime * 0.055));
+  vec2 breath = (flow * 0.78 + eddy * 0.38) * (2.2 + 6.4 * farField + 2.8 * periphery) * strength;
+  vec2 uv = vUv + px * breath;
+
+  // Multi-band liquid soap-film dispersion curving smoothly through the frame
+  vec2 disp = px * vec2(-flow.y, flow.x) * (3.2 + 5.8 * periphery + 3.8 * s.rim) * strength;
+  vec3 prism = vec3(
+    scene(uv + disp * 1.25).r,
+    scene(uv + disp * 0.15).g,
+    scene(uv - disp * 1.25).b
+  );
+
+  // Soft 3-tap liquid lens bloom echo in outer periphery (no hard doubled silhouettes!)
+  vec2 centered = vUv - 0.5;
+  float r = length(centered);
+  vec2 radial = centered / max(r, 1e-4);
+  vec2 tang = vec2(-radial.y, radial.x);
+  float swell = (0.012 + 0.008 * sin(uTime * 0.52 + r * 5.0)) * smoothstep(0.18, 0.72, r) * strength;
+  vec3 echoA = scene(uv - radial * swell + tang * swell * 0.65);
+  vec3 echoB = scene(uv - radial * swell * 1.65 - tang * swell * 0.55);
+  vec3 softEcho = (echoA * vec3(1.12, 0.86, 1.08) + echoB * vec3(0.74, 1.06, 1.18)) * 0.5;
+
+  // Breathing biological soap-film iridescence over mist, highlights & depth transitions
+  float wave = fbm(s.field * 0.28 + flow * 0.9 + vec2(0.0, uTime * 0.07));
+  float filmPhase = s.vapor * 1.45 + wave * 1.35 + r * 1.2 + uTime * 0.10;
+  vec3 soap = nacre(filmPhase) * mix(vec3(0.78, 1.12, 1.24), vec3(1.18, 0.94, 1.12), uWarmth);
+  float caustic = pow(smoothstep(0.28, 0.94, wave), 2.0) * (0.32 + 0.68 * farField);
+  float rimBloom = smoothstep(0.08, 0.85, s.rim) * 0.42 + smoothstep(0.16, 0.85, luma(halo)) * 0.55;
+
+  vec3 col = mix(prism, max(prism, softEcho * 0.92), smoothstep(0.22, 0.70, r) * 0.42 * strength);
+  col = mix(col, col * (0.78 + 0.52 * soap), 0.34 * farField + 0.24 * periphery);
+  col += soap * (rimBloom * 0.34 + caustic * 0.24);
+  return col;
+}
+
+// 8 (Key 7): Kintsugi Cyanotype — Herschel Prussian-blue solarized photogram + fine molten gold fractures.
+vec3 cyanotype(vec3 src, Surface s, vec3 halo) {
+  float y = luma(src);
+  float cold = 1.0 - smoothstep(0.20, 0.88, uWarmth);
+  // Sabattier solarization: velvet midnight Prussian-blue shadows folding into luminous silver-cobalt highlights
+  float tone = y / (0.36 + y);
+  float solar = 1.0 - abs(tone * 1.62 - 0.86);
+  vec3 abyssBlue = vec3(0.018, 0.052, 0.185);
+  vec3 prussian = vec3(0.055, 0.22, 0.52);
+  vec3 cobaltGlow = vec3(0.28, 0.62, 0.92);
+  vec3 pearlHigh = mix(vec3(0.84, 0.93, 1.0), vec3(1.0, 0.90, 0.72), uWarmth * 0.62);
+
+  vec3 paper = mix(abyssBlue, prussian, smoothstep(0.04, 0.36, tone));
+  paper = mix(paper, cobaltGlow, smoothstep(0.32, 0.68, tone));
+  paper = mix(paper, pearlHigh, smoothstep(0.50, 0.96, solar) * (0.42 + 0.58 * tone));
+  float tooth = 0.93 + 0.14 * vnoise(vUv * uResolution * 0.36 + s.field * 1.8);
+  vec3 base = mix(paper * tooth, src * vec3(0.62, 0.80, 1.15), 0.22 * smoothstep(0.42, 1.6, y));
+
+  // Fine organic gold-leaf kintsugi fractures strictly on solid architecture (never across empty sky or eclipse!)
+  float isWater = (abs(s.worldPos.y) < 0.04) ? 1.0 : 0.0;
+  float archMask = s.solid * (1.0 - 0.68 * isWater) * (1.0 - smoothstep(24.0, 52.0, s.viewDist));
+  float seamDist = kintsugiSeam(s.worldPos);
+  float branchDist = kintsugiSeam(s.worldPos * 2.15 + vec3(4.3, -2.1, 7.9));
+  float pulse = 0.80 + 0.20 * sin(s.viewDist * 0.32 - uTime * 0.85 + s.vapor * 4.2);
+
+  // Hairline molten gold core + delicate branch vein + warm gold-leaf lacquer bleed
+  float crackCore = (1.0 - smoothstep(0.004, 0.022, seamDist)) * archMask;
+  float fineVein = (1.0 - smoothstep(0.003, 0.015, branchDist)) * archMask * 0.42 * smoothstep(0.0, 0.22, 0.22 - seamDist);
+  float crackHalo = (1.0 - smoothstep(0.01, 0.075, seamDist)) * archMask * 0.26;
+  float rimGold = smoothstep(0.14, 0.72, s.rim) * archMask * 0.36;
+
+  vec3 goldLeaf = mix(vec3(1.55, 1.02, 0.30), vec3(0.76, 0.95, 1.22), cold);
+  vec3 emberGlow = mix(vec3(0.95, 0.44, 0.10), vec3(0.25, 0.66, 1.02), cold);
+  vec3 col = base + goldLeaf * (crackCore * 1.18 + fineVein + rimGold) * pulse;
+  col += emberGlow * (crackHalo + luma(halo) * 0.18);
+  return col;
+}
+
+// 9 (Key 8): Abyssal Stargate — 2001/Enter-the-Void gravitational lensing, silky aurora mandala & spectral ribbons.
+vec3 stargate(vec3 src, Surface s, vec3 halo) {
+  vec2 centered = vUv - 0.5;
+  float r = length(centered);
+  vec2 dir = centered / max(r, 1e-4);
+
+  // Smooth relativistic gravitational lens warping distant horizons & starlight around optical center
+  float farMask = smoothstep(4.5, 32.0, s.viewDist);
+  float lensPull = (0.024 * farMask + 0.014 * periphery) * sin(r * 3.14159) * strength;
+  vec2 swirl = vec2(-dir.y, dir.x) * (0.018 * farMask * smoothstep(0.10, 0.68, r) * sin(uTime * 0.30 + s.vapor * 2.8)) * strength;
+  vec2 warpedUv = vUv - dir * lensPull + swirl;
+
+  // Radial Star-Gate chromatic streak dispersion on luminous points & distant monoliths
+  vec2 specStep = dir * px * (2.6 + 6.4 * farMask + 4.2 * periphery) * strength;
+  vec3 lensed = vec3(
+    scene(warpedUv + specStep * 1.15).r,
+    scene(warpedUv).g,
+    scene(warpedUv - specStep * 1.15).b
+  );
+  // Subtle outward radial star-gate streak glow for bright stars, koi & mirror highlights
+  vec3 streak = (scene(warpedUv - specStep * 2.4) + scene(warpedUv - specStep * 4.8)) * 0.5;
+  float streakGate = smoothstep(0.32, 1.25, luma(streak)) * (0.28 + 0.42 * periphery);
+
+  // Silky volumetric aurora-mandala interference curtains in deep space (zero harsh wire lines!)
+  float logR = log(max(r, 0.05));
+  float ang = atan(centered.y, centered.x + 1e-5);
+  float waveA = sin(logR * 10.5 - uTime * 0.72 + 1.4 * sin(ang * 4.0 + uTime * 0.24) + 3.6 * s.vapor);
+  float waveB = cos(logR * 6.2 - uTime * 0.45 - 1.1 * sin(ang * 3.0 - uTime * 0.19) + 2.4 * s.vapor);
+  float curtain = pow(max(0.0, waveA * 0.6 + waveB * 0.4), 3.0);
+  float mistGate = smoothstep(7.0, 38.0, s.viewDist) * smoothstep(0.14, 0.62, r);
+
+  vec3 spectral = nacre(logR * 0.42 - uTime * 0.08 + s.vapor * 0.6 + (1.0 - uWarmth) * 0.28);
+  vec3 jewel = mix(vec3(0.34, 0.12, 0.78), vec3(0.10, 0.56, 0.88), 1.0 - uWarmth);
+  vec3 col = lensed * mix(vec3(0.88, 0.84, 1.06), vec3(1.04, 0.92, 0.88), uWarmth * 0.45);
+  col += streak * spectral * streakGate * 0.48;
+  col += mix(jewel, spectral, 0.62) * curtain * mistGate * (0.42 + 0.32 * periphery);
+  col += mix(jewel, spectral, 0.5) * smoothstep(0.22, 1.15, luma(halo)) * 0.28;
+  return col;
+}
+
+// 10 (Key 9): Melting Solarium — Joshua Light Show liquid mineral-oil projection & sunlit heat mirage.
+vec3 solarium(vec3 src, Surface s, vec3 halo) {
+  float farField = smoothstep(4.0, 30.0, s.viewDist);
+  vec2 p = s.field * 0.16 + vec2(uTime * 0.042, -uTime * 0.058);
+  vec2 c1 = curl(p);
+  vec2 c2 = curl(p * 2.35 + c1 * 1.45 - vec2(0.0, uTime * 0.075));
+  vec2 oilFlow = (c1 * 0.68 + c2 * 0.44) * (1.6 + 5.8 * farField + 2.6 * periphery) * strength;
+  vec2 uv = vUv + px * oilFlow;
+
+  vec3 warped = scene(uv);
+  vec3 melted = mix(warped, scene(uv + px * c2 * 3.8 * strength), 0.38 * farField);
+  float y = luma(melted);
+  float oilBand = fbm(p * 1.45 + c1 * 1.15 + vec2(0.0, uTime * 0.05));
+
+  vec3 orchid = vec3(0.32, 0.09, 0.52);
+  vec3 vermilion = mix(vec3(0.22, 0.68, 0.88), vec3(1.26, 0.42, 0.16), uWarmth);
+  vec3 sunburst = mix(vec3(0.72, 0.96, 1.05), vec3(1.32, 0.94, 0.36), uWarmth);
+  vec3 turquoise = vec3(0.18, 0.86, 0.82);
+
+  vec3 oilColor = mix(orchid, vermilion, smoothstep(0.14, 0.58, oilBand));
+  oilColor = mix(oilColor, turquoise, smoothstep(0.56, 0.86, oilBand) * (0.42 + 0.38 * farField));
+  vec3 glazed = mix(melted, (0.28 + 0.95 * y) * mix(oilColor, sunburst, smoothstep(0.28, 0.95, y)), 0.54 + 0.22 * farField);
+
+  float meniscus = exp(-28.0 * abs(fract(oilBand * 3.2 - uTime * 0.09) - 0.5)) * (0.24 + 0.52 * farField);
+  vec3 col = glazed + sunburst * (meniscus * 0.34 + s.rim * 0.24 + smoothstep(0.20, 1.1, luma(halo)) * 0.26);
+  return col;
+}
+`;

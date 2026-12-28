@@ -86,6 +86,7 @@ export class VisualStudioApp {
   private splitX = 0.5;
   private draggingSplit = false;
   private autoGlideOn = false;
+  private dreamWarpOn = false;
   private filterTourOn = false;
   private filterTourTimer: number | null = null;
   private autoTourPhases = false;
@@ -100,6 +101,7 @@ export class VisualStudioApp {
   private modalKind: '' | 'board' | 'note' = '';
 
   private echoTimer: number | null = null;
+  private warmthAnimRaf: number | null = null;
   private copyStatusText = '';
   private linkCopiedText = '';
   private linkCopiedTimer: number | null = null;
@@ -173,7 +175,7 @@ export class VisualStudioApp {
       <button class="vs-dock-btn vs-restore-hud" type="button">SHOW STUDIO (H)</button>
       <div class="vs-info-card"></div>
       <div class="vs-controls-rail"></div>
-      <div class="vs-walk-hint is-hidden">WASD · DRAG · 1–5 · X SPLIT · C GLIDE</div>
+      <div class="vs-walk-hint is-hidden">WASD · DRAG · 1–9 · X SPLIT · C GLIDE · M PULSE · B WARP</div>
       <button class="vs-touch-walk is-hidden" type="button" aria-label="Hold to walk forward">▲ WALK</button>
       <div class="vs-echo-toast" aria-live="polite"></div>
       <div class="vs-landmark-badge" aria-live="polite"></div>
@@ -249,6 +251,7 @@ export class VisualStudioApp {
         if (!EERIE_FILTERS.some((x) => x.id === f)) return;
         this.filterId = f;
         this.walkEngine?.setFilter(f);
+        this.ambience.setFilter(f);
         this.renderControlsRail();
         this.syncBrowserUrl();
       },
@@ -306,6 +309,14 @@ export class VisualStudioApp {
       setWalkPose: (x: number, z: number, yaw: number, pitch: number, resetFeedback = false) =>
         this.walkEngine?.setPose(x, z, yaw, pitch, resetFeedback),
       setCosmicOrbit: (turn: number, tilt: number) => this.cosmic?.setOrbit(turn, tilt),
+      triggerMemoryPulse: (cold = false) => this.triggerMemoryPulse(cold),
+      runPruneRitual: () => this.runPruneRitual(),
+      setDreamWarp: (enabled: boolean) => {
+        this.dreamWarpOn = enabled;
+        this.walkEngine?.setDreamWarp(enabled);
+        this.renderControlsRail();
+      },
+      triggerRelativisticFlare: () => this.triggerRelativisticFlare(),
     };
   }
 
@@ -567,6 +578,7 @@ export class VisualStudioApp {
         a: 'sky_solar_brass',
         b: 'sky_zeiss_brass_ticks',
         c: 'sky_zeiss_outer_ring',
+        d: 'sky_microlens_jwst',
       };
       this.overlayFx.setKind(skyFxMap[v] ?? 'sky_zeiss');
     } else if (this.stageId === 'hibernation_instruments') {
@@ -587,7 +599,9 @@ export class VisualStudioApp {
           '0': 'instrument_zeiss',
           a: 'instrument_solar_brass',
           b: 'instrument_zeiss_brass_arc',
+          d: 'instrument_cryo_frost',
         };
+        this.overlayFx.setWarmth(this.humanityPct);
         this.overlayFx.setKind(fxMap[v] ?? 'instrument_zeiss_brass_arc');
       }
     }
@@ -762,16 +776,27 @@ export class VisualStudioApp {
 
     const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
 
-    // 1. Clean + 5 Organic-Psychedelic Post-Processing Filters & Split Compare for 3D Dream Walks
+    // 1. Clean + 9 Organic-Psychedelic Post-Processing Filters & Split Compare for 3D Dream Walks
     if (is3DWalk) {
       const cleanFilters = EERIE_FILTERS.filter((f) => f.category === 'clean');
       const psychFilters = EERIE_FILTERS.filter((f) => f.category === 'psychedelic');
+      const corePsych = psychFilters.slice(0, 5);
+      const trippyPsych = psychFilters.slice(5);
       const activeFilterSpec = EERIE_FILTERS.find((f) => f.id === this.filterId);
 
       rows.push(`
         <div class="vs-control-row">
-          <span class="vs-control-label">Psychedelic 3D</span>
-          ${psychFilters
+          <span class="vs-control-label">Psychedelic 1–5</span>
+          ${corePsych
+            .map(
+              (f) =>
+                `<button class="vs-chip is-psych ${f.id === this.filterId ? 'is-active' : ''}" data-filter="${f.id}" type="button" title="${f.shortDesc}">${f.label}</button>`
+            )
+            .join('')}
+        </div>
+        <div class="vs-control-row">
+          <span class="vs-control-label">Trippy Lab 6–9</span>
+          ${trippyPsych
             .map(
               (f) =>
                 `<button class="vs-chip is-psych ${f.id === this.filterId ? 'is-active' : ''}" data-filter="${f.id}" type="button" title="${f.shortDesc}">${f.label}</button>`
@@ -801,11 +826,15 @@ export class VisualStudioApp {
                     (f) =>
                       `<option value="${f.id}" ${this.splitLeftFilter === f.id ? 'selected' : ''}>Left: ${f.label}</option>`
                   ).join('')}
-                </select>`
+                </select>${
+                  this.splitLeftFilter !== 'raw'
+                    ? `<button class="vs-chip is-compare" data-act="swap-split" type="button" title="Swap left and right split filters">⇄ Swap</button>`
+                    : ''
+                }`
               : ''
           }
           <button class="vs-chip is-compare ${this.autoGlideOn ? 'is-active' : ''}" data-act="toggle-glide" type="button" title="Hands-free cinematic walk & look (C)">${this.autoGlideOn ? '❚❚ Glide ON' : '▶ Auto-Glide (C)'}</button>
-          <button class="vs-chip is-psych ${this.filterTourOn ? 'is-active' : ''}" data-act="toggle-filter-tour" type="button" title="Auto-glide and cycle all 5 organic-psychedelic filters every 6s (T)">${this.filterTourOn ? '❚❚ 5-Filter Tour' : '✦ 5-Filter Tour (T)'}</button>
+          <button class="vs-chip is-psych ${this.filterTourOn ? 'is-active' : ''}" data-act="toggle-filter-tour" type="button" title="Auto-glide and cycle all 9 organic-psychedelic filters every 6s (T)">${this.filterTourOn ? '❚❚ Filter Tour' : '✦ Filter Tour (T)'}</button>
         </div>
         ${activeFilterSpec ? `<div class="vs-filter-caption">${activeFilterSpec.shortDesc}</div>` : ''}
       `);
@@ -814,16 +843,19 @@ export class VisualStudioApp {
       if (landmarks.length > 0) {
         rows.push(`
           <div class="vs-control-row">
-            <span class="vs-control-label">Jump To</span>
+            <span class="vs-control-label">Jump &amp; FX</span>
             ${landmarks
               .map(
                 (lm) =>
                   `<button class="vs-chip" data-landmark="${lm.id}" type="button">${lm.label}</button>`
               )
               .join('')}
+            <span class="vs-control-sep"></span>
+            <button class="vs-chip is-psych" data-act="memory-pulse" type="button" title="Send a 3D spherical memory resonance wave across the room (M)">✦ Pulse (M)</button>
+            <button class="vs-chip is-psych ${this.dreamWarpOn ? 'is-active' : ''}" data-act="toggle-warp" type="button" title="Hypnotic Vertigo FOV breathing, liquid roll & organic horizon sway (B)">${this.dreamWarpOn ? '🌀 Warp ON' : '🌀 Dream Warp (B)'}</button>
             ${
               this.stageId === 'dream_hub' || this.stageId === 'dream_walk_threshold'
-                ? `<button class="vs-chip is-danger ${this.mirrorPruned ? 'is-active' : ''}" data-act="toggle-prune" type="button">${this.mirrorPruned ? '✕ Mirror Pruned' : 'Prune Mirror'}</button>`
+                ? `<button class="vs-chip is-danger ${this.mirrorPruned ? 'is-active' : ''}" data-act="toggle-prune" type="button" title="Dissolve the Mirror shrine and step permanent Warmth H% down by -18% (K)">${this.mirrorPruned ? '↺ Restore (90%)' : '✂ Prune (-18% H)'}</button>`
                 : ''
             }
           </div>
@@ -883,6 +915,16 @@ export class VisualStudioApp {
         </span>
       `);
     }
+    const hasBlackHole3D =
+      (this.stageId === 'title' && (this.variant === 'a' || this.variant === 'b' || this.variant === 'c')) ||
+      (this.stageId === 'overseer_wakeup' && this.variant !== '0') ||
+      (this.stageId === 'sibling_comms' && (this.variant === 'a' || this.variant === 'b')) ||
+      (this.stageId === 'hibernation_instruments' && this.variant === 'c');
+    if (hasBlackHole3D) {
+      miscControls.push(`
+        <button class="vs-chip is-psych" data-act="relativistic-flare" type="button" title="Launch an infalling plasma knot spiraling into the event horizon & photon ring (F)">✦ Relativistic Flare (F)</button>
+      `);
+    }
     if (spec.supportsVoicePulse) {
       miscControls.push(`
         <button class="vs-chip ${this.voicePulse ? 'is-active' : ''}" data-act="toggle-voice" type="button">${this.voicePulse ? '● Voice Pulse ON' : '○ Voice Pulse OFF'}</button>
@@ -911,6 +953,7 @@ export class VisualStudioApp {
         rec.preferredIntensity = this.filterIntensity;
         saveStudioStore(this.storeData);
         this.walkEngine?.setFilter(nextFilter);
+        this.ambience.setFilter(nextFilter);
         this.updateSplitHandleUi(true);
         this.syncBrowserUrl();
         this.renderControlsRail();
@@ -923,6 +966,20 @@ export class VisualStudioApp {
       this.walkEngine?.setSplitLeftFilter(val);
       this.updateSplitHandleUi(true);
       this.syncBrowserUrl();
+      this.renderControlsRail();
+    });
+
+    this.controlsRailEl.querySelector('[data-act="swap-split"]')?.addEventListener('click', () => {
+      if (this.splitLeftFilter === 'raw') return;
+      const prevRight = this.filterId;
+      this.filterId = this.splitLeftFilter;
+      this.splitLeftFilter = prevRight;
+      this.walkEngine?.setFilter(this.filterId);
+      this.walkEngine?.setSplitLeftFilter(this.splitLeftFilter);
+      this.ambience.setFilter(this.filterId);
+      this.updateSplitHandleUi(true);
+      this.syncBrowserUrl();
+      this.renderControlsRail();
     });
 
     const intensitySlider = this.controlsRailEl.querySelector<HTMLInputElement>('#vs-intensity-slider');
@@ -949,6 +1006,16 @@ export class VisualStudioApp {
       this.setFilterTour(!this.filterTourOn);
     });
 
+    this.controlsRailEl.querySelector('[data-act="memory-pulse"]')?.addEventListener('click', () => {
+      this.triggerMemoryPulse(false);
+    });
+
+    this.controlsRailEl.querySelector('[data-act="toggle-warp"]')?.addEventListener('click', () => {
+      this.dreamWarpOn = !this.dreamWarpOn;
+      this.walkEngine?.setDreamWarp(this.dreamWarpOn);
+      this.renderControlsRail();
+    });
+
     this.controlsRailEl.querySelectorAll<HTMLButtonElement>('[data-landmark]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.walkEngine?.teleportTo(btn.dataset.landmark as DreamLandmarkId);
@@ -956,14 +1023,13 @@ export class VisualStudioApp {
     });
 
     this.controlsRailEl.querySelector('[data-act="toggle-prune"]')?.addEventListener('click', () => {
-      this.mirrorPruned = !this.mirrorPruned;
-      this.walkEngine?.setMirrorPruned(this.mirrorPruned);
-      this.renderControlsRail();
+      this.runPruneRitual();
     });
 
     this.controlsRailEl.querySelectorAll<HTMLButtonElement>('[data-phase]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.overseerPhase = btn.dataset.phase as OverseerPhaseId;
+        if (this.overseerPhase === 'aperture_open') this.ambience.playOpticalAperture();
         this.activateCurrentStage(false);
       });
     });
@@ -999,6 +1065,7 @@ export class VisualStudioApp {
     const slider = this.controlsRailEl.querySelector<HTMLInputElement>('#vs-warmth-slider');
     const sliderVal = this.controlsRailEl.querySelector<HTMLElement>('#vs-warmth-val');
     slider?.addEventListener('input', () => {
+      this.cancelWarmthAnim();
       this.humanityPct = Number(slider.value);
       if (sliderVal) sliderVal.textContent = `${this.humanityPct}%`;
       this.walkEngine?.setWarmth(this.humanityPct);
@@ -1006,6 +1073,10 @@ export class VisualStudioApp {
       this.overlayFx.setWarmth(this.humanityPct);
       this.ambience.setMood(spec.supportsWalk || this.stageId === 'dialogue_dream', this.humanityPct);
       this.renderStageOverlay();
+    });
+
+    this.controlsRailEl.querySelector('[data-act="relativistic-flare"]')?.addEventListener('click', () => {
+      this.triggerRelativisticFlare();
     });
 
     this.controlsRailEl.querySelector('[data-act="toggle-voice"]')?.addEventListener('click', () => {
@@ -1389,6 +1460,10 @@ export class VisualStudioApp {
       '3': 'opaline_mirage',
       '4': 'lucid_palimpsest',
       '5': 'velvet_phosphene',
+      '6': 'shimmer_refraction',
+      '7': 'kintsugi_cyanotype',
+      '8': 'abyssal_stargate',
+      '9': 'melting_solarium',
     };
     const nextFilter = map[key];
     if (!nextFilter) return false;
@@ -1398,9 +1473,90 @@ export class VisualStudioApp {
     rec.preferredIntensity = this.filterIntensity;
     saveStudioStore(this.storeData);
     this.walkEngine?.setFilter(nextFilter);
+    this.ambience.setFilter(nextFilter);
     this.renderControlsRail();
     this.syncBrowserUrl();
     return true;
+  }
+
+  private cancelWarmthAnim(): void {
+    if (this.warmthAnimRaf !== null) {
+      cancelAnimationFrame(this.warmthAnimRaf);
+      this.warmthAnimRaf = null;
+    }
+  }
+
+  private animateWarmthTo(targetPct: number, durationMs: number): void {
+    this.cancelWarmthAnim();
+    const startPct = this.humanityPct;
+    const clampedTarget = Math.max(18, Math.min(100, Math.round(targetPct)));
+    const startMs = performance.now();
+    const spec = findStage(this.stageId);
+    const step = (now: number) => {
+      const p = Math.min(1, (now - startMs) / Math.max(1, durationMs));
+      const eased = 1 - Math.pow(1 - p, 3);
+      const cur = Math.round(startPct + (clampedTarget - startPct) * eased);
+      this.humanityPct = cur;
+      this.walkEngine?.setWarmth(cur);
+      this.dreamCanvas?.setState(cur, false, false, this.personaId, this.postureKey, false);
+      this.overlayFx.setWarmth(cur);
+      this.ambience.setMood(spec.supportsWalk || this.stageId === 'dialogue_dream', cur);
+      const slider = this.controlsRailEl.querySelector<HTMLInputElement>('#vs-warmth-slider');
+      const valEl = this.controlsRailEl.querySelector<HTMLElement>('#vs-warmth-val');
+      if (slider) slider.value = String(cur);
+      if (valEl) valEl.textContent = `${cur}%`;
+      if (p < 1) {
+        this.warmthAnimRaf = requestAnimationFrame(step);
+      } else {
+        this.warmthAnimRaf = null;
+        this.syncBrowserUrl();
+      }
+    };
+    this.warmthAnimRaf = requestAnimationFrame(step);
+  }
+
+  private triggerMemoryPulse(cold = false): void {
+    const spec = findStage(this.stageId);
+    const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
+    if (!is3DWalk || !this.walkEngine) return;
+    this.walkEngine.triggerMemoryPulse(undefined, cold);
+    this.ambience.playMemoryPulse(cold ? 28 : this.humanityPct);
+  }
+
+  private triggerRelativisticFlare(): void {
+    if (!this.cosmic || this.mountCosmic.classList.contains('is-hidden')) return;
+    this.cosmic.triggerRelativisticFlare();
+    this.ambience.playRelativisticFlare();
+  }
+
+  private runPruneRitual(): void {
+    const spec = findStage(this.stageId);
+    const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
+    if (!is3DWalk || !this.walkEngine) return;
+    if (this.mirrorPruned) {
+      this.mirrorPruned = false;
+      this.walkEngine.setMirrorPruned(false);
+      this.animateWarmthTo(90, 900);
+      this.showEchoToast({
+        tag: 'STUDIO RESET',
+        title: 'Room Restored',
+        whisper: 'Steamed Mirror and 90% Warmth baseline restored for comparison.',
+      });
+    } else {
+      this.mirrorPruned = true;
+      this.walkEngine.setMirrorPruned(true);
+      const nextH = Math.max(18, this.humanityPct - 18);
+      const mirrorLm = this.walkEngine.getLandmarks().find((l) => l.id === 'mirror');
+      this.walkEngine.triggerMemoryPulse(mirrorLm ? mirrorLm.lookAt : undefined, true);
+      this.ambience.playPruneDissolve(nextH);
+      this.animateWarmthTo(nextH, 2200);
+      this.showEchoToast({
+        tag: 'PERMANENT PRUNE',
+        title: `Max Warmth → ${nextH}%`,
+        whisper: 'The mirror dissolves into frost-ash. Warmth never climbs back.',
+      });
+    }
+    this.renderControlsRail();
   }
 
   private handleKeyDown(e: KeyboardEvent): void {
@@ -1448,7 +1604,21 @@ export class VisualStudioApp {
     } else if (e.key.toLowerCase() === 'x') {
       e.preventDefault();
       this.toggleSplitCompare();
-    } else if (/^[0-5]$/.test(e.key)) {
+    } else if (e.key.toLowerCase() === 'm') {
+      e.preventDefault();
+      this.triggerMemoryPulse(false);
+    } else if (e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      this.runPruneRitual();
+    } else if (e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      this.triggerRelativisticFlare();
+    } else if (e.key.toLowerCase() === 'b') {
+      e.preventDefault();
+      this.dreamWarpOn = !this.dreamWarpOn;
+      this.walkEngine?.setDreamWarp(this.dreamWarpOn);
+      this.renderControlsRail();
+    } else if (/^[0-9]$/.test(e.key)) {
       if (this.selectFilterByHotkey(e.key)) e.preventDefault();
     }
   }
@@ -1459,6 +1629,7 @@ export class VisualStudioApp {
     window.removeEventListener('pointerup', this.onSplitUpBound);
     window.removeEventListener('pointercancel', this.onSplitUpBound);
     if (this.echoTimer !== null) window.clearTimeout(this.echoTimer);
+    this.cancelWarmthAnim();
     if (this.phaseTourTimer !== null) window.clearInterval(this.phaseTourTimer);
     if (this.filterTourTimer !== null) window.clearInterval(this.filterTourTimer);
     if (this.linkCopiedTimer !== null) window.clearTimeout(this.linkCopiedTimer);

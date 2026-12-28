@@ -34,20 +34,24 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       totalVariants += stage.variants.length;
     }
 
-    expect(totalVariants).toBe(42);
+    expect(totalVariants).toBe(44);
   });
 
-  it('exposes exactly 2 clean reference filters and 5 organic-psychedelic 3D filters', () => {
+  it('exposes exactly 2 clean reference filters and 9 organic-psychedelic 3D filters', () => {
     const clean = EERIE_FILTERS.filter((f) => f.category === 'clean');
     const psy = EERIE_FILTERS.filter((f) => f.category === 'psychedelic');
     expect(clean).toHaveLength(2);
-    expect(psy).toHaveLength(5);
+    expect(psy).toHaveLength(9);
     expect(psy.map((f) => f.id)).toEqual([
       'oneiric_mikoshi',
       'impasto_reverie',
       'opaline_mirage',
       'lucid_palimpsest',
       'velvet_phosphene',
+      'shimmer_refraction',
+      'kintsugi_cyanotype',
+      'abyssal_stargate',
+      'melting_solarium',
     ]);
     expect(OVERSEER_PHASES).toHaveLength(7);
   });

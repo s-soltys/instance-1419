@@ -89,9 +89,17 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       'uInvProjection',
       'uCameraWorld',
       'uCameraPos',
+      'uPulseOrigin',
+      'uPulseRadius',
+      'uPulseStrength',
+      'uDreamWarp',
     ]) {
       expect(EERIE_POST_FRAGMENT).toContain(uniform);
     }
+    expect(EERIE_POST_FRAGMENT).toContain('shimmer(');
+    expect(EERIE_POST_FRAGMENT).toContain('cyanotype(');
+    expect(EERIE_POST_FRAGMENT).toContain('stargate(');
+    expect(EERIE_POST_FRAGMENT).toContain('solarium(');
     expect(DREAM_WATER_FRAGMENT).toContain('uDreamSheen');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uSplitX');
 
@@ -166,8 +174,13 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
     const audio = new StudioAmbienceAudio();
     expect(audio.isEnabled()).toBe(false);
     audio.setMood(true, 90);
+    audio.setFilter('abyssal_stargate');
     audio.toggle();
     expect(audio.isEnabled()).toBe(true);
+    audio.playMemoryPulse(90);
+    audio.playPruneDissolve(72);
+    audio.playOpticalAperture();
+    audio.playRelativisticFlare();
     audio.setMood(false, 28);
     audio.dispose();
     audio.dispose(); // Idempotent
