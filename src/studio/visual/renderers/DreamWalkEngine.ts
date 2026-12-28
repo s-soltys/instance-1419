@@ -23,10 +23,13 @@ import {
   FEEDBACK_BLIT_VERTEX,
 } from './eeriePostShaders';
 
+export type DreamCameraRigMode = 'eye' | 'levitate' | 'aerial';
+
 export interface DreamWalkCallbacks {
   onEchoTriggered?: (echo: DreamEchoPoint) => void;
   onLandmarkProximity?: (landmark: DreamLandmarkPoint | null, dist: number) => void;
   onWaterPulse?: (cold: boolean) => void;
+  getAudioEnergy?: () => number;
 }
 
 const FILTER_INDEX: Record<EerieFilterId, number> = {
@@ -123,9 +126,12 @@ export class DreamWalkEngine {
   private readonly pulseOrigin = new THREE.Vector3();
   private pulseCold = 0;
 
-  // Breathing Vertigo Dream-Warp mode (organic FOV breath + liquid roll + peripheral warp)
+  // Breathing Vertigo Dream-Warp & Levitation Camera Rig mode
   private dreamWarpOn = false;
   private dreamWarpAmt = 0;
+  private camRigMode: DreamCameraRigMode = 'eye';
+  private curCamExtraY = 0;
+  private curCamPitchBias = 0;
 
   // Walker state
   private posX = 0;
@@ -302,6 +308,7 @@ export class DreamWalkEngine {
         uBlendMode: { value: 0 },
         uPrismFold: { value: 0 },
         uHueShift: { value: 0 },
+        uAudioPulse: { value: 0 },
         uGrainAmt: { value: 0.028 },
         uApproach: { value: 0 },
         uResolution: { value: new THREE.Vector2(1280, 720) },
@@ -568,6 +575,14 @@ export class DreamWalkEngine {
 
   isDreamWarp(): boolean {
     return this.dreamWarpOn;
+  }
+
+  setCameraRigMode(mode: DreamCameraRigMode): void {
+    this.camRigMode = mode;
+  }
+
+  getCameraRigMode(): DreamCameraRigMode {
+    return this.camRigMode;
   }
 
   triggerMemoryPulse(origin?: { x: number; y: number; z: number }, cold = false): void {
@@ -873,10 +888,23 @@ export class DreamWalkEngine {
     const roll = this.dreamWarpAmt > 0.002
       ? (Math.sin(this.elapsed * 0.28) * 0.026 + Math.cos(this.elapsed * 0.47) * 0.011) * this.dreamWarpAmt
       : 0;
-    const levitate = this.dreamWarpAmt * (0.12 + 0.06 * Math.sin(this.elapsed * 0.55));
-    const bob = this.reducedMotion ? 0 : 0.032 * Math.sin(this.stride * 4.1) + 0.012 * Math.sin(this.elapsed * 1.2);
-    this.camera.position.set(this.posX, floorY + 1.66 + bob + levitate, this.posZ);
-    this.camera.rotation.set(this.pitch, this.yaw, roll, 'YXZ');
+    const targetExtraY =
+      this.camRigMode === 'aerial' ? 8.6 : this.camRigMode === 'levitate' ? 2.85 : 0;
+    const targetPitchBias =
+      this.camRigMode === 'aerial' ? -0.34 : this.camRigMode === 'levitate' ? -0.14 : 0;
+    const camEase = 1 - Math.exp(-2.4 * dt);
+    this.curCamExtraY += (targetExtraY - this.curCamExtraY) * camEase;
+    this.curCamPitchBias += (targetPitchBias - this.curCamPitchBias) * camEase;
+
+    const levitate =
+      this.dreamWarpAmt * (0.12 + 0.06 * Math.sin(this.elapsed * 0.55)) +
+      (this.curCamExtraY > 0.2 && !this.reducedMotion ? Math.sin(this.elapsed * 0.62) * 0.24 : 0);
+    const bob =
+      this.reducedMotion || this.curCamExtraY > 1.2
+        ? 0
+        : 0.032 * Math.sin(this.stride * 4.1) + 0.012 * Math.sin(this.elapsed * 1.2);
+    this.camera.position.set(this.posX, floorY + 1.66 + this.curCamExtraY + bob + levitate, this.posZ);
+    this.camera.rotation.set(clamp(this.pitch + this.curCamPitchBias, -1.08, 1.05), this.yaw, roll, 'YXZ');
     this.camera.updateMatrixWorld(true);
 
     const approach = this.checkEchoesAndLandmarks();
@@ -936,10 +964,12 @@ export class DreamWalkEngine {
       leftTex = this.leftTarget.texture;
     }
 
-    // Pass 3: Screen blit with tonemapping, grain, hue drift & optional split-compare wipe
+    // Pass 3: Screen blit with tonemapping, grain, hue drift, audio synesthesia & optional split-compare wipe
+    const audioEnergy = this.callbacks.getAudioEnergy ? this.callbacks.getAudioEnergy() : 0;
     const baseHueRad = (this.hueShiftDeg * Math.PI) / 180;
     this.blitMat.uniforms.uHueShift.value =
       this.chromaDriftOn && !this.reducedMotion ? baseHueRad + this.elapsed * 0.165 : baseHueRad;
+    this.blitMat.uniforms.uAudioPulse.value = audioEnergy;
     this.blitMat.uniforms.uFiltered.value = writeFb.texture;
     this.blitMat.uniforms.uRawScene.value = leftTex;
     this.blitMat.uniforms.uTime.value = this.elapsed;

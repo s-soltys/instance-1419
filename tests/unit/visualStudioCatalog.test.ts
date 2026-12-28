@@ -120,6 +120,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       blendModeOn: true,
       atmosphereFx: 'aurora_ribbons',
       prismFold: 2,
+      camRigMode: 'aerial',
       chromaDriftOn: true,
       hueShiftDeg: 140,
       dreamWarpOn: true,
@@ -138,13 +139,14 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       blend: true,
       fx: 'aurora_ribbons',
       prism: 2,
+      cam: 'aerial',
       drift: true,
       hue: 140,
       warp: true,
       warmth: 28,
     });
 
-    expect(TRIPPY_LAB_RECIPES).toHaveLength(12);
+    expect(TRIPPY_LAB_RECIPES).toHaveLength(14);
     expect(DREAM_ATMOSPHERE_FX).toHaveLength(7);
     for (const r of TRIPPY_LAB_RECIPES) {
       const st = findStage(r.stageId);

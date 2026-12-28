@@ -22,6 +22,7 @@ export interface StudioUrlState {
   blend?: boolean;
   fx?: DreamAtmosphereFxId;
   prism?: 0 | 1 | 2 | 3;
+  cam?: 'eye' | 'levitate' | 'aerial';
   drift?: boolean;
   hue?: number;
   warp?: boolean;
@@ -81,6 +82,11 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
     if (pv === 1 || pv === 2 || pv === 3) out.prism = pv;
   }
 
+  const cam = params.get('cam');
+  if (cam === 'levitate' || cam === 'aerial') {
+    out.cam = cam;
+  }
+
   if (params.get('drift') === '1') {
     out.drift = true;
   }
@@ -130,6 +136,7 @@ export function serializeStudioUrlParams(state: {
   blendModeOn?: boolean;
   atmosphereFx?: DreamAtmosphereFxId;
   prismFold?: 0 | 1 | 2 | 3;
+  camRigMode?: 'eye' | 'levitate' | 'aerial';
   chromaDriftOn?: boolean;
   hueShiftDeg?: number;
   dreamWarpOn?: boolean;
@@ -159,6 +166,9 @@ export function serializeStudioUrlParams(state: {
     }
     if (state.prismFold && state.prismFold > 0) {
       params.set('prism', String(state.prismFold));
+    }
+    if (state.camRigMode && state.camRigMode !== 'eye') {
+      params.set('cam', state.camRigMode);
     }
     if (state.chromaDriftOn) {
       params.set('drift', '1');

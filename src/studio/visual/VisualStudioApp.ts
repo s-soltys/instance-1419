@@ -33,7 +33,7 @@ import type {
 } from './types';
 import { CosmicStageRenderer } from './renderers/CosmicStageRenderer';
 import type { CosmicSpectralMode } from './models/cosmicModels';
-import { DreamWalkEngine } from './renderers/DreamWalkEngine';
+import { DreamWalkEngine, type DreamCameraRigMode } from './renderers/DreamWalkEngine';
 import type { DreamBiomeId, DreamLayoutMode } from './models/dreamWalkModels';
 import { OverlayEffectsCanvas, type OverlayEffectKind } from './renderers/OverlayEffectsCanvas';
 import { renderStageOverlayHtml, type PreviewPersonaId } from './renderers/DialoguePreviewHtml';
@@ -95,6 +95,7 @@ export class VisualStudioApp {
   private blendModeOn = false;
   private atmosphereFx: DreamAtmosphereFxId = 'none';
   private prismFold: 0 | 1 | 2 | 3 = 0;
+  private camRigMode: DreamCameraRigMode = 'eye';
   private chromaDriftOn = false;
   private hueShiftDeg = 0;
   private cosmicSpectral: CosmicSpectralMode = 'default';
@@ -169,6 +170,9 @@ export class VisualStudioApp {
     }
     if (parsedUrl.prism) {
       this.prismFold = parsedUrl.prism;
+    }
+    if (parsedUrl.cam) {
+      this.camRigMode = parsedUrl.cam;
     }
     if (parsedUrl.drift) {
       this.chromaDriftOn = true;
@@ -373,6 +377,13 @@ export class VisualStudioApp {
         this.renderControlsRail();
         this.syncBrowserUrl();
       },
+      setCameraRigMode: (mode: DreamCameraRigMode) => {
+        if (mode !== 'eye' && mode !== 'levitate' && mode !== 'aerial') return;
+        this.camRigMode = mode;
+        this.walkEngine?.setCameraRigMode(mode);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      },
       setChromaDrift: (enabled: boolean) => {
         this.chromaDriftOn = enabled;
         this.walkEngine?.setChromaDrift(enabled);
@@ -483,6 +494,7 @@ export class VisualStudioApp {
         onWaterPulse: (cold) => {
           this.ambience.playMemoryPulse(cold ? 28 : this.humanityPct);
         },
+        getAudioEnergy: () => this.ambience.getAudioEnergy(),
       });
     }
     return this.walkEngine;
@@ -641,6 +653,7 @@ export class VisualStudioApp {
         );
         walk.setAtmosphereFx(this.atmosphereFx);
         walk.setPrismFold(this.prismFold);
+        walk.setCameraRigMode(this.camRigMode);
         walk.setHueShift(this.hueShiftDeg);
         walk.setChromaDrift(this.chromaDriftOn);
         walk.setDreamWarp(this.dreamWarpOn);
@@ -980,6 +993,11 @@ export class VisualStudioApp {
                 (pm) => `<option value="${pm.id}" ${this.prismFold === pm.id ? 'selected' : ''}>${pm.label}</option>`
               ).join('')}
             </select>
+            <select class="vs-select-chip" id="vs-cam-rig" aria-label="3D Camera Levitation Height" title="Switch camera altitude between Grounded Walk, Lucid Levitation, and Aerial Cathedral Crane (L)">
+              <option value="eye" ${this.camRigMode === 'eye' ? 'selected' : ''}>Cam: Eye</option>
+              <option value="levitate" ${this.camRigMode === 'levitate' ? 'selected' : ''}>Cam: ☁ Levitate</option>
+              <option value="aerial" ${this.camRigMode === 'aerial' ? 'selected' : ''}>Cam: ✦ Aerial</option>
+            </select>
             <button class="vs-chip is-psych" data-act="memory-pulse" type="button" title="Send a 3D spherical memory resonance wave across the room (M or click water)">✦ Pulse (M)</button>
             <button class="vs-chip is-psych ${this.chromaDriftOn ? 'is-active' : ''}" data-act="toggle-chroma-drift" type="button" title="Continuous luminance-preserving harmonic hue drift across the dreamworld (U)">${this.chromaDriftOn ? '🌈 Drift ON' : '🌈 Chroma Drift (U)'}</button>
             <button class="vs-chip is-psych ${this.dreamWarpOn ? 'is-active' : ''}" data-act="toggle-warp" type="button" title="Hypnotic Vertigo FOV breathing, liquid roll & organic horizon sway (B)">${this.dreamWarpOn ? '🌀 Warp ON' : '🌀 Dream Warp (B)'}</button>
@@ -1161,6 +1179,13 @@ export class VisualStudioApp {
       this.syncBrowserUrl();
     });
 
+    this.controlsRailEl.querySelector<HTMLSelectElement>('#vs-cam-rig')?.addEventListener('change', (e) => {
+      const val = (e.target as HTMLSelectElement).value as DreamCameraRigMode;
+      this.camRigMode = val;
+      this.walkEngine?.setCameraRigMode(val);
+      this.syncBrowserUrl();
+    });
+
     const intensitySlider = this.controlsRailEl.querySelector<HTMLInputElement>('#vs-intensity-slider');
     const intensityVal = this.controlsRailEl.querySelector<HTMLElement>('#vs-intensity-val');
     intensitySlider?.addEventListener('input', () => {
@@ -1335,6 +1360,7 @@ export class VisualStudioApp {
         blendModeOn: this.blendModeOn,
         atmosphereFx: this.atmosphereFx,
         prismFold: this.prismFold,
+        camRigMode: this.camRigMode,
         chromaDriftOn: this.chromaDriftOn,
         hueShiftDeg: this.hueShiftDeg,
         dreamWarpOn: this.dreamWarpOn,
@@ -1575,6 +1601,7 @@ export class VisualStudioApp {
     this.humanityPct = recipe.warmthPct;
     this.atmosphereFx = recipe.atmosphereFx ?? 'none';
     this.prismFold = recipe.prismFold ?? 0;
+    this.camRigMode = recipe.camRigMode ?? 'eye';
     this.chromaDriftOn = Boolean(recipe.chromaDrift);
     this.hueShiftDeg = 0;
     this.dreamWarpOn = Boolean(recipe.dreamWarp);
@@ -1606,6 +1633,7 @@ export class VisualStudioApp {
     this.blendModeOn = false;
     this.atmosphereFx = 'none';
     this.prismFold = 0;
+    this.camRigMode = 'eye';
     this.chromaDriftOn = false;
     this.hueShiftDeg = 0;
     this.dreamWarpOn = false;
@@ -2043,6 +2071,16 @@ export class VisualStudioApp {
         e.preventDefault();
         this.prismFold = ((this.prismFold + 1) % 4) as 0 | 1 | 2 | 3;
         this.walkEngine?.setPrismFold(this.prismFold);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      }
+    } else if (e.key.toLowerCase() === 'l') {
+      const spec = findStage(this.stageId);
+      if (spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0')) {
+        e.preventDefault();
+        const order: DreamCameraRigMode[] = ['eye', 'levitate', 'aerial'];
+        this.camRigMode = order[(order.indexOf(this.camRigMode) + 1) % order.length];
+        this.walkEngine?.setCameraRigMode(this.camRigMode);
         this.renderControlsRail();
         this.syncBrowserUrl();
       }

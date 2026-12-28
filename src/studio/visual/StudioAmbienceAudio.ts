@@ -15,6 +15,9 @@ export class StudioAmbienceAudio {
   private dreamVoiceGain: GainNode | null = null;
   private shimmerVoiceGain: GainNode | null = null;
   private wetGain: GainNode | null = null;
+  private analyser: AnalyserNode | null = null;
+  private freqBins: Uint8Array<ArrayBuffer> | null = null;
+  private smoothedEnergy = 0;
   private enabled = false;
   private isDreamMode = false;
   private warmth01 = 0.9;
@@ -54,6 +57,21 @@ export class StudioAmbienceAudio {
   setFilter(filterId: EerieFilterId): void {
     this.filterId = filterId;
     if (this.enabled) this.applyMix();
+  }
+
+  /** Smoothed real-time 0..1 spectral energy from the procedural soundscape for acoustic-visual synesthesia. */
+  getAudioEnergy(): number {
+    if (!this.enabled || !this.analyser || !this.freqBins) {
+      this.smoothedEnergy *= 0.88;
+      return this.smoothedEnergy;
+    }
+    this.analyser.getByteFrequencyData(this.freqBins);
+    let sum = 0;
+    const n = Math.min(18, this.freqBins.length);
+    for (let i = 0; i < n; i++) sum += this.freqBins[i];
+    const raw = Math.min(1, sum / (n * 115));
+    this.smoothedEnergy += (raw - this.smoothedEnergy) * 0.22;
+    return this.smoothedEnergy;
   }
 
   /** Resonant D-Lydian harmonic swell triggered by ✦ Memory Pulse (silent if ambience muted). */
@@ -203,7 +221,17 @@ export class StudioAmbienceAudio {
     this.wetGain = wetGain;
     merger.connect(wetGain);
     wetGain.connect(master);
-    master.connect(ctx.destination);
+    if (typeof ctx.createAnalyser === 'function') {
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 64;
+      analyser.smoothingTimeConstant = 0.78;
+      master.connect(analyser);
+      analyser.connect(ctx.destination);
+      this.analyser = analyser;
+      this.freqBins = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+    } else {
+      master.connect(ctx.destination);
+    }
 
     // Core deep warm foundation drone (D2 + A2 + E3, slight detuning)
     const coreNotes: Array<[number, OscillatorType, number]> = [
@@ -394,5 +422,8 @@ export class StudioAmbienceAudio {
     this.dreamVoiceGain = null;
     this.shimmerVoiceGain = null;
     this.wetGain = null;
+    this.analyser = null;
+    this.freqBins = null;
+    this.smoothedEnergy = 0;
   }
 }

@@ -24,13 +24,14 @@ export interface TrippyLabRecipe {
   warmthPct: number;
   atmosphereFx?: DreamAtmosphereFxId;
   prismFold?: 0 | 1 | 2 | 3;
+  camRigMode?: 'eye' | 'levitate' | 'aerial';
   chromaDrift?: boolean;
   dreamWarp?: boolean;
   cosmicSpectral?: CosmicSpectralMode;
   note: string;
 }
 
-/** 12 wild, non-digital Trippy Lab recipes combining our 9 filters, Alchemy Blends, Prism/Escher folds, 3D Phenomena & Spectral Black Hole. */
+/** 14 wild, non-digital Trippy Lab recipes combining our 11 filters, Alchemy Blends, Prism/Escher folds, Aerial Crane, 3D Phenomena & Spectral Black Hole. */
 export const TRIPPY_LAB_RECIPES: readonly TrippyLabRecipe[] = [
   {
     rank: 1,
@@ -195,6 +196,33 @@ export const TRIPPY_LAB_RECIPES: readonly TrippyLabRecipe[] = [
     warmthPct: 90,
     cosmicSpectral: 'solarized',
     note: 'Thin-film opalescent interference sweeping across the relativistic Einstein arch & 18,000 orbiting prism dust grains.',
+  },
+  {
+    rank: 13,
+    tag: '13 · AERIAL STAINED-GLASS NAVE',
+    title: 'Cathedral Caustics From Above',
+    stageId: 'dream_hub',
+    variant: 'd',
+    filter: 'stained_glass_caustics',
+    intensity: 0.92,
+    warmthPct: 90,
+    atmosphereFx: 'aurora_ribbons',
+    camRigMode: 'aerial',
+    note: 'Levitating 10m beneath the vault ribs looking down across leaded stained-glass piers and dancing golden underwater caustic webs.',
+  },
+  {
+    rank: 14,
+    tag: '14 · LEVITATING SUMI-E ECLIPSE',
+    title: 'Moonlit Ink & Plankton Sea',
+    stageId: 'dream_walk_mirror',
+    variant: 'a',
+    filter: 'bioluminescent_sumie',
+    intensity: 0.92,
+    warmthPct: 36,
+    atmosphereFx: 'ember_lanterns',
+    camRigMode: 'levitate',
+    dreamWarp: true,
+    note: 'Weightless dream hover above a twinkling bioluminescent plankton ocean beneath a stark black ink eclipse and drifting paper lanterns.',
   },
 ] as const;
 

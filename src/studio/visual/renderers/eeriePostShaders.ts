@@ -537,6 +537,7 @@ uniform float uSplitX;
 uniform float uBlendMode;
 uniform float uPrismFold;
 uniform float uHueShift;
+uniform float uAudioPulse;
 uniform float uGrainAmt;
 uniform float uApproach;
 uniform vec2 uResolution;
@@ -595,7 +596,8 @@ void main() {
     col = mix(col, shifted, midMask);
   }
   float y = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  gl_FragColor = vec4(col * (1.0 + 0.065 * uApproach * smoothstep(0.18, 1.1, y)), 1.0);
+  float audioBreath = 1.0 + 0.14 * uAudioPulse * smoothstep(0.14, 1.0, y);
+  gl_FragColor = vec4(col * (1.0 + 0.065 * uApproach * smoothstep(0.18, 1.1, y)) * audioBreath, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 
