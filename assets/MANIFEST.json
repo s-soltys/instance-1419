@@ -1,5 +1,25 @@
 [
   {
+    "path": "assets/crossing.webp",
+    "source": "Original Afterlight eclipse sky, OpenAI ImageGen"
+  },
+  {
+    "path": "assets/dream_kitchen.webp",
+    "source": "Original Afterlight dream painting, OpenAI ImageGen"
+  },
+  {
+    "path": "assets/dream_mirror.webp",
+    "source": "Original Afterlight dream painting, OpenAI ImageGen"
+  },
+  {
+    "path": "assets/dream_threshold.webp",
+    "source": "Original Afterlight dream painting, OpenAI ImageGen"
+  },
+  {
+    "path": "assets/dream_forgotten.webp",
+    "source": "Original Afterlight dream painting, OpenAI ImageGen"
+  },
+  {
     "path": "assets/sky.png",
     "source": "Original generated nebula plate, OpenAI ImageGen"
   },

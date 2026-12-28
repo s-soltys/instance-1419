@@ -118,7 +118,6 @@ footer,
 .identity,
 .tools,
 .eyebrow,
-.caller,
 .marks,
 .bars {
   display: flex;
@@ -161,8 +160,7 @@ footer {
   gap: 1.1em;
 }
 .tools button,
-.close,
-#voice {
+.close {
   font-size: clamp(15px, 1.14vw, 22px);
   width: 2.5em;
   height: 2.5em;
@@ -172,13 +170,11 @@ footer {
   margin-right: 1.2em;
 }
 .warm b,
-.row b,
-.choice b {
+.row b {
   font-weight: 500;
   color: var(--accent);
 }
-.brief,
-.dialog {
+.brief {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
@@ -398,38 +394,6 @@ input[type='range']::-moz-range-thumb {
   border-color: transparent;
   padding: 0;
 }
-.dialog {
-  width: 37vw;
-  left: 7.3vw;
-}
-h3 {
-  font-size: min(5vw, 9vh);
-  margin: 0.35em 0 0.45em;
-}
-.dialog p {
-  font-size: clamp(19px, 1.7vw, 32px);
-  line-height: 1.41;
-  margin: 0 0 1.35em;
-}
-.caller {
-  gap: 2em;
-}
-.caller .bars {
-  height: 1.3em;
-}
-#voice {
-  margin-left: 1em;
-  vertical-align: middle;
-}
-.dialog:has(.choice) #voice {
-  position: absolute;
-  right: 0;
-  top: 1.85em;
-}
-.dialog .action {
-  vertical-align: middle;
-}
-.choice,
 .row {
   width: 100%;
   text-align: left;
@@ -440,11 +404,9 @@ h3 {
   line-height: 1.35;
   gap: 1.1em;
 }
-.choice b,
 .row b {
   font: 500 var(--sm) var(--mono);
 }
-.choice:hover,
 .row:hover {
   background: #f3804512;
 }
@@ -468,54 +430,6 @@ small {
 [data-mode='dream'],
 [data-mode='audit'] {
   --accent: #ffc48d;
-}
-#painting,
-#painting img,
-#painting:after {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 35% center;
-}
-#painting img {
-  animation: appear 0.72s both;
-}
-#painting:after {
-  content: '';
-  background:
-    linear-gradient(
-      90deg,
-      transparent 30%,
-      #100c0a55 45%,
-      #090705e6 62%,
-      #080706f2
-    ),
-    linear-gradient(#060608aa, transparent 24%, transparent 72%, #060609aa);
-}
-body:not([data-mode='dream']) #painting {
-  display: none;
-}
-[data-mode='dream'] .dialog {
-  left: auto;
-  right: 7vw;
-  width: 36vw;
-}
-[data-mode='dream'] .dialog p {
-  font:
-    normal clamp(20px, 2.1vw, 40px)/1.32 Georgia,
-    serif;
-  color: #fff4db;
-}
-[data-mode='audit'] #sky {
-  transform: scale(1.8);
-  filter: blur(10px) brightness(0.46);
-}
-[data-mode='audit'] .dialog {
-  width: min(47vw, 750px);
-  left: 50%;
-  transform: translate(-50%, -50%);
 }
 [data-mode='end'] .brief {
   width: 37vw;
@@ -573,10 +487,7 @@ article p {
     --pad: 6vw;
     --type: clamp(15px, 3.8vw, 22px);
   }
-  .dialog,
   .brief,
-  [data-mode='dream'] .dialog,
-  [data-mode='audit'] .dialog,
   [data-mode='end'] .brief {
     top: auto;
     bottom: 11%;
@@ -642,29 +553,6 @@ article p {
   .slots {
     margin: 1em 0 0.3em;
   }
-  #painting:after {
-    background: linear-gradient(
-      #07050350,
-      transparent 25%,
-      #0a0804e8 60%,
-      #080706
-    );
-  }
-  #painting img {
-    height: 70%;
-    object-position: 33% center;
-  }
-  .dialog p,
-  [data-mode='dream'] .dialog p {
-    font-size: clamp(17px, 2.5vh, 25px);
-    margin-bottom: 1em;
-  }
-  .choice {
-    padding: 0.75em 0;
-  }
-  .dialog:has(.choice) #voice {
-    top: 1em;
-  }
   .text,
   .action {
     font-size: 11px;
@@ -713,35 +601,6 @@ article p {
   }
   .band {
     min-height: 2.6em;
-  }
-  .dialog,
-  [data-mode='dream'] .dialog {
-    width: 41vw;
-    left: 5.5vw;
-  }
-  [data-mode='dream'] .dialog {
-    left: auto;
-    right: 4.5vw;
-  }
-  [data-mode='audit'] .dialog {
-    width: 59vw;
-  }
-  .dialog p,
-  [data-mode='dream'] .dialog p {
-    font-size: clamp(15px, 3.85vh, 25px);
-    margin-bottom: 0.65em;
-  }
-  .choice {
-    padding: 0.63em 0;
-  }
-  h3 {
-    margin: 0.25em 0;
-  }
-  .dialog:has(.choice) #voice {
-    top: 1em;
-  }
-  .caller .bars {
-    height: 1em;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -823,7 +682,6 @@ h3 {
   color: #fff4d7;
   background: #fbc88014;
 }
-.choice,
 .row {
   border-color: #eaca8c47;
 }
@@ -892,4 +750,74 @@ h3 {
   footer {
     bottom: 2vh;
   }
+}
+
+[data-mode='walk'] {
+  --pad: 3vw;
+  --edge: 3.6vh;
+}
+[data-mode='walk'] #wash {
+  background: linear-gradient(
+    #050408ad,
+    transparent 23%,
+    transparent 73%,
+    #040308bf
+  );
+}
+[data-mode='walk'] #sky {
+  opacity: 0;
+}
+[data-mode='walk']:not(.arrived) #space {
+  opacity: 0;
+  transition: none;
+}
+[data-mode='walk'] #space {
+  transition: opacity 1.15s ease-out;
+}
+[data-mode='walk'] header {
+  justify-content: flex-end;
+}
+[data-mode='walk'] .identity {
+  display: none;
+}
+[data-mode='walk'] footer {
+  font-size: clamp(10px, 0.83vw, 17px);
+  color: #ede2cc;
+  text-shadow: 0 2px 6px black;
+}
+.journey {
+  position: absolute;
+  left: var(--pad);
+  top: calc(var(--edge) + 0.5em);
+  text-shadow: 0 2px 10px #000;
+}
+.journey span {
+  display: block;
+  color: #ffdc9b;
+  font: 500 var(--sm) var(--mono);
+  letter-spacing: 0.21em;
+  text-transform: uppercase;
+  margin-bottom: 0.3em;
+}
+.journey strong {
+  font: 500 clamp(24px, 2.4vw, 47px) var(--display);
+}
+
+[data-mode='walk']:not(.arrived) .journey strong {
+  visibility: hidden;
+}
+[data-mode='walk']:not(.arrived) .journey:after {
+  content: 'Entering the dream…';
+  font: 500 24px var(--display);
+  display: block;
+}
+[data-mode='walk'] #space {
+  cursor: grab;
+  pointer-events: auto;
+}
+[data-mode='walk'] #space:active {
+  cursor: grabbing;
+}
+[data-mode='walk'] #sky {
+  transition: none;
 }

@@ -63,7 +63,7 @@ try {
     await click('[data-to=' + id + ']')
   }
   async function advance(to, choice = 0) {
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 20; i++) {
       const sel = await p.evaluate(
         (to) =>
           document.querySelector(to)
@@ -139,6 +139,7 @@ try {
   await shot('mirror')
   await advance('[data-to=prune]', mobile ? 1 : 0)
   await shot('audit')
+  if (mobile) await click('[data-to=prune]')
   await click(mobile ? '[data-to=prune]' : '[data-to=hold]')
   await click('#next')
   await shot('end')

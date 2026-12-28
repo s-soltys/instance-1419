@@ -1,5 +1,6 @@
 Afterlight is a local visual prototype based on the user's Instance 1419 project.
 Voice recordings, dialogue, music and draft paintings belong to the source project.
+The skies and four new dream paintings were generated with OpenAI ImageGen for Afterlight.
 See assets/MANIFEST.json for individual sources and prototype restrictions.
 Astronomical images are cropped and transformed for the interactive instruments.
 Webb's First Deep Field (SMACS 0723) — NASA, ESA, CSA, and STScI.

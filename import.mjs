@@ -10,6 +10,14 @@ const lines = {},
   ).assets
 const files = [
   {
+    path: 'assets/crossing.webp',
+    source: 'Original Afterlight eclipse sky, OpenAI ImageGen',
+  },
+  ...['kitchen', 'mirror', 'threshold', 'forgotten'].map((name) => ({
+    path: `assets/dream_${name}.webp`,
+    source: 'Original Afterlight dream painting, OpenAI ImageGen',
+  })),
+  {
     path: 'assets/sky.webp',
     source: 'Compressed web rendition of assets/sky.png',
   },

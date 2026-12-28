@@ -1,12 +1,14 @@
 # Instance 1419 · Afterlight
 
-[Play the web preview](https://s-soltys.github.io/instance-1419/pr-preview/afterlight/) in a WebGL 2 browser. Afterlight lives on its own independent branch. The main game's deployment stays at the site root. The downloadable builds are generated locally with the commands below. Choose **Begin shift** to start with the caretaker. **Chapters** jumps to any of the nine scenes. Each jump changes the local checkpoint. The original game's saves are separate.
+[Play the web preview](https://s-soltys.github.io/instance-1419/pr-preview/afterlight/) in a WebGL 2 browser. Afterlight lives on its own independent branch. The main game's deployment stays at the site root. The downloadable builds are generated locally with the commands below. Choose **Begin shift** to start with the caretaker. **Chapters** jumps to any of the ten scenes. Each jump changes the local checkpoint. The original game's saves are separate.
 
 ## A visual proposal for the first shift
 
 The original opening asks the player to find small, labeled targets against a dark sky. The sibling 3D demo gives each one presence with a mechanical eyepiece. This version starts one step earlier, with the question of what it means to wake inside a telescope.
 
-The model is an artificial eclipse. Three disconnected bronze castings orbit a black lens, and the light changes with the speaker's voice. A large engraved 9 repeats that iris. The graphic continues into the instruments, where the edge of the image becomes the progress indicator. Try dragging the probe during a call. At sleep the rings disappear, and a painted room takes up their space.
+The model is an artificial eclipse. Three disconnected bronze castings orbit a black lens, and the light changes with the speaker's voice. A large engraved 9 repeats that iris. The graphic continues into the instruments, where the edge of the image becomes the progress indicator. Try dragging the probe during a call. In sleep, an eclipse hangs over a kitchen filling with sand. The bathroom mirror looks into an ocean. On the way back to consciousness, both rooms meet on a flooded staircase. Giving up the mirror makes it disappear from the water. [Enter the dream](https://s-soltys.github.io/instance-1419/pr-preview/afterlight/#dream) or choose **Chapters → The crossing**. The kitchen, mirror and threshold chapters jump straight to the painted dialogue.
+
+The Overseer’s first call cuts between an exploded view of the probe, a clock, the two stars, the survey shell and the link to your neighbor. The orbits and distances are illustrative. In the dream, a path through shallow water leads to three encounters. The water reflects the scene from a second camera. The light changes as each memory surfaces.
 
 The two contacts use different camera angles. The second probe interrupts the familiar silhouette of the first. The break in the cluster makes that difference in viewpoint useful to the story. Two mirrors have recorded something that looks identical.
 
@@ -15,7 +17,8 @@ This slice condenses the opening and Shift 1. It keeps the original English reco
 ## Playing
 
 - Use the mouse or touch. On the title, Up and Down select a row and Enter starts it. Drag the probe to turn it. F toggles full screen, M toggles sound, and Escape opens or closes the menu. F selects a star during the bearing puzzle.
-- In conversations, press Space or Enter to advance and 1 or 2 to reply. The small speaker beside the line replays its recording.
+- Walk with WASD, hold Shift to run and drag to look. The arrow keys move and turn. Approach the object at the end of each path to enter the memory, or press Space to skip the walk.
+- In conversations, press Space or Enter to advance and 1 or 2 to reply. Up and Down select a reply and Enter chooses it. Giving up the mirror requires a second press to confirm. Scroll up in the right column for earlier exchanges. Hover over a spoken line and click its triangle to replay it.
 - **Sol–Centauri** flashes four anchor stars. Repeat the order by selecting stars or pressing their letters. Replay the signal with R.
 - **Ring Nebula** has two dispersed color channels. Slide both to their white marks, watching the nebula resolve. Up and Down switch tracks. Left and Right fine-tune.
 - **Cluster J1419-A** starts in visible light. Choose Near-IR or press Space. Rotate each broken section of the line into place with a circular drag or use the two dials. Send the completed frame.
@@ -29,6 +32,8 @@ Run `npm ci` and `npm run dev` for development. `npm run build` emits the single
 
 `npm test` builds and plays both branches through the offline file using Chromium. Set `CHROME_PATH` if needed. Screenshots land in [artifacts](artifacts). The paths include desktop pointer input, emulated landscape touch, a missed star, prism and plate alignment, opposite audits, chapter selection and a reload. The native check covers startup. The mobile checks are simulated.
 
+Run `node tests/briefing.mjs` and `node tests/crossing.mjs` after building the Pages version to check the opening, scrolling dialogue history, 3D walks, replay and the loss of the mirror. Both also accept `GAME_URL`.
+
 Run `node tests/startup.mjs` to profile the hosted preview with a cold browser cache, first unthrottled and then at 1.6 Mbps with 150 ms latency. It measures the animation frame following the first visible menu row, sends Enter, checks that the briefing and voice start, and lists request compression and body sizes. Set `PROFILES=0,1.6,1.6` for repeated runs or `GAME_URL` to test another preview. The reported renderer distinguishes hardware from software WebGL.
 
 The Pages build uses Phaser's canvas core plus the Zone factory for menu hit targets. Phaser 3 manages the opening scene, animated selection and title input. Three.js renders the probe, including independently moving rings and a custom shader. Software WebGL uses a stable camera between interactions. Canvas draws the optical instruments. Dialogue, range inputs and settings use web controls. The Mac app hosts this same build in its own window.
@@ -37,4 +42,4 @@ The Pages build uses Phaser's canvas core plus the Zone factory for menu hit tar
 
 Media is bundled. No sibling checkout is needed to play or build. `import.mjs` is an optional refresh tool for the original local checkout at `../instance-1419`. It recopies the chosen plates, voice clips, score, paintings and selected lines from `spike_shift1.ink`. The source checkout had local revisions. The demo uses what was present on disk.
 
-The generated sky, Webb image credits, and project sources are listed in [the manifest](assets/MANIFEST.json). See [third-party notices](NOTICE.txt). The original project marks dream paintings as internal drafts. This public playtest reuses media from the original public project. Replace draft art and review media rights before a commercial release.
+The generated sky and dream paintings, Webb image credits, and project sources are listed in [the manifest](assets/MANIFEST.json). See [third-party notices](NOTICE.txt). The original project marks dream paintings as internal drafts. Those drafts remain in the source archive. The playable builds use four new paintings created for Afterlight. Review media rights before a commercial release.

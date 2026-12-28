@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { briefing } from './overseer'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 const tau = Math.PI * 2
@@ -346,6 +347,15 @@ function craft() {
     }),
   )
   ship.add(stream)
+  ship.separate = (offset, open) => {
+    body.position.z = -offset
+    gate.position.z = offset
+    mantle.position.z = 1.6 * offset
+    orbit.position.z = -1.85 * offset
+    gate.scale.setScalar(1 + open * 0.19)
+    mantle.scale.setScalar(1 + open * 0.29)
+    star.scale.setScalar(1 + open * 0.22)
+  }
   ship.update = (t, phase, level) => {
     body.rotation.z = 0.36 + t * 0.025
     gate.rotation.set(
@@ -402,6 +412,7 @@ export function flight(canvas) {
   const bounce = new T.DirectionalLight(0xffdfb8, 0.59)
   bounce.position.set(1, -4, 4)
   scene.add(bounce)
+  const direct = briefing(scene, ship)
   let cache,
     radio = 0,
     w,
@@ -411,52 +422,63 @@ export function flight(canvas) {
     turn = 0,
     tilt = 0,
     zoom = 1
+  function resize() {
+    if (w !== innerWidth || h !== innerHeight) {
+      w = innerWidth
+      h = innerHeight
+      renderer.setPixelRatio(Math.min(2, devicePixelRatio, 2100 / w))
+      renderer.setSize(w, h, false)
+      camera.aspect = w / h
+      camera.updateProjectionMatrix()
+    }
+  }
   return {
+    renderer,
+    resize,
     drag(x, y) {
       turn += x * 0.008
       tilt += y * 0.008
     },
     reset() {
+      cache = null
       turn = tilt = 0
     },
-    draw(t, mode, mx, my, reduce, level) {
+    draw(t, mode, mx, my, reduce, level, line) {
       if (cpu || reduce) {
-        const stamp = [mode, innerWidth, innerHeight, turn, tilt].join()
+        const stamp = [mode, line, innerWidth, innerHeight, turn, tilt].join()
         if (cache === stamp) return
         cache = stamp
       } else cache = null
-      if (w !== innerWidth || h !== innerHeight) {
-        w = innerWidth
-        h = innerHeight
-        renderer.setPixelRatio(Math.min(2, devicePixelRatio, 2100 / w))
-        renderer.setSize(w, h, false)
-        camera.aspect = w / h
-        camera.updateProjectionMatrix()
-      }
+      resize()
       if (reduce || cpu) {
         t = mx = my = 0
       }
       const portrait = w / h < 1.1
+      const response = reduce || cpu ? 1 : 0.085
+      az += (turn + mx * 0.18 - az) * response
+      el += (tilt + my * 0.13 - el) * response
+      const cut = direct(
+        mode === 'wake' ? line : null,
+        t,
+        az,
+        el,
+        reduce || cpu,
+      )
       const target =
-        mode === 'radio'
-          ? 1.22
-          : mode === 'end'
-            ? 0.68
-            : mode === 'wake'
-              ? 1.12
-              : 1
+        mode === 'radio' ? 1.22 : mode === 'end' ? 0.68 : (cut?.zoom ?? 1)
       zoom += (target - zoom) * (reduce || cpu ? 1 : 0.045)
       camera.position.z =
         (16.1 * Math.max(1, (portrait ? 2.16 : 1.55) / camera.aspect)) / zoom
-      camera.projectionMatrix.elements[8] = portrait ? 0 : -0.426
+      camera.projectionMatrix.elements[8] = portrait
+        ? 0
+        : mode === 'wake' || mode === 'radio'
+          ? 0.39
+          : -0.426
       camera.projectionMatrix.elements[9] = portrait ? -0.49 : 0
-      const response = reduce || cpu ? 1 : 0.085
       radio += ((mode === 'radio' ? 1 : 0) - radio) * (cpu || reduce ? 1 : 0.04)
-      az += (turn + mx * 0.18 - az) * response
-      el += (tilt + my * 0.13 - el) * response
       ship.rotation.set(
-        -0.28 - 0.37 * radio + 0.045 * Math.sin(t * 0.21) + el,
-        -0.63 + 1.39 * radio + 0.091 * Math.sin(t * 0.14) + az,
+        (cut?.pitch ?? -0.28) - 0.37 * radio + 0.045 * Math.sin(t * 0.21) + el,
+        (cut?.yaw ?? -0.63) + 1.39 * radio + 0.091 * Math.sin(t * 0.14) + az,
         -0.45 + 0.82 * radio + 0.055 * Math.cos(t * 0.17),
         'YXZ',
       )

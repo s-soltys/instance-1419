@@ -114,19 +114,3 @@ export const story = {
   hold: ['ovs_s1_done_hold', 'end'],
   prune: ['ovs_s1_done_prune', 'end'],
 }
-export const art = {
-  dream_open_warm: 'spouse_impasto',
-  dream_t1_warm_a: 'spouse_mug',
-  dream_t1_warm_b: 'spouse_lean',
-  dream_s1_b2_fight: 'spouse_lean',
-  dream_s1_b2_gutter: 'spouse_window',
-  dream_s1_close_1: 'spouse_mug',
-  dream_s1_close_2: 'spouse_impasto',
-  dream_ys_open_1: 'younger_self_wipe',
-  dream_ys_open_2: 'younger_self_impasto',
-  dream_ys_c1_watch: 'younger_self_watch',
-  dream_ys_c1_awake: 'younger_self_sink',
-  dream_ys_b2_stub: 'younger_self_sink',
-  dream_ys_b2_strap: 'younger_self_watch',
-  dream_ys_b3_open_2: 'younger_self_watch',
-}

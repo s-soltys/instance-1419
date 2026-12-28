@@ -83,6 +83,9 @@ export function music(dream) {
   score.volume = 0.23
   score.play().catch(() => {})
 }
+export function speaking() {
+  return !voice.paused && !muted
+}
 export function speak(id) {
   voice.pause()
   voice.onended = null

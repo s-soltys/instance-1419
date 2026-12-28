@@ -45,7 +45,7 @@ export function opening({ active, activate, reduced, resume }) {
     focus = 0,
     scene
   const labels = () => [
-    resume() ? 'Continue' : 'Begin shift',
+    resume()==='crossing' ? 'Enter dream' : resume() ? 'Continue' : 'Begin shift',
     'Chapters',
     'Options',
   ]

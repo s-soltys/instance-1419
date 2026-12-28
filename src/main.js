@@ -1,7 +1,9 @@
 import './style.css'
 import { opening } from './title'
 import { flight } from './probe'
-import { story, art } from './story'
+import { story } from './story'
+import { conversation } from './dialogue'
+import { prepareVision, vision } from './dreams'
 import lines from './lines.json'
 import { tasks, instrument } from './optics'
 import * as sound from './audio'
@@ -11,10 +13,6 @@ const $ = (s) => document.querySelector(s),
   header = $('header'),
   modal = $('aside'),
   optics = $('#optics')
-const paintings = import.meta.glob('../assets/dream_*.webp', {
-  eager: true,
-  import: 'default',
-})
 const icons = {
   sound: 'M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14',
   silent: 'M3 9h4l5-4v14l-5-4H3z M16 9l6 6m-6 0 6-6',
@@ -43,6 +41,7 @@ const tracks = [
   ['relay', 'First contact'],
   ['lens', 'Cluster J1419-A'],
   ['confirm', 'Second opinion'],
+  ['crossing', 'The crossing'],
   ['kitchen', 'The kitchen'],
   ['mirror', 'The mirror'],
   ['audit', 'Wake threshold'],
@@ -71,7 +70,9 @@ try {
 } catch {}
 if (checkpoint === 'wake' || !tracks.some(([id]) => id === checkpoint))
   checkpoint = ''
-let probe, cinema
+let probe, cinema, dialogue, world, passage
+const heldKeys = new Set()
+let dreamLink = location.hash === '#dream'
 try {
   probe = flight($('#space'))
 } catch (e) {
@@ -88,12 +89,19 @@ function destination(id) {
       localStorage.setItem(key, id)
     } catch {}
   }
+  if (id === 'crossing') return walk('kitchen')
   if (tasks[id]) return task(id)
   scene = id
   pos = 0
   line()
 }
 function stage(next, id) {
+  heldKeys.clear()
+  document.body.classList.remove('arrived')
+  passage = null
+  drag = null
+  dialogue?.dispose()
+  dialogue = null
   cinema?.visible(next === 'menu')
   mode = next
   modeId = id
@@ -103,7 +111,7 @@ function stage(next, id) {
   main.innerHTML = ''
   optics.onpointerdown = optics.onpointermove = null
   if (mode !== 'menu' || last > 0)
-    sound.music(['dream', 'audit'].includes(next))
+    sound.music(['dream', 'audit', 'walk'].includes(next))
   if (mode !== 'menu') probe?.reset()
   const brand =
     mode === 'menu'
@@ -114,7 +122,7 @@ function stage(next, id) {
           ? 'Wake threshold'
           : 'Instance <strong>1419</strong>'
   header.innerHTML = `<div class="identity">${logo}<span>${brand}</span></div>
- <div class="tools">${mode !== 'menu' ? `<span class="warm">Warmth <b>${ending === 'prune' ? 72 : 90}%</b></span>` : ''}
+ <div class="tools">${['scan', 'end'].includes(mode) ? `<span class="warm">Warmth <b>${ending === 'prune' ? 72 : 90}%</b></span>` : ''}
  <button title="Toggle sound (M)" aria-label="Toggle sound" id="sound">${icon(muted ? 'silent' : 'sound')}</button>
  <button title="Full screen (F)" aria-label="Full screen" id="full">${icon('full')}</button>
  <button title="Menu (Esc)" aria-label="Menu" id="menu">${icon('menu')}</button></div>`
@@ -157,23 +165,29 @@ function full() {
 function title() {
   ending = ''
   stage('menu', 'menu')
-  const start = story[checkpoint || 'wake']
+  const start = dreamLink ? null : story[checkpoint || 'wake']
   if (start) sound.prime(start[0])
   if (!cinema)
     cinema = opening({
       active: () => mode === 'menu' && !paused,
       reduced: () => reduce,
-      resume: () => checkpoint,
+      resume: () => (dreamLink ? 'crossing' : checkpoint),
       activate: (i) => {
         begin()
         sound.tone(470, 0.18)
-        if (i === 0) destination(checkpoint || 'wake')
-        else panel(i === 1 ? 'chapters' : 'menu')
+        if (i === 0) {
+          const start = dreamLink ? 'crossing' : checkpoint || 'wake'
+          if (dreamLink && location.protocol.startsWith('http'))
+            history.replaceState(null, '', location.pathname + location.search)
+          dreamLink = false
+          destination(start)
+        } else panel(i === 1 ? 'chapters' : 'menu')
       },
     })
 }
 function panel(which) {
   if (!paused) {
+    heldKeys.clear()
     paused = true
     sound.pause(true)
     drag = null
@@ -182,9 +196,9 @@ function panel(which) {
   main.inert = header.inert = true
   let body = ''
   if (which === 'chapters')
-    body = `<h2>Chapter select</h2>${tracks.map(([id, n], i) => `<button class="row" data-to="${id}"><b>0${i + 1}</b> ${n} ${icon('arrow')}</button>`).join('')}`
+    body = `<h2>Chapter select</h2>${tracks.map(([id, n], i) => `<button class="row" data-to="${id}"><b>${String(i + 1).padStart(2, '0')}</b> ${n} ${icon('arrow')}</button>`).join('')}`
   else if (which === 'credits')
-    body = `<h2>Afterlight</h2><p>A visual study of the first shift of Instance 1419.</p><p>Story, voices, score and dream paintings from Instance 1419. Deep-space background created with OpenAI ImageGen.</p><p>Webb’s First Deep Field — NASA, ESA, CSA and STScI. Ring Nebula — ESA/Webb, NASA, CSA, M. Barlow, N. Cox and R. Wesson (CC BY 4.0). Both images have been cropped and processed for the instruments.</p><p>Three.js · Phaser · Manrope · Cormorant Garamond · IBM Plex Mono</p>`
+    body = `<h2>Afterlight</h2><p>A visual study of the first shift of Instance 1419.</p><p>Story, voices and score from Instance 1419. Dream paintings and deep-space background created for Afterlight with OpenAI ImageGen.</p><p>Webb’s First Deep Field — NASA, ESA, CSA and STScI. Ring Nebula — ESA/Webb, NASA, CSA, M. Barlow, N. Cox and R. Wesson (CC BY 4.0). Both images have been cropped and processed for the instruments.</p><p>Three.js · Phaser · Manrope · Cormorant Garamond · IBM Plex Mono</p>`
   else
     body = `<h2>${mode === 'menu' ? 'Afterlight' : 'Paused'}</h2><button class="row" data-act="close">${mode === 'menu' ? 'Back' : 'Resume'} ${icon('arrow')}</button>
  <button class="row" data-act="chapters">Chapter select ${icon('target')}</button>
@@ -213,6 +227,7 @@ modal.onclick = (e) => {
   const { act, to } = b.dataset
   if (to) {
     close()
+    dreamLink = false
     ending = ''
     destination(to)
   } else if (act === 'close') close()
@@ -228,65 +243,75 @@ modal.onclick = (e) => {
     panel('menu')
   } else panel(act)
 }
+const routes = {
+  kitchen: ['The kitchen', 'Approach the table'],
+  mirror: ['The mirror', 'Step through the glass'],
+  audit: ['Wake threshold', 'Step into the light'],
+}
+function walk(to) {
+  if (!probe) return destination(to)
+  stage('walk', to)
+  const [name, goal] = routes[to]
+  main.innerHTML = `<div class="journey"><span>${name}</span><strong>${goal}</strong></div>
+    <footer><span>WASD &nbsp; Walk &nbsp; · &nbsp; Drag &nbsp; Look &nbsp; · &nbsp; Shift &nbsp; Run</span>
+      <button id="next" class="text">Skip walk ${icon('arrow')}</button></footer>`
+  const visit = (passage = { to })
+  $('#next').onclick = () => destination(to)
+  sound.prime(story[to][0])
+  prepareVision(story[to][0])
+  const ready = () => {
+    if (passage !== visit) return
+    world.reset(Object.keys(routes).indexOf(to))
+    visit.ready = true
+  }
+  if (world) ready()
+  else
+    import('./crossing')
+      .then(async ({ crossing, loadSky }) => {
+        const texture = await loadSky()
+        if (passage !== visit) return
+        world = crossing(probe.renderer, texture)
+        ready()
+      })
+      .catch((error) => {
+        console.warn('Crossing unavailable', error)
+        if (passage === visit) destination(to)
+      })
+}
 function line() {
+  if (document.activeElement?.matches('.repeat')) document.activeElement.blur()
   const a = story[scene],
     id = a[pos]
   let after = a[pos + 1]
   if (after === 'talk' || after === 'hands') after = story[after]
-  const dreaming = id.startsWith('dream'),
-    young = id.startsWith('dream_ys'),
-    audit = id.startsWith('ovs'),
-    radio = id.startsWith('intro') || id.startsWith('s1_')
-  if (scene === 'prune' || scene === 'hold') {
-    ending = scene
-    if ($('.warm b'))
-      $('.warm b').textContent = scene === 'prune' ? '72%' : '90%'
-  }
-  const nextMode = dreaming
-    ? 'dream'
-    : audit
+  const room = vision(id)
+  const radio = id.startsWith('intro') || id.startsWith('s1_')
+  const nextMode = room
+    ? id.startsWith('ovs_')
       ? 'audit'
-      : radio
-        ? 'radio'
-        : 'wake'
-  const speaker = dreaming
-    ? young
-      ? 'You, at 22'
-      : 'Your spouse'
+      : 'dream'
     : radio
-      ? 'Probe 1420'
-      : 'Overseer'
-  const place = dreaming
-    ? young
-      ? '02  /  Bathroom'
-      : '01  /  Kitchen'
-    : radio
-      ? 'Relay  ·  14 light-min'
-      : 'Ship channel'
-  const prev = mode === nextMode
-  if (!prev) {
+      ? 'radio'
+      : 'wake'
+  // Only chapter boundaries clear history. Replies move through smaller story groups.
+  if (
+    !dialogue ||
+    (pos === 0 && tracks.some(([chapter]) => chapter === scene))
+  ) {
     stage(nextMode, id)
-    main.innerHTML = `<div id="painting"></div><section class="dialog"></section><footer>${!dreaming && !audit ? '<button id="skip" class="text">Skip transmission &nbsp; ››</button>' : ''}<span class="hint">${dreaming ? 'Dream  /  01' : audit ? 'Cognitive audit' : 'Shift  /  01'}</span></footer>`
+    dialogue = conversation(main, scene, id, bars, icon)
+    if ($('#skip'))
+      $('#skip').onclick = () =>
+        destination(
+          !radio ? 'bearing' : id.startsWith('intro') ? 'lens' : 'crossing',
+        )
   }
   modeId = id
-  if (dreaming) {
-    const pic = paintings['../assets/dream_' + art[id] + '.webp']
-    const bg = $('#painting')
-    if (bg.dataset.id !== art[id]) {
-      bg.dataset.id = art[id]
-      let img = new Image()
-      img.src = pic
-      img.alt = ''
-      bg.append(img)
-      while (bg.childElementCount > 2) bg.firstChild.remove()
-    }
+  if (scene === 'prune' || scene === 'hold') {
+    ending = scene
+    if (scene === 'prune') dialogue.forget()
   }
-  if ($('#skip'))
-    $('#skip').onclick = () =>
-      destination(
-        !radio ? 'bearing' : id.startsWith('intro') ? 'lens' : 'kitchen',
-      )
-  sound.speak(id)
+  dialogue.add(lines[id], id)
   const choice = Array.isArray(after)
   // A reply leads to a named scene, a direct follow-up line or an instrument.
   const upcoming = choice ? after.map(([, to]) => to) : [after]
@@ -294,15 +319,9 @@ function line() {
     const next = story[entry]?.[0] ?? entry
     if (!lines[next]) continue
     sound.prime(next)
-    if (
-      art[next] &&
-      import.meta.env.MODE === 'pages' &&
-      !navigator.connection?.saveData
-    ) {
-      const image = new Image()
-      image.fetchPriority = 'low'
-      image.src = paintings['../assets/dream_' + art[next] + '.webp']
-    }
+    prepareVision(next, room)
+    if (after === 'kitchen' && probe && !navigator.connection?.saveData)
+      import('./crossing').then((m) => m.loadSky()).catch(() => {})
   }
   const advance = tasks[after]
     ? 'Open optics'
@@ -315,22 +334,37 @@ function line() {
           : after === 'end'
             ? 'End shift'
             : 'Continue'
-  const box = $('.dialog')
-  box.innerHTML = `<div class="caller">${section(place)}${dreaming ? '' : bars()}</div>
- <h3>${speaker}</h3><p>${lines[id]}</p>
- ${choice ? after.map(([txt, to, n], i) => `<button class="choice" data-to="${to}"><b>0${i + 1}</b><span>${n ? '<small>' + n + '</small>' : ''}${txt}</span></button>`).join('') : action(advance)}
- <button aria-label="Replay voice" id="voice" title="Replay voice">${icon('sound')}</button>`
-  if (!reduce)
-    box.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 240 })
-  $('#voice').onclick = () => sound.speak(id)
+  const { responses } = dialogue
+  responses.innerHTML = choice
+    ? after
+        .map(
+          ([txt, to, n], i) =>
+            `<button class="choice" data-to="${to}"><b>${i + 1}.</b><span>${n ? '<small>' + n + '</small>' : ''}${txt}</span></button>`,
+        )
+        .join('')
+    : action(advance + '<span>Click or Space</span>')
+  dialogue.bottom()
   if (choice)
-    box
-      .querySelectorAll('.choice')
-      .forEach((b) => (b.onclick = () => destination(b.dataset.to)))
+    responses.querySelectorAll('.choice').forEach((b, i) => {
+      b.onclick = () => {
+        if (b.dataset.to === 'prune' && !b.classList.contains('armed')) {
+          b.classList.add('armed')
+          b.querySelector('small').textContent =
+            'Choose again to lose the mirror · 72% warmth'
+          b.focus()
+          return
+        }
+        dialogue.add(after[i][0])
+        destination(b.dataset.to)
+      }
+    })
   else
     $('#next').onclick = () => {
-      if (pos + 1 === a.length - 1) destination(after)
-      else {
+      if (pos + 1 === a.length - 1) {
+        if (after === 'kitchen') destination('crossing')
+        else if (routes[after]) walk(after)
+        else destination(after)
+      } else {
         pos++
         line()
       }
@@ -368,27 +402,32 @@ function end() {
 }
 function begin() {
   sound.unlock()
-  sound.music(mode === 'dream' || mode === 'audit')
+  sound.music(['dream', 'audit', 'walk'].includes(mode))
 }
 document.addEventListener('pointerdown', (e) => {
   if (!paused) begin()
+  if (e.target.closest('.dialog') && !e.target.closest('button')) return
   if (e.target.closest('button')) {
     sound.tone(470, 0.06, 0.03)
     return
   }
-  if (!paused && ['menu', 'wake', 'radio', 'end'].includes(mode))
+  if (!paused && ['menu', 'wake', 'radio', 'end', 'walk'].includes(mode))
     drag = [e.clientX, e.clientY]
 })
 document.addEventListener('pointermove', (e) => {
   x = e.clientX / innerWidth - 0.5
   y = e.clientY / innerHeight - 0.5
   if (drag) {
-    probe?.drag(e.clientX - drag[0], e.clientY - drag[1])
+    if (passage) world?.look(e.clientX - drag[0], e.clientY - drag[1])
+    else probe?.drag(e.clientX - drag[0], e.clientY - drag[1])
     drag = [e.clientX, e.clientY]
   }
 })
 for (const event of ['pointercancel', 'pointerup', 'blur'])
   window.addEventListener(event, () => (drag = null))
+window.addEventListener('blur', () => heldKeys.clear())
+document.addEventListener('visibilitychange', () => heldKeys.clear())
+document.addEventListener('keyup', (e) => heldKeys.delete(e.key.toLowerCase()))
 document.addEventListener('keydown', (e) => {
   let k = e.key
   if (k === 'Escape') {
@@ -406,6 +445,24 @@ document.addEventListener('keydown', (e) => {
   if (paused) return
   begin()
   if (k === 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return
+  if (
+    passage &&
+    [
+      'w',
+      'a',
+      's',
+      'd',
+      'arrowup',
+      'arrowdown',
+      'arrowleft',
+      'arrowright',
+      'shift',
+    ].includes(k.toLowerCase())
+  ) {
+    e.preventDefault()
+    heldKeys.add(k.toLowerCase())
+    return
+  }
   if (k === 'm') return toggle()
   if (k === 'f' && modeId !== 'bearing' && !e.repeat) return full()
   if (mode === 'menu') {
@@ -413,11 +470,32 @@ document.addEventListener('keydown', (e) => {
     if (!e.repeat) cinema.key(k)
     return
   }
+  if (
+    dialogue &&
+    (k === 'ArrowUp' || k === 'ArrowDown') &&
+    !e.target.closest('.feed')
+  ) {
+    const choices = [...dialogue.responses.querySelectorAll('.choice')]
+    if (choices.length) {
+      e.preventDefault()
+      const i = choices.indexOf(document.activeElement)
+      const delta = k === 'ArrowDown' ? 1 : -1
+      choices[
+        ((i < 0 && delta < 0 ? 0 : i) + delta + choices.length) % choices.length
+      ].focus()
+      return
+    }
+  }
+  if (e.repeat && (k === 'Enter' || k === ' ')) {
+    e.preventDefault()
+    return
+  }
   if (e.target.tagName === 'BUTTON' && (k === 'Enter' || k === ' ')) return
   if (e.repeat && !k.startsWith('Arrow')) return
   if (k === 'Enter' || k === ' ') {
     e.preventDefault()
     if ($('#next')) return $('#next').click()
+    if (k === 'Enter') return ($('.choice:hover') || $('.choice'))?.click()
   }
   if (k === '1' || k === '2')
     document.querySelectorAll('.choice')[+k - 1]?.click()
@@ -434,9 +512,22 @@ function frame(ms) {
   if (paused || document.hidden) return
   clock += dt
   const t = reduce ? 0 : clock
+  dialogue?.draw(t)
+  if (passage) {
+    if (passage.ready) {
+      probe.resize()
+      const distance = world.draw(t, dt, heldKeys, reduce)
+      if (!passage.visible) {
+        passage.visible = true
+        document.body.classList.add('arrived')
+      }
+      if (distance < 1.6) destination(passage.to)
+    }
+    return
+  }
   if (scan) scan.draw(dt, t)
   else if (mode !== 'dream' && mode !== 'audit')
-    probe?.draw(t, mode, x, y, reduce, sound.amplitude(0))
+    probe?.draw(t, mode, x, y, reduce, sound.amplitude(0), modeId)
   const wave = document.querySelectorAll('.bars i')
   wave.forEach((v, i) => {
     const h = sound.amplitude(i)
