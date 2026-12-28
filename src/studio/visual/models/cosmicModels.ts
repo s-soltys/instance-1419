@@ -394,7 +394,7 @@ export function createOrreryGlobe(): OrreryRig {
         vec3 p=normalize(local),n=normalize(N);
         float h=.61*cloud(p.xy*3.3+p.z*2.)+.39*cloud(p.zy*5.2-p.x*2.);
         float land=smoothstep(.486,.511,h);
-        float grid=max(rule(atan(p.z,p.x)*5.729578),rule(asin(clamp(p.y,-1.,1.))*5.729578));
+        float grid=max(rule(atan(p.z,p.x+1e-5)*5.729578),rule(asin(clamp(p.y,-1.,1.))*5.729578));
         float sun=.42+.58*max(0.,dot(n,normalize(vec3(-.72,.6,.51))));
         vec3 c=mix(vec3(.012,.065,.123),vec3(.047,.37,.43),land)*sun;
         c+=vec3(.19,.56,.58)*(.42*grid+.72*land*rule(h*31.)+.64*exp(-175.*abs(h-.5)));

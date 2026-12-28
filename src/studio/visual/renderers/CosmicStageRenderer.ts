@@ -49,6 +49,10 @@ export class CosmicStageRenderer {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.2, 120);
+  private readonly keyLight: THREE.DirectionalLight;
+  private lastW = 0;
+  private lastH = 0;
+  private lastDpr = 0;
 
   private readonly backdrop: CosmicNebulaBackdrop;
   private readonly firstSignal: FirstSignalRig;
@@ -116,11 +120,11 @@ export class CosmicStageRenderer {
     this.container.appendChild(this.renderer.domElement);
 
     this.scene.add(new THREE.HemisphereLight(0xffeed9, 0x565c78, 0.92));
-    const keyLight = new THREE.DirectionalLight(0xffebc9, 4.4);
-    keyLight.position.set(4, 6, 4.5);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
-    this.scene.add(keyLight);
+    this.keyLight = new THREE.DirectionalLight(0xffebc9, 4.4);
+    this.keyLight.position.set(4, 6, 4.5);
+    this.keyLight.castShadow = true;
+    this.keyLight.shadow.mapSize.set(1024, 1024);
+    this.scene.add(this.keyLight);
 
     const rimWarm = new THREE.DirectionalLight(0xffc07a, 6.4);
     rimWarm.position.set(-5, 1.2, -4);
@@ -196,13 +200,18 @@ export class CosmicStageRenderer {
     }
   }
 
-  resize(): void {
+  resize(force = false): void {
     if (this.disposed) return;
+    if (!force && !this.active && this.lastW > 0) return;
     const w = Math.max(1, this.container.clientWidth || window.innerWidth || 1280);
     const h = Math.max(1, this.container.clientHeight || window.innerHeight || 720);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.renderer.setPixelRatio(dpr);
+    if (w === this.lastW && h === this.lastH && dpr === this.lastDpr) return;
+    this.lastW = w;
+    this.lastH = h;
+    this.lastDpr = dpr;
     this.renderer.setSize(w, h, false);
+    this.renderer.setPixelRatio(dpr);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -357,8 +366,9 @@ export class CosmicStageRenderer {
   };
 
   dispose(): void {
-    this.disposed = true;
+    if (this.disposed) return;
     this.setActive(false);
+    this.disposed = true;
     const el = this.renderer.domElement;
     el.removeEventListener('pointerdown', this.onPointerDownBound);
     window.removeEventListener('pointermove', this.onPointerMoveBound);
@@ -366,6 +376,7 @@ export class CosmicStageRenderer {
     window.removeEventListener('pointercancel', this.onPointerUpBound);
     window.removeEventListener('resize', this.onResizeBound);
 
+    this.keyLight.dispose();
     this.backdrop.dispose();
     this.firstSignal.dispose();
     this.bronzeProbe.dispose();

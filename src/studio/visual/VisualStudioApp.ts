@@ -83,6 +83,8 @@ export class VisualStudioApp {
   private splitX = 0.5;
   private draggingSplit = false;
   private autoGlideOn = false;
+  private autoTourPhases = false;
+  private phaseTourTimer: number | null = null;
   private overseerPhase: OverseerPhaseId = 'point_bloom';
   private humanityPct = 90;
   private voicePulse = true;
@@ -425,6 +427,10 @@ export class VisualStudioApp {
   private activateCurrentStage(preserveWalkPos: boolean): void {
     this.deactivateAllRenderers();
 
+    if (this.stageId !== 'overseer_wakeup' && this.autoTourPhases) {
+      this.setPhaseTour(false);
+    }
+
     const spec = findStage(this.stageId);
     const v = this.variant;
     let is3DWalkActive = false;
@@ -665,6 +671,7 @@ export class VisualStudioApp {
 
     this.dockEl.innerHTML = `
       <button class="vs-dock-btn" data-act="board" type="button" title="All stages & export (V)">STAGES (${String(spec.index).padStart(2, '0')}/${STUDIO_STAGES.length})</button>
+      <button class="vs-dock-btn is-opus-btn" data-act="opus" type="button" title="Jump to Claude Opus's 8 Curated Trailer Highlights">★ OPUS 8</button>
       <button class="vs-dock-btn is-icon" data-act="prev-stage" type="button" title="Previous stage">‹</button>
       <span class="vs-dock-stage-title">${spec.title}</span>
       <button class="vs-dock-btn is-icon" data-act="next-stage" type="button" title="Next stage">›</button>
@@ -688,6 +695,7 @@ export class VisualStudioApp {
       btn.addEventListener('click', () => this.setVariant(btn.dataset.variant as VariantKey));
     });
     this.dockEl.querySelector('[data-act="board"]')?.addEventListener('click', () => this.openModal('board'));
+    this.dockEl.querySelector('[data-act="opus"]')?.addEventListener('click', () => this.openModal('board'));
     this.dockEl.querySelector('[data-act="prev-stage"]')?.addEventListener('click', () => this.stepStage(-1));
     this.dockEl.querySelector('[data-act="next-stage"]')?.addEventListener('click', () => this.stepStage(1));
     this.dockEl.querySelector('[data-act="pick"]')?.addEventListener('click', () => this.togglePick());
@@ -791,6 +799,7 @@ export class VisualStudioApp {
               ? `<button class="vs-chip" data-act="replay-bloom" type="button">↻ Replay Point → Black Hole</button>`
               : ''
           }
+          <button class="vs-chip is-compare ${this.autoTourPhases ? 'is-active' : ''}" data-act="toggle-phase-tour" type="button">${this.autoTourPhases ? '❚❚ Tour ON' : '▶ Auto-Tour Phases'}</button>
         </div>
       `);
     }
@@ -903,6 +912,10 @@ export class VisualStudioApp {
       this.overseerPhase = 'point_bloom';
       this.cosmic?.replayColdStartBloom();
       this.renderControlsRail();
+    });
+
+    this.controlsRailEl.querySelector('[data-act="toggle-phase-tour"]')?.addEventListener('click', () => {
+      this.setPhaseTour(!this.autoTourPhases);
     });
 
     this.controlsRailEl.querySelectorAll<HTMLButtonElement>('[data-persona]').forEach((btn) => {
@@ -1200,6 +1213,28 @@ export class VisualStudioApp {
     this.renderControlsRail();
   }
 
+  private setPhaseTour(enabled: boolean): void {
+    this.autoTourPhases = enabled;
+    if (this.phaseTourTimer !== null) {
+      window.clearInterval(this.phaseTourTimer);
+      this.phaseTourTimer = null;
+    }
+    if (enabled) {
+      this.phaseTourTimer = window.setInterval(() => {
+        if (this.stageId !== 'overseer_wakeup') {
+          this.setPhaseTour(false);
+          return;
+        }
+        const idx = OVERSEER_PHASES.findIndex((p) => p.id === this.overseerPhase);
+        const next = OVERSEER_PHASES[(idx + 1) % OVERSEER_PHASES.length];
+        this.overseerPhase = next.id;
+        this.activateCurrentStage(false);
+        if (next.id === 'point_bloom') this.cosmic?.replayColdStartBloom();
+      }, 4500);
+    }
+    this.renderControlsRail();
+  }
+
   private toggleAutoGlide(): void {
     const spec = findStage(this.stageId);
     const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
@@ -1286,6 +1321,7 @@ export class VisualStudioApp {
     window.removeEventListener('pointerup', this.onSplitUpBound);
     window.removeEventListener('pointercancel', this.onSplitUpBound);
     if (this.echoTimer !== null) window.clearTimeout(this.echoTimer);
+    if (this.phaseTourTimer !== null) window.clearInterval(this.phaseTourTimer);
     this.optics?.dispose();
     this.dreamCanvas?.dispose();
     this.dreamCloud?.dispose();

@@ -144,6 +144,18 @@
   padding: 0 8px;
 }
 
+.vs-dock-btn.is-opus-btn {
+  border-color: rgba(206, 162, 248, 0.44);
+  background: rgba(186, 134, 248, 0.14);
+  color: #f0d6ff;
+}
+
+.vs-dock-btn.is-opus-btn:hover {
+  border-color: #e6b8ff;
+  background: rgba(186, 134, 248, 0.26);
+  color: #fff6ff;
+}
+
 .vs-dock-sep {
   width: 1px;
   height: 20px;
@@ -317,7 +329,7 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  max-width: min(820px, calc(100vw - 36px));
+  max-width: min(880px, calc(100vw - 36px));
   padding: 10px 13px;
   background: rgba(8, 10, 16, 0.84);
   backdrop-filter: blur(12px);

@@ -333,7 +333,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     const mat=shader(`vec2 a=gl_PointCoord-.5;${rain?'a.x=(a.x+a.y*.29)*8.;':''}
       gl_FragColor=vec4(${rgb},max(0.,1.-length(a)*2.)*smoothstep(0.,.6,p.y)*exp(-dist*.042)*(1.25-H*.6));`,
       `p.y=mod(p.y+t*${speed.toFixed(3)}*(1.+.18*sin(p.z*18.)),${height.toFixed(2)});
-      p.x+=${rain?'p.y*.29':'.22*sin(t*.37+p.y*.55+p.z)'};gl_PointSize=clamp(${rain?'96.':'19.'}/length((modelViewMatrix*vec4(p,1.)).xyz),1.5,${rain?'18.':'4.'});`);
+      p.x+=${rain?'p.y*.29':'.22*sin(t*.37+p.y*.55+p.z)'};gl_PointSize=clamp(${rain?'96.':'19.'}/max(length((modelViewMatrix*vec4(p,1.)).xyz),.15),1.5,${rain?'18.':'4.'});`);
     const cloud=new THREE.Points(geo,mat); cloud.frustumCulled=false; g.add(cloud); return cloud;
   }
   function pier(g:THREE.Group,x:number,z:number,h:number,r:number) {
@@ -495,10 +495,10 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
       bevel(g,brass,.09,6.55,.14,1.43*s,5.22,.42);
     }
     bevel(g,stone,4.88,.75,1.18,0,8.85,0,.1); bevel(g,brass,4.68,.083,1.19,0,8.59,0);
-    const light=shader(`vec2 q=v-.5;float ray=n(vec2(atan(q.y,q.x)*18.,t*.38));
+    const light=shader(`vec2 q=v-.5;float ray=n(vec2(atan(q.y,q.x+1e-5)*18.,t*.38));
       float a=max(0.,1.-length(q)*1.62);gl_FragColor=vec4(vec3(1.,.87,.66)*(2.+ray+a*5.+sin(t*.72)*.44),1.);`,'','solid');
     put(g,light,new THREE.PlaneGeometry(2.93,6.6),0,5.28,.19);
-    put(g,shader(`vec2 q=v-.5;float rays=n(vec2(atan(q.y,q.x)*22.,t*.32));
+    put(g,shader(`vec2 q=v-.5;float rays=n(vec2(atan(q.y,q.x+1e-5)*22.,t*.32));
       gl_FragColor=vec4(1.,.91,.73,pow(max(0.,1.-2.*length(q)),2.)*(.65+rays));`),new THREE.PlaneGeometry(13,15),0,5,.82);
   }
   function landmark(id:DreamLandmarkId,label:string,cue:string,x:number,z:number,lookAt:THREE.Vector3,accentHex:number) {
@@ -812,7 +812,8 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     });
 
     const prism=shader(`
-      vec3 facet=normalize(cross(dFdx(p),dFdy(p)));
+      vec3 fc=cross(dFdx(p),dFdy(p));
+      vec3 facet=dot(fc,fc)>1e-12?normalize(fc):vec3(0.,1.,0.);
       vec3 eye=normalize(cameraPosition-p);
       vec3 ray=reflect(-eye,facet);
       float fresnel=pow(1.-clamp(abs(dot(facet,eye)),0.,1.),2.);

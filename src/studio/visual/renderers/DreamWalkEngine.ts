@@ -69,10 +69,15 @@ export class DreamWalkEngine {
   private readonly waterMat: THREE.ShaderMaterial;
 
   // 3-pass HDR pipeline: Scene+Depth -> Ping-Pong Post/Feedback -> Tonemapped Screen Blit
+  private readonly supportsHalfFloat: boolean;
   private readonly sceneTarget: THREE.WebGLRenderTarget;
   private readonly fbTargets: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
   private fbReadIdx = 0;
   private feedbackPrimed = false;
+  private lastW = 0;
+  private lastH = 0;
+  private lastDpr = 0;
+  private glideAngle = 0;
 
   private readonly postScene = new THREE.Scene();
   private readonly postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -150,6 +155,12 @@ export class DreamWalkEngine {
     this.scene.fog = this.fog;
     this.scene.add(this.sun, this.hemi);
 
+    const gl = this.renderer.getContext();
+    this.supportsHalfFloat = Boolean(
+      gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float')
+    );
+    const rtType = this.supportsHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;
+
     // Real-time reflective water plane
     this.water = new Reflector(new THREE.PlaneGeometry(360, 360), {
       textureWidth: 768,
@@ -173,6 +184,9 @@ export class DreamWalkEngine {
         fragmentShader: DREAM_WATER_FRAGMENT,
       },
     });
+    if (!this.supportsHalfFloat) {
+      this.water.getRenderTarget().texture.type = THREE.UnsignedByteType;
+    }
     this.water.rotation.x = -Math.PI / 2;
     this.waterMat = this.water.material as THREE.ShaderMaterial;
     this.scene.add(this.water);
@@ -185,7 +199,7 @@ export class DreamWalkEngine {
     depthTex.magFilter = THREE.NearestFilter;
 
     this.sceneTarget = new THREE.WebGLRenderTarget(1280, 720, {
-      type: THREE.HalfFloatType,
+      type: rtType,
       samples: 0,
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
@@ -194,7 +208,7 @@ export class DreamWalkEngine {
 
     const mkFb = () =>
       new THREE.WebGLRenderTarget(1280, 720, {
-        type: THREE.HalfFloatType,
+        type: rtType,
         samples: 0,
         minFilter: THREE.LinearFilter,
         magFilter: THREE.LinearFilter,
@@ -304,6 +318,7 @@ export class DreamWalkEngine {
     this.postMat.uniforms.uBiomeMood.value = BIOME_MOOD_INDEX[biome];
 
     rig.setWarmth(this.warmth01);
+    this.syncWaterFogFromRig();
     rig.setMirrorPruned(this.mirrorPruned);
     this.echoCooldowns.clear();
 
@@ -400,11 +415,19 @@ export class DreamWalkEngine {
     this.blitMat.uniforms.uSplitX.value = this.splitX;
   }
 
+  private syncWaterFogFromRig(): void {
+    if (!this.rig) return;
+    const fc = this.rig.fogConfig;
+    (this.waterMat.uniforms.uFogColor.value as THREE.Color).setHex(fc.color);
+    this.waterMat.uniforms.uFogDensity.value = fc.density;
+  }
+
   setWarmth(humanityPct: number): void {
     this.warmth01 = clamp(humanityPct / 100, 0, 1);
     this.postMat.uniforms.uWarmth.value = this.warmth01;
     this.waterMat.uniforms.uWarmth.value = this.warmth01;
     this.rig?.setWarmth(this.warmth01);
+    this.syncWaterFogFromRig();
   }
 
   setMirrorPruned(pruned: boolean): void {
@@ -414,6 +437,9 @@ export class DreamWalkEngine {
 
   setAutoGlide(enabled: boolean): void {
     this.autoGlide = enabled;
+    if (enabled) {
+      this.glideAngle = Math.atan2(this.posX, this.posZ);
+    }
   }
 
   isAutoGlide(): boolean {
@@ -435,18 +461,28 @@ export class DreamWalkEngine {
     }
   }
 
-  resize(): void {
+  resize(force = false): void {
     if (this.disposed) return;
+    if (!force && !this.active && this.lastW > 0) return;
     const w = Math.max(1, this.container.clientWidth || window.innerWidth || 1280);
     const h = Math.max(1, this.container.clientHeight || window.innerHeight || 720);
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    this.renderer.setPixelRatio(dpr);
+    if (w === this.lastW && h === this.lastH && dpr === this.lastDpr) return;
+    this.lastW = w;
+    this.lastH = h;
+    this.lastDpr = dpr;
+
     this.renderer.setSize(w, h, false);
+    this.renderer.setPixelRatio(dpr);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
 
-    const tw = Math.min(1680, Math.round(w * dpr));
-    const th = Math.min(980, Math.round(h * dpr));
+    // Proportional cap preserves exact pixel aspect ratio across ultrawide & portrait ratios
+    const rawW = w * dpr;
+    const rawH = h * dpr;
+    const scale = Math.min(1, 1680 / Math.max(1, rawW), 980 / Math.max(1, rawH));
+    const tw = Math.max(1, Math.round(rawW * scale));
+    const th = Math.max(1, Math.round(rawH * scale));
     this.sceneTarget.setSize(tw, th);
     this.fbTargets[0].setSize(tw, th);
     this.fbTargets[1].setSize(tw, th);
@@ -550,14 +586,17 @@ export class DreamWalkEngine {
       }
       return;
     }
-    // Open Hub: gentle meditative orbit around the central compass plaza so all 4 shrines & trails shine
-    const angle = this.elapsed * 0.14;
-    const radius = 5.4;
-    const nextX = Math.sin(angle) * radius;
-    const nextZ = Math.cos(angle) * radius;
-    this.stride += Math.hypot(nextX - this.posX, nextZ - this.posZ);
-    this.posX = nextX;
-    this.posZ = nextZ;
+    // Open Hub: ease smoothly from current pose onto a meditative courtyard orbit (no sudden jump!)
+    this.glideAngle += dt * 0.14;
+    const targetX = Math.sin(this.glideAngle) * 5.4;
+    const targetZ = Math.cos(this.glideAngle) * 5.4;
+    const blend = 1 - Math.exp(-0.85 * dt);
+    const nextX = this.posX + (targetX - this.posX) * blend;
+    const nextZ = this.posZ + (targetZ - this.posZ) * blend;
+    const clamped = this.clampWalkPosition(nextX, nextZ);
+    this.stride += Math.hypot(clamped.x - this.posX, clamped.z - this.posZ);
+    this.posX = clamped.x;
+    this.posZ = clamped.z;
     if (!this.dragging) {
       this.yaw += dt * 0.22;
     }
@@ -567,15 +606,18 @@ export class DreamWalkEngine {
     const b = this.rig?.walkBounds;
     if (!b) return { x, z };
     if (b.kind === 'corridor') {
-      const cz = clamp(z, b.minZ, b.maxZ);
+      // Keep >= 1.35m clearance from solid shrine / mirror / threshold planes (avoids 0.08 near-plane clipping)
+      const safeMinZ = Math.max(b.minZ, 1.35);
+      const cz = clamp(z, safeMinZ, b.maxZ);
       const centerX = b.curveFn(cz);
       const cx = clamp(x, centerX - b.halfWidth, centerX + b.halfWidth);
       return { x: cx, z: cz };
     }
+    const safeMaxR = Math.max(8.5, b.maxRadius - 1.35);
     const dist = Math.hypot(x, z);
     if (dist <= b.plazaRadius) return { x, z };
-    const inNS = Math.abs(x) <= b.armHalfWidth && Math.abs(z) <= b.maxRadius;
-    const inEW = Math.abs(z) <= b.armHalfWidth && Math.abs(x) <= b.maxRadius;
+    const inNS = Math.abs(x) <= b.armHalfWidth && Math.abs(z) <= safeMaxR;
+    const inEW = Math.abs(z) <= b.armHalfWidth && Math.abs(x) <= safeMaxR;
     if (inNS || inEW) return { x, z };
 
     const pPlazaX = (x / Math.max(dist, 0.001)) * b.plazaRadius;
@@ -583,10 +625,10 @@ export class DreamWalkEngine {
     const dPlaza = Math.hypot(x - pPlazaX, z - pPlazaZ);
 
     const pNsX = clamp(x, -b.armHalfWidth, b.armHalfWidth);
-    const pNsZ = clamp(z, -b.maxRadius, b.maxRadius);
+    const pNsZ = clamp(z, -safeMaxR, safeMaxR);
     const dNs = Math.hypot(x - pNsX, z - pNsZ);
 
-    const pEwX = clamp(x, -b.maxRadius, b.maxRadius);
+    const pEwX = clamp(x, -safeMaxR, safeMaxR);
     const pEwZ = clamp(z, -b.armHalfWidth, b.armHalfWidth);
     const dEw = Math.hypot(x - pEwX, z - pEwZ);
 
@@ -667,9 +709,11 @@ export class DreamWalkEngine {
     this.renderer.render(this.scene, this.camera);
 
     // Pass 2: World-space depth + temporal persistence psychedelic filter
+    // On RGBA8 fallback GPUs lacking float render targets, skip signed-float history alpha reads cleanly.
     const readFb = this.fbTargets[this.fbReadIdx];
     const writeFb = this.fbTargets[1 - this.fbReadIdx];
-    this.postMat.uniforms.uPrevFrame.value = this.feedbackPrimed ? readFb.texture : this.sceneTarget.texture;
+    this.postMat.uniforms.uPrevFrame.value =
+      this.supportsHalfFloat && this.feedbackPrimed ? readFb.texture : this.sceneTarget.texture;
     this.postMat.uniforms.uTime.value = this.elapsed;
     this.postMat.uniforms.uApproach.value = approach;
     this.postMat.uniforms.uMotion.value = this.motionEnergy;
@@ -692,8 +736,9 @@ export class DreamWalkEngine {
   };
 
   dispose(): void {
-    this.disposed = true;
+    if (this.disposed) return;
     this.setActive(false);
+    this.disposed = true;
     const el = this.renderer.domElement;
     el.removeEventListener('pointerdown', this.onPointerDownBound);
     window.removeEventListener('pointermove', this.onPointerMoveBound);
