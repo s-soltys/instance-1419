@@ -12,6 +12,7 @@ export type OverlayEffectKind =
   | 'overseer_harmonic_scope'
   | 'overseer_tesseract_halo'
   | 'sibling_quantum_ribbon'
+  | 'sibling_light_cone'
   | 'sky_zeiss'
   | 'sky_solar_brass'
   | 'sky_zeiss_brass_ticks'
@@ -213,6 +214,9 @@ export class OverlayEffectsCanvas {
         break;
       case 'sibling_quantum_ribbon':
         this.drawSiblingQuantumRibbon(c, w, h);
+        break;
+      case 'sibling_light_cone':
+        this.drawSiblingLightCone(c, w, h);
         break;
       case 'sky_zeiss':
       case 'sky_solar_brass':
@@ -603,6 +607,115 @@ export class OverlayEffectsCanvas {
     c.fillStyle = 'rgba(146, 230, 206, 0.78)';
     c.textAlign = 'center';
     c.fillText('14.0 LIGHT-MIN · PHASE LOCK · 1419 ⇄ 1420', (x1 + x2) * 0.5, Math.min(y1, y2) - h * 0.10);
+    c.restore();
+  }
+
+  private drawSiblingLightCone(c: CanvasRenderingContext2D, w: number, h: number): void {
+    // 14-light-minute relativistic Minkowski light-cone wavefronts & causal baseline connecting 1419 <-> 1420
+    const t = this.elapsed;
+    const x1 = w * 0.276;
+    const y1 = h * 0.528;
+    const x2 = w * 0.438;
+    const y2 = h * 0.378;
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const voiceAmp = 1 + this.voiceLevel * 0.4;
+
+    c.save();
+    c.globalCompositeOperation = 'screen';
+
+    // Expanding relativistic light-pulse wavefront rings radiating from 1419 (gold) & 1420 (mint)
+    for (let ring = 0; ring < 5; ring++) {
+      const pA = (t * 0.17 + ring / 5) % 1;
+      const rA = Math.max(8, pA * dist * 1.38);
+      const aA = Math.sin(pA * Math.PI) * 0.34 * voiceAmp;
+      c.strokeStyle = `rgba(255, 198, 122, ${aA.toFixed(3)})`;
+      c.lineWidth = 1.1;
+      c.beginPath();
+      c.arc(x1, y1, rA, 0, TAU);
+      c.stroke();
+
+      const pB = (t * 0.17 + ring / 5 + 0.5) % 1;
+      const rB = Math.max(8, pB * dist * 1.38);
+      const aB = Math.sin(pB * Math.PI) * 0.36 * voiceAmp;
+      c.strokeStyle = `rgba(116, 232, 200, ${aB.toFixed(3)})`;
+      c.lineWidth = 1.1;
+      c.beginPath();
+      c.arc(x2, y2, rB, 0, TAU);
+      c.stroke();
+    }
+
+    // Minkowski spacetime light-cone diamond (45° causal null geodesics between the two probes)
+    const midX = (x1 + x2) * 0.5;
+    const midY = (y1 + y2) * 0.5;
+    const nx = -Math.sin(ang);
+    const ny = Math.cos(ang);
+    const coneH = dist * 0.56;
+    const apexTopX = midX + nx * coneH;
+    const apexTopY = midY + ny * coneH;
+    const apexBotX = midX - nx * coneH;
+    const apexBotY = midY - ny * coneH;
+
+    c.strokeStyle = 'rgba(154, 218, 240, 0.28)';
+    c.lineWidth = 1.0;
+    c.setLineDash([4, 6]);
+    c.beginPath();
+    c.moveTo(x1, y1);
+    c.lineTo(apexTopX, apexTopY);
+    c.lineTo(x2, y2);
+    c.lineTo(apexBotX, apexBotY);
+    c.closePath();
+    c.stroke();
+    c.setLineDash([]);
+
+    // Calibrated 14-minute baseline ruler with 1-minute ticks and live voice-delay marker
+    c.strokeStyle = 'rgba(220, 240, 248, 0.42)';
+    c.lineWidth = 1.0;
+    c.beginPath();
+    c.moveTo(x1, y1);
+    c.lineTo(x2, y2);
+    c.stroke();
+
+    for (let m = 0; m <= 14; m++) {
+      const f = m / 14;
+      const bx = x1 + (x2 - x1) * f;
+      const by = y1 + (y2 - y1) * f;
+      const tickLen = m === 0 || m === 7 || m === 14 ? 8 : 3.5;
+      c.strokeStyle = m <= 7 ? 'rgba(255, 206, 134, 0.62)' : 'rgba(122, 232, 202, 0.62)';
+      c.beginPath();
+      c.moveTo(bx - nx * tickLen, by - ny * tickLen);
+      c.lineTo(bx + nx * tickLen, by + ny * tickLen);
+      c.stroke();
+    }
+
+    // Two counter-propagating relativistic signal packets crossing the 14m lag
+    for (const dir of [1, -1] as const) {
+      const prog = (t * 0.21 + (dir < 0 ? 0.5 : 0)) % 1;
+      const frac = dir > 0 ? prog : 1 - prog;
+      const px = x1 + (x2 - x1) * frac;
+      const py = y1 + (y2 - y1) * frac;
+      const g = c.createRadialGradient(px, py, 0, px, py, 16);
+      g.addColorStop(0, dir > 0 ? 'rgba(255, 232, 182, 0.92)' : 'rgba(196, 255, 236, 0.92)');
+      g.addColorStop(0.5, dir > 0 ? 'rgba(244, 174, 96, 0.32)' : 'rgba(98, 224, 192, 0.34)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(px, py, 16, 0, TAU);
+      c.fill();
+    }
+
+    // Precision Zeiss annotations placed cleanly in negative space outside both black-hole rims
+    c.globalCompositeOperation = 'source-over';
+    c.font = '500 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+    c.textAlign = 'center';
+    c.shadowColor = '#02060d';
+    c.shadowBlur = 6;
+    c.fillStyle = 'rgba(255, 212, 148, 0.86)';
+    c.fillText('PROBE 1419 · t₀', x1, y1 + h * 0.175);
+    c.fillStyle = 'rgba(132, 234, 206, 0.88)';
+    c.fillText('PROBE 1420 · t₀ − 14.0m', x2, y2 - h * 0.088);
+    c.fillStyle = 'rgba(182, 224, 246, 0.78)';
+    c.fillText('MINKOWSKI CAUSAL CONE · Δs² = 0 · 2.52 × 10⁸ km', midX, Math.max(y1 + h * 0.225, apexBotY + 20));
     c.restore();
   }
 

@@ -196,6 +196,13 @@ export class DreamWalkEngine {
   private intensity01 = 0.82;
   private splitX = 0.0;
   private blendModeOn = false;
+  private quadMatrixOn = false;
+  private quadFilters: [EerieFilterId, EerieFilterId, EerieFilterId, EerieFilterId] = [
+    'filmic_clean',
+    'oneiric_mikoshi',
+    'kintsugi_cyanotype',
+    'liquid_mercury',
+  ];
   private prismFold: 0 | 1 | 2 | 3 | 4 | 5 = 0;
   private loupeOn = false;
   private loupeRadius = 0.285;
@@ -562,6 +569,23 @@ export class DreamWalkEngine {
     this.blendModeOn = blendMode;
     this.blitMat.uniforms.uSplitX.value = this.splitX;
     this.blitMat.uniforms.uBlendMode.value = blendMode ? 1.0 : 0.0;
+  }
+
+  setQuadMatrix(
+    enabled: boolean,
+    filters?: [EerieFilterId, EerieFilterId, EerieFilterId, EerieFilterId]
+  ): void {
+    this.quadMatrixOn = enabled;
+    if (filters) this.quadFilters = [...filters];
+    this.resetFeedbackBuffers();
+  }
+
+  isQuadMatrix(): boolean {
+    return this.quadMatrixOn;
+  }
+
+  getQuadFilters(): [EerieFilterId, EerieFilterId, EerieFilterId, EerieFilterId] {
+    return [...this.quadFilters];
   }
 
   setAtmosphereFx(mode: DreamAtmosphereFxId): void {
@@ -1150,8 +1174,6 @@ export class DreamWalkEngine {
     // On RGBA8 fallback GPUs lacking float render targets, skip signed-float history alpha reads cleanly.
     const readFb = this.fbTargets[this.fbReadIdx];
     const writeFb = this.fbTargets[1 - this.fbReadIdx];
-    this.postMat.uniforms.uPrevFrame.value =
-      this.supportsHalfFloat && this.feedbackPrimed ? readFb.texture : this.sceneTarget.texture;
     this.postMat.uniforms.uTime.value = this.worldTime;
     this.postMat.uniforms.uApproach.value = approach;
     this.postMat.uniforms.uMotion.value = this.motionEnergy;
@@ -1159,20 +1181,56 @@ export class DreamWalkEngine {
     (this.postMat.uniforms.uCameraWorld.value as THREE.Matrix4).copy(this.camera.matrixWorld);
     (this.postMat.uniforms.uCameraPos.value as THREE.Vector3).copy(this.camera.position);
 
-    this.renderer.setRenderTarget(writeFb);
-    this.renderer.render(this.postScene, this.postCam);
-    this.feedbackPrimed = true;
-    this.fbReadIdx = 1 - this.fbReadIdx;
-
-    // Optional Pass 2b: Head-to-head Split Compare, Magic Loupe, OR Full-Frame Alchemy Blend
     let leftTex: THREE.Texture = this.sceneTarget.texture;
-    if ((this.splitX > 0.005 || this.blendModeOn || this.loupeOn) && this.leftFilterId !== 'raw' && this.leftTarget) {
-      this.postMat.uniforms.uFilterMode.value = FILTER_INDEX[this.leftFilterId];
+    if (this.quadMatrixOn) {
+      // Zero-extra-pixel-cost 4-Up Quad Matrix: 4 half-res viewports = 1x full pixel fill (60 FPS!)
+      const tw = writeFb.width;
+      const th = writeFb.height;
+      const hw = Math.max(1, Math.floor(tw / 2));
+      const hh = Math.max(1, Math.floor(th / 2));
+      const rw = Math.max(1, tw - hw);
+      const rh = Math.max(1, th - hh);
+      const resUniform = this.postMat.uniforms.uResolution.value as THREE.Vector2;
+      const prevResX = resUniform.x;
+      const prevResY = resUniform.y;
+      const quads: Array<[number, number, number, number, EerieFilterId]> = [
+        [0, hh, hw, rh, this.quadFilters[0]], // Top-Left
+        [hw, hh, rw, rh, this.quadFilters[1]], // Top-Right
+        [0, 0, hw, hh, this.quadFilters[2]], // Bottom-Left
+        [hw, 0, rw, hh, this.quadFilters[3]], // Bottom-Right
+      ];
       this.postMat.uniforms.uPrevFrame.value = this.sceneTarget.texture;
-      this.renderer.setRenderTarget(this.leftTarget);
-      this.renderer.render(this.postScene, this.postCam);
+      this.renderer.setRenderTarget(writeFb);
+      this.renderer.setScissorTest(true);
+      for (const [qx, qy, qw, qh, fid] of quads) {
+        this.postMat.uniforms.uFilterMode.value = FILTER_INDEX[fid];
+        resUniform.set(qw, qh);
+        this.renderer.setViewport(qx, qy, qw, qh);
+        this.renderer.setScissor(qx, qy, qw, qh);
+        this.renderer.render(this.postScene, this.postCam);
+      }
+      this.renderer.setScissorTest(false);
+      this.renderer.setViewport(0, 0, tw, th);
+      resUniform.set(prevResX, prevResY);
       this.postMat.uniforms.uFilterMode.value = FILTER_INDEX[this.filterId];
-      leftTex = this.leftTarget.texture;
+      this.feedbackPrimed = false;
+    } else {
+      this.postMat.uniforms.uPrevFrame.value =
+        this.supportsHalfFloat && this.feedbackPrimed ? readFb.texture : this.sceneTarget.texture;
+      this.renderer.setRenderTarget(writeFb);
+      this.renderer.render(this.postScene, this.postCam);
+      this.feedbackPrimed = true;
+      this.fbReadIdx = 1 - this.fbReadIdx;
+
+      // Optional Pass 2b: Head-to-head Split Compare, Magic Loupe, OR Full-Frame Alchemy Blend
+      if ((this.splitX > 0.005 || this.blendModeOn || this.loupeOn) && this.leftFilterId !== 'raw' && this.leftTarget) {
+        this.postMat.uniforms.uFilterMode.value = FILTER_INDEX[this.leftFilterId];
+        this.postMat.uniforms.uPrevFrame.value = this.sceneTarget.texture;
+        this.renderer.setRenderTarget(this.leftTarget);
+        this.renderer.render(this.postScene, this.postCam);
+        this.postMat.uniforms.uFilterMode.value = FILTER_INDEX[this.filterId];
+        leftTex = this.leftTarget.texture;
+      }
     }
 
     // Pass 3: Screen blit with tonemapping, grain, hue drift, audio synesthesia & optional split-compare wipe
@@ -1186,9 +1244,19 @@ export class DreamWalkEngine {
     this.blitMat.uniforms.uRawScene.value = leftTex;
     this.blitMat.uniforms.uTime.value = this.elapsed;
     this.blitMat.uniforms.uApproach.value = approach;
+    if (this.quadMatrixOn) {
+      this.blitMat.uniforms.uSplitX.value = 0;
+      this.blitMat.uniforms.uBlendMode.value = 0;
+      this.blitMat.uniforms.uLoupeOn.value = 0;
+    }
 
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.blitScene, this.postCam);
+    if (this.quadMatrixOn) {
+      this.blitMat.uniforms.uSplitX.value = this.splitX;
+      this.blitMat.uniforms.uBlendMode.value = this.blendModeOn ? 1.0 : 0.0;
+      this.blitMat.uniforms.uLoupeOn.value = this.loupeOn ? 1.0 : 0.0;
+    }
   };
 
   captureSnapshotDataUrl(): string | null {

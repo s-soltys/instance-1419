@@ -38,7 +38,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       totalVariants += stage.variants.length;
     }
 
-    expect(totalVariants).toBe(68);
+    expect(totalVariants).toBe(70);
   });
 
   it('exposes exactly 2 clean reference filters and 14 organic-psychedelic 3D filters', () => {
@@ -122,6 +122,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       splitCompareOn: true,
       splitX: 0.5,
       blendModeOn: true,
+      quadMatrixOn: true,
       loupeOn: true,
       timeScale: 0.25,
       atmosphereFx: 'aurora_ribbons',
@@ -144,6 +145,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       intensity: 0.88,
       split: 0.5,
       blend: true,
+      quad: true,
       loupe: true,
       timeScale: 0.25,
       fx: 'aurora_ribbons',

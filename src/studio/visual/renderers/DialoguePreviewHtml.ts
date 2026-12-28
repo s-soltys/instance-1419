@@ -84,11 +84,13 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
         </div>
       `;
     }
-    if (variant === 'c' || variant === 'd') {
+    if (variant === 'c' || variant === 'd' || variant === 'e') {
       const subLabel =
         variant === 'c'
           ? '10.0 LY SURVEY SHELL &nbsp; · &nbsp; ZEISS APERTURE ONLINE'
-          : 'SOL–α CENTAURI BASELINE &nbsp; · &nbsp; ECLIPSE PROBE';
+          : variant === 'e'
+            ? 'CHANDRA X-RAY SYNCHROTRON JETS &nbsp; · &nbsp; 18,000-STAR SKY'
+            : 'SOL–α CENTAURI BASELINE &nbsp; · &nbsp; ECLIPSE PROBE';
       return `
         <div class="vs-title-original is-zeiss-left">
           <div class="vs-orig-eyebrow">DEEP SPACE SURVEY · WATCH #1419</div>

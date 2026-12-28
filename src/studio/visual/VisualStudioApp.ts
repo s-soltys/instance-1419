@@ -71,6 +71,7 @@ export class VisualStudioApp {
   private readonly walkHintEl: HTMLDivElement;
   private readonly touchWalkBtn: HTMLButtonElement;
   private readonly splitHandleEl: HTMLDivElement;
+  private readonly quadOverlayEl: HTMLDivElement;
   private readonly echoToastEl: HTMLDivElement;
   private readonly landmarkBadgeEl: HTMLDivElement;
   private readonly cinemaBarEl: HTMLDivElement;
@@ -95,6 +96,7 @@ export class VisualStudioApp {
   private splitCompareOn = false;
   private splitX = 0.5;
   private blendModeOn = false;
+  private quadMatrixOn = false;
   private loupeOn = false;
   private timeScale = 1.0;
   private atmosphereFx: DreamAtmosphereFxId = 'none';
@@ -170,6 +172,9 @@ export class VisualStudioApp {
     if (parsedUrl.blend) {
       this.blendModeOn = true;
     }
+    if (parsedUrl.quad) {
+      this.quadMatrixOn = true;
+    }
     if (parsedUrl.loupe) {
       this.loupeOn = true;
     }
@@ -224,6 +229,7 @@ export class VisualStudioApp {
           <span class="vs-split-knob">⇆</span>
           <span class="vs-split-pill vs-split-right">PSYCHEDELIC</span>
         </div>
+        <div class="vs-quad-overlay is-hidden" aria-label="4-Up Live Filter Matrix"></div>
       </div>
       <nav class="vs-dock" aria-label="Visual Direction Studio"></nav>
       <button class="vs-dock-btn vs-restore-hud" type="button">SHOW STUDIO (H)</button>
@@ -255,6 +261,7 @@ export class VisualStudioApp {
     this.walkHintEl = this.root.querySelector('.vs-walk-hint')!;
     this.touchWalkBtn = this.root.querySelector('.vs-touch-walk')!;
     this.splitHandleEl = this.root.querySelector('.vs-split-handle')!;
+    this.quadOverlayEl = this.root.querySelector('.vs-quad-overlay')!;
     this.echoToastEl = this.root.querySelector('.vs-echo-toast')!;
     this.landmarkBadgeEl = this.root.querySelector('.vs-landmark-badge')!;
     this.cinemaBarEl = this.root.querySelector('.vs-cinema-bar')!;
@@ -407,12 +414,37 @@ export class VisualStudioApp {
       },
       setLoupeMode: (enabled: boolean, nx?: number, ny?: number) => {
         this.loupeOn = enabled;
-        if (enabled) this.splitCompareOn = false;
+        if (enabled) {
+          this.splitCompareOn = false;
+          this.quadMatrixOn = false;
+        }
+        this.walkEngine?.setQuadMatrix(false);
         this.walkEngine?.setLoupeMode(enabled);
         if (typeof nx === 'number' && typeof ny === 'number') {
           this.walkEngine?.setLoupeCenter(nx, ny);
         }
         this.updateSplitHandleUi(true);
+        this.updateQuadOverlayUi(true);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      },
+      setQuadMatrix: (
+        enabled: boolean,
+        filters?: [EerieFilterId, EerieFilterId, EerieFilterId, EerieFilterId]
+      ) => {
+        this.quadMatrixOn = enabled;
+        if (enabled) {
+          this.splitCompareOn = false;
+          this.loupeOn = false;
+          this.walkEngine?.setLoupeMode(false);
+          this.walkEngine?.setSplitCompare(0, false);
+        }
+        const quadList = filters ?? this.resolveQuadFilters();
+        this.walkEngine?.setQuadMatrix(enabled, quadList);
+        const spec = findStage(this.stageId);
+        const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
+        this.updateSplitHandleUi(is3DWalk);
+        this.updateQuadOverlayUi(is3DWalk);
         this.renderControlsRail();
         this.syncBrowserUrl();
       },
@@ -598,7 +630,7 @@ export class VisualStudioApp {
     let is3DWalkActive = false;
 
     if (this.stageId === 'title') {
-      if (v === '0' || v === 'b' || v === 'c' || v === 'd') {
+      if (v === '0' || v === 'b' || v === 'c' || v === 'd' || v === 'e') {
         const opt = this.ensureOptics();
         this.mountOptics.classList.remove('is-hidden');
         opt.setAmbientDrift(true);
@@ -612,9 +644,9 @@ export class VisualStudioApp {
           mode: 'title',
           transparentBg: v !== 'a',
           frameAlignment: 'right',
-          zeissTint: v === 'c' ? 0.78 : v === 'b' ? 0.12 : v === 'd' ? 0.22 : 0,
+          zeissTint: v === 'c' ? 0.78 : v === 'e' ? 0.42 : v === 'b' ? 0.12 : v === 'd' ? 0.22 : 0,
         });
-        cos.setSpectralMode(this.cosmicSpectral);
+        cos.setSpectralMode(v === 'e' && this.cosmicSpectral === 'default' ? 'ultraviolet_x' : this.cosmicSpectral);
         cos.setTimeScale(this.timeScale);
         cos.setVoicePulseEnabled(this.voicePulse);
         cos.setActive(true);
@@ -651,31 +683,31 @@ export class VisualStudioApp {
         }
       }
     } else if (this.stageId === 'sibling_comms') {
-      if (v === '0' || v === 'b' || v === 'c' || v === 'd') {
+      if (v === '0' || v === 'b' || v === 'c' || v === 'd' || v === 'e') {
         const opt = this.ensureOptics();
         this.mountOptics.classList.remove('is-hidden');
         opt.setAmbientDrift(true);
         opt.setActive(true);
       }
-      if (v === 'a' || v === 'b' || v === 'd') {
+      if (v === 'a' || v === 'b' || v === 'd' || v === 'e') {
         const cos = this.ensureCosmic();
         this.mountCosmic.classList.remove('is-hidden');
         cos.configure({
           subject: 'first_signal',
           mode: 'radio',
           frameAlignment: 'left',
-          transparentBg: v === 'b' || v === 'd',
-          zeissTint: v === 'b' || v === 'd' ? 0.22 : 0,
-          relayMintTint: v === 'b' || v === 'd' ? 0.88 : 0,
+          transparentBg: v === 'b' || v === 'd' || v === 'e',
+          zeissTint: v === 'b' || v === 'd' || v === 'e' ? 0.22 : 0,
+          relayMintTint: v === 'b' || v === 'd' || v === 'e' ? 0.88 : 0,
         });
         cos.setSpectralMode(this.cosmicSpectral);
         cos.setTimeScale(this.timeScale);
         cos.setVoicePulseEnabled(this.voicePulse);
         cos.setActive(true);
       }
-      if (v === 'd') {
+      if (v === 'd' || v === 'e') {
         this.overlayFx.setVoiceLevel(this.voicePulse ? 0.65 : 0);
-        this.overlayFx.setKind('sibling_quantum_ribbon');
+        this.overlayFx.setKind(v === 'e' ? 'sibling_light_cone' : 'sibling_quantum_ribbon');
       }
     } else if (spec.supportsWalk) {
       if (this.stageId === 'dream_hub' && v === '0') {
@@ -695,7 +727,8 @@ export class VisualStudioApp {
           this.splitCompareOn ? this.splitX : 0,
           this.splitCompareOn && this.blendModeOn && this.splitLeftFilter !== 'raw'
         );
-        walk.setLoupeMode(this.loupeOn);
+        walk.setLoupeMode(this.loupeOn && !this.quadMatrixOn);
+        walk.setQuadMatrix(this.quadMatrixOn, this.resolveQuadFilters());
         walk.setTimeScale(this.timeScale);
         walk.setAtmosphereFx(this.atmosphereFx);
         walk.setLightMood(this.lightMood);
@@ -786,6 +819,7 @@ export class VisualStudioApp {
     this.walkHintEl.classList.toggle('is-hidden', !is3DWalkActive || this.hudHidden);
     this.touchWalkBtn.classList.toggle('is-hidden', !is3DWalkActive || this.hudHidden);
     this.updateSplitHandleUi(is3DWalkActive);
+    this.updateQuadOverlayUi(is3DWalkActive);
     this.syncBrowserUrl();
     this.renderStageOverlay();
     this.renderChrome();
@@ -863,8 +897,62 @@ export class VisualStudioApp {
     this.updateSplitHandleUi(true);
   }
 
+  private resolveQuadFilters(): [EerieFilterId, EerieFilterId, EerieFilterId, EerieFilterId] {
+    const active = this.filterId === 'filmic_clean' || this.filterId === 'nocturne_halation'
+      ? 'oneiric_mikoshi'
+      : this.filterId;
+    const curated: EerieFilterId[] = [
+      'kintsugi_cyanotype',
+      'solar_risograph',
+      'liquid_mercury',
+      'stained_glass_caustics',
+      'opaline_mirage',
+      'aerochrome_kirlian',
+    ];
+    const extras = curated.filter((id) => id !== active);
+    return ['filmic_clean', active, extras[0], extras[1]];
+  }
+
+  private updateQuadOverlayUi(is3DWalkActive: boolean): void {
+    const show = is3DWalkActive && this.quadMatrixOn;
+    this.quadOverlayEl.classList.toggle('is-hidden', !show);
+    if (!show) {
+      this.quadOverlayEl.innerHTML = '';
+      return;
+    }
+    const quads = this.walkEngine?.getQuadFilters() ?? this.resolveQuadFilters();
+    const posClasses = ['is-tl', 'is-tr', 'is-bl', 'is-br'];
+    this.quadOverlayEl.innerHTML = quads
+      .map((fid, idx) => {
+        const label =
+          fid === 'filmic_clean'
+            ? 'CLEAN 3D'
+            : (EERIE_FILTERS.find((f) => f.id === fid)?.label ?? fid);
+        return `<button class="vs-quad-label ${posClasses[idx]}" data-qpick="${fid}" type="button" title="Click to exit 4-Up Matrix and view ${label} full-screen">${label}</button>`;
+      })
+      .join('');
+    this.quadOverlayEl.querySelectorAll<HTMLButtonElement>('[data-qpick]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const picked = btn.dataset.qpick as EerieFilterId;
+        this.quadMatrixOn = false;
+        this.filterId = picked;
+        this.walkEngine?.setQuadMatrix(false);
+        this.walkEngine?.setFilter(picked);
+        this.ambience.setFilter(picked);
+        this.updateQuadOverlayUi(true);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      });
+    });
+  }
+
   private updateSplitHandleUi(is3DWalkActive: boolean): void {
-    const show = is3DWalkActive && this.splitCompareOn && !(this.blendModeOn && this.splitLeftFilter !== 'raw');
+    const show =
+      is3DWalkActive &&
+      this.splitCompareOn &&
+      !this.quadMatrixOn &&
+      !(this.blendModeOn && this.splitLeftFilter !== 'raw');
     this.splitHandleEl.classList.toggle('is-hidden', !show);
     if (show) {
       this.splitHandleEl.style.left = `${(this.splitX * 100).toFixed(2)}%`;
@@ -1010,6 +1098,7 @@ export class VisualStudioApp {
             <span class="vs-slider-val" id="vs-intensity-val">${Math.round(this.filterIntensity * 100)}%</span>
           </span>
           <button class="vs-chip is-compare ${this.splitCompareOn ? 'is-active' : ''}" data-act="toggle-split" type="button" title="Compare Clean 3D or another filter (left) vs active filter (right) (X)">${this.splitCompareOn ? '⇆ Split ON' : '⇆ Split (X)'}</button>
+          <button class="vs-chip is-psych ${this.quadMatrixOn ? 'is-active' : ''}" data-act="toggle-quad" type="button" title="Live 60 FPS 2×2 Quad Matrix comparing Clean 3D + 3 psychedelic filters simultaneously (Q)">${this.quadMatrixOn ? '⊞ 4-Up ON' : '⊞ 4-Up (Q)'}</button>
           <button class="vs-chip is-psych ${this.loupeOn ? 'is-active' : ''}" data-act="toggle-loupe" type="button" title="Move a circular Zeiss optical lens over Clean 3D to peer directly into the active psychedelic filter (O)">${this.loupeOn ? '◉ Loupe ON' : '◉ Loupe (O)'}</button>
           ${
             this.splitCompareOn
@@ -1147,20 +1236,24 @@ export class VisualStudioApp {
       `);
     }
     const hasBlackHole3D =
-      (this.stageId === 'title' && (this.variant === 'a' || this.variant === 'b' || this.variant === 'c')) ||
+      (this.stageId === 'title' && (this.variant === 'a' || this.variant === 'b' || this.variant === 'c' || this.variant === 'e')) ||
       (this.stageId === 'overseer_wakeup' && this.variant !== '0') ||
-      (this.stageId === 'sibling_comms' && (this.variant === 'a' || this.variant === 'b' || this.variant === 'd')) ||
+      (this.stageId === 'sibling_comms' && (this.variant === 'a' || this.variant === 'b' || this.variant === 'd' || this.variant === 'e')) ||
       (this.stageId === 'hibernation_instruments' && this.variant === 'c');
     if (hasBlackHole3D) {
+      const effectiveSpectral: CosmicSpectralMode =
+        this.stageId === 'title' && this.variant === 'e' && this.cosmicSpectral === 'default'
+          ? 'ultraviolet_x'
+          : this.cosmicSpectral;
       miscControls.push(`
         <button class="vs-chip is-psych" data-act="relativistic-flare" type="button" title="Launch an infalling plasma knot spiraling into the event horizon & photon ring (F)">✦ Relativistic Flare (F)</button>
         <select class="vs-select-chip" id="vs-cosmic-spectral" aria-label="Black Hole Spectral Band" title="Shift the Black Hole accretion & corona across scientific and trippy spectral bands">
-          <option value="default" ${this.cosmicSpectral === 'default' ? 'selected' : ''}>Band: Default</option>
-          <option value="infrared" ${this.cosmicSpectral === 'infrared' ? 'selected' : ''}>Band: JWST Infrared</option>
-          <option value="cherenkov" ${this.cosmicSpectral === 'cherenkov' ? 'selected' : ''}>Band: Cherenkov Violet</option>
-          <option value="solarized" ${this.cosmicSpectral === 'solarized' ? 'selected' : ''}>Band: Solarized Corona</option>
-          <option value="biolum_abyss" ${this.cosmicSpectral === 'biolum_abyss' ? 'selected' : ''}>Band: Bioluminescent Abyss</option>
-          <option value="ultraviolet_x" ${this.cosmicSpectral === 'ultraviolet_x' ? 'selected' : ''}>Band: Chandra X-Ray Jets</option>
+          <option value="default" ${effectiveSpectral === 'default' ? 'selected' : ''}>Band: Default</option>
+          <option value="infrared" ${effectiveSpectral === 'infrared' ? 'selected' : ''}>Band: JWST Infrared</option>
+          <option value="cherenkov" ${effectiveSpectral === 'cherenkov' ? 'selected' : ''}>Band: Cherenkov Violet</option>
+          <option value="solarized" ${effectiveSpectral === 'solarized' ? 'selected' : ''}>Band: Solarized Corona</option>
+          <option value="biolum_abyss" ${effectiveSpectral === 'biolum_abyss' ? 'selected' : ''}>Band: Bioluminescent Abyss</option>
+          <option value="ultraviolet_x" ${effectiveSpectral === 'ultraviolet_x' ? 'selected' : ''}>Band: Chandra X-Ray Jets</option>
         </select>
         <select class="vs-select-chip" id="vs-cosmic-time" aria-label="Cosmic Time Dilation" title="Dilate or freeze the Black Hole accretion & flare while still orbiting freely in 3D (Z toggles Freeze)">
           <option value="1" ${Math.abs(this.timeScale - 1) < 0.05 ? 'selected' : ''}>Time: 1.0×</option>
@@ -1198,6 +1291,10 @@ export class VisualStudioApp {
         rec.preferredIntensity = this.filterIntensity;
         saveStudioStore(this.storeData);
         this.walkEngine?.setFilter(nextFilter);
+        if (this.quadMatrixOn) {
+          this.walkEngine?.setQuadMatrix(true, this.resolveQuadFilters());
+          this.updateQuadOverlayUi(true);
+        }
         this.ambience.setFilter(nextFilter);
         this.updateSplitHandleUi(true);
         this.syncBrowserUrl();
@@ -1306,12 +1403,21 @@ export class VisualStudioApp {
       this.toggleSplitCompare();
     });
 
+    this.controlsRailEl.querySelector('[data-act="toggle-quad"]')?.addEventListener('click', () => {
+      this.toggleQuadMatrix();
+    });
+
     this.controlsRailEl.querySelector('[data-act="toggle-loupe"]')?.addEventListener('click', () => {
       this.loupeOn = !this.loupeOn;
-      if (this.loupeOn) this.splitCompareOn = false;
+      if (this.loupeOn) {
+        this.splitCompareOn = false;
+        this.quadMatrixOn = false;
+        this.walkEngine?.setQuadMatrix(false);
+      }
       this.walkEngine?.setSplitCompare(this.splitCompareOn ? this.splitX : 0, false);
       this.walkEngine?.setLoupeMode(this.loupeOn);
       this.updateSplitHandleUi(true);
+      this.updateQuadOverlayUi(true);
       this.syncBrowserUrl();
       this.renderControlsRail();
     });
@@ -1479,6 +1585,7 @@ export class VisualStudioApp {
         splitCompareOn: this.splitCompareOn,
         splitX: this.splitX,
         blendModeOn: this.blendModeOn,
+        quadMatrixOn: this.quadMatrixOn,
         loupeOn: this.loupeOn,
         timeScale: this.timeScale,
         atmosphereFx: this.atmosphereFx,
@@ -1799,9 +1906,34 @@ export class VisualStudioApp {
     const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
     if (!is3DWalk) return;
     this.splitCompareOn = !this.splitCompareOn;
+    if (this.splitCompareOn) {
+      this.quadMatrixOn = false;
+      this.loupeOn = false;
+      this.walkEngine?.setQuadMatrix(false);
+      this.walkEngine?.setLoupeMode(false);
+    }
     this.walkEngine?.setSplitCompare(this.splitCompareOn ? this.splitX : 0);
     this.updateSplitHandleUi(true);
+    this.updateQuadOverlayUi(true);
     this.renderControlsRail();
+  }
+
+  private toggleQuadMatrix(): void {
+    const spec = findStage(this.stageId);
+    const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
+    if (!is3DWalk) return;
+    this.quadMatrixOn = !this.quadMatrixOn;
+    if (this.quadMatrixOn) {
+      this.splitCompareOn = false;
+      this.loupeOn = false;
+      this.walkEngine?.setSplitCompare(0, false);
+      this.walkEngine?.setLoupeMode(false);
+    }
+    this.walkEngine?.setQuadMatrix(this.quadMatrixOn, this.resolveQuadFilters());
+    this.updateSplitHandleUi(true);
+    this.updateQuadOverlayUi(true);
+    this.renderControlsRail();
+    this.syncBrowserUrl();
   }
 
   private setPhaseTour(enabled: boolean): void {
@@ -2189,6 +2321,9 @@ export class VisualStudioApp {
     } else if (e.key.toLowerCase() === 'x') {
       e.preventDefault();
       this.toggleSplitCompare();
+    } else if (e.key.toLowerCase() === 'q') {
+      e.preventDefault();
+      this.toggleQuadMatrix();
     } else if (e.key.toLowerCase() === 'm') {
       e.preventDefault();
       this.triggerMemoryPulse(false);

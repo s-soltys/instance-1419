@@ -23,6 +23,7 @@ export interface StudioUrlState {
   intensity?: number;
   split?: number;
   blend?: boolean;
+  quad?: boolean;
   loupe?: boolean;
   timeScale?: number;
   fx?: DreamAtmosphereFxId;
@@ -76,6 +77,10 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
 
   if (params.get('blend') === '1') {
     out.blend = true;
+  }
+
+  if (params.get('quad') === '1') {
+    out.quad = true;
   }
 
   if (params.get('loupe') === '1') {
@@ -154,6 +159,7 @@ export function serializeStudioUrlParams(state: {
   splitCompareOn: boolean;
   splitX: number;
   blendModeOn?: boolean;
+  quadMatrixOn?: boolean;
   loupeOn?: boolean;
   timeScale?: number;
   atmosphereFx?: DreamAtmosphereFxId;
@@ -183,6 +189,9 @@ export function serializeStudioUrlParams(state: {
       if (state.blendModeOn) {
         params.set('blend', '1');
       }
+    }
+    if (state.quadMatrixOn) {
+      params.set('quad', '1');
     }
     if (state.loupeOn) {
       params.set('loupe', '1');
