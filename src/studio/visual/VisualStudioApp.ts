@@ -93,6 +93,8 @@ export class VisualStudioApp {
   private blendModeOn = false;
   private atmosphereFx: DreamAtmosphereFxId = 'none';
   private prismFold: 0 | 1 | 2 | 3 = 0;
+  private chromaDriftOn = false;
+  private hueShiftDeg = 0;
   private cosmicSpectral: CosmicSpectralMode = 'default';
   private draggingSplit = false;
   private autoGlideOn = false;
@@ -161,6 +163,12 @@ export class VisualStudioApp {
     }
     if (parsedUrl.prism) {
       this.prismFold = parsedUrl.prism;
+    }
+    if (parsedUrl.drift) {
+      this.chromaDriftOn = true;
+    }
+    if (typeof parsedUrl.hue === 'number') {
+      this.hueShiftDeg = parsedUrl.hue;
     }
     if (parsedUrl.warp) {
       this.dreamWarpOn = true;
@@ -354,6 +362,17 @@ export class VisualStudioApp {
         this.renderControlsRail();
         this.syncBrowserUrl();
       },
+      setChromaDrift: (enabled: boolean) => {
+        this.chromaDriftOn = enabled;
+        this.walkEngine?.setChromaDrift(enabled);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      },
+      setHueShift: (deg: number) => {
+        this.hueShiftDeg = ((deg % 360) + 360) % 360;
+        this.walkEngine?.setHueShift(this.hueShiftDeg);
+        this.syncBrowserUrl();
+      },
       setCosmicSpectral: (mode: CosmicSpectralMode) => {
         this.cosmicSpectral = mode;
         this.cosmic?.setSpectralMode(mode);
@@ -449,6 +468,9 @@ export class VisualStudioApp {
             this.landmarkBadgeEl.classList.remove('is-visible');
           }
         },
+        onWaterPulse: (cold) => {
+          this.ambience.playMemoryPulse(cold ? 28 : this.humanityPct);
+        },
       });
     }
     return this.walkEngine;
@@ -529,6 +551,7 @@ export class VisualStudioApp {
           frameAlignment: 'right',
           zeissTint: v === 'c' ? 0.78 : v === 'b' ? 0.12 : v === 'd' ? 0.22 : 0,
         });
+        cos.setSpectralMode(this.cosmicSpectral);
         cos.setVoicePulseEnabled(this.voicePulse);
         cos.setActive(true);
       }
@@ -548,15 +571,16 @@ export class VisualStudioApp {
           phase: this.overseerPhase,
           frameAlignment: 'left',
           transparentBg: false,
-          zeissTint: v === 'c' ? 0.85 : v === 'b' ? 0.28 : 0,
+          zeissTint: v === 'c' ? 0.85 : v === 'd' ? 0.48 : v === 'b' ? 0.28 : 0,
         });
+        cos.setSpectralMode(this.cosmicSpectral);
         cos.setVoicePulseEnabled(this.voicePulse);
         cos.setActive(true);
 
-        if (v === 'b') {
+        if (v === 'b' || v === 'd') {
           this.overlayFx.setOverseerPhaseLabel(phaseMeta.label);
           this.overlayFx.setVoiceLevel(this.voicePulse ? 0.65 : 0);
-          this.overlayFx.setKind('overseer_zeiss_glass');
+          this.overlayFx.setKind(v === 'd' ? 'overseer_harmonic_scope' : 'overseer_zeiss_glass');
         }
       }
     } else if (this.stageId === 'sibling_comms') {
@@ -577,6 +601,7 @@ export class VisualStudioApp {
           zeissTint: v === 'b' || v === 'd' ? 0.22 : 0,
           relayMintTint: v === 'b' || v === 'd' ? 0.88 : 0,
         });
+        cos.setSpectralMode(this.cosmicSpectral);
         cos.setVoicePulseEnabled(this.voicePulse);
         cos.setActive(true);
       }
@@ -604,6 +629,8 @@ export class VisualStudioApp {
         );
         walk.setAtmosphereFx(this.atmosphereFx);
         walk.setPrismFold(this.prismFold);
+        walk.setHueShift(this.hueShiftDeg);
+        walk.setChromaDrift(this.chromaDriftOn);
         walk.setDreamWarp(this.dreamWarpOn);
         walk.setWarmth(this.humanityPct);
         walk.setMirrorPruned(this.mirrorPruned);
@@ -829,7 +856,7 @@ export class VisualStudioApp {
           <span class="vs-origin-badge is-${currentVar.origin}">${currentVar.origin}</span>
           ${currentVar.blendTag ? `<span class="vs-blend-badge">${currentVar.blendTag}</span>` : ''}
         </span>
-        <span style="font-family:ui-monospace,monospace;font-size:9px;color:rgba(216,214,210,0.56);">[ / ] · P · V</span>
+        <span class="vs-info-keys" style="font-family:ui-monospace,monospace;font-size:9px;color:rgba(216,214,210,0.56);">[ / ] · P · V</span>
       </div>
       <h3 class="vs-info-name">${currentVar.badge} · ${currentVar.name}</h3>
       <p class="vs-info-summary">${currentVar.summary}</p>
@@ -939,7 +966,8 @@ export class VisualStudioApp {
                 (pm) => `<option value="${pm.id}" ${this.prismFold === pm.id ? 'selected' : ''}>${pm.label}</option>`
               ).join('')}
             </select>
-            <button class="vs-chip is-psych" data-act="memory-pulse" type="button" title="Send a 3D spherical memory resonance wave across the room (M)">✦ Pulse (M)</button>
+            <button class="vs-chip is-psych" data-act="memory-pulse" type="button" title="Send a 3D spherical memory resonance wave across the room (M or click water)">✦ Pulse (M)</button>
+            <button class="vs-chip is-psych ${this.chromaDriftOn ? 'is-active' : ''}" data-act="toggle-chroma-drift" type="button" title="Continuous luminance-preserving harmonic hue drift across the dreamworld (U)">${this.chromaDriftOn ? '🌈 Drift ON' : '🌈 Chroma Drift (U)'}</button>
             <button class="vs-chip is-psych ${this.dreamWarpOn ? 'is-active' : ''}" data-act="toggle-warp" type="button" title="Hypnotic Vertigo FOV breathing, liquid roll & organic horizon sway (B)">${this.dreamWarpOn ? '🌀 Warp ON' : '🌀 Dream Warp (B)'}</button>
             <button class="vs-chip is-psych" data-act="remix-trip" type="button" title="Generate a fresh harmonic combination of biome, blended filters, and 3D phenomenon (R)">🎲 Remix (R)</button>
             ${
@@ -1154,6 +1182,13 @@ export class VisualStudioApp {
       this.renderControlsRail();
     });
 
+    this.controlsRailEl.querySelector('[data-act="toggle-chroma-drift"]')?.addEventListener('click', () => {
+      this.chromaDriftOn = !this.chromaDriftOn;
+      this.walkEngine?.setChromaDrift(this.chromaDriftOn);
+      this.syncBrowserUrl();
+      this.renderControlsRail();
+    });
+
     this.controlsRailEl.querySelectorAll<HTMLButtonElement>('[data-landmark]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.walkEngine?.teleportTo(btn.dataset.landmark as DreamLandmarkId);
@@ -1286,6 +1321,8 @@ export class VisualStudioApp {
         blendModeOn: this.blendModeOn,
         atmosphereFx: this.atmosphereFx,
         prismFold: this.prismFold,
+        chromaDriftOn: this.chromaDriftOn,
+        hueShiftDeg: this.hueShiftDeg,
         dreamWarpOn: this.dreamWarpOn,
         humanityPct: this.humanityPct,
         overseerPhase: this.overseerPhase,
@@ -1441,7 +1478,7 @@ export class VisualStudioApp {
 
     const trippyHtml = `
       <div>
-        <div class="vs-board-group-title">✦ TRIPPY LAB · 8 CURATED ALCHEMY RECIPES (FILTERS 6–9 · BLENDS · 3D PHENOMENA)</div>
+        <div class="vs-board-group-title">✦ TRIPPY LAB · ${TRIPPY_LAB_RECIPES.length} CURATED ALCHEMY RECIPES (FILTERS 6–9 · BLENDS · PRISM FOLDS · SPECTRAL HORIZON)</div>
         <div class="vs-board-grid">
           ${TRIPPY_LAB_RECIPES.map(
             (r) => `
@@ -1523,7 +1560,11 @@ export class VisualStudioApp {
     this.filterIntensity = recipe.intensity;
     this.humanityPct = recipe.warmthPct;
     this.atmosphereFx = recipe.atmosphereFx ?? 'none';
+    this.prismFold = recipe.prismFold ?? 0;
+    this.chromaDriftOn = Boolean(recipe.chromaDrift);
+    this.hueShiftDeg = 0;
     this.dreamWarpOn = Boolean(recipe.dreamWarp);
+    this.cosmicSpectral = recipe.cosmicSpectral ?? 'default';
     if (recipe.leftFilter) {
       this.splitCompareOn = true;
       this.splitLeftFilter = recipe.leftFilter;
@@ -1534,6 +1575,9 @@ export class VisualStudioApp {
       this.blendModeOn = false;
     }
     this.activateCurrentStage(false);
+    if (recipe.cosmicSpectral) {
+      this.cosmic?.setSpectralMode(recipe.cosmicSpectral);
+    }
     this.showEchoToast({
       tag: `TRIPPY LAB · ${recipe.tag}`,
       title: recipe.title,
@@ -1548,7 +1592,10 @@ export class VisualStudioApp {
     this.blendModeOn = false;
     this.atmosphereFx = 'none';
     this.prismFold = 0;
+    this.chromaDriftOn = false;
+    this.hueShiftDeg = 0;
     this.dreamWarpOn = false;
+    this.cosmicSpectral = 'default';
     if (typeof preset.warmthPct === 'number') {
       this.humanityPct = preset.warmthPct;
     }
@@ -1749,6 +1796,8 @@ export class VisualStudioApp {
     const atmosList = DREAM_ATMOSPHERE_FX.map((a) => a.id);
     const nextAtmos = atmosList[Math.floor(Math.random() * atmosList.length)];
     const nextWarp = Math.random() < 0.45;
+    const nextPrism = (Math.random() < 0.35 ? (1 + Math.floor(Math.random() * 3)) : 0) as 0 | 1 | 2 | 3;
+    const nextDrift = Math.random() < 0.3;
     const walkVariants = spec.variants.filter((v) => !(this.stageId === 'dream_hub' && v.key === '0'));
     const nextVar = walkVariants[Math.floor(Math.random() * walkVariants.length)];
 
@@ -1756,6 +1805,8 @@ export class VisualStudioApp {
     this.filterId = pickA.id;
     this.filterIntensity = 0.84 + Math.round(Math.random() * 12) / 100;
     this.atmosphereFx = nextAtmos;
+    this.prismFold = nextPrism;
+    this.chromaDriftOn = nextDrift;
     this.dreamWarpOn = nextWarp;
     if (doBlend) {
       this.splitCompareOn = true;
@@ -1884,6 +1935,15 @@ export class VisualStudioApp {
         e.preventDefault();
         this.prismFold = ((this.prismFold + 1) % 4) as 0 | 1 | 2 | 3;
         this.walkEngine?.setPrismFold(this.prismFold);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      }
+    } else if (e.key.toLowerCase() === 'u') {
+      const spec = findStage(this.stageId);
+      if (spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0')) {
+        e.preventDefault();
+        this.chromaDriftOn = !this.chromaDriftOn;
+        this.walkEngine?.setChromaDrift(this.chromaDriftOn);
         this.renderControlsRail();
         this.syncBrowserUrl();
       }

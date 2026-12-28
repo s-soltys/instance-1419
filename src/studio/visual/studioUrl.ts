@@ -22,6 +22,8 @@ export interface StudioUrlState {
   blend?: boolean;
   fx?: DreamAtmosphereFxId;
   prism?: 0 | 1 | 2 | 3;
+  drift?: boolean;
+  hue?: number;
   warp?: boolean;
   warmth?: number;
   phase?: OverseerPhaseId;
@@ -78,6 +80,15 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
     if (pv === 1 || pv === 2 || pv === 3) out.prism = pv;
   }
 
+  if (params.get('drift') === '1') {
+    out.drift = true;
+  }
+
+  if (params.has('hue')) {
+    const hv = Number(params.get('hue'));
+    if (Number.isFinite(hv)) out.hue = ((Math.round(hv) % 360) + 360) % 360;
+  }
+
   if (params.get('warp') === '1') {
     out.warp = true;
   }
@@ -114,6 +125,8 @@ export function serializeStudioUrlParams(state: {
   blendModeOn?: boolean;
   atmosphereFx?: DreamAtmosphereFxId;
   prismFold?: 0 | 1 | 2 | 3;
+  chromaDriftOn?: boolean;
+  hueShiftDeg?: number;
   dreamWarpOn?: boolean;
   humanityPct: number;
   overseerPhase: OverseerPhaseId;
@@ -141,6 +154,12 @@ export function serializeStudioUrlParams(state: {
     }
     if (state.prismFold && state.prismFold > 0) {
       params.set('prism', String(state.prismFold));
+    }
+    if (state.chromaDriftOn) {
+      params.set('drift', '1');
+    }
+    if (state.hueShiftDeg && state.hueShiftDeg > 0) {
+      params.set('hue', String(Math.round(state.hueShiftDeg)));
     }
     if (state.dreamWarpOn) {
       params.set('warp', '1');

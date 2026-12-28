@@ -534,6 +534,7 @@ uniform float uTime;
 uniform float uSplitX;
 uniform float uBlendMode;
 uniform float uPrismFold;
+uniform float uHueShift;
 uniform float uGrainAmt;
 uniform float uApproach;
 uniform vec2 uResolution;
@@ -547,6 +548,13 @@ vec3 sampleBlit(vec2 uv) {
     ? clamp(1.0 - uSplitX + 0.045 * sin(uTime * 0.48 + length(cUv - 0.5) * 4.5), 0.0, 1.0)
     : step(uSplitX, cUv.x);
   return mix(raw, filt, mixT);
+}
+
+vec3 rotateHue(vec3 col, float angle) {
+  float c = cos(angle), s = sin(angle);
+  vec3 k = vec3(0.57735027);
+  vec3 rotated = col * c + cross(k, col) * s + k * dot(k, col) * (1.0 - c);
+  return max(rotated, vec3(0.0));
 }
 
 void main() {
@@ -576,6 +584,13 @@ void main() {
     );
     float edge = smoothstep(0.08, 0.42, abs(vUv.y - 0.5));
     col = mix(col, max(col * 0.86, inv * 0.88), edge * 0.68);
+  }
+  if (abs(uHueShift) > 0.001) {
+    float lumaPre = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    // Protect ultra-bright white highlights and pure dark shadows while rotating midtone chroma cleanly
+    float midMask = smoothstep(0.02, 0.14, lumaPre) * (1.0 - 0.55 * smoothstep(1.1, 3.2, lumaPre));
+    vec3 shifted = rotateHue(col, uHueShift);
+    col = mix(col, shifted, midMask);
   }
   float y = dot(col, vec3(0.2126, 0.7152, 0.0722));
   gl_FragColor = vec4(col * (1.0 + 0.065 * uApproach * smoothstep(0.18, 1.1, y)), 1.0);

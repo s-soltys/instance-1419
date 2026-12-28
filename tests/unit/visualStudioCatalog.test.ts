@@ -36,7 +36,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       totalVariants += stage.variants.length;
     }
 
-    expect(totalVariants).toBe(46);
+    expect(totalVariants).toBe(47);
   });
 
   it('exposes exactly 2 clean reference filters and 9 organic-psychedelic 3D filters', () => {
@@ -115,6 +115,9 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       splitX: 0.5,
       blendModeOn: true,
       atmosphereFx: 'aurora_ribbons',
+      prismFold: 2,
+      chromaDriftOn: true,
+      hueShiftDeg: 140,
       dreamWarpOn: true,
       humanityPct: 28,
       overseerPhase: 'point_bloom',
@@ -130,11 +133,14 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       split: 0.5,
       blend: true,
       fx: 'aurora_ribbons',
+      prism: 2,
+      drift: true,
+      hue: 140,
       warp: true,
       warmth: 28,
     });
 
-    expect(TRIPPY_LAB_RECIPES).toHaveLength(8);
+    expect(TRIPPY_LAB_RECIPES).toHaveLength(12);
     expect(DREAM_ATMOSPHERE_FX).toHaveLength(7);
     for (const r of TRIPPY_LAB_RECIPES) {
       const st = findStage(r.stageId);

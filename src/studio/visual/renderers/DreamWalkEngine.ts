@@ -26,6 +26,7 @@ import {
 export interface DreamWalkCallbacks {
   onEchoTriggered?: (echo: DreamEchoPoint) => void;
   onLandmarkProximity?: (landmark: DreamLandmarkPoint | null, dist: number) => void;
+  onWaterPulse?: (cold: boolean) => void;
 }
 
 const FILTER_INDEX: Record<EerieFilterId, number> = {
@@ -106,6 +107,8 @@ export class DreamWalkEngine {
   private splitX = 0.0;
   private blendModeOn = false;
   private prismFold: 0 | 1 | 2 | 3 = 0;
+  private chromaDriftOn = false;
+  private hueShiftDeg = 0;
   private warmth01 = 0.9;
   private mirrorPruned = false;
   private reducedMotion = false;
@@ -138,6 +141,9 @@ export class DreamWalkEngine {
   private dragging = false;
   private dragLastX = 0;
   private dragLastY = 0;
+  private dragMovedPx = 0;
+  private readonly raycaster = new THREE.Raycaster();
+  private readonly waterPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
   private readonly echoCooldowns = new Map<string, number>();
   private lastNearbyLandmarkId: string | null = null;
@@ -157,8 +163,12 @@ export class DreamWalkEngine {
   };
   private readonly onPointerDownBound = (e: PointerEvent) => this.handlePointerDown(e);
   private readonly onPointerMoveBound = (e: PointerEvent) => this.handlePointerMove(e);
-  private readonly onPointerUpBound = () => {
+  private readonly onPointerUpBound = (e: PointerEvent) => {
+    const wasDragging = this.dragging;
     this.dragging = false;
+    if (wasDragging && this.active && this.dragMovedPx < 6) {
+      this.triggerClickRipple(e);
+    }
   };
 
   constructor(container: HTMLElement, callbacks: DreamWalkCallbacks = {}) {
@@ -289,6 +299,7 @@ export class DreamWalkEngine {
         uSplitX: { value: this.splitX },
         uBlendMode: { value: 0 },
         uPrismFold: { value: 0 },
+        uHueShift: { value: 0 },
         uGrainAmt: { value: 0.028 },
         uApproach: { value: 0 },
         uResolution: { value: new THREE.Vector2(1280, 720) },
@@ -472,6 +483,28 @@ export class DreamWalkEngine {
     return this.prismFold;
   }
 
+  setChromaDrift(enabled: boolean): void {
+    this.chromaDriftOn = enabled;
+    if (!enabled) {
+      this.blitMat.uniforms.uHueShift.value = (this.hueShiftDeg * Math.PI) / 180;
+    }
+  }
+
+  isChromaDrift(): boolean {
+    return this.chromaDriftOn;
+  }
+
+  setHueShift(deg: number): void {
+    this.hueShiftDeg = ((deg % 360) + 360) % 360;
+    if (!this.chromaDriftOn) {
+      this.blitMat.uniforms.uHueShift.value = (this.hueShiftDeg * Math.PI) / 180;
+    }
+  }
+
+  getHueShift(): number {
+    return this.hueShiftDeg;
+  }
+
   setSplitLeftFilter(id: 'raw' | EerieFilterId): void {
     this.leftFilterId = id;
     if (id !== 'raw' && !this.leftTarget) {
@@ -613,6 +646,7 @@ export class DreamWalkEngine {
     this.dragging = true;
     this.dragLastX = e.clientX;
     this.dragLastY = e.clientY;
+    this.dragMovedPx = 0;
     this.renderer.domElement.style.cursor = 'grabbing';
   }
 
@@ -620,10 +654,35 @@ export class DreamWalkEngine {
     if (!this.dragging || !this.active) return;
     const dx = e.clientX - this.dragLastX;
     const dy = e.clientY - this.dragLastY;
+    this.dragMovedPx += Math.hypot(dx, dy);
     this.dragLastX = e.clientX;
     this.dragLastY = e.clientY;
     this.yaw -= dx * 0.0042;
     this.pitch = clamp(this.pitch - dy * 0.0032, -0.95, 1.05);
+  }
+
+  private triggerClickRipple(e: PointerEvent): void {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return;
+    const ndc = new THREE.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const hit = new THREE.Vector3();
+    let origin: { x: number; y: number; z: number } | undefined;
+    if (this.raycaster.ray.intersectPlane(this.waterPlane, hit)) {
+      const delta = hit.clone().sub(this.camera.position);
+      if (delta.length() > 26) {
+        delta.setLength(26);
+        hit.copy(this.camera.position).add(delta);
+        hit.y = 0.2;
+      }
+      origin = { x: hit.x, y: 0.4, z: hit.z };
+    }
+    const cold = this.warmth01 < 0.45;
+    this.triggerMemoryPulse(origin, cold);
+    this.callbacks.onWaterPulse?.(cold);
   }
 
   private handleKeyDown(e: KeyboardEvent): void {
@@ -875,7 +934,10 @@ export class DreamWalkEngine {
       leftTex = this.leftTarget.texture;
     }
 
-    // Pass 3: Screen blit with tonemapping, grain & optional split-compare wipe
+    // Pass 3: Screen blit with tonemapping, grain, hue drift & optional split-compare wipe
+    const baseHueRad = (this.hueShiftDeg * Math.PI) / 180;
+    this.blitMat.uniforms.uHueShift.value =
+      this.chromaDriftOn && !this.reducedMotion ? baseHueRad + this.elapsed * 0.165 : baseHueRad;
     this.blitMat.uniforms.uFiltered.value = writeFb.texture;
     this.blitMat.uniforms.uRawScene.value = leftTex;
     this.blitMat.uniforms.uTime.value = this.elapsed;

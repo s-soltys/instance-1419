@@ -1,3 +1,4 @@
+import type { CosmicSpectralMode } from './models/cosmicModels';
 import type { DreamAtmosphereFxId } from './models/dreamAtmosphereFx';
 import type {
   DreamLandmarkId,
@@ -22,11 +23,14 @@ export interface TrippyLabRecipe {
   intensity: number;
   warmthPct: number;
   atmosphereFx?: DreamAtmosphereFxId;
+  prismFold?: 0 | 1 | 2 | 3;
+  chromaDrift?: boolean;
   dreamWarp?: boolean;
+  cosmicSpectral?: CosmicSpectralMode;
   note: string;
 }
 
-/** 8 wild, non-digital Trippy Lab recipes combining our 9 filters, Alchemy Blends, 3D Phenomena & Dream Warp. */
+/** 12 wild, non-digital Trippy Lab recipes combining our 9 filters, Alchemy Blends, Prism/Escher folds, 3D Phenomena & Spectral Black Hole. */
 export const TRIPPY_LAB_RECIPES: readonly TrippyLabRecipe[] = [
   {
     rank: 1,
@@ -134,6 +138,63 @@ export const TRIPPY_LAB_RECIPES: readonly TrippyLabRecipe[] = [
     warmthPct: 72,
     atmosphereFx: 'eclipse_shards',
     note: 'Tarkovsky copper-cobalt memory ghosts braided into gravitational Stargate streaks around 48 orbiting monolith crystals.',
+  },
+  {
+    rank: 9,
+    tag: '09 · 6-FOLD ASTRAL MANDALA',
+    title: 'Cathedral of Six Mirrors',
+    stageId: 'dream_walk_mirror',
+    variant: 'c',
+    filter: 'opaline_mirage',
+    leftFilter: 'abyssal_stargate',
+    blendMix: 0.46,
+    intensity: 0.9,
+    warmthPct: 90,
+    atmosphereFx: 'celestial_rings',
+    prismFold: 2,
+    note: 'Hexagonal stained-glass peripheral fold around a navigable central mirror haloed by interlocking geodesic astrolabe rings.',
+  },
+  {
+    rank: 10,
+    tag: '10 · ESCHER DOUBLE HORIZON',
+    title: 'Inverted Cyanotype Sea & Lanterns',
+    stageId: 'dream_walk_mirror',
+    variant: 'a',
+    filter: 'kintsugi_cyanotype',
+    intensity: 0.88,
+    warmthPct: 90,
+    atmosphereFx: 'ember_lanterns',
+    prismFold: 3,
+    note: 'Flooded sea and gold-veined walkway fold softly upside down into the zenith sky while glowing paper lanterns rise between horizons.',
+  },
+  {
+    rank: 11,
+    tag: '11 · CHROMA DRIFT SOLARIUM',
+    title: 'Breathing Prism Liquid Temple',
+    stageId: 'dream_hub',
+    variant: 'b',
+    filter: 'melting_solarium',
+    leftFilter: 'shimmer_refraction',
+    blendMix: 0.52,
+    intensity: 0.88,
+    warmthPct: 90,
+    atmosphereFx: 'ember_lanterns',
+    prismFold: 1,
+    chromaDrift: true,
+    dreamWarp: true,
+    note: '3-Fold prism Solarium fused with soap-bubble Shimmer while continuous luminance-locked Chroma Drift glides through the spectrum.',
+  },
+  {
+    rank: 12,
+    tag: '12 · SPECTRAL EVENT HORIZON',
+    title: 'Solarized Thin-Film Black Hole',
+    stageId: 'title',
+    variant: 'c',
+    filter: 'oneiric_mikoshi',
+    intensity: 0.82,
+    warmthPct: 90,
+    cosmicSpectral: 'solarized',
+    note: 'Thin-film opalescent interference sweeping across the relativistic Einstein arch & 18,000 orbiting prism dust grains.',
   },
 ] as const;
 
@@ -434,6 +495,14 @@ export const STUDIO_STAGES: readonly StageSpec[] = [
         origin: 'hybrid',
         blendTag: '40% 0 · 60% A',
         summary: 'Pure 3D First Signal Black Hole & 3D Survey Net graded in cool champagne-silver & Zeiss cyan, seamlessly matching our original clinical Overseer chrome.',
+      },
+      {
+        key: 'd',
+        badge: 'D',
+        name: '0×A · Holographic Neural-Optic Resonance',
+        origin: 'hybrid',
+        blendTag: '50% 0 · 50% A',
+        summary: 'Surrounds the 3D Black Hole & all 7 Overseer phases with live Newton-ring optical interference & voice-reactive 3:2/5:4 Lissajous resonance harmonics.',
       },
     ],
   },

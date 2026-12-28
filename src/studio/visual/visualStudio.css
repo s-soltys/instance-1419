@@ -1358,14 +1358,17 @@
     margin: 0;
   }
 
-  .vs-info-summary {
+  .vs-info-summary,
+  .vs-info-keys {
     display: none;
   }
 
   .vs-controls-rail {
     left: 10px;
     bottom: 8px;
-    max-width: calc(100vw - 20px);
+    max-width: calc(100vw - 108px);
+    max-height: 32vh;
+    overflow-y: auto;
     padding: 6px 9px;
     gap: 4px;
   }

@@ -7,6 +7,7 @@ export type OverlayEffectKind =
   | 'dream_motes_halo'
   | 'dream_motes_psychedelic'
   | 'overseer_zeiss_glass'
+  | 'overseer_harmonic_scope'
   | 'sibling_quantum_ribbon'
   | 'sky_zeiss'
   | 'sky_solar_brass'
@@ -172,6 +173,9 @@ export class OverlayEffectsCanvas {
         break;
       case 'overseer_zeiss_glass':
         this.drawOverseerZeissGlass(c, w, h);
+        break;
+      case 'overseer_harmonic_scope':
+        this.drawOverseerHarmonicScope(c, w, h);
         break;
       case 'sibling_quantum_ribbon':
         this.drawSiblingQuantumRibbon(c, w, h);
@@ -468,6 +472,98 @@ export class OverlayEffectsCanvas {
     c.fillText(`ZEISS SCHEMATIC OVERLAY · ${this.overseerPhaseLabel}`, 0, r * 0.76);
     c.fillStyle = 'rgba(244, 183, 112, 0.64)';
     c.fillText('R = 10.0 LY · 41,802 YR DRIFT · WATCH #1419', 0, r * 0.83);
+
+    c.restore();
+  }
+
+  private drawOverseerHarmonicScope(c: CanvasRenderingContext2D, w: number, h: number): void {
+    // Optical Glass Interferometer + Voice-Reactive Lissajous Resonance Field around the 3D Black Hole
+    const cx = w * 0.315;
+    const cy = h * 0.475;
+    const r = Math.min(w * 0.255, h * 0.36);
+    const t = this.elapsed;
+    const v = 0.32 + this.voiceLevel * 0.68;
+
+    c.save();
+    c.translate(cx, cy);
+    c.globalCompositeOperation = 'screen';
+
+    // 1. Concentric Newton-ring thin-film interference fringes breathing around the horizon
+    for (let i = 0; i < 6; i++) {
+      const phase = (i / 6 + t * 0.045) % 1;
+      const rad = r * (0.58 + phase * 0.56);
+      const env = Math.sin(phase * Math.PI);
+      const hueShift = i % 3;
+      const stroke =
+        hueShift === 0
+          ? `rgba(126, 222, 248, ${(0.22 * env * v).toFixed(3)})`
+          : hueShift === 1
+            ? `rgba(244, 188, 122, ${(0.18 * env * v).toFixed(3)})`
+            : `rgba(178, 138, 246, ${(0.16 * env * v).toFixed(3)})`;
+      c.strokeStyle = stroke;
+      c.lineWidth = 1.0 + env * 0.9;
+      c.beginPath();
+      c.arc(0, 0, rad, 0, TAU);
+      c.stroke();
+    }
+
+    // 2. Dual interlocking Lissajous optical standing waves reacting to Overseer speech cadence
+    const drawLissajous = (
+      ax: number,
+      ay: number,
+      phaseOff: number,
+      scale: number,
+      color: string,
+      width: number
+    ) => {
+      c.beginPath();
+      const steps = 180;
+      for (let i = 0; i <= steps; i++) {
+        const u = (i / steps) * TAU;
+        const amp = r * scale * (0.94 + 0.08 * Math.sin(u * 3 + t * 1.4) * v);
+        const x = Math.sin(ax * u + t * 0.28 + phaseOff) * amp;
+        const y = Math.sin(ay * u - t * 0.22) * amp * 0.86;
+        if (i === 0) c.moveTo(x, y);
+        else c.lineTo(x, y);
+      }
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.stroke();
+    };
+
+    c.save();
+    c.rotate(t * 0.04);
+    drawLissajous(3, 2, t * 0.16, 0.88, `rgba(134, 224, 250, ${(0.34 + 0.24 * this.voiceLevel).toFixed(3)})`, 1.3);
+    drawLissajous(5, 4, -t * 0.19 + 1.1, 0.96, `rgba(246, 192, 126, ${(0.22 + 0.18 * this.voiceLevel).toFixed(3)})`, 0.95);
+    c.restore();
+
+    // 3. Polar harmonic phase-fringe compass petals along outer optical glass ring
+    c.save();
+    c.rotate(-t * 0.025);
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * TAU;
+      const harmonic = 0.5 + 0.5 * Math.sin(a * 6 + t * 1.8);
+      const len = r * (0.025 + harmonic * (0.045 + 0.055 * this.voiceLevel));
+      c.strokeStyle =
+        i % 2 === 0
+          ? `rgba(148, 226, 250, ${(0.28 + 0.34 * harmonic).toFixed(3)})`
+          : `rgba(196, 152, 248, ${(0.22 + 0.28 * harmonic).toFixed(3)})`;
+      c.lineWidth = i % 6 === 0 ? 1.5 : 0.9;
+      c.beginPath();
+      c.moveTo(Math.cos(a) * r * 1.02, Math.sin(a) * r * 1.02);
+      c.lineTo(Math.cos(a) * (r * 1.02 + len), Math.sin(a) * (r * 1.02 + len));
+      c.stroke();
+    }
+    c.restore();
+
+    // 4. Crisp optical interferometer readout tucked cleanly below horizon & containment hull
+    c.globalCompositeOperation = 'source-over';
+    c.font = '500 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+    c.fillStyle = 'rgba(156, 226, 248, 0.84)';
+    c.textAlign = 'center';
+    c.fillText(`NEURAL-OPTIC INTERFEROMETER · ${this.overseerPhaseLabel}`, 0, r * 0.94);
+    c.fillStyle = 'rgba(202, 174, 248, 0.72)';
+    c.fillText(`HARMONIC LOCK 3:2 · CARRIER ${(1419.4 + this.voiceLevel * 0.8).toFixed(1)} THz`, 0, r * 1.01);
 
     c.restore();
   }
