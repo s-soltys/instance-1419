@@ -209,6 +209,7 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       'aurora_ribbons',
       'celestial_rings',
       'ember_lanterns',
+      'memory_frames',
       'none',
     ];
     for (const m of modes) {

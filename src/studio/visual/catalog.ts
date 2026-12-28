@@ -236,6 +236,19 @@ export const TRIPPY_LAB_RECIPES: readonly TrippyLabRecipe[] = [
     atmosphereFx: 'inverted_rain',
     note: 'Kodak Aerochrome rose-crimson infrared ruins framed by flickering cyan-gold Kirlian silhouette coronas and rising gold drops.',
   },
+  {
+    rank: 16,
+    tag: '16 · ARCHIVED 1,417 MEMORY SLIDES',
+    title: 'Escher Glass Slides & Mikoshi Mist',
+    stageId: 'dream_hub',
+    variant: 'b',
+    filter: 'oneiric_mikoshi',
+    intensity: 0.9,
+    warmthPct: 86,
+    atmosphereFx: 'memory_frames',
+    prismFold: 3,
+    note: '36 glowing photographic lantern slides from archived watches spiraling through twilight mist and an inverted Escher sky-sea.',
+  },
 ] as const;
 
 export interface CinemaTourChapter {
@@ -381,6 +394,7 @@ export const DREAM_ATMOSPHERE_FX: ReadonlyArray<{ id: DreamAtmosphereFxId; label
   { id: 'aurora_ribbons', label: 'Atmos: 〰 Aurora Curtains' },
   { id: 'celestial_rings', label: 'Atmos: ◯ Astrolabe Rings' },
   { id: 'ember_lanterns', label: 'Atmos: ✧ Sky Lanterns' },
+  { id: 'memory_frames', label: 'Atmos: ▭ Memory Slides' },
 ];
 
 export const DREAM_PRISM_MODES: ReadonlyArray<{ id: 0 | 1 | 2 | 3; label: string }> = [

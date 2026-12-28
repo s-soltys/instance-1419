@@ -538,6 +538,7 @@ uniform float uSplitX;
 uniform float uBlendMode;
 uniform float uLoupeOn;
 uniform vec2 uLoupeCenter;
+uniform float uLoupeRadius;
 uniform float uPrismFold;
 uniform float uHueShift;
 uniform float uAudioPulse;
@@ -553,7 +554,7 @@ vec3 sampleBlit(vec2 uv) {
     float aspect = uResolution.x / max(1.0, uResolution.y);
     vec2 dp = (cUv - uLoupeCenter) * vec2(aspect, 1.0);
     float r = length(dp);
-    float rad = 0.285;
+    float rad = max(0.14, uLoupeRadius);
     if (r < rad) {
       // Subtle convex Zeiss optical magnification + edge chromatic dispersion inside the Magic Loupe
       float rn = r / rad;
@@ -632,11 +633,22 @@ void main() {
   float distancePx = abs(vUv.x - uSplitX) * uResolution.x;
   if (uLoupeOn > 0.5) {
     float aspect = uResolution.x / max(1.0, uResolution.y);
-    float r = length((vUv - uLoupeCenter) * vec2(aspect, 1.0));
-    float ringDist = abs(r - 0.285) * uResolution.y;
+    vec2 dp = (vUv - uLoupeCenter) * vec2(aspect, 1.0);
+    float r = length(dp);
+    float rad = max(0.14, uLoupeRadius);
+    float ringDist = abs(r - rad) * uResolution.y;
     if (ringDist < 2.2) {
       float ringA = clamp(1.0 - ringDist / 2.2, 0.0, 1.0);
       gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.896, 0.69), ringA * 0.92);
+    }
+    // Engraved rotating 36-tick Zeiss bezel just outside the glass lens rim
+    float outerBand = smoothstep(rad + 0.002, rad + 0.004, r) * (1.0 - smoothstep(rad + 0.011, rad + 0.014, r));
+    if (outerBand > 0.01) {
+      float ang = atan(dp.y, dp.x + 1e-5) + uTime * 0.06;
+      float tick = exp(-pow(abs(fract(ang * 5.729578) - 0.5), 2.0) * 160.0);
+      float cardinal = exp(-pow(abs(fract(ang * 0.63662) - 0.5), 2.0) * 240.0);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.74, 0.92, 1.0), outerBand * tick * 0.55);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.88, 0.64), outerBand * cardinal * 0.85);
     }
   } else if (uBlendMode < 0.5 && uSplitX > 0.005 && distancePx < 1.2) {
     float coverage = max(0.0, 1.0 - distancePx) + 0.085 * (1.0 - smoothstep(0.0, 1.2, distancePx));

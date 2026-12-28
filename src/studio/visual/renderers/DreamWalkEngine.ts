@@ -114,6 +114,7 @@ export class DreamWalkEngine {
   private blendModeOn = false;
   private prismFold: 0 | 1 | 2 | 3 = 0;
   private loupeOn = false;
+  private loupeRadius = 0.285;
   private readonly loupeTarget = new THREE.Vector2(0.5, 0.5);
   private readonly loupeSmooth = new THREE.Vector2(0.5, 0.5);
   private timeScale = 1.0;
@@ -183,6 +184,12 @@ export class DreamWalkEngine {
     if (wasDragging && this.active && this.dragMovedPx < 6) {
       this.triggerClickRipple(e);
     }
+  };
+  private readonly onWheelBound = (e: WheelEvent) => {
+    if (!this.active || !this.loupeOn) return;
+    e.preventDefault();
+    this.loupeRadius = clamp(this.loupeRadius - Math.sign(e.deltaY) * 0.022, 0.16, 0.42);
+    this.blitMat.uniforms.uLoupeRadius.value = this.loupeRadius;
   };
 
   constructor(container: HTMLElement, callbacks: DreamWalkCallbacks = {}) {
@@ -314,6 +321,7 @@ export class DreamWalkEngine {
         uBlendMode: { value: 0 },
         uLoupeOn: { value: 0 },
         uLoupeCenter: { value: new THREE.Vector2(0.5, 0.5) },
+        uLoupeRadius: { value: 0.285 },
         uPrismFold: { value: 0 },
         uHueShift: { value: 0 },
         uAudioPulse: { value: 0 },
@@ -680,6 +688,7 @@ export class DreamWalkEngine {
   private bindEvents(): void {
     const el = this.renderer.domElement;
     el.addEventListener('pointerdown', this.onPointerDownBound);
+    el.addEventListener('wheel', this.onWheelBound, { passive: false });
     window.addEventListener('pointermove', this.onPointerMoveBound);
     window.addEventListener('pointerup', this.onPointerUpBound);
     window.addEventListener('pointercancel', this.onPointerUpBound);
@@ -1039,6 +1048,7 @@ export class DreamWalkEngine {
     this.disposed = true;
     const el = this.renderer.domElement;
     el.removeEventListener('pointerdown', this.onPointerDownBound);
+    el.removeEventListener('wheel', this.onWheelBound);
     window.removeEventListener('pointermove', this.onPointerMoveBound);
     window.removeEventListener('pointerup', this.onPointerUpBound);
     window.removeEventListener('pointercancel', this.onPointerUpBound);

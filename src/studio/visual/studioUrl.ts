@@ -10,6 +10,7 @@ const VALID_ATMOS: readonly DreamAtmosphereFxId[] = [
   'aurora_ribbons',
   'celestial_rings',
   'ember_lanterns',
+  'memory_frames',
 ];
 
 export interface StudioUrlState {

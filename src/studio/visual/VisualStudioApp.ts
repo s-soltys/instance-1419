@@ -734,6 +734,7 @@ export class VisualStudioApp {
           transparentBg: false,
           zeissTint: 0.62,
         });
+        cos.setSpectralMode(this.cosmicSpectral);
         cos.setVoicePulseEnabled(false);
         cos.setActive(true);
       } else {

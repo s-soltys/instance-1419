@@ -7,7 +7,8 @@ export type DreamAtmosphereFxId =
   | 'eclipse_shards'
   | 'aurora_ribbons'
   | 'celestial_rings'
-  | 'ember_lanterns';
+  | 'ember_lanterns'
+  | 'memory_frames';
 
 export interface DreamAtmosphereFxRig {
   root: THREE.Group;
@@ -442,6 +443,100 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
     };
   }
 
+  function buildMemoryFrames(): void {
+    const g = new THREE.Group();
+    const rand = seededRand(14179);
+    const count = 36;
+    const geo = new THREE.PlaneGeometry(1.75, 1.18);
+    const seeds = new Float32Array(count);
+    for (let i = 0; i < count; i++) seeds[i] = rand();
+    geo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 1));
+
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: { uTime, uWarmth },
+      vertexShader: /* glsl */ `
+        attribute float aSeed;
+        varying vec2 vUv;
+        varying float vSeed;
+        void main() {
+          vUv = uv;
+          vSeed = aSeed;
+          gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform float uTime;
+        uniform float uWarmth;
+        varying vec2 vUv;
+        varying float vSeed;
+        void main() {
+          vec2 d = min(vUv, 1.0 - vUv);
+          float edge = min(d.x * 1.48, d.y);
+          float frame = 1.0 - smoothstep(0.025, 0.055, edge);
+          float innerGlass = smoothstep(0.04, 0.08, edge);
+
+          // Soft memory exposure horizon + drifting photographic grain inside each floating glass slide
+          float horizon = exp(-pow((vUv.y - (0.36 + 0.22 * vSeed)) * 4.5, 2.0));
+          float cloud = 0.5 + 0.5 * sin(vUv.x * 7.5 + vSeed * 19.0 + uTime * 0.45) * cos(vUv.y * 5.2 - uTime * 0.32);
+          float orb = exp(-length(vUv - vec2(0.32 + 0.36 * fract(vSeed * 7.3), 0.58)) * 5.2);
+          float exposure = (0.14 + 0.36 * horizon + 0.24 * cloud + 0.55 * orb) * innerGlass;
+
+          vec3 warmCol = mix(vec3(0.88, 0.48, 0.32), vec3(1.18, 0.88, 0.52), clamp(horizon + orb, 0.0, 1.0));
+          vec3 coldCol = mix(vec3(0.36, 0.68, 1.08), vec3(0.76, 0.94, 1.18), clamp(horizon + orb, 0.0, 1.0));
+          vec3 tint = mix(coldCol, warmCol, uWarmth);
+          vec3 borderCol = mix(vec3(0.62, 0.90, 1.15), vec3(1.22, 0.92, 0.54), uWarmth);
+
+          vec3 col = tint * exposure * 0.62 + borderCol * frame * 0.85;
+          float alpha = clamp(exposure * 0.42 + frame * 0.68, 0.0, 0.92);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+    });
+
+    const mesh = new THREE.InstancedMesh(geo, mat, count);
+    mesh.frustumCulled = false;
+
+    const slides = Array.from({ length: count }, (_, idx) => {
+      const a0 = (idx / count) * Math.PI * 2 + rand() * 0.35;
+      return {
+        a0,
+        radius: 9.5 + rand() * 14.5,
+        y0: rand() * 11.5,
+        speedA: (rand() < 0.5 ? 1 : -1) * (0.045 + rand() * 0.055),
+        speedY: 0.16 + rand() * 0.24,
+        phase: rand() * Math.PI * 2,
+        scale: 0.72 + rand() * 0.78,
+      };
+    });
+    const pose = new THREE.Object3D();
+    g.add(mesh);
+    activeGroup = g;
+    root.add(g);
+
+    updater = (t) => {
+      for (let i = 0; i < count; i++) {
+        const s = slides[i];
+        const a = s.a0 + t * s.speedA;
+        const y = 1.6 + ((s.y0 + t * s.speedY) % 12.2);
+        pose.position.set(Math.cos(a) * s.radius, y, Math.sin(a) * s.radius - 6);
+        pose.rotation.set(
+          Math.sin(t * 0.38 + s.phase) * 0.12,
+          -a + Math.PI * 0.5 + Math.sin(t * 0.25 + s.phase) * 0.28,
+          Math.cos(t * 0.31 + s.phase) * 0.09
+        );
+        pose.scale.setScalar(s.scale);
+        pose.updateMatrix();
+        mesh.setMatrixAt(i, pose.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    };
+  }
+
   return {
     root,
     setMode(next) {
@@ -454,6 +549,7 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
       else if (next === 'aurora_ribbons') buildAuroraRibbons();
       else if (next === 'celestial_rings') buildCelestialRings();
       else if (next === 'ember_lanterns') buildEmberLanterns();
+      else if (next === 'memory_frames') buildMemoryFrames();
     },
     getMode() {
       return mode;
