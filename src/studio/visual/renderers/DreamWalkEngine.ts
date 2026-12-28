@@ -14,6 +14,8 @@ import {
   DREAM_WATER_VERTEX,
   EERIE_POST_FRAGMENT,
   EERIE_POST_VERTEX,
+  FEEDBACK_BLIT_FRAGMENT,
+  FEEDBACK_BLIT_VERTEX,
 } from './eeriePostShaders';
 
 export interface DreamWalkCallbacks {
@@ -24,10 +26,11 @@ export interface DreamWalkCallbacks {
 const FILTER_INDEX: Record<EerieFilterId, number> = {
   filmic_clean: 0,
   nocturne_halation: 1,
-  submerged_glass: 2,
-  memory_ash: 3,
-  solarized_eclipse: 4,
-  liminal_static: 5,
+  oneiric_mikoshi: 2,
+  impasto_reverie: 3,
+  opaline_mirage: 4,
+  lucid_palimpsest: 5,
+  velvet_phosphene: 6,
 };
 
 const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
@@ -35,6 +38,8 @@ const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
   drowned_cathedral: 1,
   liminal_nocturne: 2,
   last_meridian: 3,
+  twilight_mist: 4,
+  astral_glass: 5,
 };
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -42,19 +47,19 @@ function clamp(v: number, lo: number, hi: number): number {
 }
 
 /**
- * Full-featured Three.js 3D Walkable Dream renderer with:
- * - Real-time planar reflective water (Reflector + world-space swell & rain ripples)
- * - 6-Preset Eerie Post-Processing Pipeline (WebGLRenderTarget -> custom GLSL shader)
- * - Smooth FPS WASD/Arrow + Shift run + drag-to-look walker supporting both curved
- *   42m pilgrimages and the 4-arm radial Open 3D Dream Hub
- * - Sensory echo triggers & instant landmark teleports
+ * Full-featured WebGL2 3D Walkable Dream Engine with:
+ * - Real-time planar reflective water (Reflector + world-space swell, rain ripples & dream sheen)
+ * - Real GPU DepthTexture (`sceneTarget.depthTexture`) + inverse camera matrices for true 3D
+ *   world-space organic-psychedelic shaders (depth waves, Kuwahara impasto, normal iridescence)
+ * - Ping-pong HalfFloat temporal feedback buffers for silky organic memory afterimages
+ * - Live interactive Split-Compare wipe (Clean 3D vs. Psychedelic Filter)
  */
 export class DreamWalkEngine {
   private readonly container: HTMLElement;
   private readonly callbacks: DreamWalkCallbacks;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(58, 16 / 9, 0.06, 360);
+  private readonly camera = new THREE.PerspectiveCamera(58, 16 / 9, 0.08, 360);
 
   private readonly sun = new THREE.DirectionalLight(0xffbf76, 3.2);
   private readonly hemi = new THREE.HemisphereLight(0xf4ddc1, 0x3b2c2a, 0.72);
@@ -62,14 +67,26 @@ export class DreamWalkEngine {
 
   private readonly water: Reflector;
   private readonly waterMat: THREE.ShaderMaterial;
-  private readonly postTarget: THREE.WebGLRenderTarget;
+
+  // 3-pass HDR pipeline: Scene+Depth -> Ping-Pong Post/Feedback -> Tonemapped Screen Blit
+  private readonly sceneTarget: THREE.WebGLRenderTarget;
+  private readonly fbTargets: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
+  private fbReadIdx = 0;
+  private feedbackPrimed = false;
+
   private readonly postScene = new THREE.Scene();
   private readonly postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly postMat: THREE.ShaderMaterial;
+  private readonly postGeo = new THREE.PlaneGeometry(2, 2);
+
+  private readonly blitScene = new THREE.Scene();
+  private readonly blitMat: THREE.ShaderMaterial;
 
   private rig: DreamWalkRig | null = null;
   private currentLayout: DreamLayoutMode = 'open_hub';
-  private filterId: EerieFilterId = 'nocturne_halation';
+  private filterId: EerieFilterId = 'oneiric_mikoshi';
+  private intensity01 = 0.82;
+  private splitX = 0.0;
   private warmth01 = 0.9;
   private mirrorPruned = false;
   private reducedMotion = false;
@@ -79,13 +96,18 @@ export class DreamWalkEngine {
   private posZ = 0;
   private yaw = 0;
   private pitch = 0.04;
+  private prevPosX = 0;
+  private prevPosZ = 0;
+  private prevYaw = 0;
+  private prevPitch = 0;
+  private motionEnergy = 0;
   private stride = 0;
+
   private readonly keys = new Set<string>();
   private dragging = false;
   private dragLastX = 0;
   private dragLastY = 0;
 
-  // Echo cooldowns
   private readonly echoCooldowns = new Map<string, number>();
   private lastNearbyLandmarkId: string | null = null;
 
@@ -139,6 +161,7 @@ export class DreamWalkEngine {
           uTime: { value: 0 },
           uRain: { value: 0 },
           uWarmth: { value: this.warmth01 },
+          uDreamSheen: { value: 0.7 },
           uWaterTint: { value: new THREE.Color(0.44, 0.56, 0.66) },
           uWaterGlow: { value: new THREE.Color(0.014, 0.024, 0.036) },
           uFogColor: { value: new THREE.Color(0x1b1518) },
@@ -152,19 +175,50 @@ export class DreamWalkEngine {
     this.waterMat = this.water.material as THREE.ShaderMaterial;
     this.scene.add(this.water);
 
-    // Post-processing target & fullscreen quad
-    this.postTarget = new THREE.WebGLRenderTarget(1280, 720, {
+    // Pass 1 RenderTarget with real GPU DepthTexture (WebGL2: samples=0 required for DepthTexture)
+    const depthTex = new THREE.DepthTexture(1280, 720);
+    depthTex.type = THREE.UnsignedIntType;
+    depthTex.format = THREE.DepthFormat;
+    depthTex.minFilter = THREE.NearestFilter;
+    depthTex.magFilter = THREE.NearestFilter;
+
+    this.sceneTarget = new THREE.WebGLRenderTarget(1280, 720, {
       type: THREE.HalfFloatType,
-      samples: 2,
+      samples: 0,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      depthTexture: depthTex,
     });
+
+    const mkFb = () =>
+      new THREE.WebGLRenderTarget(1280, 720, {
+        type: THREE.HalfFloatType,
+        samples: 0,
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        depthBuffer: false,
+        stencilBuffer: false,
+      });
+    this.fbTargets = [mkFb(), mkFb()];
+
+    // Pass 2: Linear HDR World-Space Depth + Temporal Feedback Psychedelic Filter
     this.postMat = new THREE.ShaderMaterial({
       uniforms: {
-        uFrame: { value: this.postTarget.texture },
+        uFrame: { value: this.sceneTarget.texture },
+        uDepth: { value: this.sceneTarget.depthTexture },
+        uPrevFrame: { value: this.fbTargets[0].texture },
         uTime: { value: 0 },
         uFilterMode: { value: FILTER_INDEX[this.filterId] },
+        uIntensity: { value: this.intensity01 },
         uWarmth: { value: this.warmth01 },
         uApproach: { value: 0 },
         uBiomeMood: { value: 0 },
+        uMotion: { value: 0 },
+        uNear: { value: this.camera.near },
+        uFar: { value: this.camera.far },
+        uInvProjection: { value: new THREE.Matrix4() },
+        uCameraWorld: { value: new THREE.Matrix4() },
+        uCameraPos: { value: new THREE.Vector3() },
         uResolution: { value: new THREE.Vector2(1280, 720) },
       },
       vertexShader: EERIE_POST_VERTEX,
@@ -172,11 +226,43 @@ export class DreamWalkEngine {
       depthTest: false,
       depthWrite: false,
     });
-    const postGeo = new THREE.PlaneGeometry(2, 2);
-    this.postScene.add(new THREE.Mesh(postGeo, this.postMat));
+    this.postScene.add(new THREE.Mesh(this.postGeo, this.postMat));
+
+    // Pass 3: Screen Blit with ACES Filmic Tonemapping, 18fps Film Grain & Live Split Compare
+    this.blitMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uFiltered: { value: this.fbTargets[1].texture },
+        uRawScene: { value: this.sceneTarget.texture },
+        uTime: { value: 0 },
+        uSplitX: { value: this.splitX },
+        uGrainAmt: { value: 0.028 },
+        uApproach: { value: 0 },
+        uResolution: { value: new THREE.Vector2(1280, 720) },
+      },
+      vertexShader: FEEDBACK_BLIT_VERTEX,
+      fragmentShader: FEEDBACK_BLIT_FRAGMENT,
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.blitScene.add(new THREE.Mesh(this.postGeo, this.blitMat));
 
     this.bindEvents();
     this.resize();
+  }
+
+  private resetFeedbackBuffers(): void {
+    this.feedbackPrimed = false;
+    const prevTarget = this.renderer.getRenderTarget();
+    const prevColor = new THREE.Color();
+    this.renderer.getClearColor(prevColor);
+    const prevAlpha = this.renderer.getClearAlpha();
+    this.renderer.setClearColor(0x000000, 1);
+    for (const rt of this.fbTargets) {
+      this.renderer.setRenderTarget(rt);
+      this.renderer.clear(true, false, false);
+    }
+    this.renderer.setRenderTarget(prevTarget);
+    this.renderer.setClearColor(prevColor, prevAlpha);
   }
 
   loadScene(layout: DreamLayoutMode, biome: DreamBiomeId, preservePosition = false): void {
@@ -197,7 +283,6 @@ export class DreamWalkEngine {
     this.rig = rig;
     this.scene.add(rig.root);
 
-    // Apply biome fog, lighting & water palette
     const fc = rig.fogConfig;
     this.fog.color.setHex(fc.color);
     this.fog.density = fc.density;
@@ -213,7 +298,7 @@ export class DreamWalkEngine {
     (this.waterMat.uniforms.uWaterGlow.value as THREE.Color).copy(fc.waterGlow);
     (this.waterMat.uniforms.uFogColor.value as THREE.Color).setHex(fc.color);
     this.waterMat.uniforms.uFogDensity.value = fc.density;
-    this.waterMat.uniforms.uRain.value = biome === 'liminal_nocturne' ? 1.0 : 0.0;
+    this.waterMat.uniforms.uRain.value = biome === 'liminal_nocturne' ? 1.0 : biome === 'twilight_mist' ? 0.35 : 0.0;
     this.postMat.uniforms.uBiomeMood.value = BIOME_MOOD_INDEX[biome];
 
     rig.setWarmth(this.warmth01);
@@ -228,6 +313,7 @@ export class DreamWalkEngine {
     } else {
       this.resetPosition();
     }
+    this.resetFeedbackBuffers();
   }
 
   getLandmarks(): DreamLandmarkPoint[] {
@@ -244,12 +330,38 @@ export class DreamWalkEngine {
       this.yaw = 0;
       this.pitch = 0.04;
     }
+    this.prevPosX = this.posX;
+    this.prevPosZ = this.posZ;
+    this.prevYaw = this.yaw;
+    this.prevPitch = this.pitch;
+    this.resetFeedbackBuffers();
   }
 
   teleportTo(id: DreamLandmarkId): void {
     const lm = this.rig?.landmarks.find((l) => l.id === id);
     if (lm) {
       this.teleportToPoint(lm);
+      this.resetFeedbackBuffers();
+    }
+  }
+
+  getPose(): { x: number; z: number; yaw: number; pitch: number } {
+    return { x: this.posX, z: this.posZ, yaw: this.yaw, pitch: this.pitch };
+  }
+
+  setPose(x: number, z: number, yaw: number, pitch: number, resetFeedback = false): void {
+    const clamped = this.clampWalkPosition(x, z);
+    this.stride += Math.hypot(clamped.x - this.posX, clamped.z - this.posZ);
+    this.posX = clamped.x;
+    this.posZ = clamped.z;
+    this.yaw = yaw;
+    this.pitch = clamp(pitch, -0.95, 1.05);
+    if (resetFeedback) {
+      this.prevPosX = this.posX;
+      this.prevPosZ = this.posZ;
+      this.prevYaw = this.yaw;
+      this.prevPitch = this.pitch;
+      this.resetFeedbackBuffers();
     }
   }
 
@@ -258,7 +370,6 @@ export class DreamWalkEngine {
     this.posZ = lm.position.z;
     const dx = lm.lookAt.x - lm.position.x;
     const dz = lm.lookAt.z - lm.position.z;
-    // Three.js camera looks down -Z when yaw = 0; rotating around Y by yaw gives forward = (-sin(yaw), 0, -cos(yaw))
     this.yaw = Math.atan2(-dx, -dz);
     const flatDist = Math.max(0.5, Math.hypot(dx, dz));
     const dy = lm.lookAt.y - (this.rig ? this.rig.getFloorElevation(this.posX, this.posZ) + 1.68 : 1.75);
@@ -267,7 +378,24 @@ export class DreamWalkEngine {
 
   setFilter(id: EerieFilterId): void {
     this.filterId = id;
-    this.postMat.uniforms.uFilterMode.value = FILTER_INDEX[id];
+    const idx = FILTER_INDEX[id];
+    this.postMat.uniforms.uFilterMode.value = idx;
+    const isPsy = idx >= 2;
+    this.waterMat.uniforms.uDreamSheen.value = isPsy ? this.intensity01 : 0.0;
+    this.blitMat.uniforms.uGrainAmt.value = idx === 3 ? 0.022 : idx === 6 ? 0.026 : 0.030;
+    this.resetFeedbackBuffers();
+  }
+
+  setIntensity(intensity01: number): void {
+    this.intensity01 = clamp(intensity01, 0, 1);
+    this.postMat.uniforms.uIntensity.value = this.intensity01;
+    const isPsy = FILTER_INDEX[this.filterId] >= 2;
+    this.waterMat.uniforms.uDreamSheen.value = isPsy ? this.intensity01 : 0.0;
+  }
+
+  setSplitCompare(splitX: number): void {
+    this.splitX = clamp(splitX, 0, 1);
+    this.blitMat.uniforms.uSplitX.value = this.splitX;
   }
 
   setWarmth(humanityPct: number): void {
@@ -287,6 +415,7 @@ export class DreamWalkEngine {
     this.active = active;
     if (active) {
       this.resize();
+      this.resetFeedbackBuffers();
       this.lastMs = performance.now();
       this.loop(this.lastMs);
     } else {
@@ -300,16 +429,20 @@ export class DreamWalkEngine {
     if (this.disposed) return;
     const w = Math.max(1, this.container.clientWidth || window.innerWidth || 1280);
     const h = Math.max(1, this.container.clientHeight || window.innerHeight || 720);
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
 
-    const tw = Math.min(1800, Math.round(w * dpr));
-    const th = Math.min(1080, Math.round(h * dpr));
-    this.postTarget.setSize(tw, th);
+    const tw = Math.min(1680, Math.round(w * dpr));
+    const th = Math.min(980, Math.round(h * dpr));
+    this.sceneTarget.setSize(tw, th);
+    this.fbTargets[0].setSize(tw, th);
+    this.fbTargets[1].setSize(tw, th);
     (this.postMat.uniforms.uResolution.value as THREE.Vector2).set(tw, th);
+    (this.blitMat.uniforms.uResolution.value as THREE.Vector2).set(tw, th);
+    this.resetFeedbackBuffers();
   }
 
   private bindEvents(): void {
@@ -365,7 +498,7 @@ export class DreamWalkEngine {
     if (fwd === 0 && side === 0) return;
 
     const mag = Math.hypot(fwd, side);
-    const speed = (down('shift') ? 7.6 : 4.2) * dt / mag;
+    const speed = ((down('shift') ? 7.6 : 4.2) * dt) / mag;
     const nextX = this.posX + (side * Math.cos(this.yaw) - fwd * Math.sin(this.yaw)) * speed;
     const nextZ = this.posZ + (-side * Math.sin(this.yaw) - fwd * Math.cos(this.yaw)) * speed;
 
@@ -384,14 +517,12 @@ export class DreamWalkEngine {
       const cx = clamp(x, centerX - b.halfWidth, centerX + b.halfWidth);
       return { x: cx, z: cz };
     }
-    // Open radial hub: allow standing inside central circular plaza OR along either N/S or E/W walkway arms
     const dist = Math.hypot(x, z);
     if (dist <= b.plazaRadius) return { x, z };
     const inNS = Math.abs(x) <= b.armHalfWidth && Math.abs(z) <= b.maxRadius;
     const inEW = Math.abs(z) <= b.armHalfWidth && Math.abs(x) <= b.maxRadius;
     if (inNS || inEW) return { x, z };
 
-    // Project onto nearest valid walkable zone (plaza circle, N/S arm, or E/W arm)
     const pPlazaX = (x / Math.max(dist, 0.001)) * b.plazaRadius;
     const pPlazaZ = (z / Math.max(dist, 0.001)) * b.plazaRadius;
     const dPlaza = Math.hypot(x - pPlazaX, z - pPlazaZ);
@@ -412,7 +543,6 @@ export class DreamWalkEngine {
     if (!this.rig) return 0;
     const camPos = this.camera.position;
 
-    // Floating sensory echoes along walk
     for (const echo of this.rig.echoes) {
       const dist = Math.hypot(camPos.x - echo.position.x, camPos.z - echo.position.z);
       if (dist <= echo.radius) {
@@ -424,7 +554,6 @@ export class DreamWalkEngine {
       }
     }
 
-    // Nearest hero shrine proximity
     let closest: DreamLandmarkPoint | null = null;
     let closestDist = Infinity;
     for (const lm of this.rig.landmarks) {
@@ -458,21 +587,53 @@ export class DreamWalkEngine {
 
     this.stepWalker(dt);
 
+    // Track smoothed camera motion energy for temporal dream trails
+    const posDelta = Math.hypot(this.posX - this.prevPosX, this.posZ - this.prevPosZ);
+    const rotDelta = Math.hypot(this.yaw - this.prevYaw, this.pitch - this.prevPitch);
+    const rawMotion = clamp((posDelta * 1.4 + rotDelta * 3.8) / Math.max(dt, 0.016) * 0.14, 0, 1);
+    this.motionEnergy += (rawMotion - this.motionEnergy) * (1 - Math.exp(-6.0 * dt));
+    this.prevPosX = this.posX;
+    this.prevPosZ = this.posZ;
+    this.prevYaw = this.yaw;
+    this.prevPitch = this.pitch;
+
     const floorY = this.rig ? this.rig.getFloorElevation(this.posX, this.posZ) : 0.12;
     const bob = this.reducedMotion ? 0 : 0.032 * Math.sin(this.stride * 4.1) + 0.012 * Math.sin(this.elapsed * 1.2);
     this.camera.position.set(this.posX, floorY + 1.66 + bob, this.posZ);
     this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+    this.camera.updateMatrixWorld(true);
 
     const approach = this.checkEchoesAndLandmarks();
     this.rig?.update(this.elapsed, this.camera.position, this.reducedMotion);
     this.waterMat.uniforms.uTime.value = this.elapsed;
+
+    // Pass 1: Render 3D scene + DepthTexture
+    this.renderer.setRenderTarget(this.sceneTarget);
+    this.renderer.render(this.scene, this.camera);
+
+    // Pass 2: World-space depth + temporal persistence psychedelic filter
+    const readFb = this.fbTargets[this.fbReadIdx];
+    const writeFb = this.fbTargets[1 - this.fbReadIdx];
+    this.postMat.uniforms.uPrevFrame.value = this.feedbackPrimed ? readFb.texture : this.sceneTarget.texture;
     this.postMat.uniforms.uTime.value = this.elapsed;
     this.postMat.uniforms.uApproach.value = approach;
+    this.postMat.uniforms.uMotion.value = this.motionEnergy;
+    (this.postMat.uniforms.uInvProjection.value as THREE.Matrix4).copy(this.camera.projectionMatrixInverse);
+    (this.postMat.uniforms.uCameraWorld.value as THREE.Matrix4).copy(this.camera.matrixWorld);
+    (this.postMat.uniforms.uCameraPos.value as THREE.Vector3).copy(this.camera.position);
 
-    this.renderer.setRenderTarget(this.postTarget);
-    this.renderer.render(this.scene, this.camera);
-    this.renderer.setRenderTarget(null);
+    this.renderer.setRenderTarget(writeFb);
     this.renderer.render(this.postScene, this.postCam);
+    this.feedbackPrimed = true;
+    this.fbReadIdx = 1 - this.fbReadIdx;
+
+    // Pass 3: Screen blit with tonemapping, grain & optional split-compare wipe
+    this.blitMat.uniforms.uFiltered.value = writeFb.texture;
+    this.blitMat.uniforms.uTime.value = this.elapsed;
+    this.blitMat.uniforms.uApproach.value = approach;
+
+    this.renderer.setRenderTarget(null);
+    this.renderer.render(this.blitScene, this.postCam);
   };
 
   dispose(): void {
@@ -496,8 +657,13 @@ export class DreamWalkEngine {
     this.water.geometry.dispose();
     this.waterMat.dispose();
     this.water.dispose();
-    this.postTarget.dispose();
+    this.sceneTarget.depthTexture?.dispose();
+    this.sceneTarget.dispose();
+    this.fbTargets[0].dispose();
+    this.fbTargets[1].dispose();
+    this.postGeo.dispose();
     this.postMat.dispose();
+    this.blitMat.dispose();
     this.renderer.dispose();
     el.remove();
   }

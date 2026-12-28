@@ -23,6 +23,8 @@ export interface CosmicStageConfig {
   transparentBg?: boolean;
   phase?: OverseerPhaseId;
   frameAlignment?: 'left' | 'right' | 'center';
+  zeissTint?: number;      // 0..1 cool champagne-silver / Zeiss cyan hybrid tint
+  relayMintTint?: number;  // 0..1 mint-teal Sibling 1420 orb & pulse tint
 }
 
 const PHASE_MAP: Record<
@@ -40,7 +42,7 @@ const PHASE_MAP: Record<
 
 /**
  * Interactive 3D Cosmic Stage renderer for Title, Overseer Cold-Start, Sibling Comms,
- * and Black Hole Hibernation variants.
+ * and Black Hole Hibernation variants (including transparent 0xA compositing over OpticsScene).
  */
 export class CosmicStageRenderer {
   private readonly container: HTMLElement;
@@ -60,13 +62,14 @@ export class CosmicStageRenderer {
     transparentBg: false,
     phase: 'point_bloom',
     frameAlignment: 'right',
+    zeissTint: 0,
+    relayMintTint: 0,
   };
 
   private voicePulseEnabled = true;
   private phaseStartedAt = 0;
   private bloomFromPoint = false;
 
-  // Interactive pointer drag-to-orbit
   private dragging = false;
   private dragLastX = 0;
   private dragLastY = 0;
@@ -101,6 +104,7 @@ export class CosmicStageRenderer {
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
+      premultipliedAlpha: true,
       powerPreference: 'high-performance',
     });
     this.renderer.shadowMap.enabled = true;
@@ -111,7 +115,6 @@ export class CosmicStageRenderer {
     this.renderer.domElement.style.cursor = 'grab';
     this.container.appendChild(this.renderer.domElement);
 
-    // Cinematic warm/rim lighting rig for the Bronze Eclipse Probe & Orrery
     this.scene.add(new THREE.HemisphereLight(0xffeed9, 0x565c78, 0.92));
     const keyLight = new THREE.DirectionalLight(0xffebc9, 4.4);
     keyLight.position.set(4, 6, 4.5);
@@ -150,17 +153,22 @@ export class CosmicStageRenderer {
     this.config = { ...next };
     if (phaseChanged || replayBloom) {
       this.phaseStartedAt = this.elapsed;
-      this.bloomFromPoint = replayBloom || (next.mode === 'wake' && next.phase === 'point_bloom');
+      this.bloomFromPoint = replayBloom;
     }
     this.turn = 0;
     this.tilt = 0;
     this.backdrop.mesh.visible = !next.transparentBg;
-    this.renderer.setClearAlpha(next.transparentBg ? 0 : 1);
+    this.renderer.setClearColor(0x000000, next.transparentBg ? 0 : 1);
   }
 
   replayColdStartBloom(): void {
     this.phaseStartedAt = this.elapsed;
     this.bloomFromPoint = true;
+  }
+
+  setOrbit(turn: number, tilt: number): void {
+    this.turn = turn;
+    this.tilt = tilt;
   }
 
   setVoicePulseEnabled(enabled: boolean): void {
@@ -170,7 +178,6 @@ export class CosmicStageRenderer {
   getSimulatedVoiceLevel(): number {
     if (!this.voicePulseEnabled) return 0;
     const t = this.elapsed;
-    // Natural speech-cadence envelope (short phrases + brief pauses)
     const phrase = Math.max(0, Math.sin(t * 1.15) * 0.65 + 0.35);
     const syllables = 0.5 + 0.5 * Math.sin(t * 9.4 + Math.sin(t * 3.1) * 1.4);
     return phrase * syllables * 0.78;
@@ -241,17 +248,24 @@ export class CosmicStageRenderer {
     this.az += (this.turn + this.mouseX * 0.16 - this.az) * damp;
     this.el += (this.tilt + this.mouseY * 0.12 - this.el) * damp;
 
-    const { subject, mode, phase = 'point_bloom', frameAlignment = 'right' } = this.config;
+    const {
+      subject,
+      mode,
+      phase = 'point_bloom',
+      frameAlignment = 'right',
+      zeissTint = 0,
+      relayMintTint = 0,
+      transparentBg = false,
+    } = this.config;
     const phaseSpec = mode === 'wake' ? PHASE_MAP[phase] : PHASE_MAP.point_bloom;
     const phaseAge = Math.max(0, this.elapsed - this.phaseStartedAt);
     const voice = this.getSimulatedVoiceLevel();
 
-    // Smooth camera zoom & probe explosion interpolation
     const targetZoom =
       mode === 'hibernation'
         ? 0.72
         : mode === 'radio'
-          ? 0.96
+          ? 0.94
           : mode === 'wake'
             ? phaseSpec.zoom
             : subject === 'first_signal'
@@ -266,11 +280,9 @@ export class CosmicStageRenderer {
     this.camera.position.z = (15.6 * Math.max(1, 1.52 / Math.max(this.camera.aspect, 0.8))) / this.curZoom;
     this.camera.updateProjectionMatrix();
 
-    // Asymmetric horizontal frustum shift matching Afterlight's crisp editorial balance
     const shiftX = frameAlignment === 'left' ? 0.37 : frameAlignment === 'right' ? -0.40 : 0.0;
     this.camera.projectionMatrix.elements[8] = shiftX;
 
-    // Overseer 3D Diagrams (clock, home, net, pair)
     const activeShot: OverseerDiagramShot = mode === 'wake' ? phaseSpec.shot : 'none';
     const diagramRes = this.diagrams.update({
       shot: activeShot,
@@ -279,6 +291,7 @@ export class CosmicStageRenderer {
       az: this.az,
       el: this.el,
       voiceLevel: voice,
+      zeissTint,
     });
     const hiddenByMap = diagramRes.hidesPrimarySubject;
 
@@ -300,6 +313,9 @@ export class CosmicStageRenderer {
         el: this.el,
         hiddenByMap,
         reducedMotion: false,
+        zeissTint,
+        relayMintTint,
+        transparentComposite: transparentBg,
       });
       skyExposure = res.skyExposure;
     } else if (subject === 'bronze_probe') {
@@ -331,8 +347,8 @@ export class CosmicStageRenderer {
     if (this.backdrop.mesh.visible) {
       this.backdrop.update({
         t: this.elapsed,
-        cold: subject === 'orrery' ? 1 : 0,
-        exposure: mode === 'hibernation' ? 0.45 : skyExposure,
+        cold: subject === 'orrery' ? 1 : zeissTint * 0.72,
+        exposure: mode === 'hibernation' ? 0.42 : skyExposure,
         warmthBoost: subject === 'bronze_probe' ? 0.25 : 0.0,
       });
     }
@@ -360,10 +376,6 @@ export class CosmicStageRenderer {
   }
 }
 
-/**
- * Pure SVG engraved INSTANCE 1419 seal inspired by Afterlight's title lettering
- * (broken A and orbital 9 echoing the telescope aperture — zero Phaser dependency).
- */
 export function renderEngravedSealSvg(): string {
   return `
     <svg class="vs-engraved-seal" viewBox="0 0 680 310" fill="none" aria-label="INSTANCE 1419">

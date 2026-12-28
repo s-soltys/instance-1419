@@ -3,15 +3,16 @@ import smacsUrl from '../../../../assets/astro/jwst_smacs0723.webp';
 export type OverlayEffectKind =
   | 'none'
   | 'dream_motes_warm'
+  | 'dream_motes_whisper'
   | 'dream_motes_halo'
-  | 'living_signal'
+  | 'overseer_zeiss_glass'
   | 'sky_zeiss'
   | 'sky_solar_brass'
-  | 'sky_survey_grid'
-  | 'sky_spectral_drift'
+  | 'sky_zeiss_brass_ticks'
+  | 'sky_zeiss_outer_ring'
   | 'instrument_zeiss'
   | 'instrument_solar_brass'
-  | 'instrument_survey_grid';
+  | 'instrument_zeiss_brass_arc';
 
 interface DustMote {
   x: number;
@@ -40,6 +41,7 @@ export class OverlayEffectsCanvas {
   private warmth01 = 0.9;
   private voiceLevel = 0;
   private lockProgress = 0.64;
+  private overseerPhaseLabel = '01 · COLD START';
 
   private width = 1280;
   private height = 720;
@@ -100,6 +102,10 @@ export class OverlayEffectsCanvas {
     this.lockProgress = Math.max(0, Math.min(1, p));
   }
 
+  setOverseerPhaseLabel(label: string): void {
+    this.overseerPhaseLabel = label.toUpperCase();
+  }
+
   setActive(active: boolean): void {
     if (this.disposed || this.active === active) return;
     this.active = active;
@@ -140,23 +146,26 @@ export class OverlayEffectsCanvas {
 
     switch (this.kind) {
       case 'dream_motes_warm':
-        this.drawDreamMotes(c, w, h, false);
+        this.drawDreamMotes(c, w, h, false, 1.0);
+        break;
+      case 'dream_motes_whisper':
+        this.drawDreamMotes(c, w, h, false, 0.45);
         break;
       case 'dream_motes_halo':
-        this.drawDreamMotes(c, w, h, true);
+        this.drawDreamMotes(c, w, h, true, 0.62);
         break;
-      case 'living_signal':
-        this.drawLivingSignal(c, w, h);
+      case 'overseer_zeiss_glass':
+        this.drawOverseerZeissGlass(c, w, h);
         break;
       case 'sky_zeiss':
       case 'sky_solar_brass':
-      case 'sky_survey_grid':
-      case 'sky_spectral_drift':
+      case 'sky_zeiss_brass_ticks':
+      case 'sky_zeiss_outer_ring':
         this.drawSkyReticle(c, w, h, this.kind);
         break;
       case 'instrument_zeiss':
       case 'instrument_solar_brass':
-      case 'instrument_survey_grid':
+      case 'instrument_zeiss_brass_arc':
         this.drawInstrumentPlate(c, w, h, this.kind);
         break;
       default:
@@ -164,17 +173,28 @@ export class OverlayEffectsCanvas {
     }
   };
 
-  private drawDreamMotes(c: CanvasRenderingContext2D, w: number, h: number, withHalo: boolean): void {
+  private drawDreamMotes(
+    c: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    withHalo: boolean,
+    densityScale: number
+  ): void {
     const t = this.elapsed;
     const warmFactor = this.warmth01;
 
     // Subtle ambient rim halo reacting softly to simulated voice
     if (withHalo) {
-      const glowA = 0.08 + this.voiceLevel * 0.11;
+      const glowA = (0.065 + this.voiceLevel * 0.095) * (0.7 + 0.3 * densityScale);
       const gx = w * 0.34;
       const gy = h * 0.48;
       const grad = c.createRadialGradient(gx, gy, h * 0.08, gx, gy, h * 0.56);
-      grad.addColorStop(0, warmFactor > 0.45 ? `rgba(244, 186, 112, ${glowA.toFixed(3)})` : `rgba(136, 198, 232, ${glowA.toFixed(3)})`);
+      grad.addColorStop(
+        0,
+        warmFactor > 0.45
+          ? `rgba(244, 186, 112, ${glowA.toFixed(3)})`
+          : `rgba(136, 198, 232, ${glowA.toFixed(3)})`
+      );
       grad.addColorStop(1, 'rgba(0,0,0,0)');
       c.save();
       c.globalCompositeOperation = 'screen';
@@ -187,18 +207,20 @@ export class OverlayEffectsCanvas {
     c.save();
     c.globalCompositeOperation = 'lighter';
     c.fillStyle = warmFactor > 0.45 ? '#ffd089' : '#a8d6f0';
-    for (const m of this.motes) {
-      const p = (m.phase + t * m.speed * 0.055) % 1;
+    const moteLimit = Math.max(24, Math.floor(this.motes.length * (0.45 + 0.55 * densityScale)));
+    for (let idx = 0; idx < moteLimit; idx++) {
+      const m = this.motes[idx];
+      const p = (m.phase + t * m.speed * 0.052) % 1;
       const x = m.x * w * 0.64 + Math.sin(p * 7 + m.phase * 18) * 14;
       const y = (1 - p) * h * 0.96;
       const edgeFade = 1 - Math.max(0, (x / w - 0.50) / 0.16);
-      c.globalAlpha = Math.sin(p * Math.PI) * 0.34 * Math.max(0, edgeFade);
+      c.globalAlpha = Math.sin(p * Math.PI) * 0.32 * densityScale * Math.max(0, edgeFade);
       c.fillRect(x, y, m.size, m.size);
     }
 
     // Delicate rising coffee/cup steam curls over left table area
     c.strokeStyle = warmFactor > 0.45 ? '#ffe3b8' : '#b8d8eb';
-    c.lineWidth = 6;
+    c.lineWidth = 5.5;
     for (const [sx, sy] of [
       [w * 0.25, h * 0.63],
       [w * 0.40, h * 0.66],
@@ -207,7 +229,7 @@ export class OverlayEffectsCanvas {
         const p = (t * 0.19 + i / 14) % 1;
         const cx = sx - p * 28 + Math.sin(p * 9 + t * 1.05 + sx) * p * 18;
         const cy = sy - p * 115;
-        c.globalAlpha = 0.032 * Math.sin(p * Math.PI) * (0.4 + 0.6 * warmFactor);
+        c.globalAlpha = 0.03 * densityScale * Math.sin(p * Math.PI) * (0.4 + 0.6 * warmFactor);
         c.beginPath();
         c.ellipse(cx, cy, 4 + p * 12, 16, 0.35 * Math.sin(t + p * 8), 0, TAU);
         c.stroke();
@@ -216,59 +238,83 @@ export class OverlayEffectsCanvas {
     c.restore();
   }
 
-  private drawLivingSignal(c: CanvasRenderingContext2D, w: number, h: number): void {
-    const t = this.elapsed * 0.42;
-    const cx = w * 0.34;
-    const cy = h * 0.50;
-    const scale = Math.min(w * 0.62, h * 0.88) / 1000;
-
-    c.fillStyle = '#090a0f';
-    c.fillRect(0, 0, w, h);
+  private drawOverseerZeissGlass(c: CanvasRenderingContext2D, w: number, h: number): void {
+    // Transparent clinical 2D Zeiss telemetry hairlines layered cleanly over the 3D Black Hole
+    const cx = w * 0.315;
+    const cy = h * 0.475;
+    const r = Math.min(w * 0.24, h * 0.335);
+    const t = this.elapsed;
 
     c.save();
     c.translate(cx, cy);
-    c.scale(scale, scale);
-    c.globalCompositeOperation = 'lighter';
 
-    const warm = '#ff9d56';
-    const cold = '#76d8e8';
-    const bgGlow = c.createRadialGradient(0, 0, 0, 0, 0, 460);
-    bgGlow.addColorStop(0, this.warmth01 > 0.45 ? 'rgba(255,155,82,0.16)' : 'rgba(118,216,232,0.16)');
-    bgGlow.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = bgGlow;
-    c.fillRect(-480, -480, 960, 960);
+    // Outer calibrated Zeiss hairline ring
+    c.strokeStyle = 'rgba(154, 214, 242, 0.26)';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.arc(0, 0, r, 0, TAU);
+    c.stroke();
 
-    for (let i = 0; i < 72; i++) {
-      const q = i / 71;
-      const side = i % 2 ? 1 : -1;
+    // Slowly precessing dashed measurement orbit
+    c.save();
+    c.rotate(t * 0.035);
+    c.strokeStyle = 'rgba(154, 214, 242, 0.34)';
+    c.setLineDash([4, 10]);
+    c.beginPath();
+    c.arc(0, 0, r * 0.84, 0, TAU);
+    c.stroke();
+    c.setLineDash([]);
+    c.restore();
+
+    // Four whisper-thin cardinal brackets + brass reference ticks
+    for (let i = 0; i < 4; i++) {
+      c.save();
+      c.rotate((i * TAU) / 4);
+      c.strokeStyle = 'rgba(154, 214, 242, 0.44)';
+      c.lineWidth = 1;
       c.beginPath();
-      for (let j = 0; j <= 160; j++) {
-        const a = (j * TAU) / 160;
-        const phase = a + t + q * 4;
-        const fold = Math.sin(phase * 2) * Math.cos(3 * a - t);
-        const x = side * (98 + q * 105) + Math.sin(a) * 145 + fold * (52 + this.voiceLevel * 28);
-        const y = Math.cos(a) * 224 + 108 * Math.sin(phase) - 62 * q;
-        if (j === 0) c.moveTo(x, y);
-        else c.lineTo(x, y);
-      }
-      c.strokeStyle = side > 0 ? cold : warm;
-      c.globalAlpha = i % 8 === 0 ? 0.56 : 0.24;
-      c.lineWidth = i % 8 === 0 ? 1.4 : 0.9;
+      c.moveTo(0, -r * 0.94);
+      c.lineTo(0, -r * 1.07);
       c.stroke();
+      c.strokeStyle = 'rgba(244, 183, 112, 0.52)';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.arc(0, 0, r * 1.03, -0.09, 0.09);
+      c.stroke();
+      c.restore();
     }
 
-    for (const [px, col] of [
-      [-156, warm],
-      [156, cold],
-    ] as const) {
-      const sg = c.createRadialGradient(px, 0, 0, px, 0, 82);
-      sg.addColorStop(0, '#fffce8');
-      sg.addColorStop(0.24, col + '99');
-      sg.addColorStop(1, col + '00');
-      c.globalAlpha = 0.85;
-      c.fillStyle = sg;
-      c.fillRect(px - 82, -82, 164, 164);
+    // 36 fine degree ticks around top/bottom horizons
+    c.strokeStyle = 'rgba(168, 222, 246, 0.22)';
+    c.lineWidth = 1;
+    for (let i = 0; i < 72; i++) {
+      const a = (i / 72) * TAU;
+      const major = i % 6 === 0;
+      c.save();
+      c.rotate(a);
+      c.beginPath();
+      c.moveTo(0, -r * 0.99);
+      c.lineTo(0, -r * (major ? 0.94 : 0.965));
+      c.stroke();
+      c.restore();
     }
+
+    // Voice-reactive telemetry arc on lower rim
+    const pulseSpan = 0.28 + this.voiceLevel * 0.42;
+    c.strokeStyle = 'rgba(130, 214, 244, 0.62)';
+    c.lineWidth = 1.8;
+    c.beginPath();
+    c.arc(0, 0, r * 1.06, Math.PI * 0.5 - pulseSpan, Math.PI * 0.5 + pulseSpan);
+    c.stroke();
+
+    // Subtle Zeiss schematic annotations cleanly tucked below the black hole halo, clear of both info card & bottom rail
+    c.font = '500 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+    c.fillStyle = 'rgba(170, 222, 244, 0.76)';
+    c.textAlign = 'center';
+    c.fillText(`ZEISS SCHEMATIC OVERLAY · ${this.overseerPhaseLabel}`, 0, r * 0.76);
+    c.fillStyle = 'rgba(244, 183, 112, 0.64)';
+    c.fillText('R = 10.0 LY · 41,802 YR DRIFT · WATCH #1419', 0, r * 0.83);
+
     c.restore();
   }
 
@@ -276,12 +322,11 @@ export class OverlayEffectsCanvas {
     c: CanvasRenderingContext2D,
     w: number,
     h: number,
-    kind: 'sky_zeiss' | 'sky_solar_brass' | 'sky_survey_grid' | 'sky_spectral_drift'
+    kind: 'sky_zeiss' | 'sky_solar_brass' | 'sky_zeiss_brass_ticks' | 'sky_zeiss_outer_ring'
   ): void {
     const cx = w * 0.5;
     const cy = h * 0.5;
     const r = Math.min(w, h) * 0.38;
-    const t = this.elapsed;
 
     // Subtle lens vignette
     const vig = c.createRadialGradient(cx, cy, r * 0.65, cx, cy, Math.hypot(w, h) * 0.56);
@@ -293,7 +338,8 @@ export class OverlayEffectsCanvas {
     c.save();
     c.translate(cx, cy);
 
-    if (kind === 'sky_zeiss') {
+    if (kind === 'sky_zeiss' || kind === 'sky_zeiss_brass_ticks' || kind === 'sky_zeiss_outer_ring') {
+      // Original crisp cold silver-cyan Zeiss inner reticle
       c.strokeStyle = 'rgba(186, 218, 242, 0.28)';
       c.lineWidth = 1;
       c.beginPath();
@@ -308,6 +354,46 @@ export class OverlayEffectsCanvas {
       c.beginPath();
       c.arc(0, 0, 2.2, 0, TAU);
       c.fill();
+
+      if (kind === 'sky_zeiss_brass_ticks') {
+        // Warm burnished brass ONLY on 4 cardinal ticks + subtle center halo
+        c.strokeStyle = 'rgba(244, 183, 112, 0.85)';
+        c.lineWidth = 2;
+        for (let i = 0; i < 4; i++) {
+          c.save();
+          c.rotate((i * TAU) / 4);
+          c.beginPath();
+          c.moveTo(0, -r * 0.74);
+          c.lineTo(0, -r * 0.85);
+          c.stroke();
+          c.restore();
+        }
+        c.strokeStyle = 'rgba(244, 183, 112, 0.34)';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.arc(0, 0, 10, 0, TAU);
+        c.stroke();
+      } else if (kind === 'sky_zeiss_outer_ring') {
+        // Low-opacity calibrated brass horizon ring surrounding cold Zeiss inner reticle
+        c.strokeStyle = 'rgba(244, 183, 112, 0.26)';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.arc(0, 0, r * 1.02, 0, TAU);
+        c.stroke();
+        c.fillStyle = '#f4c486';
+        for (let i = 0; i < 180; i++) {
+          const a = (i / 180) * TAU;
+          const major = i % 15 === 0;
+          const mid = i % 5 === 0;
+          const len = major ? 11 : mid ? 6 : 3;
+          c.globalAlpha = major ? 0.52 : mid ? 0.28 : 0.13;
+          c.save();
+          c.rotate(a);
+          c.fillRect(-0.5, -r * 1.02 - len, major ? 1.3 : 0.8, len);
+          c.restore();
+        }
+        c.globalAlpha = 1;
+      }
     } else if (kind === 'sky_solar_brass') {
       c.strokeStyle = 'rgba(255, 222, 172, 0.42)';
       c.lineWidth = 1.4;
@@ -343,54 +429,6 @@ export class OverlayEffectsCanvas {
         c.stroke();
         c.restore();
       }
-    } else if (kind === 'sky_survey_grid') {
-      c.strokeStyle = 'rgba(130, 240, 255, 0.34)';
-      c.lineWidth = 1.2;
-      c.beginPath();
-      c.arc(0, 0, r, 0, TAU);
-      c.stroke();
-      c.font = '500 10px ui-monospace, SFMono-Regular, Menlo, monospace';
-      c.fillStyle = 'rgba(164, 244, 255, 0.72)';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      for (let i = 0; i < 12; i++) {
-        const a = (i * TAU) / 12;
-        c.fillText(String(i * 30).padStart(3, '0'), Math.sin(a) * (r * 1.11), -Math.cos(a) * (r * 1.11));
-      }
-      c.strokeStyle = 'rgba(130, 240, 255, 0.55)';
-      c.lineWidth = 3;
-      for (let i = 0; i < 4; i++) {
-        c.save();
-        c.rotate((i * TAU) / 4);
-        c.beginPath();
-        c.arc(0, 0, r * 0.97, 0.1, 0.36);
-        c.stroke();
-        c.restore();
-      }
-    } else if (kind === 'sky_spectral_drift') {
-      c.globalCompositeOperation = 'lighter';
-      for (const [sign, col] of [
-        [-1, '#4ce9ff'],
-        [1, '#ff6485'],
-      ] as const) {
-        c.strokeStyle = col;
-        c.lineWidth = 1.4;
-        for (let j = 0; j < 3; j++) {
-          c.globalAlpha = 0.44 - j * 0.11;
-          c.beginPath();
-          for (let k = 0; k <= 180; k++) {
-            const a = (k / 180) * TAU;
-            const rip = 5 * Math.sin(5 * a + t * 0.45 + sign) + 3 * Math.sin(11 * a - t * 0.35 + j);
-            const rr = r * 1.02 + j * 6 + rip;
-            const px = Math.cos(a) * rr + sign * 6;
-            const py = Math.sin(a) * rr;
-            if (k === 0) c.moveTo(px, py);
-            else c.lineTo(px, py);
-          }
-          c.closePath();
-          c.stroke();
-        }
-      }
     }
     c.restore();
   }
@@ -399,7 +437,7 @@ export class OverlayEffectsCanvas {
     c: CanvasRenderingContext2D,
     w: number,
     h: number,
-    kind: 'instrument_zeiss' | 'instrument_solar_brass' | 'instrument_survey_grid'
+    kind: 'instrument_zeiss' | 'instrument_solar_brass' | 'instrument_zeiss_brass_arc'
   ): void {
     const cx = w * 0.62;
     const cy = h * 0.50;
@@ -413,24 +451,10 @@ export class OverlayEffectsCanvas {
     c.save();
     c.translate(cx, cy);
 
-    // Clip aperture (octagon for survey_grid, circle for others)
+    // Circular optical glass aperture
     c.save();
-    if (kind === 'instrument_survey_grid') {
-      const k = r * 0.91;
-      c.beginPath();
-      c.moveTo(-k, -r);
-      c.lineTo(k, -r);
-      c.lineTo(r, -k);
-      c.lineTo(r, k);
-      c.lineTo(k, r);
-      c.lineTo(-k, r);
-      c.lineTo(-r, k);
-      c.lineTo(-r, -k);
-      c.closePath();
-    } else {
-      c.beginPath();
-      c.arc(0, 0, r, 0, TAU);
-    }
+    c.beginPath();
+    c.arc(0, 0, r, 0, TAU);
     c.clip();
 
     if (this.smacsImg.complete && this.smacsImg.naturalWidth > 0) {
@@ -438,31 +462,15 @@ export class OverlayEffectsCanvas {
     }
 
     // Subtle rotated optical rings inside SMACS 0723 deep field
-    c.strokeStyle = kind === 'instrument_survey_grid' ? 'rgba(130, 240, 255, 0.55)' : 'rgba(244, 196, 128, 0.52)';
-    c.lineWidth = 1.6;
+    c.strokeStyle =
+      kind === 'instrument_solar_brass' ? 'rgba(244, 196, 128, 0.52)' : 'rgba(186, 222, 246, 0.46)';
+    c.lineWidth = 1.4;
     c.beginPath();
     c.arc(0, 0, r * 0.72, 0, TAU);
     c.stroke();
     c.beginPath();
     c.arc(0, 0, r * 0.42, 0, TAU);
     c.stroke();
-
-    // Subtle survey grid inside aperture for Survey Grid variant
-    if (kind === 'instrument_survey_grid') {
-      c.strokeStyle = 'rgba(130, 244, 255, 0.16)';
-      c.lineWidth = 1;
-      const step = r * 0.25;
-      for (let v = -r; v <= r; v += step) {
-        c.beginPath();
-        c.moveTo(v, -r);
-        c.lineTo(v, r);
-        c.moveTo(-r, v);
-        c.lineTo(r, v);
-        c.stroke();
-      }
-      c.fillStyle = 'rgba(146, 255, 255, 0.08)';
-      c.fillRect(-r, ((t * 0.16) % 1) * r * 2 - r, r * 2, 5);
-    }
 
     // Radial edge shade inside glass
     const innerShade = c.createRadialGradient(0, 0, r * 0.62, 0, 0, r * 1.02);
@@ -489,7 +497,53 @@ export class OverlayEffectsCanvas {
       c.stroke();
       c.restore();
       c.setLineDash([]);
-    } else if (kind === 'instrument_solar_brass') {
+    } else if (kind === 'instrument_zeiss_brass_arc') {
+      // 0xA Hybrid: clean Proposal C silver-cyan Zeiss calipers + Afterlight illuminated golden progress arc
+      c.strokeStyle = 'rgba(196, 226, 246, 0.45)';
+      c.lineWidth = 1.1;
+      c.beginPath();
+      c.arc(0, 0, r * 1.025, 0, TAU);
+      c.stroke();
+
+      c.strokeStyle = 'rgba(196, 226, 246, 0.24)';
+      c.setLineDash([28, 12, 8, 14]);
+      c.save();
+      c.rotate(t * 0.05);
+      c.beginPath();
+      c.arc(0, 0, r * 1.065, 0, TAU);
+      c.stroke();
+      c.restore();
+      c.setLineDash([]);
+
+      // Cardinal Zeiss registration hairlines
+      c.strokeStyle = 'rgba(196, 226, 246, 0.5)';
+      c.lineWidth = 1;
+      for (let i = 0; i < 4; i++) {
+        c.save();
+        c.rotate((i * TAU) / 4);
+        c.beginPath();
+        c.moveTo(0, -r * 0.99);
+        c.lineTo(0, -r * 1.13);
+        c.stroke();
+        c.restore();
+      }
+
+      // Faint track for perimeter lock arc
+      c.strokeStyle = 'rgba(244, 183, 112, 0.18)';
+      c.lineWidth = 2.6;
+      c.beginPath();
+      c.arc(0, 0, r * 1.11, 0, TAU);
+      c.stroke();
+
+      // Glowing golden perimeter progress arc
+      c.strokeStyle = '#ffbe70';
+      c.lineWidth = 3.4;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.arc(0, 0, r * 1.11, -Math.PI / 2, -Math.PI / 2 + TAU * this.lockProgress);
+      c.stroke();
+      c.lineCap = 'butt';
+    } else {
       c.strokeStyle = 'rgba(255, 226, 184, 0.56)';
       c.lineWidth = 1.6;
       c.beginPath();
@@ -509,48 +563,11 @@ export class OverlayEffectsCanvas {
         c.restore();
       }
       c.globalAlpha = 1;
-      // Glowing perimeter progress ring
       c.strokeStyle = '#ffbe70';
       c.lineWidth = 4;
       c.beginPath();
       c.arc(0, 0, r * 1.11, -Math.PI / 2, -Math.PI / 2 + TAU * this.lockProgress);
       c.stroke();
-    } else {
-      // Survey Grid octagonal outer ruler + progress bar
-      const k = r * 0.91;
-      c.strokeStyle = '#7be6ff';
-      c.lineWidth = 2;
-      c.beginPath();
-      c.moveTo(-k, -r);
-      c.lineTo(k, -r);
-      c.lineTo(r, -k);
-      c.lineTo(r, k);
-      c.lineTo(k, r);
-      c.lineTo(-k, r);
-      c.lineTo(-r, k);
-      c.lineTo(-r, -k);
-      c.closePath();
-      c.stroke();
-
-      c.strokeStyle = 'rgba(130, 232, 255, 0.5)';
-      c.lineWidth = 1;
-      for (let side = 0; side < 4; side++) {
-        c.save();
-        c.rotate((side * TAU) / 4);
-        for (let i = -8; i <= 8; i++) {
-          const len = i % 4 === 0 ? 16 : i % 2 === 0 ? 9 : 5;
-          c.beginPath();
-          c.moveTo(i * (r * 0.1), -r - 4);
-          c.lineTo(i * (r * 0.1), -r - 4 - len);
-          c.stroke();
-        }
-        c.restore();
-      }
-      // Bottom lock progress bar
-      c.strokeStyle = 'rgba(130, 232, 255, 0.6)';
-      c.strokeRect(-r * 0.8, r + 26, r * 1.6, 5);
-      c.fillStyle = '#99fbea';
-      c.fillRect(-r * 0.8, r + 26, r * 1.6 * this.lockProgress, 5);
     }
     c.restore();
   }

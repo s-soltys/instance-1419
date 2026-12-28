@@ -56,6 +56,7 @@ export class VisualStudioApp {
   private readonly infoCardEl: HTMLDivElement;
   private readonly controlsRailEl: HTMLDivElement;
   private readonly walkHintEl: HTMLDivElement;
+  private readonly splitHandleEl: HTMLDivElement;
   private readonly echoToastEl: HTMLDivElement;
   private readonly landmarkBadgeEl: HTMLDivElement;
   private readonly modalBackdropEl: HTMLDivElement;
@@ -71,8 +72,12 @@ export class VisualStudioApp {
 
   private storeData: StudioStoreData;
   private stageId: StageId = 'title';
-  private variant: VariantKey = 'a';
-  private filterId: EerieFilterId = 'nocturne_halation';
+  private variant: VariantKey = 'b';
+  private filterId: EerieFilterId = 'oneiric_mikoshi';
+  private filterIntensity = 0.82;
+  private splitCompareOn = false;
+  private splitX = 0.5;
+  private draggingSplit = false;
   private overseerPhase: OverseerPhaseId = 'point_bloom';
   private humanityPct = 90;
   private voicePulse = true;
@@ -85,12 +90,16 @@ export class VisualStudioApp {
   private echoTimer: number | null = null;
   private copyStatusText = '';
   private readonly onKeyDownBound = (e: KeyboardEvent) => this.handleKeyDown(e);
+  private readonly onSplitMoveBound = (e: PointerEvent) => this.handleSplitMove(e);
+  private readonly onSplitUpBound = () => {
+    this.draggingSplit = false;
+  };
 
   constructor(host: HTMLElement) {
     this.host = host;
     this.storeData = loadStudioStore();
 
-    // Support direct deep link ?visualstudio=1&stage=dream_hub&variant=a
+    // Support direct deep links: ?visualstudio=1&stage=dream_hub&variant=b&filter=oneiric_mikoshi&intensity=0.88&split=0.5&warmth=75
     const params = new URLSearchParams(window.location.search);
     const paramStage = params.get('stage') as StageId | null;
     if (paramStage && STUDIO_STAGES.some((s) => s.id === paramStage)) {
@@ -102,6 +111,42 @@ export class VisualStudioApp {
       this.variant = paramVariant;
     } else {
       this.variant = defaultVariantForStage(stageSpec, this.storeData);
+    }
+
+    const paramFilter = params.get('filter') as EerieFilterId | null;
+    if (paramFilter && EERIE_FILTERS.some((f) => f.id === paramFilter)) {
+      this.filterId = paramFilter;
+    } else if (this.storeData[this.stageId]?.preferredFilter) {
+      this.filterId = this.storeData[this.stageId]!.preferredFilter!;
+    } else if (stageSpec.defaultFilter) {
+      this.filterId = stageSpec.defaultFilter;
+    }
+
+    const paramIntensity = Number(params.get('intensity'));
+    if (Number.isFinite(paramIntensity) && params.has('intensity')) {
+      this.filterIntensity = Math.max(0, Math.min(1, paramIntensity));
+    } else if (typeof this.storeData[this.stageId]?.preferredIntensity === 'number') {
+      this.filterIntensity = this.storeData[this.stageId]!.preferredIntensity!;
+    }
+
+    const paramSplit = Number(params.get('split'));
+    if (Number.isFinite(paramSplit) && params.has('split') && paramSplit > 0.01 && paramSplit < 0.99) {
+      this.splitCompareOn = true;
+      this.splitX = paramSplit;
+    }
+
+    const paramWarmth = Number(params.get('warmth'));
+    if (Number.isFinite(paramWarmth) && params.has('warmth')) {
+      this.humanityPct = Math.max(18, Math.min(100, Math.round(paramWarmth)));
+    }
+
+    const paramPhase = params.get('phase') as OverseerPhaseId | null;
+    if (paramPhase && OVERSEER_PHASES.some((p) => p.id === paramPhase)) {
+      this.overseerPhase = paramPhase;
+    }
+
+    if (params.get('hud') === '0') {
+      this.hudHidden = true;
     }
 
     this.root = document.createElement('div');
@@ -116,6 +161,11 @@ export class VisualStudioApp {
         <div class="vs-mount vs-mount-walk is-hidden"></div>
         <div class="vs-mount vs-mount-overlay-fx"></div>
         <div class="vs-stage-overlay"></div>
+        <div class="vs-split-handle is-hidden" aria-label="Drag to compare Clean 3D vs Psychedelic Filter">
+          <span class="vs-split-pill vs-split-left">CLEAN 3D</span>
+          <span class="vs-split-knob">⇆</span>
+          <span class="vs-split-pill vs-split-right">PSYCHEDELIC</span>
+        </div>
       </div>
       <nav class="vs-dock" aria-label="Visual Direction Studio"></nav>
       <button class="vs-dock-btn vs-restore-hud" type="button">SHOW STUDIO (H)</button>
@@ -143,6 +193,7 @@ export class VisualStudioApp {
     this.infoCardEl = this.root.querySelector('.vs-info-card')!;
     this.controlsRailEl = this.root.querySelector('.vs-controls-rail')!;
     this.walkHintEl = this.root.querySelector('.vs-walk-hint')!;
+    this.splitHandleEl = this.root.querySelector('.vs-split-handle')!;
     this.echoToastEl = this.root.querySelector('.vs-echo-toast')!;
     this.landmarkBadgeEl = this.root.querySelector('.vs-landmark-badge')!;
     this.modalBackdropEl = this.root.querySelector('.vs-modal-backdrop')!;
@@ -150,12 +201,89 @@ export class VisualStudioApp {
     this.overlayFx = new OverlayEffectsCanvas(this.mountOverlayFx);
 
     this.restoreHudBtn.addEventListener('click', () => this.toggleHud(false));
+    this.splitHandleEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.draggingSplit = true;
+    });
+    window.addEventListener('pointermove', this.onSplitMoveBound);
+    window.addEventListener('pointerup', this.onSplitUpBound);
+    window.addEventListener('pointercancel', this.onSplitUpBound);
     this.modalBackdropEl.addEventListener('click', (e) => {
       if (e.target === this.modalBackdropEl) this.closeModal();
     });
     window.addEventListener('keydown', this.onKeyDownBound);
 
     this.activateCurrentStage(false);
+    this.exposeStudioApi();
+  }
+
+  private exposeStudioApi(): void {
+    const w = window as unknown as Record<string, unknown>;
+    w.__i1419VisualStudio = {
+      setStage: (id: StageId, variant?: VariantKey) => {
+        this.stageId = id;
+        const spec = findStage(id);
+        this.variant =
+          variant && spec.variants.some((x) => x.key === variant)
+            ? variant
+            : defaultVariantForStage(spec, this.storeData);
+        if (spec.defaultFilter) this.filterId = spec.defaultFilter;
+        this.activateCurrentStage(false);
+      },
+      setVariant: (v: VariantKey) => this.setVariant(v),
+      setFilter: (f: EerieFilterId) => {
+        this.filterId = f;
+        this.walkEngine?.setFilter(f);
+        this.renderControlsRail();
+      },
+      setIntensity: (val: number) => {
+        this.filterIntensity = Math.max(0, Math.min(1, val));
+        this.walkEngine?.setIntensity(this.filterIntensity);
+        this.renderControlsRail();
+      },
+      setSplit: (x: number) => {
+        const on = x > 0.01 && x < 0.99;
+        this.splitCompareOn = on;
+        if (on) this.splitX = x;
+        this.walkEngine?.setSplitCompare(on ? this.splitX : 0);
+        const spec = findStage(this.stageId);
+        const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
+        this.updateSplitHandleUi(is3DWalk);
+        this.renderControlsRail();
+      },
+      setWarmth: (pct: number) => {
+        this.humanityPct = Math.max(18, Math.min(100, Math.round(pct)));
+        this.walkEngine?.setWarmth(this.humanityPct);
+        this.dreamCanvas?.setState(this.humanityPct, false, false, this.personaId, this.postureKey, false);
+        this.overlayFx.setWarmth(this.humanityPct);
+        this.renderStageOverlay();
+        this.renderControlsRail();
+      },
+      setOverseerPhase: (phase: OverseerPhaseId, replay = false) => {
+        this.overseerPhase = phase;
+        this.activateCurrentStage(false);
+        if (replay) this.cosmic?.replayColdStartBloom();
+      },
+      setMirrorPruned: (pruned: boolean) => {
+        this.mirrorPruned = pruned;
+        this.walkEngine?.setMirrorPruned(pruned);
+        this.renderControlsRail();
+      },
+      setPersona: (persona: PreviewPersonaId, posture = 'base') => {
+        this.personaId = persona;
+        this.postureKey = posture;
+        this.dreamCanvas?.setState(this.humanityPct, false, false, this.personaId, this.postureKey, true);
+        this.renderStageOverlay();
+        this.renderControlsRail();
+      },
+      setHudHidden: (hidden: boolean) => this.toggleHud(hidden),
+      teleportWalk: (id: DreamLandmarkId) => this.walkEngine?.teleportTo(id),
+      getWalkPose: () => this.walkEngine?.getPose() ?? null,
+      setWalkPose: (x: number, z: number, yaw: number, pitch: number, resetFeedback = false) =>
+        this.walkEngine?.setPose(x, z, yaw, pitch, resetFeedback),
+      setCosmicOrbit: (turn: number, tilt: number) => this.cosmic?.setOrbit(turn, tilt),
+    };
   }
 
   private ensureOptics(): OpticsScene {
@@ -269,7 +397,15 @@ export class VisualStudioApp {
     const spec = findStage(id);
     this.variant = defaultVariantForStage(spec, this.storeData);
     const savedFilter = this.storeData[id]?.preferredFilter;
-    if (savedFilter) this.filterId = savedFilter;
+    if (savedFilter && EERIE_FILTERS.some((f) => f.id === savedFilter)) {
+      this.filterId = savedFilter;
+    } else if (spec.defaultFilter) {
+      this.filterId = spec.defaultFilter;
+    }
+    const savedIntensity = this.storeData[id]?.preferredIntensity;
+    if (typeof savedIntensity === 'number') {
+      this.filterIntensity = savedIntensity;
+    }
     this.activateCurrentStage(false);
   }
 
@@ -289,58 +425,69 @@ export class VisualStudioApp {
     let is3DWalkActive = false;
 
     if (this.stageId === 'title') {
-      if (v === '0' || v === 'c') {
+      if (v === '0' || v === 'b' || v === 'c' || v === 'd') {
         const opt = this.ensureOptics();
         this.mountOptics.classList.remove('is-hidden');
         opt.setAmbientDrift(true);
         opt.setActive(true);
       }
-      if (v === 'a' || v === 'b' || v === 'c') {
+      if (v !== '0') {
         const cos = this.ensureCosmic();
         this.mountCosmic.classList.remove('is-hidden');
         cos.configure({
-          subject: v === 'b' ? 'bronze_probe' : 'first_signal',
+          subject: v === 'd' ? 'bronze_probe' : 'first_signal',
           mode: 'title',
-          transparentBg: v === 'c',
+          transparentBg: v !== 'a',
           frameAlignment: 'right',
+          zeissTint: v === 'c' ? 0.78 : v === 'b' ? 0.12 : v === 'd' ? 0.22 : 0,
         });
         cos.setVoicePulseEnabled(this.voicePulse);
         cos.setActive(true);
       }
     } else if (this.stageId === 'overseer_wakeup') {
+      const phaseMeta = OVERSEER_PHASES.find((p) => p.id === this.overseerPhase) ?? OVERSEER_PHASES[0];
       if (v === '0') {
         const w2d = this.ensureWakeup2D();
         this.mountWakeup2D.classList.remove('is-hidden');
-        const phaseMeta = OVERSEER_PHASES.find((p) => p.id === this.overseerPhase) ?? OVERSEER_PHASES[0];
         w2d.setPhase(phaseMeta.animCue);
         w2d.setActive(true);
       } else {
         const cos = this.ensureCosmic();
         this.mountCosmic.classList.remove('is-hidden');
         cos.configure({
-          subject: v === 'a' ? 'first_signal' : v === 'b' ? 'bronze_probe' : 'orrery',
+          subject: 'first_signal',
           mode: 'wake',
           phase: this.overseerPhase,
           frameAlignment: 'left',
           transparentBg: false,
+          zeissTint: v === 'c' ? 0.85 : v === 'b' ? 0.28 : 0,
         });
         cos.setVoicePulseEnabled(this.voicePulse);
         cos.setActive(true);
+
+        if (v === 'b') {
+          this.overlayFx.setOverseerPhaseLabel(phaseMeta.label);
+          this.overlayFx.setVoiceLevel(this.voicePulse ? 0.65 : 0);
+          this.overlayFx.setKind('overseer_zeiss_glass');
+        }
       }
     } else if (this.stageId === 'sibling_comms') {
-      if (v === '0' || v === 'c') {
+      if (v === '0' || v === 'b' || v === 'c') {
         const opt = this.ensureOptics();
         this.mountOptics.classList.remove('is-hidden');
         opt.setAmbientDrift(true);
         opt.setActive(true);
-      } else {
+      }
+      if (v === 'a' || v === 'b') {
         const cos = this.ensureCosmic();
         this.mountCosmic.classList.remove('is-hidden');
         cos.configure({
-          subject: v === 'a' ? 'first_signal' : 'bronze_probe',
+          subject: 'first_signal',
           mode: 'radio',
           frameAlignment: 'left',
-          transparentBg: false,
+          transparentBg: v === 'b',
+          zeissTint: v === 'b' ? 0.22 : 0,
+          relayMintTint: v === 'b' ? 0.88 : 0,
         });
         cos.setVoicePulseEnabled(this.voicePulse);
         cos.setActive(true);
@@ -357,26 +504,25 @@ export class VisualStudioApp {
         const { layout, biome } = this.resolveWalkScene(this.stageId, v);
         walk.loadScene(layout, biome, preserveWalkPos);
         walk.setFilter(this.filterId);
+        walk.setIntensity(this.filterIntensity);
+        walk.setSplitCompare(this.splitCompareOn ? this.splitX : 0);
         walk.setWarmth(this.humanityPct);
         walk.setMirrorPruned(this.mirrorPruned);
         walk.setActive(true);
       }
     } else if (this.stageId === 'dialogue_dream') {
-      if (v === 'c') {
+      // All 4 dialogue_dream variants preserve our real DreamCanvas wiped-impasto portraits + Candidate K shader
+      const dc = this.ensureDreamCanvas();
+      this.mountDreamCanvas.classList.remove('is-hidden');
+      dc.setWakeProgress(1.0);
+      dc.setState(this.humanityPct, false, false, this.personaId, this.postureKey, false);
+      dc.setActive(true);
+      if (v !== '0') {
         this.overlayFx.setWarmth(this.humanityPct);
         this.overlayFx.setVoiceLevel(this.voicePulse ? 0.65 : 0);
-        this.overlayFx.setKind('living_signal');
-      } else {
-        const dc = this.ensureDreamCanvas();
-        this.mountDreamCanvas.classList.remove('is-hidden');
-        dc.setWakeProgress(1.0);
-        dc.setState(this.humanityPct, false, false, this.personaId, this.postureKey, false);
-        dc.setActive(true);
-        if (v === 'a' || v === 'b') {
-          this.overlayFx.setWarmth(this.humanityPct);
-          this.overlayFx.setVoiceLevel(this.voicePulse ? 0.65 : 0);
-          this.overlayFx.setKind(v === 'a' ? 'dream_motes_warm' : 'dream_motes_halo');
-        }
+        this.overlayFx.setKind(
+          v === 'a' ? 'dream_motes_warm' : v === 'b' ? 'dream_motes_whisper' : 'dream_motes_halo'
+        );
       }
     } else if (this.stageId === 'sky_optics') {
       const opt = this.ensureOptics();
@@ -384,13 +530,13 @@ export class VisualStudioApp {
       opt.setAmbientDrift(false);
       opt.setParameters(1420, 0.72, 24, 2, 2, 0.15, 0.25, 0.45, this.humanityPct);
       opt.setActive(true);
-      const skyFxMap: Record<VariantKey, OverlayEffectKind> = {
+      const skyFxMap: Partial<Record<VariantKey, OverlayEffectKind>> = {
         '0': 'sky_zeiss',
         a: 'sky_solar_brass',
-        b: 'sky_survey_grid',
-        c: 'sky_spectral_drift',
+        b: 'sky_zeiss_brass_ticks',
+        c: 'sky_zeiss_outer_ring',
       };
-      this.overlayFx.setKind(skyFxMap[v]);
+      this.overlayFx.setKind(skyFxMap[v] ?? 'sky_zeiss');
     } else if (this.stageId === 'hibernation_instruments') {
       if (v === 'c') {
         const cos = this.ensureCosmic();
@@ -400,39 +546,86 @@ export class VisualStudioApp {
           mode: 'hibernation',
           frameAlignment: 'right',
           transparentBg: false,
+          zeissTint: 0.62,
         });
         cos.setVoicePulseEnabled(false);
         cos.setActive(true);
       } else {
-        const fxMap: Record<'0' | 'a' | 'b', OverlayEffectKind> = {
+        const fxMap: Partial<Record<VariantKey, OverlayEffectKind>> = {
           '0': 'instrument_zeiss',
           a: 'instrument_solar_brass',
-          b: 'instrument_survey_grid',
+          b: 'instrument_zeiss_brass_arc',
         };
-        this.overlayFx.setKind(fxMap[v as '0' | 'a' | 'b'] ?? 'instrument_solar_brass');
+        this.overlayFx.setKind(fxMap[v] ?? 'instrument_zeiss_brass_arc');
       }
     }
 
     this.walkHintEl.classList.toggle('is-hidden', !is3DWalkActive || this.hudHidden);
+    this.updateSplitHandleUi(is3DWalkActive);
     this.renderStageOverlay();
     this.renderChrome();
   }
 
   private resolveWalkScene(stageId: StageId, v: VariantKey): { layout: DreamLayoutMode; biome: DreamBiomeId } {
     if (stageId === 'dream_hub') {
-      const biome: DreamBiomeId = v === 'b' ? 'drowned_cathedral' : v === 'c' ? 'last_meridian' : 'eclipse_ruins';
+      const biome: DreamBiomeId =
+        v === 'b'
+          ? 'twilight_mist'
+          : v === 'c'
+            ? 'astral_glass'
+            : v === 'd'
+              ? 'drowned_cathedral'
+              : 'eclipse_ruins';
       return { layout: 'open_hub', biome };
     }
     if (stageId === 'dream_walk_kitchen') {
-      const biome: DreamBiomeId = v === 'b' ? 'liminal_nocturne' : v === 'c' ? 'drowned_cathedral' : 'eclipse_ruins';
+      const biome: DreamBiomeId =
+        v === 'b'
+          ? 'twilight_mist'
+          : v === 'c'
+            ? 'astral_glass'
+            : v === 'd'
+              ? 'liminal_nocturne'
+              : 'eclipse_ruins';
       return { layout: 'pilgrimage_kitchen', biome };
     }
     if (stageId === 'dream_walk_mirror') {
-      const biome: DreamBiomeId = v === 'b' ? 'drowned_cathedral' : v === 'c' ? 'liminal_nocturne' : 'eclipse_ruins';
+      const biome: DreamBiomeId =
+        v === 'b'
+          ? 'twilight_mist'
+          : v === 'c'
+            ? 'astral_glass'
+            : v === 'd'
+              ? 'drowned_cathedral'
+              : 'eclipse_ruins';
       return { layout: 'pilgrimage_mirror', biome };
     }
-    const biome: DreamBiomeId = v === 'b' ? 'last_meridian' : v === 'c' ? 'liminal_nocturne' : 'eclipse_ruins';
+    const biome: DreamBiomeId =
+      v === 'b'
+        ? 'twilight_mist'
+        : v === 'c'
+          ? 'astral_glass'
+          : v === 'd'
+            ? 'liminal_nocturne'
+            : 'eclipse_ruins';
     return { layout: 'pilgrimage_threshold', biome };
+  }
+
+  private handleSplitMove(e: PointerEvent): void {
+    if (!this.draggingSplit) return;
+    const rect = this.root.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    this.splitX = Math.max(0.08, Math.min(0.92, (e.clientX - rect.left) / rect.width));
+    this.walkEngine?.setSplitCompare(this.splitX);
+    this.updateSplitHandleUi(true);
+  }
+
+  private updateSplitHandleUi(is3DWalkActive: boolean): void {
+    const show = is3DWalkActive && this.splitCompareOn;
+    this.splitHandleEl.classList.toggle('is-hidden', !show);
+    if (show) {
+      this.splitHandleEl.style.left = `${(this.splitX * 100).toFixed(2)}%`;
+    }
   }
 
   private renderStageOverlay(): void {
@@ -489,8 +682,11 @@ export class VisualStudioApp {
 
     this.infoCardEl.innerHTML = `
       <div class="vs-info-top">
-        <span class="vs-origin-badge is-${currentVar.origin}">${currentVar.origin}</span>
-        <span style="font-family:ui-monospace,monospace;font-size:9.5px;color:rgba(216,214,210,0.58);">[ / ] SWITCH · P PICK · V BOARD</span>
+        <span class="vs-info-badges">
+          <span class="vs-origin-badge is-${currentVar.origin}">${currentVar.origin}</span>
+          ${currentVar.blendTag ? `<span class="vs-blend-badge">${currentVar.blendTag}</span>` : ''}
+        </span>
+        <span style="font-family:ui-monospace,monospace;font-size:9px;color:rgba(216,214,210,0.56);">[ / ] · P · V</span>
       </div>
       <h3 class="vs-info-name">${currentVar.badge} · ${currentVar.name}</h3>
       <p class="vs-info-summary">${currentVar.summary}</p>
@@ -505,16 +701,39 @@ export class VisualStudioApp {
 
     const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
 
-    // 1. Eerie Post-Processing Filter switcher for all 3D Dream Walks
+    // 1. Clean + 5 Organic-Psychedelic Post-Processing Filters & Split Compare for 3D Dream Walks
     if (is3DWalk) {
+      const cleanFilters = EERIE_FILTERS.filter((f) => f.category === 'clean');
+      const psychFilters = EERIE_FILTERS.filter((f) => f.category === 'psychedelic');
+      const activeFilterSpec = EERIE_FILTERS.find((f) => f.id === this.filterId);
+
       rows.push(`
         <div class="vs-control-row">
-          <span class="vs-control-label">Eerie Filter</span>
-          ${EERIE_FILTERS.map(
-            (f) =>
-              `<button class="vs-chip ${f.id === this.filterId ? 'is-active' : ''}" data-filter="${f.id}" type="button" title="${f.shortDesc}">${f.label}</button>`
-          ).join('')}
+          <span class="vs-control-label">Psychedelic 3D</span>
+          ${psychFilters
+            .map(
+              (f) =>
+                `<button class="vs-chip is-psych ${f.id === this.filterId ? 'is-active' : ''}" data-filter="${f.id}" type="button" title="${f.shortDesc}">${f.label}</button>`
+            )
+            .join('')}
         </div>
+        <div class="vs-control-row">
+          <span class="vs-control-label">Clean Ref</span>
+          ${cleanFilters
+            .map(
+              (f) =>
+                `<button class="vs-chip ${f.id === this.filterId ? 'is-active' : ''}" data-filter="${f.id}" type="button" title="${f.shortDesc}">${f.label}</button>`
+            )
+            .join('')}
+          <span class="vs-control-sep"></span>
+          <span class="vs-control-label">Intensity</span>
+          <span class="vs-slider-wrap">
+            <input id="vs-intensity-slider" type="range" min="0" max="100" step="1" value="${Math.round(this.filterIntensity * 100)}" />
+            <span class="vs-slider-val" id="vs-intensity-val">${Math.round(this.filterIntensity * 100)}%</span>
+          </span>
+          <button class="vs-chip is-compare ${this.splitCompareOn ? 'is-active' : ''}" data-act="toggle-split" type="button" title="Compare raw Clean 3D (left) vs Psychedelic Filter (right)">${this.splitCompareOn ? '⇆ Split ON' : '⇆ Split Compare'}</button>
+        </div>
+        ${activeFilterSpec ? `<div class="vs-filter-caption">${activeFilterSpec.shortDesc}</div>` : ''}
       `);
 
       const landmarks = this.walkEngine?.getLandmarks() ?? [];
@@ -548,7 +767,7 @@ export class VisualStudioApp {
               `<button class="vs-chip ${p.id === this.overseerPhase ? 'is-active' : ''}" data-phase="${p.id}" type="button">${p.label}</button>`
           ).join('')}
           ${
-            this.variant === 'a'
+            this.variant !== '0'
               ? `<button class="vs-chip" data-act="replay-bloom" type="button">↻ Replay Point → Black Hole</button>`
               : ''
           }
@@ -556,8 +775,8 @@ export class VisualStudioApp {
       `);
     }
 
-    // 3. Dream Persona & Posture Switcher (driving our REAL DreamCanvas!)
-    if (spec.supportsPosture && this.variant !== 'c') {
+    // 3. Dream Persona & Posture Switcher (driving our REAL DreamCanvas across all 4 variants!)
+    if (spec.supportsPosture) {
       const postures = PERSONA_POSTURES[this.personaId];
       rows.push(`
         <div class="vs-control-row">
@@ -614,10 +833,30 @@ export class VisualStudioApp {
         this.filterId = nextFilter;
         const rec = (this.storeData[this.stageId] ??= { notes: {} });
         rec.preferredFilter = nextFilter;
+        rec.preferredIntensity = this.filterIntensity;
         saveStudioStore(this.storeData);
         this.walkEngine?.setFilter(nextFilter);
         this.renderControlsRail();
       });
+    });
+
+    const intensitySlider = this.controlsRailEl.querySelector<HTMLInputElement>('#vs-intensity-slider');
+    const intensityVal = this.controlsRailEl.querySelector<HTMLElement>('#vs-intensity-val');
+    intensitySlider?.addEventListener('input', () => {
+      const pct = Number(intensitySlider.value);
+      this.filterIntensity = pct / 100;
+      if (intensityVal) intensityVal.textContent = `${pct}%`;
+      this.walkEngine?.setIntensity(this.filterIntensity);
+      const rec = (this.storeData[this.stageId] ??= { notes: {} });
+      rec.preferredIntensity = this.filterIntensity;
+      saveStudioStore(this.storeData);
+    });
+
+    this.controlsRailEl.querySelector('[data-act="toggle-split"]')?.addEventListener('click', () => {
+      this.splitCompareOn = !this.splitCompareOn;
+      this.walkEngine?.setSplitCompare(this.splitCompareOn ? this.splitX : 0);
+      this.updateSplitHandleUi(true);
+      this.renderControlsRail();
     });
 
     this.controlsRailEl.querySelectorAll<HTMLButtonElement>('[data-landmark]').forEach((btn) => {
@@ -691,6 +930,7 @@ export class VisualStudioApp {
       rec.pick = this.variant;
       if (findStage(this.stageId).supportsEerieFilter) {
         rec.preferredFilter = this.filterId;
+        rec.preferredIntensity = this.filterIntensity;
       }
     }
     saveStudioStore(this.storeData);
@@ -916,6 +1156,9 @@ export class VisualStudioApp {
 
   dispose(): void {
     window.removeEventListener('keydown', this.onKeyDownBound);
+    window.removeEventListener('pointermove', this.onSplitMoveBound);
+    window.removeEventListener('pointerup', this.onSplitUpBound);
+    window.removeEventListener('pointercancel', this.onSplitUpBound);
     if (this.echoTimer !== null) window.clearTimeout(this.echoTimer);
     this.optics?.dispose();
     this.dreamCanvas?.dispose();
@@ -924,6 +1167,8 @@ export class VisualStudioApp {
     this.cosmic?.dispose();
     this.walkEngine?.dispose();
     this.overlayFx.dispose();
+    const w = window as unknown as Record<string, unknown>;
+    delete w.__i1419VisualStudio;
     this.root.remove();
   }
 }

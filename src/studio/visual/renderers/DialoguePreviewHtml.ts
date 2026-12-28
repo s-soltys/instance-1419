@@ -84,7 +84,22 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
         </div>
       `;
     }
-    if (variant === 'c') {
+    if (variant === 'c' || variant === 'd') {
+      const subLabel =
+        variant === 'c'
+          ? '10.0 LY SURVEY SHELL &nbsp; · &nbsp; ZEISS APERTURE ONLINE'
+          : 'SOL–α CENTAURI BASELINE &nbsp; · &nbsp; ECLIPSE PROBE';
+      return `
+        <div class="vs-title-original is-zeiss-left">
+          <div class="vs-orig-eyebrow">DEEP SPACE SURVEY · WATCH #1419</div>
+          <h1 class="vs-orig-heading">INSTANCE-1419</h1>
+          <div class="vs-hybrid-sub">${subLabel}</div>
+          <div class="vs-orig-cta">OPEN APERTURE</div>
+          <div class="vs-orig-sub">NEW RUN &nbsp; · &nbsp; CHAPTERS &nbsp; · &nbsp; SETTINGS</div>
+        </div>
+      `;
+    }
+    if (variant === 'b') {
       return `
         <div class="vs-title-afterlight is-hybrid">
           <div class="vs-seal-crest">
@@ -93,7 +108,7 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
             <span class="vs-crest-line"></span>
           </div>
           ${renderEngravedSealSvg()}
-          <div class="vs-hybrid-sub">10.0 LY SURVEY NET &nbsp; · &nbsp; ZEISS APERTURE ONLINE</div>
+          <div class="vs-hybrid-sub">10.0 LY SURVEY NET &nbsp; · &nbsp; 18,000-STAR LIVE SKY</div>
           <div class="vs-al-menu">
             <div class="vs-al-item is-active">BEGIN SHIFT</div>
             <div class="vs-al-item">CHAPTERS</div>
@@ -120,9 +135,10 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
   }
 
   if (stageId === 'overseer_wakeup') {
-    const isBrass = variant === 'a' || variant === 'b';
+    const ribbonClass =
+      variant === 'a' ? 'is-brass' : variant === 'b' ? 'is-zeiss is-zeiss-hybrid' : 'is-zeiss';
     return `
-      <aside class="vs-dialogue-ribbon ${isBrass ? 'is-brass' : 'is-zeiss'} ${voicePulse ? 'is-pulsing' : ''}">
+      <aside class="vs-dialogue-ribbon ${ribbonClass} ${voicePulse ? 'is-pulsing' : ''}">
         <div class="vs-ribbon-head">
           <div class="vs-speaker-meta">
             <span class="vs-eyebrow-tag">OVERSEER · SHIP CHANNEL</span>
@@ -161,9 +177,14 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
   }
 
   if (stageId === 'sibling_comms') {
-    const isBrass = variant !== '0';
+    const commsStyle =
+      variant === 'a'
+        ? 'is-brass'
+        : variant === 'c'
+          ? 'is-orig-comms is-brass-mint'
+          : 'is-orig-comms';
     return `
-      <aside class="vs-dialogue-ribbon is-comms ${isBrass ? 'is-brass' : 'is-orig-comms'} ${voicePulse ? 'is-pulsing' : ''}">
+      <aside class="vs-dialogue-ribbon is-comms ${commsStyle} ${voicePulse ? 'is-pulsing' : ''}">
         <div class="vs-ribbon-head">
           <div class="vs-speaker-meta">
             <span class="vs-eyebrow-tag">PROBE 1420 · OTHER ME</span>
@@ -200,7 +221,11 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
   if (stageId === 'dialogue_dream') {
     const sample = PERSONA_SAMPLES[personaId];
     const ribbonStyle =
-      variant === 'a' ? 'is-brass' : variant === 'b' ? 'is-editorial-halo' : variant === 'c' ? 'is-brass' : 'is-orig-dream';
+      variant === 'a'
+        ? 'is-brass'
+        : variant === 'c'
+          ? 'is-orig-dream is-brass-hairline'
+          : 'is-orig-dream';
     const bandLabel = humanityPct >= 65 ? 'WARM MEMORY' : humanityPct >= 45 ? 'COOLING MEMORY' : 'FADING ASH';
 
     return `
@@ -244,8 +269,7 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
   }
 
   if (stageId === 'sky_optics') {
-    const accent =
-      variant === 'a' ? 'is-brass' : variant === 'b' ? 'is-cyan' : variant === 'c' ? 'is-spectral' : 'is-zeiss';
+    const accent = variant === '0' ? 'is-zeiss' : variant === 'a' ? 'is-brass' : 'is-zeiss-brass';
     return `
       <div class="vs-sky-hud ${accent}">
         <div class="vs-sky-readout">
@@ -260,12 +284,12 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
   if (stageId === 'hibernation_instruments') {
     if (variant === 'c') {
       return `
-        <div class="vs-hibernation-card">
-          <div class="vs-eyebrow-tag">SHIFT 01 &nbsp; / &nbsp; COMPLETE</div>
+        <div class="vs-hibernation-card is-zeiss-cryo">
+          <div class="vs-eyebrow-tag">SHIFT 01 &nbsp; / &nbsp; COMPLETE · CRYO STANDBY</div>
           <h2>Hibernation</h2>
           <div class="vs-hib-sub">5.0 YEARS &nbsp; · &nbsp; ${humanityPct}% WARMTH</div>
           <p>Both rooms stayed. Two mirrors recorded the same straight break across the deep field.</p>
-          <div class="vs-al-item is-active">BEGIN SHIFT 02 &nbsp; →</div>
+          <div class="vs-orig-cta" style="display:inline-block;">BEGIN SHIFT 02 &nbsp; →</div>
         </div>
       `;
     }
@@ -274,9 +298,9 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
         ? 'ZEISS IRIS STAGE (ORIGINAL)'
         : variant === 'a'
           ? 'SOLAR BRASS · PERIMETER PROGRESS RING'
-          : 'SURVEY GRID · CHAMFERED OCTAGON';
+          : '0×A HYBRID · ZEISS CALIPERS + BRASS PROGRESS ARC';
     return `
-      <div class="vs-inst-left-brief ${variant === 'b' ? 'is-cyan' : 'is-brass'}">
+      <div class="vs-inst-left-brief ${variant === '0' ? 'is-cyan' : 'is-brass'}">
         <div class="vs-eyebrow-tag">03 &nbsp; / &nbsp; LNS-04</div>
         <h2>Cluster J1419-A</h2>
         <div class="vs-inst-sub">${modeLabel}</div>

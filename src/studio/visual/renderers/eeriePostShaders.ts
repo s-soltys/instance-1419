@@ -1,9 +1,4 @@
-/**
- * Custom GLSL shaders for the Visual Direction Studio's 3D Dream Walks:
- * 1. World-space animated reflective water (layered over Three.js Reflector) with Fresnel & rain ripples.
- * 2. 6-Preset Eerie Post-Processing Filter Stack (including H%-reactive Candidate-K Memory Ash).
- */
-
+/** Linear Dream Walk passes. Only the final display blit applies the renderer's output transform. */
 export const DREAM_WATER_VERTEX = /* glsl */ `
 uniform mat4 textureMatrix;
 varying vec4 vProjected;
@@ -17,27 +12,16 @@ void main() {
 }
 `;
 
-export const DREAM_WATER_FRAGMENT = /* glsl */ `
-precision highp float;
-
-uniform sampler2D tDiffuse;
-uniform float uTime;
-uniform float uRain;       // 0..1 raindrop ring ripples (active in Liminal Nocturne)
-uniform float uWarmth;     // 0..1
-uniform vec3 uWaterTint;
-uniform vec3 uWaterGlow;
-uniform vec3 uFogColor;
-uniform float uFogDensity;
-
-varying vec4 vProjected;
-varying vec3 vWorldPos;
-
+const HASH = /* glsl */ `
 float hash21(vec2 p) {
   vec3 q = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
   q += dot(q, q.yzx + 33.33);
   return fract((q.x + q.y) * q.z);
 }
+`;
 
+const NOISE = /* glsl */ `
+${HASH}
 float vnoise(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
@@ -48,6 +32,31 @@ float vnoise(vec2 p) {
     f.y
   );
 }
+
+vec3 nacre(float phase) {
+  vec3 film = 0.5 + 0.5 * cos(6.283185 * (phase + vec3(0.0, 0.33, 0.67)));
+  vec3 gold = vec3(1.12, 0.78, 0.43), sea = vec3(0.48, 0.89, 0.90), rose = vec3(0.94, 0.55, 0.97);
+  return (gold * film.r + sea * film.g + rose * film.b) / 1.5;
+}
+`;
+
+export const DREAM_WATER_FRAGMENT = /* glsl */ `
+precision highp float;
+
+uniform sampler2D tDiffuse;
+uniform float uTime;
+uniform float uRain;       // 0..1 raindrop ring ripples (active in Liminal Nocturne)
+uniform float uWarmth;     // 0..1
+uniform float uDreamSheen;
+uniform vec3 uWaterTint;
+uniform vec3 uWaterGlow;
+uniform vec3 uFogColor;
+uniform float uFogDensity;
+
+varying vec4 vProjected;
+varying vec3 vWorldPos;
+
+${NOISE}
 
 // Procedural expanding raindrop rings in world XZ coordinates
 float rainRipples(vec2 xz, float t) {
@@ -94,6 +103,10 @@ void main() {
   vec3 col = mix(abyss, refl * uWaterTint * (0.82 + 0.34 * nB), fresnel);
   col += gleam * refl * 0.42 + uWaterGlow * rain * 0.36;
 
+  float crest = smoothstep(0.52, 0.94, nB * 0.72 + nC * 0.28 + rain * 0.12);
+  vec3 pearl = nacre(ndotv * 1.7 + nA + 0.33 * nB + 0.06 * t);
+  col += pearl * (0.055 + 0.24 * refl) * crest * fresnel * uDreamSheen * distAtten;
+
   // Exponential distance fog matching the 3D scene FogExp2
   float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
   col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
@@ -110,218 +123,376 @@ void main() {
 }
 `;
 
-/**
- * 6-Preset Eerie Post-Processing Pass:
- * uFilterMode:
- *   0 = Filmic Clean
- *   1 = Nocturne Halation
- *   2 = Submerged Glass
- *   3 = Memory Ash (H%-Reactive Candidate-K Contours + Isotropic Ash)
- *   4 = Solarized Eclipse
- *   5 = Liminal Static
- */
 export const EERIE_POST_FRAGMENT = /* glsl */ `
 precision highp float;
-
 varying vec2 vUv;
-
 uniform sampler2D uFrame;
+uniform sampler2D uDepth;
+uniform sampler2D uPrevFrame;
 uniform float uTime;
-uniform float uFilterMode;   // 0..5
-uniform float uWarmth;       // 0..1 (from H% slider)
-uniform float uApproach;     // 0..1 proximity bloom near a shrine
-uniform float uBiomeMood;    // 0 = eclipse, 1 = cathedral, 2 = nocturne, 3 = meridian
+uniform float uFilterMode;
+uniform float uIntensity;
+uniform float uWarmth;
+uniform float uApproach;
+uniform float uBiomeMood;
+uniform float uMotion;
+uniform float uNear;
+uniform float uFar;
+uniform mat4 uInvProjection;
+uniform mat4 uCameraWorld;
+uniform vec3 uCameraPos;
 uniform vec2 uResolution;
 
-float luma(vec3 c) {
-  return dot(c, vec3(0.299, 0.587, 0.114));
+${NOISE}
+vec2 px;
+float periphery, strength;
+float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+vec3 scene(vec2 uv) { return texture2D(uFrame, clamp(uv, 0.0, 1.0)).rgb; }
+vec2 spiral(int i) {
+  float a = float(i) * 2.399963;
+  return vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 8.0);
+}
+float fbm(vec2 p) {
+  mat2 octave = mat2(1.64, -1.23, 1.23, 1.64);
+  return 0.56 * vnoise(p) + 0.29 * vnoise(octave * p + 9.1) + 0.15 * vnoise(octave * octave * p - 4.7);
 }
 
-float hash21(vec2 p) {
-  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-  p3 += dot(p3, p3.yzx + 33.33);
-  return fract((p3.x + p3.y) * p3.z);
+// Analytic curl of a bicubic value-noise potential, continuous across cell boundaries.
+vec2 curl(vec2 p) {
+  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  float a = hash21(i), b = hash21(i + vec2(1,0)), c = hash21(i + vec2(0,1)), d = hash21(i + 1.0);
+  vec2 g = 6.0 * f * (1.0 - f) * (vec2(b - a, c - a) + (a - b - c + d) * u.yx);
+  return vec2(g.y, -g.x);
 }
 
-float vnoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
-    f.y
-  );
+struct Surface {
+  vec3 worldPos, front;
+  float linearDepth, viewDist, solid, rim, vapor;
+  vec2 field;
+};
+// Opposed taps from the soft centre to the outer reach of the halo.
+const vec2 disk[6] = vec2[6](vec2(0.31, 0.12), vec2(-0.15, 0.41), vec2(0.49, 0.47),
+                            vec2(-0.58, 0.44), vec2(0.94, -0.18), vec2(0.16, 0.98));
+float proximity(vec2 uv) { return 1.0 - texture2D(uDepth, clamp(uv, 0.0, 1.0)).r; }
+float depthAt(vec2 uv) {
+  return uNear * uFar / (uNear + proximity(uv) * (uFar - uNear));
 }
-
-float fbm3(vec2 p) {
-  float v = 0.0;
-  float a = 0.54;
-  mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
-  for (int i = 0; i < 3; i++) {
-    v += a * vnoise(p);
-    p = rot * p * 2.04 + vec2(9.1, 4.7);
-    a *= 0.48;
+Surface surface(int mode) {
+  float rawDepth = texture2D(uDepth, vUv).r;
+  vec4 view = uInvProjection * vec4(vUv * 2.0 - 1.0, rawDepth * 2.0 - 1.0, 1.0);
+  vec3 local = view.xyz / max(view.w, 1e-6);
+  Surface s;
+  s.solid = 1.0 - step(0.9999, rawDepth);
+  s.linearDepth = mix(uFar, -local.z, s.solid);
+  // Limit empty sky to a finite dome for the vapor field.
+  if (rawDepth >= 0.9999) local = view.xyz * (48.0 / max(length(view.xyz), 1e-6));
+  s.worldPos = (uCameraWorld * vec4(local, 1.0)).xyz;
+  s.viewDist = length(s.worldPos - uCameraPos);
+  vec3 vaporPos = mix(uCameraPos, s.worldPos, min(1.0, 48.0 / max(s.viewDist, 0.001)));
+  s.field = vaporPos.xz + vaporPos.y * vec2(0.43, -0.86);
+  s.solid *= 1.0 - smoothstep(34.0, 74.0, s.viewDist);
+  s.front = mix(uCameraPos, s.worldPos, min(1.0, 9.0 / max(s.viewDist, 0.001)));
+  s.rim = s.vapor = 0.0;
+  if (mode == 5) return s;
+  vec2 p = (s.front.xy + s.front.z * vec2(-0.64, 0.32)) * vec2(0.19, 0.40);
+  vec2 drift = uTime * vec2(0.046, -0.067);
+  s.vapor = fbm(p + drift + 0.54 * curl(p * 0.76 - drift));
+  // Reciprocal depth is affine on sloping water. Reject that slope and let
+  // the remaining depth breaks spread equally to both sides of the silhouette.
+  for (int i = 0; i < 6; i++) {
+    vec2 d = disk[i] * px * (3.0 + 2.0 * s.vapor);
+    float a = proximity(vUv + d), b = proximity(vUv - d);
+    float jump = min(abs(a - b), abs(a + b - 2.0 * (1.0 - rawDepth)));
+    s.rim += smoothstep(0.06, 0.54, jump / max(0.003, max(a, b))) * (0.24 - 0.03 * float(i));
   }
-  return v;
+  return s;
+}
+
+// Filter a contour in cycles over its local pixel footprint, fading out subpixel repeats.
+float thread(float phase, float width) {
+  float span = fwidth(phase);
+  float d = abs(fract(phase + 0.5) - 0.5);
+  float core = 1.0 - smoothstep(0.0, width + max(0.008, span), d);
+  return core * (1.0 - smoothstep(0.12, 0.45, span));
+}
+
+vec3 bloom(float radius, out vec3 soft) {
+  vec3 sum = vec3(0.0);
+  soft = vec3(0.0);
+  for (int i = 0; i < 8; i++) {
+    vec3 tap = scene(vUv + spiral(i) * px * radius);
+    sum += tap * smoothstep(0.39, 1.32, luma(tap));
+    soft += tap * 0.125;
+  }
+  return sum * 0.125;
+}
+
+// 0 Filmic Clean and 1 Nocturne Halation
+vec3 filmic(vec3 src, bool night) {
+  vec2 shift = (vUv - 0.5) * periphery * px * (night ? 3.2 : 1.6);
+  vec3 col = vec3(scene(vUv + shift).r, src.g, scene(vUv - shift).b);
+  if (!night) return col;
+  float streak = 0.0;
+  for (int i = 1; i <= 8; i++) {
+    float x = float(i) / 8.0;
+    vec2 d = vec2(x * x * 0.062, 0.0);
+    streak += (max(luma(scene(vUv + d)) - 0.64, 0.0) + max(luma(scene(vUv - d)) - 0.64, 0.0)) * (1.1 - x);
+  }
+  float shade = 1.0 - smoothstep(0.03, 0.69, luma(src));
+  float mist = smoothstep(4.0, 36.0, depthAt(vUv));
+  col *= mix(vec3(1), vec3(0.57, 0.73, 1.08) + mist * vec3(0.05, 0.13, 0.21), shade);
+  return col + streak * vec3(0.033, 0.016, 0.007);
+}
+
+// 2 Oneiric Mikoshi. A gold tide crosses solid surfaces through a nearer violet veil.
+vec3 mikoshi(vec3 src, Surface s, vec3 soft) {
+  float cloud = fbm(s.field * 0.145 + vec2(0.0, uTime * 0.041));
+  float wave = dot(s.worldPos, vec3(0.19, 0.43, -0.34)) + 5.6 * cloud - 0.83 * uTime;
+  float crest = smoothstep(-0.45, 1.0, cos(wave)) * (1.0 - smoothstep(29.0, 53.0, s.viewDist));
+  // Integrate a sinusoidal density along the visible part of the near veil.
+  vec3 axis = vec3(0.16, 0.48, 0.09);
+  float span = 0.5 * dot(s.front - uCameraPos, axis);
+  float phase = dot(uCameraPos, axis) + span + 8.5 * s.vapor + 0.47 * uTime;
+  float swell = smoothstep(-0.12, 0.98, sin(phase) * (abs(span) < 0.001 ? 1.0 : sin(span) / span));
+  float mist = smoothstep(9.0, 37.0, s.viewDist + 9.0 * (cloud - 0.5));
+  vec3 fogged = mix(src, soft, mist * (0.32 + 0.41 * s.solid));
+  float y = luma(fogged), light = smoothstep(0.09, 0.75, y);
+  vec3 violet = vec3(0.38, 0.15, 0.93), gold = mix(vec3(0.95, 0.69, 0.87), vec3(1.0, 0.55, 0.22), uWarmth);
+  vec3 col = mix(y * vec3(0.46, 0.23, 0.85), fogged * vec3(1.21, 0.76, 0.86), 0.48 + 0.52 * light);
+  col *= 1.0 - mist * (0.57 - 0.43 * light);
+  col += gold * light * 0.22 + violet * (0.015 + 0.18 * cloud * cloud) * mist;
+  col += mix(violet, gold, smoothstep(0.37, 0.89, cloud)) * swell * swell * smoothstep(1.0, 15.0, s.viewDist) * 0.15;
+  float tide = (0.034 + 0.20 * cloud * cloud + 0.23 * y) * crest * (0.45 + 0.55 * s.solid);
+  return col + mix(violet, gold, crest) * (tide + s.rim * (0.024 + 0.13 * swell));
+}
+
+// 3 Impasto Reverie. Four overlapping 3x3 sectors share the center pigment.
+vec3 impasto(vec3 src, Surface s) {
+  vec2 flow = curl(s.field * 0.53 + uTime * 0.045) + 0.36 * curl(s.field * 2.1 - uTime * 0.032);
+  float farField = smoothstep(7.0, 32.0, s.viewDist);
+  vec2 eddy = farField * curl(s.field * 0.12 + vec2(s.vapor, -0.048 * uTime));
+  vec2 wet = vUv + px * eddy * (4.8 * strength);
+  src = mix(src, scene(wet), farField);
+  flow += eddy * 0.86;
+  float angle = 0.48 + flow.x + 0.32 * flow.y;
+  vec2 axis = vec2(cos(angle), sin(angle));
+  float reach = 1.3 + 2.4 * periphery + 4.5 * smoothstep(2.0, 23.0, s.viewDist);
+  vec2 stepUV = px * reach * 0.5 * strength * max(1.0, uResolution.y / 580.0);
+  vec3 pigment = src;
+  float best = 1e20;
+  for (int q = 0; q < 4; q++) {
+    vec2 along = axis * (q < 2 ? 1.0 : -1.0);
+    vec2 across = vec2(-axis.y, axis.x) * (q == 0 || q == 2 ? 0.61 : -0.61);
+    vec3 sum = src, sumSq = src * src;
+    for (int i = 1; i < 9; i++) {
+      float x = mod(float(i), 3.0), y = floor(float(i) / 3.0);
+      vec2 stroke = along * x + across * y + (0.09 * flow + 0.16 * eddy) * x * x;
+      vec3 tap = scene(wet + stroke * stepUV);
+      sum += tap;
+      sumSq += tap * tap;
+    }
+    vec3 mean = sum / 9.0;
+    float variance = luma(abs(sumSq / 9.0 - mean * mean));
+    if (variance < best) { best = variance; pigment = mean; }
+  }
+  float y = luma(pigment);
+  vec3 glaze = mix(vec3(0.27, 0.58, 0.94), vec3(1.47, 0.53, 0.24), smoothstep(0.03, 0.34, y));
+  glaze = mix(glaze, vec3(1.38, 0.92, 0.44), smoothstep(0.23, 0.84, y));
+  float ridge = max(s.rim, smoothstep(0.0004, 0.008, best));
+  vec2 fiber = s.field * 85.0 + flow * 2.6;
+  float linen = sin(fiber.x) * sin(fiber.y) * (1.0 - smoothstep(1.0, 3.1, length(fwidth(fiber))));
+  vec3 paint = mix(pigment, y * glaze, 0.48) * (1.0 + 0.057 * linen + 0.07 * flow.y);
+  paint *= 1.0 - vec3(0.23, 0.43, 0.54) * ridge;
+  return paint + vec3(0.24, 0.12, 0.033) * ridge * smoothstep(-0.02, 0.09, dFdy(y) - dFdx(y) + 0.024 * flow.x);
+}
+
+// 4 Opaline Mirage. Refract the view through curved glass, then catch the light
+// in a film whose thickness follows the surface, even as the camera moves.
+vec3 opaline(Surface s, vec3 halo) {
+  vec3 n = cross(dFdx(s.worldPos), dFdy(s.worldPos));
+  vec3 ray = (s.worldPos - uCameraPos) / max(s.viewDist, 1e-5);
+  float grazing = 1.0 - clamp(abs(dot(ray, n)) * inversesqrt(max(dot(n, n), 1e-24)), 0.0, 1.0);
+  float fresnel = grazing * grazing * s.solid * (1.0 - smoothstep(0.04, 0.55, s.rim));
+  float farField = smoothstep(2.0, 23.0, s.viewDist);
+  vec2 lens = (ray.xy + ray.z * vec2(-0.54, 0.27)) * 3.7 + vec2(0.046, -0.07) * uTime;
+  vec2 flow = curl(lens + s.vapor) + 0.68 * sin(lens.yx * 3.1 + 4.0 * s.vapor);
+  vec2 bend = flow * (0.5 + 4.5 * farField + 1.4 * periphery) * strength;
+  vec2 uv = vUv + px * bend;
+  vec2 bow = px * vec2(-bend.y, bend.x) * 0.28;
+  vec3 glass = scene(uv + bow) * vec3(0.68, 0.18, 0.06) + scene(uv) * vec3(0.26, 0.64, 0.26)
+             + scene(uv - bow) * vec3(0.06, 0.18, 0.68);
+  float ripple = fbm(s.field * vec2(0.28, 0.51) + uTime * vec2(-0.036, 0.08));
+  float phase = s.vapor * 1.23 + ripple * (0.13 + 0.52 * s.solid) + 1.17 * fresnel + uTime * 0.047;
+  vec3 film = nacre(phase) * vec3(1.19, 1.31, 1.24);
+  vec3 pearl = film * film * mix(vec3(1), film, 0.48);
+  float caustic = smoothstep(-0.24, 1.0, cos(10.0 * ripple + 5.0 * s.vapor - uTime * 0.27));
+  float light = smoothstep(0.024, 0.44, luma(glass));
+  float sheen = (0.025 + 0.09 * ripple + 0.14 * caustic * caustic) * fresnel + 0.042 * s.rim;
+  sheen += (0.006 + 0.14 * light) * (0.42 + 0.93 * caustic) * farField + 0.36 * luma(halo);
+  return glass * mix(vec3(1), pearl, 0.22 + 0.49 * farField) + pearl * sheen;
+}
+
+// 5 Lucid Palimpsest. The two exposures turn about a common optical center.
+vec2 phantom(float shift, float breath) {
+  vec2 p = (vUv - 0.5) * uResolution;
+  float a = shift * 0.034;
+  p = mat2(cos(a), sin(a), -sin(a), cos(a)) * p * (1.0 + 0.018 * breath * shift);
+  p += uResolution.y * shift * vec2(0.048 + 0.025 * breath, 0.017 * cos(uTime * 0.33));
+  return 0.5 + p * px;
+}
+vec3 palimpsest(vec3 src, Surface s, vec3 halo) {
+  float nearLayer = 1.0 - smoothstep(2.5, 9.0, s.linearDepth);
+  float farLayer = smoothstep(10.0, 27.0, s.linearDepth);
+  float midLayer = 1.0 - nearLayer - farLayer;
+  float breath = sin(uTime * 0.42);
+  float focusDist = mix(7.5, 2.8, uApproach) + 1.4 * breath + (vUv.y - 0.5) * 3.2;
+  float coc = smoothstep(0.6, 12.0, abs(s.linearDepth - focusDist)) * (0.62 + 0.38 * periphery);
+  vec3 bokeh = vec3(0);
+  for (int i = 0; i < 8; i++) bokeh += scene(vUv + spiral(i) * px * 6.5 * coc * strength);
+  vec3 col = mix(src, bokeh * 0.125, coc * 0.82);
+  float drift = (0.41 * nearLayer + 0.84 * midLayer + 1.35 * farLayer) * strength;
+  vec3 rose = scene(phantom(drift, breath)) * vec3(1.0, 0.48, 0.29);
+  vec3 moon = scene(phantom(-0.86 * drift, breath));
+  moon = mix(moon, vec3(luma(moon)), 0.72) * vec3(0.29, 0.41, 1.0);
+  vec3 echo = mix(rose, moon, 0.27 * nearLayer + 0.48 * midLayer + 0.84 * farLayer);
+  float solar = smoothstep(0.38, 1.9, luma(halo)) * (1.0 - smoothstep(0.75, 2.0, luma(src)));
+  return col * vec3(0.87, 0.82, 0.95) + echo * (0.28 + 0.18 * (1.0 - nearLayer)) + vec3(0.46, 0.26, 0.67) * solar;
+}
+
+// 6 Velvet Phosphene. Compress HDR highlights before measuring Candidate K relief.
+float relief(vec2 d) {
+  float y = luma(scene(vUv + d * px));
+  return y / (0.32 + y);
+}
+vec3 phosphene(vec3 src, Surface s) {
+  vec2 grad = vec2(0.0);
+  float y = luma(src), level = 4.0 * y / (0.32 + y);
+  for (int i = 0; i < 6; i++) {
+    vec2 d = disk[i] * (3.0 + 2.0 * s.vapor);
+    float a = relief(d), b = relief(-d);
+    grad += (a - b) * normalize(disk[i]) * (1.0 - 0.13 * float(i));
+    level += a + b;
+  }
+  level *= 0.0625;
+  float edge = max(s.rim, smoothstep(0.22, 1.92, length(grad)));
+  float cold = 1.0 - smoothstep(0.23, 0.91, uWarmth);
+  vec3 wire = mix(vec3(1.0, 0.61, 0.23), vec3(0.47, 0.89, 1.0), cold);
+  vec3 aura = mix(vec3(0.84, 0.17, 0.28), vec3(0.12, 0.39, 0.82), cold);
+  vec3 dusk = mix(vec3(0.29, 0.071, 0.45), vec3(0.084, 0.082, 0.41), cold);
+
+  // Two depths along the sightline give the veil parallax even in empty sky.
+  vec2 drift = uTime * vec2(0.046, -0.067);
+  float vapor = s.vapor;
+  float cloud = fbm(s.field * 0.16 - drift + vec2(1.9, -1.3) * vapor);
+  float curtain = vapor * 1.26 + cloud * 0.7 + 0.084 * s.front.y;
+  float ribbon = exp(-12.0 * abs(fract(curtain + 0.5) - 0.5));
+  ribbon += 0.34 * thread(1.86 * curtain + 0.25 * cloud, 0.016);
+  float field = 0.117 * s.viewDist + 0.17 * s.worldPos.y + 1.8 * cloud - 0.095 * uTime;
+  float rings = thread(field, 0.018) + 0.39 * thread(field + 0.11, 0.009);
+  float filament = thread(level * (4.8 + 3.7 * cold) + cloud + 0.13 * uTime, 0.025);
+  float veil = smoothstep(2.0, 29.0, s.viewDist) * (0.52 + 0.48 * cold);
+  vec3 ink = mix(y * vec3(0.11, 0.14, 0.31), src, 0.09 + 0.68 * smoothstep(0.45, 2.3, y));
+  ink += veil * (dusk * vapor * vapor * 0.85 + mix(dusk, aura, cloud) * ribbon * 0.38);
+  ink += mix(aura, wire, vapor) * rings * s.solid * (0.068 + 0.18 * level);
+  return ink + mix(aura, wire, vapor) * edge * (0.056 + 0.14 * cloud + 0.10 * filament) + aura * filament * level * 0.12;
+}
+
+// The HDR history's first seven alpha texels store camera back, eye and a
+// negative validity flag. A reset supplies the raw scene (nonnegative alpha).
+vec3 previousVector(int x) {
+  return vec3(texelFetch(uPrevFrame, ivec2(x, 0), 0).a, texelFetch(uPrevFrame, ivec2(x+1, 0), 0).a,
+              texelFetch(uPrevFrame, ivec2(x+2, 0), 0).a);
+}
+vec3 persist(vec3 col, vec3 worldPos, float hold, int mode) {
+  if (uResolution.x < 7.0 || texelFetch(uPrevFrame, ivec2(6, 0), 0).a >= 0.0) return col;
+  // A turn can cover dozens of pixels per frame. Follow all but a brush-width
+  // of that displacement, leaving adjacent exposures overlapping in the mist.
+  vec3 back = normalize(previousVector(0)), delta = worldPos - previousVector(3);
+  vec3 right = normalize(cross(vec3(0, 1, 0), back)), up = cross(back, right);
+  vec2 slope = vec2(dot(delta, right), dot(delta, up)) / max(0.01, -dot(delta, back));
+  vec2 prev = 0.5 + 0.5 * slope / vec2(uInvProjection[0][0], uInvProjection[1][1]);
+  vec2 travel = (prev - vUv) * uResolution;
+  float speed = length(travel);
+  vec2 drift = vec2(0.0, 0.42) + 0.57 * curl(vUv * vec2(5, 3) - uTime * 0.057);
+  vec2 uv = prev - px * (travel * (6.0 / (6.0 + speed)) + drift);
+  vec2 d = vec2(0.86, 0.51) * (1.8 + 1.4 * uMotion);
+  vec2 a = d * px, b = vec2(-d.y, d.x) * px;
+  vec3 old = (texture2D(uPrevFrame, uv).rgb * 2.0 + texture2D(uPrevFrame, uv + a).rgb
+            + texture2D(uPrevFrame, uv - a).rgb + texture2D(uPrevFrame, uv + b).rgb
+            + texture2D(uPrevFrame, uv - b).rgb) / 6.0;
+  float y = luma(old), drop = y - luma(col);
+  float gate = smoothstep(0.055, 0.39, y) * smoothstep(0.01, 0.16, drop);
+  gate *= 1.0 - smoothstep(0.48, 0.50, max(abs(uv.x - 0.5), abs(uv.y - 0.5)));
+  vec3 tint = mix(vec3(0.92, 0.94, 1.29), mode == 4 ? vec3(0.68, 1.12, 1.06) : vec3(1.37, 0.92, 0.69), uWarmth);
+  gate /= 1.0 + 0.62 * max(0.0, drop - 0.82);
+  return mix(col, mix(old, tint * y, 0.18), gate * mix(hold, 0.66, uMotion) * strength);
 }
 
 void main() {
-  vec2 uv = vUv;
-  vec2 p = uv - 0.5;
-  float r2 = dot(p, p);
-  float distEdge = sqrt(r2);
+  px = 1.0 / max(uResolution, vec2(1.0));
+  periphery = smoothstep(0.08, 0.64, length(vUv - 0.5));
   int mode = int(floor(uFilterMode + 0.5));
-
-  // Subtle spatial UV warps for eerie glass / liminal breathing
-  if (mode == 2) {
-    // Submerged Glass: gentle slow aquatic refraction ripple
-    float waveX = sin(uv.y * 13.0 + uTime * 0.72) * 0.0024 + sin(uv.y * 29.0 - uTime * 0.48) * 0.0010;
-    float waveY = cos(uv.x * 11.0 + uTime * 0.58) * 0.0018;
-    uv = clamp(uv + vec2(waveX, waveY) * (0.55 + distEdge * 1.4), 0.002, 0.998);
-  } else if (mode == 5) {
-    // Liminal Static: subtle peripheral breathing lens distortion
-    float breath = sin(uTime * 0.45) * 0.004;
-    uv = clamp(0.5 + p * (1.0 + r2 * (0.04 + breath)), 0.002, 0.998);
+  strength = clamp(uIntensity, 0.0, 1.0);
+  vec3 src = scene(vUv), soft, col, worldPos;
+  float radius = mode == 1 || mode == 4 ? 0.019 : (mode == 2 ? 0.0065 : 0.012);
+  vec3 halo = bloom(radius * uResolution.y, soft);
+  float hold = 0.0;
+  if (mode < 2) {
+    col = filmic(src, mode == 1);
+  } else {
+    Surface s = surface(mode);
+    worldPos = s.worldPos;
+    strength *= 1.0 - 0.28 * uApproach * (1.0 - periphery) * (1.0 - smoothstep(2.0, 6.0, s.viewDist));
+    if (mode == 2) { col = mikoshi(src, s, soft); hold = 0.83; }
+    else if (mode == 3) { col = impasto(src, s); hold = 0.72; }
+    else if (mode == 4) { col = opaline(s, halo); hold = 0.77; }
+    else if (mode == 5) { col = palimpsest(src, s, halo); hold = 0.84; }
+    else { col = phosphene(src, s); hold = 0.76; }
   }
+  float cool = 1.0 - smoothstep(0.18, 0.88, uWarmth);
+  vec3 tint = mix(vec3(1.05, 0.97, 0.89), vec3(0.70, 0.91, 1.11), cool);
+  tint += vec3(0.08, 0.01, -0.04) * cos(1.92 * uBiomeMood);
+  col = mix(src, col, strength);
+  col += halo * tint * (0.085 + strength * (mode == 1 ? 0.22 : 0.095) + 0.04 * uApproach);
+  col *= 1.0 - periphery * (mode == 1 ? 0.60 : 0.43);
+  if (mode >= 2) col = persist(col, worldPos, hold, mode);
+  float alpha = 1.0;
+  int x = int(gl_FragCoord.x);
+  if (gl_FragCoord.y < 1.0 && x < 7)
+    alpha = x < 3 ? uCameraWorld[2][x] : (x < 6 ? uCameraPos[x - 3] : -1.0);
+  gl_FragColor = vec4(clamp(col, 0.0, 64.0), alpha);
+}
+`;
 
-  // Chromatic aberration dispersion scaled by filter mode & approach
-  float caStrength = 0.0065 + 0.0045 * uApproach;
-  if (mode == 1) caStrength = 0.0125 + 0.006 * uApproach;
-  else if (mode == 2) caStrength = 0.0105;
-  else if (mode == 4) caStrength = 0.011;
-  else if (mode == 5) caStrength = 0.014 + 0.003 * sin(uTime * 1.7);
+export const FEEDBACK_BLIT_VERTEX = EERIE_POST_VERTEX;
 
-  vec2 shift = p * r2 * caStrength;
-  vec3 col = vec3(
-    texture2D(uFrame, clamp(uv + shift, 0.002, 0.998)).r,
-    texture2D(uFrame, uv).g,
-    texture2D(uFrame, clamp(uv - shift, 0.002, 0.998)).b
-  );
+export const FEEDBACK_BLIT_FRAGMENT = /* glsl */ `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uFiltered;
+uniform sampler2D uRawScene;
+uniform float uTime;
+uniform float uSplitX;
+uniform float uGrainAmt;
+uniform float uApproach;
+uniform vec2 uResolution;
+${HASH}
 
-  // Soft golden-angle 8-tap bloom halo
-  vec3 halo = vec3(0.0);
-  float dither = 6.28318 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  float bloomThreshold = mode == 4 ? 0.52 : mode == 1 ? 0.58 : 0.68;
-  float bloomRadius = mode == 1 ? 1.38 : mode == 4 ? 1.25 : 1.0;
-  for (int i = 0; i < 8; i++) {
-    float a = float(i) * 2.39996 + dither;
-    vec2 off = vec2(cos(a) * 0.59, sin(a)) * (0.003 + 0.0032 * float(i)) * bloomRadius;
-    halo += max(vec3(0.0), texture2D(uFrame, clamp(uv + off, 0.002, 0.998)).rgb - bloomThreshold);
-  }
-  float bloomGain = mode == 1 ? 0.030 : mode == 4 ? 0.032 : 0.019;
-  col += halo * bloomGain;
-
-  // Mode 1: Nocturne Halation — horizontal anamorphic warm streak + velvet abyssal shadow grade
-  if (mode == 1) {
-    vec3 streak = vec3(0.0);
-    for (int s = -3; s <= 3; s++) {
-      vec2 hOff = vec2(float(s) * 0.0095, 0.0);
-      vec3 tap = texture2D(uFrame, clamp(uv + hOff, 0.002, 0.998)).rgb;
-      streak += max(vec3(0.0), tap - 0.62) * (1.0 - abs(float(s)) * 0.19);
-    }
-    col += streak * vec3(0.032, 0.018, 0.010);
-    float y = luma(col);
-    col = mix(col, col * vec3(0.84, 0.91, 1.04) + vec3(0.004, 0.011, 0.022), 0.36 * (1.0 - smoothstep(0.15, 0.72, y)));
-  }
-
-  // Mode 2: Submerged Glass — caustic filaments, cyan depth absorption, dreamy peripheral ghost
-  if (mode == 2) {
-    float caustA = sin(uv.x * 24.0 + uTime * 0.55 + sin(uv.y * 16.0 - uTime * 0.4) * 1.4);
-    float caustB = cos(uv.y * 21.0 - uTime * 0.45 + cos(uv.x * 18.0 + uTime * 0.32) * 1.3);
-    float caust = pow(clamp(0.5 + 0.5 * caustA * caustB, 0.0, 1.0), 4.5);
-    float y = luma(col);
-    vec3 ghost = texture2D(uFrame, clamp(uv + p * 0.032, 0.002, 0.998)).rgb;
-    col = mix(col, ghost, smoothstep(0.18, 0.62, distEdge) * 0.28);
-    float warmMask = smoothstep(0.06, 0.44, col.r - col.b);
-    vec3 tealGrade = col * vec3(0.62, 1.04, 1.18) + vec3(0.008, 0.048, 0.065) * y;
-    col = mix(col, tealGrade, 0.68 * (1.0 - warmMask * 0.72));
-    col += vec3(0.10, 0.32, 0.40) * caust * (0.14 + 0.22 * smoothstep(0.05, 0.6, y)) * (0.4 + distEdge);
-  }
-
-  // Mode 3: Memory Ash (H% Reactive) — Candidate-K contour filaments & living simplex ash over 3D!
-  if (mode == 3) {
-    float decay = pow(clamp((1.0 - uWarmth) / 0.88, 0.0, 1.0), 0.68);
-    float eff = mix(0.24, 0.94, decay);
-    vec2 px = vec2(1.8) / max(uResolution, vec2(640.0, 360.0));
-    float cL = luma(texture2D(uFrame, clamp(uv + vec2(-px.x, 0.0), 0.002, 0.998)).rgb);
-    float cR = luma(texture2D(uFrame, clamp(uv + vec2( px.x, 0.0), 0.002, 0.998)).rgb);
-    float cT = luma(texture2D(uFrame, clamp(uv + vec2(0.0, -px.y), 0.002, 0.998)).rgb);
-    float cB = luma(texture2D(uFrame, clamp(uv + vec2(0.0,  px.y), 0.002, 0.998)).rgb);
-    float edgeMag = length(vec2(cR - cL, cB - cT));
-    float y = luma(col);
-
-    float warp = fbm3(uv * 6.5 + vec2(uTime * 0.12, -uTime * 0.09));
-    float phase = y * (9.0 + 8.0 * eff) + warp * 2.1 + uTime * 0.20;
-    float filament = pow(1.0 - abs(sin(phase * 3.14159265)), 5.5) * smoothstep(0.03, 0.24, edgeMag);
-
-    float ashCloud = fbm3(uv * 14.0 + vec2(uTime * 0.16, -uTime * 0.22));
-    float ashFine = hash21(floor(gl_FragCoord.xy) + vec2(fract(uTime * 14.0) * 113.0, fract(uTime * 9.7) * 79.0));
-    vec3 abyssal = mix(vec3(0.025, 0.034, 0.056), vec3(0.24, 0.28, 0.36), smoothstep(0.06, 0.78, y));
-    col = mix(col, abyssal, eff * 0.72);
-
-    // Preserve glowing light sources while veiling peripheral midtones in velvety living ash
-    float veilZone = smoothstep(0.14, 0.68, distEdge) * 0.60 + 0.40;
-    vec3 ashVeil = vec3(0.032, 0.042, 0.064) + vec3(0.13, 0.16, 0.22) * (ashCloud * 0.78 + ashFine * 0.22);
-    col = mix(col, ashVeil, clamp(eff * veilZone * 0.44 * (1.0 - smoothstep(0.48, 1.05, y)), 0.0, 0.68));
-
-    vec3 filCol = mix(vec3(0.92, 0.76, 0.52), vec3(0.68, 0.85, 0.98), eff);
-    col += filCol * filament * (0.42 + 0.74 * eff);
-    col += vec3(0.28, 0.38, 0.50) * smoothstep(0.06, 0.32, edgeMag) * eff * 0.55;
-    col += vec3(ashFine - 0.5) * (0.018 + 0.032 * eff);
-  }
-
-  // Mode 4: Solarized Eclipse — burnished obsidian & amber high-contrast chiaroscuro
-  if (mode == 4) {
-    float y = luma(col);
-    float sCurve = smoothstep(0.02, 0.95, y);
-    col = mix(col * vec3(0.82, 0.64, 0.52), col * vec3(1.22, 0.92, 0.62), sCurve);
-    col += vec3(0.045, 0.014, 0.005) * (1.0 - smoothstep(0.0, 0.32, y));
-    float flutter = 1.0 + 0.018 * sin(uTime * 11.3) * sin(uTime * 3.7);
-    col *= flutter;
-  }
-
-  // Mode 5: Liminal Static — cold slate/sodium stock, peripheral scan-bleed & ghost trails
-  if (mode == 5) {
-    float y = luma(col);
-    vec3 coldStock = mix(vec3(0.02, 0.032, 0.048), vec3(0.76, 0.84, 0.90), clamp(y * 1.15, 0.0, 1.0));
-    float warmLamp = smoothstep(0.08, 0.42, col.r - col.b);
-    col = mix(coldStock, col * vec3(1.12, 0.92, 0.72), warmLamp * 0.85 + 0.25);
-
-    // Subtle double-exposure horizontal ghost echo toward screen edges
-    vec3 ghostL = texture2D(uFrame, clamp(uv + vec2(0.012, 0.002), 0.002, 0.998)).rgb;
-    col = mix(col, max(col, ghostL * 0.82), smoothstep(0.22, 0.65, distEdge) * 0.34);
-
-    // Fine whisper-thin analog scanline drift near edges
-    float scan = sin(gl_FragCoord.y * 1.55 + uTime * 2.2) * 0.5 + 0.5;
-    col *= 1.0 - scan * (0.04 + 0.08 * smoothstep(0.18, 0.62, distEdge));
-  }
-
-  // Subtle global warmth chill when H% is lowered outside Memory Ash mode
-  if (mode != 3 && uWarmth < 0.85) {
-    float chill = smoothstep(0.85, 0.15, uWarmth);
-    float y = luma(col);
-    col = mix(col, vec3(y * 0.78, y * 0.88, y * 1.02), chill * 0.38);
-  }
-
-  // Subtle biome color accent harmony
-  if (uBiomeMood > 2.5 && mode == 0) {
-    float y = luma(col);
-    col = col * vec3(1.08, 0.82, 0.72) + vec3(0.035, 0.008, 0.016) * y;
-  }
-
-  // Vignette & gentle shrine-approach radiance (never washes out close-up shadows)
-  float vigStrength = mode == 1 || mode == 5 ? 0.88 : mode == 4 ? 0.84 : 0.70;
-  col *= 1.0 - smoothstep(0.10, 0.64, r2) * vigStrength;
-  col *= 1.0 + 0.11 * uApproach * uApproach;
-
-  gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
+void main() {
+  vec3 raw = texture2D(uRawScene, vUv).rgb * (1.0 - 0.21 * smoothstep(0.16, 0.7, length(vUv - 0.5)));
+  vec3 col = mix(raw, texture2D(uFiltered, vUv).rgb, step(uSplitX, vUv.x));
+  float y = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  gl_FragColor = vec4(col * (1.0 + 0.065 * uApproach * smoothstep(0.18, 1.1, y)), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 
-  // Animated 18fps photographic film grain
-  float grain = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)) + floor(uTime * 18.0) * 0.073));
-  float grainAmt = mode == 5 ? 0.056 : mode == 1 ? 0.042 : mode == 3 ? 0.026 : 0.032;
-  gl_FragColor.rgb += (grain - 0.5) * grainAmt;
+  vec2 p = floor(gl_FragCoord.xy) + mod(floor(uTime * 18.0), 4096.0) * vec2(3.17, 7.31);
+  float grain = (hash21(p) + hash21(p + 18.37) - 1.0) * 0.7;
+  gl_FragColor.rgb += grain * uGrainAmt * smoothstep(0.0, 0.09, y);
+  float distancePx = abs(vUv.x - uSplitX) * uResolution.x;
+  if (uSplitX > 0.005 && distancePx < 1.2) {
+    float coverage = max(0.0, 1.0 - distancePx) + 0.085 * (1.0 - smoothstep(0.0, 1.2, distancePx));
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.896, 0.69), min(coverage, 1.0));
+  }
 }
 `;

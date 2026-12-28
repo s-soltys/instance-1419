@@ -246,6 +246,26 @@
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 4px;
+  white-space: nowrap;
+}
+
+.vs-info-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.vs-blend-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(154, 214, 242, 0.14);
+  border: 1px solid rgba(154, 214, 242, 0.28);
+  color: #bfe8ff;
+  white-space: nowrap;
 }
 
 .vs-origin-badge {
@@ -296,14 +316,102 @@
   z-index: 32;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-width: min(560px, calc(100vw - 36px));
+  gap: 7px;
+  max-width: min(720px, calc(100vw - 36px));
   padding: 10px 13px;
-  background: rgba(8, 10, 16, 0.82);
+  background: rgba(8, 10, 16, 0.84);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 6px;
   transition: opacity 0.25s ease;
+}
+
+.vs-control-sep {
+  width: 1px;
+  height: 16px;
+  background: rgba(255, 255, 255, 0.14);
+  margin: 0 2px;
+}
+
+.vs-chip.is-psych {
+  border-color: rgba(186, 152, 244, 0.28);
+}
+
+.vs-chip.is-psych.is-active {
+  background: linear-gradient(135deg, rgba(196, 134, 248, 0.30), rgba(244, 183, 112, 0.28));
+  border-color: #e6b8ff;
+  color: #fff6ff;
+}
+
+.vs-chip.is-compare.is-active {
+  background: rgba(126, 218, 244, 0.22);
+  border-color: #84daf4;
+  color: #e2f9ff;
+}
+
+.vs-filter-caption {
+  font-size: 11px;
+  line-height: 1.38;
+  color: rgba(224, 218, 232, 0.78);
+  padding-left: 2px;
+}
+
+/* Interactive Clean vs Psychedelic Split Compare Handle */
+.vs-split-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px;
+  z-index: 25;
+  cursor: ew-resize;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vs-split-handle.is-hidden {
+  display: none;
+}
+
+.vs-split-knob {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(10, 13, 22, 0.86);
+  border: 1px solid rgba(255, 242, 218, 0.78);
+  color: #fff2da;
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
+}
+
+.vs-split-pill {
+  position: absolute;
+  top: 72px;
+  padding: 4px 9px;
+  border-radius: 3px;
+  background: rgba(8, 10, 18, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.vs-split-left {
+  right: 22px;
+  color: #b8ddf4;
+}
+
+.vs-split-right {
+  left: 22px;
+  color: #f4d6ff;
+  border-color: rgba(224, 178, 255, 0.36);
 }
 
 .vs-controls-rail.is-hidden {
@@ -482,6 +590,13 @@
   gap: 14px;
 }
 
+.vs-title-original.is-zeiss-left {
+  align-items: flex-start;
+  text-align: left;
+  padding-left: 8vw;
+  padding-right: 44vw;
+}
+
 .vs-orig-eyebrow {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 10.5px;
@@ -648,6 +763,28 @@
   background: rgba(6, 12, 18, 0.84);
   backdrop-filter: blur(14px);
   padding: 18px 22px;
+}
+
+.vs-dialogue-ribbon.is-orig-comms.is-brass-mint {
+  border-color: rgba(244, 183, 112, 0.28);
+  border-top: 2px solid #f4b770;
+}
+
+.vs-dialogue-ribbon.is-zeiss-hybrid .vs-warmth-track i {
+  background: linear-gradient(90deg, #7ec8e8, #f4b770);
+}
+
+.vs-dialogue-ribbon.is-orig-dream.is-brass-hairline {
+  border-left: 1px solid rgba(244, 183, 112, 0.32);
+}
+
+.is-zeiss-brass .vs-sky-code {
+  color: #d8e8f4;
+}
+
+.vs-hibernation-card.is-zeiss-cryo .vs-eyebrow-tag,
+.vs-hibernation-card.is-zeiss-cryo .vs-hib-sub {
+  color: #9be0ff;
 }
 
 .vs-ribbon-head {
@@ -930,9 +1067,10 @@
 .vs-hibernation-card h2 {
   font-family: 'Iowan Old Style', Georgia, serif;
   font-weight: 400;
-  font-size: clamp(32px, 4vw, 52px);
+  font-size: clamp(28px, 3.2vw, 44px);
   margin: 10px 0 8px;
   color: #fff6e6;
+  white-space: nowrap;
 }
 
 .vs-inst-sub,

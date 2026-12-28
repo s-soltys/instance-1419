@@ -12,15 +12,16 @@ export type StageId =
   | 'sky_optics'
   | 'hibernation_instruments';
 
-export type VariantKey = '0' | 'a' | 'b' | 'c';
+export type VariantKey = '0' | 'a' | 'b' | 'c' | 'd';
 
 export type EerieFilterId =
   | 'filmic_clean'
   | 'nocturne_halation'
-  | 'submerged_glass'
-  | 'memory_ash'
-  | 'solarized_eclipse'
-  | 'liminal_static';
+  | 'oneiric_mikoshi'
+  | 'impasto_reverie'
+  | 'opaline_mirage'
+  | 'lucid_palimpsest'
+  | 'velvet_phosphene';
 
 export type OverseerPhaseId =
   | 'point_bloom'
@@ -38,6 +39,7 @@ export interface VariantSpec {
   badge: string;
   name: string;
   origin: 'original' | 'afterlight' | 'elevated' | 'hybrid';
+  blendTag?: string;
   summary: string;
 }
 
@@ -50,6 +52,7 @@ export interface StageSpec {
   subtitle: string;
   description: string;
   defaultVariant: VariantKey;
+  defaultFilter?: EerieFilterId;
   supportsWalk: boolean;
   supportsEerieFilter: boolean;
   supportsWarmth: boolean;
@@ -61,6 +64,7 @@ export interface StageSpec {
 
 export interface EerieFilterSpec {
   id: EerieFilterId;
+  category: 'clean' | 'psychedelic';
   label: string;
   shortDesc: string;
 }
@@ -68,6 +72,7 @@ export interface EerieFilterSpec {
 export interface StageSelectionRecord {
   pick?: VariantKey;
   preferredFilter?: EerieFilterId;
+  preferredIntensity?: number;
   notes: Partial<Record<VariantKey, string>>;
 }
 
