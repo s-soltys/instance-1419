@@ -124,7 +124,7 @@ function stage(next, id) {
   header.innerHTML = `<div class="identity">${logo}<span>${brand}</span></div>
  <div class="tools">${['scan', 'end'].includes(mode) ? `<span class="warm">Warmth <b>${ending === 'prune' ? 72 : 90}%</b></span>` : ''}
  <button title="Toggle sound (M)" aria-label="Toggle sound" id="sound">${icon(muted ? 'silent' : 'sound')}</button>
- <button title="Full screen (F)" aria-label="Full screen" id="full">${icon('full')}</button>
+ <button title="Full screen${id === 'bearing' ? '' : ' (F)'}" aria-label="Full screen" id="full">${icon('full')}</button>
  <button title="Menu (Esc)" aria-label="Menu" id="menu">${icon('menu')}</button></div>`
   $('#menu').onclick = () => panel('menu')
   $('#sound').onclick = toggle
@@ -404,6 +404,12 @@ function begin() {
   sound.unlock()
   sound.music(['dream', 'audit', 'walk'].includes(mode))
 }
+// A pointer click on a persistent tool must not redirect the next Space
+// or Enter. Keep focus when the player navigates the controls with Tab.
+document.addEventListener('click', (e) => {
+  if (e.detail && document.activeElement?.matches('.tools button, .repeat'))
+    document.activeElement.blur()
+})
 document.addEventListener('pointerdown', (e) => {
   if (!paused) begin()
   if (e.target.closest('.dialog') && !e.target.closest('button')) return

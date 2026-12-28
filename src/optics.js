@@ -6,7 +6,7 @@ export const tasks = {
     'CON–02',
     'Sol–Centauri',
     'Stellar bearing',
-    'Repeat the four flashes in order. Select the stars by touch or use their letter keys.',
+    'Repeat the four flashes in order. Select the stars or press their letter keys.',
     'Home bearing fixed. The prism can now use these stars as a reference.',
     'prism',
     'Calibrate prism',
@@ -83,6 +83,7 @@ export function instrument(name, canvas, complete) {
     lastSound = -1,
     ir = false,
     drag = -1,
+    angle = 0,
     prev = 0,
     chosen = 0
   let v = lens ? [53, -68] : [-36, 39],
@@ -209,6 +210,7 @@ export function instrument(name, canvas, complete) {
       const r = Math.hypot(x, y)
       if (r > 0.8 || r < 0.06) return
       drag = r > 0.415 ? 0 : 1
+      angle = v[drag]
       prev = Math.atan2(y, x)
       canvas.setPointerCapture(e.pointerId)
     }
@@ -219,10 +221,11 @@ export function instrument(name, canvas, complete) {
       a = Math.atan2(y, x),
       d = a - prev
     const delta = (Math.atan2(Math.sin(d), Math.cos(d)) * 180) / Math.PI
-    if (Math.abs(delta) > 0.48) {
-      change(drag, v[drag] + delta)
-      prev = a
-    }
+    // Keep fractional degrees between events. Round the cumulative
+    // angle once per update so slow drags follow the same arc as fast ones.
+    prev = a
+    angle = Math.max(-90, Math.min(90, angle + delta))
+    if (Math.round(angle) !== v[drag]) change(drag, angle)
   }
   canvas.onlostpointercapture = canvas.onpointerup = () => (drag = -1)
   status()

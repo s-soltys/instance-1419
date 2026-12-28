@@ -32,7 +32,7 @@ Run `npm ci` and `npm run dev` for development. `npm run build` emits the single
 
 `npm test` builds and plays both branches through the offline file using Chromium. Set `CHROME_PATH` if needed. Screenshots land in [artifacts](artifacts). The paths include desktop pointer input, emulated landscape touch, a missed star, prism and plate alignment, opposite audits, chapter selection and a reload. The native check covers startup. The mobile checks are simulated.
 
-Run `node tests/briefing.mjs` and `node tests/crossing.mjs` after building the Pages version to check the opening, scrolling dialogue history, 3D walks, replay and the loss of the mirror. Both also accept `GAME_URL`.
+Run `node tests/briefing.mjs` and `node tests/crossing.mjs` after building the Pages version to check the opening, scrolling dialogue history, 3D walks, replay and the loss of the mirror. Run `node tests/desktop.mjs` to check windowed and full-screen controls at 16:9, 16:10 and ultrawide sizes, chapter visibility and fine-grained mouse rotation of both plates. All three tests accept `GAME_URL`.
 
 Run `node tests/startup.mjs` to profile the hosted preview with a cold browser cache, first unthrottled and then at 1.6 Mbps with 150 ms latency. It measures the animation frame following the first visible menu row, sends Enter, checks that the briefing and voice start, and lists request compression and body sizes. Set `PROFILES=0,1.6,1.6` for repeated runs or `GAME_URL` to test another preview. The reported renderer distinguishes hardware from software WebGL.
 

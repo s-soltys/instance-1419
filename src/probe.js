@@ -464,8 +464,12 @@ export function flight(canvas) {
         el,
         reduce || cpu,
       )
+      // Leave space for the outer relay ring as it turns near the left edge.
+      const relayZoom = portrait
+        ? 1.22
+        : Math.min(1.13, 0.68 * Math.max(1.55, camera.aspect))
       const target =
-        mode === 'radio' ? 1.22 : mode === 'end' ? 0.68 : (cut?.zoom ?? 1)
+        mode === 'radio' ? relayZoom : mode === 'end' ? 0.68 : (cut?.zoom ?? 1)
       zoom += (target - zoom) * (reduce || cpu ? 1 : 0.045)
       camera.position.z =
         (16.1 * Math.max(1, (portrait ? 2.16 : 1.55) / camera.aspect)) / zoom

@@ -603,6 +603,21 @@ article p {
     min-height: 2.6em;
   }
 }
+/* Short desktop windows still need room for the tenth chapter. */
+@media (min-aspect-ratio: 11/10) and (min-width: 900px) and (max-height: 580px) {
+  article:has([data-to='crossing']) .row {
+    padding-block: clamp(0.35em, calc(4vh - 0.8em), 0.7em);
+  }
+}
+@media (min-aspect-ratio: 2/1) and (min-height: 900px) {
+  :root {
+    --sm: clamp(13px, 1.55vh, 18px);
+    --type: clamp(20px, 2.3vh, 30px);
+  }
+  .action {
+    font-size: clamp(16px, 1.75vh, 23px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
@@ -665,6 +680,12 @@ h3 {
 }
 h2 {
   font-size: min(4.3vw, 7.3vh);
+}
+@media (min-aspect-ratio: 11/10) and (min-width: 900px) {
+  /* Keep the final letter of the cluster designation on the same line. */
+  [data-mode='scan'] .brief h2 {
+    font-size: min(4.05vw, 7.3vh);
+  }
 }
 h3 {
   font-size: min(5.5vw, 9vh);
