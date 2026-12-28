@@ -3,6 +3,7 @@ import {
   CINEMA_TOUR_CHAPTERS,
   defaultVariantForStage,
   DREAM_ATMOSPHERE_FX,
+  DREAM_LIGHT_MOODS,
   EERIE_FILTERS,
   exportStudioDirectionMarkdown,
   findStage,
@@ -124,6 +125,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       loupeOn: true,
       timeScale: 0.25,
       atmosphereFx: 'aurora_ribbons',
+      lightMood: 'blood_eclipse',
       prismFold: 2,
       camRigMode: 'aerial',
       chromaDriftOn: true,
@@ -145,6 +147,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       loupe: true,
       timeScale: 0.25,
       fx: 'aurora_ribbons',
+      mood: 'blood_eclipse',
       prism: 2,
       cam: 'aerial',
       drift: true,
@@ -155,6 +158,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
 
     expect(TRIPPY_LAB_RECIPES).toHaveLength(24);
     expect(DREAM_ATMOSPHERE_FX).toHaveLength(10);
+    expect(DREAM_LIGHT_MOODS).toHaveLength(6);
     for (const r of TRIPPY_LAB_RECIPES) {
       const st = findStage(r.stageId);
       expect(st.variants.some((v) => v.key === r.variant)).toBe(true);

@@ -7,6 +7,7 @@ import {
   CINEMA_TOUR_CHAPTERS,
   defaultVariantForStage,
   DREAM_ATMOSPHERE_FX,
+  DREAM_LIGHT_MOODS,
   DREAM_PRISM_MODES,
   EERIE_FILTERS,
   exportStudioDirectionMarkdown,
@@ -25,6 +26,7 @@ import { StudioAmbienceAudio } from './StudioAmbienceAudio';
 import { parseStudioUrlParams, serializeStudioUrlParams } from './studioUrl';
 import type {
   DreamLandmarkId,
+  DreamLightMoodId,
   EerieFilterId,
   OverseerPhaseId,
   StageId,
@@ -96,6 +98,7 @@ export class VisualStudioApp {
   private loupeOn = false;
   private timeScale = 1.0;
   private atmosphereFx: DreamAtmosphereFxId = 'none';
+  private lightMood: DreamLightMoodId = 'default';
   private prismFold: 0 | 1 | 2 | 3 | 4 | 5 = 0;
   private camRigMode: DreamCameraRigMode = 'eye';
   private chromaDriftOn = false;
@@ -175,6 +178,9 @@ export class VisualStudioApp {
     }
     if (parsedUrl.fx) {
       this.atmosphereFx = parsedUrl.fx;
+    }
+    if (parsedUrl.mood) {
+      this.lightMood = parsedUrl.mood;
     }
     if (parsedUrl.prism) {
       this.prismFold = parsedUrl.prism;
@@ -375,6 +381,13 @@ export class VisualStudioApp {
         if (!DREAM_ATMOSPHERE_FX.some((a) => a.id === fx)) return;
         this.atmosphereFx = fx;
         this.walkEngine?.setAtmosphereFx(fx);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      },
+      setLightMood: (mood: DreamLightMoodId) => {
+        if (!DREAM_LIGHT_MOODS.some((m) => m.id === mood)) return;
+        this.lightMood = mood;
+        this.walkEngine?.setLightMood(mood);
         this.renderControlsRail();
         this.syncBrowserUrl();
       },
@@ -685,6 +698,7 @@ export class VisualStudioApp {
         walk.setLoupeMode(this.loupeOn);
         walk.setTimeScale(this.timeScale);
         walk.setAtmosphereFx(this.atmosphereFx);
+        walk.setLightMood(this.lightMood);
         walk.setPrismFold(this.prismFold);
         walk.setCameraRigMode(this.camRigMode);
         walk.setHueShift(this.hueShiftDeg);
@@ -1045,6 +1059,11 @@ export class VisualStudioApp {
                 (fx) => `<option value="${fx.id}" ${this.atmosphereFx === fx.id ? 'selected' : ''}>${fx.label}</option>`
               ).join('')}
             </select>
+            <select class="vs-select-chip" id="vs-light-mood" aria-label="3D Atmospheric Lighting Mood" title="Relight any of the 10 3D dream biomes across 6 atmospheric lighting moods (I)">
+              ${DREAM_LIGHT_MOODS.map(
+                (lm) => `<option value="${lm.id}" ${this.lightMood === lm.id ? 'selected' : ''}>${lm.label}</option>`
+              ).join('')}
+            </select>
             <select class="vs-select-chip" id="vs-prism-fold" aria-label="Optical Lens Kaleidoscope Fold" title="Bend peripheral dream geometry into a 3-fold prism, 6-fold mandala, or Escher double horizon (G)">
               ${DREAM_PRISM_MODES.map(
                 (pm) => `<option value="${pm.id}" ${this.prismFold === pm.id ? 'selected' : ''}>${pm.label}</option>`
@@ -1240,6 +1259,13 @@ export class VisualStudioApp {
       const val = (e.target as HTMLSelectElement).value as DreamAtmosphereFxId;
       this.atmosphereFx = val;
       this.walkEngine?.setAtmosphereFx(val);
+      this.syncBrowserUrl();
+    });
+
+    this.controlsRailEl.querySelector<HTMLSelectElement>('#vs-light-mood')?.addEventListener('change', (e) => {
+      const val = (e.target as HTMLSelectElement).value as DreamLightMoodId;
+      this.lightMood = val;
+      this.walkEngine?.setLightMood(val);
       this.syncBrowserUrl();
     });
 
@@ -1456,6 +1482,7 @@ export class VisualStudioApp {
         loupeOn: this.loupeOn,
         timeScale: this.timeScale,
         atmosphereFx: this.atmosphereFx,
+        lightMood: this.lightMood,
         prismFold: this.prismFold,
         camRigMode: this.camRigMode,
         chromaDriftOn: this.chromaDriftOn,
@@ -1697,6 +1724,7 @@ export class VisualStudioApp {
     this.filterIntensity = recipe.intensity;
     this.humanityPct = recipe.warmthPct;
     this.atmosphereFx = recipe.atmosphereFx ?? 'none';
+    this.lightMood = recipe.lightMood ?? 'default';
     this.prismFold = recipe.prismFold ?? 0;
     this.camRigMode = recipe.camRigMode ?? 'eye';
     this.chromaDriftOn = Boolean(recipe.chromaDrift);
@@ -1729,6 +1757,7 @@ export class VisualStudioApp {
     this.splitCompareOn = false;
     this.blendModeOn = false;
     this.atmosphereFx = 'none';
+    this.lightMood = 'default';
     this.prismFold = 0;
     this.camRigMode = 'eye';
     this.chromaDriftOn = false;
@@ -1936,6 +1965,8 @@ export class VisualStudioApp {
     const doBlend = Math.random() < 0.65;
     const atmosList = DREAM_ATMOSPHERE_FX.map((a) => a.id);
     const nextAtmos = atmosList[Math.floor(Math.random() * atmosList.length)];
+    const moodList = DREAM_LIGHT_MOODS.map((m) => m.id);
+    const nextMood = Math.random() < 0.5 ? moodList[Math.floor(Math.random() * moodList.length)] : 'default';
     const nextWarp = Math.random() < 0.45;
     const nextPrism = (Math.random() < 0.4 ? (1 + Math.floor(Math.random() * 5)) : 0) as 0 | 1 | 2 | 3 | 4 | 5;
     const nextDrift = Math.random() < 0.3;
@@ -1946,6 +1977,7 @@ export class VisualStudioApp {
     this.filterId = pickA.id;
     this.filterIntensity = 0.84 + Math.round(Math.random() * 12) / 100;
     this.atmosphereFx = nextAtmos;
+    this.lightMood = nextMood;
     this.prismFold = nextPrism;
     this.chromaDriftOn = nextDrift;
     this.dreamWarpOn = nextWarp;
@@ -2050,6 +2082,7 @@ export class VisualStudioApp {
     this.filterIntensity = ch.intensity ?? 0.88;
     this.humanityPct = ch.warmthPct ?? 90;
     this.atmosphereFx = ch.atmosphereFx ?? 'none';
+    this.lightMood = ch.lightMood ?? 'default';
     this.prismFold = ch.prismFold ?? 0;
     this.chromaDriftOn = Boolean(ch.chromaDrift);
     this.hueShiftDeg = 0;
@@ -2162,6 +2195,17 @@ export class VisualStudioApp {
     } else if (e.key.toLowerCase() === 'k') {
       e.preventDefault();
       this.runPruneRitual();
+    } else if (e.key.toLowerCase() === 'i') {
+      const spec = findStage(this.stageId);
+      if (spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0')) {
+        e.preventDefault();
+        const idx = DREAM_LIGHT_MOODS.findIndex((m) => m.id === this.lightMood);
+        const next = DREAM_LIGHT_MOODS[(idx + 1) % DREAM_LIGHT_MOODS.length];
+        this.lightMood = next.id;
+        this.walkEngine?.setLightMood(this.lightMood);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      }
     } else if (e.key.toLowerCase() === 'g') {
       const spec = findStage(this.stageId);
       if (spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0')) {

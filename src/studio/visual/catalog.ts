@@ -2,6 +2,7 @@ import type { CosmicSpectralMode } from './models/cosmicModels';
 import type { DreamAtmosphereFxId } from './models/dreamAtmosphereFx';
 import type {
   DreamLandmarkId,
+  DreamLightMoodId,
   EerieFilterId,
   EerieFilterSpec,
   OverseerPhaseId,
@@ -23,6 +24,7 @@ export interface TrippyLabRecipe {
   intensity: number;
   warmthPct: number;
   atmosphereFx?: DreamAtmosphereFxId;
+  lightMood?: DreamLightMoodId;
   prismFold?: 0 | 1 | 2 | 3 | 4 | 5;
   camRigMode?: 'eye' | 'levitate' | 'aerial';
   chromaDrift?: boolean;
@@ -376,6 +378,7 @@ export interface CinemaTourChapter {
   intensity?: number;
   warmthPct?: number;
   atmosphereFx?: DreamAtmosphereFxId;
+  lightMood?: DreamLightMoodId;
   prismFold?: 0 | 1 | 2 | 3 | 4 | 5;
   chromaDrift?: boolean;
   dreamWarp?: boolean;
@@ -560,6 +563,15 @@ export const DREAM_PRISM_MODES: ReadonlyArray<{ id: 0 | 1 | 2 | 3 | 4 | 5; label
   { id: 3, label: 'Lens: ⇅ Escher Horizon' },
   { id: 4, label: 'Lens: ✦ Droste Portal' },
   { id: 5, label: 'Lens: ◎ IMAX Fisheye' },
+];
+
+export const DREAM_LIGHT_MOODS: ReadonlyArray<{ id: DreamLightMoodId; label: string }> = [
+  { id: 'default', label: 'Light: Biome Default' },
+  { id: 'blood_eclipse', label: 'Light: Blood Eclipse' },
+  { id: 'ultraviolet_midnight', label: 'Light: UV Midnight' },
+  { id: 'golden_hour', label: 'Light: Golden Hour' },
+  { id: 'glacial_cryo', label: 'Light: Glacial Cryo' },
+  { id: 'opalescent_dawn', label: 'Light: Opalescent Dawn' },
 ];
 
 export interface OpusCuratedPreset {

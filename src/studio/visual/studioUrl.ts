@@ -1,6 +1,6 @@
-import { EERIE_FILTERS, OVERSEER_PHASES, STUDIO_STAGES } from './catalog';
+import { DREAM_LIGHT_MOODS, EERIE_FILTERS, OVERSEER_PHASES, STUDIO_STAGES } from './catalog';
 import type { DreamAtmosphereFxId } from './models/dreamAtmosphereFx';
-import type { EerieFilterId, OverseerPhaseId, StageId, VariantKey } from './types';
+import type { DreamLightMoodId, EerieFilterId, OverseerPhaseId, StageId, VariantKey } from './types';
 
 const VALID_ATMOS: readonly DreamAtmosphereFxId[] = [
   'none',
@@ -26,6 +26,7 @@ export interface StudioUrlState {
   loupe?: boolean;
   timeScale?: number;
   fx?: DreamAtmosphereFxId;
+  mood?: DreamLightMoodId;
   prism?: 0 | 1 | 2 | 3 | 4 | 5;
   cam?: 'eye' | 'levitate' | 'aerial';
   drift?: boolean;
@@ -91,6 +92,11 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
     out.fx = fx;
   }
 
+  const mood = params.get('mood') as DreamLightMoodId | null;
+  if (mood && mood !== 'default' && DREAM_LIGHT_MOODS.some((m) => m.id === mood)) {
+    out.mood = mood;
+  }
+
   if (params.has('prism')) {
     const pv = Number(params.get('prism'));
     if (pv === 1 || pv === 2 || pv === 3 || pv === 4 || pv === 5) out.prism = pv;
@@ -151,6 +157,7 @@ export function serializeStudioUrlParams(state: {
   loupeOn?: boolean;
   timeScale?: number;
   atmosphereFx?: DreamAtmosphereFxId;
+  lightMood?: DreamLightMoodId;
   prismFold?: 0 | 1 | 2 | 3 | 4 | 5;
   camRigMode?: 'eye' | 'levitate' | 'aerial';
   chromaDriftOn?: boolean;
@@ -185,6 +192,9 @@ export function serializeStudioUrlParams(state: {
     }
     if (state.atmosphereFx && state.atmosphereFx !== 'none') {
       params.set('fx', state.atmosphereFx);
+    }
+    if (state.lightMood && state.lightMood !== 'default') {
+      params.set('mood', state.lightMood);
     }
     if (state.prismFold && state.prismFold > 0) {
       params.set('prism', String(state.prismFold));

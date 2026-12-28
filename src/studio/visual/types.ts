@@ -43,6 +43,14 @@ export type OverseerPhaseId =
 
 export type DreamLandmarkId = 'spawn' | 'kitchen' | 'mirror' | 'bedside' | 'threshold';
 
+export type DreamLightMoodId =
+  | 'default'
+  | 'blood_eclipse'
+  | 'ultraviolet_midnight'
+  | 'golden_hour'
+  | 'glacial_cryo'
+  | 'opalescent_dawn';
+
 export interface VariantSpec {
   key: VariantKey;
   badge: string;

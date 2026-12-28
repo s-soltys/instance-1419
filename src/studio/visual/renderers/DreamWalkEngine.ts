@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
-import type { DreamLandmarkId, EerieFilterId } from '../types';
+import type { DreamLandmarkId, DreamLightMoodId, EerieFilterId } from '../types';
 import {
   buildDreamWalkEnvironment,
   type DreamBiomeId,
@@ -62,6 +62,82 @@ const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
   hourglass_vault: 7,
   prism_labyrinth: 8,
   archive_nebula: 9,
+};
+
+interface LightMoodOverride {
+  fogHex: number;
+  bgHex: number;
+  densityScale: number;
+  sunHex: number;
+  sunIntensity: number;
+  hemiSkyHex: number;
+  hemiGroundHex: number;
+  hemiIntensity: number;
+  waterTintHex: number;
+  waterGlowHex: number;
+}
+
+const LIGHT_MOOD_OVERRIDES: Record<Exclude<DreamLightMoodId, 'default'>, LightMoodOverride> = {
+  blood_eclipse: {
+    fogHex: 0x260c14,
+    bgHex: 0x13050a,
+    densityScale: 1.08,
+    sunHex: 0xff5a3c,
+    sunIntensity: 3.4,
+    hemiSkyHex: 0xff9d88,
+    hemiGroundHex: 0x3b1018,
+    hemiIntensity: 0.78,
+    waterTintHex: 0x1a070d,
+    waterGlowHex: 0xff6e4a,
+  },
+  ultraviolet_midnight: {
+    fogHex: 0x120f2c,
+    bgHex: 0x070517,
+    densityScale: 0.96,
+    sunHex: 0x9882ff,
+    sunIntensity: 3.1,
+    hemiSkyHex: 0xa4b4ff,
+    hemiGroundHex: 0x1f1442,
+    hemiIntensity: 0.84,
+    waterTintHex: 0x0a0922,
+    waterGlowHex: 0x7e8cff,
+  },
+  golden_hour: {
+    fogHex: 0x2e1f16,
+    bgHex: 0x19100a,
+    densityScale: 0.92,
+    sunHex: 0xffc66e,
+    sunIntensity: 3.7,
+    hemiSkyHex: 0xffe4b8,
+    hemiGroundHex: 0x4c2d19,
+    hemiIntensity: 0.92,
+    waterTintHex: 0x1e130c,
+    waterGlowHex: 0xffc978,
+  },
+  glacial_cryo: {
+    fogHex: 0x11202c,
+    bgHex: 0x07111a,
+    densityScale: 1.05,
+    sunHex: 0xa8e0ff,
+    sunIntensity: 3.0,
+    hemiSkyHex: 0xc8eeff,
+    hemiGroundHex: 0x182b3a,
+    hemiIntensity: 0.86,
+    waterTintHex: 0x091620,
+    waterGlowHex: 0x8ad8ff,
+  },
+  opalescent_dawn: {
+    fogHex: 0x281c2c,
+    bgHex: 0x140e1c,
+    densityScale: 0.90,
+    sunHex: 0xffb8d4,
+    sunIntensity: 3.2,
+    hemiSkyHex: 0xffe2f0,
+    hemiGroundHex: 0x382848,
+    hemiIntensity: 0.96,
+    waterTintHex: 0x181122,
+    waterGlowHex: 0xe6b8ff,
+  },
 };
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -129,6 +205,7 @@ export class DreamWalkEngine {
   private worldTime = 0;
   private chromaDriftOn = false;
   private hueShiftDeg = 0;
+  private lightMood: DreamLightMoodId = 'default';
   private warmth01 = 0.9;
   private mirrorPruned = false;
   private reducedMotion = false;
@@ -395,7 +472,7 @@ export class DreamWalkEngine {
     this.postMat.uniforms.uBiomeMood.value = BIOME_MOOD_INDEX[biome];
 
     rig.setWarmth(this.warmth01);
-    this.syncWaterFogFromRig();
+    this.applyLightMoodToScene();
     rig.setMirrorPruned(this.mirrorPruned);
     this.echoCooldowns.clear();
 
@@ -546,11 +623,48 @@ export class DreamWalkEngine {
     }
   }
 
-  private syncWaterFogFromRig(): void {
+  setLightMood(mood: DreamLightMoodId): void {
+    if (this.disposed) return;
+    this.lightMood = mood;
+    this.applyLightMoodToScene();
+  }
+
+  getLightMood(): DreamLightMoodId {
+    return this.lightMood;
+  }
+
+  private applyLightMoodToScene(): void {
     if (!this.rig) return;
     const fc = this.rig.fogConfig;
-    (this.waterMat.uniforms.uFogColor.value as THREE.Color).setHex(fc.color);
-    this.waterMat.uniforms.uFogDensity.value = fc.density;
+    if (this.lightMood === 'default') {
+      this.fog.color.setHex(fc.color);
+      this.fog.density = fc.density;
+      this.scene.background = new THREE.Color(fc.background);
+      this.sun.color.setHex(fc.sunColor);
+      this.sun.intensity = fc.sunIntensity;
+      this.hemi.color.setHex(fc.hemiSky);
+      this.hemi.groundColor.setHex(fc.hemiGround);
+      this.hemi.intensity = fc.hemiIntensity;
+      (this.waterMat.uniforms.uWaterTint.value as THREE.Color).copy(fc.waterTint);
+      (this.waterMat.uniforms.uWaterGlow.value as THREE.Color).copy(fc.waterGlow);
+      (this.waterMat.uniforms.uFogColor.value as THREE.Color).setHex(fc.color);
+      this.waterMat.uniforms.uFogDensity.value = fc.density;
+      return;
+    }
+    const ov = LIGHT_MOOD_OVERRIDES[this.lightMood];
+    const density = fc.density * ov.densityScale;
+    this.fog.color.setHex(ov.fogHex);
+    this.fog.density = density;
+    this.scene.background = new THREE.Color(ov.bgHex);
+    this.sun.color.setHex(ov.sunHex);
+    this.sun.intensity = ov.sunIntensity;
+    this.hemi.color.setHex(ov.hemiSkyHex);
+    this.hemi.groundColor.setHex(ov.hemiGroundHex);
+    this.hemi.intensity = ov.hemiIntensity;
+    (this.waterMat.uniforms.uWaterTint.value as THREE.Color).setHex(ov.waterTintHex);
+    (this.waterMat.uniforms.uWaterGlow.value as THREE.Color).setHex(ov.waterGlowHex);
+    (this.waterMat.uniforms.uFogColor.value as THREE.Color).setHex(ov.fogHex);
+    this.waterMat.uniforms.uFogDensity.value = density;
   }
 
   setWarmth(humanityPct: number): void {
@@ -559,7 +673,7 @@ export class DreamWalkEngine {
     this.waterMat.uniforms.uWarmth.value = this.warmth01;
     this.atmosphereFx.setWarmth(this.warmth01);
     this.rig?.setWarmth(this.warmth01);
-    this.syncWaterFogFromRig();
+    this.applyLightMoodToScene();
   }
 
   setMirrorPruned(pruned: boolean): void {
