@@ -772,7 +772,9 @@ export class VisualStudioApp {
           ? 'hourglass_vault'
           : v === 'g'
             ? 'prism_labyrinth'
-            : null;
+            : v === 'h'
+              ? 'archive_nebula'
+              : null;
     const extra = sharedBiome();
     if (stageId === 'dream_hub') {
       const biome: DreamBiomeId =
@@ -1125,6 +1127,8 @@ export class VisualStudioApp {
           <option value="infrared" ${this.cosmicSpectral === 'infrared' ? 'selected' : ''}>Band: JWST Infrared</option>
           <option value="cherenkov" ${this.cosmicSpectral === 'cherenkov' ? 'selected' : ''}>Band: Cherenkov Violet</option>
           <option value="solarized" ${this.cosmicSpectral === 'solarized' ? 'selected' : ''}>Band: Solarized Corona</option>
+          <option value="biolum_abyss" ${this.cosmicSpectral === 'biolum_abyss' ? 'selected' : ''}>Band: Bioluminescent Abyss</option>
+          <option value="ultraviolet_x" ${this.cosmicSpectral === 'ultraviolet_x' ? 'selected' : ''}>Band: Chandra X-Ray Jets</option>
         </select>
       `);
     }

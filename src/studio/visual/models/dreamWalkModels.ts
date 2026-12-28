@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 import { buildExtraBiome, extraDreamAtmosphere } from './dreamBiomesExtra';
+import { archiveAtmosphere, buildArchive } from './dreamBiomesSurreal';
 
 export type DreamBiomeId =
   | 'eclipse_ruins'
@@ -13,7 +14,8 @@ export type DreamBiomeId =
   | 'astral_glass'
   | 'observatory_garden'
   | 'hourglass_vault'
-  | 'prism_labyrinth';
+  | 'prism_labyrinth'
+  | 'archive_nebula';
 export type DreamLayoutMode = 'pilgrimage_kitchen' | 'pilgrimage_mirror' | 'pilgrimage_threshold' | 'open_hub';
 export type DreamLandmarkId = 'spawn' | 'kitchen' | 'mirror' | 'bedside' | 'threshold';
 export interface DreamLandmarkPoint {
@@ -243,8 +245,9 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   const root=new THREE.Group(), world=group(root), ticks:((t:number)=>void)[]=[], lamps:THREE.PointLight[]=[];
   const time={value:0}, warmth={value:.9}, loss={value:0}, landmarks:DreamLandmarkPoint[]=[], echoes:DreamEchoPoint[]=[];
   const legacyFog=night?0x29354a:ice?0x225062:red?0x6a2221:0xd08b58;
-  const extra=extraDreamAtmosphere(biome,hub);
-  const fogConfig:DreamEnvironmentFogConfig=extra?extra.fog:mist?{
+  const archive=biome==='archive_nebula', extra=extraDreamAtmosphere(biome,hub);
+  const atmosphere=archive?archiveAtmosphere(hub):extra;
+  const fogConfig:DreamEnvironmentFogConfig=atmosphere?atmosphere.fog:mist?{
     color:0x161c32,density:.032,background:0x0d1224,
     sunColor:0xd4ddff,sunIntensity:2.05,sunPosition:[-6,9,-10],
     hemiSky:0xa6b8ee,hemiGround:0x28213a,hemiIntensity:1.04,
@@ -281,8 +284,8 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
         #include <colorspace_fragment>
         }`});
   }
-  const skyMat=mist||astral||extra
-    ? shader(extra?.sky ?? (mist?twilightSky:astralSky),'ray=p+modelMatrix[3].xyz-cameraPosition;','solid','varying vec3 ray;')
+  const skyMat=mist||astral||atmosphere
+    ? shader(atmosphere?.sky ?? (mist?twilightSky:astralSky),'ray=p+modelMatrix[3].xyz-cameraPosition;','solid','varying vec3 ray;')
     : shader(`
     vec3 d=normalize(p);float y=max(.001,d.y);vec2 q=d.xz/(y+.17)*vec2(1.7,3.1)+t*.009;
     float f=.52*n(q)+.26*n(q*2.3)+.14*n(q*5.2)+.08*n(q*12.);
@@ -854,11 +857,11 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   const sodium=shader(`float flicker=.71+.29*n(vec2(t*6.,floor(p.z)));
     gl_FragColor=vec4(1.,.51,.13,pow(sin(v.y*1.57),2.)*flicker*.18*exp(-dist*.056));`);
   const falls:number[][]=[];
-  const tintExtra=extra && buildExtraBiome(extra.garden,{...shapes,root,world,walkBounds,stairs,rand,ticks,shader,
-    stone,brass,oak,tile,gold,basalt},extra.prism);
+  const workshop={...shapes,root,world,walkBounds,stairs,rand,ticks,shader,stone,brass,oak,tile,gold,basalt};
+  const tintExtra=archive?buildArchive(workshop):extra && buildExtraBiome(extra.garden,workshop,extra.prism);
   if(mist) sanctuary();
   else if(astral) archipelago();
-  else if(!extra) for(const a of bearings) for(let i=0;i<(hub?3:10);i++) for(const s of sides) {
+  else if(!atmosphere) for(const a of bearings) for(let i=0;i<(hub?3:10);i++) for(const s of sides) {
     const z=hub?11+i*7:i*6-7, x=s*(night?3.9:ice?8:9.6)+(!hub&&night?curveFn(z):0);
     const bay=group(world,0,0,0,a);
     if(ruins) {
@@ -924,7 +927,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     }
   }
   if(mist||astral||extra?.prism) motes(mist?'dew':'stars');
-  else if(!extra) particles(root,night?11500:3100,hub?59:71,night?11:16,night?-8:red?.88:.14,night?'vec3(.43,.64,.89)':red?'vec3(1.9,.35,.08)':'vec3(.62,.67,.64)',night).position.z=hub?0:18;
+  else if(!atmosphere) particles(root,night?11500:3100,hub?59:71,night?11:16,night?-8:red?.88:.14,night?'vec3(.43,.64,.89)':red?'vec3(1.9,.35,.08)':'vec3(.62,.67,.64)',night).position.z=hub?0:18;
   if(!hub && lampCentres.length)motes('dust');
   const moving:THREE.Object3D[]=[];
   world.traverse(o=>{if(o instanceof THREE.Points || o instanceof THREE.Light) moving.push(o);});

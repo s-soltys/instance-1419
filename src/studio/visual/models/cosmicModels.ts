@@ -1,6 +1,8 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { createAperture, createHull, tintColor, vernierGeometry } from './overseerExtraShots';
+import {
+  beacons, brass, brushedMetal, carrier, createAperture, createCharts, createHull, diagramOptics, lights, randomSequence,
+} from './overseerExtraShots';
+const { attach, additive, casting, ring, vernier } = diagramOptics;
 
 export type CosmicBackdropMode = 'title' | 'wake' | 'radio' | 'hibernation';
 export type OverseerDiagramShot = 'none' | 'clock' | 'home' | 'net' | 'pair' | 'hull' | 'aperture';
@@ -13,7 +15,10 @@ export interface CosmicNebulaBackdrop {
 interface GroupRig { root: THREE.Group; dispose(): void }
 interface View { t: number; voiceLevel: number; az: number; el: number }
 interface StageView extends View { mode: CosmicBackdropMode; reducedMotion: boolean }
-export type CosmicSpectralMode = 'default' | 'infrared' | 'cherenkov' | 'solarized';
+export type CosmicSpectralMode = 'default' | 'infrared' | 'cherenkov' | 'solarized' | 'biolum_abyss' | 'ultraviolet_x';
+const spectra: Record<CosmicSpectralMode, number> = {
+  default: 0, infrared: 1, cherenkov: 2, solarized: 3, biolum_abyss: 4, ultraviolet_x: 5,
+};
 
 export interface FirstSignalRig extends GroupRig {
   update(params: StageView & { bloomProgress: number; hiddenByMap: boolean;
@@ -33,16 +38,7 @@ export interface OverseerDiagramsRig extends GroupRig {
 
 const { sin, cos, PI } = Math, tau = 2 * PI, ease = THREE.MathUtils.smoothstep;
 const tintAmount = (value = 0) => THREE.MathUtils.clamp(value, 0, 1);
-const mint = new THREE.Color(0x6fd6b6), cyan = new THREE.Color(0x86d2f2);
-const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false };
-function randomSequence() {
-  let seed = 1419;
-  return () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
-}
-function attach<T extends THREE.Object3D>(parent: THREE.Object3D, child: T, x = 0, y = 0, z = 0) {
-  parent.add(child); child.position.set(x, y, z);
-  return child;
-}
+const mint = new THREE.Color(0x6fd6b6);
 function cleanup(root: THREE.Object3D) {
   return () => {
     const resources = new Set<THREE.BufferGeometry | THREE.Material | THREE.Texture>();
@@ -109,58 +105,6 @@ export function createCosmicNebulaBackdrop(): CosmicNebulaBackdrop {
   } };
 }
 
-function lights() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
-  const ctx = canvas.getContext('2d')!;
-  const glow = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  [1, .52, .23, .115, .055, .025, .009, 0].forEach((a, i) => glow.addColorStop(i / 7, `rgba(255,255,255,${a})`));
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, 128, 128);
-  const map = new THREE.CanvasTexture(canvas), quad = new THREE.PlaneGeometry(1, 1);
-  return (parent: THREE.Object3D, size: number, color = 0xffae52, opacity = 1) => {
-    const sprite = attach(parent, new THREE.Sprite(new THREE.SpriteMaterial({ ...additive, color, map, opacity })));
-    sprite.geometry = quad; // Keep disposal local to this rig instead of freeing Three’s shared sprite quad.
-    sprite.scale.setScalar(size); return sprite;
-  };
-}
-function carrier(parent: THREE.Group, a: THREE.Vector3, b: THREE.Vector3, bend: THREE.Vector3, tint: THREE.Color, packets = false) {
-  const arc = new THREE.QuadraticBezierCurve3(a, bend, b);
-  const wire = attach(parent, new THREE.Line(new THREE.BufferGeometry().setFromPoints(arc.getPoints(96)),
-    new THREE.LineBasicMaterial({ ...additive, color: 0xffbc75, opacity: .46 })));
-  const light = lights(), spark = light(parent, .87, 0xffdf97);
-  const echoes = packets ? [-1, 1].map(side => ({ side, sprite: light(parent, .28) })) : [];
-  const tip = attach(spark, new THREE.Mesh(new THREE.SphereGeometry(.038, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffec })));
-  const beam = tintColor(wire.material.color, tint), glow = tintColor(spark.material.color, tint), head = tintColor(tip.material.color, tint);
-  const colors = packets ? new THREE.BufferAttribute(new Float32Array(wire.geometry.attributes.position.count * 3), 3) : null;
-  if (colors) {
-    wire.geometry.setAttribute('color', colors.setUsage(THREE.DynamicDrawUsage));
-    wire.material.vertexColors = true;
-  }
-  return (phase: number, power: number, amount: number) => {
-    beam(amount); glow(amount); head(.72 * amount);
-    const position = .5 - .5 * cos(phase);
-    arc.getPoint(position, spark.position);
-    wire.material.opacity = .33 + .28 * power;
-    spark.scale.setScalar(.78 + .45 * power);
-    if (colors) {
-      // Echoes follow the same phase as the bright bead, even as it reverses.
-      const pulse = (.48 + .52 * sin(phase * 3) ** 2) * (.5 + 1.5 * power);
-      spark.material.opacity = .62 + .25 * pulse;
-      for (const { side, sprite } of echoes) {
-        const t = position + side / 3;
-        sprite.material.color.copy(spark.material.color);
-        sprite.material.opacity = .6 * pulse * ease(Math.min(t, 1 - t), 0, .1);
-        arc.getPoint(THREE.MathUtils.clamp(t, 0, 1), sprite.position);
-      }
-      for (let i = 0; i < colors.count; i++) {
-        const d = i / (colors.count - 1) - position;
-        const packet = pulse * Math.exp(-4 * d * d) * Math.exp(6 * (cos(3 * tau * d) - 1));
-        colors.setXYZ(i, .72 + 1.6 * packet, .72 + 2.4 * packet, .72 + 3 * packet);
-      }
-      colors.needsUpdate = true;
-    }
-  };
-}
 function energy() { return { time: { value: 0 }, power: { value: 1 }, zeiss: { value: 0 }, spectral: { value: 0 }, composite: { value: false } }; }
 // ONE + ONE blending. The brightest channel gives the least coverage needed for premultiplied light.
 const emission = { ...additive, premultipliedAlpha: true };
@@ -184,7 +128,11 @@ function dust(parent: THREE.Group, uniforms: ReturnType<typeof energy>, count: n
         vec4 v=modelViewMatrix*vec4(r*cos(a),r*sin(a),position.z,1.);
         vec3 ember=mix(vec3(.96,.24,.046),vec3(1.,.86,.52),s*s);
         vec3 base=mix(ember,mix(vec3(.36,.58,.82),vec3(.87,.95,1.),s*s),zeiss);
-        if(spectral>2.5){
+        if(spectral>4.5){
+          base=mix(vec3(.69,.17,1.36),vec3(.86,1.14,1.53),s*s);
+        }else if(spectral>3.5){
+          base=mix(vec3(.03,.89,.53),vec3(.34,1.41,1.61),s*s);
+        }else if(spectral>2.5){
           base=vec3(.68,.62,.82)+vec3(.44,.40,.44)*cos(6.28318*(r*.24+a*.16+vec3(.04,.30,.62)));
         }else if(spectral>1.5){
           base=mix(vec3(.40,.68,1.35),vec3(.92,.62,1.38),s*s);
@@ -218,6 +166,14 @@ export function createFirstSignalBlackHole(): FirstSignalRig {
       if (spectral < 0.5) return c;
       float y = dot(c, vec3(0.299, 0.587, 0.114));
       if (y < 1e-4) return vec3(0.0);
+      if (spectral > 4.5) {
+        vec3 uv=mix(vec3(.47,.055,1.68),vec3(1.61,.12,1.26),smoothstep(.06,.53,y));
+        return y*mix(uv,vec3(1.21,1.39,1.63),smoothstep(.42,.89,y));
+      }
+      if (spectral > 3.5) {
+        vec3 jade=mix(vec3(.012,.71,.46),vec3(.035,1.42,1.38),smoothstep(.015,.39,y));
+        return y*mix(jade,vec3(.74,1.53,1.41),smoothstep(.48,1.27,y));
+      }
       if (spectral < 1.5) return mix(c, vec3(1.48, 0.25, 0.08) * y + vec3(1.25, 0.84, 0.22) * y * y, 0.84);
       if (spectral < 2.5) return mix(c, vec3(0.38, 0.72, 1.48) * y + vec3(0.84, 0.34, 1.32) * y * y, 0.85);
       vec3 irid = vec3(0.66, 0.58, 0.78) + vec3(0.46, 0.42, 0.44) * cos(6.28318 * (phase * 0.42 + vec3(0.04, 0.30, 0.62)));
@@ -298,6 +254,11 @@ export function createFirstSignalBlackHole(): FirstSignalRig {
         c+=hot*((1.32+.54*f+2.*flash)*echo+(.48+flash)*exp(-abs(x-.014)*39.));
         c+=vec3(.87,1.14,1.37)*pow(max(0.,dot(dir,vec2(-.8,.6))),32.)*exp(-x*35.)*(1.+flash);
         c=spectralShift(c*beam(-.19*dir.x*gain),r*1.45+.32*dir.y-.18*time-.18*dir.x);
+        if(spectral>3.5&&spectral<4.5){
+          float blush=gaussian((r-1.014)/max(.022,1.3*px));
+          float pearl=min(1.,max(c.g,c.b)*.82);
+          c=mix(c,vec3(1.42,.34,.64)*pearl+vec3(.26*pearl*echo),blush);
+        }
         gl_FragColor=lightLayer(c*power*(1.-smoothstep(2.6,3.9,planeR)),1.);
       }`,
   })));
@@ -347,6 +308,23 @@ export function createFirstSignalBlackHole(): FirstSignalRig {
       }`,
   })));
   dust(disk, u, 18000, 1.86, 3.53);
+  // Local Y follows the disk normal. Integrate the narrow spine and two winding
+  // strands as Gaussian cross sections, with the far side dimmed each half turn.
+  const jets = attach(disk, new THREE.Mesh(new THREE.PlaneGeometry(4, 20), new THREE.ShaderMaterial({
+    ...emission, uniforms: u, vertexShader: plane,
+    fragmentShader: `${emit} varying vec2 p; uniform float time,power;
+      float profile(float x){return exp(-x*x);}
+      void main(){
+        float h=abs(p.y), z=max(0.,h-1.4);
+        float fade=smoothstep(1.38,1.74,h)*(1.-smoothstep(4.,9.8,h))*(1.-smoothstep(1.3,1.96,abs(p.x)));
+        float angle=6.2*log(1.+z)-time*2.7;
+        float x=p.x*sign(p.y)/(.103+.079*z), twist=.84*sin(angle);
+        float strands=mix(profile((x-twist)*5.),profile((x+twist)*5.),.5+.34*cos(angle));
+        vec3 jet=vec3(.4,.68,1.)*profile(x*3.6)+vec3(.72,.19,1.)*(.46*strands+.24*profile(x*.82));
+        gl_FragColor=lightLayer(jet*power,fade*(.53+.12*sign(p.y))/(1.+.39*z));
+      }`,
+  })));
+  jets.rotation.x = -PI / 2;
   const moon = attach(system, new THREE.Group(), 2.08, 1.19, .26);
   const sibling = { ...u, companion: { value: true }, relayTint: { value: 0 } };
   const companion = attach(moon, new THREE.Mesh(core.geometry, core.material.clone()));
@@ -370,7 +348,9 @@ export function createFirstSignalBlackHole(): FirstSignalRig {
     const fp = tintAmount(flareProgress);
     u.flare.value = fp;
     u.flareFlash.value = Math.exp(-Math.pow((fp - .82) / .13, 2)) * (1 - ease(fp, .91, 1)) * ease(fp, .5, .7);
-    u.spectral.value = spectralMode === 'infrared' ? 1 : spectralMode === 'cherenkov' ? 2 : spectralMode === 'solarized' ? 3 : 0;
+    u.spectral.value = spectra[spectralMode];
+    jets.visible = spectralMode === 'ultraviolet_x';
+    jets.material.opacity = jets.visible ? 1 : 0;
     root.visible = !hiddenByMap; system.visible = bloom > 0;
     system.scale.setScalar(Math.max(.001, bloom) * (sleep ? .62 : 1));
     primary.scale.setScalar(pair ? .76 : 1);
@@ -389,58 +369,6 @@ export function createFirstSignalBlackHole(): FirstSignalRig {
     point.material.uniforms.fade.value = 1 - ease(bloomProgress, .16, .43);
     return { skyExposure: hiddenByMap ? 1 : ease(bloomProgress, .15, .94) };
   } };
-}
-
-function ring<M extends THREE.Material>(parent: THREE.Object3D, r: number, tube: number, material: M) {
-  return attach(parent, new THREE.Mesh(new THREE.TorusGeometry(r, tube, 8, 192), material));
-}
-function vernier(parent: THREE.Group, radius: number, count: number, size: number, z = 0) {
-  const geo = vernierGeometry(radius, count, size, z);
-  return attach(parent, new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ ...additive, color: 0xffcd87, opacity: .8 })));
-}
-function brushedMetal() {
-  const canvas = document.createElement('canvas'), rand = randomSequence();
-  canvas.width = canvas.height = 1024;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#d1c9ba'; ctx.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < 65536; i++) {
-    ctx.fillStyle = rand() < .48 ? '#32211627' : '#fff8db43';
-    ctx.fillRect(rand() * 1024, rand() * 1072 - 48, .3 + rand(), rand() ** 4 * 120);
-  }
-  const map = new THREE.CanvasTexture(canvas);
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.anisotropy = 4;
-  return (color: number, roughness: number, metalness = .68) => new THREE.MeshStandardMaterial({
-    color, roughness, metalness, map, roughnessMap: map, bumpMap: map, bumpScale: .024,
-  });
-}
-function casting(parent: THREE.Group, material: THREE.Material, count: number, inner: number, outer: number,
-  depth: number, gap: number, bevel: number, angle = 0, shadows = true) {
-  const parts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < count; i++) {
-    const shape = new THREE.Shape(), start = angle + tau * i / count + gap / 2, sweep = tau / count - gap;
-    const taper = Math.min(gap * .22, sweep * .13);
-    shape.absarc(0, 0, outer, start, start + sweep, false);
-    shape.absarc(0, 0, inner, start + sweep - taper, start + taper, true);
-    shape.closePath();
-    const raw = new THREE.ExtrudeGeometry(shape, { depth, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2,
-      curveSegments: Math.max(2, Math.ceil(sweep * 16)) }).translate(0, 0, -depth / 2);
-    const part = raw.index ? raw.toNonIndexed() : raw;
-    if (part !== raw) raw.dispose();
-    if (!part.hasAttribute('normal')) part.computeVertexNormals();
-    const p = part.getAttribute('position'), uv = new THREE.BufferAttribute(new Float32Array(p.count * 2), 2);
-    for (let k = 0; k < p.count; k++) {
-      const x = p.getX(k), y = p.getY(k);
-      uv.setXY(k, Math.hypot(x, y) * .68 + p.getZ(k) * .42, Math.atan2(y, x) * 5 / tau);
-    }
-    parts.push(part.setAttribute('uv', uv));
-  }
-  const merged = mergeGeometries(parts);
-  parts.forEach(g => g.dispose());
-  if (!merged) throw new Error('Incompatible probe casting geometry');
-  const mesh = attach(parent, new THREE.Mesh(merged, material));
-  mesh.receiveShadow = mesh.castShadow = shadows;
-  return mesh;
 }
 
 export function createBronzeEclipseProbe(): BronzeProbeRig {
@@ -496,15 +424,6 @@ export function createBronzeEclipseProbe(): BronzeProbeRig {
   } };
 }
 
-function beacons(parent: THREE.Object3D, sites: THREE.Vector3[], color: number) {
-  attach(parent, new THREE.Points(new THREE.BufferGeometry().setFromPoints(sites), new THREE.ShaderMaterial({
-    ...additive, uniforms: { tint: { value: new THREE.Color(color) } },
-    vertexShader: `void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=170./gl_Position.w;}`,
-    fragmentShader: `uniform vec3 tint; void main(){float r=length(gl_PointCoord-.5);
-      gl_FragColor=vec4(tint,exp(-125.*r*r)+.49*exp(-19.*r*r));}`,
-  })));
-}
-const brass = () => new THREE.MeshStandardMaterial({ color: 0xe9aa5c, metalness: .64, roughness: .33 });
 export function createOrreryGlobe(): OrreryRig {
   const root = new THREE.Group(), bronze = brass(), glow = lights(), u = energy();
   const globe = attach(root, new THREE.Mesh(new THREE.SphereGeometry(1.91, 128, 80), new THREE.ShaderMaterial({
@@ -518,7 +437,8 @@ export function createOrreryGlobe(): OrreryRig {
         vec3 p=normalize(local),n=normalize(N);
         float h=.61*cloud(p.xy*3.3+p.z*2.)+.39*cloud(p.zy*5.2-p.x*2.);
         float land=smoothstep(.486,.511,h);
-        float grid=max(rule(atan(p.z,p.x+1e-5)*5.729578),rule(asin(clamp(p.y,-1.,1.))*5.729578));
+        float longitude=atan(p.z,length(p.xz)<1e-5 ? 1. : p.x);
+        float grid=max(rule(longitude*5.729578),rule(asin(clamp(p.y,-1.,1.))*5.729578));
         float sun=.42+.58*max(0.,dot(n,normalize(vec3(-.72,.6,.51))));
         vec3 c=mix(vec3(.012,.065,.123),vec3(.047,.37,.43),land)*sun;
         c+=vec3(.19,.56,.58)*(.42*grid+.72*land*rule(h*31.)+.64*exp(-175.*abs(h-.5)));
@@ -557,74 +477,15 @@ export function createOrreryGlobe(): OrreryRig {
   } };
 }
 
-const diagramOptics = { attach, additive, casting, ring, vernier, cyan };
 export type DiagramOptics = typeof diagramOptics;
 export function createOverseerDiagrams(): OverseerDiagramsRig {
-  const root = new THREE.Group(), clock = attach(root, new THREE.Group()), home = attach(root, new THREE.Group());
-  const net = attach(root, new THREE.Group()), pair = attach(root, new THREE.Group()), glow = lights(), bronze = brass();
+  const root = new THREE.Group(), updateCharts = createCharts(root);
   const hull = createHull(root, diagramOptics), aperture = createAperture(root, diagramOptics);
-  const wire = new THREE.MeshBasicMaterial({ ...additive, color: 0xffba70, opacity: .63 });
-  function star(parent: THREE.Object3D, r: number, x: number, color = 0xffefbb, tint = 0xff9239) {
-    const body = attach(parent, new THREE.Mesh(new THREE.SphereGeometry(r, 32, 20), new THREE.MeshBasicMaterial({ color })), x);
-    glow(body, r * 18, tint); return body;
-  }
-  const tintTicks = tintColor(vernier(clock, 4.52, 420, .427).material.color, cyan), tintWire = tintColor(wire.color, cyan);
-  for (const r of [3.99, 4.065, 4.56, 4.62]) ring(clock, r, .006, wire);
-  const hand = attach(clock, new THREE.Group());
-  attach(hand, new THREE.Mesh(new THREE.BoxGeometry(1.05, .016, .023), wire), 4.07);
-  star(hand, .065, 4.33);
-  clock.traverse(o => {
-    o.renderOrder = 8;
-    if (o instanceof THREE.Mesh || o instanceof THREE.Line || o instanceof THREE.Sprite) o.material.depthTest = false;
-  });
-  const orbit = new THREE.MeshBasicMaterial({ ...additive, color: 0xffc47a, opacity: .53 });
-  star(home, .262, -1.17); star(home, .204, 1.19, 0xffd690);
-  const paths = [[-1.17, .58], [-1.17, .94], [-1.17, 1.28], [1.19, .72], [1.19, 1.15], [0, 2.86], [0, 3.53]];
-  const tracks = paths.map(([x, r], i) => {
-    const track = ring(home, r, .007, orbit);
-    track.position.x = x; track.rotation.x = .78 + .13 * sin(i); track.scale.y = .87;
-    return track;
-  });
-  const planet = star(tracks[1], .071, 0, 0x87edff, 0x38afff);
-  const shell = new THREE.IcosahedronGeometry(3.88, 3);
-  const netTint = new THREE.Color(1, .51, .18), tintNet = tintColor(netTint, cyan.clone().convertLinearToSRGB());
-  attach(net, new THREE.LineSegments(new THREE.WireframeGeometry(shell), new THREE.ShaderMaterial({
-    ...additive, uniforms: { tint: { value: netTint } }, vertexShader: `varying float depth; void main(){
-        depth=.5+.5*(normalMatrix*normalize(position)).z;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-      }`, fragmentShader: `varying float depth; uniform vec3 tint;
-      void main(){gl_FragColor=vec4(tint,.055+.31*depth*depth);}`,
-  })));
-  const nodes = new Map<string, THREE.Vector3>(), positions = shell.getAttribute('position');
-  for (let i = 0; i < positions.count; i++) {
-    const v = new THREE.Vector3().fromBufferAttribute(positions, i);
-    nodes.set(v.toArray().map(n => Math.round(n * 1000)).join(), v);
-  }
-  shell.dispose();
-  beacons(net, [...nodes.values()], 0xffe6aa);
-  const a = new THREE.Vector3(-2.39, -.9, 0), b = new THREE.Vector3(2.39, .9, 0);
-  const pulse = carrier(pair, a, b, new THREE.Vector3(), cyan);
-  const gimbals = [a, b].flatMap(p => {
-    const probe = attach(pair, new THREE.Group(), p.x, p.y);
-    star(probe, .128, 0);
-    return [.32, .47, .55, .81].map(r => ring(probe, r, .029, bronze));
-  });
   return { root, dispose: cleanup(root), update(view) {
-    const { shot, t, age, az, el, voiceLevel } = view, tint = tintAmount(view.zeissTint);
+    const { shot } = view, tint = tintAmount(view.zeissTint);
     hull.root.visible = shot === 'hull'; aperture.root.visible = shot === 'aperture';
     if (hull.root.visible) hull.update(view, tint);
     if (aperture.root.visible) aperture.update(view, tint);
-    tintTicks(tint); tintWire(tint); tintNet(tint);
-    clock.visible = shot === 'clock'; pair.visible = shot === 'pair';
-    net.visible = shot === 'net'; home.visible = net.visible || shot === 'home';
-    hand.rotation.z = PI / 2 - age * .43;
-    clock.rotation.set(.075 * sin(el), .12 * sin(az), -.018 * t);
-    home.rotation.set(el + .12, az + .32 * sin(t * .21), .23);
-    planet.position.set(.94 * cos(t * .63), .94 * sin(t * .63), 0);
-    net.rotation.set(el + .28, az + t * .086, t * .041);
-    pair.rotation.set(el + .1 * sin(t * .42), az + .28 * sin(t * .27), 0);
-    gimbals.forEach((g, i) => g.rotation.set(t * (i % 2 ? -.29 : .34) + i, .3 + .28 * (i % 4), t * .16));
-    pulse(age * 2.42, voiceLevel, tint);
-    return { hidesPrimarySubject: home.visible || pair.visible || hull.root.visible };
+    return { hidesPrimarySubject: updateCharts(view, tint) || hull.root.visible };
   } };
 }
