@@ -1,0 +1,176 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import {
+  DREAM_WATER_FRAGMENT,
+  DREAM_WATER_VERTEX,
+  EERIE_POST_FRAGMENT,
+  EERIE_POST_VERTEX,
+  FEEDBACK_BLIT_FRAGMENT,
+  FEEDBACK_BLIT_VERTEX,
+} from '../../src/studio/visual/renderers/eeriePostShaders';
+import {
+  buildDreamWalkEnvironment,
+  type DreamBiomeId,
+  type DreamLayoutMode,
+} from '../../src/studio/visual/models/dreamWalkModels';
+import {
+  createOverseerDiagrams,
+  type OverseerDiagramShot,
+} from '../../src/studio/visual/models/cosmicModels';
+import { StudioAmbienceAudio } from '../../src/studio/visual/StudioAmbienceAudio';
+
+function makeCanvasCtxStub(): CanvasRenderingContext2D {
+  const noop = () => {};
+  const grad = { addColorStop: noop };
+  const ctx = {
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    globalAlpha: 1,
+    globalCompositeOperation: 'source-over',
+    fillRect: noop,
+    clearRect: noop,
+    strokeRect: noop,
+    beginPath: noop,
+    closePath: noop,
+    moveTo: noop,
+    lineTo: noop,
+    arc: noop,
+    ellipse: noop,
+    fill: noop,
+    stroke: noop,
+    save: noop,
+    restore: noop,
+    translate: noop,
+    rotate: noop,
+    scale: noop,
+    createRadialGradient: () => grad,
+    createLinearGradient: () => grad,
+    createImageData: (w: number, h: number) => ({
+      width: w,
+      height: h,
+      data: new Uint8ClampedArray(w * h * 4),
+    }),
+    putImageData: noop,
+  };
+  return ctx as unknown as CanvasRenderingContext2D;
+}
+
+describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+      () => makeCanvasCtxStub()
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('keeps Pass 2 eerie shaders linear HDR and Pass 3 blit tonemapped with all required uniforms', () => {
+    for (const src of [
+      DREAM_WATER_VERTEX,
+      DREAM_WATER_FRAGMENT,
+      EERIE_POST_VERTEX,
+      EERIE_POST_FRAGMENT,
+      FEEDBACK_BLIT_VERTEX,
+      FEEDBACK_BLIT_FRAGMENT,
+    ]) {
+      expect(src.trim().length).toBeGreaterThan(40);
+    }
+
+    for (const uniform of [
+      'uFrame',
+      'uDepth',
+      'uPrevFrame',
+      'uFilterMode',
+      'uIntensity',
+      'uWarmth',
+      'uInvProjection',
+      'uCameraWorld',
+      'uCameraPos',
+    ]) {
+      expect(EERIE_POST_FRAGMENT).toContain(uniform);
+    }
+    expect(DREAM_WATER_FRAGMENT).toContain('uDreamSheen');
+    expect(FEEDBACK_BLIT_FRAGMENT).toContain('uSplitX');
+
+    // Pass 2 must stay linear HDR; Pass 3 owns tonemapping + sRGB colorspace conversion
+    expect(EERIE_POST_FRAGMENT).not.toContain('#include <tonemapping_fragment>');
+    expect(EERIE_POST_FRAGMENT).not.toContain('#include <colorspace_fragment>');
+    expect(FEEDBACK_BLIT_FRAGMENT).toContain('#include <tonemapping_fragment>');
+    expect(FEEDBACK_BLIT_FRAGMENT).toContain('#include <colorspace_fragment>');
+  });
+
+  it('builds, animates, warms, prunes, and cleanly disposes all 6 dream biomes across all 4 layouts', () => {
+    const cases: Array<[DreamLayoutMode, DreamBiomeId]> = [
+      ['open_hub', 'eclipse_ruins'],
+      ['open_hub', 'twilight_mist'],
+      ['open_hub', 'astral_glass'],
+      ['pilgrimage_kitchen', 'liminal_nocturne'],
+      ['pilgrimage_mirror', 'drowned_cathedral'],
+      ['pilgrimage_threshold', 'last_meridian'],
+    ];
+    const cam = new THREE.Vector3(0, 1.7, 12);
+
+    for (const [layout, biome] of cases) {
+      const rig = buildDreamWalkEnvironment(layout, biome);
+      expect(rig.landmarks.some((l) => l.id === 'spawn')).toBe(true);
+      expect(rig.echoes.length).toBeGreaterThanOrEqual(3);
+      expect(Number.isFinite(rig.getFloorElevation(0, 6))).toBe(true);
+
+      const fogBefore = rig.fogConfig.color;
+      rig.setWarmth(0.28);
+      rig.setMirrorPruned(true);
+      rig.update(1.5, cam, false);
+      expect(Number.isFinite(rig.fogConfig.density)).toBe(true);
+      expect(typeof fogBefore).toBe('number');
+
+      rig.dispose();
+      expect(rig.root.children).toHaveLength(0);
+    }
+  }, 15000);
+
+  it('covers all 7 Overseer 3D diagram shots across warm & cool Zeiss tints with clean disposal', () => {
+    const diagrams = createOverseerDiagrams();
+    const cases: Array<[OverseerDiagramShot, boolean]> = [
+      ['none', false],
+      ['clock', false],
+      ['home', true],
+      ['net', true],
+      ['pair', true],
+      ['hull', true],
+      ['aperture', false],
+    ];
+
+    for (const [shot, expectedHide] of cases) {
+      for (const zeissTint of [0, 0.85]) {
+        const res = diagrams.update({
+          shot,
+          t: 2.4,
+          age: 2.1,
+          az: 0.15,
+          el: -0.05,
+          voiceLevel: 0.6,
+          zeissTint,
+        });
+        expect(res.hidesPrimarySubject).toBe(expectedHide);
+      }
+    }
+
+    diagrams.dispose();
+    expect(diagrams.root.children).toHaveLength(0);
+  });
+
+  it('manages StudioAmbienceAudio lifecycle safely even without AudioContext', () => {
+    const audio = new StudioAmbienceAudio();
+    expect(audio.isEnabled()).toBe(false);
+    audio.setMood(true, 90);
+    audio.toggle();
+    expect(audio.isEnabled()).toBe(true);
+    audio.setMood(false, 28);
+    audio.dispose();
+    audio.dispose(); // Idempotent
+    expect(audio.isEnabled()).toBe(false);
+  });
+});
