@@ -746,6 +746,18 @@ export const EERIE_FILTERS: readonly EerieFilterSpec[] = [
     label: '12 · Aerochrome Kirlian',
     shortDesc: 'Kodak Aerochrome crimson-rose infrared film stock radiating electric cyan-gold Kirlian corona halos off 3D silhouettes.',
   },
+  {
+    id: 'solar_risograph',
+    category: 'psychedelic',
+    label: '13 · Solar Risograph',
+    shortDesc: 'Hand-printed 3-plate Japanese Risograph art-book print: misregistered indigo, fluorescent coral & harvest gold soy inks on cotton paper.',
+  },
+  {
+    id: 'liquid_mercury',
+    category: 'psychedelic',
+    label: '14 · Liquid Mercury Opal',
+    shortDesc: 'Cocteau-inspired molten obsidian & rippling liquid quicksilver world reflecting a shimmering petrol-opal sky dome.',
+  },
 ] as const;
 
 export const OVERSEER_PHASES: ReadonlyArray<{ id: OverseerPhaseId; label: string; animCue: string }> = [
@@ -1327,6 +1339,14 @@ export const STUDIO_STAGES: readonly StageSpec[] = [
         origin: 'hybrid',
         blendTag: '70% 0 · 30% FX',
         summary: 'Preserves our wiped-impasto portrait and Layout A conversation while drifting curved mother-of-pearl caustic arcs & golden bokeh crescents along the outer painting margin.',
+      },
+      {
+        key: 'f',
+        badge: 'F',
+        name: '0×A · Rain-on-Window Glass & Candlelight',
+        origin: 'hybrid',
+        blendTag: '72% 0 · 28% FX',
+        summary: 'Keeps our wiped oil-impasto portrait & Layout A dialogue untouched while viewing the room through a rain-streaked morning window lit by breathing kitchen candlelight.',
       },
     ],
   },

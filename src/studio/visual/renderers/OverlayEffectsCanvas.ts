@@ -7,6 +7,7 @@ export type OverlayEffectKind =
   | 'dream_motes_halo'
   | 'dream_motes_psychedelic'
   | 'dream_motes_prism_veil'
+  | 'dream_motes_rain_glass'
   | 'overseer_zeiss_glass'
   | 'overseer_harmonic_scope'
   | 'overseer_tesseract_halo'
@@ -197,6 +198,9 @@ export class OverlayEffectsCanvas {
         break;
       case 'dream_motes_prism_veil':
         this.drawPrismVeil(c, w, h);
+        break;
+      case 'dream_motes_rain_glass':
+        this.drawDreamRainGlass(c, w, h);
         break;
       case 'overseer_zeiss_glass':
         this.drawOverseerZeissGlass(c, w, h);
@@ -423,6 +427,109 @@ export class OverlayEffectsCanvas {
       c.strokeStyle = fade;
       c.lineWidth = 1.6;
       c.stroke();
+    }
+    c.restore();
+  }
+
+  private drawDreamRainGlass(c: CanvasRenderingContext2D, w: number, h: number): void {
+    // Rain-on-window glass & breathing kitchen candlelight framing our wiped portrait (x < 0.64)
+    const t = this.elapsed;
+    const warm = Math.max(0, Math.min(1, (this.warmth01 - 0.18) / 0.72));
+    c.save();
+    c.beginPath();
+    c.rect(0, 0, Math.floor(w * 0.64), h);
+    c.clip();
+
+    // Gentle rising steam & sparse motes preserved over the cups
+    this.drawDreamMotes(c, w, h, false, 0.52);
+
+    // Subtle breathing amber candlelight glow from the lower-left kitchen table
+    c.globalCompositeOperation = 'screen';
+    const flicker = 0.90 + 0.06 * Math.sin(t * 4.3) + 0.04 * Math.sin(t * 7.9 + 1.3);
+    const candleX = w * 0.14;
+    const candleY = h * 0.74;
+    const candleRad = h * (0.44 + 0.06 * this.voiceLevel) * flicker;
+    const cg = c.createRadialGradient(candleX, candleY, h * 0.03, candleX, candleY, candleRad);
+    cg.addColorStop(
+      0,
+      warm > 0.35
+        ? `rgba(255, 196, 114, ${(0.16 * flicker * warm).toFixed(3)})`
+        : `rgba(142, 204, 244, ${(0.11 * flicker).toFixed(3)})`
+    );
+    cg.addColorStop(
+      0.55,
+      warm > 0.35
+        ? `rgba(218, 124, 68, ${(0.065 * warm).toFixed(3)})`
+        : 'rgba(92, 148, 212, 0.055)'
+    );
+    cg.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = cg;
+    c.fillRect(0, 0, w * 0.64, h);
+
+    // Subtle rain-misted outer window pane glass frost near far-left and top border
+    const frostG = c.createLinearGradient(0, 0, w * 0.24, 0);
+    frostG.addColorStop(0, warm > 0.35 ? 'rgba(220, 198, 174, 0.085)' : 'rgba(164, 206, 236, 0.095)');
+    frostG.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = frostG;
+    c.fillRect(0, 0, w * 0.26, h);
+
+    // 32 delicate glass raindrops & winding condensation trails weighted toward outer-left/upper glass
+    const dropTint = warm > 0.35 ? '#ffe7c2' : '#c6ebff';
+    const rimTint = warm > 0.35 ? 'rgba(255, 208, 142, 0.38)' : 'rgba(154, 220, 255, 0.42)';
+    for (let i = 0; i < 32; i++) {
+      const m = this.motes[i];
+      // Cluster 65% along the far-left & upper pane, leaving the wiped figure clean and readable
+      const xNorm = i % 3 === 0 ? 0.03 + m.x * 0.48 : 0.02 + Math.pow(m.x, 1.7) * 0.24;
+      const cycle = (m.phase + t * (0.028 + 0.034 * m.speed)) % 1;
+      const dropY = cycle * (h + 90) - 45;
+      const sway = Math.sin(dropY * 0.022 + m.phase * 17.0) * 4.5 + Math.cos(dropY * 0.055 + i) * 1.6;
+      const dropX = xNorm * w + sway;
+      const rad = 1.4 + m.size * 1.45;
+      const fade = Math.sin(cycle * Math.PI) * (1 - Math.max(0, (xNorm - 0.42) / 0.22));
+      if (fade <= 0.02) continue;
+
+      // Delicate translucent raindrop track curving above the bead
+      c.strokeStyle = rimTint;
+      c.lineWidth = Math.max(0.7, rad * 0.36);
+      c.globalAlpha = fade * 0.32;
+      c.beginPath();
+      c.moveTo(dropX, dropY - rad * 0.6);
+      for (let seg = 1; seg <= 5; seg++) {
+        const ty = dropY - seg * (14 + m.speed * 10);
+        const tx = xNorm * w + Math.sin(ty * 0.022 + m.phase * 17.0) * 4.5 + Math.cos(ty * 0.055 + i) * 1.6;
+        c.lineTo(tx, ty);
+      }
+      c.stroke();
+
+      // Refracted backlit glass bead + sharp specular crescent highlight
+      c.globalAlpha = fade * 0.28;
+      c.fillStyle = dropTint;
+      c.beginPath();
+      c.ellipse(dropX, dropY, rad * 0.82, rad * 1.18, 0, 0, TAU);
+      c.fill();
+
+      c.globalAlpha = fade * 0.72;
+      c.fillStyle = '#fff9ee';
+      c.beginPath();
+      c.arc(dropX - rad * 0.22, dropY - rad * 0.35, Math.max(0.65, rad * 0.28), 0, TAU);
+      c.fill();
+    }
+
+    // Soft distant window-rain bokeh halos along upper-left corner (out-of-focus streetlamp/starlight)
+    for (let b = 0; b < 9; b++) {
+      const m = this.motes[40 + b];
+      const bx = w * (0.04 + m.x * 0.22);
+      const by = h * (0.08 + ((m.phase + t * 0.008) % 1) * 0.54);
+      const br = h * (0.014 + 0.016 * (m.size / 2.6));
+      const bg = c.createRadialGradient(bx, by, br * 0.1, bx, by, br);
+      bg.addColorStop(0, warm > 0.35 ? 'rgba(255, 224, 174, 0.09)' : 'rgba(176, 228, 255, 0.09)');
+      bg.addColorStop(0.72, warm > 0.35 ? 'rgba(246, 174, 102, 0.06)' : 'rgba(128, 198, 245, 0.065)');
+      bg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.globalAlpha = 0.75 + 0.25 * Math.sin(t * 0.9 + b * 2.1);
+      c.fillStyle = bg;
+      c.beginPath();
+      c.arc(bx, by, br, 0, TAU);
+      c.fill();
     }
     c.restore();
   }

@@ -714,7 +714,9 @@ export class VisualStudioApp {
                 ? 'dream_motes_halo'
                 : v === 'e'
                   ? 'dream_motes_prism_veil'
-                  : 'dream_motes_psychedelic'
+                  : v === 'f'
+                    ? 'dream_motes_rain_glass'
+                    : 'dream_motes_psychedelic'
         );
       }
     } else if (this.stageId === 'sky_optics') {
@@ -971,7 +973,7 @@ export class VisualStudioApp {
             .join('')}
         </div>
         <div class="vs-control-row">
-          <span class="vs-control-label">Trippy Lab 6–12</span>
+          <span class="vs-control-label">Trippy Lab 6–14</span>
           ${trippyPsych
             .map(
               (f) =>

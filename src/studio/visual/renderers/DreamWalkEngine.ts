@@ -47,6 +47,8 @@ const FILTER_INDEX: Record<EerieFilterId, number> = {
   bioluminescent_sumie: 11,
   stained_glass_caustics: 12,
   aerochrome_kirlian: 13,
+  solar_risograph: 14,
+  liquid_mercury: 15,
 };
 
 const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {

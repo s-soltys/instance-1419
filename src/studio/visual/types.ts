@@ -28,7 +28,9 @@ export type EerieFilterId =
   | 'melting_solarium'
   | 'bioluminescent_sumie'
   | 'stained_glass_caustics'
-  | 'aerochrome_kirlian';
+  | 'aerochrome_kirlian'
+  | 'solar_risograph'
+  | 'liquid_mercury';
 
 export type OverseerPhaseId =
   | 'point_bloom'

@@ -522,7 +522,9 @@ void main() {
     else if (mode == 10) { col = solarium(src, s, halo); hold = 0.80; }
     else if (mode == 11) { col = sumie(src, s, halo); hold = 0.76; }
     else if (mode == 12) { col = stainedGlass(src, s, halo); hold = 0.78; }
-    else { col = aerochrome(src, s, halo); hold = 0.82; }
+    else if (mode == 13) { col = aerochrome(src, s, halo); hold = 0.82; }
+    else if (mode == 14) { col = risograph(src, s, halo); hold = 0.72; }
+    else { col = liquidMercury(src, s, halo); hold = 0.84; }
   }
   if (uDreamWarp > 0.001) {
     vec2 centered = vUv - 0.5;

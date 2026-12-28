@@ -401,6 +401,18 @@ export class StudioAmbienceAudio {
         lfoHz = 0.16;
         shimmerAmt = 0.82;
         wetAmt = 0.54;
+      } else if (this.filterId === 'solar_risograph') {
+        cutBias = -95;
+        qVal = 1.05;
+        lfoHz = 0.085;
+        shimmerAmt = 0.34;
+        wetAmt = 0.36;
+      } else if (this.filterId === 'liquid_mercury') {
+        cutBias = 290;
+        qVal = 2.4;
+        lfoHz = 0.11;
+        shimmerAmt = 0.96;
+        wetAmt = 0.62;
       }
     }
 

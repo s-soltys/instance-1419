@@ -37,14 +37,14 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       totalVariants += stage.variants.length;
     }
 
-    expect(totalVariants).toBe(67);
+    expect(totalVariants).toBe(68);
   });
 
-  it('exposes exactly 2 clean reference filters and 12 organic-psychedelic 3D filters', () => {
+  it('exposes exactly 2 clean reference filters and 14 organic-psychedelic 3D filters', () => {
     const clean = EERIE_FILTERS.filter((f) => f.category === 'clean');
     const psy = EERIE_FILTERS.filter((f) => f.category === 'psychedelic');
     expect(clean).toHaveLength(2);
-    expect(psy).toHaveLength(12);
+    expect(psy).toHaveLength(14);
     expect(psy.map((f) => f.id)).toEqual([
       'oneiric_mikoshi',
       'impasto_reverie',
@@ -58,6 +58,8 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       'bioluminescent_sumie',
       'stained_glass_caustics',
       'aerochrome_kirlian',
+      'solar_risograph',
+      'liquid_mercury',
     ]);
     expect(OVERSEER_PHASES).toHaveLength(7);
     expect(CINEMA_TOUR_CHAPTERS).toHaveLength(11);
