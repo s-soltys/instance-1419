@@ -224,6 +224,18 @@ export const TRIPPY_LAB_RECIPES: readonly TrippyLabRecipe[] = [
     dreamWarp: true,
     note: 'Weightless dream hover above a twinkling bioluminescent plankton ocean beneath a stark black ink eclipse and drifting paper lanterns.',
   },
+  {
+    rank: 15,
+    tag: '15 · AEROCHROME KIRLIAN GARDEN',
+    title: 'Infrared Crimson Ruins & Gold Rain',
+    stageId: 'dream_hub',
+    variant: 'a',
+    filter: 'aerochrome_kirlian',
+    intensity: 0.9,
+    warmthPct: 90,
+    atmosphereFx: 'inverted_rain',
+    note: 'Kodak Aerochrome rose-crimson infrared ruins framed by flickering cyan-gold Kirlian silhouette coronas and rising gold drops.',
+  },
 ] as const;
 
 export interface CinemaTourChapter {
@@ -555,6 +567,12 @@ export const EERIE_FILTERS: readonly EerieFilterSpec[] = [
     category: 'psychedelic',
     label: '11 · Stained-Glass Caustics',
     shortDesc: '3D world-space leaded cathedral stained-glass jewel panes washed in animated underwater golden-prismatic caustic webs.',
+  },
+  {
+    id: 'aerochrome_kirlian',
+    category: 'psychedelic',
+    label: '12 · Aerochrome Kirlian',
+    shortDesc: 'Kodak Aerochrome crimson-rose infrared film stock radiating electric cyan-gold Kirlian corona halos off 3D silhouettes.',
   },
 ] as const;
 

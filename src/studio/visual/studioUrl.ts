@@ -20,6 +20,8 @@ export interface StudioUrlState {
   intensity?: number;
   split?: number;
   blend?: boolean;
+  loupe?: boolean;
+  timeScale?: number;
   fx?: DreamAtmosphereFxId;
   prism?: 0 | 1 | 2 | 3;
   cam?: 'eye' | 'levitate' | 'aerial';
@@ -70,6 +72,15 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
 
   if (params.get('blend') === '1') {
     out.blend = true;
+  }
+
+  if (params.get('loupe') === '1') {
+    out.loupe = true;
+  }
+
+  if (params.has('time')) {
+    const tv = Number(params.get('time'));
+    if (Number.isFinite(tv)) out.timeScale = Math.max(0, Math.min(3, tv));
   }
 
   const fx = params.get('fx') as DreamAtmosphereFxId | null;
@@ -134,6 +145,8 @@ export function serializeStudioUrlParams(state: {
   splitCompareOn: boolean;
   splitX: number;
   blendModeOn?: boolean;
+  loupeOn?: boolean;
+  timeScale?: number;
   atmosphereFx?: DreamAtmosphereFxId;
   prismFold?: 0 | 1 | 2 | 3;
   camRigMode?: 'eye' | 'levitate' | 'aerial';
@@ -160,6 +173,12 @@ export function serializeStudioUrlParams(state: {
       if (state.blendModeOn) {
         params.set('blend', '1');
       }
+    }
+    if (state.loupeOn) {
+      params.set('loupe', '1');
+    }
+    if (typeof state.timeScale === 'number' && Math.abs(state.timeScale - 1) > 0.01) {
+      params.set('time', String(state.timeScale));
     }
     if (state.atmosphereFx && state.atmosphereFx !== 'none') {
       params.set('fx', state.atmosphereFx);

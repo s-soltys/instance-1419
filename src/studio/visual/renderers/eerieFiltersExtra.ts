@@ -263,4 +263,35 @@ vec3 stainedGlass(vec3 src, Surface s, vec3 halo) {
   col += nacre(paneHue + uTime * 0.06) * smoothstep(0.16, 0.95, luma(halo)) * 0.32;
   return col;
 }
+
+// 13 (12 · Aerochrome Kirlian): Kodak Aerochrome crimson-rose infrared film + Kirlian electric silhouette coronas.
+vec3 aerochrome(vec3 src, Surface s, vec3 halo) {
+  float cold = 1.0 - smoothstep(0.20, 0.88, uWarmth);
+  float y = luma(src);
+  float sat = max(src.r, max(src.g, src.b)) - min(src.r, min(src.g, src.b));
+  float tone = y / (0.34 + y);
+
+  // Aerochrome infrared film response: obsidian-plum shadows -> crimson/rose midtones -> ivory-gold highs
+  vec3 shadowObs = vec3(0.022, 0.010, 0.048);
+  vec3 aeroCrimson = mix(vec3(0.96, 0.14, 0.34), vec3(0.32, 0.24, 0.86), cold);
+  vec3 aeroRose = mix(vec3(1.18, 0.44, 0.56), vec3(0.56, 0.66, 1.12), cold);
+  vec3 aeroGold = mix(vec3(1.24, 0.96, 0.62), vec3(0.84, 0.96, 1.24), cold);
+
+  vec3 film = mix(shadowObs, aeroCrimson, smoothstep(0.04, 0.38, tone));
+  film = mix(film, aeroRose, smoothstep(0.32, 0.68, tone + sat * 0.35));
+  film = mix(film, aeroGold, smoothstep(0.64, 0.96, tone));
+  vec3 base = mix(film, src * vec3(1.15, 0.68, 0.84), 0.18);
+
+  // High-frequency Kirlian corona tendrils radiating softly off 3D architectural edges & koi silhouettes
+  vec2 coronaFlow = curl(s.field * 0.72 + vec2(0.0, -uTime * 0.28));
+  float discharge = fbm(s.field * 1.4 + coronaFlow * 1.35 + vec2(uTime * 0.18, -uTime * 0.24));
+  float coronaEdge = smoothstep(0.10, 0.78, s.rim) * (0.45 + 0.95 * pow(discharge, 1.7));
+  vec3 kirlianCyan = mix(vec3(0.28, 1.15, 1.28), vec3(0.45, 0.88, 1.38), cold);
+  vec3 kirlianGold = mix(vec3(1.36, 0.78, 0.24), vec3(0.86, 0.62, 1.32), cold);
+  vec3 coronaCol = mix(kirlianCyan, kirlianGold, 0.5 + 0.5 * sin(s.worldPos.y * 2.2 + uTime * 1.4 + s.vapor * 4.0));
+
+  vec3 col = base + coronaCol * coronaEdge * (0.72 + 0.28 * s.solid);
+  col += mix(aeroRose, kirlianCyan, 0.4) * smoothstep(0.16, 1.05, luma(halo)) * 0.34;
+  return col;
+}
 `;

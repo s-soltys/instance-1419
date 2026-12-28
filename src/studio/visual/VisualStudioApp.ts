@@ -93,6 +93,8 @@ export class VisualStudioApp {
   private splitCompareOn = false;
   private splitX = 0.5;
   private blendModeOn = false;
+  private loupeOn = false;
+  private timeScale = 1.0;
   private atmosphereFx: DreamAtmosphereFxId = 'none';
   private prismFold: 0 | 1 | 2 | 3 = 0;
   private camRigMode: DreamCameraRigMode = 'eye';
@@ -164,6 +166,12 @@ export class VisualStudioApp {
     }
     if (parsedUrl.blend) {
       this.blendModeOn = true;
+    }
+    if (parsedUrl.loupe) {
+      this.loupeOn = true;
+    }
+    if (typeof parsedUrl.timeScale === 'number') {
+      this.timeScale = parsedUrl.timeScale;
     }
     if (parsedUrl.fx) {
       this.atmosphereFx = parsedUrl.fx;
@@ -381,6 +389,23 @@ export class VisualStudioApp {
         if (mode !== 'eye' && mode !== 'levitate' && mode !== 'aerial') return;
         this.camRigMode = mode;
         this.walkEngine?.setCameraRigMode(mode);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      },
+      setLoupeMode: (enabled: boolean, nx?: number, ny?: number) => {
+        this.loupeOn = enabled;
+        if (enabled) this.splitCompareOn = false;
+        this.walkEngine?.setLoupeMode(enabled);
+        if (typeof nx === 'number' && typeof ny === 'number') {
+          this.walkEngine?.setLoupeCenter(nx, ny);
+        }
+        this.updateSplitHandleUi(true);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      },
+      setTimeScale: (scale: number) => {
+        this.timeScale = Math.max(0, Math.min(3, scale));
+        this.walkEngine?.setTimeScale(this.timeScale);
         this.renderControlsRail();
         this.syncBrowserUrl();
       },
@@ -651,6 +676,8 @@ export class VisualStudioApp {
           this.splitCompareOn ? this.splitX : 0,
           this.splitCompareOn && this.blendModeOn && this.splitLeftFilter !== 'raw'
         );
+        walk.setLoupeMode(this.loupeOn);
+        walk.setTimeScale(this.timeScale);
         walk.setAtmosphereFx(this.atmosphereFx);
         walk.setPrismFold(this.prismFold);
         walk.setCameraRigMode(this.camRigMode);
@@ -917,7 +944,7 @@ export class VisualStudioApp {
             .join('')}
         </div>
         <div class="vs-control-row">
-          <span class="vs-control-label">Trippy Lab 6–11</span>
+          <span class="vs-control-label">Trippy Lab 6–12</span>
           ${trippyPsych
             .map(
               (f) =>
@@ -940,6 +967,7 @@ export class VisualStudioApp {
             <span class="vs-slider-val" id="vs-intensity-val">${Math.round(this.filterIntensity * 100)}%</span>
           </span>
           <button class="vs-chip is-compare ${this.splitCompareOn ? 'is-active' : ''}" data-act="toggle-split" type="button" title="Compare Clean 3D or another filter (left) vs active filter (right) (X)">${this.splitCompareOn ? '⇆ Split ON' : '⇆ Split (X)'}</button>
+          <button class="vs-chip is-psych ${this.loupeOn ? 'is-active' : ''}" data-act="toggle-loupe" type="button" title="Move a circular Zeiss optical lens over Clean 3D to peer directly into the active psychedelic filter (O)">${this.loupeOn ? '◉ Loupe ON' : '◉ Loupe (O)'}</button>
           ${
             this.splitCompareOn
               ? `<select class="vs-select-chip" id="vs-left-filter" aria-label="Left split-compare filter" title="Pick what appears on the left side of the split compare">
@@ -997,6 +1025,12 @@ export class VisualStudioApp {
               <option value="eye" ${this.camRigMode === 'eye' ? 'selected' : ''}>Cam: Eye</option>
               <option value="levitate" ${this.camRigMode === 'levitate' ? 'selected' : ''}>Cam: ☁ Levitate</option>
               <option value="aerial" ${this.camRigMode === 'aerial' ? 'selected' : ''}>Cam: ✦ Aerial</option>
+            </select>
+            <select class="vs-select-chip" id="vs-time-scale" aria-label="Dream Time Dilation" title="Dilate or completely freeze falling rain, koi, and aurora while still walking freely (Z toggles Freeze)">
+              <option value="1" ${Math.abs(this.timeScale - 1) < 0.05 ? 'selected' : ''}>Time: 1.0×</option>
+              <option value="0.25" ${Math.abs(this.timeScale - 0.25) < 0.05 ? 'selected' : ''}>Time: 0.25× Lucid</option>
+              <option value="2.2" ${Math.abs(this.timeScale - 2.2) < 0.05 ? 'selected' : ''}>Time: 2.2× Hyper</option>
+              <option value="0" ${this.timeScale === 0 ? 'selected' : ''}>Time: ⏸ Frozen</option>
             </select>
             <button class="vs-chip is-psych" data-act="memory-pulse" type="button" title="Send a 3D spherical memory resonance wave across the room (M or click water)">✦ Pulse (M)</button>
             <button class="vs-chip is-psych ${this.chromaDriftOn ? 'is-active' : ''}" data-act="toggle-chroma-drift" type="button" title="Continuous luminance-preserving harmonic hue drift across the dreamworld (U)">${this.chromaDriftOn ? '🌈 Drift ON' : '🌈 Chroma Drift (U)'}</button>
@@ -1186,6 +1220,13 @@ export class VisualStudioApp {
       this.syncBrowserUrl();
     });
 
+    this.controlsRailEl.querySelector<HTMLSelectElement>('#vs-time-scale')?.addEventListener('change', (e) => {
+      const val = Number((e.target as HTMLSelectElement).value);
+      this.timeScale = Number.isFinite(val) ? val : 1.0;
+      this.walkEngine?.setTimeScale(this.timeScale);
+      this.syncBrowserUrl();
+    });
+
     const intensitySlider = this.controlsRailEl.querySelector<HTMLInputElement>('#vs-intensity-slider');
     const intensityVal = this.controlsRailEl.querySelector<HTMLElement>('#vs-intensity-val');
     intensitySlider?.addEventListener('input', () => {
@@ -1200,6 +1241,16 @@ export class VisualStudioApp {
 
     this.controlsRailEl.querySelector('[data-act="toggle-split"]')?.addEventListener('click', () => {
       this.toggleSplitCompare();
+    });
+
+    this.controlsRailEl.querySelector('[data-act="toggle-loupe"]')?.addEventListener('click', () => {
+      this.loupeOn = !this.loupeOn;
+      if (this.loupeOn) this.splitCompareOn = false;
+      this.walkEngine?.setSplitCompare(this.splitCompareOn ? this.splitX : 0, false);
+      this.walkEngine?.setLoupeMode(this.loupeOn);
+      this.updateSplitHandleUi(true);
+      this.syncBrowserUrl();
+      this.renderControlsRail();
     });
 
     this.controlsRailEl.querySelector('[data-act="toggle-glide"]')?.addEventListener('click', () => {
@@ -1358,6 +1409,8 @@ export class VisualStudioApp {
         splitCompareOn: this.splitCompareOn,
         splitX: this.splitX,
         blendModeOn: this.blendModeOn,
+        loupeOn: this.loupeOn,
+        timeScale: this.timeScale,
         atmosphereFx: this.atmosphereFx,
         prismFold: this.prismFold,
         camRigMode: this.camRigMode,
@@ -2081,6 +2134,27 @@ export class VisualStudioApp {
         const order: DreamCameraRigMode[] = ['eye', 'levitate', 'aerial'];
         this.camRigMode = order[(order.indexOf(this.camRigMode) + 1) % order.length];
         this.walkEngine?.setCameraRigMode(this.camRigMode);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      }
+    } else if (e.key.toLowerCase() === 'o') {
+      const spec = findStage(this.stageId);
+      if (spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0')) {
+        e.preventDefault();
+        this.loupeOn = !this.loupeOn;
+        if (this.loupeOn) this.splitCompareOn = false;
+        this.walkEngine?.setSplitCompare(this.splitCompareOn ? this.splitX : 0, false);
+        this.walkEngine?.setLoupeMode(this.loupeOn);
+        this.updateSplitHandleUi(true);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      }
+    } else if (e.key.toLowerCase() === 'z') {
+      const spec = findStage(this.stageId);
+      if (spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0')) {
+        e.preventDefault();
+        this.timeScale = this.timeScale === 0 ? 1.0 : 0.0;
+        this.walkEngine?.setTimeScale(this.timeScale);
         this.renderControlsRail();
         this.syncBrowserUrl();
       }

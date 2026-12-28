@@ -27,7 +27,8 @@ export type EerieFilterId =
   | 'abyssal_stargate'
   | 'melting_solarium'
   | 'bioluminescent_sumie'
-  | 'stained_glass_caustics';
+  | 'stained_glass_caustics'
+  | 'aerochrome_kirlian';
 
 export type OverseerPhaseId =
   | 'point_bloom'

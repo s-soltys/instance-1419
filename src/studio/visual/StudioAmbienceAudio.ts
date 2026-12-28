@@ -395,6 +395,12 @@ export class StudioAmbienceAudio {
         lfoHz = 0.10;
         shimmerAmt = 0.92;
         wetAmt = 0.60;
+      } else if (this.filterId === 'aerochrome_kirlian') {
+        cutBias = 210;
+        qVal = 2.3;
+        lfoHz = 0.16;
+        shimmerAmt = 0.82;
+        wetAmt = 0.54;
       }
     }
 

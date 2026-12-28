@@ -46,6 +46,7 @@ const FILTER_INDEX: Record<EerieFilterId, number> = {
   melting_solarium: 10,
   bioluminescent_sumie: 11,
   stained_glass_caustics: 12,
+  aerochrome_kirlian: 13,
 };
 
 const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
@@ -112,6 +113,11 @@ export class DreamWalkEngine {
   private splitX = 0.0;
   private blendModeOn = false;
   private prismFold: 0 | 1 | 2 | 3 = 0;
+  private loupeOn = false;
+  private readonly loupeTarget = new THREE.Vector2(0.5, 0.5);
+  private readonly loupeSmooth = new THREE.Vector2(0.5, 0.5);
+  private timeScale = 1.0;
+  private worldTime = 0;
   private chromaDriftOn = false;
   private hueShiftDeg = 0;
   private warmth01 = 0.9;
@@ -306,6 +312,8 @@ export class DreamWalkEngine {
         uTime: { value: 0 },
         uSplitX: { value: this.splitX },
         uBlendMode: { value: 0 },
+        uLoupeOn: { value: 0 },
+        uLoupeCenter: { value: new THREE.Vector2(0.5, 0.5) },
         uPrismFold: { value: 0 },
         uHueShift: { value: 0 },
         uAudioPulse: { value: 0 },
@@ -585,6 +593,29 @@ export class DreamWalkEngine {
     return this.camRigMode;
   }
 
+  setLoupeMode(enabled: boolean): void {
+    this.loupeOn = enabled;
+    this.blitMat.uniforms.uLoupeOn.value = enabled ? 1.0 : 0.0;
+  }
+
+  isLoupeMode(): boolean {
+    return this.loupeOn;
+  }
+
+  setLoupeCenter(nx: number, ny: number): void {
+    this.loupeTarget.set(clamp(nx, 0.08, 0.92), clamp(ny, 0.12, 0.88));
+    this.loupeSmooth.copy(this.loupeTarget);
+    (this.blitMat.uniforms.uLoupeCenter.value as THREE.Vector2).copy(this.loupeSmooth);
+  }
+
+  setTimeScale(scale: number): void {
+    this.timeScale = clamp(scale, 0, 3);
+  }
+
+  getTimeScale(): number {
+    return this.timeScale;
+  }
+
   triggerMemoryPulse(origin?: { x: number; y: number; z: number }, cold = false): void {
     this.pulseAge = 0;
     this.pulseCold = cold ? 1 : 0;
@@ -668,7 +699,17 @@ export class DreamWalkEngine {
   }
 
   private handlePointerMove(e: PointerEvent): void {
-    if (!this.dragging || !this.active) return;
+    if (!this.active) return;
+    if (this.loupeOn) {
+      const rect = this.renderer.domElement.getBoundingClientRect();
+      if (rect.width > 1 && rect.height > 1) {
+        this.loupeTarget.set(
+          clamp((e.clientX - rect.left) / rect.width, 0.08, 0.92),
+          clamp(1 - (e.clientY - rect.top) / rect.height, 0.12, 0.88)
+        );
+      }
+    }
+    if (!this.dragging) return;
     const dx = e.clientX - this.dragLastX;
     const dy = e.clientY - this.dragLastY;
     this.dragMovedPx += Math.hypot(dx, dy);
@@ -858,6 +899,11 @@ export class DreamWalkEngine {
     const dt = Math.min(0.08, Math.max(0.001, (nowMs - this.lastMs) / 1000));
     this.lastMs = nowMs;
     this.elapsed += dt;
+    this.worldTime += dt * this.timeScale;
+    if (this.loupeOn) {
+      this.loupeSmooth.lerp(this.loupeTarget, 1 - Math.exp(-12 * dt));
+      (this.blitMat.uniforms.uLoupeCenter.value as THREE.Vector2).copy(this.loupeSmooth);
+    }
 
     if (!this.dragging) {
       this.renderer.domElement.style.cursor = 'grab';
@@ -908,9 +954,10 @@ export class DreamWalkEngine {
     this.camera.updateMatrixWorld(true);
 
     const approach = this.checkEchoesAndLandmarks();
-    this.rig?.update(this.elapsed, this.camera.position, this.reducedMotion);
-    this.atmosphereFx.update(this.elapsed, this.camera.position, this.reducedMotion);
-    this.waterMat.uniforms.uTime.value = this.elapsed;
+    const frozen = this.reducedMotion || this.timeScale === 0;
+    this.rig?.update(this.worldTime, this.camera.position, frozen);
+    this.atmosphereFx.update(this.worldTime, this.camera.position, frozen);
+    this.waterMat.uniforms.uTime.value = this.worldTime;
 
     // Step active 3D Memory Pulse shockwave (0 -> 58m over 3.2s)
     if (this.pulseAge >= 0) {
@@ -941,7 +988,7 @@ export class DreamWalkEngine {
     const writeFb = this.fbTargets[1 - this.fbReadIdx];
     this.postMat.uniforms.uPrevFrame.value =
       this.supportsHalfFloat && this.feedbackPrimed ? readFb.texture : this.sceneTarget.texture;
-    this.postMat.uniforms.uTime.value = this.elapsed;
+    this.postMat.uniforms.uTime.value = this.worldTime;
     this.postMat.uniforms.uApproach.value = approach;
     this.postMat.uniforms.uMotion.value = this.motionEnergy;
     (this.postMat.uniforms.uInvProjection.value as THREE.Matrix4).copy(this.camera.projectionMatrixInverse);
@@ -953,9 +1000,9 @@ export class DreamWalkEngine {
     this.feedbackPrimed = true;
     this.fbReadIdx = 1 - this.fbReadIdx;
 
-    // Optional Pass 2b: Head-to-head Split Compare OR Full-Frame Alchemy Blend (zero cost when leftFilterId === 'raw')
+    // Optional Pass 2b: Head-to-head Split Compare, Magic Loupe, OR Full-Frame Alchemy Blend
     let leftTex: THREE.Texture = this.sceneTarget.texture;
-    if ((this.splitX > 0.005 || this.blendModeOn) && this.leftFilterId !== 'raw' && this.leftTarget) {
+    if ((this.splitX > 0.005 || this.blendModeOn || this.loupeOn) && this.leftFilterId !== 'raw' && this.leftTarget) {
       this.postMat.uniforms.uFilterMode.value = FILTER_INDEX[this.leftFilterId];
       this.postMat.uniforms.uPrevFrame.value = this.sceneTarget.texture;
       this.renderer.setRenderTarget(this.leftTarget);

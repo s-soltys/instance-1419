@@ -40,11 +40,11 @@ describe('Visual Direction Studio catalog & export contracts', () => {
     expect(totalVariants).toBe(47);
   });
 
-  it('exposes exactly 2 clean reference filters and 11 organic-psychedelic 3D filters', () => {
+  it('exposes exactly 2 clean reference filters and 12 organic-psychedelic 3D filters', () => {
     const clean = EERIE_FILTERS.filter((f) => f.category === 'clean');
     const psy = EERIE_FILTERS.filter((f) => f.category === 'psychedelic');
     expect(clean).toHaveLength(2);
-    expect(psy).toHaveLength(11);
+    expect(psy).toHaveLength(12);
     expect(psy.map((f) => f.id)).toEqual([
       'oneiric_mikoshi',
       'impasto_reverie',
@@ -57,6 +57,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       'melting_solarium',
       'bioluminescent_sumie',
       'stained_glass_caustics',
+      'aerochrome_kirlian',
     ]);
     expect(OVERSEER_PHASES).toHaveLength(7);
     expect(CINEMA_TOUR_CHAPTERS).toHaveLength(8);
@@ -118,6 +119,8 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       splitCompareOn: true,
       splitX: 0.5,
       blendModeOn: true,
+      loupeOn: true,
+      timeScale: 0.25,
       atmosphereFx: 'aurora_ribbons',
       prismFold: 2,
       camRigMode: 'aerial',
@@ -137,6 +140,8 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       intensity: 0.88,
       split: 0.5,
       blend: true,
+      loupe: true,
+      timeScale: 0.25,
       fx: 'aurora_ribbons',
       prism: 2,
       cam: 'aerial',
@@ -146,7 +151,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       warmth: 28,
     });
 
-    expect(TRIPPY_LAB_RECIPES).toHaveLength(14);
+    expect(TRIPPY_LAB_RECIPES).toHaveLength(15);
     expect(DREAM_ATMOSPHERE_FX).toHaveLength(7);
     for (const r of TRIPPY_LAB_RECIPES) {
       const st = findStage(r.stageId);

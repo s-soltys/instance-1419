@@ -483,7 +483,8 @@ void main() {
     else if (mode == 9) { col = stargate(src, s, halo); hold = 0.89; }
     else if (mode == 10) { col = solarium(src, s, halo); hold = 0.80; }
     else if (mode == 11) { col = sumie(src, s, halo); hold = 0.76; }
-    else { col = stainedGlass(src, s, halo); hold = 0.78; }
+    else if (mode == 12) { col = stainedGlass(src, s, halo); hold = 0.78; }
+    else { col = aerochrome(src, s, halo); hold = 0.82; }
   }
   if (uDreamWarp > 0.001) {
     vec2 centered = vUv - 0.5;
@@ -535,6 +536,8 @@ uniform sampler2D uRawScene;
 uniform float uTime;
 uniform float uSplitX;
 uniform float uBlendMode;
+uniform float uLoupeOn;
+uniform vec2 uLoupeCenter;
 uniform float uPrismFold;
 uniform float uHueShift;
 uniform float uAudioPulse;
@@ -546,6 +549,28 @@ ${HASH}
 vec3 sampleBlit(vec2 uv) {
   vec2 cUv = clamp(uv, 0.001, 0.999);
   vec3 raw = texture2D(uRawScene, cUv).rgb * (1.0 - (uBlendMode > 0.5 ? 0.0 : 0.21) * smoothstep(0.16, 0.7, length(cUv - 0.5)));
+  if (uLoupeOn > 0.5) {
+    float aspect = uResolution.x / max(1.0, uResolution.y);
+    vec2 dp = (cUv - uLoupeCenter) * vec2(aspect, 1.0);
+    float r = length(dp);
+    float rad = 0.285;
+    if (r < rad) {
+      // Subtle convex Zeiss optical magnification + edge chromatic dispersion inside the Magic Loupe
+      float rn = r / rad;
+      vec2 lensUv = clamp(uLoupeCenter + (dp * (0.90 + 0.10 * rn * rn)) / vec2(aspect, 1.0), 0.001, 0.999);
+      vec2 disp = (dp / max(r, 1e-4)) * (0.0032 * rn * rn) / vec2(aspect, 1.0);
+      vec3 filt = vec3(
+        texture2D(uFiltered, clamp(lensUv + disp, 0.001, 0.999)).r,
+        texture2D(uFiltered, lensUv).g,
+        texture2D(uFiltered, clamp(lensUv - disp, 0.001, 0.999)).b
+      );
+      float rimCoat = smoothstep(0.84, 1.0, rn);
+      filt += vec3(0.14, 0.24, 0.30) * rimCoat * 0.42;
+      float edgeMask = 1.0 - smoothstep(rad - 0.004, rad, r);
+      return mix(raw, filt, edgeMask);
+    }
+    return raw;
+  }
   vec3 filt = texture2D(uFiltered, cUv).rgb;
   float mixT = uBlendMode > 0.5
     ? clamp(1.0 - uSplitX + 0.045 * sin(uTime * 0.48 + length(cUv - 0.5) * 4.5), 0.0, 1.0)
@@ -605,7 +630,15 @@ void main() {
   float grain = (hash21(p) + hash21(p + 18.37) - 1.0) * 0.7;
   gl_FragColor.rgb += grain * uGrainAmt * smoothstep(0.0, 0.09, y);
   float distancePx = abs(vUv.x - uSplitX) * uResolution.x;
-  if (uBlendMode < 0.5 && uSplitX > 0.005 && distancePx < 1.2) {
+  if (uLoupeOn > 0.5) {
+    float aspect = uResolution.x / max(1.0, uResolution.y);
+    float r = length((vUv - uLoupeCenter) * vec2(aspect, 1.0));
+    float ringDist = abs(r - 0.285) * uResolution.y;
+    if (ringDist < 2.2) {
+      float ringA = clamp(1.0 - ringDist / 2.2, 0.0, 1.0);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.896, 0.69), ringA * 0.92);
+    }
+  } else if (uBlendMode < 0.5 && uSplitX > 0.005 && distancePx < 1.2) {
     float coverage = max(0.0, 1.0 - distancePx) + 0.085 * (1.0 - smoothstep(0.0, 1.2, distancePx));
     gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.896, 0.69), min(coverage, 1.0));
   }
