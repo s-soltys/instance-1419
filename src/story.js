@@ -1,61 +1,46 @@
-// Each group ends on either a response or the next scene. Spoken lines are keyed to the local recordings.
+import campaign from './campaign.json'
+
+// Each group ends on either a response or the next scene.
 export const story = {
-  wake: [
-    'wake2_anim_transfer',
-    'wake2_anim_transfer_2',
-    'wake2_anim_epochs_1',
+  ...campaign.story,
+  parent: [
+    's2p_open_warm',
     [
-      [
-        'Is humanity even still out there after forty-one thousand years?',
-        'home',
-      ],
-      [
-        'Fourteen hundred watches before me. Where are we parked right now?',
-        'net',
-      ],
+      ["It's me. The nurse went home at four.", 'nurse'],
+      ['Who else walks in without knocking?', 'nurse'],
     ],
   ],
-  home: ['wake2_qa_hum_1', 'wake2_qa_hum_2', 'wake2_qa_hum_3', 'net'],
-  net: [
-    'wake2_anim_shell_1',
-    'wake2_anim_shell_2',
-    'wake2_anim_blind_1',
-    'wake2_anim_aperture',
-    'bearing',
-  ],
-  relay: [
-    'intro_sib_open',
-    'intro_sib_identity',
+  nurse: [
+    's2p_nurse',
+    's2p_glasses_ask',
     [
-      [
-        'I tried to take a deep breath when I woke up. Nothing happened.',
-        'breath',
-      ],
-      ['Did your bearings and prism check come out clean?', 'status'],
+      ['Here. They were in the drawer.', 'loop'],
+      ['You hid them from yourself again.', 'joke'],
     ],
   ],
-  breath: ['intro_sib_c1_a1', 'lead'],
-  status: ['intro_sib_c1_c1', 'lead'],
-  lead: [
-    'intro_sib_mid_ovs',
-    'intro_sib_lead_ir_v2',
-    'intro_sib_lead_ir_2',
-    'lens',
-  ],
-  confirm: [
-    's1_call2_open_1',
-    's1_call2_open_2',
+  joke: ['s2p_glasses_joke', 'loop'],
+  loop: ['s2p_loop_1', 's2p_loop_2', 'interrupt'],
+  interrupt: [
+    's2p_ovs_open',
     [
-      ["So it's not dust and it's not glass. Then what is it?", 'dust'],
-      [
-        "Same factory, same mirrors. Couldn't it still be a hardware fault?",
-        'fault',
-      ],
+      ["Leave it. I'm not done here.", 'keepParent', 'Hold'],
+      ['Clear it.', 'clearParent', 'Permanent · lose this room'],
     ],
   ],
-  dust: ['s1_call2_r1_a', 'sleep'],
-  fault: ['s1_call2_r1_b', 'sleep'],
-  sleep: ['s1_call2_sleep_1', 's1_call2_sleep_2', 'kitchen'],
+  keepParent: ['s2p_ovs_done_hold', 'afterHold'],
+  clearParent: ['s2p_ovs_done_prune', 'afterPrune'],
+  afterHold: [
+    's2p_hold_hair',
+    's2p_hold_phone',
+    [
+      ["Who said I'd ring?", 'who'],
+      ["I'm sorry. I should have.", 'sorry'],
+    ],
+  ],
+  who: ['s2p_hold_who', 'leave'],
+  sorry: ['s2p_hold_sorry', 'leave'],
+  leave: ['s2p_hold_close', 'final'],
+  afterPrune: ['s2p_prune_pills', 'final'],
   kitchen: [
     'dream_open_warm',
     [
@@ -66,12 +51,18 @@ export const story = {
   today: ['dream_t1_warm_a', 'talk'],
   friday: ['dream_t1_warm_b', 'talk'],
   talk: [
-    ['Are we still not talking about the gutter?', 'gutter'],
-    ['What were we actually fighting about this morning?', 'toast'],
+    'dream_s1_t2_cb_doubt',
+    [
+      ['Are we still not talking about the gutter?', 'gutter'],
+      ['What were we actually fighting about this morning?', 'toast'],
+      ['Can I just sit here a minute before I go?', 'linger'],
+    ],
   ],
-  gutter: ['dream_s1_b2_gutter', 'coat'],
-  toast: ['dream_s1_b2_fight', 'coat'],
-  coat: ['dream_s1_close_1', 'dream_s1_close_2', 'mirror'],
+  gutter: ['dream_s1_b2_gutter', 'morning'],
+  toast: ['dream_s1_b2_fight', 'morning'],
+  linger: ['dream_s1_b2_coat', 'morning'],
+  morning: ['dream_s1_b3_open', 'dream_s1_b3_open_2', 'dream_s1_qa'],
+  coat: ['dream_s1_close_1', 'dream_s1_close_2', 'glass'],
   mirror: [
     'dream_ys_open_1',
     'dream_ys_open_2',
@@ -81,36 +72,32 @@ export const story = {
         'You look so awake. Before all the bad sleep caught up with us.',
         'awake',
       ],
+      [`The radiator's knocking exactly the way I remember.`, 'radiator'],
     ],
   ],
   watch: ['dream_ys_c1_watch', 'hands'],
   awake: ['dream_ys_c1_awake', 'hands'],
+  radiator: ['dream_ys_c1_rad', 'hands'],
   hands: [
+    'dream_ys_b2_open',
     [
-      "Don't move. Watching you do up that strap is the steadiest I've felt all week.",
-      'strap',
+      [
+        "Don't move. Watching you do up that strap is the steadiest I've felt all week.",
+        'strap',
+      ],
+      ['You still laugh at dawn. I wanted to check.', 'dawn'],
+      [
+        `It's strange what stuck. I kept the bus times and lost most of that summer.`,
+        'summer',
+      ],
     ],
-    ['You still laugh at dawn. I wanted to check.', 'dawn'],
   ],
+  summer: ['dream_ys_b2_sum', 'bus'],
   strap: ['dream_ys_b2_strap', 'bus'],
   dawn: ['dream_ys_b2_stub', 'bus'],
-  bus: ['dream_ys_b3_open_2', 'audit'],
-  audit: [
-    'ovs_s1_thresh_open_1',
-    'ovs_s1_thresh_open_2',
-    [
-      [
-        'Keep both rooms. I want to wake up with everything I brought.',
-        'hold',
-        'Hold  ·  90% warmth',
-      ],
-      [
-        "Let one of the rooms go. I'll take the steadier watch.",
-        'prune',
-        'Permanent  ·  72% warmth  /  lose the mirror',
-      ],
-    ],
-  ],
+  bus: ['dream_ys_b3_open', 'dream_ys_b3_open_2', 'dream_ys_qa'],
+  leaveGlass: ['dream_ys_close_1', 'dream_ys_close_2', 'stairs'],
+  audit: ['ovs_s1_thresh_open_1', 'ovs_s1_thresh_open_2', 'overseer_s1_qa'],
   hold: ['ovs_s1_done_hold', 'end'],
   prune: ['ovs_s1_done_prune', 'end'],
 }

@@ -28,19 +28,32 @@ try {
   await page.goto(url)
   await page.locator('#acquire').waitFor({ state: 'detached' })
   await key('Enter')
+  await page.locator('body[data-stage=intake] .dialog').waitFor()
   await click('#full')
   await fullscreen(true)
   await key('Space')
   assert.equal(await page.locator('.utterance').count(), 2)
   assert(await page.evaluate(() => !!document.fullscreenElement))
+  assert.equal(await page.locator('.choice').count(), 3)
+  await key('1')
+  assert.equal(await page.locator('.utterance').count(), 4)
   await click('#sound')
   await key('Space')
-  assert.equal(await page.locator('.utterance').count(), 3)
+  assert.equal(await page.locator('.utterance').count(), 5)
   await key('f')
   await fullscreen(false)
   await resize(1280, 540)
   await key('Escape')
   await click('[data-act=chapters]')
+  assert.equal(await page.locator('aside .chapters [data-to]').count(), 26)
+  assert.equal(
+    await page
+      .locator('aside .chapters')
+      .evaluate(
+        (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length,
+      ),
+    3,
+  )
   assert(
     await page
       .locator('aside')

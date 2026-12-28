@@ -27,10 +27,10 @@ try {
   await p.goto(url)
   await p.locator('#acquire').waitFor({ state: 'detached' })
   const key = (k) => p.keyboard.press(k)
-  for (let i = 0; i < 10; i++) {
-    await key(i === 3 ? '1' : 'Enter')
-    await p.waitForTimeout(1250)
-    await p.screenshot({ path: 'artifacts/brief' + i + '.png' })
+  const stage = (id) => p.locator('body[data-stage=' + id + ']').waitFor()
+  const capture = async (name) => {
+    await p.waitForTimeout(1000)
+    await p.screenshot({ path: 'artifacts/brief-' + name + '.png' })
     const result = await p.evaluate(() => {
       const feed = document.querySelector('.feed')
       const rect =
@@ -42,12 +42,56 @@ try {
           innerHeight,
       ]
     })
-    assert(Math.abs(result[0]) < 2 && result[1] > 0 && result[2])
-    console.log('Overseer', i)
+    assert(
+      Math.abs(result[0]) < 2 && result[1] > 0 && result[2],
+      name + ' transcript or response bounds: ' + JSON.stringify(result),
+    )
+    console.log(name)
   }
-  assert.equal(await p.locator('.player').count(), 1)
-  assert.equal(await p.locator('.repeat').count(), 10)
-  assert.equal(await p.locator('.speech').count(), 3)
+  await key('Enter')
+  await stage('intake')
+  assert.match(
+    await p.innerText('.feed'),
+    /let your eyes get used to the lamp/i,
+  )
+  await capture('intake')
+  await key('Enter')
+  assert.equal(await p.locator('.choice').count(), 3)
+  await key('3')
+  for (let i = 0; i < 4 && !(await p.locator('.choice').count()); i++)
+    await key('Enter')
+  assert.equal(await p.locator('.choice.ask').count(), 3)
+  assert.equal(await p.locator('.choice').count(), 5)
+  await capture('intake-questions')
+  await key('5')
+  assert.match(await p.innerText('.feed'), /the person in your coat/i)
+  await p.locator('#skip').click()
+  await stage('wake')
+  assert.match(await p.innerText('.feed'), /waking cold/i)
+  assert.equal(await p.locator('.player').count(), 0)
+  // Ask the caretaker a question, return to that menu and continue through
+  // epochs, shell, blind spot and aperture. Validate history after each beat.
+  const answers = ['1', '4', '5', '4', '5']
+  let replies = 0
+  for (let i = 0; i < 22; i++) {
+    await capture('wake-' + i)
+    if ((await p.locator('.repeat').count()) === 14) break
+    if (await p.locator('.choice').count()) {
+      // The question we just asked disappears on the returning menu only.
+      const asked = replies === 1 ? 1 : 0
+      assert.equal(await p.locator('.choice.ask').count(), 3 - asked)
+      assert.equal(await p.locator('.choice').count(), 5 - asked)
+      assert(replies < answers.length, 'Unexpected extra question')
+      await key(answers[replies++])
+    } else await key('Enter')
+  }
+  assert.equal(replies, answers.length)
+  assert.match(await p.innerText('.feed'), /match M57/i)
+  assert.match(await p.innerText('.feed'), /automated caretaker/i)
+  assert.match(await p.innerText('.feed'), /forty-one thousand/i)
+  assert.equal(await p.locator('.player').count(), 5)
+  assert.equal(await p.locator('.repeat').count(), 14)
+  assert.equal(await p.locator('.speech').count(), 11)
   await key('Enter')
   await p.locator('#replay').waitFor()
   assert.deepEqual(errors, [])

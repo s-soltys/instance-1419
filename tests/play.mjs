@@ -63,7 +63,7 @@ try {
     await click('[data-to=' + id + ']')
   }
   async function advance(to, choice = 0) {
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 32; i++) {
       const sel = await p.evaluate(
         (to) =>
           document.querySelector(to)
@@ -76,9 +76,17 @@ try {
         to,
       )
       if (sel === 'done') return
-      if (sel === 'choice')
-        await click('.choice:nth-of-type(' + (choice + 1) + ')')
-      else if (sel === 'next') await click('#next')
+      if (sel === 'choice') {
+        // Optional questions return to the same menu. Use a progressing
+        // reply even when fewer choices are offered on this branch.
+        const replies = await p.locator('.choice:not(.ask)').count()
+        assert(replies > 0, 'No way forward in dialogue')
+        await click(
+          ':nth-match(.choice:not(.ask), ' +
+            Math.min(choice + 1, replies) +
+            ')',
+        )
+      } else if (sel === 'next') await click('#next')
       else throw Error('Could not advance to ' + to)
     }
     throw Error('Loop ' + to)
@@ -92,6 +100,9 @@ try {
   }
   await shot('title')
   await titleButton()
+  await p.locator('body[data-stage=intake] .dialog').waitFor()
+  await shot('intake')
+  await advance('body[data-stage=wake]', mobile ? 1 : 0)
   await shot('wake')
   await advance('#replay', mobile ? 1 : 0)
   await shot('bearing')
@@ -133,7 +144,15 @@ try {
   await slider(1, 0.5)
   await shot('anomaly')
   await click('#next')
-  await advance('[data-mode=dream]', mobile ? 1 : 0)
+  await shot('confirm')
+  await advance(
+    '.choice[data-to=reply_intro_sibling_second_qa_4]',
+    mobile ? 1 : 0,
+  )
+  await click('.choice[data-to=reply_intro_sibling_second_qa_4]')
+  await advance('body[data-stage=crossing]')
+  await shot('sleep')
+  await advance('body[data-stage=kitchen]')
   await shot('kitchen')
   await advance('[data-to=watch]', mobile ? 1 : 0)
   await shot('mirror')
@@ -147,13 +166,29 @@ try {
   const sounds = await p.evaluate(() => window.sounds)
   console.log('Audio starts', sounds.length)
   assert(sounds.length >= 3)
-  await click('#next')
+  const save = () =>
+    p.evaluate(() => {
+      const key =
+        location.protocol === 'file:'
+          ? 'instance.afterlight.1'
+          : 'instance.afterlight.web.1'
+      return [
+        localStorage.getItem(key),
+        JSON.parse(localStorage.getItem(key + '.decisions'))?.ending,
+      ]
+    })
+  assert.deepEqual(await save(), ['end', mobile ? 'prune' : 'hold'])
+  await click('#return')
+  await p.locator('body[data-stage=menu]').waitFor()
+  assert.deepEqual(await save(), [null, undefined])
+  // Let Phaser draw the reactivated menu before targeting the Chapters row.
+  await shot('return-title')
   await titleButton(1)
   await click('[data-to=kitchen]')
   await p.reload()
-  await wait(800)
+  await p.locator('#acquire').waitFor({ state: 'detached' })
   await key('Enter')
-  await p.locator('[data-mode=dream] .dialog').waitFor()
+  await p.locator('body[data-stage=kitchen] .dialog').waitFor()
   if (mobile) {
     await p.setViewportSize({ width: 390, height: 844 })
     await shot('portrait')

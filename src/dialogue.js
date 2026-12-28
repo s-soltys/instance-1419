@@ -3,6 +3,11 @@ import * as sound from './audio'
 import { paint, vision } from './dreams'
 
 const contacts = {
+  intake: ['Intake assistant', 'Upload clinic', 'First memory'],
+  rise: ['Probe 1420', '14 light-minutes', 'Second watch'],
+  report: ['Probe 1420', '14 light-minutes', 'Two lines'],
+  parent: ['Your parent', 'Bedside memory', 'Second sleep'],
+  interrupt: ['Overseer', 'Memory interruption', 'Cognitive audit'],
   wake: ['Overseer', 'Ship channel', 'Cold start'],
   relay: ['Probe 1420', '14 light-minutes', 'First contact'],
   confirm: ['Probe 1420', '14 light-minutes', 'Second opinion'],
@@ -11,6 +16,10 @@ const contacts = {
   audit: ['Overseer', 'Wake threshold', 'Cognitive audit'],
 }
 const marks = {
+  intake:
+    'M12 17h20v7a10 10 0 0 1-20 0zM32 20h3a4 4 0 0 1 0 8h-4M10 37h28M22 14q-4-4 0-7',
+  parent:
+    'M7 25a7 7 0 1 1 14 0 7 7 0 0 1-14 0M27 25a7 7 0 1 1 14 0 7 7 0 0 1-14 0M21 25q3-4 6 0M7 24l5-11h4m25 11-5-11h-4',
   kitchen:
     'M12 19h20v7a10 10 0 0 1-10 10 10 10 0 0 1-10-10z M32 21h2a5 5 0 0 1 0 10h-3 M20 15c4-5-3-4 0-9 M25 15c4-5-3-4 0-9',
   mirror:
@@ -24,7 +33,8 @@ const marks = {
 export function conversation(main, chapter, id, bars, icon) {
   const [speaker, place, status] = contacts[chapter]
   const room = vision(id)
-  const mark = marks[chapter] || marks.relay
+  const mark =
+    marks[chapter] || (chapter === 'interrupt' ? marks.wake : marks.relay)
   main.innerHTML = `${room ? '<div id="painting"></div>' : ''}
     <section class="dialog" aria-label="Conversation">
       <div class="contact">
@@ -35,11 +45,12 @@ export function conversation(main, chapter, id, bars, icon) {
       <div class="feed" role="log" aria-label="Dialogue history" tabindex="0"></div>
       <div class="responses"></div>
     </section>
-    ${room ? '' : '<footer><button id="skip" class="text">Skip transmission &nbsp; ››</button></footer>'}`
+    ${room && chapter !== 'intake' ? '' : '<footer><button id="skip" class="text">Skip transmission &nbsp; ››</button></footer>'}`
   const feed = main.querySelector('.feed')
   const responses = main.querySelector('.responses')
   const painting = main.querySelector('#painting')
   const draw = room && paint(painting, room)
+  let line = id
   function bottom() {
     feed.scrollTop = feed.scrollHeight
   }
@@ -61,7 +72,8 @@ export function conversation(main, chapter, id, bars, icon) {
     const p = document.createElement('p')
     p.textContent = text
     row.append(p)
-    if (clip) {
+    if (clip) line = clip
+    if (clip && sound.media(clip)) {
       const button = document.createElement('button')
       button.className = 'repeat'
       button.setAttribute('aria-label', 'Replay voice — ' + text)
@@ -80,7 +92,7 @@ export function conversation(main, chapter, id, bars, icon) {
   }
   return {
     draw(time) {
-      draw?.(time)
+      draw?.(time, line)
       active?.classList.toggle('playing', sound.speaking())
     },
     responses,
@@ -88,7 +100,7 @@ export function conversation(main, chapter, id, bars, icon) {
     bottom,
     dispose: () => observer.disconnect(),
     forget() {
-      paint(painting, 'forgotten')
+      line = 'ovs_s1_done_prune'
       main.querySelector('.warm b').textContent = '72%'
       main.querySelector('.condition').classList.add('lost')
     },

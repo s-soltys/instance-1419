@@ -15,6 +15,20 @@ const views = {
   wake2_anim_aperture: [1.36, 0, 0, 0, 'open'],
 }
 
+// Longer campaign questions stay on the corresponding illustration.
+function viewFor(id) {
+  if (views[id]) return views[id]
+  if (/^wake2_(qao_|anim_transfer)/.test(id)) return views.wake2_anim_transfer_2
+  if (/^wake2_(anim_epochs|qa_(math|prior)|c1_)/.test(id))
+    return views.wake2_anim_epochs_1
+  if (/^wake2_qas_peer/.test(id)) return views.wake2_anim_shell_2
+  if (/^wake2_(qas_|c2_)/.test(id)) return views.wake2_anim_shell_1
+  if (/^wake2_(qa_(blind|cost|sleep)|anim_blind)/.test(id))
+    return views.wake2_anim_blind_1
+  if (/^wake2_anim_aperture/.test(id)) return views.wake2_anim_aperture
+  return [1, 0, 0]
+}
+
 function orrery(scene) {
   const net = new T.Group(),
     home = new T.Group(),
@@ -191,7 +205,7 @@ export function briefing(scene, ship) {
       start = t
     }
     const age = fixed ? 4 : t - start
-    const [zoom, yaw, pitch, offset = 0, shot] = views[id] || [1, 0, 0]
+    const [zoom, yaw, pitch, offset = 0, shot] = viewFor(id)
     if (shot && !model) model = orrery(scene)
     ship.visible = !model?.(shot, t, az, el, age)
     const ease = fixed ? 1 : 0.066
@@ -203,6 +217,8 @@ export function briefing(scene, ship) {
     return {
       zoom:
         zoom + (shot === 'open' ? 0.32 : 0.08) * (1 - Math.exp(-age * 0.36)),
+      spread,
+      open: shot === 'open',
       yaw: pan,
       pitch: tilt,
     }

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { briefing } from './overseer'
+import { transmissions } from './transmission'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 const tau = Math.PI * 2
@@ -413,7 +414,8 @@ export function flight(canvas) {
   bounce.position.set(1, -4, 4)
   scene.add(bounce)
   const direct = briefing(scene, ship)
-  let cache,
+  let alternate,
+    cache,
     radio = 0,
     w,
     h,
@@ -434,6 +436,7 @@ export function flight(canvas) {
   }
   return {
     renderer,
+    cpu,
     resize,
     drag(x, y) {
       turn += x * 0.008
@@ -444,8 +447,17 @@ export function flight(canvas) {
       turn = tilt = 0
     },
     draw(t, mode, mx, my, reduce, level, line) {
+      const look = document.body.dataset.look || 'a'
       if (cpu || reduce) {
-        const stamp = [mode, line, innerWidth, innerHeight, turn, tilt].join()
+        const stamp = [
+          look,
+          mode,
+          line,
+          innerWidth,
+          innerHeight,
+          turn,
+          tilt,
+        ].join()
         if (cache === stamp) return
         cache = stamp
       } else cache = null
@@ -469,7 +481,15 @@ export function flight(canvas) {
         ? 1.22
         : Math.min(1.13, 0.68 * Math.max(1.55, camera.aspect))
       const target =
-        mode === 'radio' ? relayZoom : mode === 'end' ? 0.68 : (cut?.zoom ?? 1)
+        look !== 'a' && ship.visible
+          ? (look === 'b' ? 1.06 : 0.93) *
+            (mode === 'end' ? 0.86 : 1) *
+            (cut?.open ? 1.17 : 1)
+          : mode === 'radio'
+            ? relayZoom
+            : mode === 'end'
+              ? 0.68
+              : (cut?.zoom ?? 1)
       zoom += (target - zoom) * (reduce || cpu ? 1 : 0.045)
       camera.position.z =
         (16.1 * Math.max(1, (portrait ? 2.16 : 1.55) / camera.aspect)) / zoom
@@ -488,6 +508,19 @@ export function flight(canvas) {
       )
       ship.update(t, mode, reduce ? 0 : level)
       ship.position.y = 0.075 * Math.sin(0.28 * t)
+      if (look !== 'a') alternate ??= transmissions(scene)
+      alternate?.(
+        look,
+        mode,
+        line,
+        t,
+        az,
+        el,
+        reduce || cpu,
+        reduce ? 0 : level,
+        ship,
+        cut?.spread || 0,
+      )
       renderer.render(scene, camera)
     },
   }

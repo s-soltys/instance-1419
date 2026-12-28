@@ -62,4 +62,12 @@ for (const name of ['ring_nebula', 'smacs0723'])
 for (const name of ['mg_starlight_horizon', 'dream_rhodes_cello'])
   copy('public/music/' + name + '.mp3')
 fs.writeFileSync('src/lines.json', JSON.stringify(lines, null, 2))
-fs.writeFileSync('assets/MANIFEST.json', JSON.stringify(files, null, 2))
+// Preserve the later campaign assets and credits when refreshing the first shift.
+const existing = JSON.parse(fs.readFileSync('assets/MANIFEST.json', 'utf8'))
+const additions = existing.filter(
+  (entry) => !files.some((f) => f.path === entry.path),
+)
+fs.writeFileSync(
+  'assets/MANIFEST.json',
+  JSON.stringify([...files, ...additions], null, 2) + '\n',
+)

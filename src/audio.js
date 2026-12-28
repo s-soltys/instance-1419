@@ -30,6 +30,7 @@ export function prime(id) {
 }
 
 let muted = false,
+  unavailable = false,
   ctx,
   analyser,
   data,
@@ -38,17 +39,25 @@ let muted = false,
   menuPaused = false,
   suspended = false
 export function unlock() {
+  if (unavailable) return
   if (!ctx) {
-    ctx = new AudioContext()
-    analyser = ctx.createAnalyser()
-    analyser.fftSize = 256
-    data = new Uint8Array(analyser.frequencyBinCount)
-    ctx
-      .createMediaElementSource(voice)
-      .connect(analyser)
-      .connect(ctx.destination)
+    try {
+      ctx = new AudioContext()
+      analyser = ctx.createAnalyser()
+      analyser.fftSize = 256
+      data = new Uint8Array(analyser.frequencyBinCount)
+      ctx
+        .createMediaElementSource(voice)
+        .connect(analyser)
+        .connect(ctx.destination)
+    } catch {
+      // Keep native media and text usable if Web Audio is unavailable.
+      unavailable = true
+      analyser = ctx = null
+      return
+    }
   }
-  if (ctx.state === 'suspended') ctx.resume()
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {})
 }
 export function amplitude(i) {
   if (!analyser || voice.paused || muted) return 0

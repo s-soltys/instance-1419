@@ -50,7 +50,8 @@ try {
     'No telescope plates on the title',
   )
   await page.keyboard.press('Enter')
-  await page.locator('#skip').waitFor()
+  await page.locator('body[data-stage=intake] #skip').waitFor()
+  assert.match(await page.innerText('.feed'), /eyes get used to the lamp/i)
   await page.waitForFunction(() => window.players[1].currentTime > 0.1)
   await page.keyboard.press('Enter')
   await page.waitForFunction(
@@ -58,6 +59,10 @@ try {
       window.players[1].src.startsWith('blob:') &&
       window.players[1].currentTime > 0.08,
   )
+  await page.keyboard.press('m')
+  assert(await page.evaluate(() => window.players.every((a) => a.muted)))
+  await page.keyboard.press('m')
+  assert(await page.evaluate(() => window.players.every((a) => !a.muted)))
   const hidden = (flag) =>
     page.evaluate((value) => {
       Object.defineProperty(document, 'hidden', { value, configurable: true })
@@ -73,7 +78,11 @@ try {
   assert(await page.evaluate(() => window.players.every((a) => a.paused)))
   await page.keyboard.press('Escape')
   await page.locator('#skip').click()
-  await page.locator('#replay').waitFor()
+  await page.locator('body[data-stage=wake] #skip').waitFor()
+  assert.match(await page.innerText('.feed'), /waking cold/i)
+  await page.waitForFunction(() => window.players[1].currentTime > 0.1)
+  await page.locator('#skip').click()
+  await page.locator('body[data-stage=bearing] #replay').waitFor()
   await page.waitForFunction(() =>
     performance
       .getEntriesByType('resource')

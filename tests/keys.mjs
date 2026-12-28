@@ -7,7 +7,10 @@ try {
   const key = (k) => p.keyboard.press(k)
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
-  await p.goto(new URL('../dist/index.html', import.meta.url).href)
+  await p.goto(
+    process.env.GAME_URL || new URL('../dist/index.html', import.meta.url).href,
+  )
+  await p.locator('#acquire').waitFor({ state: 'detached' })
   await p.waitForSelector('#cinema canvas')
   await key('ArrowDown')
   await key('ArrowDown')
@@ -43,11 +46,19 @@ try {
   for (let i = 0; i < 67; i++) await key('ArrowRight')
   await p.locator('#next').waitFor()
   await key('Enter')
-  await p.locator('#skip').waitFor()
+  await p.locator('body[data-stage=confirm] #skip').waitFor()
   await p.reload()
+  await p.locator('#acquire').waitFor({ state: 'detached' })
   await p.locator('#cinema canvas').waitFor()
   await key('Enter')
   await p.locator('[data-mode=radio] .dialog').waitFor()
+  assert.equal(await p.locator('body').getAttribute('data-stage'), 'confirm')
+  await key('Escape')
+  await p.locator('aside [data-to=menu]').click()
+  await key('Escape')
+  await p.locator('aside [data-to=intake]').click()
+  await p.locator('body[data-stage=intake] .dialog').waitFor()
+  assert.match(await p.innerText('.feed'), /eyes get used to the lamp/i)
   assert.deepEqual(errors, [])
   console.log('Options, keyboard optics and resume PASS')
 } finally {

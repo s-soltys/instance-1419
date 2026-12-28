@@ -6,7 +6,7 @@ export const tasks = {
     'CON–02',
     'Sol–Centauri',
     'Stellar bearing',
-    'Repeat the four flashes in order. Select the stars or press their letter keys.',
+    'Watch four flashes, then repeat them in order. Click stars or press A–F. R replays the signal.',
     'Home bearing fixed. The prism can now use these stars as a reference.',
     'prism',
     'Calibrate prism',
@@ -15,7 +15,7 @@ export const tasks = {
     'PRM–09',
     'Ring Nebula',
     'Spectral alignment',
-    'Move each color to its white reference mark. When the edges coincide, the shell resolves.',
+    'Slide both colors to their white marks. ↑ ↓ select a band. ← → fine-tune its wavelength.',
     'Both emission lines match the reference. A second probe is calling.',
     'relay',
     'Answer 1420',
@@ -24,16 +24,18 @@ export const tasks = {
     'LNS–04',
     'Cluster J1419-A',
     'Gravitational lens',
-    'Switch to near-infrared. Then turn the two plates to connect the broken line across the field.',
+    'Press Space for near-IR. Drag the rings to join the line. ↑ ↓ select a plate and ← → rotate it.',
     'The galaxies curve around the cluster. One line cuts straight through both plates.',
     'confirm',
     'Send frame',
   ],
 }
-const tau = 2 * Math.PI,
-  ice = '#ffe3a7',
-  orange = '#ffb464',
-  cream = '#fff7e2'
+const tau = 2 * Math.PI
+const finishes = {
+  a: ['#ffe3a7', '#ffb464', '#fff7e2'],
+  b: ['#99fbea', '#58dcff', '#e3fcff'],
+  c: ['#bcfaff', '#ff9b94', '#ffe8ff'],
+}
 const points = [
   [-0.62, -0.23],
   [-0.17, -0.65],
@@ -75,6 +77,7 @@ export function instrument(name, canvas, complete) {
   // select may jump straight to any instrument, so also load on demand.
   if (!lens) m57 ??= plate(ring)
   if (!con) cluster ??= plate(field)
+  let look, ice, orange, cream
   let done = false,
     step = 0,
     show = 0,
@@ -149,7 +152,7 @@ export function instrument(name, canvas, complete) {
         show < 4
           ? 'Watch the sequence'
           : wrong >= 0
-            ? 'Missed star  /  Try again'
+            ? 'Missed star · Start again or press R'
             : step
               ? 'Tracking  ·  ' + step + ' / 4'
               : 'Repeat the sequence'
@@ -162,6 +165,10 @@ export function instrument(name, canvas, complete) {
           : lens
             ? (v[i] > 0 ? '+' : '') + v[i] + '°'
             : ((i ? 500.7 : 656.3) + offset(i) * 0.2).toFixed(1) + ' nm'
+        el.querySelector('input').setAttribute(
+          'aria-valuetext',
+          el.querySelector('b').textContent,
+        )
       })
       progress.textContent =
         lens && !ir
@@ -268,6 +275,7 @@ export function instrument(name, canvas, complete) {
     if (active >= 0 && lastSound !== show) {
       tone(380 + active * 80, 0.4, 0.06)
       lastSound = show
+      progress.textContent = `Flash ${show + 1} / 4 · Star ${'ABCDEF'[active]}`
     }
     c.lineWidth = 2
     c.strokeStyle = ice
@@ -286,29 +294,168 @@ export function instrument(name, canvas, complete) {
       star(x, y, lit ? 46 : hit ? 21 : 14 + 2 * Math.sin(i + t * 2), color)
       c.strokeStyle = color
       c.lineWidth = lit ? 4 : 1.6
-      disk(lit ? 55 : 36, x, y)
-      c.stroke()
+      const r = lit ? 55 : 36
+      if (look === 'b') {
+        c.save()
+        c.translate(x, y)
+        for (let j = 0; j < 4; j++) {
+          c.rotate(tau / 4)
+          c.beginPath()
+          c.moveTo(r - 18, r)
+          c.lineTo(r, r)
+          c.lineTo(r, r - 18)
+          c.stroke()
+        }
+        c.restore()
+      } else {
+        disk(r, x, y)
+        c.stroke()
+        if (look === 'c') {
+          c.strokeStyle = '#ff648586'
+          disk(r + 3, x + 7, y)
+          c.stroke()
+          c.strokeStyle = '#87edff88'
+          disk(r + 3, x - 7, y)
+          c.stroke()
+          c.strokeStyle = color
+        }
+      }
       if (lit) {
         disk(59 + (elapsed % 1.02) * 33, x, y)
         c.stroke()
       }
       c.fillStyle = color
-      c.font = '500 23px "IBM Plex Mono"'
+      c.font = '500 26px "IBM Plex Mono", monospace'
       c.textAlign = 'center'
-      c.fillText(hit ? 1 + seq.indexOf(i) : 'ABCDEF'[i], x, y + 69)
+      const label = hit ? 1 + seq.indexOf(i) : 'ABCDEF'[i]
+      c.strokeStyle = '#020810'
+      c.lineWidth = 6
+      c.strokeText(label, x, y + 69)
+      c.fillText(label, x, y + 69)
     })
   }
-  function scope() {
+  // A fixed measuring grid stays still as the two lens plates rotate.
+  function surveyField() {
+    c.save()
+    c.fillStyle = con ? '#001924bd' : '#00253738'
+    c.fillRect(-500, -500, 1000, 1000)
+    c.strokeStyle = '#91f8ff38'
+    c.lineWidth = 1.4
+    c.beginPath()
+    for (let i = -500; i <= 500; i += 100) {
+      c.moveTo(i, -500)
+      c.lineTo(i, 500)
+      c.moveTo(-500, i)
+      c.lineTo(500, i)
+    }
+    c.stroke()
+    c.fillStyle = '#afffff99'
+    for (let x = -400; x <= 400; x += 100)
+      for (let y = -400; y <= 400; y += 100) {
+        c.fillRect(x - 5, y - 1, 10, 2)
+        c.fillRect(x - 1, y - 5, 2, 10)
+      }
+    c.setLineDash([3, 10])
+    c.strokeStyle = '#b2fbffaa'
+    disk(455)
+    c.stroke()
+    c.restore()
+  }
+
+  function surveyRim() {
+    c.save()
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.font = '500 20px "IBM Plex Mono", monospace'
+    for (let i = 0; i < 12; i++) {
+      const a = (i * tau) / 12
+      c.fillText(
+        String(i * 30).padStart(3, '0'),
+        575 * Math.sin(a),
+        -575 * Math.cos(a),
+      )
+    }
+    c.strokeStyle = '#9bfcffa0'
+    c.lineWidth = 5
+    for (let i = 0; i < 4; i++) {
+      c.rotate(tau / 4)
+      c.beginPath()
+      c.arc(0, 0, 504, 0.1, 0.38)
+      c.stroke()
+      c.beginPath()
+      c.arc(0, 0, 504, 1.19, 1.47)
+      c.stroke()
+    }
+    c.restore()
+  }
+
+  // Keep the chromatic echoes outside the working image. A doubled
+  // emission line inside the aperture would give a false calibration cue.
+  function spectralRim(t) {
+    c.save()
+    c.globalCompositeOperation = 'lighter'
+    const halo = c.createRadialGradient(0, 0, 426, 0, 0, 593)
+    halo.addColorStop(0, '#41004b00')
+    halo.addColorStop(0.42, '#c74b9955')
+    halo.addColorStop(0.46, '#ffb394ab')
+    halo.addColorStop(0.52, '#7742a75a')
+    halo.addColorStop(1, '#5e329200')
+    c.fillStyle = halo
+    c.fillRect(-594, -594, 1188, 1188)
+    for (let i = -1; i <= 1; i += 2) {
+      c.strokeStyle = i < 0 ? '#4ce9ff' : '#ff5273'
+      c.lineWidth = 2
+      for (let j = 0; j < 5; j++) {
+        c.globalAlpha = 0.68 - j * 0.12
+        c.beginPath()
+        for (let k = 0; k <= 256; k++) {
+          const a = (tau * k) / 256
+          const ripple =
+            8 * Math.sin(5 * a + t * 0.37 + i) +
+            5 * Math.sin(13 * a - t * 0.43 + j * 0.37)
+          const r = 527 + j * 8 + ripple * (1 + j * 0.19)
+          c.lineTo(r * Math.cos(a) + i * 10, r * Math.sin(a))
+        }
+        c.closePath()
+        c.stroke()
+      }
+    }
+    c.restore()
+  }
+
+  function spectralField(t) {
+    c.save()
+    c.globalCompositeOperation = 'screen'
+    const veil = c.createLinearGradient(-440, -300, 410, 340)
+    veil.addColorStop(0, '#fc546649')
+    veil.addColorStop(0.49, '#792f940c')
+    veil.addColorStop(1, '#29b3f941')
+    c.fillStyle = veil
+    c.fillRect(-500, -500, 1000, 1000)
+    c.globalCompositeOperation = 'source-over'
+    c.fillStyle = '#ffc5f1'
+    for (let y = -500; y < 500; y += 9) {
+      c.globalAlpha =
+        0.036 + 0.075 * Math.pow(Math.cos(y * 0.009 + t * 0.4), 12)
+      c.fillRect(-500, y, 1000, 2)
+    }
+    c.restore()
+  }
+
+  function scope(t) {
+    if (look === 'c') spectralRim(t)
     c.lineWidth = 1.6
-    c.strokeStyle = '#ffe3be70'
+    c.strokeStyle = look === 'a' ? '#ffe3be70' : ice + '99'
     disk(509)
     c.stroke()
-    c.strokeStyle = '#ffddba4d'
+    c.strokeStyle = look === 'a' ? '#ffddba4d' : ice + '55'
     disk(550)
     c.stroke()
-    c.fillStyle = '#ffeacb'
-    for (let i = 0; i < 180; i++) {
-      c.rotate(tau / 180)
+    c.fillStyle = look === 'a' ? '#ffeacb' : ice
+    if (look === 'b') surveyRim()
+    const stride = look === 'c' ? 15 : 1
+    for (let i = 0; i < 180; i += stride) {
+      c.rotate((stride * tau) / 180)
       c.globalAlpha = i % 5 ? 0.4 : 0.9
       c.fillRect(-1, 516, i % 5 ? 1.3 : 2, i % 5 ? 7 : i % 15 ? 15 : 24)
     }
@@ -317,7 +464,7 @@ export function instrument(name, canvas, complete) {
     c.lineWidth = 4
     for (let i = 0; i < 4; i++) {
       c.rotate(tau / 4)
-      line(0, -565, 0, -491)
+      line(0, look === 'b' ? -550 : -565, 0, -491)
     }
     c.lineWidth = 2
     c.beginPath()
@@ -329,6 +476,13 @@ export function instrument(name, canvas, complete) {
       -Math.PI / 2 +
         tau * (done ? 1 : con ? step / 4 : (+inPlace(0) + +inPlace(1)) / 2),
     )
+    if (look === 'c') {
+      c.lineWidth = 9
+      c.strokeStyle = '#130a1f'
+      c.stroke()
+      c.lineWidth = 4
+      c.strokeStyle = done ? ice : cream
+    }
     c.stroke()
   }
   function deep(t) {
@@ -342,9 +496,9 @@ export function instrument(name, canvas, complete) {
       if (ir) {
         c.rotate(-0.43)
         c.translate(0, -51)
-        c.shadowColor = '#ffe6bd'
+        c.shadowColor = ice
         c.shadowBlur = 14
-        c.fillStyle = '#ffac62'
+        c.fillStyle = orange
         c.fillRect(-530, -2, 1060, 4)
         c.fillStyle = 'white'
         c.fillRect(-530, -1, 1060, 2)
@@ -392,6 +546,8 @@ export function instrument(name, canvas, complete) {
         change(chosen, v[chosen] + (k === 'ArrowLeft' ? -1 : 1))
     },
     draw(dt, t) {
+      look = document.body.dataset.look || 'a'
+      ;[ice, orange, cream] = finishes[look] || finishes.a
       if (con && show < 4) {
         elapsed += Math.min(0.1, dt)
         let n = Math.max(0, Math.floor(elapsed / 1.02))
@@ -412,7 +568,6 @@ export function instrument(name, canvas, complete) {
       if (con) {
         c.fillStyle = '#020e183e'
         c.fillRect(-500, -500, 1000, 1000)
-        trace(t)
       } else if (lens) deep(t)
       else if (m57.complete && m57.naturalWidth) {
         if (!rgb) separate()
@@ -426,15 +581,28 @@ export function instrument(name, canvas, complete) {
             881,
           ),
         )
+        // Feather the shorter sides of the rectangular plate into the
+        // sky without cropping the shell or changing the channel offsets.
+        c.globalCompositeOperation = 'destination-in'
+        const edge = c.createLinearGradient(0, -440, 0, 440)
+        edge.addColorStop(0, '#0000')
+        edge.addColorStop(0.08, '#000')
+        edge.addColorStop(0.92, '#000')
+        edge.addColorStop(1, '#0000')
+        c.fillStyle = edge
+        c.fillRect(-500, -500, 1000, 1000)
         c.globalCompositeOperation = 'source-over'
       }
+      if (look === 'b') surveyField()
+      if (look === 'c') spectralField(t)
+      if (con) trace(t)
       const shade = c.createRadialGradient(0, 0, 388, 0, 0, 502)
       shade.addColorStop(0, '#00000000')
       shade.addColorStop(1, '#02080ece')
       c.fillStyle = shade
       c.fillRect(-502, -502, 1004, 1004)
       c.restore()
-      scope()
+      scope(t)
     },
   }
 }

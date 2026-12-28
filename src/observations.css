@@ -1,0 +1,29 @@
+.observing .dial.observing-active span {
+  color: var(--accent);
+}
+.observing .dial span {
+  align-items: center;
+}
+.observing .dial i:before {
+  width: 3px;
+  opacity: 0.8;
+}
+.exposure #expose {
+  min-width: 16em;
+}
+.exposure #expose[data-safe='false'] {
+  color: #ff9a79;
+}
+.exposure #expose:disabled {
+  color: var(--sea);
+  border: 1px solid transparent;
+}
+[data-look='b'] .observing .dial i:before {
+  width: 7px;
+  transform: translateX(-3px);
+  border: 1px solid var(--accent);
+  background: #d3faff30;
+}
+[data-look='c'] .observing .dial i:before {
+  box-shadow: 0 0 13px #ff7599;
+}

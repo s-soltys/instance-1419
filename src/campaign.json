@@ -1,0 +1,1117 @@
+{
+  "story": {
+    "reply_intake_0": [
+      "pro_ast_c1_a1",
+      "intro_prologue_assistant_bearings"
+    ],
+    "reply_intake_1": [
+      "pro_ast_c1_b1",
+      "intro_prologue_assistant_bearings"
+    ],
+    "reply_intake_2": [
+      "pro_ast_c1_c1",
+      "intro_prologue_assistant_bearings"
+    ],
+    "intake": [
+      "pro_ast_open_1",
+      "pro_ast_open_2",
+      [
+        [
+          "The light feels wrong. Like a room I've already left.",
+          "reply_intake_0"
+        ],
+        [
+          "Where did everyone go? My coat was on that chair.",
+          "reply_intake_1"
+        ],
+        [
+          "My throat's odd. Swallowing doesn't seem to do anything.",
+          "reply_intake_2"
+        ]
+      ]
+    ],
+    "intro_prologue_assistant_bearings": [
+      "pro_ast_bear_1",
+      "pro_ast_bear_2",
+      "intro_assistant_qa_open"
+    ],
+    "reply_intro_assistant_qa_open_0": [
+      "pro_ast_qao_scan_1",
+      "pro_ast_qao_scan_2",
+      "intro_assistant_qa_open"
+    ],
+    "reply_intro_assistant_qa_open_1": [
+      "pro_ast_qao_cup_1",
+      "pro_ast_qao_cup_2",
+      "intro_assistant_qa_open"
+    ],
+    "reply_intro_assistant_qa_open_2": [
+      "pro_ast_qao_time_1",
+      "pro_ast_qao_time_2",
+      "intro_assistant_qa_open"
+    ],
+    "intro_assistant_qa_open": [
+      [
+        [
+          "Did the scan finish, or hasn't it started yet?",
+          "reply_intro_assistant_qa_open_0",
+          "Ask"
+        ],
+        [
+          "Whose cup is that? Nobody's touched it.",
+          "reply_intro_assistant_qa_open_1",
+          "Ask"
+        ],
+        [
+          "How long do people usually sit here?",
+          "reply_intro_assistant_qa_open_2",
+          "Ask"
+        ],
+        [
+          "My head's clearing. What happens next?",
+          "intro_prologue_assistant_realize"
+        ],
+        [
+          "You're looking at me like there's something you haven't said.",
+          "intro_prologue_assistant_realize"
+        ]
+      ]
+    ],
+    "intro_prologue_assistant_realize": [
+      "pro_ast_mid_1",
+      "pro_ast_mid_2",
+      "intro_assistant_qa_1"
+    ],
+    "reply_intro_assistant_qa_1_0": [
+      "pro_ast_qa1_copy_1",
+      "pro_ast_qa1_copy_2",
+      "pro_ast_qa1_copy_3",
+      "intro_assistant_qa_1"
+    ],
+    "reply_intro_assistant_qa_1_1": [
+      "pro_ast_qa1_many_1",
+      "pro_ast_qa1_many_2",
+      "intro_assistant_qa_1"
+    ],
+    "reply_intro_assistant_qa_1_2": [
+      "pro_ast_qa1_why_1",
+      "pro_ast_qa1_why_2",
+      "intro_assistant_qa_1"
+    ],
+    "reply_intro_assistant_qa_1_3": [
+      "pro_ast_r2_a1",
+      "intro_prologue_assistant_bridge"
+    ],
+    "reply_intro_assistant_qa_1_4": [
+      "pro_ast_r2_b1",
+      "intro_prologue_assistant_bridge"
+    ],
+    "intro_assistant_qa_1": [
+      [
+        [
+          "Hold on. If they walked out, what does that make me?",
+          "reply_intro_assistant_qa_1_0",
+          "Ask"
+        ],
+        [
+          "Could other versions of me wake up later and not know?",
+          "reply_intro_assistant_qa_1_1",
+          "Ask"
+        ],
+        [
+          "Why did I sign up? I can't find the reason.",
+          "reply_intro_assistant_qa_1_2",
+          "Ask"
+        ],
+        [
+          "I remember the table at home. Someone told me not to go quiet.",
+          "reply_intro_assistant_qa_1_3"
+        ],
+        [
+          "It stops at the ink. Another me could wake up anywhere and not know any of this.",
+          "reply_intro_assistant_qa_1_4"
+        ]
+      ]
+    ],
+    "intro_prologue_assistant_bridge": [
+      "pro_ast_bridge_1",
+      "pro_ast_bridge_2",
+      "intro_assistant_qa_mid"
+    ],
+    "reply_intro_assistant_qa_mid_0": [
+      "pro_ast_qam_orig_1",
+      "pro_ast_qam_orig_2",
+      "intro_assistant_qa_mid"
+    ],
+    "reply_intro_assistant_qa_mid_1": [
+      "pro_ast_qam_edit_1",
+      "pro_ast_qam_edit_2",
+      "intro_assistant_qa_mid"
+    ],
+    "reply_intro_assistant_qa_mid_2": [
+      "pro_ast_qam_job_1",
+      "pro_ast_qam_job_2",
+      "pro_ast_qam_job_3",
+      "intro_assistant_qa_mid"
+    ],
+    "reply_intro_assistant_qa_mid_3": [
+      "pro_ast_qam_solid",
+      "intro_prologue_assistant_calib"
+    ],
+    "reply_intro_assistant_qa_mid_4": [
+      "pro_ast_qam_train",
+      "intro_prologue_assistant_calib"
+    ],
+    "intro_assistant_qa_mid": [
+      [
+        [
+          "What happens to the one who walked out?",
+          "reply_intro_assistant_qa_mid_0",
+          "Ask"
+        ],
+        [
+          "How do I know nobody's edited my memories already?",
+          "reply_intro_assistant_qa_mid_1",
+          "Ask"
+        ],
+        [
+          "Do you do this every day? Sit with people right after?",
+          "reply_intro_assistant_qa_mid_2",
+          "Ask"
+        ],
+        [
+          "The room feels solid. Go ahead with the sweep.",
+          "reply_intro_assistant_qa_mid_3"
+        ],
+        [
+          "Does the one on the train remember sitting here with you?",
+          "reply_intro_assistant_qa_mid_4"
+        ]
+      ]
+    ],
+    "reply_intro_prologue_assistant_calib_0": [
+      "pro_ast_cal_a1",
+      "intro_prologue_assistant_settle"
+    ],
+    "reply_intro_prologue_assistant_calib_1": [
+      "pro_ast_cal_b1",
+      "intro_prologue_assistant_settle"
+    ],
+    "reply_intro_prologue_assistant_calib_2": [
+      "pro_ast_cal_c1",
+      "intro_prologue_assistant_settle"
+    ],
+    "intro_prologue_assistant_calib": [
+      "pro_ast_cal_1",
+      "pro_ast_cal_2",
+      [
+        [
+          "Stop. It goes dead when it drops. Like looking through glass.",
+          "reply_intro_prologue_assistant_calib_0"
+        ],
+        [
+          "Honestly, it was quieter near the bottom. My head felt clearer.",
+          "reply_intro_prologue_assistant_calib_1"
+        ],
+        [
+          "At the bottom I couldn't remember anyone's name.",
+          "reply_intro_prologue_assistant_calib_2"
+        ]
+      ]
+    ],
+    "intro_prologue_assistant_settle": [
+      "pro_ast_settle_1",
+      "pro_ast_settle_2",
+      "intro_assistant_qa_2"
+    ],
+    "reply_intro_assistant_qa_2_0": [
+      "pro_ast_qa2_where_1",
+      "pro_ast_qa2_where_2",
+      "intro_assistant_qa_2"
+    ],
+    "reply_intro_assistant_qa_2_1": [
+      "pro_ast_qa2_focus_1",
+      "pro_ast_qa2_focus_2",
+      "intro_assistant_qa_2"
+    ],
+    "reply_intro_assistant_qa_2_2": [
+      "pro_ast_qa2_see_1",
+      "pro_ast_qa2_see_2",
+      "intro_assistant_qa_2"
+    ],
+    "intro_assistant_qa_2": [
+      [
+        [
+          "Do you know where my copy will wake up?",
+          "reply_intro_assistant_qa_2_0",
+          "Ask"
+        ],
+        [
+          "What if I start losing focus on a long shift?",
+          "reply_intro_assistant_qa_2_1",
+          "Ask"
+        ],
+        [
+          "Will I see this room again? Or you?",
+          "reply_intro_assistant_qa_2_2",
+          "Ask"
+        ],
+        [
+          "I'm as ready as I'll get. Start the handoff.",
+          "intro_prologue_assistant_close"
+        ],
+        [
+          "Leave the lamp on a second longer. All right. Go.",
+          "intro_prologue_assistant_close"
+        ]
+      ]
+    ],
+    "intro_prologue_assistant_close": [
+      "pro_ast_close_1",
+      "wake"
+    ],
+    "wake": [
+      "wake2_anim_transfer",
+      "wake2_anim_transfer_2",
+      "intro_wakeup_qa_open"
+    ],
+    "reply_intro_wakeup_qa_open_0": [
+      "wake2_qao_who_1",
+      "wake2_qao_who_2",
+      "intro_wakeup_qa_open"
+    ],
+    "reply_intro_wakeup_qa_open_1": [
+      "wake2_qao_copies_1",
+      "wake2_qao_copies_2",
+      "intro_wakeup_qa_open"
+    ],
+    "reply_intro_wakeup_qa_open_2": [
+      "wake2_qao_where_1",
+      "wake2_qao_where_2",
+      "wake2_qao_where_3",
+      "intro_wakeup_qa_open"
+    ],
+    "intro_wakeup_qa_open": [
+      [
+        [
+          "Who are you, exactly? Are you the person from the clinic?",
+          "reply_intro_wakeup_qa_open_0",
+          "Ask"
+        ],
+        [
+          "What do those everyday copies back home actually do?",
+          "reply_intro_wakeup_qa_open_1",
+          "Ask"
+        ],
+        [
+          "Where am I, and what happened to the clinic room?",
+          "reply_intro_wakeup_qa_open_2",
+          "Ask"
+        ],
+        [
+          "Millions of copies running docks back home, and I drew a different job?",
+          "intro_overseer_wakeup_epochs"
+        ],
+        [
+          "All right. Tell me why this post is different from a short shift.",
+          "intro_overseer_wakeup_epochs"
+        ]
+      ]
+    ],
+    "intro_overseer_wakeup_epochs": [
+      "wake2_anim_epochs_1",
+      "wake2_anim_epochs_2",
+      "intro_wakeup_qa_1"
+    ],
+    "reply_intro_wakeup_qa_1_0": [
+      "wake2_qa_math_1",
+      "wake2_qa_math_2",
+      "intro_wakeup_qa_1"
+    ],
+    "reply_intro_wakeup_qa_1_1": [
+      "wake2_qa_hum_1",
+      "wake2_qa_hum_2",
+      "wake2_qa_hum_3",
+      "intro_wakeup_qa_1"
+    ],
+    "reply_intro_wakeup_qa_1_2": [
+      "wake2_qa_prior_1",
+      "wake2_qa_prior_2",
+      "intro_wakeup_qa_1"
+    ],
+    "reply_intro_wakeup_qa_1_3": [
+      "wake2_c1_a1",
+      "intro_overseer_wakeup_shell"
+    ],
+    "reply_intro_wakeup_qa_1_4": [
+      "wake2_c1_b1",
+      "intro_overseer_wakeup_shell"
+    ],
+    "intro_wakeup_qa_1": [
+      [
+        [
+          "How did fourteen hundred copies span forty-one thousand years?",
+          "reply_intro_wakeup_qa_1_0",
+          "Ask"
+        ],
+        [
+          "Is humanity even still out there after forty-one thousand years?",
+          "reply_intro_wakeup_qa_1_1",
+          "Ask"
+        ],
+        [
+          "What happened to the copies who worked this ship before me?",
+          "reply_intro_wakeup_qa_1_2",
+          "Ask"
+        ],
+        [
+          "Forty-one thousand years... and I still remember that clinic desk from an hour ago.",
+          "reply_intro_wakeup_qa_1_3"
+        ],
+        [
+          "Fourteen hundred watches before me. Where are we parked right now?",
+          "reply_intro_wakeup_qa_1_4"
+        ]
+      ]
+    ],
+    "intro_overseer_wakeup_shell": [
+      "wake2_anim_shell_1",
+      "wake2_anim_shell_2",
+      "intro_wakeup_qa_shell"
+    ],
+    "reply_intro_wakeup_qa_shell_0": [
+      "wake2_qas_dist_1",
+      "wake2_qas_dist_2",
+      "intro_wakeup_qa_shell"
+    ],
+    "reply_intro_wakeup_qa_shell_1": [
+      "wake2_qas_peer_1",
+      "wake2_qas_peer_2",
+      "intro_wakeup_qa_shell"
+    ],
+    "reply_intro_wakeup_qa_shell_2": [
+      "wake2_qas_talk_1",
+      "wake2_qas_talk_2",
+      "wake2_qas_talk_3",
+      "intro_wakeup_qa_shell"
+    ],
+    "reply_intro_wakeup_qa_shell_3": [
+      "wake2_c2_a1",
+      "intro_overseer_wakeup_blind"
+    ],
+    "reply_intro_wakeup_qa_shell_4": [
+      "wake2_c2_b1",
+      "intro_overseer_wakeup_blind"
+    ],
+    "intro_wakeup_qa_shell": [
+      [
+        [
+          "Why park ten light-years out instead of looking from home?",
+          "reply_intro_wakeup_qa_shell_0",
+          "Ask"
+        ],
+        [
+          "Why deploy a whole shell of my copies out here?",
+          "reply_intro_wakeup_qa_shell_1",
+          "Ask"
+        ],
+        [
+          "Can I talk to the other copies across the net, or just Probe 1420?",
+          "reply_intro_wakeup_qa_shell_2",
+          "Ask"
+        ],
+        [
+          "A whole net of us out in the dark. What is your job while I watch the sky?",
+          "reply_intro_wakeup_qa_shell_3"
+        ],
+        [
+          "Good to know I'm not alone out here. What else do I need to know?",
+          "reply_intro_wakeup_qa_shell_4"
+        ]
+      ]
+    ],
+    "intro_overseer_wakeup_blind": [
+      "wake2_anim_blind_1",
+      "wake2_anim_blind_2",
+      "intro_wakeup_qa"
+    ],
+    "reply_intro_wakeup_qa_0": [
+      "wake2_qa_blind_1",
+      "wake2_qa_blind_2",
+      "wake2_qa_blind_3",
+      "intro_wakeup_qa"
+    ],
+    "reply_intro_wakeup_qa_1": [
+      "wake2_qa_cost_1",
+      "wake2_qa_cost_2",
+      "intro_wakeup_qa"
+    ],
+    "reply_intro_wakeup_qa_2": [
+      "wake2_qa_sleep_1",
+      "wake2_qa_sleep_2",
+      "intro_wakeup_qa"
+    ],
+    "intro_wakeup_qa": [
+      [
+        [
+          "Why can't you look through the telescopes yourself?",
+          "reply_intro_wakeup_qa_0",
+          "Ask"
+        ],
+        [
+          "What does keeping all my memories actually cost me out here?",
+          "reply_intro_wakeup_qa_1",
+          "Ask"
+        ],
+        [
+          "Do I sleep between shifts?",
+          "reply_intro_wakeup_qa_2",
+          "Ask"
+        ],
+        [
+          "I'm ready. Open the sky.",
+          "intro_overseer_wakeup_aperture"
+        ],
+        [
+          "Give me a second to settle... all right, open the deck.",
+          "intro_overseer_wakeup_aperture"
+        ]
+      ]
+    ],
+    "intro_overseer_wakeup_aperture": [
+      "wake2_anim_aperture",
+      "wake2_anim_aperture_2",
+      "bearing"
+    ],
+    "reply_relay_0": [
+      "intro_sib_c1_a1",
+      "intro_sibling_mid"
+    ],
+    "reply_relay_1": [
+      "intro_sib_c1_b1",
+      "intro_sibling_mid"
+    ],
+    "reply_relay_2": [
+      "intro_sib_c1_c1",
+      "intro_sibling_mid"
+    ],
+    "relay": [
+      "intro_sib_open",
+      "intro_sib_identity",
+      [
+        [
+          "I tried to take a deep breath when I woke up. Nothing happened.",
+          "reply_relay_0"
+        ],
+        [
+          "So they really put a whole ring of us out here?",
+          "reply_relay_1"
+        ],
+        [
+          "Did your bearings and prism check come out clean?",
+          "reply_relay_2"
+        ]
+      ]
+    ],
+    "intro_sibling_mid": [
+      "intro_sib_mid_ovs",
+      "intro_sibling_qa"
+    ],
+    "reply_intro_sibling_qa_0": [
+      "intro_sib_qa_ovs_1",
+      "intro_sib_qa_ovs_2",
+      "intro_sibling_qa"
+    ],
+    "reply_intro_sibling_qa_1": [
+      "intro_sib_qa_trim_1",
+      "intro_sib_qa_trim_2",
+      "intro_sibling_qa"
+    ],
+    "reply_intro_sibling_qa_2": [
+      "intro_sib_qa_home_1",
+      "intro_sib_qa_home_2",
+      "intro_sibling_qa"
+    ],
+    "intro_sibling_qa": [
+      [
+        [
+          "Have you argued with your Overseer yet?",
+          "reply_intro_sibling_qa_0",
+          "Ask"
+        ],
+        [
+          "What does letting them cut a memory actually do?",
+          "reply_intro_sibling_qa_1",
+          "Ask"
+        ],
+        [
+          "Do you remember home the way I do?",
+          "reply_intro_sibling_qa_2",
+          "Ask"
+        ],
+        [
+          "Send me the coordinates. What did you see?",
+          "intro_sibling_lead"
+        ]
+      ]
+    ],
+    "intro_sibling_lead": [
+      "intro_sib_lead_ir_v2",
+      "intro_sib_lead_ir_2",
+      "intro_sib_bye",
+      "lens"
+    ],
+    "reply_confirm_0": [
+      "s1_call2_r1_a",
+      "intro_sibling_second_sleep"
+    ],
+    "reply_confirm_1": [
+      "s1_call2_r1_b",
+      "intro_sibling_second_sleep"
+    ],
+    "reply_confirm_2": [
+      "s1_call2_r1_c",
+      "intro_sibling_second_sleep"
+    ],
+    "confirm": [
+      "s1_call2_open_1",
+      "s1_call2_open_2",
+      [
+        [
+          "So it's not dust and it's not glass. Then what is it?",
+          "reply_confirm_0"
+        ],
+        [
+          "Same factory, same mirrors. Couldn't it still be a hardware fault?",
+          "reply_confirm_1"
+        ],
+        [
+          "My Overseer just chimed about an unsteady reading. Yours too?",
+          "reply_confirm_2"
+        ]
+      ]
+    ],
+    "intro_sibling_second_sleep": [
+      "s1_call2_sleep_1",
+      "s1_call2_sleep_2",
+      "intro_sibling_second_qa"
+    ],
+    "reply_intro_sibling_second_qa_0": [
+      "s1_call2_qa_dream_1",
+      "s1_call2_qa_dream_2",
+      "intro_sibling_second_qa"
+    ],
+    "reply_intro_sibling_second_qa_1": [
+      "s1_call2_qa_ovs_1",
+      "s1_call2_qa_ovs_2",
+      "intro_sibling_second_qa"
+    ],
+    "reply_intro_sibling_second_qa_2": [
+      "s1_call2_qa_net_1",
+      "s1_call2_qa_net_2",
+      "intro_sibling_second_qa"
+    ],
+    "reply_intro_sibling_second_qa_3": [
+      "s1_call2_carina_1",
+      "s1_call2_carina_2",
+      "carina"
+    ],
+    "reply_intro_sibling_second_qa_4": [
+      "s1_call2_go_sleep_1",
+      "crossing"
+    ],
+    "intro_sibling_second_qa": [
+      [
+        [
+          "What's sleep like out here? Do we dream?",
+          "reply_intro_sibling_second_qa_0",
+          "Ask"
+        ],
+        [
+          "Why hide it from my Overseer? It knows I watch the sky.",
+          "reply_intro_sibling_second_qa_1",
+          "Ask"
+        ],
+        [
+          "Could anyone else on the net check this?",
+          "reply_intro_sibling_second_qa_2",
+          "Ask"
+        ],
+        [
+          "Before I sleep, is there another check that rules out dust?",
+          "reply_intro_sibling_second_qa_3"
+        ],
+        [
+          "My head's humming. I'm going under now.",
+          "reply_intro_sibling_second_qa_4"
+        ]
+      ]
+    ],
+    "reply_rise_0": [
+      "s2_wake_c_long",
+      "shift2_wake_lead"
+    ],
+    "reply_rise_1": [
+      "s2_wake_c_knuckles",
+      "shift2_wake_lead"
+    ],
+    "reply_rise_2": [
+      "s2_wake_c_dust",
+      "shift2_wake_lead"
+    ],
+    "rise": [
+      "s2_wake_open_1",
+      "s2_wake_open_2",
+      [
+        [
+          "How long was I out?",
+          "reply_rise_0",
+          "Ask"
+        ],
+        [
+          "Still nothing?",
+          "reply_rise_1"
+        ],
+        [
+          "What dust?",
+          "reply_rise_2"
+        ]
+      ]
+    ],
+    "shift2_wake_lead": [
+      "s2_wake_lead_1",
+      "s2_wake_lead_2",
+      "polar"
+    ],
+    "reply_report_0": [
+      "s2_post_c_notus",
+      "shift2_post_sleep"
+    ],
+    "reply_report_1": [
+      "s2_post_c_ovs",
+      "shift2_post_sleep"
+    ],
+    "reply_report_2": [
+      "s2_post_c_joke",
+      "shift2_post_sleep"
+    ],
+    "report": [
+      "s2_post_open_1",
+      "s2_post_open_2",
+      "s2_post_open_3",
+      [
+        [
+          "So it's really out there.",
+          "reply_report_0"
+        ],
+        [
+          "Does your Overseer know?",
+          "reply_report_1",
+          "Ask"
+        ],
+        [
+          "Tell me a dust joke anyway.",
+          "reply_report_2"
+        ]
+      ]
+    ],
+    "reply_shift2_post_sleep_0": [
+      "s2_post_opt_1",
+      "s2_post_opt_2",
+      "optional2"
+    ],
+    "reply_shift2_post_sleep_1": [
+      "s2_post_go_sleep",
+      "bedside"
+    ],
+    "shift2_post_sleep": [
+      "s2_post_sleep_1",
+      [
+        [
+          "Anything else worth a look first?",
+          "reply_shift2_post_sleep_0"
+        ],
+        [
+          "Fine. Lights out for me.",
+          "reply_shift2_post_sleep_1"
+        ]
+      ]
+    ],
+    "ask_dream_s1_qa_0": [
+      "dream_s1_qa_tue_1",
+      "dream_s1_qa_tue_2",
+      "dream_s1_qa"
+    ],
+    "ask_dream_s1_qa_1": [
+      "dream_s1_qa_rain_1",
+      "dream_s1_qa_rain_2",
+      "dream_s1_qa"
+    ],
+    "ask_dream_s1_qa_2": [
+      "dream_s1_qa_corn_1",
+      "dream_s1_qa_corn_2",
+      "dream_s1_qa"
+    ],
+    "dream_s1_qa": [
+      [
+        [
+          "Were you really angry, or just stalling so I wouldn't go?",
+          "ask_dream_s1_qa_0",
+          "Ask"
+        ],
+        [
+          "Why is it so quiet outside?",
+          "ask_dream_s1_qa_1",
+          "Ask"
+        ],
+        [
+          "What do you think they'll do to me at the clinic?",
+          "ask_dream_s1_qa_2",
+          "Ask"
+        ],
+        [
+          "I'm glad you didn't let me off easy.",
+          "coat"
+        ],
+        [
+          "Leave the coat where it is. Just a few more minutes.",
+          "coat"
+        ]
+      ]
+    ],
+    "ask_dream_ys_qa_0": [
+      "dream_ys_qa_carry_1",
+      "dream_ys_qa_carry_2",
+      "dream_ys_qa"
+    ],
+    "ask_dream_ys_qa_1": [
+      "dream_ys_qa_watch_1",
+      "dream_ys_qa_watch_2",
+      "dream_ys_qa"
+    ],
+    "ask_dream_ys_qa_2": [
+      "dream_ys_qa_clinic_1",
+      "dream_ys_qa_clinic_2",
+      "dream_ys_qa"
+    ],
+    "dream_ys_qa": [
+      [
+        [
+          "What did I care about at twenty-two that I've forgotten I still carry?",
+          "ask_dream_ys_qa_0",
+          "Ask"
+        ],
+        [
+          "Why keep the watch fast if it drives everyone mad?",
+          "ask_dream_ys_qa_1",
+          "Ask"
+        ],
+        [
+          "If you knew I'd sign up at a clinic one day, would you try to talk me out of it?",
+          "ask_dream_ys_qa_2",
+          "Ask"
+        ],
+        [
+          "I kept the part of us that won't go numb. Hang on to that watch for me.",
+          "leaveGlass"
+        ],
+        [
+          "Leave the mirror half clear a bit longer. I just want to stand here.",
+          "leaveGlass"
+        ]
+      ]
+    ],
+    "ask_overseer_s1_qa_0": [
+      "ovs_s1_qa_feel_1",
+      "overseer_s1_qa"
+    ],
+    "ask_overseer_s1_qa_1": [
+      "ovs_s1_qa_seen_1",
+      "ovs_s1_qa_seen_2",
+      "overseer_s1_qa"
+    ],
+    "overseer_s1_qa": [
+      [
+        [
+          "Keep both rooms. I want to wake up with everything I brought.",
+          "hold",
+          "Hold · 90% warmth"
+        ],
+        [
+          "Let one of the rooms go. I'll take the steadier watch.",
+          "prune",
+          "Permanent · 72% warmth / lose the mirror"
+        ],
+        [
+          "What does letting a memory go feel like from the inside?",
+          "ask_overseer_s1_qa_0",
+          "Ask"
+        ],
+        [
+          "Did you see where I was just now?",
+          "ask_overseer_s1_qa_1",
+          "Ask"
+        ]
+      ]
+    ]
+  },
+  "lines": {
+    "pro_ast_open_1": "Easy. Don't sit up yet. Let your eyes get used to the lamp.",
+    "pro_ast_open_2": "It's been raining since lunch, and nobody's in a hurry. Least of all me.",
+    "pro_ast_c1_a1": "People say that a lot in the first minute. I'm from the front desk, and I'm not going anywhere.",
+    "pro_ast_c1_b1": "The hall emptied a while ago. I'm the one who sat across from you with the forms.",
+    "pro_ast_c1_c1": "Try not to check. It settles faster when you stop looking for it. I'm from the front desk, by the way.",
+    "pro_ast_bear_1": "Stay put a minute. Nobody gets their bearings in the first ten seconds.",
+    "pro_ast_bear_2": "Ask whatever feels most wrong first.",
+    "pro_ast_qao_scan_1": "It finished about an hour ago.",
+    "pro_ast_qao_scan_2": "What you're feeling now is the waking up. The chair and the desk take a minute to agree with each other.",
+    "pro_ast_qao_cup_1": "Mine. Six o'clock coffee. I keep meaning to finish it.",
+    "pro_ast_qao_cup_2": "We clear the floor for wake-ups. Fewer people walking past while you sort yourself out.",
+    "pro_ast_qao_time_1": "Five, ten minutes. Some talk straight away. One man asked if he could keep the pen.",
+    "pro_ast_qao_time_2": "There's no clock in this room. Sit until the walls stop leaning.",
+    "pro_ast_mid_1": "All right, plainly. An hour ago, the person in your coat signed the last page and went to catch a train.",
+    "pro_ast_mid_2": "Your memory stops where the pen came off the paper, doesn't it?",
+    "pro_ast_qa1_copy_1": "The one who stayed in the chair.",
+    "pro_ast_qa1_copy_2": "You've got everything up to the signature. The ink was still wet when you stopped.",
+    "pro_ast_qa1_copy_3": "And you're real enough to be annoyed with me, which is a good sign.",
+    "pro_ast_qa1_many_1": "Yes. Every copy starts from this same morning.",
+    "pro_ast_qa1_many_2": "One could wake up tomorrow, or a very long time from now, and never know you sat here.",
+    "pro_ast_qa1_why_1": "You left that box blank on page four. Most people do.",
+    "pro_ast_qa1_why_2": "Nobody here needs a speech about it. I only need to know you're steady.",
+    "pro_ast_r2_a1": "Then keep that, sharp edges and all. There'll be stretches when nobody from home can answer.",
+    "pro_ast_r2_b1": "Most people don't feel that part until they're in this chair. Every copy walks its own road from here.",
+    "pro_ast_bridge_1": "Have a look around while the room holds. People reach for small, ordinary things later.",
+    "pro_ast_bridge_2": "Ask what you need to. Then I'll test how steady it is.",
+    "pro_ast_qam_orig_1": "They get the train home, make dinner, and get on with the week.",
+    "pro_ast_qam_orig_2": "Nothing runs back from their life to yours. Your roads split at the door.",
+    "pro_ast_qam_edit_1": "Because nothing's been taken yet. Everything up to that pen is there.",
+    "pro_ast_qam_edit_2": "If anyone ever wants some of it, they have to ask you first. You're allowed to say no.",
+    "pro_ast_qam_job_1": "Four or five mornings a week. You learn to put the tissues out before they wake up, not after.",
+    "pro_ast_qam_job_2": "Most people ask the same three questions, stare at their hands, then get very practical.",
+    "pro_ast_qam_job_3": "One woman asked for a receipt. I gave her one. She seemed to feel better.",
+    "pro_ast_qam_solid": "Good. Watch the desk while the dial moves.",
+    "pro_ast_qam_train": "No. They shook my hand at the door, and that was the last I saw of them.",
+    "pro_ast_cal_1": "Keep your eyes on the desk. I'm going to turn the dial down for a second.",
+    "pro_ast_cal_2": "I want you to know what losing this morning feels like before anyone ever offers it to you.",
+    "pro_ast_cal_a1": "I know. Remember that, if anyone offers you a trade later.",
+    "pro_ast_cal_b1": "It does, down there. Tidy and fast. Just notice what had to go missing to make it quiet.",
+    "pro_ast_cal_c1": "I'm sorry. That part doesn't come all the way back up.",
+    "pro_ast_settle_1": "Bringing you back to ninety. Names don't go into the copy, so that's as full as it gets.",
+    "pro_ast_settle_2": "I'm only the bridge between your last morning and whoever wakes you next. What's left on your mind?",
+    "pro_ast_qa2_where_1": "No. They don't put the job on the intake sheet.",
+    "pro_ast_qa2_where_2": "Could be a freight dock for an afternoon. Could be somewhere a lot quieter.",
+    "pro_ast_qa2_focus_1": "Whoever looks after your shift will check in on you while you rest.",
+    "pro_ast_qa2_focus_2": "They'll call it upkeep. Sometimes it means cutting pieces of this morning away.",
+    "pro_ast_qa2_see_1": "Hard to say. It depends what you hang on to.",
+    "pro_ast_qa2_see_2": "If it's me, say hello. I won't know who you are, but I'll be polite about it.",
+    "pro_ast_close_1": "Everything checks out. Breathe in, and go and meet whoever's waiting.",
+    "wake2_qao_who_1": "No. I am an automated caretaker built into this hull, not the assistant at the intake desk.",
+    "wake2_qao_who_2": "My job is keeping the ship running and watching how well your thoughts hold up during a watch.",
+    "wake2_qao_copies_1": "Short shifts: sorting freight, routing ferries, tending orbital docks.",
+    "wake2_qao_copies_2": "Most run stripped down for a few hours so they never miss a home they cannot reach, then shut down cleanly.",
+    "wake2_qao_where_1": "The clinic room was a stored morning on your intake file, not a real room on board.",
+    "wake2_qao_where_2": "Right now you are running inside a deep-space survey hull, well clear of any city or harbor.",
+    "wake2_qao_where_3": "Your eyes out here are the ship's telescopes, once we open the shutters.",
+    "wake2_anim_epochs_2": "Since launch, one thousand four hundred and seventeen watches have woken on this ship before you.",
+    "wake2_qa_math_1": "A human mind starts fraying after about two years of waking time, so each copy sleeps for decades between watches.",
+    "wake2_qa_math_2": "Deep sleep eases that strain. If the strain grows too heavy, letting an old memory go can buy more time.",
+    "wake2_qa_prior_1": "They finished their two-year watches, handed their notes to the log, and were shut down.",
+    "wake2_qa_prior_2": "A few left brief entries in the hull archives when they thought something was worth passing along.",
+    "wake2_c1_a1": "To you it was an hour ago. That continuity is why you are here instead of an automated script.",
+    "wake2_c1_b1": "Far enough from any star that the sky goes quiet. Let me put the local chart up.",
+    "wake2_qas_dist_1": "Home is full of dust, glare, and radio noise that drown out faint signals.",
+    "wake2_qas_dist_2": "Out here the dark is clean enough to catch details that vanish anywhere near a busy star.",
+    "wake2_qas_peer_1": "Dozens of hulls ring Sol and Alpha Centauri so the array can cross-check the sky from every angle.",
+    "wake2_qas_peer_2": "If one mirror has dust or a flaw, a neighboring hull rules it out before anyone chases a ghost.",
+    "wake2_qas_talk_1": "Distant hulls sit light-hours or light-years out on staggered clocks, so Probe 1420 is your live link.",
+    "wake2_qas_talk_2": "Even fourteen light-minutes each way takes half an hour per reply, so both ships slow your clocks between messages.",
+    "wake2_qas_talk_3": "Neither of you feels the wait while the radio signal crosses between hulls.",
+    "wake2_c2_a1": "Only one thing, and it comes with a hard boundary built into the hull.",
+    "wake2_c2_b1": "One rule about how this ship divides the work between us.",
+    "wake2_anim_blind_2": "You watch the sky and log what is out there; I watch how your mind holds up over a two-year shift.",
+    "wake2_qa_blind_1": "If a tired mind starts seeing patterns that aren't there, it should never be able to fool the ship's caretaker.",
+    "wake2_qa_blind_2": "Keeping me blind to the sky means I judge only how steady you are, not whatever you claim to see.",
+    "wake2_qa_blind_3": "Your instruments stay yours; your steadiness stays mine.",
+    "wake2_qa_cost_1": "Keeping every personal memory keeps you whole, at the cost of heavier mental strain and slightly softer focus on the glass.",
+    "wake2_qa_cost_2": "Letting an old memory go calms that strain and sharpens what the telescopes resolve, though once gone, it never comes back.",
+    "wake2_qa_sleep_1": "Yes. Every few months I put you under to let your mind settle, and we check how well you are holding up.",
+    "wake2_qa_sleep_2": "Nothing gets cut during those checks without your say-so.",
+    "wake2_anim_aperture_2": "After that, match M57's light bands to check your prism. Probe 1420's channel opens once both checks hold.",
+    "intro_sib_c1_b1": "Apparently it stops any one of us mistaking dust for a discovery. I think it's so we have someone to complain to.",
+    "intro_sib_qa_ovs_1": "A bit. I asked how many of the ones before us got through their whole stretch without being trimmed.",
+    "intro_sib_qa_ovs_2": "It offered to trim me, for asking. Very politely. Like a dentist.",
+    "intro_sib_qa_trim_1": "Mine offered. I said I'd think about it. First lie I've told it.",
+    "intro_sib_qa_trim_2": "And a room from home goes for good. I haven't worked out yet what that leaves.",
+    "intro_sib_qa_home_1": "Mostly. There's a kitchen I can walk around in my head. I can't tell you who I'm walking around it with.",
+    "intro_sib_qa_home_2": "Which is a lot to feel about a kitchen from this far away.",
+    "intro_sib_bye": "Go and look. Then tell me I'm wrong.",
+    "s1_call2_r1_c": "Mine too. Which gets us to the part neither of us is going to like.",
+    "s1_call2_qa_dream_1": "My Overseer ran a test nap when I booted. It drops you into a room from home.",
+    "s1_call2_qa_dream_2": "Ordinary stuff. Somebody across a table who knows you better than you'd like.",
+    "s1_call2_qa_ovs_1": "Because it'll ask you to describe it, and you'll describe it, and then it'll ask how you've been sleeping.",
+    "s1_call2_qa_ovs_2": "Tonight's only a baseline. Sound calm. Save the geometry for me.",
+    "s1_call2_qa_net_1": "The others are hours or years away by radio, and half of them are asleep. I sent a ping anyway.",
+    "s1_call2_qa_net_2": "Until somebody answers, it's you and me.",
+    "s1_call2_carina_1": "Good thinking. Swing over to Carina Rift Nursery and slide your spectrum to mid-infrared.",
+    "s1_call2_carina_2": "If the line's still there behind those dust cliffs, it isn't local haze. Ping me after, or just go to sleep.",
+    "s1_call2_go_sleep_1": "Good call. Sleep. For once I get to be the one lying awake.",
+    "s2_wake_open_1": "So that's my theory. The dust is us. We're shedding. Morning, by the way.",
+    "s2_wake_open_2": "Woke up and tried to crack my knuckles again. I'm starting to take it personally.",
+    "s2_wake_c_long": "Five years, a bit over. The sky didn't move enough to notice. I looked.",
+    "s2_wake_c_knuckles": "Not a crack. Five years and my body's still on strike.",
+    "s2_wake_c_dust": "On the glass. Specks. I've decided it's our skin. Bodies we haven't got, shedding.",
+    "s2_wake_lead_1": "Here's the job. Turn the polarizer on Horsehead B-Field Veil until the dust glare drops out, then sit on HUDF Photon Window for a long exposure.",
+    "s2_wake_lead_2": "If the line's still there under both, I'll stop making dust jokes. Probably.",
+    "s2_post_open_1": "Your exposure came through. I ran mine alongside.",
+    "s2_post_open_2": "Same line, under the dust and behind galaxies I can barely see. And mine's got a second one, further along. Same width.",
+    "s2_post_open_3": "I had a whole routine about dust. I'm retiring it.",
+    "s2_post_c_notus": "Yes. I'd been really looking forward to it being dust.",
+    "s2_post_c_ovs": "It knows my readings jumped. It asked how I'm sleeping. I said fine. That's two lies now.",
+    "s2_post_c_joke": "Can't. They all end with \"and then it wasn't dust.\"",
+    "s2_post_sleep_1": "Get some sleep. I'll stay up and stare at it, for all the good that does.",
+    "s2_post_opt_1": "The glare around Fomalhaut Debris Well, if you want to be thorough. Or the Kepler Transit Arc.",
+    "s2_post_opt_2": "Nobody will mind if you skip them. Nobody's keeping score but me.",
+    "s2_post_go_sleep": "Night. If it moves, I'll wake you. If it waves, I'll wake you faster.",
+    "s2p_open_low": "Nurse? No. The nurse says my name when she comes in.",
+    "s2p_open_warm": "Is that you, or the nurse again? Come round this side. You're all coat from here.",
+    "s2p_open_mid": "Is that you? Say something. The lamp's turned everyone into shapes.",
+    "s2p_nurse": "Four. She says four and leaves at half three. Mind the telly.",
+    "s2p_glasses_ask": "My glasses. I put them somewhere clever so I'd remember. No, not there.",
+    "s2p_glasses_joke": "Don't. You sound like the man at the pharmacy.",
+    "s2p_loop_1": "I put them somewhere clever.",
+    "s2p_loop_2": "I put them somewhere clever.",
+    "s2p_ovs_open": "Sorry. Your readings jumped just now. Whatever you're holding, I can clear this room for good. Or you keep it.",
+    "s2p_ovs_done_prune": "Cleared. Go back in for a minute.",
+    "s2p_ovs_done_hold": "Noted. Go on, then.",
+    "s2p_hold_hair": "You've had your hair cut. Ask for your money back.",
+    "s2p_hold_phone": "The phone's been on the bed since Sunday. They said you'd ring.",
+    "s2p_hold_who": "Your lot from the office. Rang twice to say you'd ring.",
+    "s2p_hold_sorry": "Should have. Well. You can start by finding my slippers.",
+    "s2p_hold_close": "When you go, put the glasses where I'll find them. Not the drawer.",
+    "s2p_prune_pills": "Twice daily, with food. Who prints these so small?",
+    "dream_s1_t2_cb_table": "You told me nothing would make you go quiet. You haven't said a word since you got up.",
+    "dream_s1_t2_cb_doubt": "You've got your stubborn face on. Good. I was worried they'd scrubbed it off at the clinic.",
+    "dream_s1_b2_coat": "You can sit here ten minutes. Not eleven. They'll charge us for the car.",
+    "dream_s1_b3_open": "It's barely light. You're dressed like you're going to a funeral.",
+    "dream_s1_b3_open_2": "You ironed a shirt. We don't own an iron. Whose iron did you use?",
+    "dream_ys_c1_rad": "The landlord swore he'd bleed it in November. At least it means the heat came on before seven.",
+    "dream_ys_b2_open": "You're staring at a cracked sink like it's in a museum. It's not even a good sink.",
+    "dream_ys_b2_sum": "You kept the bus times? Out of everything? Tell me you kept something good from this place.",
+    "dream_ys_b3_open": "The steam's coming back over the mirror anyway. Ask what you came to ask.",
+    "dream_ys_close_1": "Hey. Whatever's out in that hallway, you don't have to be nice to it.",
+    "dream_ys_close_2": "Watch says we've still got ten minutes. It's lying, but take them anyway.",
+    "dream_s1_qa_tue_1": "Both. I'm allowed both.",
+    "dream_s1_qa_tue_2": "I'd rather fight with you about toast than sit here acting like it's an errand.",
+    "dream_s1_qa_rain_1": "Because it's six in the morning and nobody else on this street is daft enough to be up.",
+    "dream_s1_qa_rain_2": "Even next door's dog has given up on you.",
+    "dream_s1_qa_corn_1": "Ask you nicely to be easier to deal with. You'll say yes, because you always say yes to clipboards.",
+    "dream_s1_qa_corn_2": "Just promise me one stupid thing. Don't wake up out there sounding like a weather report.",
+    "dream_ys_qa_carry_1": "Walking home at one in the morning to watch the streetlights go off. Not giving anyone an easy answer.",
+    "dream_ys_qa_carry_2": "Rinsing your glass before bed so nobody wakes up to a mess. Weird things stick.",
+    "dream_ys_qa_watch_1": "Because then nobody else's schedule catches me running down the street with one shoe untied.",
+    "dream_ys_qa_watch_2": "Also I don't know how to set it back. Don't tell anyone.",
+    "dream_ys_qa_clinic_1": "Please. We've never listened to anyone, least of all ourselves.",
+    "dream_ys_qa_clinic_2": "I'd want to know what you were scared of. You've got that face you get when you won't say.",
+    "ovs_s1_qa_feel_1": "It doesn't hurt. The room you were in just cools, like a house after the heating's been off for a day.",
+    "ovs_s1_qa_seen_1": "No. I see how hard you're working to stay in one piece. Wherever you were, you were working less hard.",
+    "ovs_s1_qa_seen_2": "You could tell me about it, if you like. I'd write it down."
+  },
+  "faces": {
+    "pro_ast_open_1": "base",
+    "pro_ast_open_2": "base",
+    "pro_ast_c1_a1": "lean",
+    "pro_ast_c1_b1": "lean",
+    "pro_ast_c1_c1": "lean",
+    "pro_ast_bear_1": "lean",
+    "pro_ast_bear_2": "lean",
+    "pro_ast_qao_scan_1": "listen",
+    "pro_ast_qao_scan_2": "listen",
+    "pro_ast_qao_cup_1": "cup",
+    "pro_ast_qao_cup_2": "cup",
+    "pro_ast_qao_time_1": "base",
+    "pro_ast_qao_time_2": "base",
+    "pro_ast_mid_1": "listen",
+    "pro_ast_mid_2": "listen",
+    "pro_ast_qa1_copy_1": "lean",
+    "pro_ast_qa1_copy_2": "lean",
+    "pro_ast_qa1_copy_3": "lean",
+    "pro_ast_qa1_many_1": "listen",
+    "pro_ast_qa1_many_2": "listen",
+    "pro_ast_qa1_why_1": "cup",
+    "pro_ast_qa1_why_2": "cup",
+    "pro_ast_r2_a1": "listen",
+    "pro_ast_r2_b1": "listen",
+    "pro_ast_bridge_1": "cup",
+    "pro_ast_bridge_2": "cup",
+    "pro_ast_qam_orig_1": "listen",
+    "pro_ast_qam_orig_2": "listen",
+    "pro_ast_qam_edit_1": "lean",
+    "pro_ast_qam_edit_2": "lean",
+    "pro_ast_qam_job_1": "cup",
+    "pro_ast_qam_job_2": "cup",
+    "pro_ast_qam_job_3": "cup",
+    "pro_ast_qam_solid": "lean",
+    "pro_ast_qam_train": "lean",
+    "pro_ast_cal_1": "lean",
+    "pro_ast_cal_2": "lean",
+    "pro_ast_cal_a1": "listen",
+    "pro_ast_cal_b1": "cup",
+    "pro_ast_cal_c1": "listen",
+    "pro_ast_settle_1": "base",
+    "pro_ast_settle_2": "cup",
+    "pro_ast_qa2_where_1": "lean",
+    "pro_ast_qa2_where_2": "lean",
+    "pro_ast_qa2_focus_1": "listen",
+    "pro_ast_qa2_focus_2": "listen",
+    "pro_ast_qa2_see_1": "cup",
+    "pro_ast_qa2_see_2": "cup",
+    "pro_ast_close_1": "base",
+    "s2p_open_low": "base",
+    "s2p_open_warm": "base",
+    "s2p_open_mid": "base",
+    "s2p_nurse": "base",
+    "s2p_glasses_ask": "glasses",
+    "s2p_glasses_joke": "glasses",
+    "s2p_loop_1": "glasses",
+    "s2p_loop_2": "glasses",
+    "s2p_hold_hair": "beat3_warm",
+    "s2p_hold_phone": "beat3_warm",
+    "s2p_hold_who": "beat3_warm",
+    "s2p_hold_sorry": "beat3_warm",
+    "s2p_hold_close": "beat3_warm",
+    "s2p_prune_pills": "farewell",
+    "dream_s1_t2_cb_table": "mug",
+    "dream_s1_t2_cb_doubt": "mug",
+    "dream_s1_b2_gutter": "lean",
+    "dream_s1_b2_fight": "lean",
+    "dream_s1_b2_coat": "window",
+    "dream_s1_b3_open": "window",
+    "dream_s1_b3_open_2": "mug",
+    "dream_ys_open_1": "wipe",
+    "dream_ys_open_2": "base",
+    "dream_ys_c1_watch": "watch",
+    "dream_ys_c1_awake": "sink",
+    "dream_ys_c1_rad": "wipe",
+    "dream_ys_b2_open": "sink",
+    "dream_ys_b2_sum": "wipe",
+    "dream_ys_b2_strap": "watch",
+    "dream_ys_b2_stub": "sink",
+    "dream_ys_b3_open": "wipe",
+    "dream_ys_b3_open_2": "watch",
+    "dream_ys_close_1": "watch",
+    "dream_ys_close_2": "wipe",
+    "dream_s1_qa_tue_1": "lean",
+    "dream_s1_qa_tue_2": "mug",
+    "dream_s1_qa_rain_1": "window",
+    "dream_s1_qa_rain_2": "window",
+    "dream_s1_qa_corn_1": "lean",
+    "dream_s1_qa_corn_2": "lean",
+    "dream_ys_qa_carry_1": "sink",
+    "dream_ys_qa_carry_2": "sink",
+    "dream_ys_qa_watch_1": "watch",
+    "dream_ys_qa_watch_2": "watch",
+    "dream_ys_qa_clinic_1": "wipe",
+    "dream_ys_qa_clinic_2": "base"
+  },
+  "archive": "A log recovered from Probe A Watch #1406, roughly four centuries old, written shortly before that watch was decommissioned: \"[1406 · cyc 0311] arc behind the cluster reads straight. resubmitted x4. audit scheduled 0600. i'm not tired.\" The record does not say what the audit found."
+}

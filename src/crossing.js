@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { bedside, dreamScenery } from './worlds.js'
 import skyURL from '../assets/crossing.webp'
 
 const tau = Math.PI * 2
@@ -72,13 +73,14 @@ function film(renderer) {
       frame: { value: target.texture },
       time: { value: 0 },
       mood: { value: 0 },
+      world: { value: 0 },
       approach: { value: 0 },
     },
     vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `
       varying vec2 v;
       uniform sampler2D frame;
-      uniform float time,mood,approach;
+      uniform float time,mood,approach,world;
       void main(){
         vec2 p=v-.5;
         float r=dot(p,p);
@@ -92,11 +94,16 @@ function film(renderer) {
         }
         col+=halo*.019;
         float y=dot(col,vec3(.25,.65,.1));
-        if(mood==1.){
+        if(world==1.){
+          float warm=smoothstep(.03,.46,col.r-col.g);
+          col=mix(col,col*vec3(.5,1.04,1.19)+vec3(.015,.16,.21)*y,.83*(1.-warm));
+        }else if(world==2.){
+          col=col*vec3(1.11,.75,.64)+vec3(.05,.009,.022)*y;
+        }else if(mood==1.){
           float ember=smoothstep(.04,.34,col.r-6.*col.g);
           col=mix(col,vec3(.22*y,.86*y,1.11*y),.84*(1.-ember));
         }
-        if(mood==2.) col=mix(col,vec3(.96*y,1.09*y,1.15*y),.51);
+        if(world==0. && mood==2.) col=mix(col,vec3(.96*y,1.09*y,1.15*y),.51);
         col+=vec3(.002,.006,.009)*(1.-smoothstep(.0,.13,y));
         col*=1.-smoothstep(.08,.58,r)*.81;
         col+=vec3(.6,.52,.41)*approach*approach;
@@ -108,7 +115,7 @@ function film(renderer) {
       }`,
   })
   scene.add(new T.Mesh(new T.PlaneGeometry(2, 2), material))
-  return (world, view, t, phase, near) => {
+  return (world, view, t, phase, near, look) => {
     const canvas = renderer.domElement
     const scale = Math.min(1, 1800 / canvas.width)
     target.setSize(
@@ -116,6 +123,7 @@ function film(renderer) {
       Math.floor(canvas.height * scale),
     )
     material.uniforms.time.value = t
+    material.uniforms.world.value = look === 'b' ? 1 : look === 'c' ? 2 : 0
     material.uniforms.mood.value = phase
     material.uniforms.approach.value = near
     renderer.setRenderTarget(target)
@@ -369,13 +377,15 @@ export function crossing(renderer, map) {
     if (i % 2 === 0)
       box(floor, brass, 0.045, 0.02, 0.045, 0, 0.115, z).rotation.y = 0.785
   }
+  const ruins = new T.Group()
+  scene.add(ruins)
   for (let i = 0; i < 84; i++) {
     const a = random() * tau,
       r = 24 + random() * 52
     const h = 3 + random() ** 2 * 35
     if (Math.abs(sin(a)) < 0.126) continue
     const wall = box(
-      floor,
+      ruins,
       stone,
       1 + random() * 5,
       h,
@@ -397,11 +407,11 @@ export function crossing(renderer, map) {
       const z = 4 + i * 6
       const x = side * Math.max(8 + random() * 6, (12 - z) * 0.4 + 0.9)
       const gap = 0.9 + random() * 3
-      box(floor, stone, 1.5, h, 1.5, x, h * 0.5 + gap, z)
-      box(floor, brass, 1.51, 0.18, 1.51, x, gap + 0.2, z)
+      box(ruins, stone, 1.5, h, 1.5, x, h * 0.5 + gap, z)
+      box(ruins, brass, 1.51, 0.18, 1.51, x, gap + 0.2, z)
       for (let k = 0; k < 6; k++) {
         box(
-          floor,
+          ruins,
           brass,
           0.036,
           h - 0.22,
@@ -410,14 +420,18 @@ export function crossing(renderer, map) {
           gap + h * 0.5 + 0.11,
           z - 0.59 + k * 0.225,
         )
-        box(floor, stone, 1.55, 0.055, 1.55, x, gap + 0.37 + 0.1 * k, z)
+        box(ruins, stone, 1.55, 0.055, 1.55, x, gap + 0.37 + 0.1 * k, z)
       }
-      box(floor, glow, 1.29, 0.025, 1.29, x, gap - 0.01, z)
-      box(floor, brass, 1.52, 0.04, 1.52, x, gap * 0.37, z)
-      box(floor, glow, 0.045, h, 0.03, x - side * 0.55, h * 0.5 + gap, z + 0.76)
-      box(floor, stone, 1.5, gap * 0.38, 1.5, x, gap * 0.18, z)
+      box(ruins, glow, 1.29, 0.025, 1.29, x, gap - 0.01, z)
+      box(ruins, brass, 1.52, 0.04, 1.52, x, gap * 0.37, z)
+      box(ruins, glow, 0.045, h, 0.03, x - side * 0.55, h * 0.5 + gap, z + 0.76)
+      box(ruins, stone, 1.5, gap * 0.38, 1.5, x, gap * 0.18, z)
     }
   }
+  consolidate(ruins)
+  const scenery = dreamScenery(scene, ruins, sky, sun, stone, brass)
+  const chair = bedside(brass, stone)
+  scene.add(chair)
   consolidate(floor)
   consolidate(stairs)
   const halo = new T.Group()
@@ -546,43 +560,22 @@ export function crossing(renderer, map) {
     }),
   )
   scene.add(ash)
-  let phase, yaw, pitch, x, z, stride
+  let phase
   return {
     reset(index) {
       phase = index
-      x = yaw = stride = 0
-      pitch = 0.065
-      z = 12
+      chair.visible = index === 3
       table.visible = index === 0
       mirror.visible = index === 1
       door.visible = stairs.visible = index === 2
       aura.position.y = index === 2 ? 4 : 2
       halo.visible = index !== 2
+      if (index === 3) lamp.position.set(0.88, 2.4, -0.15)
+      else lamp.position.set(0, 2.4, 0.4)
       lamp.color.set(index === 1 ? 0x83ddff : 0xffb255)
-      aura.material.opacity = [0.22, 0.48, 0.95][index]
+      aura.material.opacity = [0.22, 0.48, 0.95, 0.22][index]
     },
-    look(dx, dy) {
-      yaw -= dx * 0.004
-      pitch = clamp(pitch - dy * 0.003, -1.15, 1.2)
-    },
-    draw(t, dt, keys, reduce) {
-      const down = (...list) => Number(list.some((k) => keys.has(k)))
-      yaw += dt * 1.45 * (down('arrowleft') - down('arrowright'))
-      const forward = down('w', 'arrowup') - down('s', 'arrowdown')
-      const side = down('d') - down('a')
-      const speed =
-        ((down('shift') ? 5.6 : 3.1) * dt) /
-        Math.max(1, Math.hypot(forward, side))
-      const prevX = x,
-        prevZ = z
-      const extent = phase === 2 ? 1.18 : 6.8
-      x = clamp(
-        x + (side * cos(yaw) - forward * sin(yaw)) * speed,
-        -extent,
-        extent,
-      )
-      z = clamp(z + (-side * sin(yaw) - forward * cos(yaw)) * speed, 1.48, 18)
-      stride += Math.hypot(x - prevX, z - prevZ)
+    draw(t, { x, z, yaw, pitch, stride }, reduce) {
       const distance = Math.hypot(x, z)
       const near = clamp((4 - distance) / 2.5, 0, 1)
       const rise =
@@ -607,11 +600,14 @@ export function crossing(renderer, map) {
       glass.material.map.offset.y = 0.19 + 0.07 * sin(t * 0.2)
       ash.rotation.y = t * 0.024
       ash.position.y = 0.4 * sin(t * 0.46)
-      lamp.intensity = 37 + sin(t * 1.4) * 6
+      lamp.intensity =
+        phase === 3 ? 15 + sin(t * 1.4) * 1.5 : 37 + sin(t * 1.4) * 6
       water.material.uniforms.time.value = t
-      fall.material.uniforms.t.value = t
+      const look = document.body.dataset.look
+      scenery(look, reduce ? 0 : t)
+      fall.material.uniforms.t.value = look === 'c' ? -t : t
       swim(t, phase)
-      render(scene, camera, t, phase, near)
+      render(scene, camera, t, phase, near, look)
       return phase === 2 || Math.abs(x) < 1.07 ? z : distance
     },
   }

@@ -40,6 +40,10 @@ try {
   await key('Enter')
   for (const [i, name] of ['kitchen', 'mirror', 'audit'].entries()) {
     await p.locator('[data-mode=walk].arrived').waitFor()
+    assert.equal(
+      await p.locator('body').getAttribute('data-stage'),
+      ['crossing', 'glass', 'stairs'][i],
+    )
     await shot('walk' + i)
     if (i === 0) {
       await p.keyboard.down('w')
@@ -55,6 +59,7 @@ try {
     await p.locator('.feed').waitFor()
     await p.keyboard.up('w')
     await p.keyboard.up('Shift')
+    assert.equal(await p.locator('body').getAttribute('data-stage'), name)
     assert.equal(await p.locator('.speech').count(), 1)
     await shot(name + '-arrive')
     if (i === 0) {
@@ -64,11 +69,13 @@ try {
       await p.locator('.repeat').first().click()
       await p.locator('.repeat.playing').first().waitFor({ state: 'attached' })
       await shot('conversation')
+      await key('Enter')
       await key('2')
     }
     if (i === 1) {
       await key('Enter')
       await key('2')
+      await key('Enter')
       await key('1')
     }
     if (i === 2) {
@@ -81,10 +88,24 @@ try {
       await shot('forgotten')
       assert.match(await p.innerText('.warm'), /72%/)
     }
+    if (i < 2) {
+      await key('Enter')
+      await key('Enter')
+      assert.equal(await p.locator('.choice.ask').count(), 3)
+      await key('1')
+      await key('Enter')
+      assert.equal(await p.locator('.choice.ask').count(), 2)
+      await key('3')
+    }
     for (let n = 0; n < 5 && (await p.locator('.dialog #next').count()); n++)
       await key('Enter')
   }
   await p.locator('[data-mode=end]').waitFor()
+  assert.match(await p.innerText('main'), /72%/)
+  await p.locator('#next').click()
+  await p.locator('body[data-stage=rise] .dialog').waitFor()
+  assert.match(await p.innerText('.warm'), /72%/)
+  await shot('after-prune')
   assert.deepEqual(errors, [])
   console.log('Dream walks, replay, history and mirror loss PASS')
 } finally {
