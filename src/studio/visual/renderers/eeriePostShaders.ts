@@ -23,14 +23,16 @@ float hash21(vec2 p) {
 const NOISE = /* glsl */ `
 ${HASH}
 float vnoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
+  vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
-    f.y
-  );
+  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+             mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+vec3 waterWaves(vec2 p, float t) {
+  float a = vnoise(p * vec2(1.35, 4.6) + vec2(t * 0.7, t * 0.9));
+  float b = vnoise(p * vec2(3.6, 13.5) - vec2(t * 0.9, t * 0.45) + a * 0.8);
+  return vec3(a, b, vnoise(p * vec2(12.0, 38.0) + vec2(-t * 0.8, t * 1.1) + b * 0.6));
 }
 
 vec3 nacre(float phase) {
@@ -42,7 +44,6 @@ vec3 nacre(float phase) {
 
 export const DREAM_WATER_FRAGMENT = /* glsl */ `
 precision highp float;
-
 uniform sampler2D tDiffuse;
 uniform float uTime;
 uniform float uRain;       // 0..1 raindrop ring ripples (active in Liminal Nocturne)
@@ -52,40 +53,31 @@ uniform vec3 uWaterTint;
 uniform vec3 uWaterGlow;
 uniform vec3 uFogColor;
 uniform float uFogDensity;
-
 varying vec4 vProjected;
 varying vec3 vWorldPos;
-
 ${NOISE}
 
 // Procedural expanding raindrop rings in world XZ coordinates
 float rainRipples(vec2 xz, float t) {
-  vec2 cell = floor(xz * 0.72);
-  vec2 local = fract(xz * 0.72) - 0.5;
+  vec2 cell = floor(xz * 0.72), local = fract(xz * 0.72) - 0.5;
   float h = hash21(cell);
   float phase = fract(t * (0.45 + 0.35 * h) + h * 7.13);
   vec2 center = (vec2(hash21(cell + 3.1), hash21(cell + 9.7)) - 0.5) * 0.55;
-  float dist = length(local - center);
-  float radius = phase * 0.44;
+  float dist = length(local - center), radius = phase * 0.44;
   float ring = exp(-abs(dist - radius) * 42.0) * (1.0 - phase) * smoothstep(0.0, 0.08, phase);
   return ring * step(0.35, h);
 }
 
 void main() {
   vec2 p = vWorldPos.xz;
+  float t = uTime * 0.34;
+  vec3 waves = waterWaves(p, t);
+  float nA = waves.x, nB = waves.y, nC = waves.z;
   vec3 toCam = cameraPosition - vWorldPos;
   float dist = length(toCam);
   vec3 viewDir = toCam / max(dist, 0.001);
 
-  float t = uTime * 0.34;
-  float nA = vnoise(p * vec2(1.35, 4.6) + vec2(t * 0.7, t * 0.9));
-  float nB = vnoise(p * vec2(3.6, 13.5) - vec2(t * 0.9, t * 0.45) + nA * 0.8);
-  float nC = vnoise(p * vec2(12.0, 38.0) + vec2(-t * 0.8, t * 1.1) + nB * 0.6);
-
-  float rain = 0.0;
-  if (uRain > 0.02) {
-    rain = (rainRipples(p, uTime) + rainRipples(p * 1.45 + 17.3, uTime * 1.18)) * uRain;
-  }
+  float rain = uRain > 0.02 ? (rainRipples(p, uTime) + rainRipples(p * 1.45 + 17.3, uTime * 1.18)) * uRain : 0.0;
 
   vec2 swell = vec2(nB - 0.5, nA + 0.52 * nB + 0.24 * nC - 0.88) * vec2(0.013, 0.052);
   swell += vec2(rain * 0.016, rain * 0.022);
@@ -311,7 +303,8 @@ vec3 impasto(vec3 src, Surface s) {
 vec3 opaline(Surface s, vec3 halo) {
   vec3 n = cross(dFdx(s.worldPos), dFdy(s.worldPos));
   vec3 ray = (s.worldPos - uCameraPos) / max(s.viewDist, 1e-5);
-  float grazing = 1.0 - clamp(abs(dot(ray, n)) * inversesqrt(max(dot(n, n), 1e-24)), 0.0, 1.0);
+  float invLength = inversesqrt(max(dot(n, n), 1e-24));
+  float grazing = 1.0 - clamp(abs(dot(ray, n)) * invLength, 0.0, 1.0);
   float fresnel = grazing * grazing * s.solid * (1.0 - smoothstep(0.04, 0.55, s.rim));
   float farField = smoothstep(2.0, 23.0, s.viewDist);
   vec2 lens = (ray.xy + ray.z * vec2(-0.54, 0.27)) * 3.7 + vec2(0.046, -0.07) * uTime;
@@ -321,6 +314,15 @@ vec3 opaline(Surface s, vec3 halo) {
   vec2 bow = px * vec2(-bend.y, bend.x) * 0.28;
   vec3 glass = scene(uv + bow) * vec3(0.68, 0.18, 0.06) + scene(uv) * vec3(0.26, 0.64, 0.26)
              + scene(uv - bow) * vec3(0.06, 0.18, 0.68);
+  // Only the reflector sits at sea level. Follow its actual wave crests under the curved glass.
+  if (abs(s.worldPos.y) < 0.015 && n.y * invLength > 0.85) {
+    vec3 wave = waterWaves(s.worldPos.xz, uTime * 0.34);
+    float crest = smoothstep(0.54, 0.89, dot(wave.yz, vec2(0.68, 0.32))) * (1.0 - 0.94 * farField);
+    float glint = smoothstep(0.012, 0.22, luma(glass)) + 0.42 * luma(halo);
+    vec3 film = nacre(wave.x + 0.68 * wave.y + 0.37 * wave.z) * vec3(1.13, 1.31, 1.28);
+    vec3 pearl = mix(vec3(0.84, 0.95, 1.0), film * film, 0.63);
+    return glass + vec3(0.10, 0.14, 0.16) * glint + pearl * crest * (0.075 + 0.56 * glint) * (0.36 + fresnel);
+  }
   float ripple = fbm(s.field * vec2(0.28, 0.51) + uTime * vec2(-0.036, 0.08));
   float phase = s.vapor * 1.23 + ripple * (0.13 + 0.52 * s.solid) + 1.17 * fresnel + uTime * 0.047;
   vec3 film = nacre(phase) * vec3(1.19, 1.31, 1.24);
