@@ -515,8 +515,33 @@
   pointer-events: none;
 }
 
-.vs-walk-hint.is-hidden {
+.vs-walk-hint.is-hidden,
+.vs-touch-walk.is-hidden {
   display: none;
+}
+
+.vs-touch-walk {
+  display: none;
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 34;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(244, 183, 112, 0.56);
+  background: rgba(10, 13, 22, 0.84);
+  backdrop-filter: blur(8px);
+  color: #fff2dc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.vs-touch-walk:active {
+  background: rgba(244, 183, 112, 0.34);
 }
 
 .vs-echo-toast {
@@ -1343,6 +1368,12 @@
   .vs-filter-caption,
   .vs-walk-hint {
     display: none;
+  }
+
+  .vs-touch-walk:not(.is-hidden) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .vs-slider-wrap input[type='range'] {

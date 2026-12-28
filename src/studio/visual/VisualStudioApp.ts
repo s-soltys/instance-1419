@@ -16,6 +16,7 @@ import {
   type OpusCuratedPreset,
 } from './catalog';
 import { StudioAmbienceAudio } from './StudioAmbienceAudio';
+import { parseStudioUrlParams, serializeStudioUrlParams } from './studioUrl';
 import type {
   DreamLandmarkId,
   EerieFilterId,
@@ -59,6 +60,7 @@ export class VisualStudioApp {
   private readonly infoCardEl: HTMLDivElement;
   private readonly controlsRailEl: HTMLDivElement;
   private readonly walkHintEl: HTMLDivElement;
+  private readonly touchWalkBtn: HTMLButtonElement;
   private readonly splitHandleEl: HTMLDivElement;
   private readonly echoToastEl: HTMLDivElement;
   private readonly landmarkBadgeEl: HTMLDivElement;
@@ -96,6 +98,8 @@ export class VisualStudioApp {
 
   private echoTimer: number | null = null;
   private copyStatusText = '';
+  private linkCopiedText = '';
+  private linkCopiedTimer: number | null = null;
   private readonly onKeyDownBound = (e: KeyboardEvent) => this.handleKeyDown(e);
   private readonly onSplitMoveBound = (e: PointerEvent) => this.handleSplitMove(e);
   private readonly onSplitUpBound = () => {
@@ -106,53 +110,38 @@ export class VisualStudioApp {
     this.host = host;
     this.storeData = loadStudioStore();
 
-    // Support direct deep links: ?visualstudio=1&stage=dream_hub&variant=b&filter=oneiric_mikoshi&intensity=0.88&split=0.5&warmth=75
-    const params = new URLSearchParams(window.location.search);
-    const paramStage = params.get('stage') as StageId | null;
-    if (paramStage && STUDIO_STAGES.some((s) => s.id === paramStage)) {
-      this.stageId = paramStage;
-    }
+    // Support direct deep links via studioUrl helper
+    const parsedUrl = parseStudioUrlParams(window.location.search);
+    if (parsedUrl.stage) this.stageId = parsedUrl.stage;
     const stageSpec = findStage(this.stageId);
-    const paramVariant = params.get('variant') as VariantKey | null;
-    if (paramVariant && stageSpec.variants.some((v) => v.key === paramVariant)) {
-      this.variant = paramVariant;
+    if (parsedUrl.variant) {
+      this.variant = parsedUrl.variant;
     } else {
       this.variant = defaultVariantForStage(stageSpec, this.storeData);
     }
-
-    const paramFilter = params.get('filter') as EerieFilterId | null;
-    if (paramFilter && EERIE_FILTERS.some((f) => f.id === paramFilter)) {
-      this.filterId = paramFilter;
+    if (parsedUrl.filter) {
+      this.filterId = parsedUrl.filter;
     } else if (this.storeData[this.stageId]?.preferredFilter) {
       this.filterId = this.storeData[this.stageId]!.preferredFilter!;
     } else if (stageSpec.defaultFilter) {
       this.filterId = stageSpec.defaultFilter;
     }
-
-    const paramIntensity = Number(params.get('intensity'));
-    if (Number.isFinite(paramIntensity) && params.has('intensity')) {
-      this.filterIntensity = Math.max(0, Math.min(1, paramIntensity));
+    if (typeof parsedUrl.intensity === 'number') {
+      this.filterIntensity = parsedUrl.intensity;
     } else if (typeof this.storeData[this.stageId]?.preferredIntensity === 'number') {
       this.filterIntensity = this.storeData[this.stageId]!.preferredIntensity!;
     }
-
-    const paramSplit = Number(params.get('split'));
-    if (Number.isFinite(paramSplit) && params.has('split') && paramSplit > 0.01 && paramSplit < 0.99) {
+    if (typeof parsedUrl.split === 'number') {
       this.splitCompareOn = true;
-      this.splitX = paramSplit;
+      this.splitX = parsedUrl.split;
     }
-
-    const paramWarmth = Number(params.get('warmth'));
-    if (Number.isFinite(paramWarmth) && params.has('warmth')) {
-      this.humanityPct = Math.max(18, Math.min(100, Math.round(paramWarmth)));
+    if (typeof parsedUrl.warmth === 'number') {
+      this.humanityPct = parsedUrl.warmth;
     }
-
-    const paramPhase = params.get('phase') as OverseerPhaseId | null;
-    if (paramPhase && OVERSEER_PHASES.some((p) => p.id === paramPhase)) {
-      this.overseerPhase = paramPhase;
+    if (parsedUrl.phase) {
+      this.overseerPhase = parsedUrl.phase;
     }
-
-    if (params.get('hud') === '0') {
+    if (parsedUrl.hudHidden) {
       this.hudHidden = true;
     }
 
@@ -179,6 +168,7 @@ export class VisualStudioApp {
       <div class="vs-info-card"></div>
       <div class="vs-controls-rail"></div>
       <div class="vs-walk-hint is-hidden">WASD WALK · DRAG LOOK · 1–5 FILTERS · 0 CLEAN · X SPLIT · C GLIDE</div>
+      <button class="vs-touch-walk is-hidden" type="button" aria-label="Hold to walk forward">▲ WALK</button>
       <div class="vs-echo-toast" aria-live="polite"></div>
       <div class="vs-landmark-badge" aria-live="polite"></div>
       <div class="vs-modal-backdrop is-hidden" role="dialog" aria-modal="true"></div>
@@ -200,6 +190,7 @@ export class VisualStudioApp {
     this.infoCardEl = this.root.querySelector('.vs-info-card')!;
     this.controlsRailEl = this.root.querySelector('.vs-controls-rail')!;
     this.walkHintEl = this.root.querySelector('.vs-walk-hint')!;
+    this.touchWalkBtn = this.root.querySelector('.vs-touch-walk')!;
     this.splitHandleEl = this.root.querySelector('.vs-split-handle')!;
     this.echoToastEl = this.root.querySelector('.vs-echo-toast')!;
     this.landmarkBadgeEl = this.root.querySelector('.vs-landmark-badge')!;
@@ -208,6 +199,15 @@ export class VisualStudioApp {
     this.overlayFx = new OverlayEffectsCanvas(this.mountOverlayFx);
 
     this.restoreHudBtn.addEventListener('click', () => this.toggleHud(false));
+    const stopTouchWalk = () => this.walkEngine?.setTouchWalk(false);
+    this.touchWalkBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.walkEngine?.setTouchWalk(true);
+    });
+    this.touchWalkBtn.addEventListener('pointerup', stopTouchWalk);
+    this.touchWalkBtn.addEventListener('pointerleave', stopTouchWalk);
+    this.touchWalkBtn.addEventListener('pointercancel', stopTouchWalk);
     this.splitHandleEl.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -580,7 +580,9 @@ export class VisualStudioApp {
     this.ambience.setMood(spec.supportsWalk || this.stageId === 'dialogue_dream', this.humanityPct);
 
     this.walkHintEl.classList.toggle('is-hidden', !is3DWalkActive || this.hudHidden);
+    this.touchWalkBtn.classList.toggle('is-hidden', !is3DWalkActive || this.hudHidden);
     this.updateSplitHandleUi(is3DWalkActive);
+    this.syncBrowserUrl();
     this.renderStageOverlay();
     this.renderChrome();
   }
@@ -687,6 +689,7 @@ export class VisualStudioApp {
       <span class="vs-dock-sep"></span>
       <button class="vs-dock-btn ${isPicked ? 'is-picked is-active' : ''}" data-act="pick" type="button" title="Star / Pick variant (P)">${isPicked ? '★ PICKED' : '☆ PICK'}</button>
       <button class="vs-dock-btn ${hasNote ? 'is-active' : ''}" data-act="note" type="button" title="Write note on this look (N)">${hasNote ? '✎ NOTE' : 'NOTE'}</button>
+      <button class="vs-dock-btn is-icon ${this.linkCopiedText ? 'is-active' : ''}" data-act="copy-link" type="button" title="Copy shareable deep-link to this exact scene & filter">${this.linkCopiedText || 'LINK'}</button>
       <button class="vs-dock-btn is-icon ${this.ambience.isEnabled() ? 'is-active' : ''}" data-act="sound" type="button" title="Toggle ambient D-Lydian space-dream drone">${this.ambience.isEnabled() ? '♪ ON' : '♪'}</button>
       <button class="vs-dock-btn is-icon" data-act="hide" type="button" title="Hide Studio UI (H)">HIDE</button>
     `;
@@ -700,6 +703,7 @@ export class VisualStudioApp {
     this.dockEl.querySelector('[data-act="next-stage"]')?.addEventListener('click', () => this.stepStage(1));
     this.dockEl.querySelector('[data-act="pick"]')?.addEventListener('click', () => this.togglePick());
     this.dockEl.querySelector('[data-act="note"]')?.addEventListener('click', () => this.openModal('note'));
+    this.dockEl.querySelector('[data-act="copy-link"]')?.addEventListener('click', () => this.copyDeepLink());
     this.dockEl.querySelector('[data-act="sound"]')?.addEventListener('click', () => {
       this.ambience.toggle();
       this.ambience.setMood(spec.supportsWalk || this.stageId === 'dialogue_dream', this.humanityPct);
@@ -991,6 +995,42 @@ export class VisualStudioApp {
     const spec = findStage(this.stageId);
     const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
     this.walkHintEl.classList.toggle('is-hidden', !is3DWalk || this.hudHidden);
+    this.touchWalkBtn.classList.toggle('is-hidden', !is3DWalk || this.hudHidden);
+  }
+
+  private syncBrowserUrl(): void {
+    try {
+      const spec = findStage(this.stageId);
+      const q = serializeStudioUrlParams({
+        stageId: this.stageId,
+        variant: this.variant,
+        supportsWalk: spec.supportsWalk,
+        supportsOverseerPhase: spec.supportsOverseerPhase,
+        supportsWarmth: spec.supportsWarmth,
+        filterId: this.filterId,
+        intensity: this.filterIntensity,
+        splitCompareOn: this.splitCompareOn,
+        splitX: this.splitX,
+        humanityPct: this.humanityPct,
+        overseerPhase: this.overseerPhase,
+      });
+      window.history.replaceState(null, '', `${window.location.pathname}${q}`);
+    } catch {
+      // Ignore sandboxed history errors
+    }
+  }
+
+  private copyDeepLink(): void {
+    this.syncBrowserUrl();
+    const url = window.location.href;
+    void navigator.clipboard?.writeText(url).catch(() => {});
+    this.linkCopiedText = '✓ URL';
+    if (this.linkCopiedTimer !== null) window.clearTimeout(this.linkCopiedTimer);
+    this.linkCopiedTimer = window.setTimeout(() => {
+      this.linkCopiedText = '';
+      this.renderChrome();
+    }, 1800);
+    this.renderChrome();
   }
 
   private showEchoToast(echo: { tag: string; title: string; whisper: string }): void {
@@ -1322,6 +1362,7 @@ export class VisualStudioApp {
     window.removeEventListener('pointercancel', this.onSplitUpBound);
     if (this.echoTimer !== null) window.clearTimeout(this.echoTimer);
     if (this.phaseTourTimer !== null) window.clearInterval(this.phaseTourTimer);
+    if (this.linkCopiedTimer !== null) window.clearTimeout(this.linkCopiedTimer);
     this.optics?.dispose();
     this.dreamCanvas?.dispose();
     this.dreamCloud?.dispose();

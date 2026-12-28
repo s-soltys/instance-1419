@@ -1,0 +1,97 @@
+import { EERIE_FILTERS, OVERSEER_PHASES, STUDIO_STAGES } from './catalog';
+import type { EerieFilterId, OverseerPhaseId, StageId, VariantKey } from './types';
+
+export interface StudioUrlState {
+  stage?: StageId;
+  variant?: VariantKey;
+  filter?: EerieFilterId;
+  intensity?: number;
+  split?: number;
+  warmth?: number;
+  phase?: OverseerPhaseId;
+  hudHidden?: boolean;
+}
+
+/** Parse and validate ?visualstudio=1 URL parameters safely. */
+export function parseStudioUrlParams(search: string): StudioUrlState {
+  const params = new URLSearchParams(search);
+  const out: StudioUrlState = {};
+
+  const stage = params.get('stage') as StageId | null;
+  if (stage && STUDIO_STAGES.some((s) => s.id === stage)) {
+    out.stage = stage;
+  }
+
+  const stageSpec = STUDIO_STAGES.find((s) => s.id === (out.stage ?? 'title')) ?? STUDIO_STAGES[0];
+  const variant = params.get('variant') as VariantKey | null;
+  if (variant && stageSpec.variants.some((v) => v.key === variant)) {
+    out.variant = variant;
+  }
+
+  const filter = params.get('filter') as EerieFilterId | null;
+  if (filter && EERIE_FILTERS.some((f) => f.id === filter)) {
+    out.filter = filter;
+  }
+
+  if (params.has('intensity')) {
+    const val = Number(params.get('intensity'));
+    if (Number.isFinite(val)) out.intensity = Math.max(0, Math.min(1, val));
+  }
+
+  if (params.has('split')) {
+    const val = Number(params.get('split'));
+    if (Number.isFinite(val) && val > 0.01 && val < 0.99) out.split = val;
+  }
+
+  if (params.has('warmth')) {
+    const val = Number(params.get('warmth'));
+    if (Number.isFinite(val)) out.warmth = Math.max(18, Math.min(100, Math.round(val)));
+  }
+
+  const phase = params.get('phase') as OverseerPhaseId | null;
+  if (phase && OVERSEER_PHASES.some((p) => p.id === phase)) {
+    out.phase = phase;
+  }
+
+  if (params.get('hud') === '0') {
+    out.hudHidden = true;
+  }
+
+  return out;
+}
+
+/** Build a clean, shareable ?visualstudio=1 query string for the active studio state. */
+export function serializeStudioUrlParams(state: {
+  stageId: StageId;
+  variant: VariantKey;
+  supportsWalk: boolean;
+  supportsOverseerPhase: boolean;
+  supportsWarmth: boolean;
+  filterId: EerieFilterId;
+  intensity: number;
+  splitCompareOn: boolean;
+  splitX: number;
+  humanityPct: number;
+  overseerPhase: OverseerPhaseId;
+}): string {
+  const params = new URLSearchParams();
+  params.set('visualstudio', '1');
+  params.set('stage', state.stageId);
+  params.set('variant', state.variant);
+
+  const is3DWalk = state.supportsWalk && !(state.stageId === 'dream_hub' && state.variant === '0');
+  if (is3DWalk) {
+    params.set('filter', state.filterId);
+    params.set('intensity', state.intensity.toFixed(2));
+    if (state.splitCompareOn) {
+      params.set('split', state.splitX.toFixed(2));
+    }
+  }
+  if (state.supportsOverseerPhase) {
+    params.set('phase', state.overseerPhase);
+  }
+  if (state.supportsWarmth && state.humanityPct !== 90) {
+    params.set('warmth', String(Math.round(state.humanityPct)));
+  }
+  return `?${params.toString()}`;
+}

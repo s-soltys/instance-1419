@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { createAperture, createHull, tintColor, vernierGeometry } from './overseerExtraShots';
 
 export type CosmicBackdropMode = 'title' | 'wake' | 'radio' | 'hibernation';
-export type OverseerDiagramShot = 'none' | 'clock' | 'home' | 'net' | 'pair';
+export type OverseerDiagramShot = 'none' | 'clock' | 'home' | 'net' | 'pair' | 'hull' | 'aperture';
 
 export interface CosmicNebulaBackdrop {
   mesh: THREE.Mesh;
@@ -118,10 +119,6 @@ function lights() {
     sprite.geometry = quad; // Keep disposal local to this rig instead of freeing Three’s shared sprite quad.
     sprite.scale.setScalar(size); return sprite;
   };
-}
-function tintColor(color: THREE.Color, target: THREE.Color) {
-  const warm = color.clone();
-  return (amount: number) => color.lerpColors(warm, target, amount);
 }
 function carrier(parent: THREE.Group, a: THREE.Vector3, b: THREE.Vector3, bend: THREE.Vector3, tint: THREE.Color) {
   const arc = new THREE.QuadraticBezierCurve3(a, bend, b);
@@ -263,16 +260,11 @@ export function createFirstSignalBlackHole(): FirstSignalRig {
   } };
 }
 
-function ring(parent: THREE.Object3D, r: number, tube: number, material: THREE.Material) {
+function ring<M extends THREE.Material>(parent: THREE.Object3D, r: number, tube: number, material: M) {
   return attach(parent, new THREE.Mesh(new THREE.TorusGeometry(r, tube, 8, 192), material));
 }
 function vernier(parent: THREE.Group, radius: number, count: number, size: number, z = 0) {
-  const vertices = [];
-  for (let i = 0; i < count; i++) {
-    const a = i * tau / count, length = size * (i % 10 === 0 ? 1 : i % 5 === 0 ? .62 : .28);
-    for (const r of [radius, radius - length]) vertices.push(r * cos(a), r * sin(a), z);
-  }
-  const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  const geo = vernierGeometry(radius, count, size, z);
   return attach(parent, new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ ...additive, color: 0xffcd87, opacity: .8 })));
 }
 function brushedMetal() {
@@ -292,7 +284,7 @@ function brushedMetal() {
   });
 }
 function casting(parent: THREE.Group, material: THREE.Material, count: number, inner: number, outer: number,
-  depth: number, gap: number, bevel: number, angle = 0) {
+  depth: number, gap: number, bevel: number, angle = 0, shadows = true) {
   const parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < count; i++) {
     const shape = new THREE.Shape(), start = angle + tau * i / count + gap / 2, sweep = tau / count - gap;
@@ -316,7 +308,8 @@ function casting(parent: THREE.Group, material: THREE.Material, count: number, i
   parts.forEach(g => g.dispose());
   if (!merged) throw new Error('Incompatible probe casting geometry');
   const mesh = attach(parent, new THREE.Mesh(merged, material));
-  mesh.receiveShadow = mesh.castShadow = true;
+  mesh.receiveShadow = mesh.castShadow = shadows;
+  return mesh;
 }
 
 export function createBronzeEclipseProbe(): BronzeProbeRig {
@@ -433,9 +426,12 @@ export function createOrreryGlobe(): OrreryRig {
   } };
 }
 
+const diagramOptics = { attach, additive, casting, ring, vernier, cyan };
+export type DiagramOptics = typeof diagramOptics;
 export function createOverseerDiagrams(): OverseerDiagramsRig {
   const root = new THREE.Group(), clock = attach(root, new THREE.Group()), home = attach(root, new THREE.Group());
   const net = attach(root, new THREE.Group()), pair = attach(root, new THREE.Group()), glow = lights(), bronze = brass();
+  const hull = createHull(root, diagramOptics), aperture = createAperture(root, diagramOptics);
   const wire = new THREE.MeshBasicMaterial({ ...additive, color: 0xffba70, opacity: .63 });
   function star(parent: THREE.Object3D, r: number, x: number, color = 0xffefbb, tint = 0xff9239) {
     const body = attach(parent, new THREE.Mesh(new THREE.SphereGeometry(r, 32, 20), new THREE.MeshBasicMaterial({ color })), x);
@@ -482,8 +478,11 @@ export function createOverseerDiagrams(): OverseerDiagramsRig {
     star(probe, .128, 0);
     return [.32, .47, .55, .81].map(r => ring(probe, r, .029, bronze));
   });
-  return { root, dispose: cleanup(root), update({ shot, t, age, az, el, voiceLevel, zeissTint }) {
-    const tint = tintAmount(zeissTint);
+  return { root, dispose: cleanup(root), update(view) {
+    const { shot, t, age, az, el, voiceLevel } = view, tint = tintAmount(view.zeissTint);
+    hull.root.visible = shot === 'hull'; aperture.root.visible = shot === 'aperture';
+    if (hull.root.visible) hull.update(view, tint);
+    if (aperture.root.visible) aperture.update(view, tint);
     tintTicks(tint); tintWire(tint); tintNet(tint);
     clock.visible = shot === 'clock'; pair.visible = shot === 'pair';
     net.visible = shot === 'net'; home.visible = net.visible || shot === 'home';
@@ -495,6 +494,6 @@ export function createOverseerDiagrams(): OverseerDiagramsRig {
     pair.rotation.set(el + .1 * sin(t * .42), az + .28 * sin(t * .27), 0);
     gimbals.forEach((g, i) => g.rotation.set(t * (i % 2 ? -.29 : .34) + i, .3 + .28 * (i % 4), t * .16));
     pulse(age * 2.42, voiceLevel, tint);
-    return { hidesPrimarySubject: home.visible || pair.visible };
+    return { hidesPrimarySubject: home.visible || pair.visible || hull.root.visible };
   } };
 }

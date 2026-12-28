@@ -96,6 +96,7 @@ export class DreamWalkEngine {
   private mirrorPruned = false;
   private reducedMotion = false;
   private autoGlide = false;
+  private touchWalkForward = false;
   private glideDir = -1;
 
   // Walker state
@@ -446,6 +447,10 @@ export class DreamWalkEngine {
     return this.autoGlide;
   }
 
+  setTouchWalk(walking: boolean): void {
+    this.touchWalkForward = walking;
+  }
+
   setActive(active: boolean): void {
     if (this.disposed || this.active === active) return;
     this.active = active;
@@ -539,7 +544,7 @@ export class DreamWalkEngine {
     const turn = down('arrowleft') - down('arrowright');
     this.yaw += turn * dt * 1.48;
 
-    const fwd = down('w', 'arrowup') - down('s', 'arrowdown');
+    const fwd = down('w', 'arrowup') - down('s', 'arrowdown') + (this.touchWalkForward ? 1 : 0);
     const side = down('d') - down('a');
     if (fwd === 0 && side === 0) {
       if (this.autoGlide && !this.reducedMotion) {

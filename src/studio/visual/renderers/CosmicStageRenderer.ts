@@ -32,12 +32,12 @@ const PHASE_MAP: Record<
   { shot: OverseerDiagramShot; zoom: number; yaw: number; pitch: number; spread: number; open: number; bloom: number }
 > = {
   point_bloom: { shot: 'none', zoom: 1.05, yaw: -0.58, pitch: -0.24, spread: 0, open: 0, bloom: 0.95 },
-  exploded_hull: { shot: 'none', zoom: 1.24, yaw: 1.08, pitch: -0.14, spread: 1.18, open: 0, bloom: 1.0 },
+  exploded_hull: { shot: 'hull', zoom: 1.24, yaw: 1.08, pitch: -0.14, spread: 1.18, open: 0, bloom: 1.0 },
   clock_dial: { shot: 'clock', zoom: 0.88, yaw: 0.24, pitch: -0.12, spread: 0, open: 0, bloom: 1.0 },
   sol_centauri: { shot: 'home', zoom: 1.04, yaw: 0, pitch: 0, spread: 0, open: 0, bloom: 1.0 },
   survey_net: { shot: 'net', zoom: 0.98, yaw: 0, pitch: 0, spread: 0, open: 0, bloom: 1.0 },
   pair_link: { shot: 'pair', zoom: 1.14, yaw: 0, pitch: 0, spread: 0, open: 0, bloom: 1.0 },
-  aperture_open: { shot: 'none', zoom: 1.32, yaw: 0, pitch: 0, spread: 0.28, open: 0.85, bloom: 1.0 },
+  aperture_open: { shot: 'aperture', zoom: 1.32, yaw: 0, pitch: 0, spread: 0.28, open: 0.85, bloom: 1.0 },
 };
 
 /**

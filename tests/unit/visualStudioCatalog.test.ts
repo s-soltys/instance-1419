@@ -8,6 +8,7 @@ import {
   OVERSEER_PHASES,
   STUDIO_STAGES,
 } from '../../src/studio/visual/catalog';
+import { parseStudioUrlParams, serializeStudioUrlParams } from '../../src/studio/visual/studioUrl';
 import type { StudioStoreData } from '../../src/studio/visual/types';
 
 describe('Visual Direction Studio catalog & export contracts', () => {
@@ -92,5 +93,42 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       }
     }
     expect(seenFilters.size).toBe(5);
+  });
+
+  it('round-trips shareable ?visualstudio=1 deep-link URL params and sanitizes invalid values', () => {
+    const query = serializeStudioUrlParams({
+      stageId: 'dream_hub',
+      variant: 'b',
+      supportsWalk: true,
+      supportsOverseerPhase: false,
+      supportsWarmth: true,
+      filterId: 'velvet_phosphene',
+      intensity: 0.88,
+      splitCompareOn: true,
+      splitX: 0.5,
+      humanityPct: 28,
+      overseerPhase: 'point_bloom',
+    });
+    expect(query).toContain('visualstudio=1');
+    const parsed = parseStudioUrlParams(query);
+    expect(parsed).toEqual({
+      stage: 'dream_hub',
+      variant: 'b',
+      filter: 'velvet_phosphene',
+      intensity: 0.88,
+      split: 0.5,
+      warmth: 28,
+    });
+
+    const dirty = parseStudioUrlParams(
+      '?visualstudio=1&stage=nonexistent&variant=z&filter=bogus&intensity=5&warmth=3&split=0&phase=bad'
+    );
+    expect(dirty.stage).toBeUndefined();
+    expect(dirty.variant).toBeUndefined();
+    expect(dirty.filter).toBeUndefined();
+    expect(dirty.intensity).toBe(1);
+    expect(dirty.warmth).toBe(18);
+    expect(dirty.split).toBeUndefined();
+    expect(dirty.phase).toBeUndefined();
   });
 });
