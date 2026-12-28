@@ -37,7 +37,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       totalVariants += stage.variants.length;
     }
 
-    expect(totalVariants).toBe(47);
+    expect(totalVariants).toBe(55);
   });
 
   it('exposes exactly 2 clean reference filters and 12 organic-psychedelic 3D filters', () => {
@@ -151,7 +151,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       warmth: 28,
     });
 
-    expect(TRIPPY_LAB_RECIPES).toHaveLength(16);
+    expect(TRIPPY_LAB_RECIPES).toHaveLength(18);
     expect(DREAM_ATMOSPHERE_FX).toHaveLength(8);
     for (const r of TRIPPY_LAB_RECIPES) {
       const st = findStage(r.stageId);

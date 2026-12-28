@@ -56,6 +56,8 @@ const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
   last_meridian: 3,
   twilight_mist: 4,
   astral_glass: 5,
+  observatory_garden: 6,
+  hourglass_vault: 7,
 };
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -388,7 +390,14 @@ export class DreamWalkEngine {
     (this.waterMat.uniforms.uWaterGlow.value as THREE.Color).copy(fc.waterGlow);
     (this.waterMat.uniforms.uFogColor.value as THREE.Color).setHex(fc.color);
     this.waterMat.uniforms.uFogDensity.value = fc.density;
-    this.waterMat.uniforms.uRain.value = biome === 'liminal_nocturne' ? 1.0 : biome === 'twilight_mist' ? 0.35 : 0.0;
+    this.waterMat.uniforms.uRain.value =
+      biome === 'liminal_nocturne'
+        ? 1.0
+        : biome === 'twilight_mist'
+          ? 0.35
+          : biome === 'observatory_garden'
+            ? 0.24
+            : 0.0;
     this.postMat.uniforms.uBiomeMood.value = BIOME_MOOD_INDEX[biome];
 
     rig.setWarmth(this.warmth01);

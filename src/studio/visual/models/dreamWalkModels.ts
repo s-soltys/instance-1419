@@ -2,13 +2,17 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
+import { buildExtraBiome, extraDreamAtmosphere } from './dreamBiomesExtra';
+
 export type DreamBiomeId =
   | 'eclipse_ruins'
   | 'drowned_cathedral'
   | 'liminal_nocturne'
   | 'last_meridian'
   | 'twilight_mist'
-  | 'astral_glass';
+  | 'astral_glass'
+  | 'observatory_garden'
+  | 'hourglass_vault';
 export type DreamLayoutMode = 'pilgrimage_kitchen' | 'pilgrimage_mirror' | 'pilgrimage_threshold' | 'open_hub';
 export type DreamLandmarkId = 'spawn' | 'kitchen' | 'mirror' | 'bedside' | 'threshold';
 export interface DreamLandmarkPoint {
@@ -73,6 +77,8 @@ const spin = (g:THREE.Group,m:Mat,x:number,y:number,z:number,profile:number[][],
   put(g,m,new THREE.LatheGeometry(profile.map(([r,h])=>new THREE.Vector2(r,h)),n),x,y,z);
 const wire = (g:THREE.Group,m:Mat,r:number,...pts:number[][]) =>
   put(g,m,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x,y,z])=>new V(x,y,z))),18,r,6));
+const shapes={group,put,batch,ring,ball,spin,wire};
+export type DreamShapes = typeof shapes;
 function pleat(top:number,base:number,h:number,folds:number,depth:number) {
   const geo=new THREE.CylinderGeometry(top,base,h,folds*2,1,true), p=geo.attributes.position;
   for(let i=1;i<p.count;i++) if(i%(2*folds+1)%2) p.setXYZ(i,p.getX(i)*(1-depth),p.getY(i),p.getZ(i)*(1-depth));
@@ -212,7 +218,8 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   const root=new THREE.Group(), world=group(root), ticks:((t:number)=>void)[]=[], lamps:THREE.PointLight[]=[];
   const time={value:0}, warmth={value:.9}, loss={value:0}, landmarks:DreamLandmarkPoint[]=[], echoes:DreamEchoPoint[]=[];
   const legacyFog=night?0x29354a:ice?0x225062:red?0x6a2221:0xd08b58;
-  const fogConfig:DreamEnvironmentFogConfig=mist?{
+  const extra=extraDreamAtmosphere(biome,hub);
+  const fogConfig:DreamEnvironmentFogConfig=extra?extra.fog:mist?{
     color:0x161c32,density:.032,background:0x0d1224,
     sunColor:0xd4ddff,sunIntensity:2.05,sunPosition:[-6,9,-10],
     hemiSky:0xa6b8ee,hemiGround:0x28213a,hemiIntensity:1.04,
@@ -249,8 +256,8 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
         #include <colorspace_fragment>
         }`});
   }
-  const skyMat=mist||astral
-    ? shader(mist?twilightSky:astralSky,'ray=p+modelMatrix[3].xyz-cameraPosition;','solid','varying vec3 ray;')
+  const skyMat=mist||astral||extra
+    ? shader(extra?.sky ?? (mist?twilightSky:astralSky),'ray=p+modelMatrix[3].xyz-cameraPosition;','solid','varying vec3 ray;')
     : shader(`
     vec3 d=normalize(p);float y=max(.001,d.y);vec2 q=d.xz/(y+.17)*vec2(1.7,3.1)+t*.009;
     float f=.52*n(q)+.26*n(q*2.3)+.14*n(q*5.2)+.08*n(q*12.);
@@ -848,9 +855,11 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   const sodium=shader(`float flicker=.71+.29*n(vec2(t*6.,floor(p.z)));
     gl_FragColor=vec4(1.,.51,.13,pow(sin(v.y*1.57),2.)*flicker*.18*exp(-dist*.056));`);
   const falls:number[][]=[];
+  const tintExtra=extra && buildExtraBiome(extra.garden,{...shapes,root,world,walkBounds,stairs,rand,ticks,shader,
+    stone,brass,oak,tile,gold,basalt});
   if(mist) sanctuary();
   else if(astral) archipelago();
-  else for(const a of bearings) for(let i=0;i<(hub?3:10);i++) for(const s of sides) {
+  else if(!extra) for(const a of bearings) for(let i=0;i<(hub?3:10);i++) for(const s of sides) {
     const z=hub?11+i*7:i*6-7, x=s*(night?3.9:ice?8:9.6)+(!hub&&night?curveFn(z):0);
     const bay=group(world,0,0,0,a);
     if(ruins) {
@@ -916,7 +925,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     }
   }
   if(mist||astral) motes(mist?'dew':'stars');
-  else particles(root,night?11500:3100,hub?59:71,night?11:16,night?-8:red?.88:.14,night?'vec3(.43,.64,.89)':red?'vec3(1.9,.35,.08)':'vec3(.62,.67,.64)',night).position.z=hub?0:18;
+  else if(!extra) particles(root,night?11500:3100,hub?59:71,night?11:16,night?-8:red?.88:.14,night?'vec3(.43,.64,.89)':red?'vec3(1.9,.35,.08)':'vec3(.62,.67,.64)',night).position.z=hub?0:18;
   if(!hub && lampCentres.length)motes('dust');
   const moving:THREE.Object3D[]=[];
   world.traverse(o=>{if(o instanceof THREE.Points || o instanceof THREE.Light) moving.push(o);});
@@ -925,6 +934,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   let pruned=false, lastTime=0;
   function setWarmth(warmth01:number){
     const h=warmth.value=THREE.MathUtils.clamp(warmth01,0,1);
+    tintExtra?.(h);
     const chill=mist||astral?Math.max(0,.9-h):1-h;
     haze.value.setHex(fog).lerp(new Color(0x243b59),.78*chill);
     fogConfig.color=haze.value.getHex(); fogConfig.density=density*(1.45-.5*h);

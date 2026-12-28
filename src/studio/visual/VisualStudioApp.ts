@@ -765,47 +765,54 @@ export class VisualStudioApp {
   }
 
   private resolveWalkScene(stageId: StageId, v: VariantKey): { layout: DreamLayoutMode; biome: DreamBiomeId } {
+    const sharedBiome = (): DreamBiomeId | null =>
+      v === 'e' ? 'observatory_garden' : v === 'f' ? 'hourglass_vault' : null;
+    const extra = sharedBiome();
     if (stageId === 'dream_hub') {
       const biome: DreamBiomeId =
-        v === 'b'
+        extra ??
+        (v === 'b'
           ? 'twilight_mist'
           : v === 'c'
             ? 'astral_glass'
             : v === 'd'
               ? 'drowned_cathedral'
-              : 'eclipse_ruins';
+              : 'eclipse_ruins');
       return { layout: 'open_hub', biome };
     }
     if (stageId === 'dream_walk_kitchen') {
       const biome: DreamBiomeId =
-        v === 'b'
+        extra ??
+        (v === 'b'
           ? 'twilight_mist'
           : v === 'c'
             ? 'astral_glass'
             : v === 'd'
               ? 'liminal_nocturne'
-              : 'eclipse_ruins';
+              : 'eclipse_ruins');
       return { layout: 'pilgrimage_kitchen', biome };
     }
     if (stageId === 'dream_walk_mirror') {
       const biome: DreamBiomeId =
-        v === 'b'
+        extra ??
+        (v === 'b'
           ? 'twilight_mist'
           : v === 'c'
             ? 'astral_glass'
             : v === 'd'
               ? 'drowned_cathedral'
-              : 'eclipse_ruins';
+              : 'eclipse_ruins');
       return { layout: 'pilgrimage_mirror', biome };
     }
     const biome: DreamBiomeId =
-      v === 'b'
+      extra ??
+      (v === 'b'
         ? 'twilight_mist'
         : v === 'c'
           ? 'astral_glass'
           : v === 'd'
             ? 'liminal_nocturne'
-            : 'eclipse_ruins';
+            : 'eclipse_ruins');
     return { layout: 'pilgrimage_threshold', biome };
   }
 

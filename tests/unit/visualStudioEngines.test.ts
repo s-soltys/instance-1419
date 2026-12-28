@@ -122,14 +122,18 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('#include <colorspace_fragment>');
   });
 
-  it('builds, animates, warms, prunes, and cleanly disposes all 6 dream biomes across all 4 layouts', () => {
+  it('builds, animates, warms, prunes, and cleanly disposes all 8 dream biomes across all 4 layouts', () => {
     const cases: Array<[DreamLayoutMode, DreamBiomeId]> = [
       ['open_hub', 'eclipse_ruins'],
       ['open_hub', 'twilight_mist'],
       ['open_hub', 'astral_glass'],
+      ['open_hub', 'observatory_garden'],
+      ['open_hub', 'hourglass_vault'],
       ['pilgrimage_kitchen', 'liminal_nocturne'],
       ['pilgrimage_mirror', 'drowned_cathedral'],
+      ['pilgrimage_mirror', 'observatory_garden'],
       ['pilgrimage_threshold', 'last_meridian'],
+      ['pilgrimage_threshold', 'hourglass_vault'],
     ];
     const cam = new THREE.Vector3(0, 1.7, 12);
 

@@ -123,18 +123,42 @@ function lights() {
     sprite.scale.setScalar(size); return sprite;
   };
 }
-function carrier(parent: THREE.Group, a: THREE.Vector3, b: THREE.Vector3, bend: THREE.Vector3, tint: THREE.Color) {
+function carrier(parent: THREE.Group, a: THREE.Vector3, b: THREE.Vector3, bend: THREE.Vector3, tint: THREE.Color, packets = false) {
   const arc = new THREE.QuadraticBezierCurve3(a, bend, b);
   const wire = attach(parent, new THREE.Line(new THREE.BufferGeometry().setFromPoints(arc.getPoints(96)),
     new THREE.LineBasicMaterial({ ...additive, color: 0xffbc75, opacity: .46 })));
-  const spark = lights()(parent, .87, 0xffdf97);
+  const light = lights(), spark = light(parent, .87, 0xffdf97);
+  const echoes = packets ? [-1, 1].map(side => ({ side, sprite: light(parent, .28) })) : [];
   const tip = attach(spark, new THREE.Mesh(new THREE.SphereGeometry(.038, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffec })));
   const beam = tintColor(wire.material.color, tint), glow = tintColor(spark.material.color, tint), head = tintColor(tip.material.color, tint);
+  const colors = packets ? new THREE.BufferAttribute(new Float32Array(wire.geometry.attributes.position.count * 3), 3) : null;
+  if (colors) {
+    wire.geometry.setAttribute('color', colors.setUsage(THREE.DynamicDrawUsage));
+    wire.material.vertexColors = true;
+  }
   return (phase: number, power: number, amount: number) => {
     beam(amount); glow(amount); head(.72 * amount);
-    arc.getPoint(.5 - .5 * cos(phase), spark.position);
+    const position = .5 - .5 * cos(phase);
+    arc.getPoint(position, spark.position);
     wire.material.opacity = .33 + .28 * power;
     spark.scale.setScalar(.78 + .45 * power);
+    if (colors) {
+      // Echoes follow the same phase as the bright bead, even as it reverses.
+      const pulse = (.48 + .52 * sin(phase * 3) ** 2) * (.5 + 1.5 * power);
+      spark.material.opacity = .62 + .25 * pulse;
+      for (const { side, sprite } of echoes) {
+        const t = position + side / 3;
+        sprite.material.color.copy(spark.material.color);
+        sprite.material.opacity = .6 * pulse * ease(Math.min(t, 1 - t), 0, .1);
+        arc.getPoint(THREE.MathUtils.clamp(t, 0, 1), sprite.position);
+      }
+      for (let i = 0; i < colors.count; i++) {
+        const d = i / (colors.count - 1) - position;
+        const packet = pulse * Math.exp(-4 * d * d) * Math.exp(6 * (cos(3 * tau * d) - 1));
+        colors.setXYZ(i, .72 + 1.6 * packet, .72 + 2.4 * packet, .72 + 3 * packet);
+      }
+      colors.needsUpdate = true;
+    }
   };
 }
 function energy() { return { time: { value: 0 }, power: { value: 1 }, zeiss: { value: 0 }, spectral: { value: 0 }, composite: { value: false } }; }
@@ -169,7 +193,7 @@ function dust(parent: THREE.Group, uniforms: ReturnType<typeof energy>, count: n
         }
         heat=base*power*(.36-.17*cos(a))*(.25+.75*s);
         gl_Position=projectionMatrix*v;
-        gl_PointSize=clamp((1.35+2.42*s*s)*length(modelViewMatrix[0].xyz)*15./(-v.z),1.,7.);
+        gl_PointSize=clamp((1.35+2.42*s*s)*length(modelViewMatrix[0].xyz)*15./max(.001,-v.z),1.,7.);
       }`,
     fragmentShader: `${emit} varying vec3 heat;
       void main(){ vec2 q=gl_PointCoord*2.-1.; gl_FragColor=lightLayer(heat,max(0.,exp(-5.*dot(q,q))-.007)); }`,
@@ -182,6 +206,7 @@ export function createFirstSignalBlackHole(): FirstSignalRig {
   const root = new THREE.Group(), system = attach(root, new THREE.Group()), primary = attach(system, new THREE.Group());
   const u = {
     ...energy(),
+    companion: { value: false },
     tilt: { value: 0 },
     relayTint: { value: 0 },
     relayColor: { value: mint.clone().convertLinearToSRGB() },
@@ -198,83 +223,144 @@ export function createFirstSignalBlackHole(): FirstSignalRig {
       vec3 irid = vec3(0.66, 0.58, 0.78) + vec3(0.46, 0.42, 0.44) * cos(6.28318 * (phase * 0.42 + vec3(0.04, 0.30, 0.62)));
       return mix(c, irid * y * 1.38 + vec3(1.18, 1.04, 0.96) * y * y * 0.55, 0.88);
     }
-    vec3 tone(vec3 warm,vec3 ice){return spectralShift(mix(mix(warm,ice,zeiss),relayColor,relayTint), zeiss + 0.35);}`;
+    vec3 tone(vec3 warm,vec3 ice){return mix(mix(warm,ice,zeiss),relayColor,relayTint);}
+    // Cubic Doppler boost with a small chromatic shift before the spectral response.
+    vec3 beam(float velocity){
+      float g=.96/max(.001,1.-velocity);
+      return g*g*g*(vec3(1.)+velocity*vec3(-.32,.56,1.34));
+    }
+    float gaussian(float x){return exp(-x*x);}`;
   const core = attach(primary, new THREE.Mesh(new THREE.SphereGeometry(1.5, 160, 96), new THREE.ShaderMaterial({
     uniforms: u, vertexShader: surface, fragmentShader: `${palette} varying vec3 N,V; uniform float power; uniform bool composite;
       void main(){
         if(composite){gl_FragColor=vec4(0.,0.,0.,1.);return;}
         vec3 n=normalize(N); float limb=1.-clamp(dot(n,normalize(V)),0.,1.);
         float arc=pow(max(0.,dot(n.xy,vec2(-.8,.6))),22.);
-        gl_FragColor=vec4(power*(tone(vec3(1.,.32,.04),vec3(1.,.73,.41))*pow(limb,12.)+arc*vec3(.62,.87,1.)*pow(limb,7.)),1.);
+        vec3 rim=tone(vec3(1.,.32,.04),vec3(1.,.73,.41))*pow(limb,12.)+arc*vec3(.62,.87,1.)*pow(limb,7.);
+        gl_FragColor=vec4(power*spectralShift(rim,zeiss+.35),1.);
       }`,
   })));
   // A second image of the far disk bends around the poles. The lower image is compressed and fainter.
   const halo = attach(primary, new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShaderMaterial({
-    ...emission, uniforms: u, vertexShader: plane, fragmentShader: `${noise}${palette}${emit}
-      varying vec2 p; uniform float time,power,tilt,flareFlash;
+    ...emission, uniforms: u, vertexShader: `varying vec2 p; varying vec3 center,offset;
       void main(){
-        vec2 q=p/1.5; float r=length(q),x=max(0.,r-1.005); vec2 dir=q/max(r,.001);
-        float f=cloud(dir*24.+r*1.7-time*.11)*.72+.28*grain(dir*142.+r*6.-time*.23);
-        float gain=.82-.45*dir.x;
+        float radius=max(1e-6,1.5*length(modelViewMatrix[0].xyz));
+        center=modelViewMatrix[3].xyz/radius;
+        offset=mat3(modelViewMatrix)*position/radius;
+        p=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`, fragmentShader: `${noise}${palette}${emit}
+      varying vec2 p; varying vec3 center,offset;
+      uniform float time,power,tilt,flare,flareFlash; uniform bool companion;
+      float lensedSky(vec2 dir,float r,float px){
+        // Point-lens equation in Einstein radii. Tangential magnification diverges
+        // at the critical curve, while the radial footprint stays finite.
+        float angle=time*.014+tilt*.25, beta=r-1./r;
+        vec2 source=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*dir*beta;
+        vec2 grid=source*7.5, cell=floor(grid);
+        vec2 delta=fract(grid)-.23-.54*vec2(hash(cell+17.),hash(cell-8.));
+        float seed=hash(cell+26.), width=.048+.038*seed;
+        float variance=width*width+min(.016,36.*px*px);
+        // Resolve the radial width independently of the stretched tangential image.
+        float radial=dot(delta,source)/max(.001,beta);
+        float star=smoothstep(.72,.99,seed)*exp(-(.45*dot(delta,delta)+.55*radial*radial)/variance);
+        star*=width*inversesqrt(variance)*(1.-smoothstep(.18,.23,length(delta)));
+        float veil=grain(vec2(beta*57.,source.y*3.))+grain(vec2(beta*106.,source.x*6.));
+        return (star+.065*smoothstep(1.05,1.88,veil))*smoothstep(1.015,1.046,r)*(1.-smoothstep(1.52,1.95,r));
+      }
+      void main(){
+        // Ray impact parameter keeps the echo just outside the projected sphere, including off-axis views.
+        float r=length(cross(center,offset))/max(1e-6,length(center+offset));
+        if(isOrthographic) r=length(offset.xy);
+        float px=max(.0001,fwidth(r)), planeR=length(p)/1.5;
+        if(r<.997||planeR>=3.9) discard;
+        vec2 dir=p/max(.001,length(p));
+        float x=max(0.,r-1.), gain=companion ? .85 : 1.;
+        float f=.7*grain(dir*23.+x*3.-time*.11)+.3*grain(dir*112.+x*7.-time*.23);
         vec3 pearl=mix(vec3(.94,.71,.46),vec3(.42,.64,.86),smoothstep(.0,.48,x));
-        vec3 c=tone(vec3(.94,.27,.055),pearl)*gain*(f*f*exp(-x*3.1/(.4+f))+.42*exp(-x*14.));
-        c+=tone(vec3(1.,.67,.27),vec3(1.,.84,.57))*exp(-x*81.)*(.72+f+1.55*flareFlash);
-        c+=vec3(.87,1.14,1.37)*pow(max(0.,dot(dir,vec2(-.8,.6))),32.)*exp(-x*35.)*(1.+1.2*flareFlash);
+        vec3 c=tone(vec3(.94,.27,.055),pearl)*(.72*f*f*exp(-x*3.1/(.4+f))+.27*exp(-x*14.));
+        if(r>1.015&&r<1.95) c+=vec3(.66,.84,1.)*lensedSky(dir,r,px);
         float upper=smoothstep(-.2,.2,dir.y);
         float stretch=mix(1.19,1.43,upper)+tilt*dir.y*.34;
-        float b=length(q/vec2(1.69,stretch))-1.;
+        float b=r*length(dir/vec2(1.69,stretch))-1.;
         float streak=grain(vec2(b*116.,dir.x*3.+time*.17))+.42*grain(vec2(b*263.,dir.x*5.-time*.23));
-        float arch=exp(-abs(b)*9.)*(.13+streak*streak)+.73*exp(-abs(b+.064)*140.)*(1.+1.35*flareFlash);
-        c+=tone(vec3(1.,.48,.15),vec3(.60,.81,1.))*arch*gain*(.39+.61*upper)*smoothstep(.05,.46,abs(dir.y));
-        c=spectralShift(c, r*1.45+atan(dir.y,dir.x+1e-5)*.32-time*.18);
-        gl_FragColor=lightLayer(c*power*(1.-smoothstep(2.6,3.98,r)),1.);
+        float arch=exp(-abs(b)*9.)*(.13+streak*streak)+.73*exp(-abs(b+.064)*140.)*(1.+.65*flareFlash);
+        c+=tone(vec3(1.,.48,.15),vec3(.60,.81,1.))*arch*(.39+.61*upper)*smoothstep(.05,.46,abs(dir.y));
+        // n=1 echo. The plunge launches two wavefronts from the approaching ISCO.
+        float echo=gaussian((r-1.014)/max(.005,.68*px));
+        float travel=acos(clamp(-dir.x,-1.,1.))/3.141593;
+        float flash=flareFlash*(.3+2.6*gaussian((flare-.755-.156*travel)/.043));
+        vec3 hot=mix(vec3(1.,.49,.18),vec3(.87,.97,1.),smoothstep(-.92,1.,-dir.x));
+        hot=mix(hot,vec3(.48,1.,1.12),zeiss*.32+relayTint);
+        if(companion){
+          hot=mix(hot,vec3(.53,1.15,1.19),.54);
+          c+=hot*(.28+.28*f)*gaussian((r-1.108)/max(.007,.58*px));
+        }
+        c+=hot*((1.32+.54*f+2.*flash)*echo+(.48+flash)*exp(-abs(x-.014)*39.));
+        c+=vec3(.87,1.14,1.37)*pow(max(0.,dot(dir,vec2(-.8,.6))),32.)*exp(-x*35.)*(1.+flash);
+        c=spectralShift(c*beam(-.19*dir.x*gain),r*1.45+.32*dir.y-.18*time-.18*dir.x);
+        gl_FragColor=lightLayer(c*power*(1.-smoothstep(2.6,3.9,planeR)),1.);
       }`,
   })));
   const disk = attach(primary, new THREE.Group());
   attach(disk, new THREE.Mesh(new THREE.PlaneGeometry(11, 11), new THREE.ShaderMaterial({
     ...emission, uniforms: u, side: THREE.DoubleSide, forceSinglePass: true, vertexShader: plane,
     fragmentShader: `${noise}${palette}${emit} varying vec2 p; uniform float time,power,flare,flareFlash;
-      void main(){
-        float r=length(p),a=time*1.73*pow(max(1.,r),-1.5); vec2 d=p/max(.01,r);
+      // Crossfade two bounded Keplerian advections so the spiral never winds into subpixel noise.
+      vec2 plasma(vec2 d,float r,float age,float resolution){
+        float a=(1.73*age+6.)*inversesqrt(r*r*r);
         vec2 flow=mat2(cos(a),-sin(a),sin(a),cos(a))*d;
-        float k=r+.043*grain(flow*6.+r*2.);
-        float fil=grain(vec2(k*24.,flow.y*4.))+.55*grain(vec2(k*81.,flow.x*5.));
-        float band=smoothstep(1.83,2.01,r)*(1.-smoothstep(2.1,5.46,r));
-        float doppler=1.-.59*d.x;
-        float intensity=band*(.077+.53*fil*fil*fil)+.59*exp(-36.*abs(k-2.06))*(1.+1.25*flareFlash);
-        vec3 c=mix(vec3(.68,.21,.066),vec3(1.,.68,.29),clamp(intensity*.7+.23*doppler,0.,1.));
+        float eddy=grain(flow*4.+r*2.);
+        float k=r+.135*eddy+.038*grain(flow*12.+eddy*3.+r*5.);
+        float wisp=grain(vec2(k*13.,flow.x*3.+flow.y*4.));
+        float strand=grain(vec2(k*46.+wisp*2.,flow.y*7.-flow.x*4.));
+        float field=gaussian((strand-.56)*9.);
+        return vec2((.32+eddy)*wisp,mix(.18,field,resolution)*(.44+wisp));
+      }
+      void main(){
+        float r=length(p), px=max(.0001,fwidth(r));
+        if(r<1.35||r>=5.45) discard;
+        vec2 d=p/r;
+        float cycle=fract(time*.1), resolution=1.-smoothstep(.012,.13,px);
+        vec2 flow=mix(plasma(d,r,10.*cycle,resolution),plasma(d,r,10.*fract(cycle+.5),resolution),
+                      smoothstep(.0,.5,abs(cycle-.5)));
+        float band=smoothstep(1.83,2.01,r)*(1.-smoothstep(2.1,5.45,r));
+        float isco=gaussian((r-2.06)/clamp(.65*px,.047,.18))*(.62+flow.x+.84*flareFlash);
+        float intensity=band*(.078+.91*flow.x*flow.x+.55*flow.y)+isco;
+        float heat=clamp(.17+.64*intensity-.26*d.x,0.,1.);
+        vec3 warm=mix(vec3(.71,.21,.055),vec3(1.,.75,.39),heat);
         vec3 ice=mix(vec3(1.,.79,.52),vec3(.49,.69,.88),smoothstep(2.,4.5,r));
-        vec3 col=spectralShift(mix(c,ice,zeiss)*intensity*doppler, r*.62+atan(d.y,d.x+1e-5)*.28+time*.14);
-        if(flare>.001&&flare<.999){
-          float rKnot=mix(4.65,1.92,pow(flare,.78));
-          float angKnot=-flare*14.2;
-          float angP=atan(p.y,p.x+1e-5);
-          float dAng=mod(angP-angKnot+3.14159,6.28318)-3.14159;
-          float dr=r-rKnot;
-          float knot=exp(-dr*dr*12.-dAng*dAng*16.);
-          float tail=exp(-dr*dr*9.5)*smoothstep(0.,.18,dAng)*exp(-max(0.,dAng)*2.3);
-          float env=sin(min(1.,flare/.12)*1.5708)*(1.-smoothstep(.76,.98,flare));
-          vec3 plasma=mix(vec3(1.4,.92,.46),vec3(.78,1.15,1.45),zeiss);
-          col+=plasma*(knot*2.2+tail*.92)*env*(.85+.35*doppler);
+        vec3 col=mix(warm,ice,zeiss)*intensity+vec3(.32,.44,.58)*isco*heat;
+        if(flare>0.&&flare<1.){
+          float plunge=smoothstep(.22,.85,flare), radius=4.65-3.45*pow(flare,1.15);
+          float angle=flare*(7.4+6.*flare);
+          // The radial discard excludes the origin. Wrap in the dark gap ahead of the knot.
+          float lag=mod(angle-atan(p.y,p.x)+1.4,6.283185)-1.4;
+          float dr=r-radius;
+          float knot=gaussian(dr*(4.+4.*plunge))*gaussian(lag*(6.-3.*plunge));
+          float stream=gaussian((dr-.21*lag-.024*lag*lag)*(8.+6.*plunge));
+          stream*=smoothstep(-.12,.24,lag)*(1.-smoothstep(.65,1.4+3.1*plunge,lag))*exp(-.51*max(0.,lag));
+          float env=smoothstep(0.,.11,flare)*(1.-smoothstep(.79,.99,flare))*(1.-smoothstep(5.,5.44,r));
+          col+=mix(vec3(1.4,.92,.46),vec3(.78,1.15,1.45),zeiss)*(2.2*knot+stream*(.62+flow.x))*env;
         }
+        col=spectralShift(col*beam(-.3*d.x*inversesqrt(r)),r*.62+.28*d.y+time*.14-.18*d.x);
         gl_FragColor=lightLayer(col*power,1.);
       }`,
   })));
   dust(disk, u, 18000, 1.86, 3.53);
   const moon = attach(system, new THREE.Group(), 2.08, 1.19, .26);
-  const sibling = { ...u, relayTint: { value: 0 } };
+  const sibling = { ...u, companion: { value: true }, relayTint: { value: 0 } };
   const companion = attach(moon, new THREE.Mesh(core.geometry, core.material.clone()));
   const corona = attach(moon, new THREE.Mesh(halo.geometry, halo.material.clone()));
   companion.material.uniforms = corona.material.uniforms = sibling;
   moon.scale.setScalar(.32);
   const relay = attach(system, new THREE.Group());
-  const transmit = carrier(relay, new THREE.Vector3(-.14, .72, .9), new THREE.Vector3(1.68, 1.45, .5), new THREE.Vector3(.55, 1.76, 1), mint);
+  const transmit = carrier(relay, new THREE.Vector3(-.14, .72, .9), new THREE.Vector3(1.68, 1.45, .5), new THREE.Vector3(.55, 1.76, 1), mint, true);
   const point = attach(root, new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.ShaderMaterial({
     ...emission, depthTest: false, uniforms: { fade: { value: 1 }, composite: u.composite }, vertexShader: plane,
     fragmentShader: `${emit} varying vec2 p; uniform float fade; void main(){
         float r=length(p);
         float glow=2.3*exp(-1400.*r*r)+.49*exp(-7.*r)+exp(-124.*abs(p.y)-3.9*abs(p.x));
-        gl_FragColor=lightLayer(vec3(1.,.81,.49)*glow,fade*(composite?1.-smoothstep(1.,1.49,r):1.));
+        gl_FragColor=lightLayer(vec3(1.,.81,.49)*glow,fade*(1.-smoothstep(1.,1.49,r)));
       }`,
   })));
   return { root, dispose: cleanup(root), update({ t, mode, voiceLevel, az, el, bloomProgress, hiddenByMap, reducedMotion,
@@ -283,7 +369,7 @@ export function createFirstSignalBlackHole(): FirstSignalRig {
     const time = reducedMotion ? 0 : t * (sleep ? .095 : 1), roll = (pair ? -.21 : .17) + az;
     const fp = tintAmount(flareProgress);
     u.flare.value = fp;
-    u.flareFlash.value = fp > 0 ? Math.exp(-Math.pow((fp - .78) / .14, 2)) : 0;
+    u.flareFlash.value = Math.exp(-Math.pow((fp - .82) / .13, 2)) * (1 - ease(fp, .91, 1)) * ease(fp, .5, .7);
     u.spectral.value = spectralMode === 'infrared' ? 1 : spectralMode === 'cherenkov' ? 2 : spectralMode === 'solarized' ? 3 : 0;
     root.visible = !hiddenByMap; system.visible = bloom > 0;
     system.scale.setScalar(Math.max(.001, bloom) * (sleep ? .62 : 1));
@@ -298,7 +384,7 @@ export function createFirstSignalBlackHole(): FirstSignalRig {
     u.tilt.value = .143 + .034 * sin(time * .17) - .094 * Math.tanh(el * 3);
     disk.rotation.set(PI / 2 + u.tilt.value, 0, roll, 'ZXY');
     halo.rotation.z = roll; moon.visible = relay.visible = pair;
-    transmit(time * 1.8, voiceLevel, sibling.relayTint.value);
+    if (pair) transmit(time * 1.8, voiceLevel, sibling.relayTint.value);
     point.visible = bloomProgress < .43;
     point.material.uniforms.fade.value = 1 - ease(bloomProgress, .16, .43);
     return { skyExposure: hiddenByMap ? 1 : ease(bloomProgress, .15, .94) };
