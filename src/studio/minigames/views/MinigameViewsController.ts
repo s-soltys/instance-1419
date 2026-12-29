@@ -200,7 +200,7 @@ export class MinigameViewsController {
 
     window.addEventListener('keydown', (e) => {
       if (this.disposed || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
-      if (e.code === 'Space' && this.isConceptActive() && this.gameplay.getMode() === 'pulse_rhythm' && !e.repeat) {
+      if (e.code === 'Space' && this.isConceptActive() && (this.gameplay.getMode() === 'pulse_rhythm' || this.gameplay.getMode() === 'anomaly_bleed_rush') && !e.repeat) {
         e.preventDefault(); this.gameplay.triggerPulseCapture(); return;
       }
       if (e.key === 'Escape') {
@@ -430,7 +430,7 @@ export class MinigameViewsController {
     this.lastTickMs = now;
     if (this.warmthSweepOn) { this.warmthSweepPhase += dt * 0.7; this.warmth01 = 0.18 + 0.72 * (0.5 + 0.5 * Math.cos(this.warmthSweepPhase)); this.pushConceptParams(); }
     this.gameplay.tick(lock01, dt);
-    if (this.gameplay.getMode() === 'drift_pursuit') this.pushConceptParams();
+    if (this.gameplay.getMode() === 'drift_pursuit' || this.gameplay.getMode() === 'anomaly_bleed_rush' || this.gameplay.getMode() === 'harmonic_cascade') this.pushConceptParams();
     const snap = this.gameplay.getSnapshot();
     this.stage3D?.setGameplaySnapshot(snap);
     this.canvas2D?.setGameplaySnapshot(snap);
@@ -440,7 +440,7 @@ export class MinigameViewsController {
 
   private renderGameplayUi(snap: GameplayLabSnapshot): void {
     this.dom.playModeSelect.value = snap.mode;
-    this.dom.captureBtn.hidden = snap.mode !== 'pulse_rhythm' || snap.completed;
+    this.dom.captureBtn.hidden = (snap.mode !== 'pulse_rhythm' && snap.mode !== 'anomaly_bleed_rush') || snap.completed;
     this.dom.captureBtn.setAttribute('aria-pressed', String(snap.pulseWindowOpen));
     this.dom.audioBtn.setAttribute('aria-pressed', String(snap.audioOn));
     this.dom.audioBtn.textContent = snap.audioOn ? '♪ Tone ON' : '♪ Tone';

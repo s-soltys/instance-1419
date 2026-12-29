@@ -16,7 +16,9 @@ export type MinigameLayoutShellId =
   | 'polar_radar'
   | 'synesthesia_ring'
   | 'monolith_slit'
-  | 'foil_blueprint';
+  | 'foil_blueprint'
+  | 'robed_vigil_shrine'
+  | 'dune_brass_astrolabe';
 
 export type MinigameOpticalGradeId =
   | 'zeiss'
@@ -195,6 +197,18 @@ export const MINIGAME_LAYOUT_SHELLS: readonly MinigameLayoutShellSpec[] = [
     badge: 'L15',
     label: 'Dimensional Foil Reticle',
     shortDesc: 'Iridescent planar dimensional crease corners & stereographic coordinate arcs flattening the outer viewport margin.',
+  },
+  {
+    id: 'robed_vigil_shrine',
+    badge: 'L16',
+    label: 'Robed Vigil Shrine Bezel',
+    shortDesc: 'Twin shadowed faceless hooded silhouettes flanking the optical frame with breathing crescent candlelight & dissolving mist.',
+  },
+  {
+    id: 'dune_brass_astrolabe',
+    badge: 'L17',
+    label: 'Singing Dune Brass Astrolabe',
+    shortDesc: 'Engraved desert-bronze horizon meridian arcs, rotating solar-eclipse sighting rings & drifting golden spice ticks.',
   },
 ];
 

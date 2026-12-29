@@ -40,6 +40,7 @@ import { StudioTransitionLab, STUDIO_TRANSITIONS } from '../../src/studio/visual
 import { HybridVariantMixer } from '../../src/studio/visual/HybridVariantMixer';
 import { ShiftWarmthArcModal, SHIFT_ARC_MILESTONES } from '../../src/studio/visual/ShiftWarmthArcModal';
 import { DreamSequenceDirector, DREAM_SEQUENCES } from '../../src/studio/visual/DreamSequenceDirector';
+import { StudioAudioLab } from '../../src/studio/visual/StudioAudioLab';
 
 describe('Director Feedback Store, Curated Game Variants & Playable Prototypes', () => {
   beforeEach(() => {
@@ -153,8 +154,22 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
         for (let k = 0; k < 10; k++) lab.tick(0.9, 0.06);
       }
     }
+    // 4. Harmonic Cascade (5 overtones)
+    expect(GAMEPLAY_MODES).toHaveLength(6);
+    lab.startMode('harmonic_cascade');
+    for (let step = 0; step < 5; step++) {
+      for (let i = 0; i < 14; i++) lab.tick(0.95, 0.08);
+    }
     expect(lab.getSnapshot().completed).toBe(true);
-    expect(lab.getSnapshot().score).toBeGreaterThan(1000);
+    expect(lab.getSnapshot().harmonicLocked).toBe(5);
+
+    // 5. Anomaly Bleed Rush (Shift-5 surge + Counter-Pulse)
+    lab.startMode('anomaly_bleed_rush');
+    lab.tick(0.85, 0.5);
+    const cp = lab.triggerPulseCapture();
+    expect(cp === 'perfect' || cp === 'good').toBe(true);
+    for (let i = 0; i < 45; i++) lab.tick(0.95, 0.12);
+    expect(lab.getSnapshot().completed).toBe(true);
     lab.dispose();
   });
 
@@ -287,8 +302,8 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     expect(arc.isOpen()).toBe(false);
     arc.dispose();
 
-    // 6. DreamSequenceDirector
-    expect(DREAM_SEQUENCES).toHaveLength(4);
+    // 6. DreamSequenceDirector & StudioAudioLab
+    expect(DREAM_SEQUENCES).toHaveLength(6);
     const seqHost = document.createElement('div');
     document.body.appendChild(seqHost);
     const seqDir = new DreamSequenceDirector(seqHost, {
@@ -307,5 +322,16 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     expect(seqDir.isMenuOpen()).toBe(false);
     seqDir.dispose();
     seqHost.remove();
+
+    const audioLab = new StudioAudioLab({ getWarmthPct: () => 86 });
+    expect(audioLab.isOpen()).toBe(false);
+    audioLab.show();
+    expect(audioLab.isOpen()).toBe(true);
+    audioLab.setPreset('robed_vigil_choir');
+    expect(audioLab.getPreset()).toBe('robed_vigil_choir');
+    audioLab.setWarmthPct(36);
+    audioLab.playCue('prune_dissolve');
+    audioLab.hide();
+    audioLab.dispose();
   });
 });

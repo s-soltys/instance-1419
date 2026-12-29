@@ -398,5 +398,78 @@ export function drawExtendedLayoutOverlay(c: CanvasRenderingContext2D, s: Extend
     c.fillStyle = '#a8e6ff';
     c.fillText(`2D-FOIL VECTOR METRIC · ${s.code} · PASS ${s.stageIndex}/${s.stageCount}`, m + 12, h - m - 26);
     c.restore();
+    return;
+  }
+
+  if (shell === 'robed_vigil_shrine') {
+    // L16 · Twin slender faceless hooded silhouettes flanking the optical viewport with crescent candlelight
+    const rim = warm > 0.38 ? 'rgba(248, 194, 120,' : 'rgba(146, 214, 248,';
+    const figH = Math.min(h * 0.56, 300);
+    c.save();
+    for (const side of [-1, 1] as const) {
+      const sway = Math.sin(elapsed * 0.65 + side) * 4;
+      const x = (side < 0 ? Math.max(58, w * 0.068) : w - Math.max(58, w * 0.068)) + sway;
+      const baseY = h - 14;
+      const topY = baseY - figH;
+      const aura = c.createRadialGradient(x, topY + figH * 0.14, 4, x, topY + figH * 0.16, figH * 0.32);
+      aura.addColorStop(0, `${rim} ${(0.28 + prog * 0.2).toFixed(2)})`);
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = aura;
+      c.beginPath(); c.arc(x, topY + figH * 0.16, figH * 0.32, 0, TAU); c.fill();
+      const bg = c.createLinearGradient(x, topY, x, baseY);
+      bg.addColorStop(0, 'rgba(8, 10, 18, 0.88)');
+      bg.addColorStop(0.75, 'rgba(8, 10, 18, 0.56)');
+      bg.addColorStop(1, 'rgba(8, 10, 18, 0)');
+      c.fillStyle = bg;
+      c.beginPath();
+      c.moveTo(x, topY);
+      c.bezierCurveTo(x + figH * 0.06, topY + figH * 0.02, x + figH * 0.072, topY + figH * 0.12, x + figH * 0.055, topY + figH * 0.18);
+      c.bezierCurveTo(x + figH * 0.14, topY + figH * 0.23, x + figH * 0.16, topY + figH * 0.52, x + figH * 0.18, baseY);
+      c.lineTo(x - figH * 0.18, baseY);
+      c.bezierCurveTo(x - figH * 0.16, topY + figH * 0.52, x - figH * 0.14, topY + figH * 0.23, x - figH * 0.055, topY + figH * 0.18);
+      c.bezierCurveTo(x - figH * 0.072, topY + figH * 0.12, x - figH * 0.06, topY + figH * 0.02, x, topY);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = `${rim} ${(0.45 + prog * 0.38).toFixed(2)})`;
+      c.lineWidth = 1.3;
+      c.stroke();
+      c.beginPath(); c.arc(x, topY + figH * 0.10, figH * 0.10, -Math.PI * 0.86, -Math.PI * 0.14); c.stroke();
+    }
+    c.font = '600 9.5px ui-monospace, monospace';
+    c.fillStyle = accent;
+    c.fillText(`${s.code} · VIGIL SHRINE · LOCK ${Math.round(prog * 100)}%`, 16, 48);
+    c.restore();
+    return;
+  }
+
+  if (shell === 'dune_brass_astrolabe') {
+    // L17 · Singing Dune Brass Astrolabe: nested rotating bronze horizon rings & solar sighting hairlines
+    const cx = w * 0.5, cy = h * 0.5, r = Math.min(w, h) * 0.455;
+    c.save();
+    c.translate(cx, cy);
+    const bronze = warm > 0.38 ? 'rgba(236, 162, 74, 0.72)' : 'rgba(148, 214, 248, 0.72)';
+    c.strokeStyle = bronze; c.lineWidth = 1.4;
+    c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke();
+    c.strokeStyle = subtle; c.lineWidth = 0.8;
+    c.beginPath(); c.arc(0, 0, r * 0.91, 0, TAU); c.stroke();
+    // Slowly rotating engraved sighting dial ticks
+    c.save();
+    c.rotate(elapsed * 0.045);
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * TAU;
+      const major = i % 6 === 0;
+      c.strokeStyle = major ? bronze : subtle;
+      c.lineWidth = major ? 1.5 : 0.75;
+      c.beginPath();
+      c.moveTo(Math.cos(a) * (r * (major ? 0.87 : 0.92)), Math.sin(a) * (r * (major ? 0.87 : 0.92)));
+      c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      c.stroke();
+    }
+    c.restore();
+    // Illuminated solar lock progress arc along top rim
+    c.strokeStyle = prog > 0.8 ? '#8be9c0' : '#ffcf86';
+    c.lineWidth = 2.6;
+    c.beginPath(); c.arc(0, 0, r + 5, -Math.PI * 0.5, -Math.PI * 0.5 + TAU * prog); c.stroke();
+    c.restore();
   }
 }

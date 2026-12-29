@@ -15,6 +15,7 @@ export type OverlayEffectKind =
   | 'overseer_tesseract_halo'
   | 'overseer_orrery_rings'
   | 'overseer_seam_interferometer'
+  | 'overseer_robed_echo'
   | 'sibling_quantum_ribbon'
   | 'sibling_light_cone'
   | 'sibling_gravitational_echo'
@@ -26,6 +27,7 @@ export type OverlayEffectKind =
   | 'sky_einstein_cross'
   | 'sky_astrolabe_constellations'
   | 'sky_spectral_prism_scanner'
+  | 'sky_three_body_ephemeris'
   | 'instrument_zeiss'
   | 'instrument_solar_brass'
   | 'instrument_zeiss_brass_arc'
@@ -232,6 +234,9 @@ export class OverlayEffectsCanvas {
       case 'overseer_seam_interferometer':
         this.drawOverseerSeamInterferometer(c, w, h);
         break;
+      case 'overseer_robed_echo':
+        this.drawOverseerRobedEcho(c, w, h);
+        break;
       case 'sibling_quantum_ribbon':
         this.drawSiblingQuantumRibbon(c, w, h);
         break;
@@ -258,6 +263,9 @@ export class OverlayEffectsCanvas {
         break;
       case 'sky_spectral_prism_scanner':
         this.drawSkySpectralPrismScanner(c, w, h, dt);
+        break;
+      case 'sky_three_body_ephemeris':
+        this.drawSkyThreeBodyEphemeris(c, w, h, dt);
         break;
       case 'instrument_zeiss':
       case 'instrument_solar_brass':
@@ -1424,6 +1432,111 @@ export class OverlayEffectsCanvas {
     c.strokeRect(bx - 3, by - 3, barW + 6, barH + 6);
 
     readout(c, 'SPECTRAL GRATING · 400 nm — 1420 nm HI', 0, by + barH + 15, barW + 40);
+    c.restore();
+  }
+
+  private drawOverseerRobedEcho(c: CanvasRenderingContext2D, w: number, h: number): void {
+    // Clinical Zeiss Overseer telemetry haunted by faint breathing hooded silhouettes in the peripheral void
+    this.drawOverseerZeissGlass(c, w, h);
+    const t = this.elapsed;
+    const pulse = 0.42 + 0.36 * Math.sin(t * 0.72) + this.voiceLevel * 0.22;
+    const figures = [
+      { cx: w * 0.085, baseY: h * 0.96, s: h * 0.44, ph: 0.3 },
+      { cx: w * 0.47, baseY: h * 0.96, s: h * 0.36, ph: 2.1 },
+    ];
+    c.save();
+    for (const f of figures) {
+      const x = f.cx + Math.sin(t * 0.55 + f.ph) * 6;
+      const topY = f.baseY - f.s;
+      const s = f.s;
+      const g = c.createLinearGradient(x, topY, x, f.baseY);
+      g.addColorStop(0, `rgba(142, 212, 248, ${(0.22 * pulse).toFixed(3)})`);
+      g.addColorStop(0.55, `rgba(244, 186, 118, ${(0.12 * pulse).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.globalCompositeOperation = 'screen';
+      c.strokeStyle = g;
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.moveTo(x, topY);
+      c.bezierCurveTo(x + s * 0.06, topY + s * 0.02, x + s * 0.072, topY + s * 0.11, x + s * 0.052, topY + s * 0.18);
+      c.bezierCurveTo(x + s * 0.14, topY + s * 0.23, x + s * 0.16, topY + s * 0.5, x + s * 0.18, f.baseY);
+      c.moveTo(x, topY);
+      c.bezierCurveTo(x - s * 0.06, topY + s * 0.02, x - s * 0.072, topY + s * 0.11, x - s * 0.052, topY + s * 0.18);
+      c.bezierCurveTo(x - s * 0.14, topY + s * 0.23, x - s * 0.16, topY + s * 0.5, x - s * 0.18, f.baseY);
+      c.stroke();
+      c.strokeStyle = `rgba(164, 224, 255, ${(0.28 * pulse).toFixed(3)})`;
+      c.lineWidth = 0.85;
+      c.beginPath();
+      c.arc(x, topY + s * 0.10, s * 0.095, -Math.PI * 0.86, -Math.PI * 0.14);
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  private drawSkyThreeBodyEphemeris(c: CanvasRenderingContext2D, w: number, h: number, dt: number): void {
+    // Live cursor-tracking Three-Body Syzygy orbital prediction arcs & tri-star barycenter over 18,000 stars
+    const ease = 1 - Math.exp(-dt * 7.5);
+    this.smoothPtrX += (this.pointerX - this.smoothPtrX) * ease;
+    this.smoothPtrY += (this.pointerY - this.smoothPtrY) * ease;
+    const t = this.elapsed;
+    const cx = this.smoothPtrX * w;
+    const cy = this.smoothPtrY * h;
+    const r = Math.min(w, h) * 0.175;
+
+    c.save();
+    c.translate(cx, cy);
+    c.globalCompositeOperation = 'screen';
+
+    // Outer calibrated Zeiss horizon dial
+    c.strokeStyle = 'rgba(156, 212, 248, 0.34)';
+    c.lineWidth = 0.9;
+    strokeArc(c, r * 1.18);
+    c.setLineDash([4, 7]);
+    strokeArc(c, r * 0.82);
+    c.setLineDash([]);
+
+    // 3 Chaotic orbital Lissajous paths + live luminous stars (gold, crimson dwarf, blue giant)
+    const stars: Array<{ col: string; fx: number; fy: number; ph: number; rad: number }> = [
+      { col: '#ffd28a', fx: 0.72, fy: 1.08, ph: 0.0, rad: 4.5 },
+      { col: '#ff7a52', fx: 1.14, fy: 0.64, ph: 2.09, rad: 3.6 },
+      { col: '#84d8ff', fx: 0.88, fy: 1.32, ph: 4.18, rad: 4.0 },
+    ];
+    const pts: Array<[number, number]> = [];
+    for (const st of stars) {
+      c.strokeStyle = st.col;
+      c.globalAlpha = 0.28;
+      c.lineWidth = 1.0;
+      c.beginPath();
+      for (let i = 0; i <= 48; i++) {
+        const tt = t - (i / 48) * 3.8;
+        const px = Math.cos(tt * st.fx + st.ph) * r * 0.88 + Math.sin(tt * st.fy * 0.5) * r * 0.22;
+        const py = Math.sin(tt * st.fy + st.ph) * r * 0.64;
+        if (i === 0) c.moveTo(px, py);
+        else c.lineTo(px, py);
+      }
+      c.stroke();
+      const sx = Math.cos(t * st.fx + st.ph) * r * 0.88 + Math.sin(t * st.fy * 0.5) * r * 0.22;
+      const sy = Math.sin(t * st.fy + st.ph) * r * 0.64;
+      pts.push([sx, sy]);
+      c.globalAlpha = 0.94;
+      c.fillStyle = st.col;
+      c.beginPath(); c.arc(sx, sy, st.rad, 0, TAU); c.fill();
+      c.globalAlpha = 0.34;
+      c.beginPath(); c.arc(sx, sy, st.rad * 2.8, 0, TAU); c.fill();
+    }
+    // Live gravitational triangle connecting all 3 bodies + barycenter pip
+    c.globalAlpha = 0.45;
+    c.strokeStyle = GOLD;
+    c.lineWidth = 1.0;
+    c.beginPath();
+    c.moveTo(pts[0][0], pts[0][1]);
+    c.lineTo(pts[1][0], pts[1][1]);
+    c.lineTo(pts[2][0], pts[2][1]);
+    c.closePath();
+    c.stroke();
+
+    const syz = Math.max(0, 1 - Math.abs(Math.sin(t * 0.55)));
+    readout(c, `3-BODY SYZYGY EPHEMERIS · CHAOS INDEX ${(syz * 100).toFixed(0)}%`, 0, r * 1.18 + 20, 260);
     c.restore();
   }
 

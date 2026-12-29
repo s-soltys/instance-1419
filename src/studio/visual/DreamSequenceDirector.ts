@@ -1,7 +1,13 @@
 import type { DreamAtmosphereFxId } from './models/dreamAtmosphereFx';
 import type { EerieFilterId, StageId, VariantKey } from './types';
 
-export type DreamSequenceId = 'kitchen_vigil' | 'mirror_prune_choir' | 'syzygy_echoes' | 'arrival_mist_vigil';
+export type DreamSequenceId =
+  | 'kitchen_vigil'
+  | 'mirror_prune_choir'
+  | 'syzygy_echoes'
+  | 'arrival_mist_vigil'
+  | 'sovereign_horizon'
+  | 'desert_wind_pilgrimage';
 
 export interface DreamSequenceSpec {
   id: DreamSequenceId;
@@ -69,6 +75,29 @@ export const DREAM_SEQUENCES: readonly DreamSequenceSpec[] = [
       'Some signals are meant to be stood beneath, not decoded.',
     ],
   },
+  {
+    id: 'sovereign_horizon', badge: 'SEQ 05', title: 'The Sovereign Horizon',
+    subtitle: 'Relativistic tidal pier · Doppler warp · reverse-entropy sand & vigil figures',
+    durationSec: 16, stageId: 'dream_walk_mirror', variant: 'z', filter: 'gargantua_doppler_warp',
+    intensity: 0.84, atmosphereFx: 'chrono_sand_vortex', startWarmth: 90, endWarmth: 48, pulseAtNorm: 0.52,
+    whispers: [
+      'A double arch of bent light hangs low above the frozen surf.',
+      'Sand climbs upward out of the glass while the pier stays still.',
+      'Five years between breaths—and the horizon looks closer every shift.',
+    ],
+  },
+  {
+    id: 'desert_wind_pilgrimage', badge: 'SEQ 06', title: 'Wind-Organ Pilgrimage',
+    subtitle: 'Cyclopean desert cathedral · spice mirage · drifting robed echoes',
+    durationSec: 15, stageId: 'dream_hub', variant: 'w', filter: 'dune_spice_mirage',
+    intensity: 0.84, atmosphereFx: 'robed_drifting_echoes', startWarmth: 90, endWarmth: 78,
+    camRigMode: 'levitate', pulseAtNorm: 0.44,
+    whispers: [
+      'Basalt ribs hum low in the amber wind beneath a ringed giant.',
+      'Veiled silhouettes drift slowly between the pouring sand curtains.',
+      'Nothing out here asks for a name. Only that you stay awake.',
+    ],
+  },
 ];
 
 export interface DreamSequenceCallbacks {
@@ -113,6 +142,16 @@ function samplePose(id: DreamSequenceId, rawT: number, u: number): [number, numb
     const az = lerp(-0.62, 0.88, u);
     const r = 8.25 + 2.35 * Math.pow(Math.cos(2 * az), 18);
     return [Math.sin(az) * r, Math.cos(az) * r, az + Math.sin(u * Math.PI) * 0.18 - 0.06, lerp(0.17, 0.25, u) + Math.sin(rawT * Math.PI) * 0.025];
+  }
+  if (id === 'sovereign_horizon') {
+    const z = lerp(29.0, 8.6, u);
+    const x = corridorCurve(z) + Math.sin(u * Math.PI) * 0.4;
+    return [x, z, Math.atan2(x, z), lerp(0.06, 0.14, u) + Math.sin(rawT * Math.PI) * 0.02];
+  }
+  if (id === 'desert_wind_pilgrimage') {
+    const az = lerp(-0.55, 0.72, u);
+    const r = 8.4 + 1.8 * Math.pow(Math.cos(2 * az), 14);
+    return [Math.sin(az) * r, Math.cos(az) * r, az - Math.sin(u * Math.PI) * 0.12, lerp(0.14, 0.22, u)];
   }
   const az = lerp(0.58, -0.76, u);
   const r = 8.32 + 0.52 * Math.pow(Math.cos(2 * az), 16);

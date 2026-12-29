@@ -61,6 +61,7 @@ import { SkyOpticsGameplayLab } from './SkyOpticsGameplayLab';
 import { HybridVariantMixer } from './HybridVariantMixer';
 import { ShiftWarmthArcModal } from './ShiftWarmthArcModal';
 import { DreamSequenceDirector, type DreamSequenceId } from './DreamSequenceDirector';
+import { StudioAudioLab } from './StudioAudioLab';
 import { renderStageOverlayHtml, type PreviewPersonaId } from './renderers/DialoguePreviewHtml';
 
 const PERSONA_POSTURES: Record<PreviewPersonaId, string[]> = {
@@ -168,6 +169,7 @@ export class VisualStudioApp {
   private hybridMixer!: HybridVariantMixer;
   private shiftArcModal!: ShiftWarmthArcModal;
   private dreamSequences!: DreamSequenceDirector;
+  private audioLab!: StudioAudioLab;
   private guidedControlsOpen = false;
   private feedbackCount = 0;
   private readonly onKeyDownBound = (e: KeyboardEvent) => this.handleKeyDown(e);
@@ -403,6 +405,10 @@ export class VisualStudioApp {
       onLogFeedback: () => this.feedbackDrawer.show(),
       onStateChange: () => this.renderChrome(),
     });
+    this.audioLab = new StudioAudioLab({
+      getWarmthPct: () => this.humanityPct,
+      onStateChange: () => this.renderChrome(),
+    });
     this.dialogueLab = new DialogueInteractiveLab(this.stageOverlay, {
       getStageId: () => this.stageId,
       onTriggerPrune: () => {
@@ -494,6 +500,7 @@ export class VisualStudioApp {
         this.variantsModal.close();
         this.shiftArcModal.hide();
         this.hybridMixer.hide();
+        this.audioLab.hide();
         this.echoToastEl.classList.remove('is-visible');
         this.landmarkBadgeEl.classList.remove('is-visible');
         this.stageId = seq.stageId;
@@ -524,6 +531,10 @@ export class VisualStudioApp {
       },
       onTriggerPulse: (cold) => this.triggerMemoryPulse(cold),
       onLogFeedback: () => this.feedbackDrawer.show(),
+      onStateChange: () => this.renderChrome(),
+    });
+    this.audioLab = new StudioAudioLab({
+      getWarmthPct: () => this.humanityPct,
       onStateChange: () => this.renderChrome(),
     });
 
@@ -613,6 +624,7 @@ export class VisualStudioApp {
         this.dreamCanvas?.setState(this.humanityPct, false, false, this.personaId, this.postureKey, false);
         this.overlayFx.setWarmth(this.humanityPct);
         this.skyGameplay?.setWarmth(this.humanityPct);
+        this.audioLab?.setWarmthPct(this.humanityPct);
         this.renderStageOverlay();
         this.renderControlsRail();
         this.syncBrowserUrl();
@@ -764,6 +776,7 @@ export class VisualStudioApp {
         this.variantsModal.close();
         this.shiftArcModal.hide();
         this.hybridMixer.hide();
+        this.audioLab.hide();
         this.guidedTour.start(packId, stepIdx);
         this.renderChrome();
       },
@@ -783,6 +796,7 @@ export class VisualStudioApp {
       openShiftArc: () => this.shiftArcModal.show(),
       playDreamSequence: (id: DreamSequenceId) => this.dreamSequences.play(id),
       stopDreamSequence: () => this.dreamSequences.stop(),
+      openAudioLab: () => this.audioLab.show(),
       applyThemePack: (packId: VisualThemePackId, aspectId = 'dream_hub') => this.applyThemePackStep(packId, aspectId),
     };
   }
@@ -1015,26 +1029,28 @@ export class VisualStudioApp {
           phase: this.overseerPhase,
           frameAlignment: 'left',
           transparentBg: false,
-          zeissTint: v === 'c' ? 0.85 : v === 'd' || v === 'e' || v === 'f' || v === 'g' ? 0.48 : v === 'b' ? 0.28 : 0,
+          zeissTint: v === 'c' ? 0.85 : v === 'd' || v === 'e' || v === 'f' || v === 'g' || v === 'h' ? 0.48 : v === 'b' ? 0.28 : 0,
         });
         cos.setSpectralMode(this.cosmicSpectral);
         cos.setTimeScale(this.timeScale);
         cos.setVoicePulseEnabled(this.voicePulse);
         cos.setActive(true);
 
-        if (v === 'b' || v === 'd' || v === 'e' || v === 'f' || v === 'g') {
+        if (v === 'b' || v === 'd' || v === 'e' || v === 'f' || v === 'g' || v === 'h') {
           this.overlayFx.setOverseerPhaseLabel(phaseMeta.label);
           this.overlayFx.setVoiceLevel(this.voicePulse ? 0.65 : 0);
           this.overlayFx.setKind(
-            v === 'g'
-              ? 'overseer_seam_interferometer'
-              : v === 'f'
-                ? 'overseer_orrery_rings'
-                : v === 'e'
-                  ? 'overseer_tesseract_halo'
-                  : v === 'd'
-                    ? 'overseer_harmonic_scope'
-                    : 'overseer_zeiss_glass'
+            v === 'h'
+              ? 'overseer_robed_echo'
+              : v === 'g'
+                ? 'overseer_seam_interferometer'
+                : v === 'f'
+                  ? 'overseer_orrery_rings'
+                  : v === 'e'
+                    ? 'overseer_tesseract_halo'
+                    : v === 'd'
+                      ? 'overseer_harmonic_scope'
+                      : 'overseer_zeiss_glass'
           );
         }
       }
@@ -1149,6 +1165,7 @@ export class VisualStudioApp {
         e: 'sky_einstein_cross',
         f: 'sky_astrolabe_constellations',
         g: 'sky_spectral_prism_scanner',
+        h: 'sky_three_body_ephemeris',
       };
       this.overlayFx.setKind(skyFxMap[v] ?? 'sky_zeiss');
       this.skyGameplay?.setWarmth(this.humanityPct);
@@ -1450,6 +1467,7 @@ export class VisualStudioApp {
       <button class="vs-dock-btn is-icon ${this.linkCopiedText ? 'is-active' : ''}" data-act="copy-link" type="button" title="Copy shareable deep-link to this exact scene & filter">${this.linkCopiedText || 'LINK'}</button>
       <button class="vs-dock-btn is-icon" data-act="snap" type="button" title="Download a full-res PNG snapshot of the live WebGL frame">SNAP</button>
       <button class="vs-dock-btn is-icon ${this.ambience.isEnabled() ? 'is-active' : ''}" data-act="sound" type="button" title="Toggle ambient D-Lydian space-dream drone">${this.ambience.isEnabled() ? '♪ ON' : '♪'}</button>
+      <button class="vs-dock-btn ${this.audioLab?.isOpen() || this.audioLab?.isPlaying() ? 'is-active' : ''}" data-act="audio-lab" type="button" title="Audition 5 procedural Web Audio soundscapes &amp; 6 tactile game cues">♫ SOUND</button>
       <button class="vs-dock-btn is-opus-btn" data-act="variants-overview" type="button" title="Compare all Curated Full-Game Variants side-by-side">◈ VARIANTS</button>
       <button class="vs-dock-btn is-opus-btn" data-act="hybrid-mixer" type="button" title="Cherry-pick &amp; combine elements across all variants into a custom hybrid blueprint">⚗ MIX</button>
       <button class="vs-dock-btn ${this.shiftArcModal?.isOpen() ? 'is-active' : ''}" data-act="shift-arc" type="button" title="Audition the 2-hour Permanent Pruning Warmth Arc (90% → 72% → 54% → 36% → 18%) live">⧖ ARC</button>
@@ -1478,6 +1496,7 @@ export class VisualStudioApp {
       this.ambience.setMood(spec.supportsWalk || this.stageId === 'dialogue_dream', this.humanityPct);
       this.renderChrome();
     });
+    this.dockEl.querySelector('[data-act="audio-lab"]')?.addEventListener('click', () => this.audioLab.toggle());
     this.dockEl.querySelector('[data-act="variants-overview"]')?.addEventListener('click', () => this.variantsModal.toggle());
     this.dockEl.querySelector('[data-act="hybrid-mixer"]')?.addEventListener('click', () => this.hybridMixer.toggle());
     this.dockEl.querySelector('[data-act="shift-arc"]')?.addEventListener('click', () => this.shiftArcModal.toggle());
@@ -2029,6 +2048,7 @@ export class VisualStudioApp {
       this.dreamCanvas?.setState(this.humanityPct, false, false, this.personaId, this.postureKey, false);
       this.overlayFx.setWarmth(this.humanityPct);
       this.skyGameplay?.setWarmth(this.humanityPct);
+      this.audioLab?.setWarmthPct(this.humanityPct);
       this.ambience.setMood(spec.supportsWalk || this.stageId === 'dialogue_dream', this.humanityPct);
       this.renderStageOverlay();
     });
@@ -2653,6 +2673,7 @@ export class VisualStudioApp {
       this.dreamCanvas?.setState(cur, false, false, this.personaId, this.postureKey, false);
       this.overlayFx.setWarmth(cur);
       this.skyGameplay?.setWarmth(cur);
+      this.audioLab?.setWarmthPct(cur);
       this.ambience.setMood(spec.supportsWalk || this.stageId === 'dialogue_dream', cur);
       const slider = this.controlsRailEl.querySelector<HTMLInputElement>('#vs-warmth-slider');
       const valEl = this.controlsRailEl.querySelector<HTMLElement>('#vs-warmth-val');
@@ -3148,6 +3169,7 @@ export class VisualStudioApp {
     this.hybridMixer.dispose();
     this.shiftArcModal.dispose();
     this.dreamSequences.dispose();
+    this.audioLab.dispose();
     this.overlayFx.dispose();
     this.ambience.dispose();
     const w = window as unknown as Record<string, unknown>;

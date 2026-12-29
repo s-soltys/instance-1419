@@ -275,8 +275,8 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
     minigamePack: {
       sampleId: 'wave_shaper', choice: 'b', shell: 'museum_plinth', grade: 'zeiss',
       alchemyB: 'sophon_circuit', alchemyBlend: 0.28,
-      backdrop: 'dream_sea', gameplayMode: 'three_pass',
-      summary: 'Acoustic standing-wave 3D sculpture on Mirror Dream Sea + Archival Gallery Plinth + calm 3-Pass Calibration.',
+      backdrop: 'arrival_mist_monoliths', gameplayMode: 'harmonic_cascade',
+      summary: 'Acoustic standing-wave 3D sculpture inside Arrival Alpine Monoliths + Archival Plinth + 5-Overtone Harmonic Cascade!',
     },
   },
   {
@@ -331,10 +331,10 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
       dialogue_sibling: 'b', dialogue_dream: 'h', dream_hub: 'ac', dream_pilgrimage: 'ad', hibernation_instruments: 'c',
     },
     minigamePack: {
-      sampleId: 'constellation_recall', choice: 'b', shell: 'monolith_slit', grade: 'zeiss',
+      sampleId: 'constellation_recall', choice: 'b', shell: 'robed_vigil_shrine', grade: 'zeiss',
       alchemyB: 'eclipse_corona', alchemyBlend: 0.28,
-      backdrop: 'dream_sea', gameplayMode: 'three_pass',
-      summary: 'Nocturnal star-memory 3D sphere over Obsidian Dream Sea + Monolith Slit Aperture + solemn 3-Pass Calibration.',
+      backdrop: 'robed_vigil_sanctum', gameplayMode: 'anomaly_bleed_rush',
+      summary: 'Nocturnal star-memory 3D sphere inside Robed Vigil Sanctum + Vigil Shrine Bezel + Shift-5 Anomaly Bleed Surge!',
     },
   },
 ] as const;
