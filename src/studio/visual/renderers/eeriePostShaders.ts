@@ -811,6 +811,37 @@ vec3 lensTap(sampler2D frame, vec2 uv, vec2 disp, int foldMode) {
     crystal += vec3(0.84, 0.93, 1.0) * (0.052 + 0.21 * crystal) * (bevel + 0.42 * lip) * gleam;
     if (mask < 1.0) crystal = mix(glassTap(frame, uv, disp), crystal, mask);
     return crystal;
+  } else if (foldMode == 12) {
+    // 12 · Non-Euclidean Vortex Tunnel: hypnotic log-polar conformal swirl framing a clear central shrine
+    float mask = smoothstep(0.20, 0.44, r);
+    if (mask == 0.0) return glassTap(frame, uv, disp);
+    float ang = atan(p.y, p.x);
+    float logR = log(max(r, 0.02));
+    float twist = ang + logR * 1.45 - uTime * 0.24;
+    float tunnelR = 0.24 + 0.34 * fract(logR * 0.55 - uTime * 0.14);
+    vec2 vUv2 = clamp(0.5 + vec2(cos(twist), sin(twist)) * tunnelR / aspect, 0.002, 0.998);
+    vec2 disp2 = vec2(-sin(twist), cos(twist)) * (0.0042 * mask) / aspect;
+    vec3 tun = glassTap(frame, vUv2, disp + disp2);
+    float ringGlow = exp(-abs(fract(logR * 0.55 - uTime * 0.14) - 0.5) * 28.0);
+    tun += vec3(0.86, 0.72, 1.0) * ringGlow * 0.14 * mask;
+    return mix(glassTap(frame, uv, disp), tun, mask * 0.90);
+  } else if (foldMode == 13) {
+    // 13 · Chromatic Diamond Split-Prism: 3-way diamond refractive split with golden/cyan/rose peripheral caustics
+    float mask = smoothstep(0.22, 0.44, r);
+    if (mask == 0.0) return glassTap(frame, uv, disp);
+    float dia = abs(p.x) + abs(p.y);
+    float bevel = exp(-abs(fract(dia * 3.2 - uTime * 0.08) - 0.5) * 62.0);
+    vec2 dir = p / max(r, 1e-4);
+    vec2 offA = dir * (0.036 * mask) / aspect;
+    vec2 offB = vec2(-dir.y, dir.x) * (0.028 * mask) / aspect;
+    vec3 base = glassTap(frame, uv, disp);
+    vec3 split = vec3(
+      glassTap(frame, clamp(uv - offA + offB * 0.5, 0.002, 0.998), disp).r,
+      glassTap(frame, clamp(uv + offB * 0.35, 0.002, 0.998), disp).g,
+      glassTap(frame, clamp(uv + offA - offB * 0.5, 0.002, 0.998), disp).b
+    );
+    split += vec3(1.0, 0.86, 0.62) * bevel * 0.16 * mask;
+    return mix(base, split, mask * 0.88);
   }
   return glassTap(frame, uv, disp);
 }

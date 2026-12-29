@@ -60,6 +60,7 @@ import { DialogueInteractiveLab, type DialogueDensityId } from './DialogueIntera
 import { SkyOpticsGameplayLab } from './SkyOpticsGameplayLab';
 import { HybridVariantMixer } from './HybridVariantMixer';
 import { ShiftWarmthArcModal } from './ShiftWarmthArcModal';
+import { DreamSequenceDirector, type DreamSequenceId } from './DreamSequenceDirector';
 import { renderStageOverlayHtml, type PreviewPersonaId } from './renderers/DialoguePreviewHtml';
 
 const PERSONA_POSTURES: Record<PreviewPersonaId, string[]> = {
@@ -166,6 +167,7 @@ export class VisualStudioApp {
   private skyGameplay!: SkyOpticsGameplayLab;
   private hybridMixer!: HybridVariantMixer;
   private shiftArcModal!: ShiftWarmthArcModal;
+  private dreamSequences!: DreamSequenceDirector;
   private guidedControlsOpen = false;
   private feedbackCount = 0;
   private readonly onKeyDownBound = (e: KeyboardEvent) => this.handleKeyDown(e);
@@ -487,6 +489,43 @@ export class VisualStudioApp {
       },
       onVisibilityChange: () => this.renderChrome(),
     });
+    this.dreamSequences = new DreamSequenceDirector(this.root, {
+      onSetupScene: (seq) => {
+        this.variantsModal.close();
+        this.shiftArcModal.hide();
+        this.hybridMixer.hide();
+        this.echoToastEl.classList.remove('is-visible');
+        this.landmarkBadgeEl.classList.remove('is-visible');
+        this.stageId = seq.stageId;
+        this.variant = seq.variant;
+        this.filterId = seq.filter;
+        this.filterIntensity = seq.intensity;
+        this.atmosphereFx = seq.atmosphereFx;
+        this.humanityPct = seq.startWarmth;
+        this.camRigMode = seq.camRigMode ?? 'eye';
+        this.robedFiguresVisible = true;
+        this.mirrorPruned = false;
+        this.quadMatrixOn = false;
+        this.splitCompareOn = false;
+        this.autoGlideOn = false;
+        this.activateCurrentStage(false);
+      },
+      onSetPose: (x, z, yaw, pitch) => {
+        this.walkEngine?.setPose(x, z, yaw, pitch, false);
+      },
+      onSetWarmth: (pct) => {
+        this.humanityPct = pct;
+        this.walkEngine?.setWarmth(pct);
+        this.overlayFx.setWarmth(pct);
+      },
+      onSetMirrorPruned: (pruned) => {
+        this.mirrorPruned = pruned;
+        this.walkEngine?.setMirrorPruned(pruned);
+      },
+      onTriggerPulse: (cold) => this.triggerMemoryPulse(cold),
+      onLogFeedback: () => this.feedbackDrawer.show(),
+      onStateChange: () => this.renderChrome(),
+    });
 
     this.restoreHudBtn.addEventListener('click', () => this.toggleHud(false));
     const stopTouchWalk = () => this.walkEngine?.setTouchWalk(false);
@@ -642,7 +681,7 @@ export class VisualStudioApp {
         this.syncBrowserUrl();
       },
       setPrismFold: (mode: DreamPrismFoldMode) => {
-        if (mode < 0 || mode > 11 || !Number.isInteger(mode)) return;
+        if (mode < 0 || mode > 13 || !Number.isInteger(mode)) return;
         this.prismFold = mode;
         this.walkEngine?.setPrismFold(mode);
         this.renderControlsRail();
@@ -742,6 +781,8 @@ export class VisualStudioApp {
       },
       openHybridMixer: () => this.hybridMixer.show(),
       openShiftArc: () => this.shiftArcModal.show(),
+      playDreamSequence: (id: DreamSequenceId) => this.dreamSequences.play(id),
+      stopDreamSequence: () => this.dreamSequences.stop(),
       applyThemePack: (packId: VisualThemePackId, aspectId = 'dream_hub') => this.applyThemePackStep(packId, aspectId),
     };
   }
@@ -836,12 +877,14 @@ export class VisualStudioApp {
     if (!this.walkEngine) {
       this.walkEngine = new DreamWalkEngine(this.mountWalk, {
         onEchoTriggered: (echo) => {
-          this.showEchoToast({ tag: echo.tag, title: echo.title, whisper: echo.whisper });
+          if (!this.dreamSequences?.isPlaying()) {
+            this.showEchoToast({ tag: echo.tag, title: echo.title, whisper: echo.whisper });
+          }
           this.dreamGameplay.onEchoTriggered(echo);
         },
         onLandmarkProximity: (lm, dist) => {
           this.dreamGameplay.onLandmarkProximity(lm, dist);
-          if (lm) {
+          if (lm && !this.dreamSequences?.isPlaying()) {
             this.landmarkBadgeEl.textContent = `${lm.label}  ·  ${lm.cue}`;
             this.landmarkBadgeEl.classList.add('is-visible');
           } else {
@@ -1373,13 +1416,15 @@ export class VisualStudioApp {
     const isPicked = rec?.pick === this.variant;
     const hasNote = Boolean(rec?.notes?.[this.variant]?.trim());
 
+    const seqPlaying = Boolean(this.dreamSequences?.isPlaying());
     const hideSideChrome =
       this.hudHidden ||
+      seqPlaying ||
       this.quadMatrixOn ||
       Boolean(this.shiftArcModal?.isOpen()) ||
       (Boolean(this.guidedTour?.isOpen()) && !this.guidedControlsOpen);
-    this.dockEl.classList.toggle('is-hidden', this.hudHidden);
-    this.restoreHudBtn.classList.toggle('is-visible', this.hudHidden);
+    this.dockEl.classList.toggle('is-hidden', this.hudHidden || seqPlaying);
+    this.restoreHudBtn.classList.toggle('is-visible', this.hudHidden && !seqPlaying);
     this.infoCardEl.classList.toggle('is-hidden', hideSideChrome);
     this.controlsRailEl.classList.toggle('is-hidden', hideSideChrome);
 
@@ -1408,6 +1453,7 @@ export class VisualStudioApp {
       <button class="vs-dock-btn is-opus-btn" data-act="variants-overview" type="button" title="Compare all Curated Full-Game Variants side-by-side">◈ VARIANTS</button>
       <button class="vs-dock-btn is-opus-btn" data-act="hybrid-mixer" type="button" title="Cherry-pick &amp; combine elements across all variants into a custom hybrid blueprint">⚗ MIX</button>
       <button class="vs-dock-btn ${this.shiftArcModal?.isOpen() ? 'is-active' : ''}" data-act="shift-arc" type="button" title="Audition the 2-hour Permanent Pruning Warmth Arc (90% → 72% → 54% → 36% → 18%) live">⧖ ARC</button>
+      <button class="vs-dock-btn is-opus-btn ${this.dreamSequences?.isMenuOpen() || this.dreamSequences?.isPlaying() ? 'is-active' : ''}" data-act="dream-sequences" type="button" title="Watch 4 choreographed real-time 3D Dream Sequences with robed silhouettes &amp; live pruning">🎞️ SEQUENCES</button>
       <button class="vs-dock-btn ${this.transitionLab?.isMenuOpen() || this.transitionLab?.isPlaying() ? 'is-active' : ''}" data-act="transitions" type="button" title="Audition 4 live animated game-loop screen transitions">✦ SEAMS</button>
       <button class="vs-dock-btn is-opus-btn ${this.guidedTour?.isOpen() ? 'is-active' : ''}" data-act="guided-review" type="button" title="Step-by-step review of all Curated Game Variants across every aspect">✦ 8:01 GUIDED</button>
       <button class="vs-dock-btn ${this.feedbackCount > 0 ? 'is-picked' : ''}" data-act="feedback-drawer" type="button" title="Log freeform feedback on the exact current state &amp; export full review (Shift+F)">📝 FEEDBACK (${this.feedbackCount})</button>
@@ -1435,6 +1481,7 @@ export class VisualStudioApp {
     this.dockEl.querySelector('[data-act="variants-overview"]')?.addEventListener('click', () => this.variantsModal.toggle());
     this.dockEl.querySelector('[data-act="hybrid-mixer"]')?.addEventListener('click', () => this.hybridMixer.toggle());
     this.dockEl.querySelector('[data-act="shift-arc"]')?.addEventListener('click', () => this.shiftArcModal.toggle());
+    this.dockEl.querySelector('[data-act="dream-sequences"]')?.addEventListener('click', () => { this.dreamSequences.toggleMenu(); this.renderChrome(); });
     this.dockEl.querySelector('[data-act="transitions"]')?.addEventListener('click', () => { this.transitionLab.toggleMenu(); this.renderChrome(); });
     this.dockEl.querySelector('[data-act="guided-review"]')?.addEventListener('click', () => { this.guidedTour.toggle(); this.renderChrome(); });
     this.dockEl.querySelector('[data-act="feedback-drawer"]')?.addEventListener('click', () => this.feedbackDrawer.toggle());
@@ -1724,6 +1771,7 @@ export class VisualStudioApp {
 
     const hideRail =
       this.hudHidden ||
+      Boolean(this.dreamSequences?.isPlaying()) ||
       this.quadMatrixOn ||
       Boolean(this.shiftArcModal?.isOpen()) ||
       (Boolean(this.guidedTour?.isOpen()) && !this.guidedControlsOpen);
@@ -2275,7 +2323,7 @@ export class VisualStudioApp {
 
     const trippyHtml = `
       <div>
-        <div class="vs-board-group-title">✦ TRIPPY LAB · ${TRIPPY_LAB_RECIPES.length} CURATED ALCHEMY RECIPES (${EERIE_FILTERS.length} FILTERS · 32 BIOMES · 12 LENSES)</div>
+        <div class="vs-board-group-title">✦ TRIPPY LAB · ${TRIPPY_LAB_RECIPES.length} CURATED ALCHEMY RECIPES (${EERIE_FILTERS.length} FILTERS · 32 BIOMES · 14 LENSES)</div>
         <div class="vs-board-grid">
           ${TRIPPY_LAB_RECIPES.map(
             (r) => `
@@ -2701,7 +2749,7 @@ export class VisualStudioApp {
     const moodList = DREAM_LIGHT_MOODS.map((m) => m.id);
     const nextMood = Math.random() < 0.5 ? moodList[Math.floor(Math.random() * moodList.length)] : 'default';
     const nextWarp = Math.random() < 0.45;
-    const nextPrism = (Math.random() < 0.4 ? (1 + Math.floor(Math.random() * 11)) : 0) as DreamPrismFoldMode;
+    const nextPrism = (Math.random() < 0.4 ? (1 + Math.floor(Math.random() * 13)) : 0) as DreamPrismFoldMode;
     const nextDrift = Math.random() < 0.3;
     const walkVariants = spec.variants.filter((v) => !(this.stageId === 'dream_hub' && v.key === '0'));
     const nextVar = walkVariants[Math.floor(Math.random() * walkVariants.length)];
@@ -3007,7 +3055,7 @@ export class VisualStudioApp {
       const spec = findStage(this.stageId);
       if (spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0')) {
         e.preventDefault();
-        this.prismFold = ((this.prismFold + 1) % 12) as DreamPrismFoldMode;
+        this.prismFold = ((this.prismFold + 1) % 14) as DreamPrismFoldMode;
         this.walkEngine?.setPrismFold(this.prismFold);
         this.renderControlsRail();
         this.syncBrowserUrl();
@@ -3099,6 +3147,7 @@ export class VisualStudioApp {
     this.skyGameplay.dispose();
     this.hybridMixer.dispose();
     this.shiftArcModal.dispose();
+    this.dreamSequences.dispose();
     this.overlayFx.dispose();
     this.ambience.dispose();
     const w = window as unknown as Record<string, unknown>;

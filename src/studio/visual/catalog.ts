@@ -1365,6 +1365,8 @@ export const DREAM_PRISM_MODES: ReadonlyArray<{ id: DreamPrismFoldMode; label: s
   { id: 9, label: 'Lens: ◌ Einstein-Ring Warp' },
   { id: 10, label: 'Lens: ⧖ Möbius Spiral' },
   { id: 11, label: 'Lens: ✧ 12-Facet Prism' },
+  { id: 12, label: 'Lens: 🌀 Vortex Tunnel' },
+  { id: 13, label: 'Lens: ◈ Diamond Split-Prism' },
 ];
 
 export interface QuadMatrixSet {

@@ -51,7 +51,7 @@ export type EerieFilterId =
   | 'gargantua_doppler_warp'
   | 'shimmer_refraction_bloom';
 
-export type DreamPrismFoldMode = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+export type DreamPrismFoldMode = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
 
 export type OverseerPhaseId =
   | 'point_bloom'

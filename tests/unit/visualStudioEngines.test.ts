@@ -138,6 +138,8 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('foldMode == 9');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('foldMode == 10');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('foldMode == 11');
+    expect(FEEDBACK_BLIT_FRAGMENT).toContain('foldMode == 12');
+    expect(FEEDBACK_BLIT_FRAGMENT).toContain('foldMode == 13');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uHueShift');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uAudioPulse');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uLoupeOn');

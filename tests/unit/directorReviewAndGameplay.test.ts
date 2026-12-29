@@ -39,6 +39,7 @@ import { SkyOpticsGameplayLab } from '../../src/studio/visual/SkyOpticsGameplayL
 import { StudioTransitionLab, STUDIO_TRANSITIONS } from '../../src/studio/visual/StudioTransitionLab';
 import { HybridVariantMixer } from '../../src/studio/visual/HybridVariantMixer';
 import { ShiftWarmthArcModal, SHIFT_ARC_MILESTONES } from '../../src/studio/visual/ShiftWarmthArcModal';
+import { DreamSequenceDirector, DREAM_SEQUENCES } from '../../src/studio/visual/DreamSequenceDirector';
 
 describe('Director Feedback Store, Curated Game Variants & Playable Prototypes', () => {
   beforeEach(() => {
@@ -285,5 +286,26 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     arc.hide();
     expect(arc.isOpen()).toBe(false);
     arc.dispose();
+
+    // 6. DreamSequenceDirector
+    expect(DREAM_SEQUENCES).toHaveLength(4);
+    const seqHost = document.createElement('div');
+    document.body.appendChild(seqHost);
+    const seqDir = new DreamSequenceDirector(seqHost, {
+      onSetupScene: () => undefined,
+      onSetPose: () => undefined,
+      onSetWarmth: () => undefined,
+      onSetMirrorPruned: () => undefined,
+      onTriggerPulse: () => undefined,
+      onLogFeedback: () => undefined,
+      onStateChange: () => undefined,
+    });
+    expect(seqDir.isPlaying()).toBe(false);
+    seqDir.toggleMenu();
+    expect(seqDir.isMenuOpen()).toBe(true);
+    seqDir.closeMenu();
+    expect(seqDir.isMenuOpen()).toBe(false);
+    seqDir.dispose();
+    seqHost.remove();
   });
 });

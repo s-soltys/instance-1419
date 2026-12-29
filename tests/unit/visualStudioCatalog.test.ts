@@ -85,7 +85,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
     ]);
     expect(OVERSEER_PHASES).toHaveLength(7);
     expect(CINEMA_TOUR_CHAPTERS).toHaveLength(24);
-    expect(DREAM_PRISM_MODES).toHaveLength(12);
+    expect(DREAM_PRISM_MODES).toHaveLength(14);
     for (const f of psy) {
       expect(f.swatch).toHaveLength(2);
     }
