@@ -14,6 +14,8 @@ import { bindComparison } from './exposureCompare';
 import { createIrisPreview } from './irisPreview';
 import { bindReviewGallery } from './reviewGallery';
 import { renderMinigameStudioHtml } from './studioTemplate';
+import { MinigameViewsController, type MinigameViewInfo } from './views/MinigameViewsController';
+import type { MinigameLayoutShellId, MinigameOpticalGradeId, MinigameViewChoice } from './views/minigameViewCatalog';
 
 type Stage = 1 | 2 | 3 | 4;
 
@@ -25,19 +27,13 @@ interface StudioDebugApi {
   showIris(mode: 'entry' | 'exit' | 'none'): void;
   openReview(id?: string): void;
   closeReview(): void;
-  getInfo(): {
-    id: string | null;
-    stage: number;
-    stageCount: number;
-    stageProgress: number;
-    completed: boolean;
-    lastResult: MinigameResult | null;
-    promptText: string;
-    helperLabel: string;
-    variantTag: string;
-    fps: number;
-    look: FieldLook;
-  };
+  setViewChoice(choice: MinigameViewChoice): void;
+  setLayoutShell(shell: MinigameLayoutShellId): void;
+  setOpticalGrade(grade: MinigameOpticalGradeId): void;
+  openQuadCompare(): void;
+  setConceptParams(tune01: number, tuneB01?: number, orbitYaw?: number, orbitPitch?: number): void;
+  getViewInfo(): MinigameViewInfo;
+  getInfo(): { id: string | null; stage: number; stageCount: number; stageProgress: number; completed: boolean; lastResult: MinigameResult | null; promptText: string; helperLabel: string; variantTag: string; fps: number; look: FieldLook };
   listIds(): string[];
 }
 
@@ -120,18 +116,22 @@ export function mountMinigameStudio(root: HTMLElement): void {
     void launch(id, last ? 'last' : 1);
   });
   const iris = createIrisPreview(root, syncPause);
+  const views = new MinigameViewsController({
+    root, stageFrame: $('#mgs-stage-frame'), onSyncUrl: syncUrl, onConceptActiveChange: syncPause,
+    onLaunchInstrument: (id) => { shift = metaMap.get(id)?.shift ?? shift; comparison.close(); void launch(id); },
+  }, params);
   const hints = new InstrumentHintView(hintEl, {
     activeMinigame: () => activeMg,
-    isHeld: () => readingGuide || !!lastResult || iris.isOpen() || review.active() || document.hidden,
+    isHeld: () => readingGuide || !!lastResult || iris.isOpen() || review.active() || views.isConceptActive() || document.hidden,
     isTouch,
   });
 
   function syncPause() {
-    const held = readingGuide || iris.isOpen() || review.active() || document.hidden;
+    const held = readingGuide || iris.isOpen() || review.active() || views.isConceptActive() || document.hidden;
     activeMg?.setPaused?.(held);
     showcase.setActive(!held && look === 'observatory');
     if (held) audio.stopInstrumentAudio();
-    $<HTMLButtonElement>('#mgs-compare').disabled = iris.isOpen() || review.active() || !activeMg;
+    $<HTMLButtonElement>('#mgs-compare').disabled = iris.isOpen() || review.active() || views.isConceptActive() || !activeMg;
   }
   function guide(open: boolean) {
     readingGuide = open && !iris.isOpen();
@@ -191,6 +191,7 @@ export function mountMinigameStudio(root: HTMLElement): void {
     lastHud = hud;
     renderPass(stagePips, stageLabelEl, hud);
     hints.onHeartbeat(hud);
+    views.updateTelemetry({ stageIndex: hud.stageIndex, stageCount: hud.stageCount ?? 3, stageProgress: hud.stageProgress ?? 0 });
     if (changed) {
       root.querySelectorAll<HTMLButtonElement>('.mgs-pass [data-stage]').forEach(b => {
         b.hidden = Number(b.dataset.stage) > (hud.stageCount ?? 3);
@@ -246,6 +247,7 @@ export function mountMinigameStudio(root: HTMLElement): void {
       else next.searchParams.delete(k);
     }
     next.searchParams.delete('iris');
+    views.appendUrlParams(next);
     window.history.replaceState({}, '', next.toString());
   }
 
@@ -285,6 +287,10 @@ export function mountMinigameStudio(root: HTMLElement): void {
     syncToolbar();
     hints.start(mg);
     fillInstrumentGuide(root, mg, variant?.label, spec?.preScanBrief?.instrumentAction);
+    views.onInstrumentChanged(id, humanity, {
+      code: mg.instrumentCode, title: mg.title, subtitle: variant?.label ?? mg.title,
+      principle: spec?.preScanBrief?.instrumentAction ?? '', clarity, stageIndex: 1, stageCount: 3, stageProgress: 0.25,
+    });
 
     mg.mount({
       container: mountEl,
@@ -333,6 +339,7 @@ export function mountMinigameStudio(root: HTMLElement): void {
   function updateLiveProfile() {
     activeMg?.updateState?.(buildStateVector(metaMap.get(activeId)));
     showcase.setOpticalFidelity(clarity);
+    views.updateTelemetry({ warmth: humanity, clarity });
     syncToolbar();
     syncUrl();
   }
@@ -465,6 +472,12 @@ export function mountMinigameStudio(root: HTMLElement): void {
     showIris(mode) { if (mode === 'entry') showEntryIris(); else if (mode === 'exit') showExitIris(lastResult); else iris.hide(); },
     openReview: openReviewPanel,
     closeReview() { review.close(); },
+    setViewChoice: (c) => views.setChoice(c),
+    setLayoutShell: (s) => views.setShell(s),
+    setOpticalGrade: (g) => views.setOpticalGrade(g),
+    openQuadCompare: () => views.openQuadCompare(),
+    setConceptParams: (a, b, y, p) => views.setConceptParams(a, b, y, p),
+    getViewInfo: () => views.getViewInfo(),
     getInfo() {
       const d = activeMg?.getSolvabilityHarness?.().getDiagnostics();
       return { id: activeMg?.id ?? null, stage: d?.stage ?? 1, stageCount: d?.stageCount ?? 3, stageProgress: d?.stageProgress ?? 0, completed: d?.completed ?? false, lastResult, promptText: lastHud?.promptText ?? '', helperLabel: lastHud?.actionButton?.label ?? '', variantTag: lastHud?.variantTag ?? '', fps: currentFps, look };
@@ -477,6 +490,7 @@ export function mountMinigameStudio(root: HTMLElement): void {
     resizeObserver.disconnect();
     window.clearInterval(fpsTimer);
     activeMg?.destroy();
+    views.dispose();
     showcase.dispose();
     iris.dispose();
   });

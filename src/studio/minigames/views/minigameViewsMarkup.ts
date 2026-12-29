@@ -1,0 +1,130 @@
+import {
+  MINIGAME_LAYOUT_SHELLS,
+  MINIGAME_OPTICAL_GRADES,
+  MINIGAME_VIEW_CATALOG,
+  type MinigameOpticalGradeId,
+  type MinigameViewCatalogEntry,
+  type MinigameViewChoice,
+} from './minigameViewCatalog';
+
+export const VALID_CHOICES: readonly MinigameViewChoice[] = ['0', 'a', 'b', 'c', 'd'];
+
+export const TOUR_STOPS: ReadonlyArray<{ id: string; choice: MinigameViewChoice; grade?: MinigameOpticalGradeId }> = [
+  { id: 'wave_shaper', choice: 'b', grade: 'zeiss' },
+  { id: 'light_dispersion', choice: 'b', grade: 'prism_chromatic' },
+  { id: 'spectral_prism', choice: 'b', grade: 'oneiric_dream' },
+  { id: 'michelson_fringe', choice: 'c', grade: 'zeiss' },
+  { id: 'lens_focus', choice: 'a' },
+  { id: 'gravity_slingshot', choice: 'b', grade: 'infrared' },
+  { id: 'binary_mass_scale', choice: 'b', grade: 'zeiss' },
+  { id: 'pulsar_echo', choice: 'b', grade: 'cyanotype' },
+  { id: 'constellation_recall', choice: 'c', grade: 'zeiss' },
+  { id: 'radio_triangulation', choice: 'b', grade: 'zeiss' },
+  { id: 'coronagraph_mask', choice: 'b', grade: 'infrared' },
+  { id: 'exposure_stacker', choice: 'c', grade: 'zeiss' },
+  { id: 'cepheid_ladder', choice: 'b', grade: 'oneiric_dream' },
+  { id: 'supernova_echoes', choice: 'b', grade: 'infrared' },
+  { id: 'horizon_seam_stitcher', choice: 'b', grade: 'cyanotype' },
+  { id: 'multiband_loupe', choice: 'c', grade: 'prism_chromatic' },
+  { id: 'parallax_depth', choice: 'c', grade: 'zeiss' },
+];
+
+export function renderViewBarHtml(): string {
+  return `
+    <span class="mgs-view-group-label">VIEW (5)</span>
+    <div class="mgs-choice-pills" role="group" aria-label="View choice 0 to D">
+      ${VALID_CHOICES.map(
+        (k) => `
+        <button type="button" class="mgs-choice-btn" data-choice="${k}" aria-pressed="false">
+          <span class="mgs-choice-badge">${k.toUpperCase()}</span>
+          <span class="mgs-choice-name"></span>
+          <span class="mgs-choice-dim"></span>
+        </button>`
+      ).join('')}
+    </div>
+    <select class="mgs-shell-select" id="mgs-shell-select" aria-label="Live playable layout shell">
+      ${MINIGAME_LAYOUT_SHELLS.map((s) => `<option value="${s.id}">${s.badge} · ${s.label}</option>`).join('')}
+    </select>
+    <button type="button" class="mgs-choice-btn" id="mgs-btn-quad" title="Live 60 FPS 4-Up Matrix comparing B (3D), C (3D), D (2D) and A (Layout)">⊞ 4-Up Live</button>
+    <button type="button" class="mgs-choice-btn" id="mgs-btn-all5" title="Compare all 5 proposals for this instrument">≡ All 5</button>
+    <button type="button" class="mgs-choice-btn" id="mgs-btn-tour" aria-pressed="false" title="Auto-showcase flagship 3D &amp; 2D views across instruments">🎬 Tour</button>
+    <button type="button" class="mgs-pick-btn" id="mgs-btn-pick" aria-pressed="false">☆ Pick</button>
+    <button type="button" class="mgs-choice-btn" id="mgs-btn-export-md" title="Download 21x5 direction sheet as Markdown">↓ Picks .md</button>
+    <a class="mgs-studio-crosslink" href="?visualstudio=1">Visual Studio ↗</a>
+  `;
+}
+
+export function renderConceptStageHtml(): string {
+  return `
+    <div class="mgs-concept-canvas-host" data-host-3d></div>
+    <div class="mgs-concept-canvas-host" data-host-2d hidden></div>
+    <div class="mgs-concept-hud-top">
+      <div class="mgs-concept-title-card">
+        <div class="mgs-concept-eyebrow" data-c-eyebrow></div>
+        <div class="mgs-concept-title" data-c-title></div>
+        <div class="mgs-concept-desc" data-c-desc></div>
+      </div>
+      <div class="mgs-concept-lock-pill" data-c-lock-pill>
+        <span data-c-lock-lbl>RESONANCE</span>
+        <strong data-c-lock-val>0%</strong>
+      </div>
+    </div>
+    <div class="mgs-concept-controls">
+      <label class="mgs-concept-slider">
+        <span data-c-lbl-a>Primary Tune</span>
+        <input type="range" min="0" max="100" value="42" data-c-sl-a />
+        <output data-c-out-a>42%</output>
+      </label>
+      <label class="mgs-concept-slider">
+        <span data-c-lbl-b>Secondary Tune</span>
+        <input type="range" min="0" max="100" value="54" data-c-sl-b />
+        <output data-c-out-b>54%</output>
+      </label>
+      <select class="mgs-shell-select" data-c-grade aria-label="Optical visual treatment">
+        ${MINIGAME_OPTICAL_GRADES.map((g) => `<option value="${g.id}">${g.label}</option>`).join('')}
+      </select>
+      <button type="button" class="mgs-choice-btn" data-c-play aria-pressed="false" title="Play a 3-pass optical calibration challenge right on this concept">▶ Play 3-Pass</button>
+      <button type="button" class="mgs-choice-btn" data-c-audio aria-pressed="false" title="Toggle harmonic Web Audio resonance feedback">♪ Tone</button>
+      <button type="button" class="mgs-pick-btn" data-c-snap>◎ Snap Lock</button>
+      <span class="mgs-concept-hint" data-c-hint>DRAG TO ORBIT · SCROLL TO ZOOM</span>
+    </div>
+  `;
+}
+
+export function renderAll5ModalHtml(
+  entry: MinigameViewCatalogEntry,
+  activeChoice: MinigameViewChoice,
+  picked: MinigameViewChoice | undefined,
+  totalPicked: number
+): string {
+  return `
+    <div class="mgs-all5-sheet">
+      <header class="mgs-all5-head">
+        <div>
+          <small>${entry.code} · ${entry.title.toUpperCase()} · ${MINIGAME_VIEW_CATALOG.length * 5} TOTAL PROPOSALS</small>
+          <h2>Compare All 5 View &amp; Layout Proposals (${totalPicked} / 21 Picked)</h2>
+        </div>
+        <button type="button" class="mgs-choice-btn" data-all5-close>Close (Esc)</button>
+      </header>
+      <div class="mgs-all5-grid">
+        ${entry.choices
+          .map(
+            (c) => `
+          <article class="mgs-all5-card ${c.key === activeChoice ? 'is-active' : ''} ${picked === c.key ? 'is-picked' : ''}">
+            <div class="mgs-all5-card-top">
+              <span class="mgs-choice-badge">${c.badge}</span>
+              <span class="mgs-choice-dim">${c.dimension}</span>
+            </div>
+            <h3>${c.name}</h3>
+            <p>${c.summary}</p>
+            <div class="mgs-all5-actions">
+              <button type="button" class="mgs-choice-btn" data-all5-open="${c.key}">Preview</button>
+              <button type="button" class="mgs-pick-btn" data-all5-pick="${c.key}" aria-pressed="${picked === c.key}">${picked === c.key ? '★ Picked' : '☆ Pick'}</button>
+            </div>
+          </article>`
+          )
+          .join('')}
+      </div>
+    </div>
+  `;
+}

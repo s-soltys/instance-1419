@@ -935,7 +935,11 @@ export class VisualStudioApp {
                             ? 'coral_glass_reef'
                             : v === 'p'
                               ? 'sunlit_paper_lantern_sea'
-                              : null;
+                              : v === 'q'
+                                ? 'amber_sakura_observatory'
+                                : v === 'r'
+                                  ? 'kaleido_mirror_sanctum'
+                                  : null;
     const extra = sharedBiome();
     if (stageId === 'dream_hub') {
       const biome: DreamBiomeId =
@@ -1112,6 +1116,7 @@ export class VisualStudioApp {
       <button class="vs-dock-btn is-icon ${this.linkCopiedText ? 'is-active' : ''}" data-act="copy-link" type="button" title="Copy shareable deep-link to this exact scene & filter">${this.linkCopiedText || 'LINK'}</button>
       <button class="vs-dock-btn is-icon" data-act="snap" type="button" title="Download a full-res PNG snapshot of the live WebGL frame">SNAP</button>
       <button class="vs-dock-btn is-icon ${this.ambience.isEnabled() ? 'is-active' : ''}" data-act="sound" type="button" title="Toggle ambient D-Lydian space-dream drone">${this.ambience.isEnabled() ? '♪ ON' : '♪'}</button>
+      <a class="vs-dock-btn" href="?minigamestudio=1" style="text-decoration:none" title="Open Minigame Views &amp; Layouts Studio (21 × 5 proposals)">MINIGAMES ↗</a>
       <button class="vs-dock-btn is-icon" data-act="hide" type="button" title="Hide Studio UI (H)">HIDE</button>
     `;
 

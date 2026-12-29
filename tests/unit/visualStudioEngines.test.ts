@@ -161,6 +161,8 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       ['open_hub', 'floating_cloud_temple'],
       ['open_hub', 'coral_glass_reef'],
       ['open_hub', 'sunlit_paper_lantern_sea'],
+      ['open_hub', 'amber_sakura_observatory'],
+      ['open_hub', 'kaleido_mirror_sanctum'],
       ['pilgrimage_kitchen', 'liminal_nocturne'],
       ['pilgrimage_mirror', 'drowned_cathedral'],
       ['pilgrimage_mirror', 'observatory_garden'],
@@ -170,12 +172,14 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       ['pilgrimage_mirror', 'sunken_aqueduct_escher'],
       ['pilgrimage_mirror', 'stained_glass_abyss'],
       ['pilgrimage_mirror', 'coral_glass_reef'],
+      ['pilgrimage_mirror', 'kaleido_mirror_sanctum'],
       ['pilgrimage_threshold', 'last_meridian'],
       ['pilgrimage_threshold', 'hourglass_vault'],
       ['pilgrimage_threshold', 'solaris_mirror_atoll'],
       ['pilgrimage_threshold', 'mycelium_star_forest'],
       ['pilgrimage_threshold', 'floating_cloud_temple'],
       ['pilgrimage_threshold', 'sunlit_paper_lantern_sea'],
+      ['pilgrimage_threshold', 'amber_sakura_observatory'],
     ];
     const cam = new THREE.Vector3(0, 1.7, 12);
 

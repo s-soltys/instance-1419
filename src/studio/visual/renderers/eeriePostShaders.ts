@@ -552,6 +552,8 @@ void main() {
     else if (mode == 22) { col = chagallGouache(src, s, halo); hold = 0.74; }
     else if (mode == 23) { col = prismaticOilSlick(src, s, halo); hold = 0.85; }
     else if (mode == 24) { col = ebruMarbling(src, s, halo); hold = 0.72; }
+    else if (mode == 26) { col = redonPastelVelour(src, s, halo); hold = 0.74; }
+    else if (mode == 27) { col = cloisonneEnamel(src, s, halo); hold = 0.71; }
     else { col = crystallineBorealis(src, s, halo); hold = 0.78; }
   }
   if (uDreamWarp > 0.001) {

@@ -59,6 +59,8 @@ const FILTER_INDEX: Record<EerieFilterId, number> = {
   prismatic_soapfilm: 23,
   ebru_marbling: 24,
   crystalline_borealis: 25,
+  redon_pastel_velour: 26,
+  cloisonne_enamel: 27,
 };
 
 const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
@@ -80,6 +82,8 @@ const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
   floating_cloud_temple: 15,
   coral_glass_reef: 16,
   sunlit_paper_lantern_sea: 17,
+  amber_sakura_observatory: 18,
+  kaleido_mirror_sanctum: 19,
 };
 
 interface LightMoodOverride {

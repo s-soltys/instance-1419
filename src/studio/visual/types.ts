@@ -12,7 +12,7 @@ export type StageId =
   | 'sky_optics'
   | 'hibernation_instruments';
 
-export type VariantKey = '0' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l' | 'm' | 'n' | 'o' | 'p';
+export type VariantKey = '0' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l' | 'm' | 'n' | 'o' | 'p' | 'q' | 'r';
 
 export type EerieFilterId =
   | 'filmic_clean'
@@ -40,7 +40,9 @@ export type EerieFilterId =
   | 'chagall_gouache'
   | 'prismatic_soapfilm'
   | 'ebru_marbling'
-  | 'crystalline_borealis';
+  | 'crystalline_borealis'
+  | 'redon_pastel_velour'
+  | 'cloisonne_enamel';
 
 export type DreamPrismFoldMode = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
 

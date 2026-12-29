@@ -473,6 +473,18 @@ export class StudioAmbienceAudio {
         lfoHz = 0.15;
         shimmerAmt = 1.0;
         wetAmt = 0.68;
+      } else if (this.filterId === 'redon_pastel_velour') {
+        cutBias = -140;
+        qVal = 1.35;
+        lfoHz = 0.08;
+        shimmerAmt = 0.58;
+        wetAmt = 0.62;
+      } else if (this.filterId === 'cloisonne_enamel') {
+        cutBias = 250;
+        qVal = 2.65;
+        lfoHz = 0.14;
+        shimmerAmt = 0.94;
+        wetAmt = 0.60;
       }
     }
 
