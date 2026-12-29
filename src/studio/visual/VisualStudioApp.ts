@@ -720,24 +720,26 @@ export class VisualStudioApp {
           phase: this.overseerPhase,
           frameAlignment: 'left',
           transparentBg: false,
-          zeissTint: v === 'c' ? 0.85 : v === 'd' || v === 'e' || v === 'f' ? 0.48 : v === 'b' ? 0.28 : 0,
+          zeissTint: v === 'c' ? 0.85 : v === 'd' || v === 'e' || v === 'f' || v === 'g' ? 0.48 : v === 'b' ? 0.28 : 0,
         });
         cos.setSpectralMode(this.cosmicSpectral);
         cos.setTimeScale(this.timeScale);
         cos.setVoicePulseEnabled(this.voicePulse);
         cos.setActive(true);
 
-        if (v === 'b' || v === 'd' || v === 'e' || v === 'f') {
+        if (v === 'b' || v === 'd' || v === 'e' || v === 'f' || v === 'g') {
           this.overlayFx.setOverseerPhaseLabel(phaseMeta.label);
           this.overlayFx.setVoiceLevel(this.voicePulse ? 0.65 : 0);
           this.overlayFx.setKind(
-            v === 'f'
-              ? 'overseer_orrery_rings'
-              : v === 'e'
-                ? 'overseer_tesseract_halo'
-                : v === 'd'
-                  ? 'overseer_harmonic_scope'
-                  : 'overseer_zeiss_glass'
+            v === 'g'
+              ? 'overseer_seam_interferometer'
+              : v === 'f'
+                ? 'overseer_orrery_rings'
+                : v === 'e'
+                  ? 'overseer_tesseract_halo'
+                  : v === 'd'
+                    ? 'overseer_harmonic_scope'
+                    : 'overseer_zeiss_glass'
           );
         }
       }
@@ -848,6 +850,7 @@ export class VisualStudioApp {
         d: 'sky_microlens_jwst',
         e: 'sky_einstein_cross',
         f: 'sky_astrolabe_constellations',
+        g: 'sky_spectral_prism_scanner',
       };
       this.overlayFx.setKind(skyFxMap[v] ?? 'sky_zeiss');
     } else if (this.stageId === 'hibernation_instruments') {
@@ -2346,14 +2349,68 @@ export class VisualStudioApp {
       this.mountOverlayFx.querySelector('canvas')?.toDataURL('image/png') ??
       null;
     if (!dataUrl) return;
-    const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = `instance-1419-${this.stageId}-${this.variant}-${this.filterId}.png`;
-    a.click();
+    const filename = `instance-1419-${this.stageId}-${this.variant}-${this.filterId}.png`;
+    const triggerDownload = (href: string) => {
+      const a = document.createElement('a');
+      a.href = href;
+      a.download = filename;
+      a.click();
+    };
+    const spec = findStage(this.stageId);
+    const varSpec = spec.variants.find((v) => v.key === this.variant);
+    const filterLabel = EERIE_FILTERS.find((f) => f.id === this.filterId)?.label ?? this.filterId;
+    const moodLabel = DREAM_LIGHT_MOODS.find((m) => m.id === this.lightMood)?.label.replace('Light: ', '') ?? 'Default';
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const cvs = document.createElement('canvas');
+        cvs.width = img.width;
+        cvs.height = img.height;
+        const ctx = cvs.getContext('2d');
+        if (!ctx) {
+          triggerDownload(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0);
+        // Subtle Zeiss museum editorial postcard plate stamp at bottom-left
+        const pad = Math.round(Math.max(18, img.width * 0.018));
+        const plateH = Math.round(Math.max(46, img.height * 0.068));
+        const plateW = Math.min(img.width - pad * 2, Math.round(Math.max(420, img.width * 0.42)));
+        const px = pad;
+        const py = img.height - pad - plateH;
+        ctx.fillStyle = 'rgba(6, 9, 16, 0.78)';
+        ctx.fillRect(px, py, plateW, plateH);
+        ctx.fillStyle = '#f4b770';
+        ctx.fillRect(px, py, 3, plateH);
+        ctx.strokeStyle = 'rgba(244, 183, 112, 0.32)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px + 0.5, py + 0.5, plateW - 1, plateH - 1);
+        const f1 = Math.round(Math.max(11, plateH * 0.24));
+        const f2 = Math.round(Math.max(13, plateH * 0.30));
+        ctx.font = `600 ${f1}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+        ctx.fillStyle = '#f4b770';
+        ctx.fillText(
+          `INSTANCE-1419 · ${spec.title.toUpperCase()} · VAR ${this.variant.toUpperCase()}`,
+          px + 14,
+          py + Math.round(plateH * 0.40)
+        );
+        ctx.font = `500 ${f2}px Georgia, serif`;
+        ctx.fillStyle = '#fff4e0';
+        const subLine = spec.supportsWalk
+          ? `${varSpec?.name ?? this.variant}  ·  ${filterLabel}  ·  ${moodLabel}  ·  ${this.humanityPct}% Warmth`
+          : `${varSpec?.name ?? this.variant}  ·  ${this.humanityPct}% Warmth`;
+        ctx.fillText(subLine, px + 14, py + Math.round(plateH * 0.78), plateW - 24);
+        triggerDownload(cvs.toDataURL('image/png'));
+      } catch {
+        triggerDownload(dataUrl);
+      }
+    };
+    img.onerror = () => triggerDownload(dataUrl);
+    img.src = dataUrl;
     this.showEchoToast({
-      tag: 'SNAPSHOT SAVED',
-      title: `${this.stageId} · ${this.variant.toUpperCase()}`,
-      whisper: 'Full-resolution PNG exported from the live renderer.',
+      tag: 'POSTCARD EXPORTED',
+      title: `${spec.title} · ${this.variant.toUpperCase()}`,
+      whisper: 'Full-resolution editorial PNG stamped with active recipe metadata.',
     });
   }
 

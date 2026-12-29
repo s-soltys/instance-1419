@@ -13,6 +13,7 @@ export type OverlayEffectKind =
   | 'overseer_harmonic_scope'
   | 'overseer_tesseract_halo'
   | 'overseer_orrery_rings'
+  | 'overseer_seam_interferometer'
   | 'sibling_quantum_ribbon'
   | 'sibling_light_cone'
   | 'sibling_gravitational_echo'
@@ -23,6 +24,7 @@ export type OverlayEffectKind =
   | 'sky_microlens_jwst'
   | 'sky_einstein_cross'
   | 'sky_astrolabe_constellations'
+  | 'sky_spectral_prism_scanner'
   | 'instrument_zeiss'
   | 'instrument_solar_brass'
   | 'instrument_zeiss_brass_arc'
@@ -223,6 +225,9 @@ export class OverlayEffectsCanvas {
       case 'overseer_orrery_rings':
         this.drawOverseerOrrery(c, w, h);
         break;
+      case 'overseer_seam_interferometer':
+        this.drawOverseerSeamInterferometer(c, w, h);
+        break;
       case 'sibling_quantum_ribbon':
         this.drawSiblingQuantumRibbon(c, w, h);
         break;
@@ -246,6 +251,9 @@ export class OverlayEffectsCanvas {
         break;
       case 'sky_astrolabe_constellations':
         this.drawSkyAstrolabe(c, w, h, dt);
+        break;
+      case 'sky_spectral_prism_scanner':
+        this.drawSkySpectralPrismScanner(c, w, h, dt);
         break;
       case 'instrument_zeiss':
       case 'instrument_solar_brass':
@@ -1181,6 +1189,172 @@ export class OverlayEffectsCanvas {
     }
 
     readout(c, `EPHEMERIS ORRERY · 41,802 YR · ${this.overseerPhaseLabel}`, 0, r * 0.96, w * 0.56);
+    c.restore();
+  }
+
+  private drawOverseerSeamInterferometer(c: CanvasRenderingContext2D, w: number, h: number): void {
+    // Mach-Zehnder horizon-seam interferometer & deep-time right-ascension dial framing the 3D Overseer on left
+    const t = this.elapsed;
+    const cx = w * 0.315;
+    const cy = h * 0.50;
+    const r = Math.min(w * 0.28, h * 0.40);
+    const voice = 1 + this.voiceLevel * 0.52;
+
+    c.save();
+    c.translate(cx, cy);
+    c.globalCompositeOperation = 'screen';
+
+    // Outer calibrated right-ascension bezel (24 hours + 72 fine marks)
+    c.strokeStyle = 'rgba(154, 218, 250, 0.30)';
+    c.lineWidth = 1;
+    strokeArc(c, r * 1.02);
+    c.strokeStyle = 'rgba(248, 206, 146, 0.22)';
+    strokeArc(c, r * 0.94);
+
+    for (let i = 0; i < 72; i++) {
+      const a = (i / 72) * TAU + t * 0.015;
+      const major = i % 3 === 0;
+      const r0 = r * (major ? 0.955 : 0.985);
+      const r1 = r * 1.02;
+      c.strokeStyle = major ? 'rgba(255, 214, 152, 0.52)' : 'rgba(148, 216, 250, 0.28)';
+      c.lineWidth = major ? 1.1 : 0.7;
+      c.beginPath();
+      c.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+      c.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+      c.stroke();
+    }
+
+    // Twin diagonal horizon-seam phase hairlines & Mach-Zehnder fringes breathing with Overseer speech
+    for (let k = 0; k < 5; k++) {
+      const shift = (k - 2) * (10 + 4 * Math.sin(t * 1.35 + k * 0.8)) * voice;
+      const alpha = (0.34 - Math.abs(k - 2) * 0.09) * Math.min(1.25, voice);
+      c.strokeStyle = k % 2 === 0
+        ? `rgba(146, 224, 255, ${alpha.toFixed(3)})`
+        : `rgba(255, 208, 138, ${alpha.toFixed(3)})`;
+      c.lineWidth = k === 2 ? 1.2 : 0.85;
+      c.beginPath();
+      c.moveTo(-r * 0.88, shift - r * 0.24);
+      c.quadraticCurveTo(0, shift * 0.35, r * 0.88, shift + r * 0.24);
+      c.stroke();
+    }
+
+    // Orbiting phase-lock vernier arc & pulsing lock bead
+    const lockAng = t * 0.28 - 0.6;
+    c.strokeStyle = 'rgba(255, 214, 146, 0.78)';
+    c.lineWidth = 2.0;
+    strokeArc(c, r * 1.02, lockAng - 0.16, lockAng + 0.16);
+    const bx = Math.cos(lockAng) * r * 1.02;
+    const by = Math.sin(lockAng) * r * 1.02;
+    const bg = c.createRadialGradient(bx, by, 0, bx, by, 14);
+    bg.addColorStop(0, 'rgba(255, 244, 216, 0.92)');
+    bg.addColorStop(0.5, 'rgba(136, 218, 255, 0.34)');
+    bg.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = bg;
+    c.beginPath();
+    c.arc(bx, by, 14, 0, TAU);
+    c.fill();
+
+    readout(c, `SEAM INTERFEROMETER · 41,802 YR · ${this.overseerPhaseLabel}`, 0, r * 1.12, w * 0.56);
+    c.restore();
+  }
+
+  private drawSkySpectralPrismScanner(
+    c: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    dt: number
+  ): void {
+    // Crisp Zeiss reticle baseline + cursor-tracking diffraction-grating spectral prism scanner
+    this.drawSkyReticle(c, w, h, 'sky_zeiss_brass_ticks');
+    const ease = 1 - Math.exp(-8 * dt);
+    this.smoothPtrX += (this.pointerX - this.smoothPtrX) * ease;
+    this.smoothPtrY += (this.pointerY - this.smoothPtrY) * ease;
+
+    const t = this.elapsed;
+    const fx = this.smoothPtrX * w;
+    const fy = this.smoothPtrY * h;
+    const r = Math.min(w, h) * 0.135;
+
+    c.save();
+    c.translate(fx, fy);
+    c.globalCompositeOperation = 'screen';
+
+    // Outer calibrated Zeiss prism collar & rotating blaze-grating crosshair
+    c.strokeStyle = 'rgba(154, 220, 252, 0.62)';
+    c.lineWidth = 1.15;
+    strokeArc(c, r);
+    c.strokeStyle = 'rgba(255, 214, 148, 0.38)';
+    c.lineWidth = 0.8;
+    strokeArc(c, r * 1.14, t * 0.2, t * 0.2 + 1.4);
+    strokeArc(c, r * 1.14, t * 0.2 + Math.PI, t * 0.2 + Math.PI + 1.4);
+
+    // Equilateral glass prism outline gently rotating inside reticle
+    c.save();
+    c.rotate(t * 0.14);
+    c.strokeStyle = 'rgba(232, 246, 255, 0.56)';
+    c.lineWidth = 1.0;
+    c.beginPath();
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * TAU - Math.PI / 2;
+      const px = Math.cos(a) * r * 0.42;
+      const py = Math.sin(a) * r * 0.42;
+      if (i === 0) c.moveTo(px, py);
+      else c.lineTo(px, py);
+    }
+    c.closePath();
+    c.stroke();
+    c.restore();
+
+    // Soft feathered optical dispersion wings fanning horizontally from the prism core
+    const wingLen = r * 1.85;
+    for (const dir of [-1, 1] as const) {
+      const wg = c.createLinearGradient(0, 0, dir * wingLen, 0);
+      wg.addColorStop(0, 'rgba(255, 244, 220, 0.34)');
+      wg.addColorStop(0.24, 'rgba(130, 186, 255, 0.26)');
+      wg.addColorStop(0.46, 'rgba(98, 232, 198, 0.22)');
+      wg.addColorStop(0.68, 'rgba(255, 206, 118, 0.22)');
+      wg.addColorStop(0.86, 'rgba(242, 102, 128, 0.14)');
+      wg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = wg;
+      c.beginPath();
+      c.moveTo(dir * r * 0.24, -4);
+      c.lineTo(dir * wingLen, -r * 0.22);
+      c.lineTo(dir * wingLen, r * 0.22);
+      c.lineTo(dir * r * 0.24, 4);
+      c.closePath();
+      c.fill();
+    }
+
+    // Continuous spectrograph bar beneath reticle with dark Fraunhofer absorption lines
+    const barW = Math.min(220, r * 2.35);
+    const barH = 9;
+    const bx = -barW * 0.5;
+    const by = r + 16;
+    const specG = c.createLinearGradient(bx, 0, bx + barW, 0);
+    specG.addColorStop(0.0, 'rgba(116, 86, 238, 0.85)');
+    specG.addColorStop(0.22, 'rgba(72, 168, 255, 0.88)');
+    specG.addColorStop(0.45, 'rgba(92, 234, 186, 0.88)');
+    specG.addColorStop(0.68, 'rgba(255, 214, 110, 0.90)');
+    specG.addColorStop(0.88, 'rgba(248, 108, 92, 0.86)');
+    specG.addColorStop(1.0, 'rgba(170, 56, 88, 0.72)');
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = 'rgba(6, 10, 18, 0.76)';
+    c.fillRect(bx - 3, by - 3, barW + 6, barH + 6);
+    c.fillStyle = specG;
+    c.fillRect(bx, by, barW, barH);
+
+    // Fraunhofer dark absorption lines (H-delta, H-gamma, H-beta, Na-D, H-alpha, 1420nm HI marker)
+    const lines = [0.11, 0.21, 0.36, 0.58, 0.78, 0.91];
+    c.fillStyle = 'rgba(4, 7, 14, 0.88)';
+    for (const f of lines) {
+      const lx = bx + barW * ((f + 0.015 * Math.sin(t * 0.6 + f * 9)) % 1);
+      c.fillRect(lx, by, 1.5, barH);
+    }
+    c.strokeStyle = 'rgba(186, 228, 248, 0.46)';
+    c.lineWidth = 0.8;
+    c.strokeRect(bx - 3, by - 3, barW + 6, barH + 6);
+
+    readout(c, 'SPECTRAL GRATING · 400 nm — 1420 nm HI', 0, by + barH + 15, barW + 40);
     c.restore();
   }
 

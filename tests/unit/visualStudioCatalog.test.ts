@@ -40,7 +40,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       totalVariants += stage.variants.length;
     }
 
-    expect(totalVariants).toBe(95);
+    expect(totalVariants).toBe(97);
   });
 
   it('exposes exactly 2 clean reference filters and 22 organic-psychedelic 3D filters', () => {
