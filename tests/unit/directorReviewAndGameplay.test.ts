@@ -41,6 +41,7 @@ import { HybridVariantMixer } from '../../src/studio/visual/HybridVariantMixer';
 import { ShiftWarmthArcModal, SHIFT_ARC_MILESTONES } from '../../src/studio/visual/ShiftWarmthArcModal';
 import { DreamSequenceDirector, DREAM_SEQUENCES } from '../../src/studio/visual/DreamSequenceDirector';
 import { StudioAudioLab } from '../../src/studio/visual/StudioAudioLab';
+import { VariantCompareBar } from '../../src/studio/visual/VariantCompareBar';
 
 describe('Director Feedback Store, Curated Game Variants & Playable Prototypes', () => {
   beforeEach(() => {
@@ -90,10 +91,10 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     expect(afterDel.freeformEntries).toHaveLength(0);
   });
 
-  it('validates all 9 curated Game Variants across both Visual Studio and Minigame Studio catalogs', () => {
-    expect(VISUAL_THEME_PACKS).toHaveLength(9);
+  it('validates all 10 curated Game Variants across both Visual Studio and Minigame Studio catalogs', () => {
+    expect(VISUAL_THEME_PACKS).toHaveLength(10);
     const decks = buildGuidedConceptDecks();
-    expect(decks).toHaveLength(9);
+    expect(decks).toHaveLength(10);
 
     for (const pack of VISUAL_THEME_PACKS) {
       expect(EERIE_FILTERS.some((f) => f.id === pack.dreamFilter)).toBe(true);
@@ -333,5 +334,27 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     audioLab.playCue('prune_dissolve');
     audioLab.hide();
     audioLab.dispose();
+
+    // 7. VariantCompareBar (Live A/B Duel)
+    let duelCalls = 0;
+    let savedWinners = 0;
+    const duel = new VariantCompareBar({
+      onApplyPackAspect: () => { duelCalls += 1; },
+      getCurrentDeepLink: () => '?visualstudio=1&stage=dream_hub',
+      onFeedbackSaved: () => { savedWinners += 1; },
+    });
+    expect(duel.isOpen()).toBe(false);
+    duel.show('hybrid_0xa', 'veiled_vigil_robed', 'dream_hub');
+    expect(duel.isOpen()).toBe(true);
+    expect(duel.getSide()).toBe('a');
+    duel.flip();
+    expect(duel.getSide()).toBe('b');
+    expect(duelCalls).toBeGreaterThanOrEqual(2);
+    document.querySelector<HTMLButtonElement>('[data-vc-win="b"]')?.click();
+    expect(savedWinners).toBe(1);
+    expect(countDirectorFeedback().freeform).toBeGreaterThanOrEqual(1);
+    duel.hide();
+    expect(duel.isOpen()).toBe(false);
+    duel.dispose();
   });
 });

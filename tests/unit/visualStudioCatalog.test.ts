@@ -84,7 +84,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       'shimmer_refraction_bloom',
     ]);
     expect(OVERSEER_PHASES).toHaveLength(7);
-    expect(CINEMA_TOUR_CHAPTERS).toHaveLength(24);
+    expect(CINEMA_TOUR_CHAPTERS).toHaveLength(30);
     expect(DREAM_PRISM_MODES).toHaveLength(14);
     for (const f of psy) {
       expect(f.swatch).toHaveLength(2);
@@ -187,7 +187,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       warmth: 28,
     });
 
-    expect(TRIPPY_LAB_RECIPES).toHaveLength(72);
+    expect(TRIPPY_LAB_RECIPES).toHaveLength(76);
     expect(DREAM_ATMOSPHERE_FX).toHaveLength(22);
     expect(DREAM_LIGHT_MOODS).toHaveLength(6);
     expect(QUAD_MATRIX_SETS).toHaveLength(9);

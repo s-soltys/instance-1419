@@ -8,7 +8,7 @@ import type { DreamLightMoodId, DreamPrismFoldMode, EerieFilterId, StageId, Vari
 export type VisualThemePackId =
   | 'hybrid_0xa' | 'dune_monumental' | 'three_sun_syzygy'
   | 'dimensional_foil' | 'solaris_tesseract' | 'palomar_nocturne'
-  | 'arrival_ink_monolith' | 'relativistic_horizon' | 'veiled_vigil_robed';
+  | 'arrival_ink_monolith' | 'relativistic_horizon' | 'veiled_vigil_robed' | 'hyperion_chrono_jade';
 
 export type ThemePackDreamBiomeId =
   | DreamBiomeId
@@ -76,7 +76,7 @@ export interface VisualThemePack {
   minigamePack: MinigamePackPreset;
 }
 
-/** Nine cohesive full-game visual direction packs spanning grounded Zeiss optics, mythic sci-fi cinema, and veiled robed memory dreams. */
+/** Ten cohesive full-game visual direction packs spanning grounded Zeiss optics, mythic sci-fi cinema, veiled robed dreams, and inverse-entropy jade horology. */
 export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
   {
     id: 'hybrid_0xa',
@@ -335,6 +335,35 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
       alchemyB: 'eclipse_corona', alchemyBlend: 0.28,
       backdrop: 'robed_vigil_sanctum', gameplayMode: 'anomaly_bleed_rush',
       summary: 'Nocturnal star-memory 3D sphere inside Robed Vigil Sanctum + Vigil Shrine Bezel + Shift-5 Anomaly Bleed Surge!',
+    },
+  },
+  {
+    id: 'hyperion_chrono_jade',
+    badge: 'V10',
+    name: 'Chronos Jade & Reverse Entropy',
+    shortName: 'Chronos Jade',
+    tagline: 'Canted emerald-jade temporal obelisks, upward-falling golden sand rivers, and engraved celestial sundials.',
+    inspiration: 'Inverse-entropy time tombs · cloisonné emerald & gilt astronomical horology',
+    swatch: ['#28c88c', '#f2b852'],
+    warmth: 84,
+    zeissTint: 0.42,
+    lightMood: 'default',
+    dreamBiome: 'chrono_jade_obelisks',
+    dreamFilter: 'cloisonne_enamel',
+    dreamAtmosphere: 'chrono_sand_vortex',
+    cosmicSubject: 'celestial_astrolabe',
+    spectralMode: 'biolum_abyss',
+    overlay: 'sky_astrolabe_constellations',
+    lens: 0,
+    stagePicks: {
+      title: 'f', overseer_briefing: 'f', sky_optics: 'f',
+      dialogue_sibling: 'e', dialogue_dream: 'g', dream_hub: 'aa', dream_pilgrimage: 'aa', hibernation_instruments: 'g',
+    },
+    minigamePack: {
+      sampleId: 'pulsar_echo', choice: 'b', shell: 'dune_brass_astrolabe', grade: 'kintsugi_gold',
+      alchemyB: 'opaline_caustics', alchemyBlend: 0.36,
+      backdrop: 'spacetime_well', gameplayMode: 'harmonic_cascade',
+      summary: 'Pulsar timing rings in Kintsugi-Opal optics + Singing Dune Brass Astrolabe + 5-Overtone Harmonic Cascade!',
     },
   },
 ] as const;
