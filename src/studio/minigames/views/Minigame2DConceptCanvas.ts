@@ -8,13 +8,15 @@ export interface Concept2DLabels {
   tuneBLabel: string;
 }
 
-export type Plate2DThemeId = 'obsidian' | 'palomar' | 'parchment' | 'solaris';
+export type Plate2DThemeId = 'obsidian' | 'palomar' | 'parchment' | 'solaris' | 'chiaroscuro' | 'sophon_cyan';
 
 const PLATE_THEMES: ReadonlyArray<{ id: Plate2DThemeId; label: string; bg0: string; bg1: string; grid: string; accent: string; second: string }> = [
   { id: 'obsidian', label: 'Obsidian Darkroom', bg0: '#101522', bg1: '#03050a', grid: 'rgba(160, 200, 235, 0.08)', accent: '#f4bd78', second: '#78e6c8' },
   { id: 'palomar', label: 'Palomar Prussian', bg0: '#0a2042', bg1: '#030a18', grid: 'rgba(130, 212, 255, 0.12)', accent: '#9ae2ff', second: '#e8f6ff' },
   { id: 'parchment', label: 'Bronze Folio', bg0: '#1d140c', bg1: '#090604', grid: 'rgba(244, 189, 120, 0.11)', accent: '#ffcb80', second: '#e08e52' },
   { id: 'solaris', label: 'Solaris Opal', bg0: '#0b1c24', bg1: '#04090f', grid: 'rgba(114, 238, 212, 0.11)', accent: '#62f0d4', second: '#e298ff' },
+  { id: 'chiaroscuro', label: 'Candle Chiaroscuro', bg0: '#1b1116', bg1: '#050307', grid: 'rgba(242, 178, 108, 0.09)', accent: '#f6b96d', second: '#d7849c' },
+  { id: 'sophon_cyan', label: 'Unfolded Circuit', bg0: '#06182c', bg1: '#020710', grid: 'rgba(72, 224, 255, 0.14)', accent: '#4ce8ff', second: '#f4c474' },
 ];
 
 const LABELS_BY_ID: Record<string, Concept2DLabels> = {
@@ -98,7 +100,7 @@ export class Minigame2DConceptCanvas {
     this.themeBtn.className = 'mgs-choice-btn';
     this.themeBtn.style.cssText = 'position:absolute;right:22px;top:94px;z-index:5;font-size:10px;padding:4px 8px';
     this.themeBtn.textContent = `🎨 Plate: ${PLATE_THEMES[0].label}`;
-    this.themeBtn.title = 'Cycle 4 archival 2D illustration paper/ink themes';
+    this.themeBtn.title = 'Cycle 6 archival 2D illustration paper/ink themes';
     this.themeBtn.onclick = () => {
       this.themeIdx = (this.themeIdx + 1) % PLATE_THEMES.length;
       this.themeBtn.textContent = `🎨 Plate: ${PLATE_THEMES[this.themeIdx].label}`;

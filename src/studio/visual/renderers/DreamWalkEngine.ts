@@ -103,6 +103,8 @@ const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
   prismatic_shimmer_glade: 29,
   robed_vigil_procession: 30,
   veiled_choir_amphitheater: 31,
+  mirror_hall_robed_endless: 32,
+  robed_dunes_monolith_pilgrimage: 33,
 };
 
 interface LightMoodOverride {

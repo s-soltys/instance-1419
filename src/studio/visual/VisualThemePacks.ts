@@ -360,10 +360,10 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
       dialogue_sibling: 'e', dialogue_dream: 'g', dream_hub: 'aa', dream_pilgrimage: 'aa', hibernation_instruments: 'g',
     },
     minigamePack: {
-      sampleId: 'pulsar_echo', choice: 'b', shell: 'dune_brass_astrolabe', grade: 'kintsugi_gold',
+      sampleId: 'pulsar_echo', choice: 'b', shell: 'chrono_jade_sundial', grade: 'kintsugi_gold',
       alchemyB: 'opaline_caustics', alchemyBlend: 0.36,
       backdrop: 'spacetime_well', gameplayMode: 'harmonic_cascade',
-      summary: 'Pulsar timing rings in Kintsugi-Opal optics + Singing Dune Brass Astrolabe + 5-Overtone Harmonic Cascade!',
+      summary: 'Pulsar timing rings in Kintsugi-Opal optics + Chronos Jade Sundial bezel + 5-Overtone Harmonic Cascade!',
     },
   },
 ] as const;

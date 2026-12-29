@@ -63,6 +63,7 @@ import { ShiftWarmthArcModal } from './ShiftWarmthArcModal';
 import { DreamSequenceDirector, type DreamSequenceId } from './DreamSequenceDirector';
 import { StudioAudioLab } from './StudioAudioLab';
 import { VariantCompareBar } from './VariantCompareBar';
+import { CryoDriftLab } from './CryoDriftLab';
 import { renderStageOverlayHtml, type PreviewPersonaId } from './renderers/DialoguePreviewHtml';
 
 const PERSONA_POSTURES: Record<PreviewPersonaId, string[]> = {
@@ -172,6 +173,7 @@ export class VisualStudioApp {
   private dreamSequences!: DreamSequenceDirector;
   private audioLab!: StudioAudioLab;
   private variantDuel!: VariantCompareBar;
+  private cryoDrift!: CryoDriftLab;
   private guidedControlsOpen = false;
   private feedbackCount = 0;
   private readonly onKeyDownBound = (e: KeyboardEvent) => this.handleKeyDown(e);
@@ -559,6 +561,16 @@ export class VisualStudioApp {
       },
       onVisibilityChange: () => this.renderChrome(),
     });
+    this.cryoDrift = new CryoDriftLab(this.root, {
+      onSetWarmthPct: (pct) => {
+        this.humanityPct = pct;
+        this.walkEngine?.setWarmth(pct);
+        this.overlayFx.setWarmth(pct);
+        this.audioLab?.setWarmthPct(pct);
+        this.renderStageOverlay();
+      },
+      onActiveChange: () => this.renderControlsRail(),
+    });
 
     this.restoreHudBtn.addEventListener('click', () => this.toggleHud(false));
     const stopTouchWalk = () => this.walkEngine?.setTouchWalk(false);
@@ -809,6 +821,7 @@ export class VisualStudioApp {
       setDreamGameplayMode: (mode: DreamGameplayModeId) => { this.dreamGameplay.setMode(mode); this.renderControlsRail(); },
       setDialogueDensity: (density: DialogueDensityId) => { this.dialogueLab.setDensity(density); this.renderControlsRail(); },
       setSkyGameplayActive: (active: boolean) => { this.skyGameplay.setActive(active); this.renderControlsRail(); },
+      setCryoDriftActive: (active: boolean) => { this.cryoDrift.setActive(active); this.renderControlsRail(); },
       setRobedFiguresVisible: (visible: boolean) => {
         this.robedFiguresVisible = visible;
         this.walkEngine?.setRobedFiguresVisible(visible);
@@ -958,6 +971,7 @@ export class VisualStudioApp {
     this.cosmic?.setActive(false);
     this.walkEngine?.setActive(false);
     if (this.stageId !== 'sky_optics') this.skyGameplay?.setActive(false);
+    if (this.stageId !== 'hibernation_instruments') this.cryoDrift?.setActive(false);
     this.overlayFx.setKind('none');
     this.landmarkBadgeEl.classList.remove('is-visible');
   }
@@ -1312,7 +1326,11 @@ export class VisualStudioApp {
                                                         ? 'robed_vigil_procession'
                                                         : v === 'ad'
                                                           ? 'veiled_choir_amphitheater'
-                                                          : null;
+                                                          : v === 'ae'
+                                                            ? 'mirror_hall_robed_endless'
+                                                            : v === 'af'
+                                                              ? 'robed_dunes_monolith_pilgrimage'
+                                                              : null;
     const extra = sharedBiome();
     if (stageId === 'dream_hub') {
       const biome: DreamBiomeId =
@@ -1513,7 +1531,7 @@ export class VisualStudioApp {
       <button class="vs-dock-btn is-opus-btn ${this.variantDuel?.isOpen() ? 'is-active' : ''}" data-act="variant-duel" type="button" title="Live A/B Full-Game Variant Duel — flip [Space] &amp; log winners directly to Feedback">⚔ DUEL</button>
       <button class="vs-dock-btn is-opus-btn" data-act="hybrid-mixer" type="button" title="Cherry-pick &amp; combine elements across all variants into a custom hybrid blueprint">⚗ MIX</button>
       <button class="vs-dock-btn ${this.shiftArcModal?.isOpen() ? 'is-active' : ''}" data-act="shift-arc" type="button" title="Audition the 2-hour Permanent Pruning Warmth Arc (90% → 72% → 54% → 36% → 18%) live">⧖ ARC</button>
-      <button class="vs-dock-btn is-opus-btn ${this.dreamSequences?.isMenuOpen() || this.dreamSequences?.isPlaying() ? 'is-active' : ''}" data-act="dream-sequences" type="button" title="Watch 6 choreographed real-time 3D Dream Sequences with robed silhouettes &amp; live pruning">🎞️ SEQUENCES</button>
+      <button class="vs-dock-btn is-opus-btn ${this.dreamSequences?.isMenuOpen() || this.dreamSequences?.isPlaying() ? 'is-active' : ''}" data-act="dream-sequences" type="button" title="Watch 8 choreographed real-time 3D Dream Sequences with robed silhouettes &amp; live pruning">🎞️ SEQUENCES</button>
       <button class="vs-dock-btn ${this.transitionLab?.isMenuOpen() || this.transitionLab?.isPlaying() ? 'is-active' : ''}" data-act="transitions" type="button" title="Audition 6 live animated game-loop screen transitions">✦ SEAMS</button>
       <button class="vs-dock-btn is-opus-btn ${this.guidedTour?.isOpen() ? 'is-active' : ''}" data-act="guided-review" type="button" title="Step-by-step review of all 10 Curated Game Variants across every aspect">✦ GUIDED</button>
       <button class="vs-dock-btn ${this.feedbackCount > 0 ? 'is-picked' : ''}" data-act="feedback-drawer" type="button" title="Log freeform feedback on the exact current state &amp; export full review (Shift+F)">📝 FEEDBACK (${this.feedbackCount})</button>
@@ -1768,6 +1786,16 @@ export class VisualStudioApp {
         <div class="vs-control-row">
           <span class="vs-control-label">Sky Gameplay</span>
           <button class="vs-chip is-compare ${huntOn ? 'is-active' : ''}" data-act="toggle-sky-hunt" type="button" title="Playable Deep-Sky Anomaly Hunt: pan Zeiss reticle, tune spectral band [1]/[2]/[3], hold Click or [Space] to lock 3 anomalies">${huntOn ? '🔭 Sky Hunt ON' : '🔭 Play Sky Hunt'}</button>
+        </div>
+      `);
+    }
+
+    if (this.stageId === 'hibernation_instruments') {
+      const cryoOn = Boolean(this.cryoDrift?.isActive());
+      rows.push(`
+        <div class="vs-control-row">
+          <span class="vs-control-label">Cryo Coda</span>
+          <button class="vs-chip is-compare ${cryoOn ? 'is-active' : ''}" data-act="toggle-cryo-drift" type="button" title="Audition the 5-Year Cryo Hibernation &amp; Permanent Pruning Shift Cycle live (hold Space or click Engage)">${cryoOn ? '❄ 5-Year Cryo ON' : '❄ Audition 5-Year Sleep'}</button>
         </div>
       `);
     }
@@ -2113,6 +2141,12 @@ export class VisualStudioApp {
 
     this.controlsRailEl.querySelector('[data-act="toggle-sky-hunt"]')?.addEventListener('click', () => {
       this.skyGameplay?.toggle();
+      this.renderControlsRail();
+    });
+
+    this.controlsRailEl.querySelector('[data-act="toggle-cryo-drift"]')?.addEventListener('click', () => {
+      this.cryoDrift?.setWarmthPct(this.humanityPct);
+      this.cryoDrift?.toggle();
       this.renderControlsRail();
     });
 
@@ -3229,6 +3263,7 @@ export class VisualStudioApp {
     this.dreamSequences.dispose();
     this.audioLab.dispose();
     this.variantDuel.dispose();
+    this.cryoDrift.dispose();
     this.overlayFx.dispose();
     this.ambience.dispose();
     const w = window as unknown as Record<string, unknown>;

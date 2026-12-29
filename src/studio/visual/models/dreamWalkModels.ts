@@ -14,6 +14,7 @@ import { monolithAtmosphere } from './dreamBiomesMonolith';
 import { arrivalAtmosphere } from './dreamBiomesArrival';
 import { hyperAtmosphere } from './dreamBiomesHyper';
 import { silhouetteAtmosphere } from './dreamBiomesSilhouettes';
+import { surrealRobedAtmosphere } from './dreamBiomesSurrealRobed';
 import { buildAmbientSceneRobedFigures } from './dreamRobedFigures';
 
 export type DreamBiomeId =
@@ -48,7 +49,9 @@ export type DreamBiomeId =
   | 'chrono_jade_obelisks'
   | 'prismatic_shimmer_glade'
   | 'robed_vigil_procession'
-  | 'veiled_choir_amphitheater';
+  | 'veiled_choir_amphitheater'
+  | 'mirror_hall_robed_endless'
+  | 'robed_dunes_monolith_pilgrimage';
 export type DreamLayoutMode = 'pilgrimage_kitchen' | 'pilgrimage_mirror' | 'pilgrimage_threshold' | 'open_hub';
 export type DreamLandmarkId = 'spawn' | 'kitchen' | 'mirror' | 'bedside' | 'threshold';
 export interface DreamLandmarkPoint {
@@ -283,7 +286,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   const archive=biome==='archive_nebula', extra=extraDreamAtmosphere(biome,hub);
   const dreamlike=dreamlikeAtmosphere(biome,hub) ?? etherealAtmosphere(biome,hub) ?? celestialAtmosphere(biome,hub)
     ?? mythicAtmosphere(biome,hub) ?? scifiAtmosphere(biome,hub) ?? monolithAtmosphere(biome,hub)
-    ?? arrivalAtmosphere(biome,hub) ?? hyperAtmosphere(biome,hub) ?? silhouetteAtmosphere(biome,hub);
+    ?? arrivalAtmosphere(biome,hub) ?? hyperAtmosphere(biome,hub) ?? silhouetteAtmosphere(biome,hub) ?? surrealRobedAtmosphere(biome,hub);
   const themed=cosmicAtmosphere(biome,hub) ?? dreamlike;
   const atmosphere=archive?archiveAtmosphere(hub):extra ?? themed;
   const fogConfig:DreamEnvironmentFogConfig=atmosphere?atmosphere.fog:mist?{
@@ -1270,7 +1273,10 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   batch(world);
   const ambientFigures = buildAmbientSceneRobedFigures(
     layout,
-    biome === 'robed_vigil_procession' || biome === 'veiled_choir_amphitheater'
+    biome === 'robed_vigil_procession'
+      || biome === 'veiled_choir_amphitheater'
+      || biome === 'mirror_hall_robed_endless'
+      || biome === 'robed_dunes_monolith_pilgrimage'
   );
   root.add(ambientFigures.root);
   let pruned=false, lastTime=0;

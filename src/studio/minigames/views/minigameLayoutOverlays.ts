@@ -1,4 +1,5 @@
 import type { MinigameLayoutShellId } from './minigameViewCatalog';
+import { drawExtraShellOverlay } from './minigameLayoutOverlaysExtra';
 
 const TAU = Math.PI * 2;
 
@@ -471,5 +472,8 @@ export function drawExtendedLayoutOverlay(c: CanvasRenderingContext2D, s: Extend
     c.lineWidth = 2.6;
     c.beginPath(); c.arc(0, 0, r + 5, -Math.PI * 0.5, -Math.PI * 0.5 + TAU * prog); c.stroke();
     c.restore();
+    return;
   }
+
+  drawExtraShellOverlay(c, s);
 }

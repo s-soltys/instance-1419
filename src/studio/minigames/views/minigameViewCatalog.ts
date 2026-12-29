@@ -18,7 +18,9 @@ export type MinigameLayoutShellId =
   | 'monolith_slit'
   | 'foil_blueprint'
   | 'robed_vigil_shrine'
-  | 'dune_brass_astrolabe';
+  | 'dune_brass_astrolabe'
+  | 'chrono_jade_sundial'
+  | 'celestial_gold_folio';
 
 export type MinigameOpticalGradeId =
   | 'zeiss'
@@ -209,6 +211,18 @@ export const MINIGAME_LAYOUT_SHELLS: readonly MinigameLayoutShellSpec[] = [
     badge: 'L17',
     label: 'Singing Dune Brass Astrolabe',
     shortDesc: 'Engraved desert-bronze horizon meridian arcs, rotating solar-eclipse sighting rings & drifting golden spice ticks.',
+  },
+  {
+    id: 'chrono_jade_sundial',
+    badge: 'L18',
+    label: 'Chronos Jade Sundial',
+    shortDesc: 'Canted emerald-jade & gilt astronomical sundial arcs with upward-drifting golden sand motes framing the live instrument.',
+  },
+  {
+    id: 'celestial_gold_folio',
+    badge: 'L19',
+    label: 'Illuminated Celestial Folio',
+    shortDesc: 'Museum gold-leaf astronomical folio corners, compass-rose cartouche ticks, and midnight vellum framing around the live instrument.',
   },
 ];
 

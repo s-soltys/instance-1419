@@ -42,6 +42,7 @@ import { ShiftWarmthArcModal, SHIFT_ARC_MILESTONES } from '../../src/studio/visu
 import { DreamSequenceDirector, DREAM_SEQUENCES } from '../../src/studio/visual/DreamSequenceDirector';
 import { StudioAudioLab } from '../../src/studio/visual/StudioAudioLab';
 import { VariantCompareBar } from '../../src/studio/visual/VariantCompareBar';
+import { CryoDriftLab } from '../../src/studio/visual/CryoDriftLab';
 
 describe('Director Feedback Store, Curated Game Variants & Playable Prototypes', () => {
   beforeEach(() => {
@@ -304,7 +305,7 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     arc.dispose();
 
     // 6. DreamSequenceDirector & StudioAudioLab
-    expect(DREAM_SEQUENCES).toHaveLength(6);
+    expect(DREAM_SEQUENCES).toHaveLength(8);
     const seqHost = document.createElement('div');
     document.body.appendChild(seqHost);
     const seqDir = new DreamSequenceDirector(seqHost, {
@@ -356,5 +357,17 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     duel.hide();
     expect(duel.isOpen()).toBe(false);
     duel.dispose();
+
+    // 8. CryoDriftLab (Playable 5-Year Cryo Hibernation Coda)
+    const cryoHost = document.createElement('div');
+    document.body.appendChild(cryoHost);
+    const cryo = new CryoDriftLab(cryoHost);
+    expect(cryo.isActive()).toBe(false);
+    expect(cryo.toggle()).toBe(true);
+    cryo.setWarmthPct(54);
+    cryo.setActive(false);
+    expect(cryo.isActive()).toBe(false);
+    cryo.dispose();
+    cryoHost.remove();
   });
 });

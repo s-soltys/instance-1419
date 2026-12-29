@@ -364,20 +364,7 @@
   display: none;
 }
 
-.mgs-stage-frame[data-layout-shell='brass_ocular'] .mgs-shell-overlay,
-.mgs-stage-frame[data-layout-shell='blueprint_plate'] .mgs-shell-overlay,
-.mgs-stage-frame[data-layout-shell='gimbal_3d'] .mgs-shell-overlay,
-.mgs-stage-frame[data-layout-shell='telemetry_arc'] .mgs-shell-overlay,
-.mgs-stage-frame[data-layout-shell='museum_plinth'] .mgs-shell-overlay,
-.mgs-stage-frame[data-layout-shell='dream_bleed'] .mgs-shell-overlay,
-.mgs-stage-frame[data-layout-shell='astrolabe_ring'] .mgs-shell-overlay,
-.mgs-stage-frame[data-layout-shell='dual_band_monitor'] .mgs-shell-overlay,
-.mgs-stage-frame[data-layout-shell='stereo_anaglyph'] .mgs-shell-overlay,
-.mgs-stage-frame[data-layout-shell='rotary_console'] .mgs-shell-overlay,
-.mgs-stage-frame[data-layout-shell='polar_radar'] .mgs-shell-overlay,
-.mgs-stage-frame[data-layout-shell='synesthesia_ring'] .mgs-shell-overlay,
-.mgs-stage-frame[data-layout-shell='monolith_slit'] .mgs-shell-overlay,
-.mgs-stage-frame[data-layout-shell='foil_blueprint'] .mgs-shell-overlay {
+.mgs-stage-frame[data-layout-shell]:not([data-layout-shell='fullbleed']):not([data-layout-shell='split_console']) .mgs-shell-overlay {
   display: block;
 }
 

@@ -4,7 +4,7 @@ import type { DreamBiomeId, DreamEnvironmentFogConfig } from './dreamWalkModels'
 
 type Workshop = Parameters<typeof buildExtraBiome>[1];
 type Site = [x: number, z: number, yaw: number];
-const { PI, sin, cos, abs } = Math;
+const { PI, sin, cos } = Math;
 const TAU = PI * 2;
 const SIDES = [-1, 1];
 const INST = 'p=(instanceMatrix*vec4(p,1.)).xyz;';
@@ -14,126 +14,181 @@ const PAL = `
   vec3 gilt=mix(vec3(.44,.76,1.),vec3(1.,.60,.18),heat);
   vec3 pearl=mix(vec3(.78,.94,1.),vec3(1.,.88,.66),heat);`;
 
-const DUNE_SKY = `
-  vec3 ochre=mix(vec3(.16,.30,.58),vec3(.96,.46,.14),heat);
-  vec3 dusk=mix(vec3(.02,.04,.12),vec3(.14,.05,.02),heat);
-  vec2 wind=vec2(d.x*2.4+t*.014,y*14.)+n(dome*5.5)*.6;
-  float sandCloud=smoothstep(.32,.86,.65*n(wind)+.35*n(wind*2.8));
-  vec3 c=mix(dusk,ochre,exp(-y*3.4)*(.68+.42*sandCloud))+gilt*.62*exp(-y*11.);
-  vec3 sunDir=normalize(vec3(-.14,.26,-1.));
-  float sr=length(d-sunDir), sLimb=abs(sr-.162);
-  vec3 haloCol=mix(vec3(.52,.82,1.),vec3(1.,.58,.18),heat);
-  c+=haloCol*(.88*exp(-sr*4.2)+.95*exp(-sLimb*28.));
-  float disk=smoothstep(.159,.165,sr);
-  vec3 core=mix(vec3(.08,.12,.22),vec3(.24,.09,.03),heat)+pearl*1.4*exp(-sLimb*95.);
-  c=mix(core,c,disk)+pearl*1.65*exp(-sLimb*240.);
-  vec3 moonDir=normalize(vec3(.34,.44,-.86));
-  float mr=length(d-moonDir);
-  c=mix(mix(vec3(.04,.07,.16),vec3(.32,.18,.12),heat)+pearl*.9*smoothstep(.046,.056,length(d-moonDir+vec3(-.014,.008,0.))),c,smoothstep(.048,.051,mr));`;
+const stars = `
+  vec2 grid=dome*145., cell=floor(grid);
+  vec2 delta=fract(grid)-.19-.62*vec2(hash(cell-7.),hash(cell+42.));
+  float starlight=smoothstep(.86,1.,hash(cell))*exp(-dot(delta,delta)*83.);`;
 
-const TRISOL_SKY = `
-  vec3 c=vec3(.008,.012,.038)+mix(vec3(.08,.16,.38),vec3(.24,.10,.16),heat)*exp(-y*4.2);
-  vec3 s1=normalize(vec3(-.26+.11*sin(t*.12),.34+.06*cos(t*.09),-.92));
-  vec3 s2=normalize(vec3(.24+.09*cos(t*.15),.28+.08*sin(t*.13),-.94));
-  vec3 s3=normalize(vec3(.02+.16*sin(t*.08+1.8),.46+.07*cos(t*.11),-.88));
-  float r1=length(d-s1), r2=length(d-s2), r3=length(d-s3);
-  vec3 col1=mix(vec3(.78,.94,1.),vec3(1.,.86,.56),heat);
-  vec3 col2=mix(vec3(.42,.66,1.),vec3(1.,.28,.14),heat);
-  vec3 col3=vec3(.46,.82,1.);
-  c+=col1*(.85*exp(-r1*7.5)+1.9*exp(-r1*42.)+2.2*(1.-smoothstep(.042,.047,r1)));
-  c+=col2*(.72*exp(-r2*8.2)+1.6*exp(-r2*48.)+2.0*(1.-smoothstep(.032,.036,r2)));
-  c+=col3*(.64*exp(-r3*9.0)+1.5*exp(-r3*54.)+1.9*(1.-smoothstep(.026,.030,r3)));
-  float syz=exp(-abs(d.y-.34)*16.)*.32;
-  c+=mix(col3,col1,.5)*syz;
-  vec2 sg=dome*112., sc=floor(sg), sq=fract(sg)-.5;
-  c+=pearl*smoothstep(.935,1.,hash(sc))*exp(-dot(sq,sq)*96.)*1.2;`;
+// Tilt the equatorial dust belts in a tangent plane. The occulting body cuts
+// the far arc, leaving the foreground filaments lit against the umbra.
+const basin = `
+  vec3 ember=mix(vec3(.24,.56,.98),vec3(1.,.31,.052),heat);
+  vec3 night=mix(vec3(.011,.026,.097),vec3(.044,.018,.062),heat);
+  vec3 pole=normalize(vec3(-.058,.312,-1.));
+  vec3 east=normalize(cross(pole,vec3(0,1,0)));
+  vec2 q=mat2(.966,-.259,.259,.966)*vec2(dot(d,east),dot(d,cross(east,pole)))/max(.1,dot(d,pole));
+  float r=length(q), edge=abs(r-.184), mu=dot(d,pole);
+  vec3 extinction=exp(-mix(vec3(.12,.22,.46),vec3(.075,.24,.63),heat)/(y+.072));
+  vec3 c=night+extinction*(.52+.48*mu*mu)*exp(-4.3*y)+ember*exp(-6.*y);
+  float az=bearingAngle(q), rays=.74+.26*n(q*53.+t*.04);
+  c+=mix(ember,gilt,.32)*(.35*exp(-r*3.)+rays*exp(-edge*18.));
+  float crescent=1.-smoothstep(.187,.19,length(q-vec2(.009,.004)));
+  float latitude=q.y*36.-sqrt(max(0.,.034-r*r))*6.;
+  vec3 bronze=night*.55+ember*(.09+.13*n(vec2(2.*q.x,latitude)))*smoothstep(-.16,.19,q.x);
+  bronze+=gilt*(.43+.28*cos(az))*exp(-edge*36.);
+  c=mix(bronze,c+pearl*3.2*crescent,smoothstep(.182,.185,r))+pearl*exp(-edge*355.)*2.7;
+  float orbit=length(q*vec2(1.,5.7));
+  float bands=smoothstep(.222,.248,orbit)*(1.-smoothstep(.372,.38,orbit));
+  bands*=smoothstep(.004,.01,abs(orbit-.315))*(.48+.29*sin(orbit*307.)+.21*sin(orbit*498.));
+  float wire=exp(-abs(orbit-.402)*192.)+.65*exp(-abs(orbit-.216)*233.);
+  c+=max(step(q.y,0.),step(.184,r))*(gilt*bands+pearl*wire)*(1.11+.43*cos(az));
+  vec3 moon=d-normalize(vec3(.223,.499,-1.));
+  float limb=smoothstep(.034,.036,length(moon+vec3(-.011,-.006,0.)));
+  c=mix(night+pearl*limb*1.8,c,smoothstep(.033,.036,length(moon)));
+  vec2 wind=vec2(4.*d.x+1.6*d.z-.024*t,28.*y);
+  wind.y+=n(dome*8.)*1.7+n(wind*.67);
+  float plume=.48*n(wind)+.32*n(wind*2.6)+.2*n(wind*6.2+vec2(t*.06,0.));
+  float veil=smoothstep(.28,.78,plume)*exp(-4.2*y);
+  float mirror=cameraPosition.y<0.?1.:0.;
+  c=mix(c,ember+gilt*plume,veil*(.84-.68*mirror)*(.34+.66*smoothstep(.15,.23,r)));
+  c+=pearl*(.35+mirror*.16)*exp(-y*10.);`;
 
-const SOPHON_SKY = `
-  vec3 c=vec3(.004,.008,.028)+mix(vec3(.05,.15,.34),vec3(.12,.08,.22),heat)*exp(-y*3.8);
-  float a=bearingAngle(d.xz)+t*.022;
-  float rad=length(dome);
-  float ring1=exp(-abs(fract(rad*9.5-t*.03)-.5)*48.);
-  float ring2=exp(-abs(fract(rad*24.+t*.02)-.5)*64.)*.45;
-  float spokes=exp(-abs(sin(a*18.))*36.)*smoothstep(.12,.85,rad);
-  float micro=exp(-abs(sin(a*72.+floor(rad*14.)*.7))*44.)*.52;
-  float node=smoothstep(.88,1.,hash(floor(vec2(a*18./6.283,rad*14.))))*ring1;
-  vec3 traceCol=mix(vec3(.26,.82,1.),gilt,.5+.5*sin(rad*16.-t*.6));
-  c+=traceCol*(ring1*.62+ring2*.38+spokes*.42+micro*.28)*smoothstep(.02,.28,y);
-  c+=pearl*node*1.6;
-  float eyeR=abs(rad-.34);
-  c+=pearl*(1.5*exp(-eyeR*180.)+.45*exp(-eyeR*26.));`;
+// Shared ephemeris for the three discs and their images in polished metal.
+const suns = `
+  vec3 axes[3]=vec3[3](normalize(vec3(-.19+.078*sin(t*.11),.245+.065*cos(t*.13),-1.)),
+    normalize(vec3(.199+.083*cos(t*.091),.236+.073*sin(t*.14),-1.)),
+    normalize(vec3(.037+.12*sin(t*.079),.413+.05*cos(t*.09),-1.)));
+  vec3 light[3]=vec3[3](mix(pearl,gilt,.53),mix(vec3(.28,.69,1.),vec3(1.,.069,.012),heat),vec3(.073,.29,1.));`;
+const flats = `${stars}${suns}
+  vec3 c=vec3(.004,.006,.026)+mix(vec3(.048,.15,.38),vec3(.32,.08,.105),heat)*exp(-y*5.);
+  c+=pearl*starlight*1.5;
+  float sum=0.;
+  for(int j=0;j<3;j++){
+    float f=float(j), radius=.069-.014*f;
+    vec3 off=d-axes[j];
+    float r=length(off), u=r/radius, a=bearingAngle(off.xy);
+    float limb=sqrt(max(0.,1.-u*u));
+    float granules=n(off.xy*112.+vec2(.08*t,f*33.));
+    float fire=.75+.25*sin(19.*a+.23*t+f*7.)*sin(a*7.-u*3.);
+    vec3 face=light[j]*(.63+limb*1.79+granules*.63)+pearl*(.25-.092*f)*limb*limb;
+    c+=light[j]*(.39*exp(-r*6.8)+.68*fire*exp(-abs(u-1.)*2.1));
+    float arc=r-(.205+.061*f);
+    vec3 dispersion=exp(-abs(arc+vec3(-.003,0.,.003))*296.);
+    c+=dispersion*mix(light[j],pearl,.44)*(.18+.16*cos(a*3.+t*.12));
+    c=mix(face,c,smoothstep(radius-.001,radius+.001,r));
+    sum+=cos(74.*r-t*.24+f)*exp(-r*3.);
+  }
+  c+=pearl*sum*sum*.038;`;
 
-const SOLARIS_SKY = `
-  vec3 c=vec3(.005,.010,.032)+mix(vec3(.04,.16,.36),vec3(.18,.11,.06),heat)*exp(-y*3.6);
-  float a=bearingAngle(d.xz);
-  float str=exp(-abs(sin(a*36.+sin(y*6.+t*.2)*.4))*42.)*smoothstep(.05,.65,y);
-  float bars=exp(-abs(fract(y*14.-t*.04)-.5)*46.)*.26;
-  float vort=exp(-abs(length(dome)-.28)*24.)*(.5+.5*sin(a*8.-t*.5));
-  vec3 oceanGlow=mix(vec3(.22,.78,1.),vec3(1.,.68,.26),heat);
-  c+=oceanGlow*(str*.58+bars*.35+vort*.75)+pearl*exp(-y*12.)*.42;
-  vec2 sg=dome*104., sc=floor(sg), sq=fract(sg)-.5;
-  c+=pearl*smoothstep(.92,1.,hash(sc))*exp(-dot(sq,sq)*88.);`;
+// Integer cycles around the pole. Estimate angular footprint from Cartesian
+// derivatives so the atan branch cut cannot leave a seam in the verniers.
+const polar = `
+  float rho=length(d.xz);
+  float turn=bearingAngle(d.xz)/6.283185307;
+  float pixel=length(fwidth(d.xz))*.159155/max(.001,rho);`;
+const vault = `${stars}${polar}
+  vec3 c=vec3(.003,.009,.038)+haze*exp(-y*4.)+pearl*starlight*.89;
+  float u=log(1.+length(dome)*4.)*6.2;
+  float du=max(.0001,fwidth(u));
+  float a=turn+.003*t;
+  vec3 pitch=vec3(24.,96.,384.);
+  vec3 width=max(vec3(.0005),pixel*pitch);
+  vec3 offset=abs(fract(a*pitch+.5)-.5);
+  vec3 line=(1.-smoothstep(vec3(0.),width,offset))*(1.-smoothstep(.2,.48,width));
+  float gap=abs(fract(u+.5)-.5);
+  float bus=1.-smoothstep(.004,.004+du,gap);
+  float rail=1.-smoothstep(.0,du,abs(gap-.109));
+  float tick=line.y*(1.-smoothstep(.07,.17,gap))+line.z*.65*(1.-smoothstep(.016,.052,gap));
+  float pin=length(vec2(gap,offset.x*.75));
+  float pulse=.55+.45*cos(a*75.398224+u*2.3-t*1.2);
+  vec3 ink=mix(vec3(.09,.68,1.),gilt,.5+.5*cos(u*1.8));
+  float branch=abs(fract(a*96.+clamp(gap-.23,0.,.11)*4.+.5)-.5);
+  float via=(1.-smoothstep(0.,width.y,branch))*(1.-smoothstep(.14,.37,width.y));
+  float circuit=.78*bus+.26*rail+.42*line.x+tick+.22*via*smoothstep(.12,.22,gap);
+  c+=smoothstep(.046,.16,rho)*(ink*circuit+pearl*pulse*(2.8*exp(-pin*43.)+.34*exp(-pin*8.)));
+  float iris=abs(rho-.134);
+  c+=pearl*(2.4*exp(-iris*223.)+.26*exp(-iris*23.)+1.9*exp(-rho*28.));
+  c+=gilt*exp(-iris*54.)*(.6+.38*cos(turn*150.79645+t*.46))*smoothstep(.04,.1,rho);`;
 
-export type SciFiBiomeId =
-  | 'dune_monolith_sea'
-  | 'trisol_syzygy_plain'
-  | 'sophon_sky_lattice'
-  | 'solaris_memory_tesseract';
+const archive = `${stars}${polar}
+  vec3 c=vec3(.002,.005,.021)+haze*.85*exp(-y*4.8)+pearl*starlight*.83;
+  float twist=exp(-rho*5.);
+  for(int j=0;j<2;j++){
+    float f=float(j), count=104.+f*136.;
+    float u=(turn+.055*f+twist*(1.15+.26*f)+.003*sin(y*5.+t*.13+f))*count;
+    float id=mod(floor(u),count), key=hash(vec2(id,f));
+    float deltaU=abs(fract(u)-.5), w=max(.014,pixel*count+fwidth(twist)*count*1.5);
+    float cord=(1.-smoothstep(.0,w,deltaU))*(1.-smoothstep(.27,.65,w));
+    float fall=y*4.+key*17.-t*(.047+.056*key);
+    float note=exp(-abs(fract(fall)-.5)*27.);
+    float flux=.35+.33*sin(fall*3.)+note*1.9;
+    vec3 tone=mix(vec3(.056,.57,1.),gilt,smoothstep(.35,.68,key));
+    c+=tone*(flux*cord+.081*exp(-deltaU*5.)+.019)*(.14+key*key)*smoothstep(.04,.18,rho);
+  }
+  float spiral=turn*7.+1.8*log(.03+rho)-.036*t;
+  float foam=pow(max(0.,.5+.5*cos(6.2831853*spiral)),4.)*smoothstep(.025,.081,rho);
+  c+=gilt*exp(-rho*6.)*(.42+foam*2.1)+pearl*(exp(-abs(rho-.079)*121.)+4.*exp(-rho*38.));`;
 
-const SCIFI_IDS = new Set<string>([
-  'dune_monolith_sea', 'trisol_syzygy_plain', 'sophon_sky_lattice', 'solaris_memory_tesseract',
-]);
+const worlds = {
+  dune_monolith_sea: {
+    body: basin, sculpt: pylons, fogHex: 0xd47e40, warmSun: 0xffbe74, warmWater: 0xffcf9e, warmGlow: 0x381908,
+  },
+  trisol_syzygy_plain: {
+    body: flats, sculpt: armillaries, fogHex: 0x854762, warmSun: 0xffcf9e, warmWater: 0xf4d6c4, warmGlow: 0x1e1124,
+  },
+  sophon_sky_lattice: {
+    body: vault, sculpt: orreries, fogHex: 0x243b68, warmSun: 0xb4e4ff, warmWater: 0xa6dcff, warmGlow: 0x0a1c36,
+  },
+  solaris_memory_tesseract: {
+    body: archive, sculpt: galleries, fogHex: 0x352441, warmSun: 0xffd288, warmWater: 0xf4d6c4, warmGlow: 0x1e1124,
+  },
+};
+
+export type SciFiBiomeId = keyof typeof worlds;
 
 export function scifiAtmosphere(biome: DreamBiomeId, hub: boolean) {
-  if (!SCIFI_IDS.has(biome)) return undefined;
-  const kind = biome as SciFiBiomeId;
+  if (!Object.hasOwn(worlds, biome)) return undefined;
+  const { body, sculpt, fogHex, warmSun, warmWater, warmGlow } = worlds[biome as SciFiBiomeId];
+  const desert = biome === 'dune_monolith_sea';
   const haze = new THREE.Color();
-  const fogHex = kind === 'dune_monolith_sea' ? 0xc27842
-    : kind === 'trisol_syzygy_plain' ? 0x5c4166
-      : kind === 'sophon_sky_lattice' ? 0x1c3458 : 0x3b2c44;
   const fog: DreamEnvironmentFogConfig = {
-    color: fogHex, density: kind === 'dune_monolith_sea' ? 0.017 : 0.013, background: 0x070a18,
-    sunPosition: kind === 'dune_monolith_sea' ? [-4, 6, -12] : [2, 9, -11],
+    color: fogHex, density: desert ? 0.017 : 0.013, background: 0x070a18,
+    sunPosition: desert ? [-4, 6, -12] : [2, 9, -11],
     sunColor: 0, sunIntensity: 0, hemiSky: 0, hemiGround: 0, hemiIntensity: 0,
     waterTint: new THREE.Color(), waterGlow: new THREE.Color(),
   };
-  const body = kind === 'dune_monolith_sea' ? DUNE_SKY
-    : kind === 'trisol_syzygy_plain' ? TRISOL_SKY
-      : kind === 'sophon_sky_lattice' ? SOPHON_SKY : SOLARIS_SKY;
   const sky = `${PAL}
     vec3 d=ray/max(.001,length(ray));
     float y=max(0.,d.y);
     vec2 dome=d.xz/(1.+y);
     ${body}
-    gl_FragColor=vec4(mix(haze,c,smoothstep(0.,.11,y)),1.);`;
+    gl_FragColor=vec4(mix(haze,c,smoothstep(0.,.071,y)),1.);`;
 
   function build(w: Workshop) {
     const sites: Site[] = [];
+    // Bay fronts face local +Z. Leave all four hub arms and both stair shrines clear.
     for (const s of SIDES) {
       if (hub) {
-        for (const k of SIDES) sites.push([s * 15, k * 21, s > 0 ? PI : 0], [s * 21, k * 15, (k * PI) / 2]);
+        for (const k of SIDES) {
+          sites.push([s*14,k*24,Math.atan2(-s*.83,-k)], [s*24,k*14,Math.atan2(-s,-k*.83)]);
+        }
       } else {
-        for (let i = 0; i < 5; i++) {
-          const z = 40 - i * 12 + (w.stairs ? 1.5 * sin((i * PI) / 2) : 0);
-          sites.push([s * (i === 2 && w.stairs ? 17.8 : 14.4), z, s > 0 ? PI : 0]);
+        for (let i=0; i<5; i++) {
+          const setback = i===2 && w.stairs ? 19 : i===4 ? 18 : 14.8;
+          sites.push([s*setback,43-14*i,-s*.94]);
         }
       }
     }
-    if (kind === 'dune_monolith_sea') buildDuneMonoliths(w, sites, hub);
-    else if (kind === 'trisol_syzygy_plain') buildTrisolFlats(w, sites, hub);
-    else if (kind === 'sophon_sky_lattice') buildSophonVault(w, sites);
-    else buildSolarisTesseract(w, sites);
+    const bases = sites.map(([x,z,yaw]) => new THREE.Matrix4().makeRotationY(yaw).setPosition(x,0,z));
+    sculpt(w, bases);
 
     const sun = new THREE.Color(), zen = new THREE.Color(), grd = new THREE.Color();
-    const warmSun = kind === 'dune_monolith_sea' ? 0xffbe74 : kind === 'trisol_syzygy_plain' ? 0xffcf9e : kind === 'sophon_sky_lattice' ? 0xb4e4ff : 0xffd288;
-    const warmWater = kind === 'dune_monolith_sea' ? 0xffcf9e : kind === 'sophon_sky_lattice' ? 0xa6dcff : 0xf4d6c4;
-    const warmGlow = kind === 'dune_monolith_sea' ? 0x381908 : kind === 'sophon_sky_lattice' ? 0x0a1c36 : 0x1e1124;
     const paints = [
       [haze, 0x203660, fogHex], [sun, 0xb8dcff, warmSun],
-      [zen, 0xa8c6ff, kind === 'dune_monolith_sea' ? 0xf8c694 : 0xc0d2f8],
-      [grd, 0x263458, kind === 'dune_monolith_sea' ? 0x8a4822 : 0x423254],
-      [w.stone.color, 0x6c82a4, kind === 'dune_monolith_sea' ? 0x8f6642 : 0x404a62],
-      [w.basalt.color, 0x1d2b48, kind === 'dune_monolith_sea' ? 0x382418 : 0x181c2e],
+      [zen, 0xa8c6ff, desert ? 0xf8c694 : 0xc0d2f8],
+      [grd, 0x263458, desert ? 0x8a4822 : 0x423254],
+      [w.stone.color, 0x6c82a4, desert ? 0x8f6642 : 0x404a62],
+      [w.basalt.color, 0x1d2b48, desert ? 0x382418 : 0x181c2e],
       [w.brass.color, 0xb2d8ff, 0xe8a454], [w.brass.emissive, 0x122848, 0x4c1d06],
       [w.gold.color, 0xa8e0ff, 0xffbe62], [fog.waterTint, 0x9ed4ff, warmWater],
       [fog.waterGlow, 0x08142e, warmGlow],
@@ -144,7 +199,7 @@ export function scifiAtmosphere(biome: DreamBiomeId, hub: boolean) {
       for (const [target, a, b] of tones) target.lerpColors(a, b, k);
       w.gold.color.multiplyScalar(2.6);
       fog.sunColor = sun.getHex(); fog.hemiSky = zen.getHex(); fog.hemiGround = grd.getHex();
-      fog.sunIntensity = 1.85 + k * 0.65; fog.hemiIntensity = 1.15;
+      fog.sunIntensity = 2.3 + k * 0.82; fog.hemiIntensity = 1.15;
     };
   }
   return { sky, fog, haze, build };
@@ -157,200 +212,260 @@ function field(w: Workshop, geo: THREE.BufferGeometry, mat: THREE.Material, pose
   w.root.add(mesh);
 }
 
-// 21 · Singing Amber Megalith Basin (Dune-inspired monumental brutalism + glowing sand dunes)
-function buildDuneMonoliths(w: Workshop, sites: Site[], hub: boolean) {
-  const form = new THREE.Group();
-  // Massive stepped brutalist sloped basalt ziggurat tower + solar slit + brass crown
-  const slitMat = w.shader(`${PAL}
-    float pulse=.72+.28*sin(t*1.2-v.y*6.);
-    gl_FragColor=vec4(mix(gilt,pearl,pulse*.5)*1.5,1.);`, INST, 'solid');
-  w.bevel(form, w.basalt, 4.4, 2.2, 4.8, 0, 1.0, 0, 0.14);
-  w.bevel(form, w.basalt, 3.6, 5.8, 4.0, -0.35, 4.8, 0, 0.12);
-  w.bevel(form, w.basalt, 2.7, 7.6, 3.1, -0.75, 11.2, 0, 0.1);
-  w.bevel(form, w.stone, 2.1, 4.8, 2.5, -1.0, 16.8, 0, 0.08);
-  // Narrow glowing vertical solar-slit carved down the monument face
-  w.put(form, slitMat, new THREE.BoxGeometry(0.14, 14.5, 0.34), 1.48, 9.2, 0);
-  // Monumental brushed-brass wind-organ crown ring framing the top
-  w.ring(form, w.brass, 2.15, 0.11, -1.0, 19.6, 0);
-  w.ring(form, w.gold, 1.82, 0.032, -1.0, 19.6, 0);
-  for (const s of SIDES) w.bevel(form, w.brass, 0.18, 16.2, 0.18, 1.32, 8.6, s * 1.45, 0.04);
-
-  const poses = sites.map(([x, z, yaw], i) =>
-    new THREE.Matrix4().makeRotationY(yaw + 0.12 * sin(i * 1.7))
-      .multiply(new THREE.Matrix4().makeScale(1, 0.86 + (i % 3) * 0.16, 1))
-      .setPosition(x, 0, z)
-  );
+type Bases = THREE.Matrix4[];
+function install(w: Workshop, form: THREE.Group, bases: Bases) {
   w.batch(form);
-  for (const part of form.children) if (part instanceof THREE.Mesh) field(w, part.geometry, part.material, poses);
-
-  // Sculpted wind-rippled golden sand-dune mounds along outer perimeter
-  const duneGeo = new THREE.ConeGeometry(8.5, 3.4, 24, 6);
-  const dp = duneGeo.attributes.position;
-  for (let i = 0; i < dp.count; i++) {
-    const px = dp.getX(i), py = dp.getY(i), pz = dp.getZ(i);
-    dp.setY(i, py + 0.22 * sin(px * 1.4 + pz * 0.8) * (1 - abs(py) / 2.2));
-  }
-  duneGeo.computeVertexNormals();
-  const duneMat = w.shader(`${PAL}
-    float rip=.5+.5*sin(p.x*5.2+p.z*2.8+n(p.xz*.8)*3.);
-    vec3 sand=mix(vec3(.24,.36,.58),vec3(.88,.54,.22),heat)*(.52+.48*rip);
-    sand+=pearl*pow(rip,5.)*.42;
-    gl_FragColor=vec4(mix(haze,sand,exp(-.00024*dist*dist)),1.);`, INST, 'solid');
-  const dunePoses = sites.map(([x, z, yaw], i) =>
-    new THREE.Matrix4().makeRotationY(yaw).setPosition(x + (x > 0 ? 7.5 : -7.5), 0.7 + (i % 2) * 0.4, z + (i % 3 - 1) * 3)
-  );
-  field(w, duneGeo, duneMat, dunePoses);
-
-  // Drifting luminescent amber spice-motes curling across the desert air
-  const moteMat = w.shader(`${PAL}
-    float d=length(v-.5);
-    float a=(1.-smoothstep(.12,.5,d))*fade*exp(-.0004*dist*dist);
-    gl_FragColor=vec4(mix(gilt,pearl,seed)*1.55,a);`, `
-    float id=float(gl_InstanceID), age=fract(id*.618+t*(.06+.02*sin(id)));
-    seed=fract(id*.3819); fade=smoothstep(0.,.12,age)*(1.-smoothstep(.88,1.,age));
-    vec3 c0=instanceMatrix[3].xyz;
-    c0.x+=sin(t*.42+id)*1.6+age*4.2; c0.y+=.6+age*9.5+sin(t*.9+id)*.6; c0.z+=cos(t*.36+id)*1.4;
-    p=c0+transpose(mat3(viewMatrix))*p*instanceMatrix[0].x;`, 'add', 'varying float fade,seed;');
-  const motes = Array.from({ length: 840 }, (_, i) => {
-    const z = hub ? SIDES[i % 2] * (8 + 22 * w.rand()) : 56 * w.rand() - 8;
-    const x = SIDES[(i >> 1) % 2] * (8.2 + (hub ? 18 : 11) * w.rand());
-    const r = 0.08 + 0.16 * w.rand();
-    return new THREE.Matrix4().makeScale(r, r, r).setPosition(x, 0, z);
-  });
-  field(w, new THREE.PlaneGeometry(), moteMat, motes);
+  for (const part of form.children) if (part instanceof THREE.Mesh) field(w, part.geometry, part.material, bases);
 }
 
-// 22 · Three-Sun Syzygy Mirror Flats (Three-Body chaotic pendulums + seamless chrome teardrops)
-function buildTrisolFlats(w: Workshop, sites: Site[], hub: boolean) {
-  const gantry = new THREE.Group();
-  // Colossal obsidian A-frame chaotic-era pendulum arches flanking the salt-flat water
-  for (const s of SIDES) {
-    const leg = w.bevel(gantry, w.basalt, 0.72, 17.5, 0.85, 0, 8.4, s * 2.8, 0.08);
-    leg.rotation.x = -s * 0.14;
-    w.bevel(gantry, w.brass, 0.12, 16.5, 0.12, 0.36, 8.4, s * 2.4, 0.02);
-  }
-  w.bevel(gantry, w.basalt, 1.1, 0.9, 6.2, 0, 16.6, 0, 0.08);
-  w.ring(gantry, w.brass, 1.15, 0.08, 0, 16.6, 0);
-  w.ring(gantry, w.gold, 0.92, 0.024, 0, 16.6, 0);
-  const archPoses = sites.map(([x, z, yaw]) => new THREE.Matrix4().makeRotationY(yaw).setPosition(x, 0, z));
-  w.batch(gantry);
-  for (const part of gantry.children) if (part instanceof THREE.Mesh) field(w, part.geometry, part.material, archPoses);
+// Animate in the same local frame as the architecture, using only the rig clock.
+function articulate(w: Workshop, form: THREE.Group, bases: Bases,
+  pose: (o: THREE.Object3D, i: number, t: number) => void) {
+  w.repeat(w, form, bases.length, (o,i,t) => {
+    o.matrixAutoUpdate = false;
+    pose(o,i,t);
+    o.updateMatrix();
+    o.matrix.premultiply(bases[i]);
+  });
+}
 
-  // Live swinging gilded bronze pendulums suspended inside every gantry
+function currents(w: Workshop, bases: Bases, glyph: boolean) {
+  const shape = glyph ? `
+    float stroke=min(abs(length(q)-.59),abs(q.x)+max(0.,abs(q.y)-.9));
+    float glow=1.-smoothstep(.028,.029+fwidth(stroke),stroke);` : `
+    float glow=exp(-dot(q,q)*7.);`;
+  const mat = w.shader(`${PAL}
+    vec2 q=2.*v-1.;${shape}
+    gl_FragColor=vec4(mix(gilt,pearl,seed)*2.,glow*fade*exp(-.00035*dist*dist));`, `
+    float id=float(gl_InstanceID);
+    seed=fract(id*.618);
+    float age=fract(id*.373+t*(.034+.011*seed));
+    float a=age*8.+floor(seed*4.)*1.57+sin(id)*.29+t*.18;
+    fade=sin(age*3.14159);
+    vec3 stream=vec3((3.+seed*2.)*cos(a),.7+age*12.+.48*sin(id),3.+2.6*sin(a));
+    p=(instanceMatrix*vec4(stream,1.)).xyz+transpose(mat3(viewMatrix))*p*(.55+seed);`,
+    'add','varying float fade,seed;');
+  const size = glyph ? .26 : .16;
+  field(w,new THREE.PlaneGeometry(size,size),mat,Array.from({length:bases.length*(glyph?25:128)},(_,i)=>bases[i%bases.length]));
+}
+
+function pylons(w: Workshop, bases: Bases) {
+  const form = new THREE.Group(), shaft = w.group(form,0,1.3,0);
+  shaft.rotation.x = -.105;
+  const fire = w.shader(`${PAL}
+    float flare=exp(-abs(v.x-.5)*8.)*(1.9+.43*sin(p.y*1.7-t));
+    gl_FragColor=vec4((gilt+pearl*flare)*exp(-.0002*dist*dist),1.);`,INST,'solid');
+  for (let j=0; j<3; j++) {
+    w.bevel(form,w.basalt,6.6-j*.68,.69,5.2-j*.51,0,.24+j*.64,0,.11);
+    const width=2.15-.38*j, y=3.35+6*j;
+    for (const s of SIDES) {
+      w.bevel(shaft,w.basalt,width,6.1,3.55-j*.5,s*(width*.5+.27),y,0,.13);
+      w.bevel(shaft,w.brass,.07,6,.12,s*.29,y,1.7-j*.25);
+      for (let k=0;k<4;k++) {
+        const h=5.65-.35*k, x=s*(.57+k*(width-.48)/3);
+        w.bevel(shaft,w.stone,.19,h,.29,x,y-.14*k,1.82-j*.25,.07);
+        w.bevel(shaft,w.brass,.19,.16,.3,x,y+h*.5-.14*k,1.82-j*.25);
+      }
+    }
+    w.bevel(shaft,fire,.55,6.02,.18,0,y,1.35-j*.25);
+    w.ring(shaft,w.brass,3.21-j*.44,.119,0,y+2.84).rotation.x=PI/2;
+    w.ring(shaft,w.gold,3.18-j*.44,.029,0,y+2.61).rotation.x=PI/2;
+  }
+  w.ring(shaft,w.brass,1.53,.1,0,19.86);
+  w.ring(shaft,w.gold,1.28,.031,0,19.86);
+  install(w,form,bases.map((m,i)=>m.clone().scale(new THREE.Vector3(1,.72+.18*(i%3),1))));
+
+  // An asymmetric slip face folds under the windward slope.
+  const dune = new THREE.PlaneGeometry(14,10,56,36).rotateX(-PI/2);
+  const pos = dune.attributes.position;
+  for (let i=0;i<pos.count;i++) {
+    const x=pos.getX(i), z=pos.getZ(i), crest=z-.88*sin(x*.61);
+    const taper=(1-x*x/49)*(1-z*z/25)*(1+.31*sin(.82*x+.43*z));
+    pos.setY(i,-.18+taper*(3.92-Math.abs(crest)*.57-crest*.23+.065*sin(crest*6+x)));
+  }
+  const sand = w.shader(`${PAL}
+    float ridge=local.z-.88*sin(local.x*.61);
+    float silk=.5+.5*cos(ridge*16.+n(local.xz*1.5)*2.);
+    vec3 ochre=mix(vec3(.18,.37,.63),vec3(.93,.36,.078),heat);
+    vec3 c=ochre*(.13+.47*smoothstep(-.16,.06,ridge)+.12*silk+.09*local.y);
+    c+=pearl*exp(-abs(ridge)*8.)*(.44+1.6*hash(floor(local.xz*24.)));
+    gl_FragColor=vec4(mix(haze,c,exp(-.00023*dist*dist)),1.);`,
+    'local=p;'+INST,'solid','varying vec3 local;');
+  const ridges = bases.flatMap((m,i)=>SIDES.map(s=>{
+    const seat = new THREE.Matrix4().makeTranslation(s*2,0,-2.65);
+    return m.clone().multiply(seat).scale(new THREE.Vector3(1,.83+.27*sin(i*3+s),1));
+  }));
+  field(w,dune,sand,ridges);
+  currents(w,bases,false);
+}
+
+function armillaries(w: Workshop, bases: Bases) {
+  const arch = new THREE.Group();
+  for (const z of SIDES) {
+    for (const s of SIDES) {
+      w.bevel(arch,w.basalt,.85,11.6,.72,s*4,5.7,z,.12);
+      w.bevel(arch,w.brass,.13,11.5,.1,s*3.8,5.75,z+.38);
+      w.bevel(arch,w.stone,1.38,1.6,1.35,s*4,.7,z,.13);
+    }
+    w.ring(arch,w.basalt,4,.41,0,11.5,z,PI);
+    w.ring(arch,w.brass,3.66,.08,0,11.5,z+.23,PI);
+    w.ring(arch,w.gold,4.07,.037,0,11.5,z+.41,PI);
+  }
+  w.put(arch,w.brass,new THREE.CylinderGeometry(.42,.42,3.5,24),0,15.3).rotation.x=PI/2;
+  w.ring(arch,w.brass,1.4,.11,0,15.3,1.45);
+  w.ring(arch,w.gold,1.05,.044,0,15.3,1.45);
+  w.ring(arch,w.brass,1.23,.063,0,15.3,1.45).rotation.x=.94;
+  for (let j=-8;j<=8;j++) {
+    const a=j*.036;
+    w.bevel(arch,w.brass,.067,j%4===0?.73:.36,.1,11.58*sin(a),15.3-11.58*cos(a),-.08).rotation.z=a;
+  }
+  for (const r of [11.4,11.76]) w.ring(arch,w.gold,r,.028,0,15.3,0,.61).rotation.z=-PI/2-.305;
+  install(w,arch,bases);
+
   const pend = new THREE.Group();
-  w.put(pend, w.brass, new THREE.CylinderGeometry(0.035, 0.035, 11.4, 8), 0, -5.7, 0);
-  w.spin(pend, w.brass, 0, -11.6, 0, [[0, -1.1], [0.95, -0.2], [1.05, 0.1], [0.42, 0.9], [0, 1.15]], 20);
-  w.ring(pend, w.gold, 1.26, 0.04, 0, -11.6, 0);
-  w.repeat(w, pend, sites.length, (o, i, t) => {
-    const [x, z, yaw] = sites[i];
-    o.position.set(x, 16.4, z);
-    o.rotation.set(0, yaw, 0.34 * sin(t * (0.58 + (i % 4) * 0.11) + i * 1.4));
+  for (const s of SIDES) w.bevel(pend,w.brass,.08,11,.08,.14*s,-5.5,0);
+  w.spin(pend,w.brass,0,-11.55,0,[[0,-1.32],[.36,-.72],[.93,-.25],[.97,.1],[.55,.61],[.22,1],[0,1.02]],32);
+  w.ring(pend,w.gold,1.01,.04,0,-11.56).rotation.x=PI/2;
+  w.ring(pend,w.brass,1.36,.057,0,-11.55);
+  w.ring(pend,w.brass,1.18,.042,0,-11.55).rotation.y=.76;
+  articulate(w,pend,bases,(o,i,t)=>{
+    o.position.set(0,15.3,0);
+    o.rotation.set(0,0,.186*sin(t*(.68+.037*i)+i*1.4));
   });
 
-  // Seamless mirror-chrome relativistic teardrop probes hovering silently along the perimeter
-  const chromeMat = w.shader(`${PAL}
-    vec3 eye=normalize(cameraPosition-p), nrm=normalize(grad);
-    vec3 ref=reflect(-eye,nrm);
-    float rim=pow(1.-clamp(abs(dot(nrm,eye)),0.,1.),2.4);
-    vec3 s1=vec3(1.,.86,.58)*pow(max(0.,dot(ref,normalize(vec3(-.25,.4,-.88)))),24.);
-    vec3 s2=vec3(1.,.32,.18)*pow(max(0.,dot(ref,normalize(vec3(.28,.32,-.9)))),18.)*heat;
-    vec3 s3=vec3(.45,.86,1.)*pow(max(0.,dot(ref,normalize(vec3(.0,.5,-.86)))),20.);
-    vec3 env=mix(vec3(.08,.12,.22),vec3(.65,.78,.95),smoothstep(-.2,.7,ref.y));
-    vec3 c=env*.55+s1*2.4+s2*1.9+s3*2.1+pearl*rim*1.1;
-    gl_FragColor=vec4(mix(haze,c,exp(-.0002*dist*dist)),1.);`,
-    'grad=mat3(instanceMatrix)*normal;' + INST, 'solid', 'varying vec3 grad;');
-  const dropPts: THREE.Vector2[] = [];
-  for (let i = 0; i <= 24; i++) {
-    const f = i / 24, th = f * PI;
-    const rad = Math.pow(sin(th), 0.72) * (0.68 - 0.32 * cos(th)) * 0.72;
-    dropPts.push(new THREE.Vector2(Math.max(0.002, rad), (0.5 - f) * 2.8));
-  }
-  const dropGeo = new THREE.LatheGeometry(dropPts, 28);
-  dropGeo.rotateZ(PI * 0.5);
-  const dropGrp = new THREE.Group();
-  w.put(dropGrp, chromeMat, dropGeo);
-  w.repeat(w, dropGrp, hub ? 8 : 6, (o, i, t) => {
-    const a = (i / (hub ? 8 : 6)) * TAU + t * 0.14;
-    const r = hub ? 12.8 : 10.6;
-    const x = cos(a) * r, z = (hub ? sin(a) * r : 16 + sin(a) * 18);
-    o.position.set(x, 5.2 + sin(t * 0.7 + i * 1.9) * 0.9, z);
-    o.rotation.set(0, -a + PI * 0.5, 0.08 * sin(t + i));
+  const chrome = w.shader(`${PAL}${suns}
+    vec3 eye=normalize(cameraPosition-p), N=normalize(grad), R=reflect(-eye,N);
+    float rim=pow(1.-clamp(abs(dot(N,eye)),0.,1.),2.7);
+    vec3 c=mix(vec3(.013,.021,.063),vec3(.42,.65,.95),smoothstep(.0,.68,R.y));
+    c+=pearl*(exp(-abs(R.y)*31.)+rim*.88)+gilt*.32*exp(-abs(R.y+.17)*16.);
+    for(int j=0;j<3;j++){
+      float r=length(R-axes[j]);
+      c+=light[j]*(4.*exp(-r*r*166.)+.74*exp(-r*5.));
+    }
+    gl_FragColor=vec4(mix(haze,c,exp(-.00016*dist*dist)),1.);`,
+    'grad=mat3(instanceMatrix)*normal;'+INST,'solid','varying vec3 grad;');
+  const probe = new THREE.Group();
+  const profile = Array.from({length:25},(_,j)=>{
+    const a=PI*j/24;
+    return [sin(a)*(.63+.32*cos(a)),-1.52*cos(a)];
+  });
+  w.spin(probe,chrome,0,0,0,profile,32).rotation.z=PI/2;
+  const trail = w.shader(`${PAL}
+    gl_FragColor=vec4(pearl,pow(1.-v.x,2.)*.85*exp(-dist*.026));`,INST);
+  w.ring(probe,trail,2.1,.054,0,0,-2.1,2.45).rotation.set(-PI/2,0,-PI/2);
+  articulate(w,probe,bases,(o,i,t)=>{
+    const a=t*.31+i*2.39;
+    o.position.set(2.1*cos(a),6.4+.68*sin(t*.47+i),4.3+2.1*sin(a));
+    o.rotation.set(0,PI/2-a,0);
   });
 }
 
-// 23 · Unfolded Dimension Sky-Vault (Sophon floating circuit-glass monolith slabs & hyper-rings)
-function buildSophonVault(w: Workshop, sites: Site[]) {
-  const slabMat = w.shader(`${PAL}
-    vec2 q=v*2.-1.;
-    float border=smoothstep(.90,.99,max(abs(q.x),abs(q.y)));
-    float trX=exp(-abs(fract(v.x*10.+t*.06)-.5)*44.);
-    float trY=exp(-abs(fract(v.y*22.-t*.08)-.5)*44.);
-    float circ=exp(-abs(length(q*vec2(1.,2.1))-.52)*34.);
-    vec3 col=mix(vec3(.24,.82,1.),gilt,.45+.45*sin(v.y*8.-t*.6));
-    float a=.09+border*.72+(trX*trY*1.4+trX*.22+trY*.18+circ*.85)*(.65+.35*sin(t*1.4+p.x));
-    gl_FragColor=vec4(col*(.85+border*.9),clamp(a*exp(-.00022*dist*dist),0.,.92));`, INST, 'add');
-  const slabGeo = new THREE.BoxGeometry(0.18, 17.5, 4.6);
-  const frame = new THREE.Group();
-  w.put(frame, slabMat, slabGeo, 0, 9.2, 0);
-  w.bevel(frame, w.brass, 0.28, 17.8, 0.16, 0, 9.2, 2.34, 0.04);
-  w.bevel(frame, w.brass, 0.28, 17.8, 0.16, 0, 9.2, -2.34, 0.04);
-  w.bevel(frame, w.gold, 0.24, 0.14, 4.82, 0, 18.1, 0, 0.03);
-  const poses = sites.map(([x, z, yaw], i) =>
-    new THREE.Matrix4().makeRotationY(yaw + 0.28 * sin(i * 1.9))
-      .multiply(new THREE.Matrix4().makeRotationZ((i % 2 ? 1 : -1) * 0.09))
-      .setPosition(x, 0, z)
-  );
-  w.batch(frame);
-  for (const part of frame.children) if (part instanceof THREE.Mesh) field(w, part.geometry, part.material, poses);
-
-  // Rotating concentric celestial hyper-rings hovering between monoliths
-  const orb = new THREE.Group();
-  w.ring(orb, w.brass, 2.3, 0.06, 0, 0, 0);
-  w.ring(orb, w.gold, 1.85, 0.025, 0, 0, 0).rotation.x = 1.05;
-  w.ring(orb, w.brass, 1.4, 0.04, 0, 0, 0).rotation.y = 0.85;
-  w.ball(orb, w.gold, 0.26, 0, 0, 0);
-  w.repeat(w, orb, sites.length, (o, i, t) => {
-    const [x, z] = sites[i];
-    o.position.set(x * 0.82, 8.8 + sin(t * 0.55 + i) * 1.1, z);
-    o.rotation.set(t * 0.22 + i, t * 0.31 + i * 0.7, t * 0.15);
-  });
-}
-
-// 24 · Sentient Ocean & Time-Library Tesseract (Solaris + Interstellar vertical golden memory-strings)
-function buildSolarisTesseract(w: Workshop, sites: Site[]) {
-  // Infinite vertical 5D memory-bookshelf towers with luminous amber shelf strata
-  const shelfMat = w.shader(`${PAL}
-    float bands=exp(-abs(fract(v.y*18.)-.5)*28.);
-    float slats=exp(-abs(fract(v.x*8.+floor(v.y*18.)*.37)-.5)*34.);
-    float win=smoothstep(.45,.95,hash(floor(vec2(v.x*8.,v.y*18.))))*bands;
-    vec3 col=mix(vec3(.22,.62,1.),vec3(1.,.64,.20),heat);
-    vec3 c=col*(.35*bands+.45*slats)+pearl*win*1.55*(.7+.3*sin(t*1.2+p.y));
-    gl_FragColor=vec4(c,clamp((.14+bands*.55+win*.82)*exp(-.00022*dist*dist),0.,.94));`, INST, 'add');
-  const bay = new THREE.Group();
+function orreries(w: Workshop, bases: Bases) {
+  const panel = new THREE.Group();
+  const crystal = w.shader(`${PAL}
+    vec2 uv=(v-.5)*vec2(5.,16.);
+    vec3 eye=normalize(cameraPosition-p);
+    float rim=pow(1.-abs(dot(eye,normalize(grad))),2.);
+    float edge=min(2.5-abs(uv.x),8.-abs(uv.y));
+    float track=abs(uv.x)+.31*clamp(abs(uv.y)-2.,0.,2.);
+    vec2 route=vec2(track*3.,uv.y*.75);
+    vec2 g=abs(fract(route+.5)-.5);
+    vec2 aa=max(fwidth(route),vec2(.01));
+    float etch=1.-smoothstep(.0,aa.x+.021,g.x);
+    float pin=exp(-length(g)*17.);
+    float ring=abs(length(uv)-1.81);
+    float beam=exp(-abs(fract(uv.y*.071-t*.082+floor(route.x+.5)*.24)-.5)*22.);
+    vec3 hue=mix(vec3(.048,.64,1.),gilt,.5+.48*sin(uv.y*.75));
+    float trace=etch*(.13+.66*beam)+pin*1.6+exp(-ring*38.)+exp(-abs(edge-.16)*34.);
+    vec3 c=hue*(.14+rim+trace)+pearl*(beam*.18+pin);
+    gl_FragColor=vec4(c,clamp(.27+rim+trace,.0,.94)*exp(-.00018*dist*dist));`,
+    'grad=mat3(instanceMatrix)*normal;'+INST,'alpha','varying vec3 grad;');
+  w.bevel(panel,crystal,5,16,.34,0,9,0,.13);
   for (const s of SIDES) {
-    w.bevel(bay, w.basalt, 0.55, 22.0, 0.55, 0, 11.0, s * 2.4, 0.06);
-    w.bevel(bay, w.brass, 0.12, 22.0, 0.12, 0.32, 11.0, s * 2.4, 0.02);
+    w.bevel(panel,w.basalt,.38,16.9,.61,s*2.56,9,0,.09);
+    w.bevel(panel,w.brass,.073,16.6,.1,s*2.5,9,.31);
+    w.bevel(panel,w.basalt,5.3,.41,.62,0,9+s*8,0,.09);
+    w.bevel(panel,w.gold,4.76,.05,.08,0,9+s*7.9,.32);
+    for(const k of SIDES) w.bevel(panel,w.brass,.68,1.2,.73,s*2.53,9+k*7.59,0,.08);
   }
-  for (let lv = 0; lv < 7; lv++) w.bevel(bay, w.brass, 0.42, 0.1, 4.9, 0, 2.2 + lv * 2.9, 0, 0.02);
-  w.put(bay, shelfMat, new THREE.PlaneGeometry(4.7, 21.0), 0.18, 11.0, 0).rotation.y = PI * 0.5;
-  const bayPoses = sites.map(([x, z, yaw]) => new THREE.Matrix4().makeRotationY(yaw).setPosition(x, 0, z));
-  w.batch(bay);
-  for (const part of bay.children) if (part instanceof THREE.Mesh) field(w, part.geometry, part.material, bayPoses);
+  articulate(w,panel,bases,(o,i,t)=>{
+    o.position.set(0,.35*sin(i+t*.36),0);
+    o.rotation.set(-.057,.12*sin(i*2.4),.065*cos(i));
+  });
+  for (const s of SIDES) {
+    const wheel = new THREE.Group(), r=2.14+s*.48;
+    w.ring(wheel,w.brass,r,.087);
+    w.ring(wheel,w.gold,r-.18,.032);
+    w.ring(wheel,w.brass,r-.34,.052).rotation.y=.63;
+    for (let j=0;j<12;j++) {
+      const a=TAU*j/12;
+      w.bevel(wheel,w.gold,.06,j%3===0?.37:.16,.1,-r*sin(a),r*cos(a),0).rotation.z=a;
+    }
+    if (s<0) w.put(wheel,w.gold,new THREE.OctahedronGeometry(.58));
+    articulate(w,wheel,bases,(o,i,t)=>{
+      o.position.set(0,8.35+.47*sin(i+t*.36),3.7);
+      o.rotation.set(.55*s+.27*cos(t*.27+i),s*t*.31+i*.66,s*t*.16);
+    });
+  }
+  currents(w,bases,true);
+}
 
-  // Sentient liquid-glass wave rings slowly sculpting memories above the dark water
-  const glassWave = w.shader(`${PAL}
-    vec3 eye=normalize(cameraPosition-p), nrm=normalize(grad);
-    float rim=pow(1.-clamp(abs(dot(nrm,eye)),0.,1.),2.2);
-    vec3 opal=.55+.45*cos(vec3(.2,2.2,4.4)+rim*5.+t*.4+p.y*.5);
-    vec3 c=mix(gilt,opal,.55)*(rim*1.4+.35)+pearl*pow(rim,4.)*1.2;
-    gl_FragColor=vec4(c,clamp((.22+rim*.72)*exp(-.00024*dist*dist),0.,.9));`,
-    'grad=mat3(instanceMatrix)*normal; p.y+=.18*sin(p.x*2.4+t*1.4)+.14*cos(p.z*2.1-t*1.1);' + INST,
-    'add', 'varying vec3 grad;');
-  const ringGrp = new THREE.Group();
-  w.put(ringGrp, glassWave, new THREE.TorusGeometry(1.75, 0.24, 16, 48));
-  w.repeat(w, ringGrp, sites.length, (o, i, t) => {
-    const [x, z] = sites[i];
-    o.position.set(x * 0.72, 1.35 + sin(t * 0.65 + i * 1.3) * 0.55, z);
-    o.rotation.set(PI * 0.5 + 0.22 * sin(t * 0.5 + i), 0.2 * cos(t * 0.4 + i), t * 0.18);
+function galleries(w: Workshop, bases: Bases) {
+  const bay = new THREE.Group();
+  const cells = w.shader(`${PAL}
+    vec2 grid=v*vec2(13.,35.);
+    vec2 id=floor(grid), q=abs(fract(grid)-.5);
+    float seed=hash(id);
+    float window=(1.-smoothstep(.29,.48,q.x))*(1.-smoothstep(.32,.49,q.y));
+    float pulse=.68+.32*cos(seed*21.+t*.69+p.y*.41);
+    vec3 lamp=mix(vec3(.078,.52,1.),gilt,smoothstep(.31,.52,hash(id+73.)));
+    vec3 c=vec3(.008,.015,.037)+lamp*(.054+pow(seed,4.)*2.4)*pulse*window;
+    gl_FragColor=vec4(mix(haze,c,exp(-.00024*dist*dist)),1.);`,INST,'solid');
+  const curtain = w.shader(`${PAL}
+    float thread=v.x*19.+.31*sin(v.y*6.+t*.24+p.x);
+    float flicker=n(vec2(floor(thread),v.y*3.+t*.19));
+    float beam=exp(-abs(fract(thread)-.5)*8.);
+    gl_FragColor=vec4(mix(gilt,pearl,flicker),beam*flicker*flicker*exp(-dist*.019));`,INST);
+  for (const j of [-1,0,1]) {
+    const h=j===0?24:17, x=j*2.38, z=j===0?0:-.92;
+    w.bevel(bay,w.basalt,2.4,h,.68,x,h/2,z,.085);
+    w.put(bay,cells,new THREE.PlaneGeometry(2.2,h-.8),x,h/2,z+.35);
+    w.put(bay,curtain,new THREE.PlaneGeometry(2.24,h),x,h/2,z+1.23);
+    for (const s of SIDES) {
+      w.bevel(bay,w.brass,.13,h,.75,x+s*1.12,h/2,z+.48);
+      w.bevel(bay,w.gold,.036,h,.06,x+s*1.12,h/2,z+.87);
+      w.bevel(bay,w.brass,.18,2.71,.56,x+s*.54,h+1.08,z).rotation.z=s*.425;
+    }
+    for (let k=0;k<=7;k++) w.bevel(bay,w.brass,2.32,.093,.65,x,.4+(h-.8)*k/7,z+.58);
+  }
+  install(w,bay,bases);
+
+  // The travelling curl rotates the cross section and lifts the crest.
+  // Differentiate along both angles for continuous reflections across the seam.
+  const wave = w.shader(`${PAL}
+    vec3 N=normalize(grad), eye=normalize(cameraPosition-p);
+    vec3 R=reflect(-eye,N);
+    float rim=pow(1.-clamp(abs(dot(N,eye)),0.,1.),2.);
+    float film=dot(R,vec3(3.,6.,2.))+p.y*1.3;
+    vec3 opal=.5+.46*cos(film+vec3(0.,2.1,4.2));
+    vec3 c=mix(vec3(.08,.51,.89),opal,.24+.53*heat)*(.28+rim);
+    c+=gilt*exp(-abs(R.y-.19)*22.)+pearl*(rim*1.8+.35*pow(abs(R.x),22.));
+    gl_FragColor=vec4(mix(haze,c,exp(-.00028*dist*dist)),.79);`,`
+    float a=v.x*6.2831853, b=v.y*6.2831853;
+    float phase=3.*a-t*.65+float(gl_InstanceID);
+    float r=2.45+.32*cos(b)+.21*cos(phase)+.1*sin(phase*2.+b);
+    float curl=2.*a+b+t*.43;
+    vec3 radial=vec3(cos(a),0.,sin(a)), up=vec3(0.,1.,0.);
+    vec3 da=r*cross(radial,up)+radial*(-.63*sin(phase)+.6*cos(phase*2.+b))
+            +up*(2.04*cos(phase)-.44*sin(curl));
+    vec3 db=radial*(-.32*sin(b)+.1*cos(phase*2.+b))+up*(.39*cos(b)-.22*sin(curl));
+    grad=mat3(instanceMatrix)*cross(da,db);
+    p=r*radial+up*(.68*sin(phase)+.39*sin(b)+.22*cos(curl));
+    ${INST}`,'alpha','varying vec3 grad;');
+  const crest = new THREE.Group();
+  w.put(crest,wave,new THREE.TorusGeometry(2.45,.32,20,96));
+  articulate(w,crest,bases,(o,i,t)=>{
+    o.position.set(0,2.98+.35*sin(t*.4+i),4.6);
+    o.rotation.set(.37*sin(i+.3*t),t*.12,.16);
   });
 }

@@ -373,17 +373,7 @@ export class MinigameLayoutShell {
       c.ellipse(0, 0, rx * 1.02, ry * 1.02, 0, Math.PI - 0.35, Math.PI + 0.35);
       c.stroke();
       c.restore();
-    } else if (
-      this.shell === 'telemetry_arc' ||
-      this.shell === 'museum_plinth' ||
-      this.shell === 'dream_bleed' ||
-      this.shell === 'astrolabe_ring' ||
-      this.shell === 'dual_band_monitor' ||
-      this.shell === 'stereo_anaglyph' ||
-      this.shell === 'rotary_console' ||
-      this.shell === 'polar_radar' ||
-      this.shell === 'synesthesia_ring'
-    ) {
+    } else if (this.shell !== 'fullbleed' && this.shell !== 'split_console') {
       const src = this.shell === 'dual_band_monitor' || this.shell === 'stereo_anaglyph'
         ? this.stageFrame.querySelector<HTMLCanvasElement>('#minigame-mount canvas')
         : null;

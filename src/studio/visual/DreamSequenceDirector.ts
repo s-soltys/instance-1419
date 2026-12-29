@@ -7,7 +7,9 @@ export type DreamSequenceId =
   | 'syzygy_echoes'
   | 'arrival_mist_vigil'
   | 'sovereign_horizon'
-  | 'desert_wind_pilgrimage';
+  | 'desert_wind_pilgrimage'
+  | 'infinite_mirror_hall'
+  | 'ringed_dune_pilgrimage';
 
 export interface DreamSequenceSpec {
   id: DreamSequenceId;
@@ -96,6 +98,30 @@ export const DREAM_SEQUENCES: readonly DreamSequenceSpec[] = [
       'Basalt ribs hum low in the amber wind beneath a ringed giant.',
       'Veiled silhouettes drift slowly between the pouring sand curtains.',
       'Nothing out here asks for a name. Only that you stay awake.',
+    ],
+  },
+  {
+    id: 'infinite_mirror_hall', badge: 'SEQ 07', title: 'The Infinite Mirror-Hall',
+    subtitle: 'Infinity-mirror colonnade · candle-chalice figures · permanent cooling 90% → 34%',
+    durationSec: 16, stageId: 'dream_walk_mirror', variant: 'ae', filter: 'nocturne_halation',
+    intensity: 0.78, atmosphereFx: 'ember_lanterns', startWarmth: 90, endWarmth: 34,
+    pruneAtNorm: 0.54, pulseAtNorm: 0.56,
+    whispers: [
+      'Every arch repeats the hallway behind you, dimmer each time.',
+      'Hooded silhouettes hold small flames steady as the floor turns to ice.',
+      'One glass wipes clear. The rest of the hall remembers for you.',
+    ],
+  },
+  {
+    id: 'ringed_dune_pilgrimage', badge: 'SEQ 08', title: 'Pilgrimage Beneath the Ringed Sun',
+    subtitle: 'Veiled desert monoliths · ringed giant eclipse · levitating pilgrimage crane',
+    durationSec: 15, stageId: 'dream_hub', variant: 'af', filter: 'dune_spice_mirage',
+    intensity: 0.80, atmosphereFx: 'robed_vigil_choir', startWarmth: 90, endWarmth: 72,
+    camRigMode: 'levitate', pulseAtNorm: 0.46,
+    whispers: [
+      'A ringed giant hangs low behind tilted monoliths of black basalt.',
+      'Silent robed shapes glide across the copper tide with floating lanterns.',
+      'Warmth holds along the dunes—long enough to cross one last bridge.',
     ],
   },
 ];
