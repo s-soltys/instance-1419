@@ -64,6 +64,7 @@ import { DreamSequenceDirector, type DreamSequenceId } from './DreamSequenceDire
 import { StudioAudioLab } from './StudioAudioLab';
 import { VariantCompareBar } from './VariantCompareBar';
 import { CryoDriftLab } from './CryoDriftLab';
+import { StudioQuickFinder } from './StudioQuickFinder';
 import { renderStageOverlayHtml, type PreviewPersonaId } from './renderers/DialoguePreviewHtml';
 
 const PERSONA_POSTURES: Record<PreviewPersonaId, string[]> = {
@@ -174,6 +175,7 @@ export class VisualStudioApp {
   private audioLab!: StudioAudioLab;
   private variantDuel!: VariantCompareBar;
   private cryoDrift!: CryoDriftLab;
+  private quickFinder!: StudioQuickFinder;
   private guidedControlsOpen = false;
   private feedbackCount = 0;
   private readonly onKeyDownBound = (e: KeyboardEvent) => this.handleKeyDown(e);
@@ -571,6 +573,51 @@ export class VisualStudioApp {
       },
       onActiveChange: () => this.renderControlsRail(),
     });
+    this.quickFinder = new StudioQuickFinder({
+      onJumpVariant: (stageId, variant) => {
+        this.stageId = stageId;
+        this.variant = variant;
+        this.activateCurrentStage(false);
+      },
+      onApplyFilter: (filterId) => {
+        if (!findStage(this.stageId).supportsEerieFilter) {
+          this.stageId = 'dream_hub';
+          this.activateCurrentStage(false);
+        }
+        this.filterId = filterId;
+        this.walkEngine?.setFilter(filterId);
+        this.ambience.setFilter(filterId);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      },
+      onApplyAtmosphere: (fxId) => {
+        if (!findStage(this.stageId).supportsWalk) {
+          this.stageId = 'dream_hub';
+          this.activateCurrentStage(false);
+        }
+        this.atmosphereFx = fxId;
+        this.walkEngine?.setAtmosphereFx(fxId);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      },
+      onApplyLens: (lens) => {
+        if (!findStage(this.stageId).supportsWalk) {
+          this.stageId = 'dream_hub';
+          this.activateCurrentStage(false);
+        }
+        this.prismFold = lens;
+        this.walkEngine?.setPrismFold(lens);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      },
+      onApplyThemePack: (packId) => this.applyThemePackStep(packId, 'dream_hub'),
+      onPlaySequence: (seqId) => this.dreamSequences.play(seqId),
+      onPlayTransition: (transId) => this.transitionLab.play(transId),
+      onApplyRecipe: (rank) => {
+        const r = TRIPPY_LAB_RECIPES.find((x) => x.rank === rank);
+        if (r) this.applyTrippyRecipe(r);
+      },
+    });
 
     this.restoreHudBtn.addEventListener('click', () => this.toggleHud(false));
     const stopTouchWalk = () => this.walkEngine?.setTouchWalk(false);
@@ -822,6 +869,7 @@ export class VisualStudioApp {
       setDialogueDensity: (density: DialogueDensityId) => { this.dialogueLab.setDensity(density); this.renderControlsRail(); },
       setSkyGameplayActive: (active: boolean) => { this.skyGameplay.setActive(active); this.renderControlsRail(); },
       setCryoDriftActive: (active: boolean) => { this.cryoDrift.setActive(active); this.renderControlsRail(); },
+      openQuickFinder: () => this.quickFinder.show(),
       setRobedFiguresVisible: (visible: boolean) => {
         this.robedFiguresVisible = visible;
         this.walkEngine?.setRobedFiguresVisible(visible);
@@ -1338,7 +1386,11 @@ export class VisualStudioApp {
                                                             ? 'mirror_hall_robed_endless'
                                                             : v === 'af'
                                                               ? 'robed_dunes_monolith_pilgrimage'
-                                                              : null;
+                                                              : v === 'ag'
+                                                                ? 'tesseract_gravity_cathedral'
+                                                                : v === 'ah'
+                                                                  ? 'bismuth_eclipse_sanctum'
+                                                                  : null;
     const extra = sharedBiome();
     if (stageId === 'dream_hub') {
       const biome: DreamBiomeId =
@@ -1535,13 +1587,14 @@ export class VisualStudioApp {
       <button class="vs-dock-btn is-icon" data-act="snap" type="button" title="Download a full-res PNG snapshot of the live WebGL frame">SNAP</button>
       <button class="vs-dock-btn is-icon ${this.ambience.isEnabled() ? 'is-active' : ''}" data-act="sound" type="button" title="Toggle ambient D-Lydian space-dream drone">${this.ambience.isEnabled() ? '♪ ON' : '♪'}</button>
       <button class="vs-dock-btn ${this.audioLab?.isOpen() || this.audioLab?.isPlaying() ? 'is-active' : ''}" data-act="audio-lab" type="button" title="Audition 7 procedural Web Audio soundscapes &amp; 8 tactile game cues">♫ SOUND</button>
-      <button class="vs-dock-btn is-opus-btn" data-act="variants-overview" type="button" title="Compare all 10 Curated Full-Game Variants side-by-side">◈ VARIANTS</button>
+      <button class="vs-dock-btn" data-act="quick-finder" type="button" title="Spotlight Quick Explorer across all variants, worlds, shaders, phenomena, lenses &amp; sequences (⌘K / Ctrl+K)">🔍 FIND</button>
+      <button class="vs-dock-btn is-opus-btn" data-act="variants-overview" type="button" title="Compare all Curated Full-Game Variants side-by-side">◈ VARIANTS</button>
       <button class="vs-dock-btn is-opus-btn ${this.variantDuel?.isOpen() ? 'is-active' : ''}" data-act="variant-duel" type="button" title="Live A/B Full-Game Variant Duel — flip [Space] &amp; log winners directly to Feedback">⚔ DUEL</button>
       <button class="vs-dock-btn is-opus-btn" data-act="hybrid-mixer" type="button" title="Cherry-pick &amp; combine elements across all variants into a custom hybrid blueprint">⚗ MIX</button>
       <button class="vs-dock-btn ${this.shiftArcModal?.isOpen() ? 'is-active' : ''}" data-act="shift-arc" type="button" title="Audition the 2-hour Permanent Pruning Warmth Arc (90% → 72% → 54% → 36% → 18%) live">⧖ ARC</button>
-      <button class="vs-dock-btn is-opus-btn ${this.dreamSequences?.isMenuOpen() || this.dreamSequences?.isPlaying() ? 'is-active' : ''}" data-act="dream-sequences" type="button" title="Watch 8 choreographed real-time 3D Dream Sequences with robed silhouettes &amp; live pruning">🎞️ SEQUENCES</button>
+      <button class="vs-dock-btn is-opus-btn ${this.dreamSequences?.isMenuOpen() || this.dreamSequences?.isPlaying() ? 'is-active' : ''}" data-act="dream-sequences" type="button" title="Watch 10 choreographed real-time 3D Dream Sequences with robed silhouettes &amp; live pruning">🎞️ SEQUENCES</button>
       <button class="vs-dock-btn ${this.transitionLab?.isMenuOpen() || this.transitionLab?.isPlaying() ? 'is-active' : ''}" data-act="transitions" type="button" title="Audition 6 live animated game-loop screen transitions">✦ SEAMS</button>
-      <button class="vs-dock-btn is-opus-btn ${this.guidedTour?.isOpen() ? 'is-active' : ''}" data-act="guided-review" type="button" title="Step-by-step review of all 10 Curated Game Variants across every aspect">✦ GUIDED</button>
+      <button class="vs-dock-btn is-opus-btn ${this.guidedTour?.isOpen() ? 'is-active' : ''}" data-act="guided-review" type="button" title="Step-by-step review of all 12 Curated Game Variants across every aspect">✦ GUIDED</button>
       <button class="vs-dock-btn ${this.feedbackCount > 0 ? 'is-picked' : ''}" data-act="feedback-drawer" type="button" title="Log freeform feedback on the exact current state &amp; export full review (Shift+F)">📝 FEEDBACK (${this.feedbackCount})</button>
       <a class="vs-dock-btn" href="?minigamestudio=1" style="text-decoration:none" title="Open Minigame Views &amp; Layouts Studio (21 × 5 proposals)">MINIGAMES ↗</a>
       <button class="vs-dock-btn is-icon" data-act="hide" type="button" title="Hide Studio UI (H)">HIDE</button>
@@ -1579,6 +1632,7 @@ export class VisualStudioApp {
       this.renderChrome();
     });
     this.dockEl.querySelector('[data-act="audio-lab"]')?.addEventListener('click', () => this.audioLab.toggle());
+    this.dockEl.querySelector('[data-act="quick-finder"]')?.addEventListener('click', () => this.quickFinder.toggle());
     this.dockEl.querySelector('[data-act="variants-overview"]')?.addEventListener('click', () => this.variantsModal.toggle());
     this.dockEl.querySelector('[data-act="variant-duel"]')?.addEventListener('click', () => this.variantDuel.toggle());
     this.dockEl.querySelector('[data-act="hybrid-mixer"]')?.addEventListener('click', () => this.hybridMixer.toggle());
@@ -3272,6 +3326,7 @@ export class VisualStudioApp {
     this.audioLab.dispose();
     this.variantDuel.dispose();
     this.cryoDrift.dispose();
+    this.quickFinder.dispose();
     this.overlayFx.dispose();
     this.ambience.dispose();
     const w = window as unknown as Record<string, unknown>;

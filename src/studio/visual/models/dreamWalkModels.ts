@@ -15,6 +15,7 @@ import { arrivalAtmosphere } from './dreamBiomesArrival';
 import { hyperAtmosphere } from './dreamBiomesHyper';
 import { silhouetteAtmosphere } from './dreamBiomesSilhouettes';
 import { surrealRobedAtmosphere } from './dreamBiomesSurrealRobed';
+import { trippySciFiAtmosphere } from './dreamBiomesTrippySciFi';
 import { buildAmbientSceneRobedFigures } from './dreamRobedFigures';
 
 export type DreamBiomeId =
@@ -51,7 +52,9 @@ export type DreamBiomeId =
   | 'robed_vigil_procession'
   | 'veiled_choir_amphitheater'
   | 'mirror_hall_robed_endless'
-  | 'robed_dunes_monolith_pilgrimage';
+  | 'robed_dunes_monolith_pilgrimage'
+  | 'tesseract_gravity_cathedral'
+  | 'bismuth_eclipse_sanctum';
 export type DreamLayoutMode = 'pilgrimage_kitchen' | 'pilgrimage_mirror' | 'pilgrimage_threshold' | 'open_hub';
 export type DreamLandmarkId = 'spawn' | 'kitchen' | 'mirror' | 'bedside' | 'threshold';
 export interface DreamLandmarkPoint {
@@ -286,7 +289,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   const archive=biome==='archive_nebula', extra=extraDreamAtmosphere(biome,hub);
   const dreamlike=dreamlikeAtmosphere(biome,hub) ?? etherealAtmosphere(biome,hub) ?? celestialAtmosphere(biome,hub)
     ?? mythicAtmosphere(biome,hub) ?? scifiAtmosphere(biome,hub) ?? monolithAtmosphere(biome,hub)
-    ?? arrivalAtmosphere(biome,hub) ?? hyperAtmosphere(biome,hub) ?? silhouetteAtmosphere(biome,hub) ?? surrealRobedAtmosphere(biome,hub);
+    ?? arrivalAtmosphere(biome,hub) ?? hyperAtmosphere(biome,hub) ?? silhouetteAtmosphere(biome,hub) ?? surrealRobedAtmosphere(biome,hub) ?? trippySciFiAtmosphere(biome,hub);
   const themed=cosmicAtmosphere(biome,hub) ?? dreamlike;
   const atmosphere=archive?archiveAtmosphere(hub):extra ?? themed;
   const fogConfig:DreamEnvironmentFogConfig=atmosphere?atmosphere.fog:mist?{

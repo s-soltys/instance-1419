@@ -43,6 +43,7 @@ import { DreamSequenceDirector, DREAM_SEQUENCES } from '../../src/studio/visual/
 import { StudioAudioLab } from '../../src/studio/visual/StudioAudioLab';
 import { VariantCompareBar } from '../../src/studio/visual/VariantCompareBar';
 import { CryoDriftLab } from '../../src/studio/visual/CryoDriftLab';
+import { StudioQuickFinder } from '../../src/studio/visual/StudioQuickFinder';
 
 describe('Director Feedback Store, Curated Game Variants & Playable Prototypes', () => {
   beforeEach(() => {
@@ -92,10 +93,10 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     expect(afterDel.freeformEntries).toHaveLength(0);
   });
 
-  it('validates all 10 curated Game Variants across both Visual Studio and Minigame Studio catalogs', () => {
-    expect(VISUAL_THEME_PACKS).toHaveLength(10);
+  it('validates all 12 curated Game Variants across both Visual Studio and Minigame Studio catalogs', () => {
+    expect(VISUAL_THEME_PACKS).toHaveLength(12);
     const decks = buildGuidedConceptDecks();
-    expect(decks).toHaveLength(10);
+    expect(decks).toHaveLength(12);
 
     for (const pack of VISUAL_THEME_PACKS) {
       expect(EERIE_FILTERS.some((f) => f.id === pack.dreamFilter)).toBe(true);
@@ -307,7 +308,7 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     arc.dispose();
 
     // 6. DreamSequenceDirector & StudioAudioLab
-    expect(DREAM_SEQUENCES).toHaveLength(8);
+    expect(DREAM_SEQUENCES).toHaveLength(10);
     const seqHost = document.createElement('div');
     document.body.appendChild(seqHost);
     const seqDir = new DreamSequenceDirector(seqHost, {
@@ -377,5 +378,25 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     expect(cryo.isActive()).toBe(false);
     cryo.dispose();
     cryoHost.remove();
+
+    // 9. StudioQuickFinder (⌘K Spotlight Explorer)
+    let jumped = 0;
+    const finder = new StudioQuickFinder({
+      onJumpVariant: () => { jumped += 1; },
+      onApplyFilter: () => undefined,
+      onApplyAtmosphere: () => undefined,
+      onApplyLens: () => undefined,
+      onApplyThemePack: () => undefined,
+      onPlaySequence: () => undefined,
+      onPlayTransition: () => undefined,
+      onApplyRecipe: () => undefined,
+    });
+    expect(finder.isOpen()).toBe(false);
+    finder.show();
+    expect(finder.isOpen()).toBe(true);
+    finder.hide();
+    expect(finder.isOpen()).toBe(false);
+    expect(jumped).toBe(0);
+    finder.dispose();
   });
 });

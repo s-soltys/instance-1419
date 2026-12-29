@@ -8,7 +8,8 @@ import type { DreamLightMoodId, DreamPrismFoldMode, EerieFilterId, StageId, Vari
 export type VisualThemePackId =
   | 'hybrid_0xa' | 'dune_monumental' | 'three_sun_syzygy'
   | 'dimensional_foil' | 'solaris_tesseract' | 'palomar_nocturne'
-  | 'arrival_ink_monolith' | 'relativistic_horizon' | 'veiled_vigil_robed' | 'hyperion_chrono_jade';
+  | 'arrival_ink_monolith' | 'relativistic_horizon' | 'veiled_vigil_robed' | 'hyperion_chrono_jade'
+  | 'tesseract_gravity_strings' | 'bismuth_ophanim_crown';
 
 export type ThemePackDreamBiomeId =
   | DreamBiomeId
@@ -364,6 +365,64 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
       alchemyB: 'opaline_caustics', alchemyBlend: 0.36,
       backdrop: 'chrono_jade_sanctum', gameplayMode: 'harmonic_cascade',
       summary: 'Pulsar timing rings in Astral Gold Astrolabe × Opaline optics + Chronos Jade Sundial bezel + Chronos Jade Sanctum + 5-Overtone Harmonic Cascade!',
+    },
+  },
+  {
+    id: 'tesseract_gravity_strings',
+    badge: 'V11',
+    name: '5D Tesseract & Gravity Strings',
+    shortName: '5D Tesseract',
+    tagline: 'Soaring obsidian-brass 5D lattice arches, golden gravity-string memory filaments, and sacred filigree optics.',
+    inspiration: 'Higher-dimensional memory libraries · sacred geometry & Poincaré hyperbolic optics',
+    swatch: ['#f2a83c', '#54c4ff'],
+    warmth: 86,
+    zeissTint: 0.36,
+    lightMood: 'default',
+    dreamBiome: 'tesseract_gravity_cathedral',
+    dreamFilter: 'sacred_geometric_lattice',
+    dreamAtmosphere: 'celestial_glass_monoliths',
+    cosmicSubject: 'quantum_monolith',
+    spectralMode: 'default',
+    overlay: 'overseer_tesseract_halo',
+    lens: 0,
+    stagePicks: {
+      title: 'g', overseer_briefing: 'g', sky_optics: 'g',
+      dialogue_sibling: 'f', dialogue_dream: 'g', dream_hub: 'ag', dream_pilgrimage: 'ag', hibernation_instruments: 'h',
+    },
+    minigamePack: {
+      sampleId: 'michelson_fringe', choice: 'c', shell: 'celestial_gold_folio', grade: 'hyperbolic_escher_tile',
+      alchemyB: 'astral_gold_astrolabe', alchemyBlend: 0.32,
+      backdrop: 'dimensional_foil_grid', gameplayMode: 'pulse_rhythm',
+      summary: 'Interferometry fringes in Hyperbolic Escher × Gold Astrolabe optics + Illuminated Celestial Folio + Syzygy Pulse Gate!',
+    },
+  },
+  {
+    id: 'bismuth_ophanim_crown',
+    badge: 'V12',
+    name: 'Iridescent Bismuth & Crown',
+    shortName: 'Bismuth Trippy',
+    tagline: 'Totally trippy stepped metallic bismuth crystals, concentric celestial crown rings, and liquid aurora horizons.',
+    inspiration: 'Psychedelic thin-film crystal optics · sacred astronomical crown rings & bioluminescent reefs',
+    swatch: ['#3ce8c4', '#e858c8'],
+    warmth: 88,
+    zeissTint: 0.24,
+    lightMood: 'default',
+    dreamBiome: 'bismuth_eclipse_sanctum',
+    dreamFilter: 'bismuth_iridescent_prism',
+    dreamAtmosphere: 'solar_crown_seraph_rings',
+    cosmicSubject: 'glass_nebula_eye',
+    spectralMode: 'opal_prism',
+    overlay: 'sky_spectral_prism_scanner',
+    lens: 0,
+    stagePicks: {
+      title: 'h', overseer_briefing: 'h', sky_optics: 'h',
+      dialogue_sibling: 'f', dialogue_dream: 'h', dream_hub: 'ah', dream_pilgrimage: 'ah', hibernation_instruments: 'i',
+    },
+    minigamePack: {
+      sampleId: 'spectral_prism', choice: 'b', shell: 'synesthesia_ring', grade: 'biolum_mycelium_glow',
+      alchemyB: 'soap_iridescence', alchemyBlend: 0.42,
+      backdrop: 'mirror_hall_infinity', gameplayMode: 'drift_pursuit',
+      summary: '3D Prism Spectrum in Bioluminescent Mycelium × Thin-Film Soap optics + Mirror-Hall Sanctum + Chaotic Drift Pursuit!',
     },
   },
 ] as const;

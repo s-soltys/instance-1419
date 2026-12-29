@@ -9,7 +9,9 @@ export type DreamSequenceId =
   | 'sovereign_horizon'
   | 'desert_wind_pilgrimage'
   | 'infinite_mirror_hall'
-  | 'ringed_dune_pilgrimage';
+  | 'ringed_dune_pilgrimage'
+  | 'tesseract_gravity_strings'
+  | 'bismuth_ophanim_eclipse';
 
 export interface DreamSequenceSpec {
   id: DreamSequenceId;
@@ -122,6 +124,30 @@ export const DREAM_SEQUENCES: readonly DreamSequenceSpec[] = [
       'A ringed giant hangs low behind tilted monoliths of black basalt.',
       'Silent robed shapes glide across the copper tide with floating lanterns.',
       'Warmth holds along the dunes—long enough to cross one last bridge.',
+    ],
+  },
+  {
+    id: 'tesseract_gravity_strings', badge: 'SEQ 09', title: 'The 5D Gravity Cathedral',
+    subtitle: 'Tesseract gravity-string arches · sacred golden-ratio filigree · dichroic monoliths',
+    durationSec: 16, stageId: 'dream_hub', variant: 'ag', filter: 'sacred_geometric_lattice',
+    intensity: 0.80, atmosphereFx: 'celestial_glass_monoliths', startWarmth: 90, endWarmth: 36,
+    camRigMode: 'levitate', pulseAtNorm: 0.48,
+    whispers: [
+      'Every watch ever slept hangs parallel—threads of light you can almost touch.',
+      'Dichroic shards turn slowly beside the rafters while the glass grows colder.',
+      'Memory is not a corridor. It is a room with too many floors.',
+    ],
+  },
+  {
+    id: 'bismuth_ophanim_eclipse', badge: 'SEQ 10', title: 'Iridescent Bismuth & Crown',
+    subtitle: 'Bismuth hopper-crystal sanctum · celestial astrolabe crown rings · liquid aurora',
+    durationSec: 16, stageId: 'dream_walk_mirror', variant: 'ah', filter: 'hyper_chromatic_aurora',
+    intensity: 0.78, atmosphereFx: 'solar_crown_seraph_rings', startWarmth: 90, endWarmth: 64,
+    pulseAtNorm: 0.50,
+    whispers: [
+      'Stepped metallic crystal rises out of the water, holding every color at once.',
+      'Concentric brass rings turn overhead like a clock built for a sleeping sky.',
+      'Even here, at the farthest edge of sleep, the kitchen table waits.',
     ],
   },
 ];

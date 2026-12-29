@@ -12,7 +12,7 @@ export type StageId =
   | 'sky_optics'
   | 'hibernation_instruments';
 
-export type VariantKey = '0' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l' | 'm' | 'n' | 'o' | 'p' | 'q' | 'r' | 's' | 't' | 'u' | 'v' | 'w' | 'x' | 'y' | 'z' | 'aa' | 'ab' | 'ac' | 'ad' | 'ae' | 'af';
+export type VariantKey = '0' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l' | 'm' | 'n' | 'o' | 'p' | 'q' | 'r' | 's' | 't' | 'u' | 'v' | 'w' | 'x' | 'y' | 'z' | 'aa' | 'ab' | 'ac' | 'ad' | 'ae' | 'af' | 'ag' | 'ah';
 
 export type EerieFilterId =
   | 'filmic_clean'
@@ -52,7 +52,10 @@ export type EerieFilterId =
   | 'shimmer_refraction_bloom'
   | 'chiaroscuro_velvet_veil'
   | 'sacred_geometric_lattice'
-  | 'anamorphic_eclipse_flare';
+  | 'anamorphic_eclipse_flare'
+  | 'bismuth_iridescent_prism'
+  | 'astral_gold_leaf_wash'
+  | 'hyper_chromatic_aurora';
 
 export type DreamPrismFoldMode = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
 

@@ -71,6 +71,9 @@ const FILTER_INDEX: Record<EerieFilterId, number> = {
   chiaroscuro_velvet_veil: 35,
   sacred_geometric_lattice: 36,
   anamorphic_eclipse_flare: 37,
+  bismuth_iridescent_prism: 38,
+  astral_gold_leaf_wash: 39,
+  hyper_chromatic_aurora: 40,
 };
 
 const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
@@ -108,6 +111,8 @@ const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
   veiled_choir_amphitheater: 31,
   mirror_hall_robed_endless: 32,
   robed_dunes_monolith_pilgrimage: 33,
+  tesseract_gravity_cathedral: 34,
+  bismuth_eclipse_sanctum: 35,
 };
 
 interface LightMoodOverride {
