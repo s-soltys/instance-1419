@@ -18,6 +18,7 @@ import {
   type DreamAtmosphereFxId,
 } from '../../src/studio/visual/models/dreamAtmosphereFx';
 import {
+  createCelestialAstrolabe,
   createOverseerDiagrams,
   type OverseerDiagramShot,
 } from '../../src/studio/visual/models/cosmicModels';
@@ -137,13 +138,17 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       ['open_hub', 'hourglass_vault'],
       ['open_hub', 'prism_labyrinth'],
       ['open_hub', 'archive_nebula'],
+      ['open_hub', 'solaris_mirror_atoll'],
+      ['open_hub', 'origami_star_cathedral'],
       ['pilgrimage_kitchen', 'liminal_nocturne'],
       ['pilgrimage_mirror', 'drowned_cathedral'],
       ['pilgrimage_mirror', 'observatory_garden'],
       ['pilgrimage_mirror', 'prism_labyrinth'],
       ['pilgrimage_mirror', 'archive_nebula'],
+      ['pilgrimage_mirror', 'origami_star_cathedral'],
       ['pilgrimage_threshold', 'last_meridian'],
       ['pilgrimage_threshold', 'hourglass_vault'],
+      ['pilgrimage_threshold', 'solaris_mirror_atoll'],
     ];
     const cam = new THREE.Vector3(0, 1.7, 12);
 
@@ -194,6 +199,22 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
 
     diagrams.dispose();
     expect(diagrams.root.children).toHaveLength(0);
+
+    const astrolabe = createCelestialAstrolabe();
+    for (const mode of ['title', 'hibernation', 'wake'] as const) {
+      astrolabe.update({
+        t: 2.0,
+        mode,
+        voiceLevel: 0.5,
+        az: 0.2,
+        el: -0.1,
+        zeissTint: mode === 'hibernation' ? 0.72 : 0.45,
+        transparentComposite: mode === 'title',
+        reducedMotion: false,
+      });
+    }
+    astrolabe.dispose();
+    expect(astrolabe.root.children).toHaveLength(0);
   });
 
   it('manages StudioAmbienceAudio lifecycle safely even without AudioContext', () => {
@@ -226,6 +247,8 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       'memory_frames',
       'biolum_jellyfish',
       'portal_vortex',
+      'crystal_chimes',
+      'nebula_whales',
       'none',
     ];
     for (const m of modes) {

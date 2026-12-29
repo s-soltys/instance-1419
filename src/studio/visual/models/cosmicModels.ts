@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   beacons, brass, brushedMetal, carrier, createAperture, createCharts, createHull, diagramOptics, lights, randomSequence,
 } from './overseerExtraShots';
+export { createCelestialAstrolabe, type CelestialAstrolabeRig } from './celestialAstrolabe';
 const { attach, additive, casting, ring, vernier } = diagramOptics;
 
 export type CosmicBackdropMode = 'title' | 'wake' | 'radio' | 'hibernation';
@@ -15,9 +16,9 @@ export interface CosmicNebulaBackdrop {
 interface GroupRig { root: THREE.Group; dispose(): void }
 interface View { t: number; voiceLevel: number; az: number; el: number }
 interface StageView extends View { mode: CosmicBackdropMode; reducedMotion: boolean }
-export type CosmicSpectralMode = 'default' | 'infrared' | 'cherenkov' | 'solarized' | 'biolum_abyss' | 'ultraviolet_x';
-const spectra: Record<CosmicSpectralMode, number> = {
-  default: 0, infrared: 1, cherenkov: 2, solarized: 3, biolum_abyss: 4, ultraviolet_x: 5,
+export type CosmicSpectralMode = keyof typeof spectra;
+const spectra = {
+  default: 0, infrared: 1, cherenkov: 2, solarized: 3, biolum_abyss: 4, ultraviolet_x: 5, opal_prism: 6, crimson_horizon: 7,
 };
 
 export interface FirstSignalRig extends GroupRig {
@@ -128,7 +129,11 @@ function dust(parent: THREE.Group, uniforms: ReturnType<typeof energy>, count: n
         vec4 v=modelViewMatrix*vec4(r*cos(a),r*sin(a),position.z,1.);
         vec3 ember=mix(vec3(.96,.24,.046),vec3(1.,.86,.52),s*s);
         vec3 base=mix(ember,mix(vec3(.36,.58,.82),vec3(.87,.95,1.),s*s),zeiss);
-        if(spectral>4.5){
+        if(spectral>6.5){
+          base=mix(vec3(1.54,.035,.038),vec3(1.65,.58,.092),s*s*s);
+        }else if(spectral>5.5){
+          base=vec3(.98,.92,1.16)+.39*cos(2.8*r+.9*sin(a)+vec3(0.,2.1,4.2));
+        }else if(spectral>4.5){
           base=mix(vec3(.69,.17,1.36),vec3(.86,1.14,1.53),s*s);
         }else if(spectral>3.5){
           base=mix(vec3(.03,.89,.53),vec3(.34,1.41,1.61),s*s);
@@ -153,19 +158,23 @@ function dust(parent: THREE.Group, uniforms: ReturnType<typeof energy>, count: n
 export function createFirstSignalBlackHole(): FirstSignalRig {
   const root = new THREE.Group(), system = attach(root, new THREE.Group()), primary = attach(system, new THREE.Group());
   const u = {
-    ...energy(),
-    companion: { value: false },
-    tilt: { value: 0 },
-    relayTint: { value: 0 },
-    relayColor: { value: mint.clone().convertLinearToSRGB() },
-    flare: { value: 0 },
-    flareFlash: { value: 0 },
+    ...energy(), companion: { value: false }, tilt: { value: 0 },
+    relayTint: { value: 0 }, relayColor: { value: mint.clone().convertLinearToSRGB() },
+    flare: { value: 0 }, flareFlash: { value: 0 },
   };
   const palette = `uniform float zeiss,relayTint,spectral; uniform vec3 relayColor;
     vec3 spectralShift(vec3 c, float phase) {
       if (spectral < 0.5) return c;
       float y = dot(c, vec3(0.299, 0.587, 0.114));
       if (y < 1e-4) return vec3(0.0);
+      if (spectral > 6.5) {
+        vec3 ruby=mix(vec3(1.51,.018,.081),vec3(1.94,.37,.068),smoothstep(.07,.55,y));
+        return y*mix(ruby,vec3(1.86,.94,.33),smoothstep(.54,1.35,y));
+      }
+      if (spectral > 5.5) {
+        vec3 film=vec3(.98,1.04,1.17)+vec3(.49,.39,.33)*cos(4.2*phase+2.6*y+vec3(.2,2.38,4.4));
+        return y*mix(film,vec3(1.31,1.24,1.46),smoothstep(.54,1.48,y));
+      }
       if (spectral > 4.5) {
         vec3 uv=mix(vec3(.47,.055,1.68),vec3(1.61,.12,1.26),smoothstep(.06,.53,y));
         return y*mix(uv,vec3(1.21,1.39,1.63),smoothstep(.42,.89,y));

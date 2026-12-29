@@ -84,13 +84,15 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
         </div>
       `;
     }
-    if (variant === 'c' || variant === 'd' || variant === 'e') {
+    if (variant === 'c' || variant === 'd' || variant === 'e' || variant === 'f') {
       const subLabel =
         variant === 'c'
           ? '10.0 LY SURVEY SHELL &nbsp; · &nbsp; ZEISS APERTURE ONLINE'
           : variant === 'e'
             ? 'CHANDRA X-RAY SYNCHROTRON JETS &nbsp; · &nbsp; 18,000-STAR SKY'
-            : 'SOL–α CENTAURI BASELINE &nbsp; · &nbsp; ECLIPSE PROBE';
+            : variant === 'f'
+              ? 'ZEISS DYSON-RING ASTROLABE &nbsp; · &nbsp; 32-BEACON SURVEY SHELL'
+              : 'SOL–α CENTAURI BASELINE &nbsp; · &nbsp; ECLIPSE PROBE';
       return `
         <div class="vs-title-original is-zeiss-left">
           <div class="vs-orig-eyebrow">DEEP SPACE SURVEY · WATCH #1419</div>
@@ -284,10 +286,10 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
   }
 
   if (stageId === 'hibernation_instruments') {
-    if (variant === 'c') {
+    if (variant === 'c' || variant === 'g') {
       return `
         <div class="vs-hibernation-card is-zeiss-cryo">
-          <div class="vs-eyebrow-tag">SHIFT 01 &nbsp; / &nbsp; COMPLETE · CRYO STANDBY</div>
+          <div class="vs-eyebrow-tag">SHIFT 01 &nbsp; / &nbsp; COMPLETE · ${variant === 'g' ? 'CRYO ASTROLABE STANDBY' : 'CRYO STANDBY'}</div>
           <h2>Hibernation</h2>
           <div class="vs-hib-sub">5.0 YEARS &nbsp; · &nbsp; ${humanityPct}% WARMTH</div>
           <p>Both rooms stayed. Two mirrors recorded the same straight break across the deep field.</p>

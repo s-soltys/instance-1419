@@ -12,7 +12,7 @@ export type StageId =
   | 'sky_optics'
   | 'hibernation_instruments';
 
-export type VariantKey = '0' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h';
+export type VariantKey = '0' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j';
 
 export type EerieFilterId =
   | 'filmic_clean'

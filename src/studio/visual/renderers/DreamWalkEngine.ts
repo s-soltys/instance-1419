@@ -66,6 +66,8 @@ const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
   hourglass_vault: 7,
   prism_labyrinth: 8,
   archive_nebula: 9,
+  solaris_mirror_atoll: 10,
+  origami_star_cathedral: 11,
 };
 
 interface LightMoodOverride {

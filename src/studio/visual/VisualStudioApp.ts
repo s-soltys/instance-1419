@@ -637,7 +637,7 @@ export class VisualStudioApp {
     let is3DWalkActive = false;
 
     if (this.stageId === 'title') {
-      if (v === '0' || v === 'b' || v === 'c' || v === 'd' || v === 'e') {
+      if (v === '0' || v === 'b' || v === 'c' || v === 'd' || v === 'e' || v === 'f') {
         const opt = this.ensureOptics();
         this.mountOptics.classList.remove('is-hidden');
         opt.setAmbientDrift(true);
@@ -647,11 +647,11 @@ export class VisualStudioApp {
         const cos = this.ensureCosmic();
         this.mountCosmic.classList.remove('is-hidden');
         cos.configure({
-          subject: v === 'd' ? 'bronze_probe' : 'first_signal',
+          subject: v === 'd' ? 'bronze_probe' : v === 'f' ? 'celestial_astrolabe' : 'first_signal',
           mode: 'title',
           transparentBg: v !== 'a',
           frameAlignment: 'right',
-          zeissTint: v === 'c' ? 0.78 : v === 'e' ? 0.42 : v === 'b' ? 0.12 : v === 'd' ? 0.22 : 0,
+          zeissTint: v === 'c' ? 0.78 : v === 'f' ? 0.48 : v === 'e' ? 0.42 : v === 'b' ? 0.12 : v === 'd' ? 0.22 : 0,
         });
         cos.setSpectralMode(v === 'e' && this.cosmicSpectral === 'default' ? 'ultraviolet_x' : this.cosmicSpectral);
         cos.setTimeScale(this.timeScale);
@@ -796,15 +796,15 @@ export class VisualStudioApp {
       };
       this.overlayFx.setKind(skyFxMap[v] ?? 'sky_zeiss');
     } else if (this.stageId === 'hibernation_instruments') {
-      if (v === 'c') {
+      if (v === 'c' || v === 'g') {
         const cos = this.ensureCosmic();
         this.mountCosmic.classList.remove('is-hidden');
         cos.configure({
-          subject: 'first_signal',
+          subject: v === 'g' ? 'celestial_astrolabe' : 'first_signal',
           mode: 'hibernation',
           frameAlignment: 'right',
           transparentBg: false,
-          zeissTint: 0.62,
+          zeissTint: v === 'g' ? 0.72 : 0.62,
         });
         cos.setSpectralMode(this.cosmicSpectral);
         cos.setTimeScale(this.timeScale);
@@ -850,7 +850,11 @@ export class VisualStudioApp {
             ? 'prism_labyrinth'
             : v === 'h'
               ? 'archive_nebula'
-              : null;
+              : v === 'i'
+                ? 'solaris_mirror_atoll'
+                : v === 'j'
+                  ? 'origami_star_cathedral'
+                  : null;
     const extra = sharedBiome();
     if (stageId === 'dream_hub') {
       const biome: DreamBiomeId =
@@ -1275,6 +1279,8 @@ export class VisualStudioApp {
           <option value="solarized" ${effectiveSpectral === 'solarized' ? 'selected' : ''}>Band: Solarized Corona</option>
           <option value="biolum_abyss" ${effectiveSpectral === 'biolum_abyss' ? 'selected' : ''}>Band: Bioluminescent Abyss</option>
           <option value="ultraviolet_x" ${effectiveSpectral === 'ultraviolet_x' ? 'selected' : ''}>Band: Chandra X-Ray Jets</option>
+          <option value="opal_prism" ${effectiveSpectral === 'opal_prism' ? 'selected' : ''}>Band: Opaline Prism</option>
+          <option value="crimson_horizon" ${effectiveSpectral === 'crimson_horizon' ? 'selected' : ''}>Band: Blood Event Horizon</option>
         </select>
         <select class="vs-select-chip" id="vs-cosmic-time" aria-label="Cosmic Time Dilation" title="Dilate or freeze the Black Hole accretion & flare while still orbiting freely in 3D (Z toggles Freeze)">
           <option value="1" ${Math.abs(this.timeScale - 1) < 0.05 ? 'selected' : ''}>Time: 1.0×</option>

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export type DreamAtmosphereFxId =
   | 'none'
@@ -10,7 +11,9 @@ export type DreamAtmosphereFxId =
   | 'ember_lanterns'
   | 'memory_frames'
   | 'biolum_jellyfish'
-  | 'portal_vortex';
+  | 'portal_vortex'
+  | 'crystal_chimes'
+  | 'nebula_whales';
 
 export interface DreamAtmosphereFxRig {
   root: THREE.Group;
@@ -441,6 +444,148 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
     updater = t => g.scale.setScalar(1+0.024*Math.sin(t*0.55));
   }
 
+  function buildChimes(): void {
+    // Pivot at the crown. The second UV band identifies the brushed metal.
+    const parts: THREE.BufferGeometry[] = [];
+    function brass(part: THREE.BufferGeometry) {
+      const uv = part.getAttribute('uv');
+      for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) + 2);
+      parts.push(part.toNonIndexed());
+    }
+    brass(new THREE.TorusGeometry(0.23, 0.024, 6, 32));
+    brass(new THREE.TorusGeometry(0.76, 0.028, 6, 48).rotateX(Math.PI / 2).translate(0, -0.83, 0));
+    brass(new THREE.TorusGeometry(0.60, 0.014, 6, 48).rotateX(Math.PI / 2).translate(0, -0.7, 0));
+    const cut = [[0, 0], [0.132, 0.14], [0.132, 0.9], [0.079, 0.977], [0, 1]];
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3, x = 0.76 * Math.sin(a), z = 0.76 * Math.cos(a);
+      const drop = 0.24 + i * 0.085, length = 1.16 + i * 0.21;
+      if (i % 2 === 0) {
+        brass(new THREE.CylinderGeometry(0.011, 0.011, 0.97, 5)
+          .rotateX(-0.9).rotateY(a).translate(x / 2, -0.53, z / 2));
+      }
+      brass(new THREE.CylinderGeometry(0.012, 0.012, drop, 5).translate(x, -0.83 - drop / 2, z));
+      const rod = new THREE.LatheGeometry(cut.map(([r, h]) => new THREE.Vector2(r, h * length)), 6)
+        .translate(x, -0.83 - drop - length, z).toNonIndexed();
+      rod.computeVertexNormals();
+      parts.push(rod);
+    }
+    const mat = glow('varying float incidence, phase;', /* glsl */ `
+      vec4 view = modelViewMatrix * instanceMatrix * vec4(position,1.0);
+      vec3 n = normalize(normalMatrix * mat3(instanceMatrix) * normal);
+      incidence = abs(dot(n,normalize(view.xyz)));
+      phase = 0.52 * dot(instanceMatrix[3].xz,vec2(0.6,0.8)) + position.y*3.1 - uTime*1.35;
+      gl_Position = projectionMatrix * view;
+    `, /* glsl */ `
+      float warm = smoothstep(0.28,0.9,uWarmth);
+      float wave = phase + 0.42*sin(phase*2.0 + uTime*0.52);
+      float focus = pow(0.5+0.5*cos(wave),9.0);
+      vec3 gold = mix(vec3(0.58,0.86,1.25),vec3(1.48,0.84,0.27),warm);
+      if (vUv.y > 1.5) {
+        float brush = 0.76 + 0.08*cos(94.25*vUv.y) + 0.64*pow(incidence,8.0);
+        gl_FragColor = vec4(gold*brush,0.38 + 0.24*focus);
+      } else {
+        float edge = exp(-24.0*abs(fract(vUv.x*6.0+0.5)-0.5));
+        float rim = pow(max(1.0-incidence,0.0),3.0);
+        vec3 film = 0.55+0.45*cos((incidence+0.09*sin(wave))*vec3(13.0,16.0,19.0));
+        vec3 prism = mix(vec3(0.08,0.91,1.32),gold,0.5+0.5*sin(wave*0.62+incidence*4.0));
+        gl_FragColor = vec4(prism*(0.46+film)+0.34*edge,0.13+0.32*rim+0.36*edge+0.46*focus);
+      }
+    `);
+    const geo = mergeGeometries(parts), rand = seededRand(1914);
+    parts.forEach(part => part.dispose());
+    const canopy = Array.from({ length: 36 }, (_, i) => ({
+      a: (i + 0.5*rand()) * Math.PI / 18, radius: 10 + 6*(i%3) + 6*rand(),
+      y: 9.7 + 4.7*rand(), scale: 0.78 + 0.42*rand(),
+    }));
+    animate(instances(geo, mat, canopy.length), (pose, i, t) => {
+      const { a, radius, y, scale } = canopy[i], breeze = t*0.58 - a*3;
+      pose.position.set(radius*Math.cos(a), y+0.18*Math.sin(breeze), radius*Math.sin(a));
+      pose.rotation.set(0.09*Math.sin(breeze), a+0.28*Math.cos(breeze*0.65), 0.12*Math.cos(breeze));
+      pose.scale.setScalar(scale);
+    });
+  }
+
+  function buildWhales(): void {
+    // Four parametric surfaces share a spine along local +Z. Position.z tags
+    // each patch so all five swimmers and their wakes fit in one draw.
+    const patches = [[72,48], [20,64], [16,48], [48,12]].map(([u, v], part) =>
+      new THREE.PlaneGeometry(1, 1, u, v).translate(0, 0, part));
+    const geo = mergeGeometries(patches);
+    patches.forEach(part => part.dispose());
+    const mat = glow('varying vec3 vView; varying float part, beat;', /* glsl */ `
+      part = position.z;
+      beat = 0.71*uTime + float(gl_InstanceID)*2.4;
+      float u = uv.x, side = 2.0*uv.y-1.0, s = abs(side);
+      vec3 p;
+      if (part < 0.5) {
+        float a = uv.y*6.2831853;
+        float girth = sqrt(max(0.0,1.0-pow(2.0*abs(u-0.5),2.0))) * (0.32+4.4*(1.0-u)*(1.0-u));
+        p = vec3(girth*cos(a)*1.24, girth*sin(a), 10.0-19.0*u);
+      } else if (part < 1.5) {
+        float chord = 8.6*pow(1.0-s,0.68);
+        p = vec3(10.4*side, 0.5*sin(3.14159*u)*(1.0-s), 6.4-10.2*s*s-u*chord);
+        p.y += 3.2*s*s*sin(beat-3.1*s-u*0.68*(1.0-s));
+      } else if (part < 2.5) {
+        float chord = (1.0-s)*(1.7+8.8*s);
+        p = vec3(5.2*side, 0.68*s*s, -7.6-4.1*s*s-u*chord);
+      } else {
+        p = vec3(side*(4.4+1.8*u), 0.55*side+u*sin(beat-7.0*u), -9.0-15.0*u);
+      }
+      float spine = (10.0-p.z)/19.0;
+      p.y += 0.54*cos(5.2*spine) + min(1.0,spine*spine)*1.65*sin(beat-5.8*spine);
+      p.x -= 0.011*p.z*p.z;
+      vec4 view = modelViewMatrix * instanceMatrix * vec4(p,1.0);
+      vView = view.xyz;
+      gl_Position = projectionMatrix * view;
+    `, /* glsl */ `
+      float warm = smoothstep(0.28,0.9,uWarmth);
+      vec3 deep = mix(vec3(0.11,0.16,0.92),vec3(0.92,0.19,1.18),warm);
+      vec3 sea = mix(vec3(0.06,0.83,1.59),vec3(0.08,1.08,0.92),warm);
+      vec3 star = mix(vec3(0.58,1.56,1.84),vec3(1.86,1.24,0.59),warm);
+      float u = vUv.x, s = abs(2.0*vUv.y-1.0);
+      float pulse = 0.5+0.5*cos(beat-8.0*u-3.0*s);
+      vec3 n = normalize(cross(dFdx(vView),dFdy(vView)));
+      float fresnel = pow(max(0.0,1.0-abs(dot(normalize(vView),n))),2.4);
+      if (part > 2.5) {
+        float d = s-0.56-0.13*sin(9.0*u-beat);
+        float mist = exp(-24.0*d*d) + 0.45*exp(-16.0*s*s);
+        vec2 cell = vec2(u*46.0-uTime*2.7,vUv.y*23.0);
+        float seed = fract(sin(dot(floor(cell),vec2(12.98,78.23)))*4375.5);
+        float dust = step(0.78,seed)*exp(-23.0*pow(length(fract(cell)-0.5),2.0));
+        float fade = smoothstep(0.0,0.13,u)*(1.0-smoothstep(0.12,1.0,u));
+        gl_FragColor = vec4(mix(deep,sea,pulse)*0.22+star*(dust+0.3*exp(-70.0*abs(d))),mist*fade);
+      } else {
+        bool body = part < 0.5;
+        float arc = body ? cos(6.2831853*vUv.y) : s;
+        float rib = body ? u*17.0-0.65*arc*arc : (u+0.18*sin(s*3.14))*9.0;
+        float line = abs(fract(rib+0.5)-0.5);
+        float thread = exp(-line*20.0);
+        float knots = exp(-15.0*abs(sin(arc*12.56+sin(floor(rib+0.5)*7.0))));
+        float border = body ? 0.0 : exp(-48.0*min(u,1.0-u));
+        float rim = fresnel + 0.64*border;
+        vec3 hue = mix(deep,sea,0.43+0.43*sin(5.4*u+arc*2.1+beat*0.48));
+        vec3 light = hue*(0.14+0.09*pulse) + mix(sea,star,0.32*warm*pulse)*rim*0.52;
+        light += star*(thread*(0.15+0.37*pulse+1.42*knots)+0.29*rim*rim);
+        // A paired beacon just above the throat. Fade the fins inside the rib cage.
+        float eye = length(vec2((u-0.132)*2.8,abs(vUv.y-0.75)-0.21));
+        if (body) light += star*(exp(-eye*58.0)+1.4*exp(-eye*eye*18000.0));
+        float opacity = body ? 0.81 : (part < 1.5 ? smoothstep(0.09,0.34,s) : 0.96);
+        gl_FragColor = vec4(light,opacity);
+      }
+    `);
+    const pod = [[39,44,20.5,1.12], [34,40,26,0.86], [45,39,27.5,1.03], [39,35,21,0.92], [40,44,24,1.08]];
+    const target = new THREE.Vector3();
+    animate(instances(geo, mat, pod.length), (pose, i, t) => {
+      const [rx, rz, y, size] = pod[i], a = -1.73 + i*2*Math.PI/pod.length + t*0.034;
+      const rise = 2*a + i;
+      pose.position.set(rx*Math.cos(a), y+1.4*Math.sin(rise), rz*Math.sin(a));
+      // Analytic tangent, including the vertical component of the glide.
+      target.set(-rx*Math.sin(a), 2.8*Math.cos(rise), rz*Math.cos(a)).add(pose.position);
+      pose.lookAt(target);
+      pose.scale.setScalar(size);
+    });
+  }
+
   return {
     root,
     setMode(next) {
@@ -458,6 +603,8 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
       else if (next === 'memory_frames') buildMemoryFrames();
       else if (next === 'biolum_jellyfish') buildMedusae();
       else if (next === 'portal_vortex') buildVortex();
+      else if (next === 'crystal_chimes') buildChimes();
+      else if (next === 'nebula_whales') buildWhales();
     },
     getMode: () => mode,
     setWarmth(w) { uWarmth.value = THREE.MathUtils.clamp(w, 0, 1); },

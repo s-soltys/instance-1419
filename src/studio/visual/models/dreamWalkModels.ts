@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 
 import { buildExtraBiome, extraDreamAtmosphere } from './dreamBiomesExtra';
 import { archiveAtmosphere, buildArchive } from './dreamBiomesSurreal';
+import { cosmicAtmosphere } from './dreamBiomesCosmic';
 
 export type DreamBiomeId =
   | 'eclipse_ruins'
@@ -15,7 +16,9 @@ export type DreamBiomeId =
   | 'observatory_garden'
   | 'hourglass_vault'
   | 'prism_labyrinth'
-  | 'archive_nebula';
+  | 'archive_nebula'
+  | 'solaris_mirror_atoll'
+  | 'origami_star_cathedral';
 export type DreamLayoutMode = 'pilgrimage_kitchen' | 'pilgrimage_mirror' | 'pilgrimage_threshold' | 'open_hub';
 export type DreamLandmarkId = 'spawn' | 'kitchen' | 'mirror' | 'bedside' | 'threshold';
 export interface DreamLandmarkPoint {
@@ -247,7 +250,8 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   const time={value:0}, warmth={value:.9}, loss={value:0}, landmarks:DreamLandmarkPoint[]=[], echoes:DreamEchoPoint[]=[];
   const legacyFog=night?0x29354a:ice?0x225062:red?0x6a2221:0xd08b58;
   const archive=biome==='archive_nebula', extra=extraDreamAtmosphere(biome,hub);
-  const atmosphere=archive?archiveAtmosphere(hub):extra;
+  const cosmic=cosmicAtmosphere(biome,hub);
+  const atmosphere=archive?archiveAtmosphere(hub):extra ?? cosmic;
   const fogConfig:DreamEnvironmentFogConfig=atmosphere?atmosphere.fog:mist?{
     color:0x161c32,density:.032,background:0x0d1224,
     sunColor:0xd4ddff,sunIntensity:2.05,sunPosition:[-6,9,-10],
@@ -1015,7 +1019,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     gl_FragColor=vec4(1.,.51,.13,pow(sin(v.y*1.57),2.)*flicker*.18*exp(-dist*.056));`);
   const falls:number[][]=[];
   const workshop={...shapes,root,world,walkBounds,stairs,rand,ticks,shader,stone,brass,oak,tile,gold,basalt};
-  const tintExtra=archive?buildArchive(workshop):extra && buildExtraBiome(extra.garden,workshop,extra.prism);
+  const tintExtra=archive?buildArchive(workshop):extra?buildExtraBiome(extra.garden,workshop,extra.prism):cosmic?.build(workshop);
   if(mist) sanctuary();
   else if(astral) archipelago();
   else if(!atmosphere) for(const a of bearings) for(let i=0;i<(hub?3:10);i++) for(const s of sides) {

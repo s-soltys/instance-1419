@@ -2,11 +2,13 @@ import * as THREE from 'three';
 import type { OverseerPhaseId } from '../types';
 import {
   createBronzeEclipseProbe,
+  createCelestialAstrolabe,
   createCosmicNebulaBackdrop,
   createFirstSignalBlackHole,
   createOrreryGlobe,
   createOverseerDiagrams,
   type BronzeProbeRig,
+  type CelestialAstrolabeRig,
   type CosmicBackdropMode,
   type CosmicNebulaBackdrop,
   type CosmicSpectralMode,
@@ -16,7 +18,7 @@ import {
   type OverseerDiagramsRig,
 } from '../models/cosmicModels';
 
-export type CosmicSubjectKind = 'first_signal' | 'bronze_probe' | 'orrery';
+export type CosmicSubjectKind = 'first_signal' | 'bronze_probe' | 'orrery' | 'celestial_astrolabe';
 
 export interface CosmicStageConfig {
   subject: CosmicSubjectKind;
@@ -60,6 +62,7 @@ export class CosmicStageRenderer {
   private readonly firstSignal: FirstSignalRig;
   private readonly bronzeProbe: BronzeProbeRig;
   private readonly orrery: OrreryRig;
+  private readonly astrolabe: CelestialAstrolabeRig;
   private readonly diagrams: OverseerDiagramsRig;
 
   private config: CosmicStageConfig = {
@@ -144,6 +147,7 @@ export class CosmicStageRenderer {
     this.firstSignal = createFirstSignalBlackHole();
     this.bronzeProbe = createBronzeEclipseProbe();
     this.orrery = createOrreryGlobe();
+    this.astrolabe = createCelestialAstrolabe();
     this.diagrams = createOverseerDiagrams();
 
     this.scene.add(
@@ -151,6 +155,7 @@ export class CosmicStageRenderer {
       this.firstSignal.root,
       this.bronzeProbe.root,
       this.orrery.root,
+      this.astrolabe.root,
       this.diagrams.root
     );
     // Own the shared shadow pass so its shader program is released with the stage.
@@ -326,7 +331,14 @@ export class CosmicStageRenderer {
     this.camera.position.z = (15.6 * Math.max(1, 1.52 / Math.max(this.camera.aspect, 0.8))) / this.curZoom;
     this.camera.updateProjectionMatrix();
 
-    const shiftX = frameAlignment === 'left' ? 0.37 : frameAlignment === 'right' ? -0.40 : 0.0;
+    const shiftX =
+      frameAlignment === 'left'
+        ? 0.37
+        : frameAlignment === 'right'
+          ? subject === 'celestial_astrolabe'
+            ? -0.46
+            : -0.40
+          : 0.0;
     this.camera.projectionMatrix.elements[8] = shiftX;
 
     const activeShot: OverseerDiagramShot = mode === 'wake' ? phaseSpec.shot : 'none';
@@ -344,6 +356,7 @@ export class CosmicStageRenderer {
     this.firstSignal.root.visible = subject === 'first_signal';
     this.bronzeProbe.root.visible = subject === 'bronze_probe' && !hiddenByMap;
     this.orrery.root.visible = subject === 'orrery';
+    this.astrolabe.root.visible = subject === 'celestial_astrolabe' && !hiddenByMap;
 
     let skyExposure = 1.0;
     let flareProgress = 0;
@@ -387,6 +400,17 @@ export class CosmicStageRenderer {
         pitchOffset: this.curPitch,
         spread: this.curSpread,
         openAmount: this.curOpen,
+        reducedMotion: false,
+      });
+    } else if (subject === 'celestial_astrolabe') {
+      this.astrolabe.update({
+        t: this.worldTime,
+        mode,
+        voiceLevel: voice,
+        az: this.az,
+        el: this.el,
+        zeissTint,
+        transparentComposite: transparentBg,
         reducedMotion: false,
       });
     } else {
@@ -437,6 +461,7 @@ export class CosmicStageRenderer {
     this.firstSignal.dispose();
     this.bronzeProbe.dispose();
     this.orrery.dispose();
+    this.astrolabe.dispose();
     this.diagrams.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
