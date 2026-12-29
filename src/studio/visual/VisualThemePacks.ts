@@ -8,12 +8,13 @@ import type { DreamLightMoodId, DreamPrismFoldMode, EerieFilterId, StageId, Vari
 export type VisualThemePackId =
   | 'hybrid_0xa' | 'dune_monumental' | 'three_sun_syzygy'
   | 'dimensional_foil' | 'solaris_tesseract' | 'palomar_nocturne'
-  | 'arrival_ink_monolith' | 'relativistic_horizon';
+  | 'arrival_ink_monolith' | 'relativistic_horizon' | 'veiled_vigil_robed';
 
 export type ThemePackDreamBiomeId =
   | DreamBiomeId
   | 'dune_monolith_sea' | 'trisol_syzygy_plain' | 'sophon_sky_lattice' | 'solaris_memory_tesseract'
-  | 'brutalist_desert_cathedral' | 'two_d_foil_horizon' | 'acoustic_monolith_fog' | 'gargantua_tidal_pier';
+  | 'brutalist_desert_cathedral' | 'two_d_foil_horizon' | 'acoustic_monolith_fog' | 'gargantua_tidal_pier'
+  | 'robed_vigil_procession' | 'veiled_choir_amphitheater';
 
 export type ThemePackDreamFilterId =
   | EerieFilterId
@@ -75,7 +76,7 @@ export interface VisualThemePack {
   minigamePack: MinigamePackPreset;
 }
 
-/** Six cohesive full-game visual direction packs spanning grounded Zeiss optics and mythic sci-fi cinema. */
+/** Nine cohesive full-game visual direction packs spanning grounded Zeiss optics, mythic sci-fi cinema, and veiled robed memory dreams. */
 export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
   {
     id: 'hybrid_0xa',
@@ -305,6 +306,35 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
       alchemyB: 'spice_mirage', alchemyBlend: 0.34,
       backdrop: 'spacetime_well', gameplayMode: 'drift_pursuit',
       summary: 'Relativistic spacetime funnel 3D rig in Eclipse-Mirage optics + Orbital Astrolabe Ring + Drift Pursuit!',
+    },
+  },
+  {
+    id: 'veiled_vigil_robed',
+    badge: 'V9',
+    name: 'Veiled Vigil & Robed Memory',
+    shortName: 'Robed Vigil',
+    tagline: 'Silent faceless hooded silhouettes dissolving into obsidian mirror-water mist beneath a candle-gold crescent eclipse.',
+    inspiration: 'Monastic chiaroscuro & Caspar David Friedrich scale · wiped-memory silhouettes with zero legs',
+    swatch: ['#e8a656', '#384666'],
+    warmth: 88,
+    zeissTint: 0.34,
+    lightMood: 'default',
+    dreamBiome: 'robed_vigil_procession',
+    dreamFilter: 'oneiric_mikoshi',
+    dreamAtmosphere: 'robed_vigil_choir',
+    cosmicSubject: 'first_signal',
+    spectralMode: 'default',
+    overlay: 'dream_motes_robed_veil',
+    lens: 0,
+    stagePicks: {
+      title: 'c', overseer_briefing: 'b', sky_optics: 'b',
+      dialogue_sibling: 'b', dialogue_dream: 'h', dream_hub: 'ac', dream_pilgrimage: 'ad', hibernation_instruments: 'c',
+    },
+    minigamePack: {
+      sampleId: 'constellation_recall', choice: 'b', shell: 'monolith_slit', grade: 'zeiss',
+      alchemyB: 'eclipse_corona', alchemyBlend: 0.28,
+      backdrop: 'dream_sea', gameplayMode: 'three_pass',
+      summary: 'Nocturnal star-memory 3D sphere over Obsidian Dream Sea + Monolith Slit Aperture + solemn 3-Pass Calibration.',
     },
   },
 ] as const;

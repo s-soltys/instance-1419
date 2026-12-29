@@ -101,6 +101,8 @@ const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
   gargantua_tidal_pier: 27,
   chrono_jade_obelisks: 28,
   prismatic_shimmer_glade: 29,
+  robed_vigil_procession: 30,
+  veiled_choir_amphitheater: 31,
 };
 
 interface LightMoodOverride {
@@ -268,6 +270,7 @@ export class DreamWalkEngine {
   };
   private warmth01 = 0.9;
   private mirrorPruned = false;
+  private robedFiguresVisible = true;
   private reducedMotion = false;
   private autoGlide = false;
   private touchWalkForward = false;
@@ -534,6 +537,7 @@ export class DreamWalkEngine {
     rig.setWarmth(this.warmth01);
     this.applyLightMoodToScene(true);
     rig.setMirrorPruned(this.mirrorPruned);
+    rig.setRobedFiguresVisible?.(this.robedFiguresVisible);
     this.echoCooldowns.clear();
 
     if (keepPose) this.resetFeedbackBuffers();
@@ -870,6 +874,15 @@ export class DreamWalkEngine {
 
   setTimeScale(scale: number): void {
     this.timeScale = clamp(scale, 0, 3);
+  }
+
+  setRobedFiguresVisible(visible: boolean): void {
+    this.robedFiguresVisible = visible;
+    this.rig?.setRobedFiguresVisible?.(visible);
+  }
+
+  isRobedFiguresVisible(): boolean {
+    return this.robedFiguresVisible;
   }
 
   getTimeScale(): number {

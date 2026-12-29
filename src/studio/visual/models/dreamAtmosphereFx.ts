@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildSciFiAtmosphereFx } from './dreamAtmosphereSciFi';
 import { createHyperAtmosphereRig, type HyperAtmosphereFxId } from './dreamAtmosphereHyper';
+import { buildRobedAtmospherePhenomenon, type RobedSilhouetteRig } from './dreamRobedFigures';
 
 export type DreamAtmosphereFxId =
   | 'none'
@@ -22,6 +23,8 @@ export type DreamAtmosphereFxId =
   | 'foucault_pendulums'
   | 'droplet_fleet'
   | 'spice_sand_ribbons'
+  | 'robed_vigil_choir'
+  | 'robed_drifting_echoes'
   | HyperAtmosphereFxId;
 
 export interface DreamAtmosphereFxRig {
@@ -50,11 +53,17 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
   const uTime = { value: 0 };
   const uWarmth = { value: 0.9 };
   const hyperRig = createHyperAtmosphereRig();
+  let robedRig: RobedSilhouetteRig | null = null;
   let updater: ((t: number, cam: THREE.Vector3) => void) | null = null;
 
   function disposeActive(): void {
     hyperRig.setMode(null);
     root.remove(hyperRig.root);
+    if (robedRig) {
+      root.remove(robedRig.root);
+      robedRig.dispose();
+      robedRig = null;
+    }
     const resources = new Set<THREE.BufferGeometry | THREE.Material>();
     g.traverse((obj) => {
       if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
@@ -971,17 +980,27 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
         hyperRig.setWarmth(uWarmth.value);
         hyperRig.setMode(next);
         root.add(hyperRig.root);
+      } else if (next === 'robed_vigil_choir' || next === 'robed_drifting_echoes') {
+        root.remove(g);
+        robedRig = buildRobedAtmospherePhenomenon(next);
+        robedRig.setWarmth(uWarmth.value);
+        root.add(robedRig.root);
       }
     },
     getMode: () => mode,
     setWarmth(w) {
       uWarmth.value = THREE.MathUtils.clamp(w, 0, 1);
       hyperRig.setWarmth(uWarmth.value);
+      robedRig?.setWarmth(uWarmth.value);
     },
     update(t, cameraPos, reducedMotion) {
       if (mode === 'none') return;
       if (mode === 'calligraphic_ink_rings' || mode === 'chrono_sand_vortex') {
         hyperRig.update(t, cameraPos, reducedMotion);
+        return;
+      }
+      if (robedRig) {
+        robedRig.update(t, cameraPos, reducedMotion);
         return;
       }
       if (!reducedMotion) uTime.value = t;

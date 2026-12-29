@@ -23,6 +23,8 @@ const VALID_ATMOS: readonly DreamAtmosphereFxId[] = [
   'spice_sand_ribbons',
   'calligraphic_ink_rings',
   'chrono_sand_vortex',
+  'robed_vigil_choir',
+  'robed_drifting_echoes',
 ];
 
 export interface StudioUrlState {
@@ -45,6 +47,7 @@ export interface StudioUrlState {
   drift?: boolean;
   hue?: number;
   warp?: boolean;
+  robedFiguresOff?: boolean;
   warmth?: number;
   phase?: OverseerPhaseId;
   hudHidden?: boolean;
@@ -97,7 +100,7 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
 
   if (params.has('quadSet')) {
     const qv = Number(params.get('quadSet'));
-    if (Number.isInteger(qv) && qv >= 0 && qv <= 6) out.quadSet = qv;
+    if (Number.isInteger(qv) && qv >= 0 && qv <= 8) out.quadSet = qv;
   }
 
   if (params.get('loupe') === '1') {
@@ -146,6 +149,10 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
     out.warp = true;
   }
 
+  if (params.get('figures') === '0') {
+    out.robedFiguresOff = true;
+  }
+
   if (params.has('warmth')) {
     const val = Number(params.get('warmth'));
     if (Number.isFinite(val)) out.warmth = Math.max(18, Math.min(100, Math.round(val)));
@@ -192,6 +199,7 @@ export function serializeStudioUrlParams(state: {
   chromaDriftOn?: boolean;
   hueShiftDeg?: number;
   dreamWarpOn?: boolean;
+  robedFiguresVisible?: boolean;
   humanityPct: number;
   overseerPhase: OverseerPhaseId;
 }): string {
@@ -248,6 +256,9 @@ export function serializeStudioUrlParams(state: {
     }
     if (state.dreamWarpOn) {
       params.set('warp', '1');
+    }
+    if (state.robedFiguresVisible === false) {
+      params.set('figures', '0');
     }
   }
   if (state.supportsOverseerPhase) {

@@ -37,6 +37,7 @@ import { DreamGameplayPrototype } from '../../src/studio/visual/DreamGameplayPro
 import { DialogueInteractiveLab } from '../../src/studio/visual/DialogueInteractiveLab';
 import { SkyOpticsGameplayLab } from '../../src/studio/visual/SkyOpticsGameplayLab';
 import { StudioTransitionLab, STUDIO_TRANSITIONS } from '../../src/studio/visual/StudioTransitionLab';
+import { HybridVariantMixer } from '../../src/studio/visual/HybridVariantMixer';
 
 describe('Director Feedback Store, Curated Game Variants & Playable Prototypes', () => {
   beforeEach(() => {
@@ -86,10 +87,10 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     expect(afterDel.freeformEntries).toHaveLength(0);
   });
 
-  it('validates all 8 curated Game Variants across both Visual Studio and Minigame Studio catalogs', () => {
-    expect(VISUAL_THEME_PACKS).toHaveLength(8);
+  it('validates all 9 curated Game Variants across both Visual Studio and Minigame Studio catalogs', () => {
+    expect(VISUAL_THEME_PACKS).toHaveLength(9);
     const decks = buildGuidedConceptDecks();
-    expect(decks).toHaveLength(8);
+    expect(decks).toHaveLength(9);
 
     for (const pack of VISUAL_THEME_PACKS) {
       expect(EERIE_FILTERS.some((f) => f.id === pack.dreamFilter)).toBe(true);
@@ -252,5 +253,20 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     expect(tLab.isMenuOpen()).toBe(false);
     tLab.dispose();
     host.remove();
+
+    // 4. HybridVariantMixer
+    let previewed = 0;
+    const mixer = new HybridVariantMixer({
+      getCurrentMix: () => ({ dreamBiomeVariant: 'ac', robedFiguresOn: true, warmthPct: 88 }),
+      onPreviewLive: () => { previewed += 1; },
+      onSavedToFeedback: () => undefined,
+    });
+    expect(mixer.isOpen()).toBe(false);
+    mixer.show();
+    expect(mixer.isOpen()).toBe(true);
+    mixer.hide();
+    expect(mixer.isOpen()).toBe(false);
+    expect(previewed).toBe(0);
+    mixer.dispose();
   });
 });

@@ -9,6 +9,7 @@ export type OverlayEffectKind =
   | 'dream_motes_prism_veil'
   | 'dream_motes_rain_glass'
   | 'dream_motes_botanical_frame'
+  | 'dream_motes_robed_veil'
   | 'overseer_zeiss_glass'
   | 'overseer_harmonic_scope'
   | 'overseer_tesseract_halo'
@@ -212,6 +213,9 @@ export class OverlayEffectsCanvas {
         break;
       case 'dream_motes_botanical_frame':
         this.drawDreamBotanicalFrame(c, w, h);
+        break;
+      case 'dream_motes_robed_veil':
+        this.drawDreamRobedVeil(c, w, h);
         break;
       case 'overseer_zeiss_glass':
         this.drawOverseerZeissGlass(c, w, h);
@@ -560,6 +564,71 @@ export class OverlayEffectsCanvas {
       c.beginPath();
       c.arc(bx, by, br, 0, TAU);
       c.fill();
+    }
+    c.restore();
+  }
+
+  private drawDreamRobedVeil(c: CanvasRenderingContext2D, w: number, h: number): void {
+    // Soft quiet dream-motes + two ethereal hooded robed silhouettes breathing in the peripheral mist
+    this.drawDreamMotes(c, w, h, true, 0.55);
+    const t = this.elapsed;
+    const warm = Math.max(0, Math.min(1, (this.warmth01 - 0.25) / 0.65));
+    const rim = warm > 0.35 ? 'rgba(248, 194, 122,' : 'rgba(148, 212, 248,';
+    const veil = warm > 0.35 ? 'rgba(20, 14, 12,' : 'rgba(10, 18, 30,';
+
+    const figures = [
+      { cx: w * 0.12, baseY: h * 0.99, scale: h * 0.62, phase: 0.4, alpha: 0.88 },
+      { cx: w * 0.515, baseY: h * 0.99, scale: h * 0.54, phase: 2.3, alpha: 0.72 },
+    ];
+    c.save();
+    for (const f of figures) {
+      const sway = Math.sin(t * 0.62 + f.phase) * f.scale * 0.012;
+      const lift = Math.sin(t * 0.85 + f.phase) * f.scale * 0.008;
+      const x = f.cx + sway;
+      const topY = f.baseY - f.scale + lift;
+      const s = f.scale;
+
+      // Luminous chiaroscuro backlit aura behind the hooded cowl & shoulders
+      const aura = c.createRadialGradient(x, topY + s * 0.15, s * 0.02, x, topY + s * 0.18, s * 0.34);
+      aura.addColorStop(0, `${rim} ${(0.38 * f.alpha).toFixed(3)})`);
+      aura.addColorStop(0.5, `${rim} ${(0.14 * f.alpha).toFixed(3)})`);
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      c.globalCompositeOperation = 'screen';
+      c.fillStyle = aura;
+      c.beginPath();
+      c.arc(x, topY + s * 0.18, s * 0.34, 0, TAU);
+      c.fill();
+
+      // Slender elongated flowing legless robe + hooded cowl fading gracefully into mist at the bottom
+      const bodyGrad = c.createLinearGradient(x, topY, x, f.baseY);
+      bodyGrad.addColorStop(0.0, `${veil} ${(0.92 * f.alpha).toFixed(3)})`);
+      bodyGrad.addColorStop(0.72, `${veil} ${(0.72 * f.alpha).toFixed(3)})`);
+      bodyGrad.addColorStop(0.93, `${veil} ${(0.20 * f.alpha).toFixed(3)})`);
+      bodyGrad.addColorStop(1.0, 'rgba(0,0,0,0)');
+
+      c.globalCompositeOperation = 'source-over';
+      c.fillStyle = bodyGrad;
+      c.beginPath();
+      c.moveTo(x, topY);
+      c.bezierCurveTo(x + s * 0.062, topY + s * 0.015, x + s * 0.075, topY + s * 0.11, x + s * 0.056, topY + s * 0.175);
+      c.bezierCurveTo(x + s * 0.145, topY + s * 0.22, x + s * 0.165, topY + s * 0.48, x + s * 0.195 + sway * 0.6, f.baseY);
+      c.lineTo(x - s * 0.195 + sway * 0.6, f.baseY);
+      c.bezierCurveTo(x - s * 0.165, topY + s * 0.48, x - s * 0.145, topY + s * 0.22, x - s * 0.056, topY + s * 0.175);
+      c.bezierCurveTo(x - s * 0.075, topY + s * 0.11, x - s * 0.062, topY + s * 0.015, x, topY);
+      c.closePath();
+      c.fill();
+
+      // Crisp luminous candlelit Fresnel silhouette outline + crescent memory halo behind cowl
+      c.globalCompositeOperation = 'screen';
+      c.strokeStyle = `${rim} ${(0.68 * f.alpha).toFixed(3)})`;
+      c.lineWidth = 1.6;
+      c.stroke();
+
+      c.strokeStyle = `${rim} ${(0.54 * f.alpha).toFixed(3)})`;
+      c.lineWidth = 1.1;
+      c.beginPath();
+      c.arc(x, topY + s * 0.10, s * 0.105, -Math.PI * 0.88, -Math.PI * 0.12);
+      c.stroke();
     }
     c.restore();
   }

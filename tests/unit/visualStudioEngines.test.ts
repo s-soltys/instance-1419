@@ -195,6 +195,8 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       ['pilgrimage_mirror', 'gargantua_tidal_pier'],
       ['open_hub', 'chrono_jade_obelisks'],
       ['pilgrimage_mirror', 'prismatic_shimmer_glade'],
+      ['open_hub', 'robed_vigil_procession'],
+      ['pilgrimage_mirror', 'veiled_choir_amphitheater'],
     ];
     const cam = new THREE.Vector3(0, 1.7, 12);
 
@@ -207,6 +209,8 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       const fogBefore = rig.fogConfig.color;
       rig.setWarmth(0.28);
       rig.setMirrorPruned(true);
+      rig.setRobedFiguresVisible?.(false);
+      rig.setRobedFiguresVisible?.(true);
       rig.update(1.5, cam, false);
       expect(Number.isFinite(rig.fogConfig.density)).toBe(true);
       expect(typeof fogBefore).toBe('number');
@@ -392,6 +396,8 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       'spice_sand_ribbons',
       'calligraphic_ink_rings',
       'chrono_sand_vortex',
+      'robed_vigil_choir',
+      'robed_drifting_echoes',
       'none',
     ];
     for (const m of modes) {

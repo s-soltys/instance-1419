@@ -13,6 +13,8 @@ import { scifiAtmosphere } from './dreamBiomesSciFi';
 import { monolithAtmosphere } from './dreamBiomesMonolith';
 import { arrivalAtmosphere } from './dreamBiomesArrival';
 import { hyperAtmosphere } from './dreamBiomesHyper';
+import { silhouetteAtmosphere } from './dreamBiomesSilhouettes';
+import { buildAmbientSceneRobedFigures } from './dreamRobedFigures';
 
 export type DreamBiomeId =
   | 'eclipse_ruins'
@@ -44,7 +46,9 @@ export type DreamBiomeId =
   | 'acoustic_monolith_fog'
   | 'gargantua_tidal_pier'
   | 'chrono_jade_obelisks'
-  | 'prismatic_shimmer_glade';
+  | 'prismatic_shimmer_glade'
+  | 'robed_vigil_procession'
+  | 'veiled_choir_amphitheater';
 export type DreamLayoutMode = 'pilgrimage_kitchen' | 'pilgrimage_mirror' | 'pilgrimage_threshold' | 'open_hub';
 export type DreamLandmarkId = 'spawn' | 'kitchen' | 'mirror' | 'bedside' | 'threshold';
 export interface DreamLandmarkPoint {
@@ -66,6 +70,7 @@ export interface DreamWalkRig {
   walkBounds: DreamWalkBounds; fogConfig: DreamEnvironmentFogConfig;
   getFloorElevation(x: number, z: number): number;
   setMirrorPruned(pruned: boolean): void;
+  setRobedFiguresVisible?(visible: boolean): void;
   setWarmth(warmth01: number): void;
   update(t: number, cameraPos: THREE.Vector3, reducedMotion: boolean): void;
   dispose(): void;
@@ -278,7 +283,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   const archive=biome==='archive_nebula', extra=extraDreamAtmosphere(biome,hub);
   const dreamlike=dreamlikeAtmosphere(biome,hub) ?? etherealAtmosphere(biome,hub) ?? celestialAtmosphere(biome,hub)
     ?? mythicAtmosphere(biome,hub) ?? scifiAtmosphere(biome,hub) ?? monolithAtmosphere(biome,hub)
-    ?? arrivalAtmosphere(biome,hub) ?? hyperAtmosphere(biome,hub);
+    ?? arrivalAtmosphere(biome,hub) ?? hyperAtmosphere(biome,hub) ?? silhouetteAtmosphere(biome,hub);
   const themed=cosmicAtmosphere(biome,hub) ?? dreamlike;
   const atmosphere=archive?archiveAtmosphere(hub):extra ?? themed;
   const fogConfig:DreamEnvironmentFogConfig=atmosphere?atmosphere.fog:mist?{
@@ -1263,10 +1268,16 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   world.traverse(o=>{if(o instanceof THREE.Points || o instanceof THREE.Light) moving.push(o);});
   for(const o of moving) root.attach(o);
   batch(world);
+  const ambientFigures = buildAmbientSceneRobedFigures(
+    layout,
+    biome === 'robed_vigil_procession' || biome === 'veiled_choir_amphitheater'
+  );
+  root.add(ambientFigures.root);
   let pruned=false, lastTime=0;
   function setWarmth(warmth01:number){
     const h=warmth.value=THREE.MathUtils.clamp(warmth01,0,1);
     tintExtra?.(h);
+    ambientFigures.setWarmth(h);
     const chill=mist||astral?Math.max(0,.9-h):1-h;
     if(dreamlike) haze.value.copy(dreamlike.haze);
     else haze.value.setHex(fog).lerp(new Color(0x243b59),.78*chill);
@@ -1282,8 +1293,12 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     loss.value=reducedMotion?Number(pruned):THREE.MathUtils.clamp(loss.value+(pruned?1:-1)*dt*.76,0,1);
     sky.position.copy(cameraPos); if(!reducedMotion) time.value+=dt;
     for(const tick of ticks)tick(time.value);
+    ambientFigures.setPruneProgress(loss.value);
+    ambientFigures.update(time.value, cameraPos, reducedMotion);
   }
   function dispose() {
+    root.remove(ambientFigures.root);
+    ambientFigures.dispose();
     const materials=new Set<Mat>([stone,basalt,brass,oak,dock,tile,vein,gold,dark,clear,shade,drape,halo,beams,sodium]);
     root.traverse(o=>{
       if(o instanceof THREE.Mesh||o instanceof THREE.Points){o.geometry.dispose(); materials.add(o.material);}
@@ -1303,5 +1318,10 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     root.clear(); ticks.length=0; lamps.length=0; lampCentres.length=0;
   }
   setWarmth(.9);update(0,new V(),false);
-  return {root,landmarks,echoes,walkBounds,fogConfig,getFloorElevation,setMirrorPruned(value){pruned=value;},setWarmth,update,dispose};
+  return {
+    root,landmarks,echoes,walkBounds,fogConfig,getFloorElevation,
+    setMirrorPruned(value){pruned=value;},
+    setRobedFiguresVisible(visible){ambientFigures.setVisible(visible);},
+    setWarmth,update,dispose,
+  };
 }
