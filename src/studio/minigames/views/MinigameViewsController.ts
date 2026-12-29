@@ -71,6 +71,7 @@ export class MinigameViewsController {
   private backdropMode: Minigame3DBackdropId = 'space';
   private tune01 = 0.42; private tuneB01 = 0.54; private warmth01 = 0.85; private lock01 = 0; private lastTickMs = 0;
   private camPresetIdx = 0; private alchemyIdx = 0; private autoOrbitOn = false; private vectorsOn = false;
+  private warmthSweepOn = false; private warmthSweepPhase = 0;
   private wipeOn = false; private wipeRatio = 0.48; private draggingWipe = false;
   private tourTimer: number | null = null; private tourIdx = 0;
   private picks: MinigameViewPickStore = loadMinigameViewPicks(); private disposed = false;
@@ -171,6 +172,11 @@ export class MinigameViewsController {
     };
     d.orbitBtn.onclick = () => { this.autoOrbitOn = !this.autoOrbitOn; d.orbitBtn.setAttribute('aria-pressed', String(this.autoOrbitOn)); this.stage3D?.setAutoOrbit(this.autoOrbitOn); };
     d.vectorsBtn.onclick = () => this.setVectorsVisible(!this.vectorsOn);
+    d.warmthSweepBtn.onclick = () => {
+      this.warmthSweepOn = !this.warmthSweepOn; this.warmthSweepPhase = 0;
+      d.warmthSweepBtn.setAttribute('aria-pressed', String(this.warmthSweepOn));
+      d.warmthSweepBtn.textContent = this.warmthSweepOn ? '🌡️ Sweeping' : '🌡️ H% Sweep';
+    };
     d.wipeBtn.onclick = () => this.setWipeCompare(!this.wipeOn);
     d.wipeBar.addEventListener('pointerdown', (e) => {
       this.draggingWipe = true;
@@ -415,9 +421,9 @@ export class MinigameViewsController {
 
   private onLockFrame(lock01: number): void {
     this.lock01 = lock01;
-    const now = performance.now();
-    const dt = this.lastTickMs ? Math.min(0.08, (now - this.lastTickMs) / 1000) : 0.016;
+    const now = performance.now(), dt = this.lastTickMs ? Math.min(0.08, (now - this.lastTickMs) / 1000) : 0.016;
     this.lastTickMs = now;
+    if (this.warmthSweepOn) { this.warmthSweepPhase += dt * 0.7; this.warmth01 = 0.18 + 0.72 * (0.5 + 0.5 * Math.cos(this.warmthSweepPhase)); this.pushConceptParams(); }
     this.challenge.tick(lock01, dt);
     const snap = this.challenge.getSnapshot();
     this.dom.lockVal.textContent = snap.completed ? 'CALIBRATED' : `${Math.round(lock01 * 100)}%`;

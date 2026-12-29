@@ -186,7 +186,8 @@ export function drawWaveAndGravity2DPlate(id: string, ctx: Draw2DPlateCtx): bool
       c.setLineDash([]);
       for (let i = 0; i < 20; i++) {
         const rad = R * (0.14 + i * 0.048);
-        c.strokeStyle = `hsla(${(i * 26 + v * 220 + t * 20) % 360}, 82%, 64%, ${((1 - clear) * 0.6).toFixed(3)})`;
+        const alpha = Math.max(0.18, (1 - clear) * 0.65);
+        c.strokeStyle = `hsla(${(i * 26 + v * 220 + t * 20) % 360}, 86%, 66%, ${alpha.toFixed(3)})`;
         c.lineWidth = 5.5;
         c.beginPath();
         c.ellipse(cx, cy, rad, rad * (0.62 + 0.28 * Math.sin(i * 0.5 + t)), pa, 0, TAU);
@@ -207,7 +208,13 @@ export function drawWaveAndGravity2DPlate(id: string, ctx: Draw2DPlateCtx): bool
     }
 
     case 'lens_focus': {
-      // Astrometric Caustic Iso-Contour Map + Tangential Shear Whiskers + Einstein Ring
+      // Astrometric Caustic Iso-Contour Map + Golden Einstein Bokeh + Tangential Shear Whiskers
+      const lensGlow = c.createRadialGradient(cx, cy, R * 0.15, cx, cy, R * 0.95);
+      lensGlow.addColorStop(0, warm > 0.38 ? 'rgba(244,189,120,0.22)' : 'rgba(116,216,255,0.22)');
+      lensGlow.addColorStop(0.55, 'rgba(139,233,192,0.08)');
+      lensGlow.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = lensGlow;
+      c.beginPath(); c.arc(cx, cy, R * 0.95, 0, TAU); c.fill();
       for (let k = 1; k <= 8; k++) {
         const rad = (k / 8) * R * 1.12;
         c.strokeStyle = k === 4 ? '#fff3d6' : k % 2 === 0 ? accent : second;
