@@ -662,6 +662,42 @@ export const TRIPPY_LAB_RECIPES: readonly TrippyLabRecipe[] = [
     camRigMode: 'levitate',
     note: 'Magritte × Miyazaki sunlit rose-gold cumulus cloud banks, rotating rainbow optical prisms & 7 colossal swinging brass Foucault pendulums.',
   },
+  {
+    rank: 48,
+    tag: '48 · OTTOMAN EBRU LIQUID MARBLING',
+    title: 'Combed Cobalt-Saffron Escher Aqueducts',
+    stageId: 'dream_hub',
+    variant: 'l',
+    filter: 'ebru_marbling',
+    intensity: 0.9,
+    warmthPct: 90,
+    atmosphereFx: 'gravity_fountains',
+    note: 'Swirling Turkish Ebru marbled-paper ribbons of cobalt, peacock turquoise, saffron & crimson flowing across Escher staircases & rising water.',
+  },
+  {
+    rank: 49,
+    tag: '49 · CRYSTALLINE BOREALIS ROSE ABYSS',
+    title: 'Diamond Quartz Facets & Polar Aurora',
+    stageId: 'dream_walk_mirror',
+    variant: 'm',
+    filter: 'crystalline_borealis',
+    intensity: 0.9,
+    warmthPct: 90,
+    atmosphereFx: 'stained_rose_petals',
+    prismFold: 8,
+    note: 'Refractive ice-crystal edge facets & emerald-violet aurora curtains illuminating Tiffany stained-glass rose windows inside an 8-fold mandala.',
+  },
+  {
+    rank: 50,
+    tag: '50 · ZEISS OPTICAL NEBULA EYE (NEW 3D)',
+    title: '12-Blade Aperture & Living Helix Chamber',
+    stageId: 'title',
+    variant: 'h',
+    filter: 'oneiric_mikoshi',
+    intensity: 0.82,
+    warmthPct: 90,
+    note: 'Machined Zeiss objective barrel, voice-reactive 12-blade mechanical iris & MgF2 multi-coated lens housing a glowing 3D nebula over 18,000 stars.',
+  },
 ] as const;
 
 export interface CinemaTourChapter {
@@ -981,7 +1017,7 @@ export const CINEMA_TOUR_CHAPTERS: readonly CinemaTourChapter[] = [
   },
   {
     index: 22,
-    tag: 'CHAPTER 22 / 22 · FLOATING CLOUD TEMPLE',
+    tag: 'CHAPTER 22 / 24 · FLOATING CLOUD TEMPLE',
     title: 'Cumulus Prisms & Golden Foucault Pendulums',
     subtitle: 'Sunlit peach-lavender cloud banks, levitating rainbow prisms & 7 colossal swinging brass pendulums.',
     durationMs: 10000,
@@ -991,6 +1027,32 @@ export const CINEMA_TOUR_CHAPTERS: readonly CinemaTourChapter[] = [
     intensity: 0.86,
     warmthPct: 90,
     atmosphereFx: 'foucault_pendulums',
+  },
+  {
+    index: 23,
+    tag: 'CHAPTER 23 / 24 · EBRU LIQUID MARBLING',
+    title: 'Ottoman Combed-Ink Escher Aqueducts',
+    subtitle: 'Cobalt, turquoise, saffron & crimson Ebru marbled paper veins gliding across gravity-defying arches.',
+    durationMs: 9500,
+    stageId: 'dream_hub',
+    variant: 'l',
+    filter: 'ebru_marbling',
+    intensity: 0.9,
+    warmthPct: 90,
+    atmosphereFx: 'gravity_fountains',
+  },
+  {
+    index: 24,
+    tag: 'CHAPTER 24 / 24 · CRYSTALLINE BOREALIS',
+    title: 'Refractive Ice-Crystal Aurora Sanctuary',
+    subtitle: 'Cut-quartz rim refractions & silky emerald-amethyst borealis curtains over Tiffany rose windows.',
+    durationMs: 10000,
+    stageId: 'dream_walk_mirror',
+    variant: 'm',
+    filter: 'crystalline_borealis',
+    intensity: 0.9,
+    warmthPct: 90,
+    atmosphereFx: 'stained_rose_petals',
   },
 ] as const;
 
@@ -1032,32 +1094,37 @@ export interface QuadMatrixSet {
   filters: [EerieFilterId, EerieFilterId, EerieFilterId, EerieFilterId];
 }
 
-/** 5 curated 60 FPS 2x2 Quad Matrix filter quartets spanning 20 distinct organic-psychedelic looks. */
+/** 6 curated 60 FPS 2x2 Quad Matrix filter quartets spanning all 24 organic-psychedelic looks. */
 export const QUAD_MATRIX_SETS: readonly QuadMatrixSet[] = [
   {
     id: 0,
-    label: '1/5 · Signature Classics',
+    label: '1/6 · Signature Classics',
     filters: ['filmic_clean', 'oneiric_mikoshi', 'impasto_reverie', 'opaline_mirage'],
   },
   {
     id: 1,
-    label: '2/5 · Optical & Surreal',
+    label: '2/6 · Optical & Surreal',
     filters: ['kintsugi_cyanotype', 'abyssal_stargate', 'melting_solarium', 'prismatic_soapfilm'],
   },
   {
     id: 2,
-    label: '3/5 · Fine Art & Gouache',
+    label: '3/6 · Fine Art & Gouache',
     filters: ['ukiyoe_woodblock', 'klimt_mosaic', 'copperplate_etching', 'chagall_gouache'],
   },
   {
     id: 3,
-    label: '4/5 · Light & Atmosphere',
+    label: '4/6 · Light & Atmosphere',
     filters: ['turner_stormlight', 'stained_glass_caustics', 'aerochrome_kirlian', 'thermal_aurora'],
   },
   {
     id: 4,
-    label: '5/5 · Print & Silk',
+    label: '5/6 · Print & Silk',
     filters: ['solar_risograph', 'liquid_mercury', 'bioluminescent_sumie', 'batik_silk'],
+  },
+  {
+    id: 5,
+    label: '6/6 · Ethereal & Marbled',
+    filters: ['ebru_marbling', 'crystalline_borealis', 'lucid_palimpsest', 'velvet_phosphene'],
   },
 ];
 
@@ -1336,6 +1403,20 @@ export const EERIE_FILTERS: readonly EerieFilterSpec[] = [
     swatch: ['#d438b8', '#22d99b'],
     shortDesc: 'Physical thin-film optical interference: jewel-like black-opal & peacock-feather iridescence drifting organically across obsidian shadows.',
   },
+  {
+    id: 'ebru_marbling',
+    category: 'psychedelic',
+    label: '23 · Ebru Liquid Marbling',
+    swatch: ['#1e5cd4', '#e88b3a'],
+    shortDesc: 'Living Ottoman Ebru paper marbling: combed cobalt, turquoise, saffron & crimson fluid pigment bands flowing organically across cotton-rag grain.',
+  },
+  {
+    id: 'crystalline_borealis',
+    category: 'psychedelic',
+    label: '24 · Crystalline Borealis',
+    swatch: ['#22e0a8', '#8c54f0'],
+    shortDesc: 'Refractive diamond-quartz edge facets & 22° ice haloes bathed in flowing emerald, cyan & amethyst Northern Lights curtains.',
+  },
 ] as const;
 
 export const OVERSEER_PHASES: ReadonlyArray<{ id: OverseerPhaseId; label: string; animCue: string }> = [
@@ -1426,6 +1507,14 @@ export const STUDIO_STAGES: readonly StageSpec[] = [
         origin: 'hybrid',
         blendTag: 'NEW 3D SUBJECT',
         summary: 'Kubrick 2001 × Tarkovsky 1:4:9 beveled obsidian slab housing an internal refracted nebula & breathing horizon seam, ringed by a dichroic halo & 24 quartz shards over 18,000 real stars.',
+      },
+      {
+        key: 'h',
+        badge: 'H',
+        name: '0×A · Zeiss Optical Nebula Eye + Live Sky',
+        origin: 'hybrid',
+        blendTag: 'NEW 3D SUBJECT',
+        summary: 'Machined titanium-brass Zeiss objective barrel, voice-reactive 12-blade iris & MgF2 multi-coated concave glass sealing a living 3D Helix nebula over 18,000 real stars.',
       },
     ],
   },
@@ -2349,6 +2438,14 @@ export const STUDIO_STAGES: readonly StageSpec[] = [
         origin: 'hybrid',
         blendTag: 'NEW 3D SUBJECT',
         summary: 'Glacial Zeiss-tinted levitating Obsidian Singularity Monolith & dichroic interference halo keeping silent watch during 5-year hibernation.',
+      },
+      {
+        key: 'i',
+        badge: 'I',
+        name: '0×A · Cryo Optical Nebula Eye Standby',
+        origin: 'hybrid',
+        blendTag: 'NEW 3D SUBJECT',
+        summary: 'Chilled silver-cyan Zeiss optical objective housing a tranquil suspended Helix nebula & slowly breathing 12-blade iris during 5-year hibernation.',
       },
     ],
   },

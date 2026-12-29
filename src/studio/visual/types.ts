@@ -38,7 +38,9 @@ export type EerieFilterId =
   | 'batik_silk'
   | 'thermal_aurora'
   | 'chagall_gouache'
-  | 'prismatic_soapfilm';
+  | 'prismatic_soapfilm'
+  | 'ebru_marbling'
+  | 'crystalline_borealis';
 
 export type DreamPrismFoldMode = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 

@@ -93,7 +93,7 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
 
   if (params.has('quadSet')) {
     const qv = Number(params.get('quadSet'));
-    if (Number.isInteger(qv) && qv >= 0 && qv <= 4) out.quadSet = qv;
+    if (Number.isInteger(qv) && qv >= 0 && qv <= 5) out.quadSet = qv;
   }
 
   if (params.get('loupe') === '1') {

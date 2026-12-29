@@ -25,6 +25,7 @@ import {
   type OverseerDiagramShot,
 } from '../../src/studio/visual/models/cosmicModels';
 import { createQuantumMonolithRig } from '../../src/studio/visual/models/quantumMonolith';
+import { createGlassNebulaEyeRig } from '../../src/studio/visual/models/glassNebulaEye';
 import { EERIE_FILTERS } from '../../src/studio/visual/catalog';
 import { StudioAmbienceAudio } from '../../src/studio/visual/StudioAmbienceAudio';
 
@@ -122,6 +123,8 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
     expect(EERIE_POST_FRAGMENT).toContain('thermalAurora(');
     expect(EERIE_POST_FRAGMENT).toContain('chagallGouache(');
     expect(EERIE_POST_FRAGMENT).toContain('prismaticOilSlick(');
+    expect(EERIE_POST_FRAGMENT).toContain('ebruMarbling(');
+    expect(EERIE_POST_FRAGMENT).toContain('crystallineBorealis(');
     expect(DREAM_WATER_FRAGMENT).toContain('uDreamSheen');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uSplitX');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uBlendMode');
@@ -259,6 +262,22 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
     });
     monolith.dispose();
     expect(monolith.root.children).toHaveLength(0);
+
+    const nebulaEye = createGlassNebulaEyeRig();
+    for (const mode of ['title', 'hibernation', 'wake'] as const) {
+      nebulaEye.update({
+        t: 2.2,
+        mode,
+        voiceLevel: 0.72,
+        az: 0.14,
+        el: -0.04,
+        zeissTint: mode === 'hibernation' ? 0.74 : 0.36,
+        transparentComposite: mode === 'title',
+        reducedMotion: false,
+      });
+    }
+    nebulaEye.dispose();
+    expect(nebulaEye.root.children).toHaveLength(0);
 
     const bh = createFirstSignalBlackHole();
     const bands: CosmicSpectralMode[] = [

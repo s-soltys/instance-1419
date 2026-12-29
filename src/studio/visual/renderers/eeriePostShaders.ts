@@ -1,5 +1,6 @@
 import { EERIE_EXTRA_FILTERS_GLSL } from './eerieFiltersExtra';
 import { EERIE_ARTISAN_FILTERS_GLSL } from './eerieFiltersArtisan';
+import { EERIE_SURREAL_FILTERS_GLSL } from './eerieFiltersSurreal';
 
 /** Linear Dream Walk passes. Only the final display blit applies the renderer's output transform. */
 export const DREAM_WATER_VERTEX = /* glsl */ `
@@ -475,6 +476,7 @@ vec3 phosphene(vec3 src, Surface s) {
 }
 ${EERIE_EXTRA_FILTERS_GLSL}
 ${EERIE_ARTISAN_FILTERS_GLSL}
+${EERIE_SURREAL_FILTERS_GLSL}
 
 // The HDR history's first seven alpha texels store camera back, eye and a
 // negative validity flag. A reset supplies the raw scene (nonnegative alpha).
@@ -548,7 +550,9 @@ void main() {
     else if (mode == 20) { col = batikSilk(src, s, halo); hold = 0.76; }
     else if (mode == 21) { col = thermalAurora(src, s, halo); hold = 0.84; }
     else if (mode == 22) { col = chagallGouache(src, s, halo); hold = 0.74; }
-    else { col = prismaticOilSlick(src, s, halo); hold = 0.85; }
+    else if (mode == 23) { col = prismaticOilSlick(src, s, halo); hold = 0.85; }
+    else if (mode == 24) { col = ebruMarbling(src, s, halo); hold = 0.72; }
+    else { col = crystallineBorealis(src, s, halo); hold = 0.78; }
   }
   if (uDreamWarp > 0.001) {
     vec2 centered = vUv - 0.5;

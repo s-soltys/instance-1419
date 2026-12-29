@@ -663,7 +663,7 @@ export class VisualStudioApp {
     let is3DWalkActive = false;
 
     if (this.stageId === 'title') {
-      if (v === '0' || v === 'b' || v === 'c' || v === 'd' || v === 'e' || v === 'f' || v === 'g') {
+      if (v === '0' || v === 'b' || v === 'c' || v === 'd' || v === 'e' || v === 'f' || v === 'g' || v === 'h') {
         const opt = this.ensureOptics();
         this.mountOptics.classList.remove('is-hidden');
         opt.setAmbientDrift(true);
@@ -680,7 +680,9 @@ export class VisualStudioApp {
                 ? 'celestial_astrolabe'
                 : v === 'g'
                   ? 'quantum_monolith'
-                  : 'first_signal',
+                  : v === 'h'
+                    ? 'glass_nebula_eye'
+                    : 'first_signal',
           mode: 'title',
           transparentBg: v !== 'a',
           frameAlignment: 'right',
@@ -691,13 +693,15 @@ export class VisualStudioApp {
                 ? 0.48
                 : v === 'g'
                   ? 0.32
-                  : v === 'e'
-                    ? 0.42
-                    : v === 'b'
-                      ? 0.12
-                      : v === 'd'
-                        ? 0.22
-                        : 0,
+                  : v === 'h'
+                    ? 0.36
+                    : v === 'e'
+                      ? 0.42
+                      : v === 'b'
+                        ? 0.12
+                        : v === 'd'
+                          ? 0.22
+                          : 0,
         });
         cos.setSpectralMode(v === 'e' && this.cosmicSpectral === 'default' ? 'ultraviolet_x' : this.cosmicSpectral);
         cos.setTimeScale(this.timeScale);
@@ -854,15 +858,22 @@ export class VisualStudioApp {
       };
       this.overlayFx.setKind(skyFxMap[v] ?? 'sky_zeiss');
     } else if (this.stageId === 'hibernation_instruments') {
-      if (v === 'c' || v === 'g' || v === 'h') {
+      if (v === 'c' || v === 'g' || v === 'h' || v === 'i') {
         const cos = this.ensureCosmic();
         this.mountCosmic.classList.remove('is-hidden');
         cos.configure({
-          subject: v === 'g' ? 'celestial_astrolabe' : v === 'h' ? 'quantum_monolith' : 'first_signal',
+          subject:
+            v === 'g'
+              ? 'celestial_astrolabe'
+              : v === 'h'
+                ? 'quantum_monolith'
+                : v === 'i'
+                  ? 'glass_nebula_eye'
+                  : 'first_signal',
           mode: 'hibernation',
           frameAlignment: 'right',
           transparentBg: false,
-          zeissTint: v === 'g' ? 0.72 : v === 'h' ? 0.68 : 0.62,
+          zeissTint: v === 'g' ? 0.72 : v === 'h' ? 0.68 : v === 'i' ? 0.74 : 0.62,
         });
         cos.setSpectralMode(this.cosmicSpectral);
         cos.setTimeScale(this.timeScale);

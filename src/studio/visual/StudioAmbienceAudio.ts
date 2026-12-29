@@ -461,6 +461,18 @@ export class StudioAmbienceAudio {
         lfoHz = 0.19;
         shimmerAmt = 1.0;
         wetAmt = 0.66;
+      } else if (this.filterId === 'ebru_marbling') {
+        cutBias = 90;
+        qVal = 1.8;
+        lfoHz = 0.125;
+        shimmerAmt = 0.74;
+        wetAmt = 0.56;
+      } else if (this.filterId === 'crystalline_borealis') {
+        cutBias = 340;
+        qVal = 3.0;
+        lfoHz = 0.15;
+        shimmerAmt = 1.0;
+        wetAmt = 0.68;
       }
     }
 

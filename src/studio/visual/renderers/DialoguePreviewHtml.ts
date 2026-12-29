@@ -84,7 +84,7 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
         </div>
       `;
     }
-    if (variant === 'c' || variant === 'd' || variant === 'e' || variant === 'f' || variant === 'g') {
+    if (variant === 'c' || variant === 'd' || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'h') {
       const subLabel =
         variant === 'c'
           ? '10.0 LY SURVEY SHELL &nbsp; · &nbsp; ZEISS APERTURE ONLINE'
@@ -94,7 +94,9 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
               ? 'ZEISS DYSON-RING ASTROLABE &nbsp; · &nbsp; 32-BEACON SURVEY SHELL'
               : variant === 'g'
                 ? 'OBSIDIAN SINGULARITY MONOLITH &nbsp; · &nbsp; 18,000-STAR SKY'
-                : 'SOL–α CENTAURI BASELINE &nbsp; · &nbsp; ECLIPSE PROBE';
+                : variant === 'h'
+                  ? 'ZEISS OPTICAL NEBULA EYE &nbsp; · &nbsp; 12-BLADE IRIS'
+                  : 'SOL–α CENTAURI BASELINE &nbsp; · &nbsp; ECLIPSE PROBE';
       return `
         <div class="vs-title-original is-zeiss-left">
           <div class="vs-orig-eyebrow">DEEP SPACE SURVEY · WATCH #1419</div>
@@ -288,13 +290,15 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
   }
 
   if (stageId === 'hibernation_instruments') {
-    if (variant === 'c' || variant === 'g' || variant === 'h') {
+    if (variant === 'c' || variant === 'g' || variant === 'h' || variant === 'i') {
       const cryoTag =
         variant === 'g'
           ? 'CRYO ASTROLABE STANDBY'
           : variant === 'h'
             ? 'CRYO MONOLITH VIGIL'
-            : 'CRYO STANDBY';
+            : variant === 'i'
+              ? 'CRYO NEBULA EYE STANDBY'
+              : 'CRYO STANDBY';
       return `
         <div class="vs-hibernation-card is-zeiss-cryo">
           <div class="vs-eyebrow-tag">SHIFT 01 &nbsp; / &nbsp; COMPLETE · ${cryoTag}</div>
