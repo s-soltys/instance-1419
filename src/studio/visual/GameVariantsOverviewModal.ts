@@ -100,7 +100,7 @@ export class GameVariantsOverviewModal {
       <div class="vo-sheet">
         <header class="vo-head">
           <div>
-            <small>8:01 PM DIRECTOR WORKFLOW · STEP 1: HIGH-LEVEL CURATED GAME VARIANTS</small>
+            <small>CREATIVE DIRECTOR REVIEW · STEP 1: HIGH-LEVEL CURATED GAME VARIANTS</small>
             <h2>Cohesive Full-Game Aesthetic Directions (${VISUAL_THEME_PACKS.length} Curated Concepts · ${counts.total} Notes Logged)</h2>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">

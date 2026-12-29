@@ -6,6 +6,8 @@ import {
   deleteFreeformFeedback,
   exportDirectorReviewMarkdown,
   loadDirectorLedger,
+  saveDirectorLedger,
+  type DirectorReviewLedger,
   type FeedbackVerdict,
 } from './DirectorFeedbackStore';
 
@@ -91,8 +93,10 @@ export class DirectorFeedbackDrawer {
       </div>
       <footer class="df-foot">
         <button type="button" class="df-btn is-primary" data-df-copy>📋 Copy All for Chat</button>
-        <button type="button" class="df-btn" data-df-md>↓ Review .md</button>
+        <button type="button" class="df-btn" data-df-md>↓ .md</button>
         <button type="button" class="df-btn" data-df-json>↓ .json</button>
+        <button type="button" class="df-btn" data-df-import title="Resume a saved JSON feedback ledger">↑ Import</button>
+        <input type="file" accept="application/json,.json" data-df-file hidden />
       </footer>
     `;
     document.body.appendChild(this.el);
@@ -149,6 +153,28 @@ export class DirectorFeedbackDrawer {
     this.el.querySelector<HTMLButtonElement>('[data-df-json]')!.onclick = () => {
       const raw = JSON.stringify(loadDirectorLedger(), null, 2);
       this.download(raw, 'instance-1419-director-feedback.json', 'application/json;charset=utf-8');
+    };
+    const fileInput = this.el.querySelector<HTMLInputElement>('[data-df-file]')!;
+    this.el.querySelector<HTMLButtonElement>('[data-df-import]')!.onclick = () => fileInput.click();
+    fileInput.onchange = () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      void file.text().then((txt) => {
+        try {
+          const parsed = JSON.parse(txt) as Partial<DirectorReviewLedger>;
+          saveDirectorLedger({
+            version: 1,
+            conceptSummaries: parsed.conceptSummaries ?? {},
+            aspectNotes: parsed.aspectNotes ?? {},
+            freeformEntries: Array.isArray(parsed.freeformEntries) ? parsed.freeformEntries : [],
+          });
+          this.notifyCount();
+        } catch {
+          // Ignore malformed JSON files
+        } finally {
+          fileInput.value = '';
+        }
+      });
     };
     window.addEventListener('keydown', this.onKeyBound);
   }

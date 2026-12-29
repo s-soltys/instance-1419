@@ -5,6 +5,8 @@ export const FEEDBACK_QUICK_TAGS = [
   '3D Scale',
   'Atmosphere',
   'Shader/Filter',
+  'Robed Figures',
+  'Trippy VFX',
   'Gameplay Feel',
   'UI/Layout',
   'Combine w/ 0×A',
