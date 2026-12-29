@@ -10,6 +10,7 @@ import {
   findStage,
   OPUS_CURATED_PRESETS,
   OVERSEER_PHASES,
+  QUAD_MATRIX_SETS,
   STUDIO_STAGES,
   TRIPPY_LAB_RECIPES,
 } from '../../src/studio/visual/catalog';
@@ -39,7 +40,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       totalVariants += stage.variants.length;
     }
 
-    expect(totalVariants).toBe(93);
+    expect(totalVariants).toBe(95);
   });
 
   it('exposes exactly 2 clean reference filters and 22 organic-psychedelic 3D filters', () => {
@@ -136,10 +137,12 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       splitX: 0.5,
       blendModeOn: true,
       quadMatrixOn: true,
+      quadSetIdx: 2,
       loupeOn: true,
       timeScale: 0.25,
       atmosphereFx: 'aurora_ribbons',
       lightMood: 'blood_eclipse',
+      moodCycleOn: true,
       prismFold: 9,
       camRigMode: 'aerial',
       chromaDriftOn: true,
@@ -159,10 +162,12 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       split: 0.5,
       blend: true,
       quad: true,
+      quadSet: 2,
       loupe: true,
       timeScale: 0.25,
       fx: 'aurora_ribbons',
       mood: 'blood_eclipse',
+      moodCycle: true,
       prism: 9,
       cam: 'aerial',
       drift: true,
@@ -174,6 +179,13 @@ describe('Visual Direction Studio catalog & export contracts', () => {
     expect(TRIPPY_LAB_RECIPES).toHaveLength(45);
     expect(DREAM_ATMOSPHERE_FX).toHaveLength(14);
     expect(DREAM_LIGHT_MOODS).toHaveLength(6);
+    expect(QUAD_MATRIX_SETS).toHaveLength(5);
+    for (const qset of QUAD_MATRIX_SETS) {
+      expect(qset.filters).toHaveLength(4);
+      for (const fid of qset.filters) {
+        expect(EERIE_FILTERS.some((f) => f.id === fid)).toBe(true);
+      }
+    }
     for (const r of TRIPPY_LAB_RECIPES) {
       const st = findStage(r.stageId);
       expect(st.variants.some((v) => v.key === r.variant)).toBe(true);

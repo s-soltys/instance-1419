@@ -19,9 +19,13 @@ import {
 } from '../../src/studio/visual/models/dreamAtmosphereFx';
 import {
   createCelestialAstrolabe,
+  createFirstSignalBlackHole,
   createOverseerDiagrams,
+  type CosmicSpectralMode,
   type OverseerDiagramShot,
 } from '../../src/studio/visual/models/cosmicModels';
+import { createQuantumMonolithRig } from '../../src/studio/visual/models/quantumMonolith';
+import { EERIE_FILTERS } from '../../src/studio/visual/catalog';
 import { StudioAmbienceAudio } from '../../src/studio/visual/StudioAmbienceAudio';
 
 function makeCanvasCtxStub(): CanvasRenderingContext2D {
@@ -116,10 +120,14 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
     expect(EERIE_POST_FRAGMENT).toContain('turnerStormlight(');
     expect(EERIE_POST_FRAGMENT).toContain('batikSilk(');
     expect(EERIE_POST_FRAGMENT).toContain('thermalAurora(');
+    expect(EERIE_POST_FRAGMENT).toContain('chagallGouache(');
+    expect(EERIE_POST_FRAGMENT).toContain('prismaticOilSlick(');
     expect(DREAM_WATER_FRAGMENT).toContain('uDreamSheen');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uSplitX');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uBlendMode');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uPrismFold');
+    expect(FEEDBACK_BLIT_FRAGMENT).toContain('foldMode == 8');
+    expect(FEEDBACK_BLIT_FRAGMENT).toContain('foldMode == 9');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uHueShift');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uAudioPulse');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uLoupeOn');
@@ -221,13 +229,73 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
     }
     astrolabe.dispose();
     expect(astrolabe.root.children).toHaveLength(0);
+
+    const monolith = createQuantumMonolithRig();
+    for (const mode of ['title', 'hibernation', 'wake'] as const) {
+      monolith.update({
+        t: 2.0,
+        mode,
+        voiceLevel: 0.65,
+        az: 0.18,
+        el: -0.06,
+        zeissTint: mode === 'hibernation' ? 0.68 : 0.32,
+        transparentComposite: mode === 'title',
+        reducedMotion: false,
+      });
+    }
+    monolith.update({
+      t: 4.0,
+      mode: 'title',
+      voiceLevel: 0,
+      az: 0,
+      el: 0,
+      zeissTint: 0,
+      transparentComposite: true,
+      reducedMotion: true,
+    });
+    monolith.dispose();
+    expect(monolith.root.children).toHaveLength(0);
+
+    const bh = createFirstSignalBlackHole();
+    const bands: CosmicSpectralMode[] = [
+      'default',
+      'infrared',
+      'cherenkov',
+      'solarized',
+      'biolum_abyss',
+      'ultraviolet_x',
+      'opal_prism',
+      'crimson_horizon',
+    ];
+    for (const spectralMode of bands) {
+      const res = bh.update({
+        t: 1.8,
+        mode: 'title',
+        bloomProgress: 1.0,
+        voiceLevel: 0.4,
+        az: 0.1,
+        el: -0.05,
+        hiddenByMap: false,
+        reducedMotion: false,
+        zeissTint: 0.4,
+        relayMintTint: 0.5,
+        transparentComposite: true,
+        flareProgress: 0.35,
+        spectralMode,
+      });
+      expect(Number.isFinite(res.skyExposure)).toBe(true);
+    }
+    bh.dispose();
+    expect(bh.root.children).toHaveLength(0);
   });
 
-  it('manages StudioAmbienceAudio lifecycle safely even without AudioContext', () => {
+  it('manages StudioAmbienceAudio lifecycle safely across all 24 filters even without AudioContext', () => {
     const audio = new StudioAmbienceAudio();
     expect(audio.isEnabled()).toBe(false);
     audio.setMood(true, 90);
-    audio.setFilter('abyssal_stargate');
+    for (const f of EERIE_FILTERS) {
+      audio.setFilter(f.id);
+    }
     audio.toggle();
     expect(audio.isEnabled()).toBe(true);
     audio.playMemoryPulse(90);

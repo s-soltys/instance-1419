@@ -973,6 +973,41 @@ export const DREAM_PRISM_MODES: ReadonlyArray<{ id: DreamPrismFoldMode; label: s
   { id: 9, label: 'Lens: ◌ Einstein-Ring Warp' },
 ];
 
+export interface QuadMatrixSet {
+  id: number;
+  label: string;
+  filters: [EerieFilterId, EerieFilterId, EerieFilterId, EerieFilterId];
+}
+
+/** 5 curated 60 FPS 2x2 Quad Matrix filter quartets spanning 20 distinct organic-psychedelic looks. */
+export const QUAD_MATRIX_SETS: readonly QuadMatrixSet[] = [
+  {
+    id: 0,
+    label: '1/5 · Signature Classics',
+    filters: ['filmic_clean', 'oneiric_mikoshi', 'impasto_reverie', 'opaline_mirage'],
+  },
+  {
+    id: 1,
+    label: '2/5 · Optical & Surreal',
+    filters: ['kintsugi_cyanotype', 'abyssal_stargate', 'melting_solarium', 'prismatic_soapfilm'],
+  },
+  {
+    id: 2,
+    label: '3/5 · Fine Art & Gouache',
+    filters: ['ukiyoe_woodblock', 'klimt_mosaic', 'copperplate_etching', 'chagall_gouache'],
+  },
+  {
+    id: 3,
+    label: '4/5 · Light & Atmosphere',
+    filters: ['turner_stormlight', 'stained_glass_caustics', 'aerochrome_kirlian', 'thermal_aurora'],
+  },
+  {
+    id: 4,
+    label: '5/5 · Print & Silk',
+    filters: ['solar_risograph', 'liquid_mercury', 'bioluminescent_sumie', 'batik_silk'],
+  },
+];
+
 export const DREAM_LIGHT_MOODS: ReadonlyArray<{ id: DreamLightMoodId; label: string }> = [
   { id: 'default', label: 'Light: Biome Default' },
   { id: 'blood_eclipse', label: 'Light: Blood Eclipse' },
@@ -1474,6 +1509,14 @@ export const STUDIO_STAGES: readonly StageSpec[] = [
         origin: 'hybrid',
         blendTag: '60% 0 · 40% FX',
         summary: 'Real 18,000-star sky + Mint-Gold Dual Orbs overlaid with expanding 14-light-minute relativistic spacetime light-cone wavefronts & causal delay telemetry.',
+      },
+      {
+        key: 'f',
+        badge: 'F',
+        name: '0×A · Dual-Beacon Gravitational Echo',
+        origin: 'hybrid',
+        blendTag: '55% 0 · 45% FX',
+        summary: 'Real 18,000-star sky + Mint-Gold Dual Orbs linked by braided harmonic phase ribbons, quadrupole echo ellipses & a twin-channel 14-minute delay oscilloscope.',
       },
     ],
   },
@@ -2005,6 +2048,14 @@ export const STUDIO_STAGES: readonly StageSpec[] = [
         origin: 'hybrid',
         blendTag: '72% 0 · 28% FX',
         summary: 'Keeps our wiped oil-impasto portrait & Layout A dialogue untouched while viewing the room through a rain-streaked morning window lit by breathing kitchen candlelight.',
+      },
+      {
+        key: 'g',
+        badge: 'G',
+        name: '0×A · Pressed Botanicals & Fireflies Frame',
+        origin: 'hybrid',
+        blendTag: '74% 0 · 26% FX',
+        summary: 'Keeps our wiped oil-impasto portrait & Layout A dialogue crisp at center while translucent herbarium leaves, Zeiss frame ticks & breathing fireflies drift in the margin.',
       },
     ],
   },

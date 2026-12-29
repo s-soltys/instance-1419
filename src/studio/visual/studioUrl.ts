@@ -28,10 +28,12 @@ export interface StudioUrlState {
   split?: number;
   blend?: boolean;
   quad?: boolean;
+  quadSet?: number;
   loupe?: boolean;
   timeScale?: number;
   fx?: DreamAtmosphereFxId;
   mood?: DreamLightMoodId;
+  moodCycle?: boolean;
   prism?: DreamPrismFoldMode;
   cam?: 'eye' | 'levitate' | 'aerial';
   drift?: boolean;
@@ -87,6 +89,11 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
     out.quad = true;
   }
 
+  if (params.has('quadSet')) {
+    const qv = Number(params.get('quadSet'));
+    if (Number.isInteger(qv) && qv >= 0 && qv <= 4) out.quadSet = qv;
+  }
+
   if (params.get('loupe') === '1') {
     out.loupe = true;
   }
@@ -104,6 +111,10 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
   const mood = params.get('mood') as DreamLightMoodId | null;
   if (mood && mood !== 'default' && DREAM_LIGHT_MOODS.some((m) => m.id === mood)) {
     out.mood = mood;
+  }
+
+  if (params.get('moodCycle') === '1') {
+    out.moodCycle = true;
   }
 
   if (params.has('prism')) {
@@ -164,10 +175,12 @@ export function serializeStudioUrlParams(state: {
   splitX: number;
   blendModeOn?: boolean;
   quadMatrixOn?: boolean;
+  quadSetIdx?: number;
   loupeOn?: boolean;
   timeScale?: number;
   atmosphereFx?: DreamAtmosphereFxId;
   lightMood?: DreamLightMoodId;
+  moodCycleOn?: boolean;
   prismFold?: DreamPrismFoldMode;
   camRigMode?: 'eye' | 'levitate' | 'aerial';
   chromaDriftOn?: boolean;
@@ -196,6 +209,9 @@ export function serializeStudioUrlParams(state: {
     }
     if (state.quadMatrixOn) {
       params.set('quad', '1');
+      if (typeof state.quadSetIdx === 'number' && state.quadSetIdx > 0) {
+        params.set('quadSet', String(state.quadSetIdx));
+      }
     }
     if (state.loupeOn) {
       params.set('loupe', '1');
@@ -208,6 +224,9 @@ export function serializeStudioUrlParams(state: {
     }
     if (state.lightMood && state.lightMood !== 'default') {
       params.set('mood', state.lightMood);
+    }
+    if (state.moodCycleOn) {
+      params.set('moodCycle', '1');
     }
     if (state.prismFold && state.prismFold > 0) {
       params.set('prism', String(state.prismFold));

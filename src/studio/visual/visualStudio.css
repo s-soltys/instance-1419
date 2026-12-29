@@ -316,9 +316,35 @@
 }
 
 .vs-quad-label.is-tl { left: 16px; top: 56px; }
-.vs-quad-label.is-tr { left: calc(50% + 12px); top: 56px; }
+.vs-quad-label.is-tr { right: 16px; top: 56px; }
 .vs-quad-label.is-bl { left: 16px; top: calc(50% + 10px); }
-.vs-quad-label.is-br { left: calc(50% + 12px); top: calc(50% + 10px); }
+.vs-quad-label.is-br { right: 16px; top: calc(50% + 10px); }
+
+.vs-quad-cycle {
+  position: fixed;
+  left: 50%;
+  top: 56px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: #fff4df;
+  background: rgba(8, 12, 22, 0.84);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(244, 183, 112, 0.56);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.vs-quad-cycle:hover {
+  background: rgba(244, 183, 112, 0.28);
+  border-color: #ffd397;
+}
 
 .vs-cinema-meta {
   display: flex;

@@ -8,12 +8,14 @@ export type OverlayEffectKind =
   | 'dream_motes_psychedelic'
   | 'dream_motes_prism_veil'
   | 'dream_motes_rain_glass'
+  | 'dream_motes_botanical_frame'
   | 'overseer_zeiss_glass'
   | 'overseer_harmonic_scope'
   | 'overseer_tesseract_halo'
   | 'overseer_orrery_rings'
   | 'sibling_quantum_ribbon'
   | 'sibling_light_cone'
+  | 'sibling_gravitational_echo'
   | 'sky_zeiss'
   | 'sky_solar_brass'
   | 'sky_zeiss_brass_ticks'
@@ -206,6 +208,9 @@ export class OverlayEffectsCanvas {
       case 'dream_motes_rain_glass':
         this.drawDreamRainGlass(c, w, h);
         break;
+      case 'dream_motes_botanical_frame':
+        this.drawDreamBotanicalFrame(c, w, h);
+        break;
       case 'overseer_zeiss_glass':
         this.drawOverseerZeissGlass(c, w, h);
         break;
@@ -223,6 +228,9 @@ export class OverlayEffectsCanvas {
         break;
       case 'sibling_light_cone':
         this.drawSiblingLightCone(c, w, h);
+        break;
+      case 'sibling_gravitational_echo':
+        this.drawSiblingGravitationalEcho(c, w, h);
         break;
       case 'sky_zeiss':
       case 'sky_solar_brass':
@@ -729,6 +737,123 @@ export class OverlayEffectsCanvas {
     c.restore();
   }
 
+  private drawDreamBotanicalFrame(c: CanvasRenderingContext2D, w: number, h: number): void {
+    // Pressed-glass botanical leaf silhouettes & drifting warm fireflies framing the wiped portrait (x < 0.64)
+    const t = this.elapsed;
+    const warm = Math.max(0, Math.min(1, (this.warmth01 - 0.18) / 0.72));
+    c.save();
+    c.beginPath();
+    c.rect(0, 0, Math.floor(w * 0.64), h);
+    c.clip();
+
+    // Subtle rising steam & sparse motes over the center portrait
+    this.drawDreamMotes(c, w, h, false, 0.42);
+
+    // Pressed herbarium glass corner framing ticks along left portrait bay
+    const padX = 28;
+    const padY = 44;
+    const bayW = Math.floor(w * 0.60);
+    const frameCol = warm > 0.35
+      ? `rgba(244, 206, 146, ${(0.18 + 0.16 * warm).toFixed(3)})`
+      : 'rgba(164, 218, 250, 0.28)';
+    c.strokeStyle = frameCol;
+    c.lineWidth = 1;
+    const corner = 22;
+    const corners: Array<[number, number, number, number]> = [
+      [padX, padY, 1, 1],
+      [bayW, padY, -1, 1],
+      [padX, h - padY, 1, -1],
+      [bayW, h - padY, -1, -1],
+    ];
+    for (const [cx, cy, sx, sy] of corners) {
+      c.beginPath();
+      c.moveTo(cx + sx * corner, cy);
+      c.lineTo(cx, cy);
+      c.lineTo(cx, cy + sy * corner);
+      c.stroke();
+    }
+
+    // Translucent swaying botanical fern & olive branch silhouettes hugging the outer-left & upper-left margin
+    c.globalCompositeOperation = 'screen';
+    const stems = [
+      { ox: w * 0.015, oy: h * 0.88, ang: -1.16, len: h * 0.48, leaves: 9 },
+      { ox: w * 0.04, oy: h * 0.14, ang: 0.42, len: h * 0.34, leaves: 7 },
+      { ox: w * 0.008, oy: h * 0.54, ang: -0.52, len: h * 0.30, leaves: 6 },
+    ];
+    for (let sIdx = 0; sIdx < stems.length; sIdx++) {
+      const st = stems[sIdx];
+      const sway = Math.sin(t * 0.52 + sIdx * 1.9) * 0.045;
+      c.save();
+      c.translate(st.ox, st.oy);
+      c.rotate(st.ang + sway);
+      const stemStroke = warm > 0.35
+        ? `rgba(232, 192, 134, ${(0.16 + 0.12 * warm).toFixed(3)})`
+        : 'rgba(164, 218, 248, 0.22)';
+      c.strokeStyle = stemStroke;
+      c.lineWidth = 1.1;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.quadraticCurveTo(st.len * 0.5, -14, st.len, 0);
+      c.stroke();
+
+      for (let i = 1; i <= st.leaves; i++) {
+        const frac = i / (st.leaves + 0.6);
+        const lx = st.len * frac;
+        const ly = -14 * 4 * frac * (1 - frac) * 0.5;
+        const leafSize = (18 + (1 - Math.abs(frac - 0.45)) * 22) * (0.78 + 0.22 * warm);
+        for (const side of [-1, 1] as const) {
+          c.save();
+          c.translate(lx, ly);
+          c.rotate(side * (0.55 + 0.12 * Math.sin(t * 0.8 + i + sIdx)));
+          const lg = c.createLinearGradient(0, 0, leafSize, 0);
+          lg.addColorStop(
+            0,
+            warm > 0.35
+              ? `rgba(250, 210, 146, ${(0.13 * warm).toFixed(3)})`
+              : 'rgba(154, 216, 255, 0.14)'
+          );
+          lg.addColorStop(1, 'rgba(0,0,0,0)');
+          c.fillStyle = lg;
+          c.strokeStyle = stemStroke;
+          c.lineWidth = 0.7;
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.quadraticCurveTo(leafSize * 0.5, side * leafSize * 0.28, leafSize, 0);
+          c.quadraticCurveTo(leafSize * 0.5, -side * leafSize * 0.16, 0, 0);
+          c.fill();
+          c.stroke();
+          c.restore();
+        }
+      }
+      c.restore();
+    }
+
+    // 26 gently breathing warm fireflies (golden amber at 90% Warmth -> ice-blue diamond sparks at 18%)
+    for (let i = 0; i < 26; i++) {
+      const m = this.motes[i + 12];
+      // Favor outer portrait margins so the central wiped figure stays serene
+      const xNorm = i % 3 === 0 ? 0.04 + m.x * 0.54 : 0.02 + Math.pow(m.x, 1.5) * 0.26;
+      const fx = xNorm * w + Math.sin(t * (0.45 + m.speed * 0.35) + m.phase * 14) * 18;
+      const fy = ((m.phase + t * 0.018 * (0.6 + m.speed)) % 1) * h;
+      const pulse = 0.28 + 0.72 * Math.pow(0.5 + 0.5 * Math.sin(t * (1.8 + m.speed * 1.4) + i * 2.3), 2);
+      const rad = (5 + m.size * 8) * (0.75 + 0.35 * pulse);
+      const fg = c.createRadialGradient(fx, fy, 0, fx, fy, rad);
+      if (warm > 0.35) {
+        fg.addColorStop(0, `rgba(255, 240, 194, ${(0.72 * pulse * warm).toFixed(3)})`);
+        fg.addColorStop(0.35, `rgba(248, 188, 102, ${(0.28 * pulse * warm).toFixed(3)})`);
+      } else {
+        fg.addColorStop(0, `rgba(220, 246, 255, ${(0.68 * pulse).toFixed(3)})`);
+        fg.addColorStop(0.35, `rgba(132, 206, 250, ${(0.24 * pulse).toFixed(3)})`);
+      }
+      fg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = fg;
+      c.beginPath();
+      c.arc(fx, fy, rad, 0, TAU);
+      c.fill();
+    }
+    c.restore();
+  }
+
   private drawOverseerZeissGlass(c: CanvasRenderingContext2D, w: number, h: number): void {
     // Transparent clinical 2D Zeiss telemetry hairlines layered cleanly over the 3D Black Hole
     const cx = w * 0.315;
@@ -1056,6 +1181,100 @@ export class OverlayEffectsCanvas {
     }
 
     readout(c, `EPHEMERIS ORRERY · 41,802 YR · ${this.overseerPhaseLabel}`, 0, r * 0.96, w * 0.56);
+    c.restore();
+  }
+
+  private drawSiblingGravitationalEcho(c: CanvasRenderingContext2D, w: number, h: number): void {
+    // Dual-probe gravitational-wave phase echo & twin-channel relay trace linking 1419 <-> 1420
+    const t = this.elapsed;
+    const x1 = w * 0.276;
+    const y1 = h * 0.528;
+    const x2 = w * 0.438;
+    const y2 = h * 0.378;
+    const midX = (x1 + x2) * 0.5;
+    const midY = (y1 + y2) * 0.5;
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const voice = 1 + this.voiceLevel * 0.48;
+
+    c.save();
+    c.globalCompositeOperation = 'screen';
+
+    // Interfering elliptical quadrupole gravitational-wave contours around the probe midpoint
+    c.save();
+    c.translate(midX, midY);
+    c.rotate(ang);
+    for (let k = 0; k < 6; k++) {
+      const prog = (t * 0.14 + k / 6) % 1;
+      const rx = dist * (0.28 + prog * 1.15);
+      const ry = rx * (0.48 + 0.16 * Math.sin(t * 0.7 + k));
+      const alpha = Math.sin(prog * Math.PI) * 0.28 * voice;
+      c.strokeStyle = k % 2 === 0
+        ? `rgba(255, 206, 134, ${alpha.toFixed(3)})`
+        : `rgba(118, 232, 206, ${alpha.toFixed(3)})`;
+      c.lineWidth = 1.05;
+      c.beginPath();
+      c.ellipse(0, 0, rx, ry, 0, 0, TAU);
+      c.stroke();
+    }
+
+    // Braided harmonic phase curves arcing gently between Probe 1419 (-dist/2) and Probe 1420 (+dist/2)
+    for (let strand = 0; strand < 3; strand++) {
+      const freq = 2.0 + strand * 1.0;
+      const amp = (14 + strand * 9) * (0.75 + 0.25 * voice);
+      c.strokeStyle = strand === 0
+        ? 'rgba(255, 214, 146, 0.52)'
+        : strand === 1
+          ? 'rgba(116, 236, 204, 0.54)'
+          : 'rgba(176, 218, 255, 0.34)';
+      c.lineWidth = strand === 2 ? 0.9 : 1.3;
+      c.beginPath();
+      for (let i = 0; i <= 64; i++) {
+        const u = i / 64;
+        const env = Math.sin(u * Math.PI);
+        const px = (u - 0.5) * dist;
+        const py = Math.sin(u * TAU * freq - t * (1.8 + strand * 0.45) + strand * 1.2) * amp * env;
+        if (i === 0) c.moveTo(px, py);
+        else c.lineTo(px, py);
+      }
+      c.stroke();
+    }
+    c.restore();
+
+    // Precision dual-channel gravitational echo oscilloscope anchored cleanly in lower-left quiet space
+    const scopeW = Math.min(340, w * 0.34);
+    const scopeX = w * 0.06;
+    const scopeY = h * 0.80;
+    c.strokeStyle = 'rgba(164, 214, 234, 0.26)';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(scopeX, scopeY);
+    c.lineTo(scopeX + scopeW, scopeY);
+    c.stroke();
+
+    for (let ch = 0; ch < 2; ch++) {
+      c.strokeStyle = ch === 0 ? 'rgba(255, 208, 136, 0.72)' : 'rgba(116, 234, 204, 0.76)';
+      c.lineWidth = 1.25;
+      c.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const u = i / 80;
+        const env = Math.sin(u * Math.PI);
+        const phase = u * 16 - t * (ch === 0 ? 3.2 : -2.8);
+        const beat = Math.sin(phase) * Math.cos(phase * 0.37 + ch * 1.4);
+        const yOff = beat * 16 * env * voice;
+        const px = scopeX + u * scopeW;
+        const py = scopeY + yOff;
+        if (i === 0) c.moveTo(px, py);
+        else c.lineTo(px, py);
+      }
+      c.stroke();
+    }
+
+    c.globalCompositeOperation = 'source-over';
+    c.font = '500 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+    c.fillStyle = 'rgba(176, 224, 240, 0.78)';
+    c.textAlign = 'left';
+    c.fillText('1419 ↔ 1420 · GRAVITATIONAL PHASE ECHO · Δt = 14m 00s', scopeX, scopeY + 26);
     c.restore();
   }
 

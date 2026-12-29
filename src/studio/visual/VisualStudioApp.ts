@@ -16,6 +16,7 @@ import {
   loadStudioStore,
   OPUS_CURATED_PRESETS,
   OVERSEER_PHASES,
+  QUAD_MATRIX_SETS,
   saveCustomRecipes,
   saveStudioStore,
   STUDIO_STAGES,
@@ -102,10 +103,12 @@ export class VisualStudioApp {
   private splitX = 0.5;
   private blendModeOn = false;
   private quadMatrixOn = false;
+  private quadSetIdx = 0;
   private loupeOn = false;
   private timeScale = 1.0;
   private atmosphereFx: DreamAtmosphereFxId = 'none';
   private lightMood: DreamLightMoodId = 'default';
+  private moodCycleOn = false;
   private prismFold: DreamPrismFoldMode = 0;
   private camRigMode: DreamCameraRigMode = 'eye';
   private chromaDriftOn = false;
@@ -181,6 +184,9 @@ export class VisualStudioApp {
     if (parsedUrl.quad) {
       this.quadMatrixOn = true;
     }
+    if (typeof parsedUrl.quadSet === 'number') {
+      this.quadSetIdx = parsedUrl.quadSet;
+    }
     if (parsedUrl.loupe) {
       this.loupeOn = true;
     }
@@ -192,6 +198,9 @@ export class VisualStudioApp {
     }
     if (parsedUrl.mood) {
       this.lightMood = parsedUrl.mood;
+    }
+    if (parsedUrl.moodCycle) {
+      this.moodCycleOn = true;
     }
     if (parsedUrl.prism) {
       this.prismFold = parsedUrl.prism;
@@ -400,12 +409,29 @@ export class VisualStudioApp {
       setLightMood: (mood: DreamLightMoodId) => {
         if (!DREAM_LIGHT_MOODS.some((m) => m.id === mood)) return;
         this.lightMood = mood;
+        this.moodCycleOn = false;
+        this.walkEngine?.setMoodCycle(false);
         this.walkEngine?.setLightMood(mood);
         this.renderControlsRail();
         this.syncBrowserUrl();
       },
+      setMoodCycle: (enabled: boolean) => {
+        this.moodCycleOn = enabled;
+        this.walkEngine?.setMoodCycle(enabled);
+        this.renderControlsRail();
+        this.syncBrowserUrl();
+      },
+      setQuadSet: (idx: number) => {
+        const clamped = ((Math.round(idx) % QUAD_MATRIX_SETS.length) + QUAD_MATRIX_SETS.length) % QUAD_MATRIX_SETS.length;
+        this.quadSetIdx = clamped;
+        if (this.quadMatrixOn) {
+          this.walkEngine?.setQuadMatrix(true, this.resolveQuadFilters());
+          this.updateQuadOverlayUi(true);
+        }
+        this.syncBrowserUrl();
+      },
       setPrismFold: (mode: DreamPrismFoldMode) => {
-        if (mode < 0 || mode > 7 || !Number.isInteger(mode)) return;
+        if (mode < 0 || mode > 9 || !Number.isInteger(mode)) return;
         this.prismFold = mode;
         this.walkEngine?.setPrismFold(mode);
         this.renderControlsRail();
@@ -716,31 +742,37 @@ export class VisualStudioApp {
         }
       }
     } else if (this.stageId === 'sibling_comms') {
-      if (v === '0' || v === 'b' || v === 'c' || v === 'd' || v === 'e') {
+      if (v === '0' || v === 'b' || v === 'c' || v === 'd' || v === 'e' || v === 'f') {
         const opt = this.ensureOptics();
         this.mountOptics.classList.remove('is-hidden');
         opt.setAmbientDrift(true);
         opt.setActive(true);
       }
-      if (v === 'a' || v === 'b' || v === 'd' || v === 'e') {
+      if (v === 'a' || v === 'b' || v === 'd' || v === 'e' || v === 'f') {
         const cos = this.ensureCosmic();
         this.mountCosmic.classList.remove('is-hidden');
         cos.configure({
           subject: 'first_signal',
           mode: 'radio',
           frameAlignment: 'left',
-          transparentBg: v === 'b' || v === 'd' || v === 'e',
-          zeissTint: v === 'b' || v === 'd' || v === 'e' ? 0.22 : 0,
-          relayMintTint: v === 'b' || v === 'd' || v === 'e' ? 0.88 : 0,
+          transparentBg: v === 'b' || v === 'd' || v === 'e' || v === 'f',
+          zeissTint: v === 'b' || v === 'd' || v === 'e' || v === 'f' ? 0.22 : 0,
+          relayMintTint: v === 'b' || v === 'd' || v === 'e' || v === 'f' ? 0.88 : 0,
         });
         cos.setSpectralMode(this.cosmicSpectral);
         cos.setTimeScale(this.timeScale);
         cos.setVoicePulseEnabled(this.voicePulse);
         cos.setActive(true);
       }
-      if (v === 'd' || v === 'e') {
+      if (v === 'd' || v === 'e' || v === 'f') {
         this.overlayFx.setVoiceLevel(this.voicePulse ? 0.65 : 0);
-        this.overlayFx.setKind(v === 'e' ? 'sibling_light_cone' : 'sibling_quantum_ribbon');
+        this.overlayFx.setKind(
+          v === 'f'
+            ? 'sibling_gravitational_echo'
+            : v === 'e'
+              ? 'sibling_light_cone'
+              : 'sibling_quantum_ribbon'
+        );
       }
     } else if (spec.supportsWalk) {
       if (this.stageId === 'dream_hub' && v === '0') {
@@ -764,7 +796,8 @@ export class VisualStudioApp {
         walk.setQuadMatrix(this.quadMatrixOn, this.resolveQuadFilters());
         walk.setTimeScale(this.timeScale);
         walk.setAtmosphereFx(this.atmosphereFx);
-        walk.setLightMood(this.lightMood);
+        walk.setLightMood(this.lightMood, true);
+        walk.setMoodCycle(this.moodCycleOn);
         walk.setPrismFold(this.prismFold);
         walk.setCameraRigMode(this.camRigMode);
         walk.setHueShift(this.hueShiftDeg);
@@ -796,7 +829,9 @@ export class VisualStudioApp {
                   ? 'dream_motes_prism_veil'
                   : v === 'f'
                     ? 'dream_motes_rain_glass'
-                    : 'dream_motes_psychedelic'
+                    : v === 'g'
+                      ? 'dream_motes_botanical_frame'
+                      : 'dream_motes_psychedelic'
         );
       }
     } else if (this.stageId === 'sky_optics') {
@@ -941,19 +976,8 @@ export class VisualStudioApp {
   }
 
   private resolveQuadFilters(): [EerieFilterId, EerieFilterId, EerieFilterId, EerieFilterId] {
-    const active = this.filterId === 'filmic_clean' || this.filterId === 'nocturne_halation'
-      ? 'oneiric_mikoshi'
-      : this.filterId;
-    const curated: EerieFilterId[] = [
-      'kintsugi_cyanotype',
-      'solar_risograph',
-      'liquid_mercury',
-      'stained_glass_caustics',
-      'opaline_mirage',
-      'aerochrome_kirlian',
-    ];
-    const extras = curated.filter((id) => id !== active);
-    return ['filmic_clean', active, extras[0], extras[1]];
+    const preset = QUAD_MATRIX_SETS[this.quadSetIdx % QUAD_MATRIX_SETS.length];
+    return [...preset.filters];
   }
 
   private updateQuadOverlayUi(is3DWalkActive: boolean): void {
@@ -963,9 +987,10 @@ export class VisualStudioApp {
       this.quadOverlayEl.innerHTML = '';
       return;
     }
+    const preset = QUAD_MATRIX_SETS[this.quadSetIdx % QUAD_MATRIX_SETS.length];
     const quads = this.walkEngine?.getQuadFilters() ?? this.resolveQuadFilters();
     const posClasses = ['is-tl', 'is-tr', 'is-bl', 'is-br'];
-    this.quadOverlayEl.innerHTML = quads
+    const labelsHtml = quads
       .map((fid, idx) => {
         const label =
           fid === 'filmic_clean'
@@ -974,6 +999,15 @@ export class VisualStudioApp {
         return `<button class="vs-quad-label ${posClasses[idx]}" data-qpick="${fid}" type="button" title="Click to exit 4-Up Matrix and view ${label} full-screen">${label}</button>`;
       })
       .join('');
+    const cycleBarHtml = `<button class="vs-quad-cycle" data-act="cycle-quad-set" type="button" title="Cycle through 5 curated 4-Up filter quartets covering 20 looks (Shift+Q)">⊞ ${preset.label} &nbsp;·&nbsp; ↻ Next Set</button>`;
+    this.quadOverlayEl.innerHTML = `${labelsHtml}${cycleBarHtml}`;
+    this.quadOverlayEl.querySelector('[data-act="cycle-quad-set"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.quadSetIdx = (this.quadSetIdx + 1) % QUAD_MATRIX_SETS.length;
+      this.walkEngine?.setQuadMatrix(true, this.resolveQuadFilters());
+      this.updateQuadOverlayUi(true);
+      this.syncBrowserUrl();
+    });
     this.quadOverlayEl.querySelectorAll<HTMLButtonElement>('[data-qpick]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1196,11 +1230,12 @@ export class VisualStudioApp {
                 (fx) => `<option value="${fx.id}" ${this.atmosphereFx === fx.id ? 'selected' : ''}>${fx.label}</option>`
               ).join('')}
             </select>
-            <select class="vs-select-chip" id="vs-light-mood" aria-label="3D Atmospheric Lighting Mood" title="Relight any of the 10 3D dream biomes across 6 atmospheric lighting moods (I)">
+            <select class="vs-select-chip" id="vs-light-mood" aria-label="3D Atmospheric Lighting Mood" title="Smoothly crossfade any of the 14 3D dream biomes across 6 atmospheric lighting moods (I)">
               ${DREAM_LIGHT_MOODS.map(
                 (lm) => `<option value="${lm.id}" ${this.lightMood === lm.id ? 'selected' : ''}>${lm.label}</option>`
               ).join('')}
             </select>
+            <button class="vs-chip is-psych ${this.moodCycleOn ? 'is-active' : ''}" data-act="toggle-mood-cycle" type="button" title="Continuously crossfade atmospheric lighting moods every 6.5s across Dawn, Golden Hour, Blood Eclipse, UV Midnight & Cryo">${this.moodCycleOn ? '☼ Mood Cycle ON' : '☼ Mood Cycle'}</button>
             <select class="vs-select-chip" id="vs-prism-fold" aria-label="Optical Lens Kaleidoscope Fold" title="Bend peripheral dream geometry into a 3-fold prism, 6-fold mandala, or Escher double horizon (G)">
               ${DREAM_PRISM_MODES.map(
                 (pm) => `<option value="${pm.id}" ${this.prismFold === pm.id ? 'selected' : ''}>${pm.label}</option>`
@@ -1417,7 +1452,17 @@ export class VisualStudioApp {
     this.controlsRailEl.querySelector<HTMLSelectElement>('#vs-light-mood')?.addEventListener('change', (e) => {
       const val = (e.target as HTMLSelectElement).value as DreamLightMoodId;
       this.lightMood = val;
+      this.moodCycleOn = false;
+      this.walkEngine?.setMoodCycle(false);
       this.walkEngine?.setLightMood(val);
+      this.renderControlsRail();
+      this.syncBrowserUrl();
+    });
+
+    this.controlsRailEl.querySelector('[data-act="toggle-mood-cycle"]')?.addEventListener('click', () => {
+      this.moodCycleOn = !this.moodCycleOn;
+      this.walkEngine?.setMoodCycle(this.moodCycleOn);
+      this.renderControlsRail();
       this.syncBrowserUrl();
     });
 
@@ -1641,10 +1686,12 @@ export class VisualStudioApp {
         splitX: this.splitX,
         blendModeOn: this.blendModeOn,
         quadMatrixOn: this.quadMatrixOn,
+        quadSetIdx: this.quadSetIdx,
         loupeOn: this.loupeOn,
         timeScale: this.timeScale,
         atmosphereFx: this.atmosphereFx,
         lightMood: this.lightMood,
+        moodCycleOn: this.moodCycleOn,
         prismFold: this.prismFold,
         camRigMode: this.camRigMode,
         chromaDriftOn: this.chromaDriftOn,
@@ -2480,7 +2527,14 @@ export class VisualStudioApp {
       this.toggleSplitCompare();
     } else if (e.key.toLowerCase() === 'q') {
       e.preventDefault();
-      this.toggleQuadMatrix();
+      if (e.shiftKey && this.quadMatrixOn) {
+        this.quadSetIdx = (this.quadSetIdx + 1) % QUAD_MATRIX_SETS.length;
+        this.walkEngine?.setQuadMatrix(true, this.resolveQuadFilters());
+        this.updateQuadOverlayUi(true);
+        this.syncBrowserUrl();
+      } else {
+        this.toggleQuadMatrix();
+      }
     } else if (e.key.toLowerCase() === 'm') {
       e.preventDefault();
       this.triggerMemoryPulse(false);
