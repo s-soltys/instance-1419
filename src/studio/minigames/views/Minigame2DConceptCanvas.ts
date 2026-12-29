@@ -1,4 +1,5 @@
 import { drawDeepAndHorizon2DPlate } from './minigame2dDeepHorizon';
+import { drawPlateFormulaAndLoupe, drawPlateStarfieldBackdrop } from './minigame2dLoupeOverlay';
 
 const TAU = Math.PI * 2;
 
@@ -49,6 +50,7 @@ export class Minigame2DConceptCanvas {
   private warmth01 = 0.85;
   private pointerX = 0;
   private pointerY = 0;
+  private pointerInside = false;
   private elapsed = 0;
   private lastMs = 0;
   private rafId = 0;
@@ -57,6 +59,7 @@ export class Minigame2DConceptCanvas {
   private onLockChange?: (lock01: number) => void;
   private readonly onResizeBound: () => void;
   private readonly onPointerBound: (e: PointerEvent) => void;
+  private readonly onLeaveBound: () => void;
 
   constructor(private readonly host: HTMLElement, onLockChange?: (lock01: number) => void) {
     this.onLockChange = onLockChange;
@@ -67,10 +70,13 @@ export class Minigame2DConceptCanvas {
     this.onPointerBound = (e: PointerEvent) => {
       const r = this.canvas.getBoundingClientRect();
       if (r.width <= 0 || r.height <= 0) return;
+      this.pointerInside = true;
       this.pointerX = ((e.clientX - r.left) / r.width) * 2 - 1;
       this.pointerY = ((e.clientY - r.top) / r.height) * 2 - 1;
     };
+    this.onLeaveBound = () => { this.pointerInside = false; };
     this.canvas.addEventListener('pointermove', this.onPointerBound);
+    this.canvas.addEventListener('pointerleave', this.onLeaveBound);
     window.addEventListener('resize', this.onResizeBound);
     this.resize();
   }
@@ -129,6 +135,7 @@ export class Minigame2DConceptCanvas {
     bg.addColorStop(1, '#03050a');
     c.fillStyle = bg;
     c.fillRect(0, 0, w, h);
+    drawPlateStarfieldBackdrop(c, w, h, this.elapsed, warm);
 
     // Subtle astrometric coordinate ticks
     c.strokeStyle = 'rgba(160, 200, 235, 0.08)';
@@ -141,6 +148,10 @@ export class Minigame2DConceptCanvas {
     }
 
     const lock = this.drawInstrument(c, w, h, warm, accent, accentSoft, second);
+    drawPlateFormulaAndLoupe(
+      c, this.canvas, dpr, w, h, this.minigameId,
+      this.pointerX, this.pointerY, this.pointerInside, this.elapsed, accent, second, lock
+    );
     this.onLockChange?.(lock);
   };
 
@@ -482,6 +493,7 @@ export class Minigame2DConceptCanvas {
     this.disposed = true;
     this.setActive(false);
     this.canvas.removeEventListener('pointermove', this.onPointerBound);
+    this.canvas.removeEventListener('pointerleave', this.onLeaveBound);
     window.removeEventListener('resize', this.onResizeBound);
     this.canvas.remove();
   }

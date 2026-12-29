@@ -78,6 +78,7 @@ export class MinigameQuadCompare {
               <input type="range" min="0" max="100" value="48" data-q-sl-b />
               <output data-q-out-b>48%</output>
             </label>
+            <button type="button" class="mgs-pick-btn" data-q-snap title="Download a high-resolution composite PNG of this 4-Up sheet">📸 Save 4-Up PNG</button>
             <button type="button" class="mgs-choice-btn" data-q-close>Close (Esc)</button>
           </div>
         </header>
@@ -128,6 +129,7 @@ export class MinigameQuadCompare {
     this.labelA = this.backdrop.querySelector('[data-q-lbl-a]')!;
 
     this.backdrop.querySelector<HTMLButtonElement>('[data-q-close]')!.onclick = () => this.close();
+    this.backdrop.querySelector<HTMLButtonElement>('[data-q-snap]')!.onclick = () => this.exportQuadPng();
     this.slA.oninput = () => {
       this.tune01 = Number(this.slA.value) / 100;
       this.outA.textContent = `${Math.round(this.tune01 * 100)}%`;
@@ -205,7 +207,12 @@ export class MinigameQuadCompare {
 
   private ensureRenderers(): void {
     if (!this.renderer) {
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      this.renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true,
+        powerPreference: 'high-performance',
+      });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1.12;
@@ -312,6 +319,48 @@ export class MinigameQuadCompare {
     this.renderer.setScissor(half, 0, w - half, h);
     this.renderer.render(this.sceneC, this.camC);
   };
+
+  private exportQuadPng(): void {
+    if (!this.renderer || !this.canvas2DHost) return;
+    const entry = findMinigameViewEntry(this.minigameId);
+    const out = document.createElement('canvas');
+    out.width = 1600;
+    out.height = 960;
+    const ctx = out.getContext('2d')!;
+    ctx.fillStyle = '#050912';
+    ctx.fillRect(0, 0, out.width, out.height);
+    // Header strip
+    ctx.fillStyle = '#0a121f';
+    ctx.fillRect(0, 0, out.width, 62);
+    ctx.font = '600 13px ui-monospace, monospace';
+    ctx.fillStyle = '#efbd7c';
+    ctx.fillText(`INSTANCE-1419 · ${entry.code} · ${entry.title.toUpperCase()} · 4-UP VISUAL DIRECTION SHEET`, 28, 37);
+    // Top row: shared WebGL2 canvas (Choices B & C)
+    ctx.drawImage(this.renderer.domElement, 0, 62, 1600, 480);
+    // Bottom-left: 2D Scientific Lab canvas (Choice D)
+    const c2d = this.canvas2DHost.querySelector('canvas');
+    if (c2d) ctx.drawImage(c2d, 0, 542, 800, 418);
+    // Bottom-right: Choice A + 0 editorial spec card
+    ctx.fillStyle = '#09101c';
+    ctx.fillRect(800, 542, 800, 418);
+    ctx.strokeStyle = 'rgba(239,189,124,0.4)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, 542); ctx.lineTo(1600, 542); ctx.moveTo(800, 62); ctx.lineTo(800, 960); ctx.stroke();
+    ctx.fillStyle = '#efbd7c';
+    ctx.font = '600 14px ui-monospace, monospace';
+    ctx.fillText(`B · ${entry.choices[2].name}`, 24, 92);
+    ctx.fillText(`C · ${entry.choices[3].name}`, 824, 92);
+    ctx.fillText(`D · ${entry.choices[4].name}`, 24, 574);
+    ctx.fillText(`A · ${entry.choices[1].name}`, 824, 574);
+    ctx.fillStyle = '#c8d8e8';
+    ctx.font = '400 15px system-ui, sans-serif';
+    ctx.fillText(entry.choices[1].summary.slice(0, 74), 824, 622);
+    ctx.fillText(entry.choices[1].summary.slice(74), 824, 646);
+    const a = document.createElement('a');
+    a.href = out.toDataURL('image/png');
+    a.download = `instance-1419-${entry.id}-4up-sheet.png`;
+    a.click();
+  }
 
   dispose(): void {
     this.disposed = true;

@@ -5,6 +5,7 @@ export interface LayoutShellTelemetry {
   title: string;
   subtitle: string;
   principle: string;
+  group?: 'wave_spectrum' | 'gravity_orbits' | 'deep_sky_optics' | 'horizon_survey';
   warmth: number;
   clarity: number;
   stageIndex: number;
@@ -164,7 +165,8 @@ export class MinigameLayoutShell {
       this.shell === 'blueprint_plate' ||
       this.shell === 'gimbal_3d' ||
       this.shell === 'telemetry_arc' ||
-      this.shell === 'museum_plinth'
+      this.shell === 'museum_plinth' ||
+      this.shell === 'dream_bleed'
     ) {
       this.drawFrameOverlay();
     }
@@ -176,7 +178,55 @@ export class MinigameLayoutShell {
     const h = this.sparkCanvas.height;
     const warm = (this.telemetry.warmth - 18) / 72;
     const prog = Math.max(0, Math.min(1, this.telemetry.stageProgress));
+    const accent = warm > 0.38 ? '#f4bd78' : '#8ee2ff';
     c.clearRect(0, 0, w, h);
+
+    const grp = this.telemetry.group ?? 'wave_spectrum';
+    if (grp === 'gravity_orbits') {
+      // Gravitational potential funnel + live orbital periapsis sweep
+      c.strokeStyle = 'rgba(154, 214, 248, 0.25)';
+      c.beginPath();
+      for (let x = 0; x <= w; x += 3) {
+        const u = (x / w) * 2 - 1;
+        const well = h * 0.18 + Math.exp(-u * u * 7.5) * h * 0.66;
+        if (x === 0) c.moveTo(x, well); else c.lineTo(x, well);
+      }
+      c.stroke();
+      const px = w * (0.5 + 0.38 * Math.sin(this.elapsed * 1.8));
+      const pu = (px / w) * 2 - 1;
+      const py = h * 0.18 + Math.exp(-pu * pu * 7.5) * h * 0.66;
+      c.fillStyle = accent;
+      c.beginPath(); c.arc(px, py, 4.2, 0, TAU); c.fill();
+      return;
+    }
+    if (grp === 'deep_sky_optics') {
+      // Live Photon SNR integration histogram bars
+      const bars = 24;
+      const bw = w / bars;
+      for (let i = 0; i < bars; i++) {
+        const u = i / bars;
+        const sig = Math.exp(-Math.pow((u - 0.5) * 4.2, 2)) * (0.4 + 0.55 * prog);
+        const noise = (1 - prog) * 0.25 * (0.5 + 0.5 * Math.sin(i * 7.3 + this.elapsed * 4.2));
+        const bh = Math.min(h - 4, (sig + noise) * h * 0.92);
+        c.fillStyle = Math.abs(u - 0.5) < 0.14 ? accent : 'rgba(142, 212, 250, 0.42)';
+        c.fillRect(i * bw + 1.5, h - bh, bw - 3, bh);
+      }
+      return;
+    }
+    if (grp === 'horizon_survey') {
+      // 93-BLY Horizon Antipodal Parity & Distance Rung meter
+      c.strokeStyle = 'rgba(154, 214, 248, 0.22)';
+      c.strokeRect(2, 6, w - 4, h - 12);
+      const mid = w * 0.5;
+      const gap = (1 - prog) * w * 0.22;
+      c.fillStyle = 'rgba(90, 214, 255, 0.55)';
+      c.fillRect(mid - gap - 42, 14, 42, h - 28);
+      c.fillStyle = warm > 0.38 ? 'rgba(244, 189, 120, 0.65)' : 'rgba(139, 233, 192, 0.65)';
+      c.fillRect(mid + gap, 14, 42, h - 28);
+      c.strokeStyle = '#ffffff';
+      c.beginPath(); c.moveTo(mid, 6); c.lineTo(mid, h - 6); c.stroke();
+      return;
+    }
 
     c.strokeStyle = 'rgba(154, 214, 248, 0.14)';
     c.lineWidth = 1;
@@ -185,7 +235,6 @@ export class MinigameLayoutShell {
     c.lineTo(w, h * 0.5);
     c.stroke();
 
-    // Target dashed harmonic vs live convergence wave
     c.setLineDash([4, 4]);
     c.strokeStyle = 'rgba(154, 220, 255, 0.42)';
     c.beginPath();
@@ -199,7 +248,7 @@ export class MinigameLayoutShell {
     c.setLineDash([]);
 
     const jitter = (1 - prog) * 0.52;
-    c.strokeStyle = warm > 0.38 ? '#f4bd78' : '#8ee2ff';
+    c.strokeStyle = accent;
     c.lineWidth = 1.6;
     c.beginPath();
     for (let x = 0; x <= w; x += 2) {
@@ -394,6 +443,42 @@ export class MinigameLayoutShell {
       c.font = '600 10px ui-monospace, monospace';
       c.fillStyle = accent;
       c.fillText(`${this.telemetry.code} · ${this.telemetry.title.toUpperCase()} · PASS ${this.telemetry.stageIndex}/${this.telemetry.stageCount}`, m + 4, py);
+      c.restore();
+    } else if (this.shell === 'dream_bleed') {
+      // L7 · Shifts 4-6 Anomaly Dream-Bleed Aperture: breathing golden-violet ink tendrils & opalescent edge motes
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const rad = Math.min(w, h) * 0.44;
+      c.save();
+      const grad = c.createRadialGradient(cx, cy, rad * 0.65, cx, cy, Math.max(w, h) * 0.62);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(0.68, warm > 0.38 ? 'rgba(138, 64, 196, 0.14)' : 'rgba(54, 146, 224, 0.16)');
+      grad.addColorStop(1, warm > 0.38 ? 'rgba(244, 148, 84, 0.28)' : 'rgba(128, 226, 255, 0.26)');
+      c.fillStyle = grad;
+      c.fillRect(0, 0, w, h);
+
+      // Breathing peripheral silk filament waves around the aperture
+      for (let k = 0; k < 3; k++) {
+        c.strokeStyle = k === 0
+          ? (warm > 0.38 ? 'rgba(244, 189, 120, 0.42)' : 'rgba(142, 226, 255, 0.45)')
+          : k === 1
+            ? 'rgba(176, 114, 255, 0.34)'
+            : 'rgba(139, 233, 192, 0.28)';
+        c.lineWidth = 1.6 - k * 0.35;
+        c.beginPath();
+        for (let i = 0; i <= 96; i++) {
+          const a = (i / 96) * TAU;
+          const wave = Math.sin(a * (5 + k * 2) + this.elapsed * (0.7 + k * 0.35)) * (14 + k * 8)
+            + Math.cos(a * 3 - this.elapsed * 0.5) * 9;
+          const rx = w * 0.45 + wave;
+          const ry = h * 0.43 + wave * 0.72;
+          const px = cx + Math.cos(a) * rx;
+          const py = cy + Math.sin(a) * ry;
+          if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        }
+        c.closePath();
+        c.stroke();
+      }
       c.restore();
     }
   }

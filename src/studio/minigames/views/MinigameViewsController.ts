@@ -12,16 +12,19 @@ import {
   type MinigameViewPickStore,
 } from './minigameViewCatalog';
 import { MinigameLayoutShell, type LayoutShellTelemetry } from './MinigameLayoutShell';
-import { Minigame3DConceptStage } from './Minigame3DConceptStage';
+import { Minigame3DConceptStage, type CameraPresetId } from './Minigame3DConceptStage';
+import { MINIGAME_3D_BACKDROPS, type Minigame3DBackdropId } from './mg3dStageBackdrop';
 import { Minigame2DConceptCanvas, getConcept2DLabels } from './Minigame2DConceptCanvas';
 import { MinigameQuadCompare } from './MinigameQuadCompare';
 import { MinigameConceptChallenge, type ChallengeStateSnapshot } from './MinigameConceptChallenge';
+import { MinigameProposalsBoard, RECOMMENDED_MIX_PICKS } from './MinigameProposalsBoard';
 import {
   TOUR_STOPS,
   VALID_CHOICES,
-  renderAll5ModalHtml,
+  queryViewsDom,
   renderConceptStageHtml,
   renderViewBarHtml,
+  type ViewsDom,
 } from './minigameViewsMarkup';
 
 const VALID_SHELLS = new Set<string>(MINIGAME_LAYOUT_SHELLS.map((s) => s.id));
@@ -35,6 +38,7 @@ export interface MinigameViewInfo {
   dimension: string;
   lock01: number;
   quadOpen: boolean;
+  wipeOpen: boolean;
   challengeActive: boolean;
   pickedChoice: MinigameViewChoice | null;
   totalPicked: number;
@@ -49,38 +53,19 @@ export interface MinigameViewsHost {
 }
 
 /**
- * Coordinates the 5-Choice Views & Layouts Lab (Choices 0, A, B, C, D), 7 Live Layout Shells,
- * 5 Optical Visual Grades, Live 4-Up Matrix, 3-Pass Playable Challenge, and 21-Game Showcase Tour.
+ * Coordinates the 5-Choice Views & Layouts Lab (0, A, B, C, D), 7 Live Layout Shells,
+ * 8 GPU WebGL2 Optical/Psychedelic Lenses, Live 4-Up Matrix, Split Wipe, 3-Pass Playable Challenge,
+ * 21-Minigame Direction Board, and Showcase Tour.
  */
 export class MinigameViewsController {
   private readonly shellCtrl: MinigameLayoutShell;
   private readonly quadCompare: MinigameQuadCompare;
   private readonly challenge: MinigameConceptChallenge;
-  private readonly conceptStageEl: HTMLElement;
-  private readonly canvasHost3D: HTMLElement;
-  private readonly canvasHost2D: HTMLElement;
+  private readonly board: MinigameProposalsBoard;
   private readonly barEl: HTMLElement;
   private readonly summaryEl: HTMLElement;
-  private readonly galleryEl: HTMLElement;
-  private readonly shellSelect: HTMLSelectElement;
-  private readonly gradeSelect: HTMLSelectElement;
-  private readonly pickBtn: HTMLButtonElement;
-  private readonly tourBtn: HTMLButtonElement;
-  private readonly playBtn: HTMLButtonElement;
-  private readonly audioBtn: HTMLButtonElement;
-  private readonly sliderA: HTMLInputElement;
-  private readonly sliderB: HTMLInputElement;
-  private readonly labelA: HTMLElement;
-  private readonly labelB: HTMLElement;
-  private readonly outA: HTMLOutputElement;
-  private readonly outB: HTMLOutputElement;
-  private readonly lockPill: HTMLElement;
-  private readonly lockLbl: HTMLElement;
-  private readonly lockVal: HTMLElement;
-  private readonly eyebrowEl: HTMLElement;
-  private readonly titleEl: HTMLElement;
-  private readonly descEl: HTMLElement;
-  private readonly hintEl: HTMLElement;
+  private readonly conceptStageEl: HTMLElement;
+  private readonly dom: ViewsDom;
 
   private stage3D: Minigame3DConceptStage | null = null;
   private canvas2D: Minigame2DConceptCanvas | null = null;
@@ -89,11 +74,17 @@ export class MinigameViewsController {
   private choice: MinigameViewChoice = '0';
   private shell: MinigameLayoutShellId = 'fullbleed';
   private grade: MinigameOpticalGradeId = 'zeiss';
+  private backdropMode: Minigame3DBackdropId = 'space';
   private tune01 = 0.42;
   private tuneB01 = 0.54;
   private warmth01 = 0.85;
   private lock01 = 0;
   private lastTickMs = 0;
+  private camPresetIdx = 0;
+  private autoOrbitOn = false;
+  private wipeOn = false;
+  private wipeRatio = 0.48;
+  private draggingWipe = false;
   private tourTimer: number | null = null;
   private tourIdx = 0;
   private picks: MinigameViewPickStore = loadMinigameViewPicks();
@@ -113,10 +104,22 @@ export class MinigameViewsController {
 
     this.quadCompare = new MinigameQuadCompare(mainEl, {
       onSelectChoice: (c) => this.setChoice(c),
-      onPickChoice: (c) => this.pickChoiceDirect(c),
+      onPickChoice: (c) => this.pickInstrumentChoice(this.activeId, c),
       onClose: () => this.host.onConceptActiveChange(this.isConceptActive()),
     });
     this.challenge = new MinigameConceptChallenge((snap) => this.renderChallengeUi(snap));
+    this.board = new MinigameProposalsBoard(mainEl, {
+      getActiveId: () => this.activeId,
+      getActiveChoice: () => this.choice,
+      getPicks: () => this.picks,
+      onPreviewInstrument: (id, c) => {
+        this.stopTour();
+        if (id !== this.activeId) { this.choice = c; this.host.onLaunchInstrument(id); }
+        else this.setChoice(c);
+      },
+      onPickInstrument: (id, c) => this.pickInstrumentChoice(id, c),
+      onApplyPreset: (preset) => this.applyBoardPreset(preset),
+    });
 
     this.barEl = document.createElement('section');
     this.barEl.className = 'mgs-view-bar';
@@ -135,89 +138,82 @@ export class MinigameViewsController {
     this.conceptStageEl.innerHTML = renderConceptStageHtml();
     host.stageFrame.appendChild(this.conceptStageEl);
 
-    this.galleryEl = document.createElement('aside');
-    this.galleryEl.className = 'mgs-all5-modal';
-    this.galleryEl.hidden = true;
-    mainEl.appendChild(this.galleryEl);
-
-    this.canvasHost3D = this.conceptStageEl.querySelector('[data-host-3d]')!;
-    this.canvasHost2D = this.conceptStageEl.querySelector('[data-host-2d]')!;
-    this.shellSelect = this.barEl.querySelector('#mgs-shell-select')!;
-    this.gradeSelect = this.conceptStageEl.querySelector('[data-c-grade]')!;
-    this.pickBtn = this.barEl.querySelector('#mgs-btn-pick')!;
-    this.tourBtn = this.barEl.querySelector('#mgs-btn-tour')!;
-    this.playBtn = this.conceptStageEl.querySelector('[data-c-play]')!;
-    this.audioBtn = this.conceptStageEl.querySelector('[data-c-audio]')!;
-    this.sliderA = this.conceptStageEl.querySelector('[data-c-sl-a]')!;
-    this.sliderB = this.conceptStageEl.querySelector('[data-c-sl-b]')!;
-    this.labelA = this.conceptStageEl.querySelector('[data-c-lbl-a]')!;
-    this.labelB = this.conceptStageEl.querySelector('[data-c-lbl-b]')!;
-    this.outA = this.conceptStageEl.querySelector('[data-c-out-a]')!;
-    this.outB = this.conceptStageEl.querySelector('[data-c-out-b]')!;
-    this.lockPill = this.conceptStageEl.querySelector('[data-c-lock-pill]')!;
-    this.lockLbl = this.conceptStageEl.querySelector('[data-c-lock-lbl]')!;
-    this.lockVal = this.conceptStageEl.querySelector('[data-c-lock-val]')!;
-    this.eyebrowEl = this.conceptStageEl.querySelector('[data-c-eyebrow]')!;
-    this.titleEl = this.conceptStageEl.querySelector('[data-c-title]')!;
-    this.descEl = this.conceptStageEl.querySelector('[data-c-desc]')!;
-    this.hintEl = this.conceptStageEl.querySelector('[data-c-hint]')!;
-
+    this.dom = queryViewsDom(this.barEl, this.conceptStageEl);
     this.bindEvents();
   }
 
   private bindEvents(): void {
+    const d = this.dom;
     this.barEl.querySelectorAll<HTMLButtonElement>('[data-choice]').forEach((btn) => {
       btn.onclick = () => { this.stopTour(); this.setChoice(btn.dataset.choice as MinigameViewChoice); };
     });
-    this.shellSelect.onchange = () => { this.stopTour(); this.setShell(this.shellSelect.value as MinigameLayoutShellId); this.shellSelect.blur(); };
-    this.gradeSelect.onchange = () => { this.setOpticalGrade(this.gradeSelect.value as MinigameOpticalGradeId); this.gradeSelect.blur(); };
-    this.pickBtn.onclick = () => this.togglePick();
+    d.shellSelect.onchange = () => { this.stopTour(); this.setShell(d.shellSelect.value as MinigameLayoutShellId); d.shellSelect.blur(); };
+    d.gradeSelect.onchange = () => { this.setOpticalGrade(d.gradeSelect.value as MinigameOpticalGradeId); d.gradeSelect.blur(); };
+    d.backdropSelect.onchange = () => { this.setBackdropMode(d.backdropSelect.value as Minigame3DBackdropId); d.backdropSelect.blur(); };
+    d.pickBtn.onclick = () => this.togglePick();
     this.barEl.querySelector<HTMLButtonElement>('#mgs-btn-quad')!.onclick = () => this.openQuadCompare();
-    this.barEl.querySelector<HTMLButtonElement>('#mgs-btn-all5')!.onclick = () => this.toggleAll5Modal();
-    this.tourBtn.onclick = () => this.toggleTour();
+    this.barEl.querySelector<HTMLButtonElement>('#mgs-btn-all5')!.onclick = () => this.board.toggle('all21');
+    d.tourBtn.onclick = () => this.toggleTour();
     this.barEl.querySelector<HTMLButtonElement>('#mgs-btn-export-md')!.onclick = () => this.downloadMarkdown();
 
-    this.sliderA.oninput = () => {
-      this.tune01 = Number(this.sliderA.value) / 100;
-      this.outA.textContent = `${Math.round(this.tune01 * 100)}%`;
+    d.sliderA.oninput = () => {
+      this.tune01 = Number(d.sliderA.value) / 100;
+      d.outA.textContent = `${Math.round(this.tune01 * 100)}%`;
       this.pushConceptParams();
     };
-    this.sliderB.oninput = () => {
-      this.tuneB01 = Number(this.sliderB.value) / 100;
-      this.outB.textContent = `${Math.round(this.tuneB01 * 100)}%`;
+    d.sliderB.oninput = () => {
+      this.tuneB01 = Number(d.sliderB.value) / 100;
+      d.outB.textContent = `${Math.round(this.tuneB01 * 100)}%`;
       this.pushConceptParams();
     };
-    this.playBtn.onclick = () => {
-      if (this.challenge.isActive()) this.challenge.stop();
-      else this.challenge.start();
+    d.playBtn.onclick = () => {
+      if (this.challenge.isActive()) this.challenge.stop(); else this.challenge.start();
       this.pushConceptParams();
     };
-    this.audioBtn.onclick = () => this.challenge.toggleAudio();
+    const camOrder: readonly CameraPresetId[] = ['hero', 'top', 'macro', 'side'];
+    const camLabels = ['◎ Hero', '◎ Top', '◎ Macro', '◎ Side'];
+    d.camBtn.onclick = () => {
+      this.camPresetIdx = (this.camPresetIdx + 1) % camOrder.length;
+      d.camBtn.textContent = camLabels[this.camPresetIdx];
+      this.stage3D?.setCameraPreset(camOrder[this.camPresetIdx]);
+    };
+    d.orbitBtn.onclick = () => {
+      this.autoOrbitOn = !this.autoOrbitOn;
+      d.orbitBtn.setAttribute('aria-pressed', String(this.autoOrbitOn));
+      this.stage3D?.setAutoOrbit(this.autoOrbitOn);
+    };
+    d.wipeBtn.onclick = () => this.setWipeCompare(!this.wipeOn);
+    d.wipeBar.addEventListener('pointerdown', (e) => {
+      this.draggingWipe = true;
+      d.wipeBar.setPointerCapture?.(e.pointerId);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!this.draggingWipe || this.disposed) return;
+      const r = this.conceptStageEl.getBoundingClientRect();
+      if (r.width > 0) this.setWipeRatio((e.clientX - r.left) / r.width);
+    });
+    window.addEventListener('pointerup', () => { this.draggingWipe = false; });
+    d.audioBtn.onclick = () => this.challenge.toggleAudio();
     this.conceptStageEl.querySelector<HTMLButtonElement>('[data-c-snap]')!.onclick = () => {
       const [ta, tb] = this.choice === 'd' ? [0.66, 0.52] : (this.stage3D?.findLockTarget() ?? [0.66, 0.52]);
-      const snapA = this.challenge.isActive() ? (((ta - (this.challenge.mapDialInputs(0, 0)[0])) % 1) + 1) % 1 : ta;
-      const snapB = this.challenge.isActive() ? (((tb - (this.challenge.mapDialInputs(0, 0)[1])) % 1) + 1) % 1 : tb;
-      this.setConceptParams(snapA, snapB);
+      const [oa, ob] = this.challenge.isActive() ? this.challenge.mapDialInputs(0, 0) : [0, 0];
+      this.setConceptParams((((ta - oa) % 1) + 1) % 1, (((tb - ob) % 1) + 1) % 1);
     };
 
     window.addEventListener('keydown', (e) => {
       if (this.disposed || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
       if (e.key === 'Escape') {
         if (this.quadCompare.isOpen()) { this.quadCompare.close(); return; }
-        if (!this.galleryEl.hidden) { this.galleryEl.hidden = true; return; }
+        if (this.board.isOpen()) { this.board.close(); return; }
         if (this.tourTimer !== null) this.stopTour();
       } else if (e.altKey && e.key >= '0' && e.key <= '4') {
-        e.preventDefault();
-        this.stopTour();
-        this.setChoice(VALID_CHOICES[Number(e.key)] ?? '0');
+        e.preventDefault(); this.stopTour(); this.setChoice(VALID_CHOICES[Number(e.key)] ?? '0');
       } else if (e.altKey && e.code === 'KeyV') {
-        e.preventDefault();
-        this.stopTour();
+        e.preventDefault(); this.stopTour();
         this.setChoice(VALID_CHOICES[(VALID_CHOICES.indexOf(this.choice) + 1) % VALID_CHOICES.length]);
       } else if (e.altKey && e.code === 'KeyQ') {
         e.preventDefault();
-        if (this.quadCompare.isOpen()) this.quadCompare.close();
-        else this.openQuadCompare();
+        if (this.quadCompare.isOpen()) this.quadCompare.close(); else this.openQuadCompare();
       }
     });
   }
@@ -229,7 +225,7 @@ export class MinigameViewsController {
     const entry = findMinigameViewEntry(minigameId);
     if (this.choice === 'a' && entry.choices[1].recommendedShell) this.shell = entry.choices[1].recommendedShell;
     else if (this.choice === '0') this.shell = 'fullbleed';
-    this.shellCtrl.updateTelemetry({ code: entry.code, title: entry.title, warmth, ...telemetry });
+    this.shellCtrl.updateTelemetry({ code: entry.code, title: entry.title, group: entry.group, warmth, ...telemetry });
     this.applyActiveMode(false);
   }
 
@@ -247,7 +243,7 @@ export class MinigameViewsController {
     const entry = findMinigameViewEntry(this.activeId);
     if (next === '0') this.shell = 'fullbleed';
     else if (next === 'a') this.shell = entry.choices[1].recommendedShell ?? 'split_console';
-    this.galleryEl.hidden = true;
+    this.board.close();
     this.quadCompare.close();
     this.applyActiveMode(true);
   }
@@ -263,35 +259,55 @@ export class MinigameViewsController {
 
   setOpticalGrade(next: MinigameOpticalGradeId): void {
     if (!VALID_GRADES.has(next)) return;
-    this.grade = next;
-    this.gradeSelect.value = next;
+    this.grade = next; this.dom.gradeSelect.value = next;
     this.conceptStageEl.dataset.opticalGrade = next;
-    this.stage3D?.setOpticalGrade(next);
-    this.host.onSyncUrl();
+    this.stage3D?.setOpticalGrade(next); this.host.onSyncUrl();
+  }
+
+  setBackdropMode(next: Minigame3DBackdropId): void {
+    if (!MINIGAME_3D_BACKDROPS.some((b) => b.id === next)) return;
+    this.backdropMode = next; this.dom.backdropSelect.value = next;
+    this.stage3D?.setBackdrop(next);
   }
 
   openQuadCompare(): void {
     this.stopTour();
-    this.galleryEl.hidden = true;
+    this.board.close();
     this.stage3D?.setActive(false);
     this.canvas2D?.setActive(false);
     this.quadCompare.show(this.activeId, this.warmth01);
     this.host.onConceptActiveChange(true);
   }
 
+  openProposalsBoard(tab: 'single' | 'all21' = 'all21'): void {
+    this.stopTour();
+    this.quadCompare.close();
+    this.board.toggle(tab);
+  }
+
+  setWipeCompare(on: boolean, ratio = this.wipeRatio): void {
+    this.wipeOn = on;
+    this.dom.wipeBtn.setAttribute('aria-pressed', String(on));
+    this.dom.wipeBar.hidden = !on;
+    this.conceptStageEl.classList.toggle('is-wipe', on);
+    this.setWipeRatio(ratio);
+    this.host.onConceptActiveChange(this.isConceptActive());
+  }
+
   setConceptParams(tune01: number, tuneB01?: number, orbitYaw?: number, orbitPitch?: number): void {
     this.tune01 = Math.max(0, Math.min(1, tune01));
     if (tuneB01 !== undefined) this.tuneB01 = Math.max(0, Math.min(1, tuneB01));
-    this.sliderA.value = String(Math.round(this.tune01 * 100));
-    this.sliderB.value = String(Math.round(this.tuneB01 * 100));
-    this.outA.textContent = `${Math.round(this.tune01 * 100)}%`;
-    this.outB.textContent = `${Math.round(this.tuneB01 * 100)}%`;
+    this.dom.sliderA.value = String(Math.round(this.tune01 * 100));
+    this.dom.sliderB.value = String(Math.round(this.tuneB01 * 100));
+    this.dom.outA.textContent = `${Math.round(this.tune01 * 100)}%`;
+    this.dom.outB.textContent = `${Math.round(this.tuneB01 * 100)}%`;
     if (orbitYaw !== undefined || orbitPitch !== undefined) this.stage3D?.setOrbit(orbitYaw ?? 0, orbitPitch ?? 0, 1);
     this.pushConceptParams();
   }
 
   isConceptActive(): boolean {
-    return this.choice === 'b' || this.choice === 'c' || this.choice === 'd' || this.quadCompare.isOpen();
+    if (this.quadCompare.isOpen()) return true;
+    return (this.choice === 'b' || this.choice === 'c' || this.choice === 'd') && !this.wipeOn;
   }
 
   appendUrlParams(url: URL): void {
@@ -304,13 +320,9 @@ export class MinigameViewsController {
     const entry = findMinigameViewEntry(this.activeId);
     const active = entry.choices.find((c) => c.key === this.choice) ?? entry.choices[0];
     return {
-      choice: this.choice,
-      shell: this.shell,
-      grade: this.grade,
-      choiceName: active.name,
-      dimension: active.dimension,
-      lock01: this.lock01,
-      quadOpen: this.quadCompare.isOpen(),
+      choice: this.choice, shell: this.shell, grade: this.grade,
+      choiceName: active.name, dimension: active.dimension, lock01: this.lock01,
+      quadOpen: this.quadCompare.isOpen(), wipeOpen: this.wipeOn,
       challengeActive: this.challenge.isActive(),
       pickedChoice: this.picks[this.activeId]?.choice ?? null,
       totalPicked: Object.values(this.picks).filter((r) => Boolean(r.choice)).length,
@@ -318,6 +330,7 @@ export class MinigameViewsController {
   }
 
   private applyActiveMode(triggerUrlSync: boolean): void {
+    const d = this.dom;
     const entry = findMinigameViewEntry(this.activeId);
     const activeSpec = entry.choices.find((c) => c.key === this.choice) ?? entry.choices[0];
     const is3D = this.choice === 'b' || this.choice === 'c';
@@ -334,14 +347,14 @@ export class MinigameViewsController {
       btn.querySelector('.mgs-choice-dim')!.textContent = spec.dimension;
     });
 
-    this.shellSelect.value = this.shell;
-    this.shellSelect.disabled = isConcept;
-    this.gradeSelect.value = this.grade;
+    d.shellSelect.value = this.shell;
+    d.shellSelect.disabled = isConcept;
+    d.gradeSelect.value = this.grade;
 
     const picked = this.picks[this.activeId]?.choice === this.choice;
     const totalPicked = Object.values(this.picks).filter((r) => Boolean(r.choice)).length;
-    this.pickBtn.setAttribute('aria-pressed', String(picked));
-    this.pickBtn.textContent = picked ? `★ Picked (${totalPicked}/21)` : `☆ Pick (${totalPicked}/21)`;
+    d.pickBtn.setAttribute('aria-pressed', String(picked));
+    d.pickBtn.textContent = picked ? `★ Picked (${totalPicked}/21)` : `☆ Pick (${totalPicked}/21)`;
 
     const shellSpec = MINIGAME_LAYOUT_SHELLS.find((s) => s.id === this.shell);
     this.summaryEl.innerHTML = `
@@ -353,43 +366,52 @@ export class MinigameViewsController {
     this.shellCtrl.setActive(!isConcept);
     this.conceptStageEl.hidden = !isConcept;
     this.conceptStageEl.dataset.opticalGrade = this.grade;
-    this.canvasHost3D.hidden = !is3D;
-    this.canvasHost2D.hidden = !is2D;
+    d.canvasHost3D.hidden = !is3D;
+    d.canvasHost2D.hidden = !is2D;
 
     if (is3D) {
       this.canvas2D?.setActive(false);
-      if (!this.stage3D) this.stage3D = new Minigame3DConceptStage(this.canvasHost3D, (lk) => this.onLockFrame(lk));
+      if (!this.stage3D) {
+        this.stage3D = new Minigame3DConceptStage(d.canvasHost3D, {
+          onLockChange: (lk) => this.onLockFrame(lk),
+          onDialDrag: (da, db) => this.setConceptParams(this.tune01 + da, this.tuneB01 + db),
+        });
+      }
       const labels = this.stage3D.loadConcept(this.activeId, this.choice as 'b' | 'c');
-      this.labelA.textContent = labels.tuneLabel;
-      this.labelB.textContent = labels.tuneBLabel;
-      this.hintEl.textContent = 'DRAG TO ORBIT · SCROLL TO ZOOM';
-      this.stage3D.setOpticalGrade(this.grade);
-      this.pushConceptParams();
-      this.stage3D.setActive(true);
+      d.labelA.textContent = labels.tuneLabel;
+      d.labelB.textContent = labels.tuneBLabel;
+      d.camBtn.hidden = false; d.orbitBtn.hidden = false; d.backdropSelect.hidden = false;
+      d.hintEl.textContent = 'DRAG ORBIT · SHIFT+DRAG TUNE · SCROLL ZOOM';
+      this.stage3D.setOpticalGrade(this.grade); this.stage3D.setBackdrop(this.backdropMode);
+      this.stage3D.setAutoOrbit(this.autoOrbitOn); this.pushConceptParams(); this.stage3D.setActive(true);
     } else if (is2D) {
       this.stage3D?.setActive(false);
-      if (!this.canvas2D) this.canvas2D = new Minigame2DConceptCanvas(this.canvasHost2D, (lk) => this.onLockFrame(lk));
+      if (!this.canvas2D) this.canvas2D = new Minigame2DConceptCanvas(d.canvasHost2D, (lk) => this.onLockFrame(lk));
       const labels = getConcept2DLabels(this.activeId);
-      this.labelA.textContent = labels.tuneLabel;
-      this.labelB.textContent = labels.tuneBLabel;
-      this.hintEl.textContent = 'MOVE POINTER · ADJUST PLATE CONTROLS';
-      this.canvas2D.setInstrument(this.activeId);
-      this.pushConceptParams();
-      this.canvas2D.setActive(true);
+      d.labelA.textContent = labels.tuneLabel; d.labelB.textContent = labels.tuneBLabel;
+      d.camBtn.hidden = true; d.orbitBtn.hidden = true; d.backdropSelect.hidden = true;
+      d.hintEl.textContent = 'HOVER FOR 2.1× LOUPE · ADJUST PLATE CONTROLS';
+      this.canvas2D.setInstrument(this.activeId); this.pushConceptParams(); this.canvas2D.setActive(true);
     } else {
       this.stage3D?.setActive(false);
       this.canvas2D?.setActive(false);
       this.challenge.stop();
+      if (this.wipeOn) this.setWipeCompare(false);
     }
 
     if (isConcept) {
-      this.eyebrowEl.textContent = `${entry.code} · CHOICE ${activeSpec.badge} · ${activeSpec.dimension}`;
-      this.titleEl.textContent = activeSpec.name;
-      this.descEl.textContent = activeSpec.summary;
+      d.eyebrowEl.textContent = `${entry.code} · CHOICE ${activeSpec.badge} · ${activeSpec.dimension}`;
+      d.titleEl.textContent = activeSpec.name;
+      d.descEl.textContent = activeSpec.summary;
     }
 
-    this.host.onConceptActiveChange(isConcept);
+    this.host.onConceptActiveChange(this.isConceptActive());
     if (triggerUrlSync) this.host.onSyncUrl();
+  }
+
+  private setWipeRatio(ratio: number): void {
+    this.wipeRatio = Math.max(0.12, Math.min(0.88, ratio));
+    this.conceptStageEl.style.setProperty('--mgs-wipe-x', `${(this.wipeRatio * 100).toFixed(2)}%`);
   }
 
   private pushConceptParams(): void {
@@ -405,24 +427,24 @@ export class MinigameViewsController {
     this.lastTickMs = now;
     this.challenge.tick(lock01, dt);
     const snap = this.challenge.getSnapshot();
-    this.lockVal.textContent = snap.completed ? 'CALIBRATED' : `${Math.round(lock01 * 100)}%`;
-    this.lockPill.classList.toggle('is-locked', lock01 >= 0.82 || snap.completed);
+    this.dom.lockVal.textContent = snap.completed ? 'CALIBRATED' : `${Math.round(lock01 * 100)}%`;
+    this.dom.lockPill.classList.toggle('is-locked', lock01 >= 0.82 || snap.completed);
   }
 
   private renderChallengeUi(snap: ChallengeStateSnapshot): void {
-    this.playBtn.setAttribute('aria-pressed', String(snap.active));
-    this.playBtn.textContent = snap.active ? (snap.completed ? '✓ Done · Replay' : `■ Pass ${snap.passIndex}/${snap.passCount}`) : '▶ Play 3-Pass';
-    this.audioBtn.setAttribute('aria-pressed', String(snap.audioOn));
-    this.audioBtn.textContent = snap.audioOn ? '♪ Tone ON' : '♪ Tone';
-    this.lockLbl.textContent = snap.active
+    this.dom.playBtn.setAttribute('aria-pressed', String(snap.active));
+    this.dom.playBtn.textContent = snap.active ? (snap.completed ? '✓ Done · Replay' : `■ Pass ${snap.passIndex}/${snap.passCount}`) : '▶ Play 3-Pass';
+    this.dom.audioBtn.setAttribute('aria-pressed', String(snap.audioOn));
+    this.dom.audioBtn.textContent = snap.audioOn ? '♪ Tone ON' : '♪ Tone';
+    this.dom.lockLbl.textContent = snap.active
       ? snap.completed ? '3-PASS COMPLETE' : `PASS ${snap.passIndex}/${snap.passCount} · HOLD ${Math.round(snap.holdProgress * 100)}%`
       : 'RESONANCE';
   }
 
   private toggleTour(): void {
     if (this.tourTimer !== null) { this.stopTour(); return; }
-    this.tourBtn.setAttribute('aria-pressed', 'true');
-    this.tourBtn.textContent = '■ Stop Tour';
+    this.dom.tourBtn.setAttribute('aria-pressed', 'true');
+    this.dom.tourBtn.textContent = '■ Stop Tour';
     const step = () => {
       const stop = TOUR_STOPS[this.tourIdx % TOUR_STOPS.length];
       this.tourIdx += 1;
@@ -436,58 +458,42 @@ export class MinigameViewsController {
 
   private stopTour(): void {
     if (this.tourTimer !== null) { window.clearInterval(this.tourTimer); this.tourTimer = null; }
-    this.tourBtn.setAttribute('aria-pressed', 'false');
-    this.tourBtn.textContent = '🎬 Tour';
+    this.dom.tourBtn.setAttribute('aria-pressed', 'false'); this.dom.tourBtn.textContent = '🎬 Tour';
   }
 
   private togglePick(): void {
     if (this.picks[this.activeId]?.choice === this.choice) delete this.picks[this.activeId];
     else this.picks[this.activeId] = { choice: this.choice, shell: this.shell };
+    saveMinigameViewPicks(this.picks); this.applyActiveMode(false);
+  }
+
+  private pickInstrumentChoice(id: string, c: MinigameViewChoice): void {
+    const entry = findMinigameViewEntry(id);
+    this.picks[id] = { choice: c, shell: c === 'a' ? entry.choices[1].recommendedShell ?? 'split_console' : 'fullbleed' };
+    saveMinigameViewPicks(this.picks); if (id === this.activeId) this.setChoice(c); else this.applyActiveMode(false);
+  }
+
+  private applyBoardPreset(preset: 'best' | 'a' | 'b' | 'c' | 'd' | 'clear'): void {
+    if (preset === 'clear') this.picks = {};
+    else for (const id of Object.keys(RECOMMENDED_MIX_PICKS)) {
+      const c = preset === 'best' ? RECOMMENDED_MIX_PICKS[id] : preset;
+      const entry = findMinigameViewEntry(id);
+      this.picks[id] = { choice: c, shell: c === 'a' ? entry.choices[1].recommendedShell ?? 'split_console' : 'fullbleed' };
+    }
     saveMinigameViewPicks(this.picks);
     this.applyActiveMode(false);
   }
 
-  private pickChoiceDirect(c: MinigameViewChoice): void {
-    const entry = findMinigameViewEntry(this.activeId);
-    this.picks[this.activeId] = { choice: c, shell: c === 'a' ? entry.choices[1].recommendedShell ?? 'split_console' : 'fullbleed' };
-    saveMinigameViewPicks(this.picks);
-    this.setChoice(c);
-  }
-
-  private toggleAll5Modal(): void {
-    if (!this.galleryEl.hidden) { this.galleryEl.hidden = true; return; }
-    const entry = findMinigameViewEntry(this.activeId);
-    const totalPicked = Object.values(this.picks).filter((r) => Boolean(r.choice)).length;
-    this.galleryEl.innerHTML = renderAll5ModalHtml(entry, this.choice, this.picks[this.activeId]?.choice, totalPicked);
-    this.galleryEl.hidden = false;
-    this.galleryEl.querySelector<HTMLButtonElement>('[data-all5-close]')!.onclick = () => { this.galleryEl.hidden = true; };
-    this.galleryEl.querySelectorAll<HTMLButtonElement>('[data-all5-open]').forEach((b) => {
-      b.onclick = () => this.setChoice(b.dataset.all5Open as MinigameViewChoice);
-    });
-    this.galleryEl.querySelectorAll<HTMLButtonElement>('[data-all5-pick]').forEach((b) => {
-      b.onclick = () => { this.galleryEl.hidden = true; this.pickChoiceDirect(b.dataset.all5Pick as MinigameViewChoice); };
-    });
-  }
-
   private downloadMarkdown(): void {
-    const blob = new Blob([exportMinigameViewsMarkdown(this.picks)], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'instance-1419-minigame-views-picks.md'; a.click();
+    const url = URL.createObjectURL(new Blob([exportMinigameViewsMarkdown(this.picks)], { type: 'text/markdown;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'instance-1419-minigame-views-picks.md'; a.click();
     URL.revokeObjectURL(url);
   }
 
   dispose(): void {
-    this.disposed = true;
-    this.stopTour();
-    this.challenge.dispose();
-    this.quadCompare.dispose();
-    this.stage3D?.dispose();
-    this.canvas2D?.dispose();
-    this.shellCtrl.dispose();
-    this.barEl.remove();
-    this.summaryEl.remove();
-    this.conceptStageEl.remove();
-    this.galleryEl.remove();
+    this.disposed = true; this.stopTour();
+    this.challenge.dispose(); this.quadCompare.dispose(); this.board.dispose();
+    this.stage3D?.dispose(); this.canvas2D?.dispose(); this.shellCtrl.dispose();
+    this.barEl.remove(); this.summaryEl.remove(); this.conceptStageEl.remove();
   }
 }

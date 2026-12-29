@@ -6,6 +6,7 @@ import {
   type MinigameViewCatalogEntry,
   type MinigameViewChoice,
 } from './minigameViewCatalog';
+import { MINIGAME_3D_BACKDROPS } from './mg3dStageBackdrop';
 
 export const VALID_CHOICES: readonly MinigameViewChoice[] = ['0', 'a', 'b', 'c', 'd'];
 
@@ -46,7 +47,7 @@ export function renderViewBarHtml(): string {
       ${MINIGAME_LAYOUT_SHELLS.map((s) => `<option value="${s.id}">${s.badge} · ${s.label}</option>`).join('')}
     </select>
     <button type="button" class="mgs-choice-btn" id="mgs-btn-quad" title="Live 60 FPS 4-Up Matrix comparing B (3D), C (3D), D (2D) and A (Layout)">⊞ 4-Up Live</button>
-    <button type="button" class="mgs-choice-btn" id="mgs-btn-all5" title="Compare all 5 proposals for this instrument">≡ All 5</button>
+    <button type="button" class="mgs-choice-btn" id="mgs-btn-all5" title="Full 21-Minigame (105-Proposal) Direction Board &amp; Style Packs">⊞ 21 Board</button>
     <button type="button" class="mgs-choice-btn" id="mgs-btn-tour" aria-pressed="false" title="Auto-showcase flagship 3D &amp; 2D views across instruments">🎬 Tour</button>
     <button type="button" class="mgs-pick-btn" id="mgs-btn-pick" aria-pressed="false">☆ Pick</button>
     <button type="button" class="mgs-choice-btn" id="mgs-btn-export-md" title="Download 21x5 direction sheet as Markdown">↓ Picks .md</button>
@@ -58,6 +59,11 @@ export function renderConceptStageHtml(): string {
   return `
     <div class="mgs-concept-canvas-host" data-host-3d></div>
     <div class="mgs-concept-canvas-host" data-host-2d hidden></div>
+    <div class="mgs-concept-wipe-bar" data-c-wipe-bar hidden>
+      <span class="mgs-wipe-tag is-left">LIVE 2D INSTRUMENT</span>
+      <span class="mgs-wipe-handle" aria-hidden="true">‹ ›</span>
+      <span class="mgs-wipe-tag is-right">CONCEPT VIEW</span>
+    </div>
     <div class="mgs-concept-hud-top">
       <div class="mgs-concept-title-card">
         <div class="mgs-concept-eyebrow" data-c-eyebrow></div>
@@ -83,13 +89,52 @@ export function renderConceptStageHtml(): string {
       <select class="mgs-shell-select" data-c-grade aria-label="Optical visual treatment">
         ${MINIGAME_OPTICAL_GRADES.map((g) => `<option value="${g.id}">${g.label}</option>`).join('')}
       </select>
+      <select class="mgs-shell-select" data-c-backdrop aria-label="3D Observatory backdrop">
+        ${MINIGAME_3D_BACKDROPS.map((b) => `<option value="${b.id}">${b.label}</option>`).join('')}
+      </select>
+      <button type="button" class="mgs-choice-btn" data-c-cam title="Cycle 3D camera angle (Hero / Top / Macro / Side)">◎ Hero</button>
+      <button type="button" class="mgs-choice-btn" data-c-orbit aria-pressed="false" title="Toggle smooth 360° turntable auto-orbit">⟳ Orbit</button>
+      <button type="button" class="mgs-choice-btn" data-c-wipe aria-pressed="false" title="Drag golden split divider comparing Live 2D Game vs Concept View">◧ Wipe</button>
       <button type="button" class="mgs-choice-btn" data-c-play aria-pressed="false" title="Play a 3-pass optical calibration challenge right on this concept">▶ Play 3-Pass</button>
       <button type="button" class="mgs-choice-btn" data-c-audio aria-pressed="false" title="Toggle harmonic Web Audio resonance feedback">♪ Tone</button>
       <button type="button" class="mgs-pick-btn" data-c-snap>◎ Snap Lock</button>
-      <span class="mgs-concept-hint" data-c-hint>DRAG TO ORBIT · SCROLL TO ZOOM</span>
+      <span class="mgs-concept-hint" data-c-hint>DRAG ORBIT · SHIFT+DRAG TUNE · SCROLL ZOOM</span>
     </div>
   `;
 }
+
+export function queryViewsDom(barEl: HTMLElement, conceptEl: HTMLElement) {
+  return {
+    canvasHost3D: conceptEl.querySelector<HTMLElement>('[data-host-3d]')!,
+    canvasHost2D: conceptEl.querySelector<HTMLElement>('[data-host-2d]')!,
+    shellSelect: barEl.querySelector<HTMLSelectElement>('#mgs-shell-select')!,
+    gradeSelect: conceptEl.querySelector<HTMLSelectElement>('[data-c-grade]')!,
+    backdropSelect: conceptEl.querySelector<HTMLSelectElement>('[data-c-backdrop]')!,
+    pickBtn: barEl.querySelector<HTMLButtonElement>('#mgs-btn-pick')!,
+    tourBtn: barEl.querySelector<HTMLButtonElement>('#mgs-btn-tour')!,
+    camBtn: conceptEl.querySelector<HTMLButtonElement>('[data-c-cam]')!,
+    orbitBtn: conceptEl.querySelector<HTMLButtonElement>('[data-c-orbit]')!,
+    wipeBtn: conceptEl.querySelector<HTMLButtonElement>('[data-c-wipe]')!,
+    wipeBar: conceptEl.querySelector<HTMLElement>('[data-c-wipe-bar]')!,
+    playBtn: conceptEl.querySelector<HTMLButtonElement>('[data-c-play]')!,
+    audioBtn: conceptEl.querySelector<HTMLButtonElement>('[data-c-audio]')!,
+    sliderA: conceptEl.querySelector<HTMLInputElement>('[data-c-sl-a]')!,
+    sliderB: conceptEl.querySelector<HTMLInputElement>('[data-c-sl-b]')!,
+    labelA: conceptEl.querySelector<HTMLElement>('[data-c-lbl-a]')!,
+    labelB: conceptEl.querySelector<HTMLElement>('[data-c-lbl-b]')!,
+    outA: conceptEl.querySelector<HTMLOutputElement>('[data-c-out-a]')!,
+    outB: conceptEl.querySelector<HTMLOutputElement>('[data-c-out-b]')!,
+    lockPill: conceptEl.querySelector<HTMLElement>('[data-c-lock-pill]')!,
+    lockLbl: conceptEl.querySelector<HTMLElement>('[data-c-lock-lbl]')!,
+    lockVal: conceptEl.querySelector<HTMLElement>('[data-c-lock-val]')!,
+    eyebrowEl: conceptEl.querySelector<HTMLElement>('[data-c-eyebrow]')!,
+    titleEl: conceptEl.querySelector<HTMLElement>('[data-c-title]')!,
+    descEl: conceptEl.querySelector<HTMLElement>('[data-c-desc]')!,
+    hintEl: conceptEl.querySelector<HTMLElement>('[data-c-hint]')!,
+  };
+}
+
+export type ViewsDom = ReturnType<typeof queryViewsDom>;
 
 export function renderAll5ModalHtml(
   entry: MinigameViewCatalogEntry,

@@ -7,14 +7,20 @@ export type MinigameLayoutShellId =
   | 'blueprint_plate'
   | 'gimbal_3d'
   | 'telemetry_arc'
-  | 'museum_plinth';
+  | 'museum_plinth'
+  | 'dream_bleed';
 
 export type MinigameOpticalGradeId =
   | 'zeiss'
   | 'cyanotype'
   | 'infrared'
   | 'prism_chromatic'
-  | 'oneiric_dream';
+  | 'oneiric_dream'
+  | 'kaleido_mandala'
+  | 'liquid_mercury'
+  | 'risograph_gold'
+  | 'stained_glass'
+  | 'droste_spiral';
 
 export interface MinigameOpticalGradeSpec {
   id: MinigameOpticalGradeId;
@@ -23,11 +29,16 @@ export interface MinigameOpticalGradeSpec {
 }
 
 export const MINIGAME_OPTICAL_GRADES: readonly MinigameOpticalGradeSpec[] = [
-  { id: 'zeiss', label: '✦ Zeiss Brass', shortDesc: 'Warm amber-brass & dark-glass observatory reference lighting.' },
-  { id: 'cyanotype', label: '✦ Cyanotype Blueprint', shortDesc: 'High-contrast Prussian-blue architectural plate & luminous cobalt lines.' },
-  { id: 'infrared', label: '✦ JWST Thermal IR', shortDesc: 'False-color Webb mid-infrared crimson, gold & violet heat grading.' },
-  { id: 'prism_chromatic', label: '✦ Chromatic Prism', shortDesc: 'Optical dispersion glow with subtle spectral prism brilliance.' },
-  { id: 'oneiric_dream', label: '✦ Oneiric Dream Haze', shortDesc: 'Psychedelic breathing dream-bloom bridging observatory optics & sleep worlds.' },
+  { id: 'zeiss', label: '✦ Zeiss Optical Glass', shortDesc: 'Anamorphic highlight flare, filmic clarity & subtle optical micro-grain.' },
+  { id: 'cyanotype', label: '✦ Prussian Cyanotype', shortDesc: 'Real-time GPU Sobel ink blueprint lines over textured Prussian drafting paper.' },
+  { id: 'infrared', label: '✦ JWST Thermal IR', shortDesc: 'Spitzer/Webb blackbody false-color colormap: indigo, crimson, solar gold & pearl.' },
+  { id: 'prism_chromatic', label: '✦ 6-Band Cauchy Prism', shortDesc: 'Physical 6-wavelength radial dispersion splitting starlight across every facet.' },
+  { id: 'oneiric_dream', label: '✦ Oneiric Dream Haze', shortDesc: 'Breathing organic silk drift & amethyst-gold dream aura bridging optics and sleep.' },
+  { id: 'kaleido_mandala', label: '✦ 6-Fold Mandala Lens', shortDesc: 'Trippy 6-fold sacred kaleidoscope folding peripheral optics around a clear center.' },
+  { id: 'liquid_mercury', label: '✦ Liquid Mercury Chrome', shortDesc: 'Rippling quicksilver mirror reflection & iridescent metallic solarization.' },
+  { id: 'risograph_gold', label: '✦ Moebius Risograph', shortDesc: '3-plate halftone dot-screen printmaking in midnight indigo, coral & harvest gold.' },
+  { id: 'stained_glass', label: '✦ Tiffany Stained-Glass', shortDesc: 'Animated Voronoi stained-glass jewel panes & backlit leaded-came refraction.' },
+  { id: 'droste_spiral', label: '✦ Escher Droste Portal', shortDesc: 'Log-polar infinite recursive tunnel spiraling around a clear central instrument.' },
 ];
 
 export interface MinigameLayoutShellSpec {
@@ -102,6 +113,12 @@ export const MINIGAME_LAYOUT_SHELLS: readonly MinigameLayoutShellSpec[] = [
     badge: 'L6',
     label: 'Archival Gallery Plinth',
     shortDesc: 'Recessed obsidian gallery mat with double hairline brass rules & museum plate plaque — pure editorial restraint.',
+  },
+  {
+    id: 'dream_bleed',
+    badge: 'L7',
+    label: 'Dream-Bleed Aperture',
+    shortDesc: 'Shifts 4–6 anomaly prototype: breathing golden-violet dream-ink filaments & opalescent edge aura framing live optics.',
   },
 ];
 

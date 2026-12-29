@@ -16,6 +16,7 @@ import { bindReviewGallery } from './reviewGallery';
 import { renderMinigameStudioHtml } from './studioTemplate';
 import { MinigameViewsController, type MinigameViewInfo } from './views/MinigameViewsController';
 import type { MinigameLayoutShellId, MinigameOpticalGradeId, MinigameViewChoice } from './views/minigameViewCatalog';
+import type { Minigame3DBackdropId } from './views/mg3dStageBackdrop';
 
 type Stage = 1 | 2 | 3 | 4;
 
@@ -30,7 +31,10 @@ interface StudioDebugApi {
   setViewChoice(choice: MinigameViewChoice): void;
   setLayoutShell(shell: MinigameLayoutShellId): void;
   setOpticalGrade(grade: MinigameOpticalGradeId): void;
+  setBackdropMode(mode: Minigame3DBackdropId): void;
   openQuadCompare(): void;
+  openProposalsBoard(tab?: 'single' | 'all21'): void;
+  setWipeCompare(on: boolean, ratio?: number): void;
   setConceptParams(tune01: number, tuneB01?: number, orbitYaw?: number, orbitPitch?: number): void;
   getViewInfo(): MinigameViewInfo;
   getInfo(): { id: string | null; stage: number; stageCount: number; stageProgress: number; completed: boolean; lastResult: MinigameResult | null; promptText: string; helperLabel: string; variantTag: string; fps: number; look: FieldLook };
@@ -343,12 +347,7 @@ export function mountMinigameStudio(root: HTMLElement): void {
     syncToolbar();
     syncUrl();
   }
-  function setLook(next: FieldLook) {
-    look = next;
-    updateLiveProfile();
-    syncPause();
-    library.render();
-  }
+  function setLook(next: FieldLook) { look = next; updateLiveProfile(); syncPause(); library.render(); }
   const fpsTimer = window.setInterval(() => {
     const stats = activeMg?.getRenderStats?.();
     currentFps = stats?.frameMs ? Math.round(1000 / stats.frameMs) : 0;
@@ -475,7 +474,10 @@ export function mountMinigameStudio(root: HTMLElement): void {
     setViewChoice: (c) => views.setChoice(c),
     setLayoutShell: (s) => views.setShell(s),
     setOpticalGrade: (g) => views.setOpticalGrade(g),
+    setBackdropMode: (m) => views.setBackdropMode(m),
     openQuadCompare: () => views.openQuadCompare(),
+    openProposalsBoard: (t) => views.openProposalsBoard(t),
+    setWipeCompare: (on, r) => views.setWipeCompare(on, r),
     setConceptParams: (a, b, y, p) => views.setConceptParams(a, b, y, p),
     getViewInfo: () => views.getViewInfo(),
     getInfo() {
@@ -486,13 +488,8 @@ export function mountMinigameStudio(root: HTMLElement): void {
   };
 
   window.addEventListener('beforeunload', () => {
-    hints.stop();
-    resizeObserver.disconnect();
-    window.clearInterval(fpsTimer);
-    activeMg?.destroy();
-    views.dispose();
-    showcase.dispose();
-    iris.dispose();
+    hints.stop(); resizeObserver.disconnect(); window.clearInterval(fpsTimer);
+    activeMg?.destroy(); views.dispose(); showcase.dispose(); iris.dispose();
   });
 
   void launch(activeId, initialStage);

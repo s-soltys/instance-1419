@@ -2,17 +2,47 @@ import * as THREE from 'three';
 import type { Minigame3DConceptRig, Minigame3DVariantSlot } from './mg3dTypes';
 import type { MinigameOpticalGradeId } from './minigameViewCatalog';
 import { createMinigame3DConceptRig } from './mg3dRegistry';
+import { MG3D_POST_FRAGMENT, MG3D_POST_VERTEX } from './mg3dPostShader';
+import { Minigame3DStageBackdrop, type Minigame3DBackdropId } from './mg3dStageBackdrop';
+
+export type CameraPresetId = 'hero' | 'top' | 'macro' | 'side';
+
+const GRADE_MODE_INDEX: Record<MinigameOpticalGradeId, number> = {
+  zeiss: 0,
+  cyanotype: 1,
+  infrared: 2,
+  prism_chromatic: 3,
+  oneiric_dream: 4,
+  kaleido_mandala: 5,
+  liquid_mercury: 6,
+  risograph_gold: 7,
+  stained_glass: 8,
+  droste_spiral: 9,
+};
+
+export interface Stage3DCallbacks {
+  onLockChange?: (lock01: number) => void;
+  onDialDrag?: (deltaA: number, deltaB: number) => void;
+}
 
 /**
  * Interactive Three.js WebGL2 Concept Stage powering Choices B & C across all 21 minigames.
- * Supports smooth pointer orbit + zoom, Warmth H% reactive studio lighting, live tune sliders,
- * resonance readout callback, reduced-motion support, and leak-free GPU disposal.
+ * Features a real WebGL2 offscreen post-processing pass (8 optical & psychedelic GPU lenses),
+ * smooth pointer orbit + zoom, Shift+Drag direct dial tuning, camera presets, auto-orbit,
+ * Warmth H% lighting, and leak-free GPU disposal.
  */
 export class Minigame3DConceptStage {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.PerspectiveCamera;
+  private readonly renderTarget: THREE.WebGLRenderTarget;
+  private readonly postScene: THREE.Scene;
+  private readonly postCam: THREE.OrthographicCamera;
+  private readonly postMat: THREE.ShaderMaterial;
+  private readonly postQuad: THREE.Mesh;
+
   private readonly starPoints: THREE.Points;
+  private readonly backdrop: Minigame3DStageBackdrop;
   private readonly ambientLight: THREE.AmbientLight;
   private readonly keyLight: THREE.DirectionalLight;
   private readonly rimLight: THREE.PointLight;
@@ -25,6 +55,7 @@ export class Minigame3DConceptStage {
   private tuneB01 = 0.54;
   private warmth01 = 0.85;
   private opticalGrade: MinigameOpticalGradeId = 'zeiss';
+  private lastLock = 0;
   private pointerX = 0;
   private pointerY = 0;
 
@@ -33,7 +64,9 @@ export class Minigame3DConceptStage {
   private orbitYaw = 0;
   private orbitPitch = 0;
   private zoomScale = 1;
+  private autoOrbit = false;
   private dragging = false;
+  private shiftDrag = false;
   private lastPtrX = 0;
   private lastPtrY = 0;
 
@@ -43,25 +76,24 @@ export class Minigame3DConceptStage {
   private elapsed = 0;
   private lastMs = 0;
   private readonly reducedMotionQuery: MediaQueryList | null;
-  private readonly onLockChange?: (lock01: number) => void;
   private readonly onResizeBound: () => void;
   private readonly onPointerDownBound: (e: PointerEvent) => void;
   private readonly onPointerMoveBound: (e: PointerEvent) => void;
   private readonly onPointerUpBound: () => void;
   private readonly onWheelBound: (e: WheelEvent) => void;
 
-  constructor(private readonly host: HTMLElement, onLockChange?: (lock01: number) => void) {
-    this.onLockChange = onLockChange;
+  constructor(private readonly host: HTMLElement, private readonly cb: Stage3DCallbacks = {}) {
     this.reducedMotionQuery = typeof window !== 'undefined' && window.matchMedia
       ? window.matchMedia('(prefers-reduced-motion: reduce)')
       : null;
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
-      alpha: true,
+      alpha: false,
       powerPreference: 'high-performance',
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setClearColor(0x04070f, 1);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
     this.host.appendChild(this.renderer.domElement);
@@ -69,6 +101,33 @@ export class Minigame3DConceptStage {
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2(0x04070f, 0.036);
     this.camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.1, 160);
+
+    // Offscreen WebGL2 render target for real-time 8-mode GPU post-processing
+    this.renderTarget = new THREE.WebGLRenderTarget(1280, 720, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+      type: THREE.UnsignedByteType,
+      depthBuffer: true,
+    });
+    this.postScene = new THREE.Scene();
+    this.postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.postMat = new THREE.ShaderMaterial({
+      vertexShader: MG3D_POST_VERTEX,
+      fragmentShader: MG3D_POST_FRAGMENT,
+      depthTest: false,
+      depthWrite: false,
+      uniforms: {
+        uScene: { value: this.renderTarget.texture },
+        uResolution: { value: new THREE.Vector2(1280, 720) },
+        uTime: { value: 0 },
+        uWarmth: { value: 0.85 },
+        uLock: { value: 0 },
+        uMode: { value: 0 },
+      },
+    });
+    this.postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.postMat);
+    this.postScene.add(this.postQuad);
 
     // Subtle deep-field Zeiss backdrop stars
     const starCount = 1400;
@@ -99,8 +158,9 @@ export class Minigame3DConceptStage {
     });
     this.starPoints = new THREE.Points(starGeo, starMat);
     this.scene.add(this.starPoints);
+    this.backdrop = new Minigame3DStageBackdrop();
+    this.scene.add(this.backdrop.root);
 
-    // Warmth-reactive studio lighting rig
     this.ambientLight = new THREE.AmbientLight(0x6d84a8, 0.75);
     this.keyLight = new THREE.DirectionalLight(0xffdfb0, 1.85);
     this.keyLight.position.set(5, 7, 6);
@@ -115,9 +175,10 @@ export class Minigame3DConceptStage {
     this.onResizeBound = () => this.resize();
     this.onPointerDownBound = (e: PointerEvent) => {
       this.dragging = true;
+      this.shiftDrag = e.shiftKey;
       this.lastPtrX = e.clientX;
       this.lastPtrY = e.clientY;
-      canvas.style.cursor = 'grabbing';
+      canvas.style.cursor = this.shiftDrag ? 'ew-resize' : 'grabbing';
       canvas.setPointerCapture?.(e.pointerId);
     };
     this.onPointerMoveBound = (e: PointerEvent) => {
@@ -131,11 +192,16 @@ export class Minigame3DConceptStage {
       const dy = e.clientY - this.lastPtrY;
       this.lastPtrX = e.clientX;
       this.lastPtrY = e.clientY;
-      this.orbitYaw -= dx * 0.0065;
-      this.orbitPitch = Math.max(-0.95, Math.min(0.95, this.orbitPitch + dy * 0.0055));
+      if (this.shiftDrag || e.shiftKey) {
+        this.cb.onDialDrag?.(dx * 0.0028, -dy * 0.0028);
+      } else {
+        this.orbitYaw -= dx * 0.0065;
+        this.orbitPitch = Math.max(-0.95, Math.min(0.95, this.orbitPitch + dy * 0.0055));
+      }
     };
     this.onPointerUpBound = () => {
       this.dragging = false;
+      this.shiftDrag = false;
       canvas.style.cursor = 'grab';
     };
     this.onWheelBound = (e: WheelEvent) => {
@@ -181,6 +247,22 @@ export class Minigame3DConceptStage {
 
   setOpticalGrade(grade: MinigameOpticalGradeId): void {
     this.opticalGrade = grade;
+    this.postMat.uniforms.uMode.value = GRADE_MODE_INDEX[grade] ?? 0;
+  }
+
+  setBackdrop(mode: Minigame3DBackdropId): void {
+    this.backdrop.setMode(mode);
+  }
+
+  setAutoOrbit(on: boolean): void {
+    this.autoOrbit = on;
+  }
+
+  setCameraPreset(preset: CameraPresetId): void {
+    if (preset === 'hero') this.setOrbit(0, 0, 1);
+    else if (preset === 'top') this.setOrbit(0.15, -0.78, 1.08);
+    else if (preset === 'macro') this.setOrbit(0.32, -0.1, 0.64);
+    else if (preset === 'side') this.setOrbit(1.18, -0.12, 1.02);
   }
 
   setOrbit(yawRad: number, pitchRad: number, zoom = 1): void {
@@ -189,7 +271,6 @@ export class Minigame3DConceptStage {
     this.zoomScale = Math.max(0.55, Math.min(1.85, zoom));
   }
 
-  /** Locates the exact (tune01, tuneB01) lock peak for the active 3D concept rig via 2-stage search. */
   findLockTarget(): [number, number] {
     if (!this.activeRig) return [0.66, 0.52];
     let bestA = 0.5;
@@ -210,11 +291,7 @@ export class Minigame3DConceptStage {
         const a = i / 10;
         const b = j / 10;
         const lk = probe(a, b);
-        if (lk > bestLock) {
-          bestLock = lk;
-          bestA = a;
-          bestB = b;
-        }
+        if (lk > bestLock) { bestLock = lk; bestA = a; bestB = b; }
       }
     }
     for (let step = 0.05; step >= 0.008; step *= 0.45) {
@@ -223,11 +300,7 @@ export class Minigame3DConceptStage {
           const a = Math.max(0, Math.min(1, bestA + da * step));
           const b = Math.max(0, Math.min(1, bestB + db * step));
           const lk = probe(a, b);
-          if (lk > bestLock) {
-            bestLock = lk;
-            bestA = a;
-            bestB = b;
-          }
+          if (lk > bestLock) { bestLock = lk; bestA = a; bestB = b; }
         }
       }
     }
@@ -247,11 +320,16 @@ export class Minigame3DConceptStage {
   }
 
   resize(): void {
-    const w = Math.max(1, this.host.clientWidth || 1280);
-    const h = Math.max(1, this.host.clientHeight || 720);
+    const w = Math.max(2, this.host.clientWidth || 1280);
+    const h = Math.max(2, this.host.clientHeight || 720);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
+    const rw = Math.max(2, Math.round(w * dpr));
+    const rh = Math.max(2, Math.round(h * dpr));
+    this.renderTarget.setSize(rw, rh);
+    this.postMat.uniforms.uResolution.value.set(rw, rh);
   }
 
   private loop = (nowMs: number): void => {
@@ -260,29 +338,16 @@ export class Minigame3DConceptStage {
     const dt = Math.min(0.06, Math.max(0.001, (nowMs - this.lastMs) / 1000));
     this.lastMs = nowMs;
     const reduced = Boolean(this.reducedMotionQuery?.matches);
-    if (!reduced) this.elapsed += dt;
-
-    // Warmth H% + Optical Grade lighting
-    const warm = Math.max(0, Math.min(1, (this.warmth01 - 0.18) / 0.72));
-    if (this.opticalGrade === 'cyanotype') {
-      this.keyLight.color.setHex(0x88d4ff);
-      this.fillLight.color.setHex(0x2862b8);
-      this.rimLight.color.setHex(0xc8f0ff);
-    } else if (this.opticalGrade === 'infrared') {
-      this.keyLight.color.setHex(0xff785a);
-      this.fillLight.color.setHex(0xc832b8);
-      this.rimLight.color.setHex(0xffd068);
-    } else if (this.opticalGrade === 'oneiric_dream') {
-      this.keyLight.color.setHex(0xf6b888);
-      this.fillLight.color.setHex(0x9a64ff);
-      this.rimLight.color.setHex(0x70f2d4);
-    } else {
-      this.keyLight.color.setRGB(0.68 + warm * 0.32, 0.84 + warm * 0.04, 1.0 - warm * 0.28);
-      this.fillLight.color.setRGB(0.42 + warm * 0.54, 0.68 + warm * 0.06, 0.96 - warm * 0.52);
-      this.rimLight.color.setRGB(0.45 + warm * 0.12, 0.84, 1.0);
+    if (!reduced) {
+      this.elapsed += dt;
+      if (this.autoOrbit && !this.dragging) this.orbitYaw += dt * 0.34;
     }
 
-    // Spherical orbit offset relative to rig's ideal camera framing
+    const warm = Math.max(0, Math.min(1, (this.warmth01 - 0.18) / 0.72));
+    this.keyLight.color.setRGB(0.68 + warm * 0.32, 0.84 + warm * 0.04, 1.0 - warm * 0.28);
+    this.fillLight.color.setRGB(0.42 + warm * 0.54, 0.68 + warm * 0.06, 0.96 - warm * 0.52);
+    this.rimLight.color.setRGB(0.45 + warm * 0.12, 0.84, 1.0);
+
     const offset = this.baseCamPos.clone().sub(this.lookAtPos).multiplyScalar(this.zoomScale);
     const sph = new THREE.Spherical().setFromVector3(offset);
     sph.theta += this.orbitYaw + (reduced ? 0 : Math.sin(this.elapsed * 0.22) * 0.05);
@@ -290,8 +355,8 @@ export class Minigame3DConceptStage {
     offset.setFromSpherical(sph);
     this.camera.position.copy(this.lookAtPos).add(offset);
     this.camera.lookAt(this.lookAtPos);
-
     this.starPoints.rotation.y = this.elapsed * 0.012;
+    this.backdrop.update(this.elapsed, this.warmth01);
 
     if (this.activeRig) {
       const lock = this.activeRig.update({
@@ -303,10 +368,21 @@ export class Minigame3DConceptStage {
         pointerY: this.pointerY,
         reducedMotion: reduced,
       });
-      this.onLockChange?.(Math.max(0, Math.min(1, lock)));
+      this.lastLock = Math.max(0, Math.min(1, lock));
+      this.cb.onLockChange?.(this.lastLock);
     }
 
+    // Pass 1: render 3D concept scene to offscreen target
+    this.renderer.setRenderTarget(this.renderTarget);
     this.renderer.render(this.scene, this.camera);
+
+    // Pass 2: real-time GPU optical / psychedelic post-processing quad
+    this.postMat.uniforms.uTime.value = this.elapsed;
+    this.postMat.uniforms.uWarmth.value = warm;
+    this.postMat.uniforms.uLock.value = this.lastLock;
+    this.postMat.uniforms.uMode.value = GRADE_MODE_INDEX[this.opticalGrade] ?? 0;
+    this.renderer.setRenderTarget(null);
+    this.renderer.render(this.postScene, this.postCam);
   };
 
   private disposeActiveRig(): void {
@@ -321,6 +397,10 @@ export class Minigame3DConceptStage {
     this.setActive(false);
     this.disposed = true;
     this.disposeActiveRig();
+    this.backdrop.dispose();
+    this.renderTarget.dispose();
+    this.postQuad.geometry.dispose();
+    this.postMat.dispose();
     this.starPoints.geometry.dispose();
     (this.starPoints.material as THREE.Material).dispose();
     const canvas = this.renderer.domElement;
