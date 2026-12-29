@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { buildExtraBiome, extraDreamAtmosphere } from './dreamBiomesExtra';
 import { archiveAtmosphere, buildArchive } from './dreamBiomesSurreal';
 import { cosmicAtmosphere } from './dreamBiomesCosmic';
+import { dreamlikeAtmosphere } from './dreamBiomesDreamlike';
 
 export type DreamBiomeId =
   | 'eclipse_ruins'
@@ -18,7 +19,9 @@ export type DreamBiomeId =
   | 'prism_labyrinth'
   | 'archive_nebula'
   | 'solaris_mirror_atoll'
-  | 'origami_star_cathedral';
+  | 'origami_star_cathedral'
+  | 'mycelium_star_forest'
+  | 'sunken_aqueduct_escher';
 export type DreamLayoutMode = 'pilgrimage_kitchen' | 'pilgrimage_mirror' | 'pilgrimage_threshold' | 'open_hub';
 export type DreamLandmarkId = 'spawn' | 'kitchen' | 'mirror' | 'bedside' | 'threshold';
 export interface DreamLandmarkPoint {
@@ -250,8 +253,8 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   const time={value:0}, warmth={value:.9}, loss={value:0}, landmarks:DreamLandmarkPoint[]=[], echoes:DreamEchoPoint[]=[];
   const legacyFog=night?0x29354a:ice?0x225062:red?0x6a2221:0xd08b58;
   const archive=biome==='archive_nebula', extra=extraDreamAtmosphere(biome,hub);
-  const cosmic=cosmicAtmosphere(biome,hub);
-  const atmosphere=archive?archiveAtmosphere(hub):extra ?? cosmic;
+  const dreamlike=dreamlikeAtmosphere(biome,hub), themed=cosmicAtmosphere(biome,hub) ?? dreamlike;
+  const atmosphere=archive?archiveAtmosphere(hub):extra ?? themed;
   const fogConfig:DreamEnvironmentFogConfig=atmosphere?atmosphere.fog:mist?{
     color:0x161c32,density:.032,background:0x0d1224,
     sunColor:0xd4ddff,sunIntensity:2.05,sunPosition:[-6,9,-10],
@@ -386,7 +389,58 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
       collar.scale.setScalar(r); if(s<0) collar.rotation.x=PI; put(g,brass,new THREE.TorusGeometry(r*1.14,r*.07,5,24),x,s<0?h-.57*r:.57*r,z).rotation.x=PI/2;
     }
   }
+  // Stratified phases keep these small clouds evenly populated without advancing
+  // the biome RNG. Positions animate in shrine space, even after root.attach().
+  function fireflies(g:THREE.Group,count:number,motion:string,pigment:string,size:number) {
+    const seeds=Array.from({length:count},(_,i)=>[(i+.5)/count,(i*.618034)%1,(i*.414214)%1]).flat();
+    const geo=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(seeds,3));
+    const glow=shader(`
+      vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);
+      float light=exp(-r*32.)+.23*exp(-r*5.);
+      gl_FragColor=vec4(colour,light*fade*exp(-.044*dist));`,`
+      float age=fract(position.x+t*(.038+.026*position.z));
+      float a=position.y*6.283185, heat=smoothstep(.18,.9,H);
+      float fadeIn=smoothstep(0.,.16,age)*(1.-smoothstep(.72,1.,age));
+      ${motion}
+      float depth=-(modelViewMatrix*vec4(p,1.)).z;
+      fade=fadeIn*smoothstep(.17,.61,depth)*(.81+.19*sin(a+t*1.14));
+      colour=${pigment};
+      gl_PointSize=clamp(${size}.0*(.73+.54*position.z)/max(.2,depth),3.,22.);`,
+      'add','varying float fade; varying vec3 colour;');
+    const cloud=new THREE.Points(geo,glow);
+    cloud.frustumCulled=false; g.add(cloud);
+  }
+  function morningLight(g:THREE.Group) {
+    // Intersect a sheared window volume in unit-box coordinates. Integrate
+    // across its chord so the mullion shadows also soften from oblique views.
+    const shaft=shader(`
+      vec3 d=normalize(ray);
+      vec3 exitFace=(step(vec3(0.),d)-.5-p)/(d+mix(vec3(-.00001),vec3(.00001),step(vec3(0.),d)));
+      float span=min(exitFace.x,min(exitFace.y,exitFace.z));
+      float light=0.;
+      for(int i=0;i<4;i++){
+        vec3 q=p+d*span*(float(i)+.5)*.25;
+        float pane=smoothstep(.012,.06,abs(abs(q.x)-.16));
+        float edge=1.-smoothstep(.28,.5,abs(q.x));
+        float height=smoothstep(-.5,-.42,q.y)*(1.-smoothstep(.19,.5,q.y));
+        light+=height*edge*(.36+.64*pane)*(1.-smoothstep(.14,.5,abs(q.z)));
+      }
+      float heat=smoothstep(.18,.9,H);
+      gl_FragColor=vec4(1.35,.65,.22,light*span*(.002+.118*heat)*exp(-.06*dist));`,
+      'ray=position-(inverse(modelViewMatrix)*vec4(0.,0.,0.,1.)).xyz;','add','varying vec3 ray;');
+    shaft.side=THREE.FrontSide;
+    const beam=put(g,shaft,new THREE.BoxGeometry());
+    beam.matrixAutoUpdate=false;
+    beam.matrix.set(2.6,-2.36,0,-.83, 0,4,0,2.96, 0,-1.12,.96,-.56, 0,0,0,1);
+    // Keep the shear and local shader coordinates out of the static batch.
+    beam.updateWorldMatrix(true,false); beam.matrix.copy(beam.matrixWorld); root.add(beam);
+    fireflies(g,18,`
+      float h=.26+1.93*age;
+      p=vec3(.35-.59*h+.86*cos(a)+.07*sin(t*.46+a),.96+h,-.28*h+.27*sin(a+t*.22));
+      fadeIn*=.06+.94*heat;`,'vec3(2.4,1.31,.43)',32);
+  }
   function kitchen(g:THREE.Group) {
+    morningLight(g);
     // Paired filaments. UV offsets keep the four plumes independent after world batching.
     const steam=shader(`
       float heat=smoothstep(.18,.9,H);
@@ -663,7 +717,32 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     }
     ball(clock,brass,.014,0,0,.06);
     wire(clock,brass,.007,[-.052,.15,0],[-.045,.205,0],[0,.22,0],[.045,.205,0],[.052,.15,0]);
-    spin(g,clear,1.18,1.05,.26,[[0,0],[.08,0],[.097,.24],[.089,.24],[.078,.155],[0,.155]]);
+    const cloth=new THREE.MeshStandardMaterial({color:0xe9c999,roughness:.94});
+    for(let i=0;i<2;i++){
+      bevel(g,cloth,.435,.034,.336,1.16+i*.011,1.061+i*.030,.254,.015).rotation.y=.06-i*.09;
+    }
+    for(const z of [.118,.135])bevel(g,brass,.39,.002,.005,1.175,1.094,z).rotation.y=-.03;
+    spin(g,clear,1.18,1.094,.26,[[0,0],[.08,0],[.097,.24],[.089,.24],[.078,.155],[0,.155]]);
+    // Opaline slip gives way to clear fluted glass above the waterline.
+    const opal=shader(`
+      float heat=smoothstep(.18,.9,H);
+      float edge=pow(1.-clamp(abs(facing),0.,1.),2.);
+      float reed=pow(.5+.5*cos(v.x*100.531),4.);
+      float milk=1.-smoothstep(.31,.38,v.y);
+      float meniscus=exp(-abs(v.y-.43)*143.);
+      vec3 tint=mix(vec3(.27,.56,.91),vec3(1.,.72,.38),heat);
+      vec3 c=tint*(.45+.66*milk+.36*reed+1.4*meniscus)+vec3(.82,.98,1.)*edge*1.6;
+      gl_FragColor=vec4(c,.32+.44*milk+.21*edge+.09*reed);`,
+      'facing=dot(normalMatrix*normal,normalize(-(modelViewMatrix*vec4(p,1.)).xyz));','alpha','varying float facing;');
+    opal.side=THREE.FrontSide;
+    const carafe=group(g,1.266,1.046,-.216);
+    spin(carafe,opal,0,0,0,[[0,0],[.099,0],[.123,.023],[.133,.086],[.129,.216],[.116,.27],
+      [.077,.317],[.057,.342],[.052,.413],[.067,.45],[.072,.458],[.064,.46],[.052,.443]],64);
+    for(const [r,y] of [[.113,.018],[.055,.377],[.072,.458]])ring(carafe,brass,r,.004,0,y,0).rotation.x=PI/2;
+    fireflies(g,16,`
+      float orbit=a+t*.18;
+      p=vec3(.81+.55*cos(orbit),1.45+.39*age+.055*sin(a+t*.71),.2+.22*sin(orbit));
+      fadeIn*=.63+.27*sin(t*1.28);`,'mix(vec3(.56,1.,1.4),vec3(2.,1.23,.54),heat)',45);
     put(g,drape,new THREE.PlaneGeometry(4.5,4.2,68,24),0,2.17,-1);
   }
   const curveFn=(z:number)=>sin(z*.085)*3.4*THREE.MathUtils.smoothstep(z,2,14);
@@ -691,11 +770,52 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
       bevel(g,brass,.09,6.55,.14,1.43*s,5.22,.42);
     }
     bevel(g,stone,4.88,.75,1.18,0,8.85,0,.1); bevel(g,brass,4.68,.083,1.19,0,8.59,0);
-    const light=shader(`vec2 q=v-.5;float ray=n(vec2(bearingAngle(q)*18.,t*.38));
-      float a=max(0.,1.-length(q)*1.62);gl_FragColor=vec4(vec3(1.,.87,.66)*(2.+ray+a*5.+sin(t*.72)*.44),1.);`,'','solid');
-    put(g,light,new THREE.PlaneGeometry(2.93,6.6),0,5.28,.19);
-    put(g,shader(`vec2 q=v-.5;float rays=n(vec2(bearingAngle(q)*22.,t*.32));
-      gl_FragColor=vec4(1.,.91,.73,pow(max(0.,1.-2.*length(q)),2.)*(.65+rays));`),new THREE.PlaneGeometry(13,15),0,5,.82);
+    const trim=shader(`
+      float x=abs(v.x-.5), y=v.y*36.;
+      float lozenge=abs(1.37*x+abs(fract(y)-.5)-.38);
+      float cut=1.-smoothstep(.012,.046+fwidth(lozenge),lozenge);
+      float lip=exp(-abs(x-.39)*43.);
+      vec3 metal=mix(vec3(.48,.71,.96),vec3(1.,.54,.17),smoothstep(.28,.9,H));
+      gl_FragColor=vec4(metal*(.54+.33*sin(v.x*12.)+lip*1.6-.42*cut),1.);`,'','solid');
+    for(const s of sides)put(g,trim,new THREE.PlaneGeometry(.076,6.44),s*1.43,5.23,.491);
+    // Trace the eye ray from the aperture to the first corridor wall. Three
+    // translucent frames sit at real ray depths, clipped to the opening even
+    // at grazing angles. The repeating ribs dissolve into luminous haze.
+    const light=shader(`
+      vec2 halfSize=vec2(1.465,3.3), q=(2.*v-1.)*halfSize;
+      vec2 slope=ray.xy/max(.06,abs(ray.z));
+      vec2 wall=(halfSize-sign(slope)*q)/max(abs(slope),vec2(.0001));
+      float depth=min(45.,min(wall.x,wall.y));
+      float mist=1.-exp(-depth*.074);
+      float rib=abs(fract(depth*.44+.5)-.5);
+      float lattice=exp(-rib*19.)*(1.-smoothstep(.12,1.,fwidth(depth)));
+      float seam=exp(-abs(wall.x-wall.y)*1.6);
+      float heat=smoothstep(.28,.9,H);
+      vec3 ivory=mix(vec3(.69,.88,1.15),vec3(1.2,.89,.54),heat);
+      vec3 c=ivory*(.068+mist*mist*1.35+.11*lattice+.24*seam);
+      c+=vec3(1.6)*pow(mist,4.)*(.94+.06*sin(t*.71));
+      for(int i=0;i<3;i++){
+        float j=float(i), z=.58+j*(.74+.46*j);
+        vec2 inset=abs(q+slope*z)-halfSize*(.95-.083*j);
+        float d=abs(max(inset.x,inset.y));
+        float aa=max(.002,fwidth(d));
+        float line=1.-smoothstep(.012,.024+aa,d);
+        float halo=exp(-d*17.);
+        float alpha=(.76*line+.14*halo)*smoothstep(z-.08,z,depth);
+        c=mix(c,ivory*3.1+vec3(.75),min(1.,alpha));
+      }
+      gl_FragColor=vec4(c,1.);`,
+      'ray=(p-cameraPosition)*vec3(normal.z,1.,normal.z);','solid','varying vec3 ray;');
+    put(g,light,new THREE.PlaneGeometry(2.93,6.6),0,5.28,.03);
+    const spill=shader(`vec2 q=v-.5;float rays=n(vec2(bearingAngle(q)*22.,t*.32));
+      vec3 glow=mix(vec3(.52,.79,1.),vec3(1.,.79,.44),smoothstep(.28,.9,H));
+      gl_FragColor=vec4(glow,pow(max(0.,1.-2.*length(q)),2.)*(.064+.115*rays));`);
+    spill.forceSinglePass=true;
+    put(g,spill,new THREE.PlaneGeometry(13,15),0,5,.82);
+    fireflies(g,28,`
+      p=vec3((position.y-.5)*(2.53+1.6*age)+.17*sin(a+t*.57),
+        2.26+5.23*position.z+.62*age+.13*sin(t*.39+a),.16+4.3*age);
+      fadeIn*=1.24;`,'mix(vec3(2.2,1.96,1.64),vec3(2.6,1.21,.26),heat*age)',78);
   }
   function landmark(id:DreamLandmarkId,label:string,cue:string,x:number,z:number,lookAt:THREE.Vector3,accentHex:number) {
     landmarks.push({id,label,cue,position:new V(x,getFloorElevation(x,z),z),lookAt,accentHex});
@@ -719,6 +839,25 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     put(world,basalt,new THREE.CylinderGeometry(8.5,8.65,.42,96),0,-.09,0);
     for(const r of [.64,.83,3.8,4,7.88,8.33]) ring(world,r===.64?gold:brass,r,.027,0,.12,0).rotation.x=PI/2;
     put(world,halo,new THREE.PlaneGeometry(3,3),0,.141,0).rotation.x=-PI/2;
+    // Two counter-rotating scales share a flush annulus. Filter each tick in
+    // floor units so a foreshortened graduation fades instead of shimmering.
+    const vernier=shader(`
+      float r=length(p.xz), a=bearingAngle(p.xz);
+      float outer=step(3.42,r), track=mix(3.19,3.65,outer);
+      float angle=a+t*mix(.019,-.013,outer);
+      float phase=angle*mix(120.,144.,outer)/6.2831853;
+      float major=1.-step(.5,abs(mod(floor(phase+.5)+3.,6.)-3.));
+      float tick=abs(fract(phase+.5)-.5)*.16;
+      float u=(r-track)*(1.-2.*outer);
+      float aa=max(.002,length(fwidth(p.xz))*.58);
+      float rule=min(abs(u),abs(u+.043)*1.6);
+      float stroke=max(tick,.5*abs(u-.054-.036*major)-.036-.034*major);
+      float ink=1.-smoothstep(.003,.01+aa,min(rule,stroke));
+      float catchLight=pow(abs(cos(a*2.-t*.19)),12.);
+      vec3 alloy=mix(vec3(1.,.51,.14),vec3(.19,.81,1.),outer);
+      gl_FragColor=vec4(alloy*(.73+.94*catchLight),ink*min(.86,.012/aa));`);
+    vernier.side=THREE.FrontSide;
+    put(world,vernier,new THREE.RingGeometry(3.07,3.77,128),0,.123,0).rotation.x=-PI/2;
     // UV north follows the local brass point. The four sectors batch into a
     // single transparent pass and take their colour from the destination.
     const compass=shader(`
@@ -736,7 +875,11 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
         ? (p.x>0.?vec3(1.,.51,.13):vec3(1.,.76,.36))
         : (p.z>0.?vec3(1.,.93,.74):vec3(.32,.85,1.));
       float pulse=.68+.13*sin(r*2.-t*.72);
-      gl_FragColor=vec4(mix(vec3(.48,.65,.88),tint,H),pulse*(arc+.58*shaft+1.4*head));`);
+      float pip=length(vec2(q.x,q.y-7.52));
+      float bead=exp(-pip*13.)+exp(-abs(pip-.113)*77.);
+      float glint=.81+.19*cos(t*.85+dot(p.xz,vec2(.21,.42)));
+      vec3 enamel=mix(vec3(.31,.77,1.),tint,smoothstep(.18,.9,H));
+      gl_FragColor=vec4(enamel,pulse*(arc+.58*shaft+1.4*head)+bead*glint);`);
     compass.side=THREE.FrontSide;
     for(let i=0;i<16;i++){
       const g=group(world,0,.124,0,i*PI/8),len=i%4?i%2?2.54:3.74:6.9;
@@ -1019,7 +1162,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     gl_FragColor=vec4(1.,.51,.13,pow(sin(v.y*1.57),2.)*flicker*.18*exp(-dist*.056));`);
   const falls:number[][]=[];
   const workshop={...shapes,root,world,walkBounds,stairs,rand,ticks,shader,stone,brass,oak,tile,gold,basalt};
-  const tintExtra=archive?buildArchive(workshop):extra?buildExtraBiome(extra.garden,workshop,extra.prism):cosmic?.build(workshop);
+  const tintExtra=archive?buildArchive(workshop):extra?buildExtraBiome(extra.garden,workshop,extra.prism):themed?.build(workshop);
   if(mist) sanctuary();
   else if(astral) archipelago();
   else if(!atmosphere) for(const a of bearings) for(let i=0;i<(hub?3:10);i++) for(const s of sides) {
@@ -1099,7 +1242,8 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     const h=warmth.value=THREE.MathUtils.clamp(warmth01,0,1);
     tintExtra?.(h);
     const chill=mist||astral?Math.max(0,.9-h):1-h;
-    haze.value.setHex(fog).lerp(new Color(0x243b59),.78*chill);
+    if(dreamlike) haze.value.copy(dreamlike.haze);
+    else haze.value.setHex(fog).lerp(new Color(0x243b59),.78*chill);
     fogConfig.color=haze.value.getHex(); fogConfig.density=density*(1.45-.5*h);
     if(root.parent instanceof THREE.Scene && root.parent.fog instanceof THREE.FogExp2){
       root.parent.fog.color.copy(haze.value); root.parent.fog.density=fogConfig.density;

@@ -15,6 +15,8 @@ const VALID_ATMOS: readonly DreamAtmosphereFxId[] = [
   'portal_vortex',
   'crystal_chimes',
   'nebula_whales',
+  'prism_butterflies',
+  'gravity_fountains',
 ];
 
 export interface StudioUrlState {

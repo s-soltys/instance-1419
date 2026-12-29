@@ -437,6 +437,18 @@ export class StudioAmbienceAudio {
         lfoHz = 0.14;
         shimmerAmt = 0.78;
         wetAmt = 0.62;
+      } else if (this.filterId === 'batik_silk') {
+        cutBias = 40;
+        qVal = 1.5;
+        lfoHz = 0.095;
+        shimmerAmt = 0.64;
+        wetAmt = 0.50;
+      } else if (this.filterId === 'thermal_aurora') {
+        cutBias = 260;
+        qVal = 2.6;
+        lfoHz = 0.17;
+        shimmerAmt = 0.96;
+        wetAmt = 0.64;
       }
     }
 

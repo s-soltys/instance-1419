@@ -53,6 +53,8 @@ const FILTER_INDEX: Record<EerieFilterId, number> = {
   klimt_mosaic: 17,
   copperplate_etching: 18,
   turner_stormlight: 19,
+  batik_silk: 20,
+  thermal_aurora: 21,
 };
 
 const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
@@ -68,6 +70,8 @@ const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
   archive_nebula: 9,
   solaris_mirror_atoll: 10,
   origami_star_cathedral: 11,
+  mycelium_star_forest: 12,
+  sunken_aqueduct_escher: 13,
 };
 
 interface LightMoodOverride {

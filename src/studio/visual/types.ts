@@ -12,7 +12,7 @@ export type StageId =
   | 'sky_optics'
   | 'hibernation_instruments';
 
-export type VariantKey = '0' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j';
+export type VariantKey = '0' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l';
 
 export type EerieFilterId =
   | 'filmic_clean'
@@ -34,7 +34,9 @@ export type EerieFilterId =
   | 'ukiyoe_woodblock'
   | 'klimt_mosaic'
   | 'copperplate_etching'
-  | 'turner_stormlight';
+  | 'turner_stormlight'
+  | 'batik_silk'
+  | 'thermal_aurora';
 
 export type DreamPrismFoldMode = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 

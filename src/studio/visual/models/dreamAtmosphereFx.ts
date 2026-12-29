@@ -13,7 +13,9 @@ export type DreamAtmosphereFxId =
   | 'biolum_jellyfish'
   | 'portal_vortex'
   | 'crystal_chimes'
-  | 'nebula_whales';
+  | 'nebula_whales'
+  | 'prism_butterflies'
+  | 'gravity_fountains';
 
 export interface DreamAtmosphereFxRig {
   root: THREE.Group;
@@ -586,6 +588,171 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
     });
   }
 
+  function buildStarMoths(): void {
+    // Each fan runs from the leading edge down to a long lunar swallowtail.
+    // The last radial band carries dust beyond the cut-glass edge.
+    const outline = [
+      [0.04,0.26], [0.38,0.58], [0.73,0.74], [1,0.76], [0.96,0.53], [1.01,0.39],
+      [0.92,0.28], [0.94,0.16], [0.79,0.09], [0.55,0.02], [0.78,-0.09],
+      [0.82,-0.24], [0.73,-0.32], [0.69,-0.46], [0.64,-0.98], [0.43,-0.49],
+      [0.29,-0.52], [0.16,-0.4], [0.04,-0.27],
+    ];
+    const vertices: number[] = [], coords: number[] = [], indices: number[] = [];
+    function strip(x: number, y: number, u: number, v: number, stride: number) {
+      const i = vertices.length / 3;
+      vertices.push(x, y, 0);
+      coords.push(u, v);
+      if (stride) indices.push(i-stride-1, i-stride, i, i, i-1, i-stride-1);
+    }
+    for (const sign of [-1, 1]) {
+      const spans = [0, 0.35, 0.72, 1, 1.36];
+      outline.forEach(([x, y], j) => spans.forEach((v, k) =>
+        strip(sign*x*v, y*v, j, v, j && k ? spans.length : 0)));
+      // Half of the tapered abdomen and a filament curling out from the head.
+      [[0,-0.45],[0.036,-0.09],[0.058,0.12],[0.032,0.24],[0,0.28]].forEach(([w,y], j) => {
+        strip(0, y, -1, 0, 0);
+        strip(sign*w, y, -1, 1, j ? 2 : 0);
+      });
+      [[0,0.2],[0.06,0.39],[0.18,0.51]].forEach(([x,y], j) => {
+        strip(sign*x, y, -1, 0, 0);
+        strip(sign*(x+0.013), y, -1, 1, j ? 2 : 0);
+      });
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setIndex(indices);
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(coords, 2));
+    const mat = glow('varying vec3 vView; varying float phase, fade;', /* glsl */ `
+      phase = float(gl_InstanceID)*2.39996;
+      float beat = phase + uTime*(10.2+3.1*sin(3.2*phase)) - 0.48*abs(position.x);
+      float flap = 0.34 + 0.79*sin(beat) + 0.16*sin(2.0*beat+0.6);
+      vec3 p = vec3(position.x*cos(flap),position.y,abs(position.x)*sin(flap));
+      vec4 view = modelViewMatrix * instanceMatrix * vec4(p,1.0);
+      vView = view.xyz;
+      // Fade the entire animal before even the dust band can touch the near plane.
+      fade = smoothstep(1.7,3.0,length((modelViewMatrix * instanceMatrix[3]).xyz));
+      gl_Position = projectionMatrix * view;
+    `, /* glsl */ `
+      float warm = smoothstep(0.28,0.9,uWarmth), u = vUv.x, r = vUv.y;
+      vec3 n = normalize(cross(dFdx(vView),dFdy(vView)));
+      float angle = abs(dot(n,normalize(vView)));
+      float film = 0.5+0.5*cos(8.0*angle+5.0*r+phase+0.36*u);
+      vec3 blue = mix(vec3(0.09,0.28,1.35),vec3(0.64,0.15,1.38),warm);
+      vec3 silk = mix(blue,vec3(0.08,1.32,1.45),film);
+      vec3 gold = mix(vec3(0.88,1.39,1.86),vec3(1.96,0.98,0.21),warm);
+      float edge = exp(-24.0*abs(r-1.0));
+      float rib = u+0.37*sin(4.0*r+0.55*u);
+      float vein = exp(-14.0*abs(fract(rib+0.5)-0.5));
+      float eye = length(vec2((u-12.5)*0.12,r-0.64));
+      float crescent = exp(-66.0*abs(eye-0.135));
+      vec2 grain = vec2(u*3.0,r*21.0);
+      float seed = fract(sin(dot(floor(grain),vec2(31.7,57.1)))*157.3);
+      float spark = pow(0.5+0.5*cos(phase+seed*62.8+uTime*3.7),12.0);
+      float dust = spark*exp(-21.0*pow(length(fract(grain)-0.5),2.0));
+      vec3 light = silk*(0.39+0.35*film) + gold*(0.44*vein+0.85*crescent);
+      if (r > 1.0) light = silk*0.16*exp(-9.0*(r-1.0));
+      light += gold*(0.64*edge + 1.6*dust*(1.0-smoothstep(1.0,1.36,r)));
+      if (u < 0.0) light = gold*(1.6-r);
+      gl_FragColor = vec4(light,fade*(0.61+0.29*warm));
+    `);
+    const rand = seededRand(3172);
+    const swarm = Array.from({ length: 72 }, (_, i) => ({
+      a: i*2.39996, radius: 5.65+21.2*rand(), speed: (rand()<0.5 ? -1 : 1)*(0.55+0.84*rand()),
+      y: 2.3+8*rand()**1.6, phase: rand()*6.283, size: 0.34+0.43*rand(),
+    }));
+    animate(instances(geo, mat, swarm.length), (pose, i, t) => {
+      const m = swarm[i], drift = m.phase+t*0.67;
+      const a = m.a+(t*m.speed+0.48*Math.sin(drift))/m.radius, r = m.radius+1.15*Math.cos(drift);
+      pose.position.set(Math.sin(a)*r, m.y+0.53*Math.sin(1.6*drift)+0.17*Math.sin(3.8*drift), Math.cos(a)*r);
+      pose.rotation.set(-0.49+0.36*Math.cos(drift), a+0.53*Math.sin(drift), -m.speed*0.78, 'YXZ');
+      pose.scale.setScalar(m.size);
+    });
+  }
+
+  function buildFountains(): void {
+    // Both surfaces sample the same tapered spiral. Height is stored in the
+    // vertical scale so the crown and stream can breathe together on the GPU.
+    const spiral = /* glsl */ `
+      vec3 base = instanceMatrix[3].xyz;
+      float seed = dot(base.xz,vec2(1.7,2.4));
+      float clock = (0.53+0.12*cos(seed))*uTime;
+      float height = instanceMatrix[1].y + 0.19*sin(clock+seed);
+      float a = seed + sign(base.x)*((8.4+1.6*sin(seed))*h-clock);
+      vec2 radial = vec2(cos(a),sin(a));
+      float waist = sin(3.14159*h);
+      vec2 axis = (0.26+0.82*waist)*radial;
+      vec3 p = base + vec3(axis.x,h*height,axis.y);
+    `;
+    const palette = /* glsl */ `
+      float warm = smoothstep(0.28,0.9,uWarmth);
+      vec3 water = mix(vec3(0.06,0.29,1.08),vec3(0.06,0.89,0.92),warm);
+      vec3 pearl = mix(vec3(0.65,1.23,1.86),vec3(1.77,0.94,0.31),warm);
+    `;
+    const stream = glow('varying float flow; varying vec3 vView;', /* glsl */ `
+      float h = uv.y, x = uv.x*2.0-1.0;
+    ` + spiral + /* glsl */ `
+      flow = h*23.0-clock*4.3+seed;
+      float width = 0.11+0.35*waist+0.29*exp(-h*24.0)+0.05*sin(flow);
+      float curl = 2.8*h+0.43*sin(flow*0.49)+0.48*x;
+      p.xz += x*width*vec2(cos(a+curl),sin(a+curl));
+      vec4 view = modelViewMatrix * vec4(p,1.0);
+      vView = view.xyz;
+      gl_Position = projectionMatrix * view;
+    `, palette + /* glsl */ `
+      float x = 2.0*vUv.x-1.0;
+      vec3 n = normalize(cross(dFdx(vView),dFdy(vView)));
+      float rim = pow(max(0.0,1.0-abs(dot(normalize(vView),n))),3.0);
+      float wave = flow+0.8*x*x+0.28*sin(flow*2.0+x);
+      float pulse = pow(0.5+0.5*cos(wave),8.0);
+      float ripple = sin(5.0*wave+4.0*x);
+      float meniscus = exp(-17.0*abs(abs(x)-0.9-0.045*ripple));
+      float streak = exp(-15.0*abs(x-0.38*sin(wave*0.64)-0.07*ripple));
+      vec3 light = water*(0.21+0.41*rim+0.14*ripple+0.33*pulse);
+      light += pearl*(0.13+0.68*meniscus+0.45*streak+0.32*rim)*(0.58+1.14*pulse);
+      gl_FragColor = vec4(light,0.86);
+    `);
+    const droplets = 12, beadsPerSite = droplets + 1;
+    const drops = glow('varying vec3 vNormal, vView; varying float flash;', /* glsl */ `
+      float id = float(gl_InstanceID % ${beadsPerSite});
+      bool crown = id == 0.0;
+      float h = crown ? 1.0 : fract(id/${droplets}.0+uTime*0.074+instanceMatrix[3].x);
+    ` + spiral + /* glsl */ `
+      float orbit = id*2.4+clock+h*4.0;
+      float size = crown ? 0.38+0.05*sin(orbit) : (0.045+0.066*fract(id*0.62))*smoothstep(0.0,0.16,waist);
+      if (!crown) p.xz += (0.43+0.33*waist)*vec2(sin(orbit),cos(orbit));
+      float stretch = crown ? 1.0+0.08*cos(orbit) : 1.38;
+      p += position*size*vec3(1.0,stretch,1.0);
+      vNormal = normalMatrix * vec3(normal.x,normal.y/stretch,normal.z);
+      flash = 0.5+0.5*cos(orbit*2.0+seed);
+      vec4 view = modelViewMatrix * vec4(p,1.0);
+      vView = view.xyz;
+      gl_Position = projectionMatrix * view;
+    `, palette + /* glsl */ `
+      vec3 n = normalize(vNormal);
+      vec3 ray = reflect(normalize(vView),n);
+      float rim = pow(max(0.0,1.0-abs(dot(n,normalize(vView)))),2.0);
+      float horizon = exp(-7.0*abs(ray.y+0.17*sin(5.0*ray.x+flash)));
+      float glint = pow(max(0.0,dot(ray,normalize(vec3(-0.4,0.7,0.5)))),16.0);
+      vec3 light = mix(water,pearl,0.5+0.5*ray.y)*(0.28+0.32*flash);
+      gl_FragColor = vec4(light+pearl*(1.3*rim+horizon)+2.4*glint,0.96);
+    `);
+    drops.side = THREE.FrontSide;
+    // Reserve a 2 m spray radius around each site, clear of the 8.5 m plaza,
+    // both hub axes and the winding pilgrimage path (|x| <= 5.15 m).
+    const sites = [[9,6.8],[8.2,15],[10.7,22.6],[15.2,9.3],[17.6,18.1],[23.6,6.7]];
+    const ribbons = instances(new THREE.PlaneGeometry(1,1,6,96), stream, sites.length*4);
+    const beads = instances(new THREE.SphereGeometry(1,20,12), drops, ribbons.count*beadsPerSite);
+    const pose = new THREE.Matrix4(), rand = seededRand(6541);
+    for (let i = 0; i < ribbons.count; i++) {
+      const quadrant = Math.floor(i/sites.length), [x,z] = sites[i%sites.length];
+      // The tallest crown just grazes 14 m at full extension.
+      const height = z > 22 ? 13.29 : 6.5+6.7*rand();
+      pose.makeScale(1,height,1).setPosition(quadrant%2 ? -x : x, 0.05, quadrant < 2 ? z : -z);
+      ribbons.setMatrixAt(i,pose);
+      for (let j = 0; j < beadsPerSite; j++) beads.setMatrixAt(i*beadsPerSite+j,pose);
+    }
+  }
+
   return {
     root,
     setMode(next) {
@@ -605,6 +772,8 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
       else if (next === 'portal_vortex') buildVortex();
       else if (next === 'crystal_chimes') buildChimes();
       else if (next === 'nebula_whales') buildWhales();
+      else if (next === 'prism_butterflies') buildStarMoths();
+      else if (next === 'gravity_fountains') buildFountains();
     },
     getMode: () => mode,
     setWarmth(w) { uWarmth.value = THREE.MathUtils.clamp(w, 0, 1); },

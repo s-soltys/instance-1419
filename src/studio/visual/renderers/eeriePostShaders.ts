@@ -530,7 +530,9 @@ void main() {
     else if (mode == 16) { col = ukiyoeWoodblock(src, s, halo); hold = 0.70; }
     else if (mode == 17) { col = klimtMosaic(src, s, halo); hold = 0.78; }
     else if (mode == 18) { col = copperplateEtching(src, s, halo); hold = 0.68; }
-    else { col = turnerStormlight(src, s, halo); hold = 0.80; }
+    else if (mode == 19) { col = turnerStormlight(src, s, halo); hold = 0.80; }
+    else if (mode == 20) { col = batikSilk(src, s, halo); hold = 0.76; }
+    else { col = thermalAurora(src, s, halo); hold = 0.84; }
   }
   if (uDreamWarp > 0.001) {
     vec2 centered = vUv - 0.5;

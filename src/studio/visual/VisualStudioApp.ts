@@ -854,7 +854,11 @@ export class VisualStudioApp {
                 ? 'solaris_mirror_atoll'
                 : v === 'j'
                   ? 'origami_star_cathedral'
-                  : null;
+                  : v === 'k'
+                    ? 'mycelium_star_forest'
+                    : v === 'l'
+                      ? 'sunken_aqueduct_escher'
+                      : null;
     const extra = sharedBiome();
     if (stageId === 'dream_hub') {
       const biome: DreamBiomeId =
@@ -1099,7 +1103,7 @@ export class VisualStudioApp {
             .join('')}
         </div>
         <div class="vs-control-row">
-          <span class="vs-control-label">Trippy Lab 6–18</span>
+          <span class="vs-control-label">Trippy Lab 6–20</span>
           ${trippyPsych
             .map(
               (f) =>

@@ -114,6 +114,8 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
     expect(EERIE_POST_FRAGMENT).toContain('klimtMosaic(');
     expect(EERIE_POST_FRAGMENT).toContain('copperplateEtching(');
     expect(EERIE_POST_FRAGMENT).toContain('turnerStormlight(');
+    expect(EERIE_POST_FRAGMENT).toContain('batikSilk(');
+    expect(EERIE_POST_FRAGMENT).toContain('thermalAurora(');
     expect(DREAM_WATER_FRAGMENT).toContain('uDreamSheen');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uSplitX');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uBlendMode');
@@ -140,15 +142,19 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       ['open_hub', 'archive_nebula'],
       ['open_hub', 'solaris_mirror_atoll'],
       ['open_hub', 'origami_star_cathedral'],
+      ['open_hub', 'mycelium_star_forest'],
+      ['open_hub', 'sunken_aqueduct_escher'],
       ['pilgrimage_kitchen', 'liminal_nocturne'],
       ['pilgrimage_mirror', 'drowned_cathedral'],
       ['pilgrimage_mirror', 'observatory_garden'],
       ['pilgrimage_mirror', 'prism_labyrinth'],
       ['pilgrimage_mirror', 'archive_nebula'],
       ['pilgrimage_mirror', 'origami_star_cathedral'],
+      ['pilgrimage_mirror', 'sunken_aqueduct_escher'],
       ['pilgrimage_threshold', 'last_meridian'],
       ['pilgrimage_threshold', 'hourglass_vault'],
       ['pilgrimage_threshold', 'solaris_mirror_atoll'],
+      ['pilgrimage_threshold', 'mycelium_star_forest'],
     ];
     const cam = new THREE.Vector3(0, 1.7, 12);
 
@@ -249,6 +255,8 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       'portal_vortex',
       'crystal_chimes',
       'nebula_whales',
+      'prism_butterflies',
+      'gravity_fountains',
       'none',
     ];
     for (const m of modes) {
