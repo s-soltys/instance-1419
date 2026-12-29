@@ -1732,7 +1732,7 @@ export class VisualStudioApp {
             </select>
             <button class="vs-chip is-psych" data-act="memory-pulse" type="button" title="Send a 3D spherical memory resonance wave across the room (M or click water)">✦ Pulse (M)</button>
             <button class="vs-chip is-compare ${this.robedFiguresVisible ? 'is-active' : ''}" data-act="toggle-robed-figures" type="button" title="Toggle ambient faceless robed silhouettes inside every 3D dream scene">${this.robedFiguresVisible ? '👤 Figures ON' : '👤 Figures OFF'}</button>
-            <button class="vs-chip is-compare ${this.dreamGameplay.getMode() !== 'off' ? 'is-active' : ''}" data-act="cycle-dream-gameplay" type="button" title="Playable Dream-Walk Gameplay Prototypes: cycle Off / Memory Attunement / Three-Sun Chaotic Era / Silent Vigil Encounter">${this.dreamGameplay.getMode() === 'off' ? '🎮 Play Dream' : this.dreamGameplay.getMode() === 'attunement' ? '🎮 Attunement ON' : this.dreamGameplay.getMode() === 'chaotic_era' ? '🎮 Chaotic Era ON' : '🕯️ Vigil ON'}</button>
+            <button class="vs-chip is-compare ${this.dreamGameplay.getMode() !== 'off' ? 'is-active' : ''}" data-act="cycle-dream-gameplay" type="button" title="Playable Dream-Walk Gameplay Prototypes: cycle Off / Memory Attunement / Three-Sun Chaotic Era / Silent Vigil / Choir Bell">${this.dreamGameplay.getMode() === 'off' ? '🎮 Play Dream' : this.dreamGameplay.getMode() === 'attunement' ? '🎮 Attunement ON' : this.dreamGameplay.getMode() === 'chaotic_era' ? '🎮 Chaotic Era ON' : this.dreamGameplay.getMode() === 'robed_encounter' ? '🕯️ Vigil ON' : '🔔 Choir Bell ON'}</button>
             <button class="vs-chip is-psych ${this.chromaDriftOn ? 'is-active' : ''}" data-act="toggle-chroma-drift" type="button" title="Continuous luminance-preserving harmonic hue drift across the dreamworld (U)">${this.chromaDriftOn ? '🌈 Drift ON' : '🌈 Chroma Drift (U)'}</button>
             <button class="vs-chip is-psych ${this.dreamWarpOn ? 'is-active' : ''}" data-act="toggle-warp" type="button" title="Hypnotic Vertigo FOV breathing, liquid roll & organic horizon sway (B)">${this.dreamWarpOn ? '🌀 Warp ON' : '🌀 Dream Warp (B)'}</button>
             <button class="vs-chip is-psych" data-act="remix-trip" type="button" title="Generate a fresh harmonic combination of biome, blended filters, and 3D phenomenon (R)">🎲 Remix (R)</button>
@@ -2066,7 +2066,7 @@ export class VisualStudioApp {
     });
 
     this.controlsRailEl.querySelector('[data-act="cycle-dream-gameplay"]')?.addEventListener('click', () => {
-      const order: readonly DreamGameplayModeId[] = ['off', 'attunement', 'chaotic_era', 'robed_encounter'];
+      const order: readonly DreamGameplayModeId[] = ['off', 'attunement', 'chaotic_era', 'robed_encounter', 'choir_resonance'];
       const next = order[(order.indexOf(this.dreamGameplay.getMode()) + 1) % order.length];
       this.dreamGameplay.setMode(next);
       this.renderControlsRail();

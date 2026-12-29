@@ -43,11 +43,11 @@ describe('Visual Direction Studio catalog & export contracts', () => {
     expect(totalVariants).toBe(194);
   });
 
-  it('exposes exactly 2 clean reference filters and 33 organic-psychedelic & sci-fi 3D filters', () => {
+  it('exposes exactly 2 clean reference filters and 36 organic-psychedelic & sci-fi 3D filters', () => {
     const clean = EERIE_FILTERS.filter((f) => f.category === 'clean');
     const psy = EERIE_FILTERS.filter((f) => f.category === 'psychedelic');
     expect(clean).toHaveLength(2);
-    expect(psy).toHaveLength(33);
+    expect(psy).toHaveLength(36);
     expect(psy.map((f) => f.id)).toEqual([
       'oneiric_mikoshi',
       'impasto_reverie',
@@ -82,6 +82,9 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       'arrival_ink_wash',
       'gargantua_doppler_warp',
       'shimmer_refraction_bloom',
+      'chiaroscuro_velvet_veil',
+      'sacred_geometric_lattice',
+      'anamorphic_eclipse_flare',
     ]);
     expect(OVERSEER_PHASES).toHaveLength(7);
     expect(CINEMA_TOUR_CHAPTERS).toHaveLength(30);
@@ -190,7 +193,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
     expect(TRIPPY_LAB_RECIPES).toHaveLength(76);
     expect(DREAM_ATMOSPHERE_FX).toHaveLength(22);
     expect(DREAM_LIGHT_MOODS).toHaveLength(6);
-    expect(QUAD_MATRIX_SETS).toHaveLength(9);
+    expect(QUAD_MATRIX_SETS).toHaveLength(10);
     for (const qset of QUAD_MATRIX_SETS) {
       expect(qset.filters).toHaveLength(4);
       for (const fid of qset.filters) {

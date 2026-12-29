@@ -2,6 +2,7 @@ import { EERIE_EXTRA_FILTERS_GLSL } from './eerieFiltersExtra';
 import { EERIE_ARTISAN_FILTERS_GLSL } from './eerieFiltersArtisan';
 import { EERIE_SURREAL_FILTERS_GLSL } from './eerieFiltersSurreal';
 import { EERIE_SCIFI_FILTERS_GLSL } from './eerieFiltersSciFi';
+import { EERIE_CHIAROSCURO_FILTERS_GLSL } from './eerieFiltersChiaroscuro';
 
 /** Linear Dream Walk passes. Only the final display blit applies the renderer's output transform. */
 export const DREAM_WATER_VERTEX = /* glsl */ `
@@ -479,6 +480,7 @@ ${EERIE_EXTRA_FILTERS_GLSL}
 ${EERIE_ARTISAN_FILTERS_GLSL}
 ${EERIE_SURREAL_FILTERS_GLSL}
 ${EERIE_SCIFI_FILTERS_GLSL}
+${EERIE_CHIAROSCURO_FILTERS_GLSL}
 
 // The HDR history's first seven alpha texels store camera back, eye and a
 // negative validity flag. A reset supplies the raw scene (nonnegative alpha).
@@ -563,6 +565,9 @@ void main() {
     else if (mode == 32) { col = arrivalInkWash(src, s, halo); hold = 0.76; }
     else if (mode == 33) { col = gargantuaDopplerWarp(src, s, halo); hold = 0.80; }
     else if (mode == 34) { col = shimmerRefractionBloom(src, s, halo); hold = 0.84; }
+    else if (mode == 35) { col = chiaroscuroVelvetVeil(src, s, halo); hold = 0.48; }
+    else if (mode == 36) { col = sacredGeometricLattice(src, s, halo); hold = 0.24; }
+    else if (mode == 37) { col = anamorphicEclipseFlare(src, s, halo); hold = 0.16; }
     else { col = crystallineBorealis(src, s, halo); hold = 0.78; }
   }
   if (uDreamWarp > 0.001) {

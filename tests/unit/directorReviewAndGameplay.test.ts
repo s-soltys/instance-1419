@@ -192,6 +192,8 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     expect(proto.getMode()).toBe('chaotic_era');
     proto.setMode('robed_encounter');
     expect(proto.getMode()).toBe('robed_encounter');
+    proto.setMode('choir_resonance');
+    expect(proto.getMode()).toBe('choir_resonance');
     proto.setMode('off');
     proto.dispose();
     host.remove();

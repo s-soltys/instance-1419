@@ -68,6 +68,9 @@ const FILTER_INDEX: Record<EerieFilterId, number> = {
   arrival_ink_wash: 32,
   gargantua_doppler_warp: 33,
   shimmer_refraction_bloom: 34,
+  chiaroscuro_velvet_veil: 35,
+  sacred_geometric_lattice: 36,
+  anamorphic_eclipse_flare: 37,
 };
 
 const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {

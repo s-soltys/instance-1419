@@ -320,7 +320,7 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
     zeissTint: 0.34,
     lightMood: 'default',
     dreamBiome: 'mirror_hall_robed_endless',
-    dreamFilter: 'oneiric_mikoshi',
+    dreamFilter: 'chiaroscuro_velvet_veil',
     dreamAtmosphere: 'robed_vigil_choir',
     cosmicSubject: 'veiled_sovereign_eclipse',
     spectralMode: 'default',

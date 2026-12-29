@@ -1510,48 +1510,53 @@ export interface QuadMatrixSet {
 export const QUAD_MATRIX_SETS: readonly QuadMatrixSet[] = [
   {
     id: 0,
-    label: '1/7 · Signature Classics',
+    label: '1/10 · Signature Classics',
     filters: ['filmic_clean', 'oneiric_mikoshi', 'impasto_reverie', 'opaline_mirage'],
   },
   {
     id: 1,
-    label: '2/7 · Optical & Surreal',
+    label: '2/10 · Optical & Surreal',
     filters: ['kintsugi_cyanotype', 'abyssal_stargate', 'melting_solarium', 'prismatic_soapfilm'],
   },
   {
     id: 2,
-    label: '3/7 · Fine Art & Gouache',
+    label: '3/10 · Fine Art & Gouache',
     filters: ['ukiyoe_woodblock', 'klimt_mosaic', 'copperplate_etching', 'chagall_gouache'],
   },
   {
     id: 3,
-    label: '4/7 · Light & Atmosphere',
+    label: '4/10 · Light & Atmosphere',
     filters: ['turner_stormlight', 'stained_glass_caustics', 'aerochrome_kirlian', 'thermal_aurora'],
   },
   {
     id: 4,
-    label: '5/7 · Print & Silk',
+    label: '5/10 · Print & Silk',
     filters: ['solar_risograph', 'liquid_mercury', 'bioluminescent_sumie', 'batik_silk'],
   },
   {
     id: 5,
-    label: '6/7 · Ethereal & Marbled',
+    label: '6/10 · Ethereal & Marbled',
     filters: ['ebru_marbling', 'crystalline_borealis', 'lucid_palimpsest', 'velvet_phosphene'],
   },
   {
     id: 6,
-    label: '7/8 · Velvet, Enamel & Jewel',
+    label: '7/10 · Velvet, Enamel & Jewel',
     filters: ['redon_pastel_velour', 'cloisonne_enamel', 'ebru_marbling', 'chagall_gouache'],
   },
   {
     id: 7,
-    label: '8/9 · Sci-Fi Megastructures',
+    label: '8/10 · Sci-Fi Megastructures',
     filters: ['sophon_sky_circuit', 'dune_spice_mirage', 'dimensional_foil_fold', 'solaris_liquid_prism'],
   },
   {
     id: 8,
-    label: '9/9 · Arrival / Horizon / Shimmer',
+    label: '9/10 · Arrival / Horizon / Shimmer',
     filters: ['arrival_ink_wash', 'gargantua_doppler_warp', 'shimmer_refraction_bloom', 'solaris_liquid_prism'],
+  },
+  {
+    id: 9,
+    label: '10/10 · Chiaroscuro / Filigree / Flare',
+    filters: ['chiaroscuro_velvet_veil', 'sacred_geometric_lattice', 'anamorphic_eclipse_flare', 'oneiric_mikoshi'],
   },
 ];
 
@@ -1906,6 +1911,27 @@ export const EERIE_FILTERS: readonly EerieFilterSpec[] = [
     label: '33 · Prismatic Shimmer Bloom',
     swatch: ['#e062ff', '#42f2d2'],
     shortDesc: 'Living cellular iridescent soap-film refraction waves rippling gently across distant architecture while keeping warm shrines crisp.',
+  },
+  {
+    id: 'chiaroscuro_velvet_veil',
+    category: 'psychedelic',
+    label: '34 · Chiaroscuro Velvet Veil',
+    swatch: ['#f0a24b', '#2b1838'],
+    shortDesc: 'Rembrandt/Friedrich nocturnal candlelight chiaroscuro: deep plum-indigo velvet darkness with warm amber/lunar rim contours on robed silhouettes.',
+  },
+  {
+    id: 'sacred_geometric_lattice',
+    category: 'psychedelic',
+    label: '35 · Sacred Golden-Ratio Filigree',
+    swatch: ['#f2c268', '#68b8ff'],
+    shortDesc: 'Rotating architectural golden-ratio rose-window filigree blooming across the twilight vault & reflected cleanly in dark mirror water.',
+  },
+  {
+    id: 'anamorphic_eclipse_flare',
+    category: 'psychedelic',
+    label: '36 · Zeiss Anamorphic Flare',
+    swatch: ['#72d2ff', '#ffca78'],
+    shortDesc: 'Wide-screen Zeiss cinema optics: crisp horizontal cyan-champagne anamorphic light streaks off shrines, lanterns, and the eclipse rim.',
   },
 ] as const;
 
