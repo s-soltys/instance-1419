@@ -65,6 +65,9 @@ const FILTER_INDEX: Record<EerieFilterId, number> = {
   dune_spice_mirage: 29,
   dimensional_foil_fold: 30,
   solaris_liquid_prism: 31,
+  arrival_ink_wash: 32,
+  gargantua_doppler_warp: 33,
+  shimmer_refraction_bloom: 34,
 };
 
 const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {

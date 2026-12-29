@@ -56,6 +56,8 @@ import { DirectorFeedbackDrawer } from '../shared/DirectorFeedbackUi';
 import { GuidedConceptTourBar } from '../shared/GuidedConceptTourBar';
 import { GameVariantsOverviewModal } from './GameVariantsOverviewModal';
 import { StudioTransitionLab, type StudioTransitionId } from './StudioTransitionLab';
+import { DialogueInteractiveLab, type DialogueDensityId } from './DialogueInteractiveLab';
+import { SkyOpticsGameplayLab } from './SkyOpticsGameplayLab';
 import { renderStageOverlayHtml, type PreviewPersonaId } from './renderers/DialoguePreviewHtml';
 
 const PERSONA_POSTURES: Record<PreviewPersonaId, string[]> = {
@@ -157,6 +159,8 @@ export class VisualStudioApp {
   private guidedTour!: GuidedConceptTourBar;
   private variantsModal!: GameVariantsOverviewModal;
   private transitionLab!: StudioTransitionLab;
+  private dialogueLab!: DialogueInteractiveLab;
+  private skyGameplay!: SkyOpticsGameplayLab;
   private guidedControlsOpen = false;
   private feedbackCount = 0;
   private readonly onKeyDownBound = (e: KeyboardEvent) => this.handleKeyDown(e);
@@ -326,6 +330,10 @@ export class VisualStudioApp {
         if (spec.supportsWalk) parts.push(`Atmos: ${this.atmosphereFx}`, `Lens: ${this.prismFold}`, `Light: ${this.lightMood}`);
         if (spec.supportsWarmth) parts.push(`Warmth: ${this.humanityPct}%`);
         if (this.dreamGameplay.getMode() !== 'off') parts.push(`Gameplay: ${this.dreamGameplay.getMode()}`);
+        if (this.skyGameplay?.isActive()) parts.push('Gameplay: sky_anomaly_hunt');
+        if (this.stageId === 'overseer_wakeup' || this.stageId === 'sibling_comms' || this.stageId === 'dialogue_dream') {
+          parts.push(`Dialogue: ${this.dialogueLab?.getDensity() ?? 'standard'}`);
+        }
         return {
           studio: 'visual',
           title: `${spec.title} · ${cv.badge} ${cv.name}`,
@@ -363,6 +371,35 @@ export class VisualStudioApp {
       },
       onLogFeedback: () => this.feedbackDrawer.show(),
       onStateChange: () => this.renderChrome(),
+    });
+    this.dialogueLab = new DialogueInteractiveLab(this.stageOverlay, {
+      getStageId: () => this.stageId,
+      onTriggerPrune: () => {
+        const nextH = Math.max(18, this.humanityPct - 18);
+        this.ambience.playPruneDissolve(nextH);
+        this.animateWarmthTo(nextH, 1600);
+        this.showEchoToast({
+          tag: 'PERMANENT PRUNE',
+          title: `Max Warmth → ${nextH}%`,
+          whisper: 'The room thins. Warmth never climbs back.',
+        });
+      },
+      onResetRequested: () => {
+        this.animateWarmthTo(90, 550);
+      },
+    });
+    this.skyGameplay = new SkyOpticsGameplayLab(this.root, {
+      onLockComplete: (title, count, total) => {
+        this.showEchoToast({
+          tag: `ANOMALY LOCKED (${count}/${total})`,
+          title,
+          whisper:
+            count >= total
+              ? 'All three deep-sky anomalies logged. Optical survey sealed.'
+              : 'Bearing logged. Follow the gold bearing chevron to the next anomaly.',
+        });
+      },
+      onActiveChange: () => this.renderControlsRail(),
     });
 
     this.restoreHudBtn.addEventListener('click', () => this.toggleHud(false));
@@ -450,6 +487,7 @@ export class VisualStudioApp {
         this.walkEngine?.setWarmth(this.humanityPct);
         this.dreamCanvas?.setState(this.humanityPct, false, false, this.personaId, this.postureKey, false);
         this.overlayFx.setWarmth(this.humanityPct);
+        this.skyGameplay?.setWarmth(this.humanityPct);
         this.renderStageOverlay();
         this.renderControlsRail();
         this.syncBrowserUrl();
@@ -564,7 +602,7 @@ export class VisualStudioApp {
         const is3DWalk = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
         this.updateSplitHandleUi(is3DWalk);
         this.updateQuadOverlayUi(is3DWalk);
-        this.renderControlsRail();
+        this.renderChrome();
         this.syncBrowserUrl();
       },
       setTimeScale: (scale: number) => {
@@ -602,6 +640,8 @@ export class VisualStudioApp {
       playTransition: (id: StudioTransitionId) => this.transitionLab.play(id),
       openFeedbackDrawer: () => this.feedbackDrawer.show(),
       setDreamGameplayMode: (mode: DreamGameplayModeId) => { this.dreamGameplay.setMode(mode); this.renderControlsRail(); },
+      setDialogueDensity: (density: DialogueDensityId) => { this.dialogueLab.setDensity(density); this.renderControlsRail(); },
+      setSkyGameplayActive: (active: boolean) => { this.skyGameplay.setActive(active); this.renderControlsRail(); },
       applyThemePack: (packId: VisualThemePackId, aspectId = 'dream_hub') => this.applyThemePackStep(packId, aspectId),
     };
   }
@@ -731,6 +771,7 @@ export class VisualStudioApp {
     this.wakeup2D?.setActive(false);
     this.cosmic?.setActive(false);
     this.walkEngine?.setActive(false);
+    if (this.stageId !== 'sky_optics') this.skyGameplay?.setActive(false);
     this.overlayFx.setKind('none');
     this.landmarkBadgeEl.classList.remove('is-visible');
   }
@@ -964,6 +1005,7 @@ export class VisualStudioApp {
         g: 'sky_spectral_prism_scanner',
       };
       this.overlayFx.setKind(skyFxMap[v] ?? 'sky_zeiss');
+      this.skyGameplay?.setWarmth(this.humanityPct);
     } else if (this.stageId === 'hibernation_instruments') {
       if (v === 'c' || v === 'g' || v === 'h' || v === 'i' || v === 'j' || v === 'k' || v === 'l' || v === 'm') {
         const cos = this.ensureCosmic();
@@ -1160,7 +1202,7 @@ export class VisualStudioApp {
         return `<button class="vs-quad-label ${posClasses[idx]}" data-qpick="${fid}" type="button" title="Click to exit 4-Up Matrix and view ${label} full-screen">${label}</button>`;
       })
       .join('');
-    const cycleBarHtml = `<button class="vs-quad-cycle" data-act="cycle-quad-set" type="button" title="Cycle through 5 curated 4-Up filter quartets covering 20 looks (Shift+Q)">⊞ ${preset.label} &nbsp;·&nbsp; ↻ Next Set</button>`;
+    const cycleBarHtml = `<button class="vs-quad-cycle" data-act="cycle-quad-set" type="button" title="Cycle through ${QUAD_MATRIX_SETS.length} curated 4-Up filter quartets (Shift+Q)">⊞ ${preset.label} &nbsp;·&nbsp; ↻ Next Set &nbsp;·&nbsp; [Q] Exit</button>`;
     this.quadOverlayEl.innerHTML = `${labelsHtml}${cycleBarHtml}`;
     this.quadOverlayEl.querySelector('[data-act="cycle-quad-set"]')?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1224,7 +1266,10 @@ export class VisualStudioApp {
     const isPicked = rec?.pick === this.variant;
     const hasNote = Boolean(rec?.notes?.[this.variant]?.trim());
 
-    const hideSideChrome = this.hudHidden || (Boolean(this.guidedTour?.isOpen()) && !this.guidedControlsOpen);
+    const hideSideChrome =
+      this.hudHidden ||
+      this.quadMatrixOn ||
+      (Boolean(this.guidedTour?.isOpen()) && !this.guidedControlsOpen);
     this.dockEl.classList.toggle('is-hidden', this.hudHidden);
     this.restoreHudBtn.classList.toggle('is-visible', this.hudHidden);
     this.infoCardEl.classList.toggle('is-hidden', hideSideChrome);
@@ -1328,8 +1373,8 @@ export class VisualStudioApp {
             )
             .join('')}
         </div>
-        <div class="vs-control-row">
-          <span class="vs-control-label">Trippy Lab 6–20</span>
+        <div class="vs-control-row is-scroll-strip">
+          <span class="vs-control-label">Trippy &amp; Sci-Fi Lab 6–${psychFilters.length}</span>
           ${trippyPsych
             .map(
               (f) =>
@@ -1481,6 +1526,33 @@ export class VisualStudioApp {
       `);
     }
 
+    if (this.stageId === 'sky_optics') {
+      const huntOn = Boolean(this.skyGameplay?.isActive());
+      rows.push(`
+        <div class="vs-control-row">
+          <span class="vs-control-label">Sky Gameplay</span>
+          <button class="vs-chip is-compare ${huntOn ? 'is-active' : ''}" data-act="toggle-sky-hunt" type="button" title="Playable Deep-Sky Anomaly Hunt: pan Zeiss reticle, tune spectral band [1]/[2]/[3], hold Click or [Space] to lock 3 anomalies">${huntOn ? '🔭 Sky Hunt ON' : '🔭 Play Sky Hunt'}</button>
+        </div>
+      `);
+    }
+
+    const isDialogueStage =
+      this.stageId === 'overseer_wakeup' ||
+      this.stageId === 'sibling_comms' ||
+      this.stageId === 'dialogue_dream';
+    if (isDialogueStage) {
+      const curDensity = this.dialogueLab?.getDensity() ?? 'standard';
+      rows.push(`
+        <div class="vs-control-row">
+          <span class="vs-control-label">Type Density</span>
+          <button class="vs-chip ${curDensity === 'compact' ? 'is-active' : ''}" data-dlg-density="compact" type="button">Compact</button>
+          <button class="vs-chip ${curDensity === 'standard' ? 'is-active' : ''}" data-dlg-density="standard" type="button">Standard</button>
+          <button class="vs-chip ${curDensity === 'editorial' ? 'is-active' : ''}" data-dlg-density="editorial" type="button">Editorial</button>
+          <button class="vs-chip" data-act="reset-dialogue" type="button" title="Reset auditioned dialogue choices & restore warmth">↻ Reset Exchange</button>
+        </div>
+      `);
+    }
+
     // 4. Shared Warmth H% Slider + Voice Pulse Toggle
     const miscControls: string[] = [];
     if (spec.supportsWarmth) {
@@ -1537,7 +1609,10 @@ export class VisualStudioApp {
       return;
     }
 
-    const hideRail = this.hudHidden || (Boolean(this.guidedTour?.isOpen()) && !this.guidedControlsOpen);
+    const hideRail =
+      this.hudHidden ||
+      this.quadMatrixOn ||
+      (Boolean(this.guidedTour?.isOpen()) && !this.guidedControlsOpen);
     this.controlsRailEl.classList.toggle('is-hidden', hideRail);
     this.controlsRailEl.innerHTML = rows.join('');
 
@@ -1784,8 +1859,26 @@ export class VisualStudioApp {
       this.walkEngine?.setWarmth(this.humanityPct);
       this.dreamCanvas?.setState(this.humanityPct, false, false, this.personaId, this.postureKey, false);
       this.overlayFx.setWarmth(this.humanityPct);
+      this.skyGameplay?.setWarmth(this.humanityPct);
       this.ambience.setMood(spec.supportsWalk || this.stageId === 'dialogue_dream', this.humanityPct);
       this.renderStageOverlay();
+    });
+
+    this.controlsRailEl.querySelector('[data-act="toggle-sky-hunt"]')?.addEventListener('click', () => {
+      this.skyGameplay?.toggle();
+      this.renderControlsRail();
+    });
+
+    this.controlsRailEl.querySelectorAll<HTMLButtonElement>('[data-dlg-density]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const d = btn.dataset.dlgDensity as DialogueDensityId;
+        this.dialogueLab?.setDensity(d);
+        this.renderControlsRail();
+      });
+    });
+
+    this.controlsRailEl.querySelector('[data-act="reset-dialogue"]')?.addEventListener('click', () => {
+      this.dialogueLab?.resetExchange();
     });
 
     this.controlsRailEl.querySelector('[data-act="relativistic-flare"]')?.addEventListener('click', () => {
@@ -2060,7 +2153,7 @@ export class VisualStudioApp {
 
     const trippyHtml = `
       <div>
-        <div class="vs-board-group-title">✦ TRIPPY LAB · ${TRIPPY_LAB_RECIPES.length} CURATED ALCHEMY RECIPES (14 FILTERS · 10 BIOMES · 6 LIGHTING MOODS · 6 LENSES)</div>
+        <div class="vs-board-group-title">✦ TRIPPY LAB · ${TRIPPY_LAB_RECIPES.length} CURATED ALCHEMY RECIPES (${EERIE_FILTERS.length} FILTERS · 30 BIOMES · 12 LENSES)</div>
         <div class="vs-board-grid">
           ${TRIPPY_LAB_RECIPES.map(
             (r) => `
@@ -2264,7 +2357,7 @@ export class VisualStudioApp {
     this.walkEngine?.setQuadMatrix(this.quadMatrixOn, this.resolveQuadFilters());
     this.updateSplitHandleUi(true);
     this.updateQuadOverlayUi(true);
-    this.renderControlsRail();
+    this.renderChrome();
     this.syncBrowserUrl();
   }
 
@@ -2389,6 +2482,7 @@ export class VisualStudioApp {
       this.walkEngine?.setWarmth(cur);
       this.dreamCanvas?.setState(cur, false, false, this.personaId, this.postureKey, false);
       this.overlayFx.setWarmth(cur);
+      this.skyGameplay?.setWarmth(cur);
       this.ambience.setMood(spec.supportsWalk || this.stageId === 'dialogue_dream', cur);
       const slider = this.controlsRailEl.querySelector<HTMLInputElement>('#vs-warmth-slider');
       const valEl = this.controlsRailEl.querySelector<HTMLElement>('#vs-warmth-val');
@@ -2879,6 +2973,8 @@ export class VisualStudioApp {
     this.guidedTour.dispose();
     this.variantsModal.dispose();
     this.transitionLab.dispose();
+    this.dialogueLab.dispose();
+    this.skyGameplay.dispose();
     this.overlayFx.dispose();
     this.ambience.dispose();
     const w = window as unknown as Record<string, unknown>;

@@ -46,7 +46,10 @@ export type EerieFilterId =
   | 'sophon_sky_circuit'
   | 'dune_spice_mirage'
   | 'dimensional_foil_fold'
-  | 'solaris_liquid_prism';
+  | 'solaris_liquid_prism'
+  | 'arrival_ink_wash'
+  | 'gargantua_doppler_warp'
+  | 'shimmer_refraction_bloom';
 
 export type DreamPrismFoldMode = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
 

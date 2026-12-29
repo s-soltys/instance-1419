@@ -34,6 +34,9 @@ import {
   applyLiveFeelMutator,
 } from '../../src/studio/minigames/views/MinigameFeelMutator';
 import { DreamGameplayPrototype } from '../../src/studio/visual/DreamGameplayPrototype';
+import { DialogueInteractiveLab } from '../../src/studio/visual/DialogueInteractiveLab';
+import { SkyOpticsGameplayLab } from '../../src/studio/visual/SkyOpticsGameplayLab';
+import { StudioTransitionLab, STUDIO_TRANSITIONS } from '../../src/studio/visual/StudioTransitionLab';
 
 describe('Director Feedback Store, Curated Game Variants & Playable Prototypes', () => {
   beforeEach(() => {
@@ -190,5 +193,64 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     const syz = applyLiveFeelMutator(base, 'syzygy_hyper', 1.0);
     expect(syz.chaosDrift).toBeGreaterThan(25);
     expect(syz.wavelengthNm).toBeGreaterThan(440);
+  });
+
+  it('auditions interactive dialogue choices, density modes, sky hunt gameplay, and transition seams', () => {
+    // 1. DialogueInteractiveLab
+    const overlay = document.createElement('div');
+    overlay.className = 'vs-stage-overlay';
+    overlay.innerHTML = `
+      <div class="vs-dialogue-ribbon">
+        <div class="vs-dialogue-feed">
+          <div class="vs-entry is-current"><div class="vs-entry-speaker">ACROSS THE TABLE</div><p>Good morning.</p></div>
+        </div>
+        <div class="vs-choices">
+          <button class="vs-choice is-ask" type="button"><span>◇</span><span>Did it rain last night?</span></button>
+          <button class="vs-choice is-prune" type="button"><span>✂</span><span>Hold to Prune</span></button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    let pruned = 0;
+    let resetCount = 0;
+    const dlg = new DialogueInteractiveLab(overlay, {
+      getStageId: () => 'dialogue_dream',
+      onTriggerPrune: () => { pruned += 1; },
+      onResetRequested: () => { resetCount += 1; },
+    });
+    expect(dlg.getDensity()).toBe('standard');
+    dlg.setDensity('editorial');
+    expect(overlay.dataset.dialogueDensity).toBe('editorial');
+    expect(dlg.cycleDensity()).toBe('compact');
+    overlay.querySelector<HTMLElement>('.vs-choice.is-ask')!.click();
+    expect(overlay.querySelectorAll('.vs-entry.is-audition').length).toBeGreaterThanOrEqual(1);
+    dlg.resetExchange();
+    expect(resetCount).toBe(1);
+    expect(pruned).toBe(0);
+    dlg.dispose();
+    overlay.remove();
+
+    // 2. SkyOpticsGameplayLab
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const skyLab = new SkyOpticsGameplayLab(host);
+    expect(skyLab.isActive()).toBe(false);
+    expect(skyLab.toggle()).toBe(true);
+    skyLab.setWarmth(36);
+    skyLab.setActive(false);
+    expect(skyLab.isActive()).toBe(false);
+    skyLab.dispose();
+    expect(host.children).toHaveLength(0);
+
+    // 3. StudioTransitionLab
+    expect(STUDIO_TRANSITIONS).toHaveLength(4);
+    const tLab = new StudioTransitionLab(host, {
+      switchStage: () => undefined,
+    });
+    tLab.toggleMenu();
+    expect(tLab.isMenuOpen()).toBe(true);
+    tLab.closeMenu();
+    expect(tLab.isMenuOpen()).toBe(false);
+    tLab.dispose();
+    host.remove();
   });
 });

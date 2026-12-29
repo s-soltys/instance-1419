@@ -270,4 +270,76 @@ vec3 solarisLiquidPrism(vec3 src, Surface s, vec3 halo) {
   col += pearl * smoothstep(0.24, 1.55, luma(halo)) * 0.28;
   return scifiEclipse(col, src, s, halo, ray);
 }
+
+// 32 · Calligraphic Ink-Mist Wash (Arrival-mood): monochrome sumi-e & alpine vapor with warm gold rim contours.
+vec3 arrivalInkWash(vec3 src, Surface s, vec3 halo) {
+  vec3 ray = (s.worldPos - uCameraPos) / max(0.001, s.viewDist);
+  float cold = 1.0 - smoothstep(0.28, 0.90, uWarmth);
+  vec2 inkFlow = curl(vUv * 7.5 + vec2(uTime * 0.08, -uTime * 0.05));
+  vec2 uvSmoke = vUv + px * inkFlow * (3.6 * smoothstep(2.0, 22.0, s.viewDist)) * strength;
+  vec3 sm = scene(uvSmoke);
+  float y = max(0.0, luma(sm));
+  float tone = y / (0.30 + y);
+  float edge = smoothstep(0.08, 0.75, s.rim);
+  float mist = fbm(s.worldPos.xz * 0.14 + inkFlow * 0.9 - vec2(uTime * 0.06, 0.0));
+  vec3 paper = mix(vec3(0.86, 0.83, 0.76), vec3(0.76, 0.86, 0.94), cold);
+  vec3 soot = mix(vec3(0.032, 0.034, 0.044), vec3(0.018, 0.034, 0.062), cold);
+  vec3 goldRim = mix(vec3(1.38, 0.94, 0.44), vec3(0.68, 0.94, 1.24), cold);
+  vec3 mono = mix(soot, paper, smoothstep(0.06, 0.86, tone));
+  vec3 col = mix(sm * 0.42 + mono * 0.68, mono, 0.56);
+  // Subtle swirling calligraphy smoke contours hugging architecture
+  float ringContour = exp(-abs(fract(tone * 4.5 + mist * 0.85) - 0.5) * 26.0) * (0.28 + 0.72 * edge);
+  col = mix(col, soot * 0.6, ringContour * 0.42 * s.solid);
+  col += goldRim * (edge * 0.36 + smoothstep(0.28, 1.6, luma(halo)) * 0.24);
+  col = col / (vec3(1.0) + max(vec3(0.0), col - vec3(0.92)) * 0.48);
+  return scifiEclipse(col, src, s, halo, ray);
+}
+
+// 33 · Relativistic Doppler Lens (Interstellar-mood): Schwarzschild peripheral bend + warm/blue Doppler shift.
+vec3 gargantuaDopplerWarp(vec3 src, Surface s, vec3 halo) {
+  vec3 ray = (s.worldPos - uCameraPos) / max(0.001, s.viewDist);
+  float cold = 1.0 - smoothstep(0.28, 0.90, uWarmth);
+  vec2 centered = (vUv - 0.5) * vec2(uResolution.x / max(1.0, uResolution.y), 1.0);
+  float r = length(centered);
+  vec2 dir = centered / max(0.001, r);
+  // Gentle relativistic Einstein-ring deflection in peripheral sky & water
+  float einstein = exp(-abs(r - 0.38) * 14.0) * 0.016 * strength;
+  vec2 bendUv = vUv - (dir * einstein) / vec2(uResolution.x / max(1.0, uResolution.y), 1.0);
+  vec2 tang = vec2(-dir.y, dir.x) * (0.0045 * smoothstep(0.14, 0.65, r) * strength);
+  vec3 bent = vec3(scene(bendUv + tang).r, scene(bendUv).g, scene(bendUv - tang).b);
+  // Asymmetric Doppler shift: warm gold-amber approaching side (left) -> sapphire blueshift receding (right)
+  float dopp = clamp(centered.x * 1.35 + sin(uTime * 0.22) * 0.14, -1.0, 1.0);
+  vec3 approachCol = mix(vec3(1.26, 0.86, 0.52), vec3(0.86, 0.96, 1.18), cold);
+  vec3 recedeCol = mix(vec3(0.54, 0.82, 1.24), vec3(0.42, 0.72, 1.34), cold);
+  vec3 shift = mix(approachCol, recedeCol, 0.5 + 0.5 * dopp);
+  float photonRing = exp(-abs(r - 0.38) * 48.0) * (0.45 + 0.55 * smoothstep(0.05, 0.9, luma(bent + halo)));
+  vec3 col = mix(src, bent * shift, 0.68) + mix(approachCol, vec3(1.4, 1.3, 1.15), 0.5) * photonRing * 0.58;
+  col += shift * smoothstep(0.22, 1.5, luma(halo)) * 0.26;
+  col = col / (vec3(1.0) + max(vec3(0.0), col - vec3(0.88)) * 0.55);
+  return scifiEclipse(col, src, s, halo, ray);
+}
+
+// 34 · Prismatic Shimmer Bloom (Annihilation-mood): living cellular soap-film refraction waves across space.
+vec3 shimmerRefractionBloom(vec3 src, Surface s, vec3 halo) {
+  vec3 ray = (s.worldPos - uCameraPos) / max(0.001, s.viewDist);
+  float cold = 1.0 - smoothstep(0.28, 0.90, uWarmth);
+  vec2 q = vUv * 6.0 + vec2(uTime * 0.14, -uTime * 0.11);
+  vec2 w = curl(q + 0.65 * curl(q * 1.4 - uTime * 0.08));
+  float distFade = smoothstep(2.6, 16.0, s.viewDist);
+  vec2 shift = px * w * (4.6 * (0.35 + 0.65 * distFade)) * strength;
+  vec3 refr = vec3(
+    scene(vUv + shift * 1.35).r,
+    scene(vUv + shift * 0.45).g,
+    scene(vUv - shift * 1.15).b
+  );
+  float y = max(0.0, luma(refr));
+  float cell = 0.5 + 0.5 * sin(dot(w, vec2(5.2, 4.4)) + s.viewDist * 0.24 - uTime * 0.55);
+  vec3 irid = nacre(cell * 1.4 + y * 0.6 + uTime * 0.07);
+  vec3 opal = mix(irid * vec3(1.18, 1.08, 1.24), vec3(0.74, 0.92, 1.18) * (0.7 + 0.4 * irid), cold);
+  float rim = smoothstep(0.08, 0.78, s.rim);
+  vec3 col = mix(refr, refr * (0.72 + 0.62 * opal) + opal * pow(cell, 3.0) * 0.24, 0.55 + 0.28 * distFade);
+  col += opal * (rim * 0.46 + smoothstep(0.24, 1.5, luma(halo)) * 0.30);
+  col = col / (vec3(1.0) + max(vec3(0.0), col - vec3(0.86)) * 0.58);
+  return scifiEclipse(col, src, s, halo, ray);
+}
 `;

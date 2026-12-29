@@ -127,6 +127,9 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
     expect(EERIE_POST_FRAGMENT).toContain('prismaticOilSlick(');
     expect(EERIE_POST_FRAGMENT).toContain('ebruMarbling(');
     expect(EERIE_POST_FRAGMENT).toContain('crystallineBorealis(');
+    expect(EERIE_POST_FRAGMENT).toContain('arrivalInkWash(');
+    expect(EERIE_POST_FRAGMENT).toContain('gargantuaDopplerWarp(');
+    expect(EERIE_POST_FRAGMENT).toContain('shimmerRefractionBloom(');
     expect(DREAM_WATER_FRAGMENT).toContain('uDreamSheen');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uSplitX');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uBlendMode');

@@ -398,11 +398,11 @@ export class MinigameViewsController {
       this.stage3D.setAutoOrbit(this.autoOrbitOn); this.stage3D.setVectorsVisible(this.vectorsOn); this.pushConceptParams(); this.stage3D.setActive(true);
     } else if (is2D) {
       this.stage3D?.setActive(false);
-      if (!this.canvas2D) this.canvas2D = new Minigame2DConceptCanvas(d.canvasHost2D, (lk) => this.onLockFrame(lk));
+      if (!this.canvas2D) this.canvas2D = new Minigame2DConceptCanvas(d.canvasHost2D, (lk) => this.onLockFrame(lk), (da, db) => this.setConceptParams(this.tune01 + da, this.tuneB01 + db));
       const labels = getConcept2DLabels(this.activeId);
       d.labelA.textContent = labels.tuneLabel; d.labelB.textContent = labels.tuneBLabel;
       d.camBtn.hidden = true; d.orbitBtn.hidden = true; d.backdropSelect.hidden = true; d.alchemyBtn.hidden = true; d.vectorsBtn.hidden = true;
-      d.hintEl.textContent = 'HOVER FOR 2.1× LOUPE · ADJUST PLATE CONTROLS';
+      d.hintEl.textContent = 'DRAG PLATE TO TUNE · HOVER FOR 2.1× LOUPE';
       this.canvas2D.setInstrument(this.activeId); this.pushConceptParams(); this.canvas2D.setActive(true);
     } else {
       this.stage3D?.setActive(false);

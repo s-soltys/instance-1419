@@ -8,6 +8,15 @@ export interface Concept2DLabels {
   tuneBLabel: string;
 }
 
+export type Plate2DThemeId = 'obsidian' | 'palomar' | 'parchment' | 'solaris';
+
+const PLATE_THEMES: ReadonlyArray<{ id: Plate2DThemeId; label: string; bg0: string; bg1: string; grid: string; accent: string; second: string }> = [
+  { id: 'obsidian', label: 'Obsidian Darkroom', bg0: '#101522', bg1: '#03050a', grid: 'rgba(160, 200, 235, 0.08)', accent: '#f4bd78', second: '#78e6c8' },
+  { id: 'palomar', label: 'Palomar Prussian', bg0: '#0a2042', bg1: '#030a18', grid: 'rgba(130, 212, 255, 0.12)', accent: '#9ae2ff', second: '#e8f6ff' },
+  { id: 'parchment', label: 'Bronze Folio', bg0: '#1d140c', bg1: '#090604', grid: 'rgba(244, 189, 120, 0.11)', accent: '#ffcb80', second: '#e08e52' },
+  { id: 'solaris', label: 'Solaris Opal', bg0: '#0b1c24', bg1: '#04090f', grid: 'rgba(114, 238, 212, 0.11)', accent: '#62f0d4', second: '#e298ff' },
+];
+
 const LABELS_BY_ID: Record<string, Concept2DLabels> = {
   wave_shaper: { tuneLabel: 'Mode Frequency', tuneBLabel: 'Phase Symmetry' },
   light_dispersion: { tuneLabel: 'Slit Angle', tuneBLabel: 'Dispersion Spread' },
@@ -52,31 +61,80 @@ export class Minigame2DConceptCanvas {
   private pointerX = 0;
   private pointerY = 0;
   private pointerInside = false;
+  private dragging = false;
+  private lastDragX = 0;
+  private lastDragY = 0;
+  private rippleX = 0.5;
+  private rippleY = 0.5;
+  private rippleAge = 1;
+  private themeIdx = 0;
+  private readonly themeBtn: HTMLButtonElement;
   private elapsed = 0;
   private lastMs = 0;
   private rafId = 0;
   private active = false;
   private disposed = false;
   private onLockChange?: (lock01: number) => void;
+  private onDialDrag?: (da: number, db: number) => void;
   private readonly onResizeBound: () => void;
+  private readonly onDownBound: (e: PointerEvent) => void;
   private readonly onPointerBound: (e: PointerEvent) => void;
+  private readonly onUpBound: () => void;
   private readonly onLeaveBound: () => void;
 
-  constructor(private readonly host: HTMLElement, onLockChange?: (lock01: number) => void) {
+  constructor(
+    private readonly host: HTMLElement,
+    onLockChange?: (lock01: number) => void,
+    onDialDrag?: (da: number, db: number) => void
+  ) {
     this.onLockChange = onLockChange;
+    this.onDialDrag = onDialDrag;
     this.canvas = document.createElement('canvas');
+    this.canvas.style.cursor = 'crosshair';
     this.ctx = this.canvas.getContext('2d')!;
     this.host.appendChild(this.canvas);
+    this.themeBtn = document.createElement('button');
+    this.themeBtn.type = 'button';
+    this.themeBtn.className = 'mgs-choice-btn';
+    this.themeBtn.style.cssText = 'position:absolute;right:22px;top:94px;z-index:5;font-size:10px;padding:4px 8px';
+    this.themeBtn.textContent = `🎨 Plate: ${PLATE_THEMES[0].label}`;
+    this.themeBtn.title = 'Cycle 4 archival 2D illustration paper/ink themes';
+    this.themeBtn.onclick = () => {
+      this.themeIdx = (this.themeIdx + 1) % PLATE_THEMES.length;
+      this.themeBtn.textContent = `🎨 Plate: ${PLATE_THEMES[this.themeIdx].label}`;
+    };
+    this.host.appendChild(this.themeBtn);
     this.onResizeBound = () => this.resize();
+    this.onDownBound = (e: PointerEvent) => {
+      const r = this.canvas.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      this.dragging = true;
+      this.lastDragX = e.clientX;
+      this.lastDragY = e.clientY;
+      this.rippleX = (e.clientX - r.left) / r.width;
+      this.rippleY = (e.clientY - r.top) / r.height;
+      this.rippleAge = 0;
+      this.canvas.setPointerCapture?.(e.pointerId);
+    };
     this.onPointerBound = (e: PointerEvent) => {
       const r = this.canvas.getBoundingClientRect();
       if (r.width <= 0 || r.height <= 0) return;
       this.pointerInside = true;
       this.pointerX = ((e.clientX - r.left) / r.width) * 2 - 1;
       this.pointerY = ((e.clientY - r.top) / r.height) * 2 - 1;
+      if (this.dragging && this.onDialDrag) {
+        const dx = e.clientX - this.lastDragX;
+        const dy = e.clientY - this.lastDragY;
+        this.lastDragX = e.clientX;
+        this.lastDragY = e.clientY;
+        this.onDialDrag(dx * 0.0026, -dy * 0.0026);
+      }
     };
-    this.onLeaveBound = () => { this.pointerInside = false; };
+    this.onUpBound = () => { this.dragging = false; };
+    this.onLeaveBound = () => { this.pointerInside = false; this.dragging = false; };
+    this.canvas.addEventListener('pointerdown', this.onDownBound);
     this.canvas.addEventListener('pointermove', this.onPointerBound);
+    window.addEventListener('pointerup', this.onUpBound);
     this.canvas.addEventListener('pointerleave', this.onLeaveBound);
     window.addEventListener('resize', this.onResizeBound);
     this.resize();
@@ -130,21 +188,23 @@ export class Minigame2DConceptCanvas {
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const warm = Math.max(0, Math.min(1, (this.warmth01 - 0.18) / 0.72));
-    const accent = warm > 0.38 ? '#f4bd78' : '#8ee2ff';
+    const theme = PLATE_THEMES[this.themeIdx];
+    const accent = this.themeIdx === 0 ? (warm > 0.38 ? '#f4bd78' : '#8ee2ff') : theme.accent;
     const accentSoft = warm > 0.38 ? 'rgba(244, 189, 120, 0.28)' : 'rgba(142, 226, 255, 0.28)';
-    const second = warm > 0.38 ? '#78e6c8' : '#b2a8ff';
+    const second = this.themeIdx === 0 ? (warm > 0.38 ? '#78e6c8' : '#b2a8ff') : theme.second;
 
     const bg = c.createRadialGradient(w * 0.5, h * 0.5, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
-    bg.addColorStop(0, warm > 0.38 ? '#101522' : '#091322');
-    bg.addColorStop(1, '#03050a');
+    bg.addColorStop(0, this.themeIdx === 0 ? (warm > 0.38 ? '#101522' : '#091322') : theme.bg0);
+    bg.addColorStop(1, theme.bg1);
     c.fillStyle = bg;
     c.fillRect(0, 0, w, h);
     drawPlateStarfieldBackdrop(c, w, h, this.elapsed, warm);
 
-    c.strokeStyle = 'rgba(160, 200, 235, 0.08)';
+    c.strokeStyle = theme.grid;
     c.lineWidth = 1;
     for (let x = 80; x < w; x += 80) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
     for (let y = 80; y < h; y += 80) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+    if (this.rippleAge < 1) this.rippleAge = Math.min(1, this.rippleAge + dt * 2.4);
 
     const cx = w * 0.5;
     const cy = h * 0.5;
@@ -162,8 +222,14 @@ export class Minigame2DConceptCanvas {
 
     drawPlateFormulaAndLoupe(
       c, this.canvas, dpr, w, h, this.minigameId,
-      this.pointerX, this.pointerY, this.pointerInside, this.elapsed, accent, second, lock
+      this.pointerX, this.pointerY, this.pointerInside && !this.dragging, this.elapsed, accent, second, lock
     );
+    if (this.rippleAge < 1) {
+      c.save();
+      c.strokeStyle = accent; c.globalAlpha = (1 - this.rippleAge) * 0.72; c.lineWidth = 1.6;
+      c.beginPath(); c.arc(this.rippleX * w, this.rippleY * h, 10 + this.rippleAge * 44, 0, Math.PI * 2); c.stroke();
+      c.restore();
+    }
     if (this.gameplaySnap) drawGameplayLabOverlay(c, w, h, this.gameplaySnap, this.warmth01);
     this.onLockChange?.(lock);
   };
@@ -171,9 +237,12 @@ export class Minigame2DConceptCanvas {
   dispose(): void {
     this.disposed = true;
     this.setActive(false);
+    this.canvas.removeEventListener('pointerdown', this.onDownBound);
     this.canvas.removeEventListener('pointermove', this.onPointerBound);
+    window.removeEventListener('pointerup', this.onUpBound);
     this.canvas.removeEventListener('pointerleave', this.onLeaveBound);
     window.removeEventListener('resize', this.onResizeBound);
+    this.themeBtn.remove();
     this.canvas.remove();
   }
 }

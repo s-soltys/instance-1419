@@ -560,6 +560,9 @@ void main() {
     else if (mode == 29) { col = duneSpiceMirage(src, s, halo); hold = 0.74; }
     else if (mode == 30) { col = dimensionalFoilFold(src, s, halo); hold = 0.70; }
     else if (mode == 31) { col = solarisLiquidPrism(src, s, halo); hold = 0.82; }
+    else if (mode == 32) { col = arrivalInkWash(src, s, halo); hold = 0.76; }
+    else if (mode == 33) { col = gargantuaDopplerWarp(src, s, halo); hold = 0.80; }
+    else if (mode == 34) { col = shimmerRefractionBloom(src, s, halo); hold = 0.84; }
     else { col = crystallineBorealis(src, s, halo); hold = 0.78; }
   }
   if (uDreamWarp > 0.001) {

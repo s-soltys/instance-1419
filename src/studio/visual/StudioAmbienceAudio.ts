@@ -485,8 +485,12 @@ export class StudioAmbienceAudio {
         cutBias = 380; qVal = 3.2; lfoHz = 0.16; shimmerAmt = 1.0; wetAmt = 0.64;
       } else if (this.filterId === 'dune_spice_mirage') {
         cutBias = -180; qVal = 1.5; lfoHz = 0.07; shimmerAmt = 0.62; wetAmt = 0.54;
-      } else if (this.filterId === 'solaris_liquid_prism') {
+      } else if (this.filterId === 'solaris_liquid_prism' || this.filterId === 'shimmer_refraction_bloom') {
         cutBias = 190; qVal = 2.4; lfoHz = 0.11; shimmerAmt = 0.96; wetAmt = 0.70;
+      } else if (this.filterId === 'arrival_ink_wash') {
+        cutBias = -210; qVal = 1.3; lfoHz = 0.06; shimmerAmt = 0.45; wetAmt = 0.72;
+      } else if (this.filterId === 'gargantua_doppler_warp') {
+        cutBias = -120; qVal = 2.8; lfoHz = 0.09; shimmerAmt = 0.84; wetAmt = 0.76;
       }
     }
 

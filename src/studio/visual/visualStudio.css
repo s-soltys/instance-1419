@@ -474,14 +474,27 @@
   z-index: 32;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  max-width: min(980px, calc(100vw - 36px));
-  padding: 10px 13px;
+  gap: 6px;
+  max-width: min(1040px, calc(100vw - 36px));
+  padding: 9px 12px;
   background: rgba(8, 10, 16, 0.84);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 6px;
   transition: opacity 0.25s ease;
+}
+
+.vs-control-row.is-scroll-strip {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(244, 183, 112, 0.38) transparent;
+}
+
+.vs-control-row.is-scroll-strip > * {
+  flex: 0 0 auto;
 }
 
 .vs-control-sep {
