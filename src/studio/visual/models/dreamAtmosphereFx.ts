@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { buildSciFiAtmosphereFx } from './dreamAtmosphereSciFi';
 import { createHyperAtmosphereRig, type HyperAtmosphereFxId } from './dreamAtmosphereHyper';
 import { buildRobedAtmospherePhenomenon, type RobedSilhouetteRig } from './dreamRobedFigures';
+import { createSurrealAtmosphereFx, type SurrealAtmosphereFxId } from './dreamAtmosphereSurreal';
 
 export type DreamAtmosphereFxId =
   | 'none'
@@ -25,7 +26,8 @@ export type DreamAtmosphereFxId =
   | 'spice_sand_ribbons'
   | 'robed_vigil_choir'
   | 'robed_drifting_echoes'
-  | HyperAtmosphereFxId;
+  | HyperAtmosphereFxId
+  | SurrealAtmosphereFxId;
 
 export interface DreamAtmosphereFxRig {
   root: THREE.Group;
@@ -54,6 +56,7 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
   const uWarmth = { value: 0.9 };
   const hyperRig = createHyperAtmosphereRig();
   let robedRig: RobedSilhouetteRig | null = null;
+  let surrealRig: ReturnType<typeof createSurrealAtmosphereFx> | null = null;
   let updater: ((t: number, cam: THREE.Vector3) => void) | null = null;
 
   function disposeActive(): void {
@@ -63,6 +66,11 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
       root.remove(robedRig.root);
       robedRig.dispose();
       robedRig = null;
+    }
+    if (surrealRig) {
+      root.remove(surrealRig.root);
+      surrealRig.dispose();
+      surrealRig = null;
     }
     const resources = new Set<THREE.BufferGeometry | THREE.Material>();
     g.traverse((obj) => {
@@ -985,6 +993,11 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
         robedRig = buildRobedAtmospherePhenomenon(next);
         robedRig.setWarmth(uWarmth.value);
         root.add(robedRig.root);
+      } else if (next === 'celestial_glass_monoliths' || next === 'solar_crown_seraph_rings') {
+        root.remove(g);
+        surrealRig = createSurrealAtmosphereFx(next);
+        surrealRig.setWarmth(uWarmth.value);
+        root.add(surrealRig.root);
       }
     },
     getMode: () => mode,
@@ -992,6 +1005,7 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
       uWarmth.value = THREE.MathUtils.clamp(w, 0, 1);
       hyperRig.setWarmth(uWarmth.value);
       robedRig?.setWarmth(uWarmth.value);
+      surrealRig?.setWarmth(uWarmth.value);
     },
     update(t, cameraPos, reducedMotion) {
       if (mode === 'none') return;
@@ -1001,6 +1015,10 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
       }
       if (robedRig) {
         robedRig.update(t, cameraPos, reducedMotion);
+        return;
+      }
+      if (surrealRig) {
+        surrealRig.update(t, cameraPos, reducedMotion);
         return;
       }
       if (!reducedMotion) uTime.value = t;

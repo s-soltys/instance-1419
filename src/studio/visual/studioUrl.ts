@@ -25,6 +25,8 @@ const VALID_ATMOS: readonly DreamAtmosphereFxId[] = [
   'chrono_sand_vortex',
   'robed_vigil_choir',
   'robed_drifting_echoes',
+  'celestial_glass_monoliths',
+  'solar_crown_seraph_rings',
 ];
 
 export interface StudioUrlState {

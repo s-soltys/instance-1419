@@ -191,7 +191,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
     });
 
     expect(TRIPPY_LAB_RECIPES).toHaveLength(76);
-    expect(DREAM_ATMOSPHERE_FX).toHaveLength(22);
+    expect(DREAM_ATMOSPHERE_FX).toHaveLength(24);
     expect(DREAM_LIGHT_MOODS).toHaveLength(6);
     expect(QUAD_MATRIX_SETS).toHaveLength(10);
     for (const qset of QUAD_MATRIX_SETS) {

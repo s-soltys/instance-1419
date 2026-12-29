@@ -1481,6 +1481,8 @@ export const DREAM_ATMOSPHERE_FX: ReadonlyArray<{ id: DreamAtmosphereFxId; label
   { id: 'chrono_sand_vortex', label: 'Atmos: ⏳ Rising Sand & Sundials' },
   { id: 'robed_vigil_choir', label: 'Atmos: 🕯️ Robed Vigil Silhouettes' },
   { id: 'robed_drifting_echoes', label: 'Atmos: 👤 Drifting Robed Echoes' },
+  { id: 'celestial_glass_monoliths', label: 'Atmos: 🧊 Dichroic Monolith Shards' },
+  { id: 'solar_crown_seraph_rings', label: 'Atmos: ◎ Celestial Crown Rings' },
 ];
 
 export const DREAM_PRISM_MODES: ReadonlyArray<{ id: DreamPrismFoldMode; label: string }> = [
