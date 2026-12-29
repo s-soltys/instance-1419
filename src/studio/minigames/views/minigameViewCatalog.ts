@@ -42,7 +42,11 @@ export type MinigameOpticalGradeId =
   | 'sophon_circuit'
   | 'spice_mirage'
   | 'dimensional_foil'
-  | 'solaris_opal';
+  | 'solaris_opal'
+  | 'robed_candle_chiaroscuro'
+  | 'hyperbolic_escher_tile'
+  | 'biolum_mycelium_glow'
+  | 'astral_gold_astrolabe';
 
 export interface MinigameOpticalGradeSpec {
   id: MinigameOpticalGradeId;
@@ -71,6 +75,10 @@ export const MINIGAME_OPTICAL_GRADES: readonly MinigameOpticalGradeSpec[] = [
   { id: 'spice_mirage', label: '✦ Desert Spice Mirage', shortDesc: 'Warm amber thermal convection heat-shimmer, velvety sandstone bronze grading & sparkling suspended spice motes.' },
   { id: 'dimensional_foil', label: '✦ 2D-Foil Dimensional', shortDesc: 'Crisp central 3D aperture folding progressively into graphic 2D engraved copperplate foil planes at the periphery.' },
   { id: 'solaris_opal', label: '✦ Solaris Liquid-Opal', shortDesc: 'Viscous silk-mercury wave refraction & luminous oil-on-nacre iridescent ocean caustics flowing around the optics.' },
+  { id: 'robed_candle_chiaroscuro', label: '🕯️ Candlelight Chiaroscuro', shortDesc: 'Velvet obsidian darkroom contrast with carved warm amber/silver rim contours & drifting bokeh candle embers.' },
+  { id: 'hyperbolic_escher_tile', label: '◬ Hyperbolic Escher Mirror', shortDesc: 'Crystal-sharp playable center surrounded by a conformal Poincaré hyperbolic tessellation with prismatic crease hairlines.' },
+  { id: 'biolum_mycelium_glow', label: '🍄 Bioluminescent Mycelium', shortDesc: 'Organic pulsing cyan-emerald-violet spore filaments creeping across luminous instrument rims in deep abyssal glow.' },
+  { id: 'astral_gold_astrolabe', label: '🧭 Astral Gold Astrolabe', shortDesc: 'Finely engraved rotating brass celestial meridian rings, vernier degree ticks & gilded zenith specular bloom.' },
 ];
 
 export interface MinigameLayoutShellSpec {
@@ -245,6 +253,9 @@ export const OPTICAL_ALCHEMY_PRESETS: ReadonlyArray<{
   { label: '⚗ Foil Opal', gradeA: 'dimensional_foil', gradeB: 'solaris_opal', blend: 0.50 },
   { label: '⚗ Solaris Circuit', gradeA: 'solaris_opal', gradeB: 'sophon_circuit', blend: 0.48 },
   { label: '⚗ Dune Foil', gradeA: 'spice_mirage', gradeB: 'dimensional_foil', blend: 0.48 },
+  { label: '⚗ Vigil Chiaroscuro', gradeA: 'robed_candle_chiaroscuro', gradeB: 'astral_gold_astrolabe', blend: 0.48 },
+  { label: '⚗ Escher Mycelium', gradeA: 'hyperbolic_escher_tile', gradeB: 'biolum_mycelium_glow', blend: 0.50 },
+  { label: '⚗ Chronos Astrolabe', gradeA: 'astral_gold_astrolabe', gradeB: 'opaline_caustics', blend: 0.44 },
 ];
 
 function entry(

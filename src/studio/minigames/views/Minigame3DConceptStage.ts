@@ -30,6 +30,10 @@ const GRADE_MODE_INDEX: Record<MinigameOpticalGradeId, number> = {
   spice_mirage: 17,
   dimensional_foil: 18,
   solaris_opal: 19,
+  robed_candle_chiaroscuro: 20,
+  hyperbolic_escher_tile: 21,
+  biolum_mycelium_glow: 22,
+  astral_gold_astrolabe: 23,
 };
 
 export interface Stage3DCallbacks {

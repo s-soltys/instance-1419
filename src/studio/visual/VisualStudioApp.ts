@@ -1044,12 +1044,16 @@ export class VisualStudioApp {
                           ? 'acoustic_monolith'
                           : v === 'l'
                             ? 'gargantua_tidal'
-                            : 'first_signal',
+                            : v === 'm'
+                              ? 'veiled_sovereign_eclipse'
+                              : v === 'n'
+                                ? 'chrono_jade_ring'
+                                : 'first_signal',
           mode: 'title',
           transparentBg: v !== 'a',
           frameAlignment: 'right',
           zeissTint:
-            v === 'c' ? 0.78 : v === 'i' ? 0.56 : v === 'j' ? 0.08 : v === 'k' ? 0.22 : v === 'l' ? 0.14 : v === 'f' ? 0.48 : v === 'g' ? 0.32 : v === 'h' ? 0.36 : v === 'e' ? 0.42 : v === 'b' ? 0.12 : v === 'd' ? 0.22 : 0,
+            v === 'c' ? 0.78 : v === 'i' ? 0.56 : v === 'j' ? 0.08 : v === 'k' ? 0.22 : v === 'l' ? 0.14 : v === 'm' ? 0.12 : v === 'n' ? 0.16 : v === 'f' ? 0.48 : v === 'g' ? 0.32 : v === 'h' ? 0.36 : v === 'e' ? 0.42 : v === 'b' ? 0.12 : v === 'd' ? 0.22 : 0,
         });
         cos.setSpectralMode(v === 'e' && this.cosmicSpectral === 'default' ? 'ultraviolet_x' : this.cosmicSpectral);
         cos.setTimeScale(this.timeScale);
@@ -1213,7 +1217,7 @@ export class VisualStudioApp {
       this.overlayFx.setKind(skyFxMap[v] ?? 'sky_zeiss');
       this.skyGameplay?.setWarmth(this.humanityPct);
     } else if (this.stageId === 'hibernation_instruments') {
-      if (v === 'c' || v === 'g' || v === 'h' || v === 'i' || v === 'j' || v === 'k' || v === 'l' || v === 'm') {
+      if (v === 'c' || v === 'g' || v === 'h' || v === 'i' || v === 'j' || v === 'k' || v === 'l' || v === 'm' || v === 'n' || v === 'o') {
         const cos = this.ensureCosmic();
         this.mountCosmic.classList.remove('is-hidden');
         cos.configure({
@@ -1232,11 +1236,15 @@ export class VisualStudioApp {
                         ? 'acoustic_monolith'
                         : v === 'm'
                           ? 'gargantua_tidal'
-                          : 'first_signal',
+                          : v === 'n'
+                            ? 'veiled_sovereign_eclipse'
+                            : v === 'o'
+                              ? 'chrono_jade_ring'
+                              : 'first_signal',
           mode: 'hibernation',
           frameAlignment: 'right',
           transparentBg: false,
-          zeissTint: v === 'g' ? 0.72 : v === 'h' ? 0.68 : v === 'i' ? 0.74 : v === 'j' ? 0.76 : v === 'k' ? 0.32 : v === 'l' ? 0.72 : v === 'm' ? 0.68 : 0.62,
+          zeissTint: v === 'g' ? 0.72 : v === 'h' ? 0.68 : v === 'i' ? 0.74 : v === 'j' ? 0.76 : v === 'k' ? 0.32 : v === 'l' ? 0.72 : v === 'm' ? 0.68 : v === 'n' ? 0.78 : v === 'o' ? 0.72 : 0.62,
         });
         cos.setSpectralMode(this.cosmicSpectral);
         cos.setTimeScale(this.timeScale);

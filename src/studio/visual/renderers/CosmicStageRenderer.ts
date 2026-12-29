@@ -21,6 +21,7 @@ import { createQuantumMonolithRig, type QuantumMonolithRig } from '../models/qua
 import { createGlassNebulaEyeRig, type GlassNebulaEyeRig } from '../models/glassNebulaEye';
 import { createDuneCitadelRig, createTrisolDropletRig, type CosmicSciFiRig } from '../models/cosmicSciFiSubjects';
 import { createAcousticMonolithRig, createGargantuaTidalRig, type ArrivalCosmicRig } from '../models/cosmicArrivalSubjects';
+import { createChronoJadeRingRig, createVeiledSovereignRig } from '../models/cosmicVeiledSubjects';
 
 export type CosmicSubjectKind =
   | 'first_signal'
@@ -32,7 +33,9 @@ export type CosmicSubjectKind =
   | 'trisol_droplet'
   | 'dune_citadel'
   | 'acoustic_monolith'
-  | 'gargantua_tidal';
+  | 'gargantua_tidal'
+  | 'veiled_sovereign_eclipse'
+  | 'chrono_jade_ring';
 
 export interface CosmicStageConfig {
   subject: CosmicSubjectKind;
@@ -83,6 +86,8 @@ export class CosmicStageRenderer {
   private readonly duneCitadel: CosmicSciFiRig;
   private readonly acousticMonolith: ArrivalCosmicRig;
   private readonly gargantuaTidal: ArrivalCosmicRig;
+  private readonly veiledSovereign: ArrivalCosmicRig;
+  private readonly chronoJadeRing: ArrivalCosmicRig;
   private readonly diagrams: OverseerDiagramsRig;
 
   private config: CosmicStageConfig = {
@@ -174,6 +179,8 @@ export class CosmicStageRenderer {
     this.duneCitadel = createDuneCitadelRig();
     this.acousticMonolith = createAcousticMonolithRig();
     this.gargantuaTidal = createGargantuaTidalRig();
+    this.veiledSovereign = createVeiledSovereignRig();
+    this.chronoJadeRing = createChronoJadeRingRig();
     this.diagrams = createOverseerDiagrams();
 
     this.scene.add(
@@ -188,6 +195,8 @@ export class CosmicStageRenderer {
       this.duneCitadel.root,
       this.acousticMonolith.root,
       this.gargantuaTidal.root,
+      this.veiledSovereign.root,
+      this.chronoJadeRing.root,
       this.diagrams.root
     );
     // Own the shared shadow pass so its shader program is released with the stage.
@@ -223,6 +232,8 @@ export class CosmicStageRenderer {
     this.flareAge = 0;
     if (this.config.subject === 'acoustic_monolith') this.acousticMonolith.triggerFlare?.();
     if (this.config.subject === 'gargantua_tidal') this.gargantuaTidal.triggerFlare?.();
+    if (this.config.subject === 'veiled_sovereign_eclipse') this.veiledSovereign.triggerFlare?.();
+    if (this.config.subject === 'chrono_jade_ring') this.chronoJadeRing.triggerFlare?.();
   }
 
   setSpectralMode(mode: CosmicSpectralMode): void {
@@ -399,6 +410,8 @@ export class CosmicStageRenderer {
     this.duneCitadel.root.visible = subject === 'dune_citadel' && !hiddenByMap;
     this.acousticMonolith.root.visible = subject === 'acoustic_monolith' && !hiddenByMap;
     this.gargantuaTidal.root.visible = subject === 'gargantua_tidal' && !hiddenByMap;
+    this.veiledSovereign.root.visible = subject === 'veiled_sovereign_eclipse' && !hiddenByMap;
+    this.chronoJadeRing.root.visible = subject === 'chrono_jade_ring' && !hiddenByMap;
 
     let skyExposure = 1.0;
     let flareProgress = 0;
@@ -484,6 +497,12 @@ export class CosmicStageRenderer {
     } else if (subject === 'gargantua_tidal') {
       this.gargantuaTidal.root.rotation.set(this.el * 0.22, this.az * 0.42, 0);
       this.gargantuaTidal.update(this.worldTime, voice, zeissTint, false);
+    } else if (subject === 'veiled_sovereign_eclipse') {
+      this.veiledSovereign.root.rotation.set(this.el * 0.2, this.az * 0.38, 0);
+      this.veiledSovereign.update(this.worldTime, voice, zeissTint, false);
+    } else if (subject === 'chrono_jade_ring') {
+      this.chronoJadeRing.root.rotation.set(this.el * 0.24, this.az * 0.45, 0);
+      this.chronoJadeRing.update(this.worldTime, voice, zeissTint, false);
     } else {
       this.orrery.update({
         t: this.worldTime,
@@ -539,6 +558,8 @@ export class CosmicStageRenderer {
     this.duneCitadel.dispose();
     this.acousticMonolith.dispose();
     this.gargantuaTidal.dispose();
+    this.veiledSovereign.dispose();
+    this.chronoJadeRing.dispose();
     this.diagrams.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

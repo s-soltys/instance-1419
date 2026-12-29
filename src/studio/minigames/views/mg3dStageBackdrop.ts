@@ -1,9 +1,11 @@
 import * as THREE from 'three';
+import { buildExtraStageBackdrops, type ExtraStageBackdrops } from './mg3dStageBackdropExtra';
 
 export type Minigame3DBackdropId =
   | 'space' | 'dome' | 'dream_sea' | 'holo_grid' | 'spacetime_well'
   | 'sakura_sanctuary' | 'dune_sand_basin' | 'dimensional_foil_grid'
-  | 'robed_vigil_sanctum' | 'arrival_mist_monoliths';
+  | 'robed_vigil_sanctum' | 'arrival_mist_monoliths'
+  | 'chrono_jade_sanctum' | 'mirror_hall_infinity';
 
 export const MINIGAME_3D_BACKDROPS: ReadonlyArray<{ id: Minigame3DBackdropId; label: string }> = [
   { id: 'space', label: '🌌 Deep Space' },
@@ -16,14 +18,16 @@ export const MINIGAME_3D_BACKDROPS: ReadonlyArray<{ id: Minigame3DBackdropId; la
   { id: 'dimensional_foil_grid', label: '💠 Dimensional Foil Plane' },
   { id: 'robed_vigil_sanctum', label: '🕯️ Robed Vigil Sanctum' },
   { id: 'arrival_mist_monoliths', label: '🪨 Arrival Alpine Monoliths' },
+  { id: 'chrono_jade_sanctum', label: '⏳ Chronos Jade Sanctum' },
+  { id: 'mirror_hall_infinity', label: '🪞 Infinite Mirror-Hall' },
 ];
 
 const UV_VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
 /**
  * Selectable 3D ambient stage enclosure surrounding all 42 3D Minigame Concepts.
- * Switches smoothly between 10 atmospheric enclosures including Zeiss dome ribs,
- * dream sea caustics, Robed Vigil Sanctum, and Arrival Alpine Monoliths.
+ * Switches smoothly between 12 atmospheric enclosures including Zeiss dome ribs,
+ * dream sea caustics, Robed Vigil Sanctum, Arrival Monoliths, Chronos Jade & Infinite Mirror-Hall.
  */
 export class Minigame3DStageBackdrop {
   readonly root = new THREE.Group();
@@ -31,7 +35,7 @@ export class Minigame3DStageBackdrop {
   private readonly gridGroup = new THREE.Group(); private readonly wellMesh: THREE.Mesh;
   private readonly sakuraGroup = new THREE.Group(); private readonly duneGroup = new THREE.Group();
   private readonly foilGroup = new THREE.Group(); private readonly vigilGroup = new THREE.Group();
-  private readonly monolithGroup = new THREE.Group();
+  private readonly monolithGroup = new THREE.Group(); private readonly extra: ExtraStageBackdrops;
   private readonly vigilRobes: Array<{ mesh: THREE.Mesh; baseY: number; phase: number }> = [];
   private readonly monolithSlabs: Array<{ mesh: THREE.Mesh; baseY: number; phase: number }> = [];
   private readonly inkRings: Array<{ mesh: THREE.Mesh; speed: number; baseTiltX: number; baseTiltY: number }> = [];
@@ -232,6 +236,9 @@ export class Minigame3DStageBackdrop {
 
     // 9. Arrival Alpine Monoliths: 7 levitating matte-obsidian slabs + alpine mist planes + 3 calligraphic ink rings
     this.buildArrivalMistMonoliths();
+
+    // 10-11. Chronos Jade Sanctum & Infinite Mirror-Hall
+    this.extra = buildExtraStageBackdrops(this.root);
   }
 
   private buildRobedVigilSanctum(): void {
@@ -419,6 +426,8 @@ export class Minigame3DStageBackdrop {
     this.sakuraGroup.visible = mode === 'sakura_sanctuary'; this.duneGroup.visible = mode === 'dune_sand_basin';
     this.foilGroup.visible = mode === 'dimensional_foil_grid'; this.vigilGroup.visible = mode === 'robed_vigil_sanctum';
     this.monolithGroup.visible = mode === 'arrival_mist_monoliths';
+    this.extra.jadeGroup.visible = mode === 'chrono_jade_sanctum';
+    this.extra.mirrorGroup.visible = mode === 'mirror_hall_infinity';
   }
 
   getMode(): Minigame3DBackdropId { return this.mode; }
@@ -455,9 +464,11 @@ export class Minigame3DStageBackdrop {
         k.mesh.rotation.y = k.baseTiltY + Math.cos(animT * 0.18 + k.speed * 10) * 0.04;
       }
     }
+    this.extra.update(animT, warmth01);
   }
 
   dispose(): void {
+    this.extra.dispose();
     this.root.traverse((o) => {
       if (o instanceof THREE.Mesh || o instanceof THREE.Line || o instanceof THREE.Points) {
         o.geometry.dispose();

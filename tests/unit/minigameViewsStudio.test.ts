@@ -100,9 +100,9 @@ describe('Minigame Views & Layouts Studio (21 x 5 = 105 proposals)', () => {
     expect(MINIGAME_LAYOUT_SHELLS).toHaveLength(20);
     expect(validShells.has('chrono_jade_sundial')).toBe(true);
     expect(validShells.has('celestial_gold_folio')).toBe(true);
-    expect(MINIGAME_OPTICAL_GRADES).toHaveLength(20);
-    expect(OPTICAL_ALCHEMY_PRESETS).toHaveLength(13);
-    expect(MINIGAME_3D_BACKDROPS).toHaveLength(10);
+    expect(MINIGAME_OPTICAL_GRADES).toHaveLength(24);
+    expect(OPTICAL_ALCHEMY_PRESETS).toHaveLength(16);
+    expect(MINIGAME_3D_BACKDROPS).toHaveLength(12);
     const bd = new Minigame3DStageBackdrop();
     for (const b of MINIGAME_3D_BACKDROPS) { bd.setMode(b.id); bd.update(1.2, 0.85); }
     bd.dispose();
@@ -116,6 +116,10 @@ describe('Minigame Views & Layouts Studio (21 x 5 = 105 proposals)', () => {
     expect(MG3D_POST_FRAGMENT).toContain('mode == 17');
     expect(MG3D_POST_FRAGMENT).toContain('mode == 18');
     expect(MG3D_POST_FRAGMENT).toContain('mode == 19');
+    expect(MG3D_POST_FRAGMENT).toContain('mode == 20');
+    expect(MG3D_POST_FRAGMENT).toContain('mode == 21');
+    expect(MG3D_POST_FRAGMENT).toContain('mode == 22');
+    expect(MG3D_POST_FRAGMENT).toContain('evalExtraLens');
     expect(MG3D_POST_FRAGMENT).toContain('uBlend');
   });
 

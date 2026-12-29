@@ -19,11 +19,12 @@ export interface QuadCompareCallbacks {
 }
 
 const LENS_QUARTETS: ReadonlyArray<{ label: string; modes: [number, number, number, number] }> = [
-  { label: '1/5 · Scientific & Optics', modes: [0, 1, 2, 3] },
-  { label: '2/5 · Psychedelic & Sacred', modes: [4, 5, 8, 9] },
-  { label: '3/5 · Artisanal & Phosphor', modes: [6, 7, 10, 11] },
-  { label: '4/5 · Iridescent & Gouache', modes: [12, 13, 14, 15] },
-  { label: '5/5 · Sci-Fi & Dimensional', modes: [16, 17, 18, 19] },
+  { label: '1/6 · Scientific & Optics', modes: [0, 1, 2, 3] },
+  { label: '2/6 · Psychedelic & Sacred', modes: [4, 5, 8, 9] },
+  { label: '3/6 · Artisanal & Phosphor', modes: [6, 7, 10, 11] },
+  { label: '4/6 · Iridescent & Gouache', modes: [12, 13, 14, 15] },
+  { label: '5/6 · Sci-Fi & Dimensional', modes: [16, 17, 18, 19] },
+  { label: '6/6 · Chiaroscuro & Escher', modes: [20, 21, 22, 23] },
 ];
 
 /**

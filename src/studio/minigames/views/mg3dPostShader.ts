@@ -1,3 +1,5 @@
+import { MG3D_POST_EXTRA_GLSL } from './mg3dPostExtra';
+
 export const MG3D_POST_VERTEX = /* glsl */ `
 varying vec2 vUv;
 void main() {
@@ -29,6 +31,10 @@ void main() {
  *  17 = Desert Spice Heat-Mirage
  *  18 = 2D-Foil Dimensional Collapse
  *  19 = Solaris Sentient Liquid-Opal
+ *  20 = Candlelight Chiaroscuro Veil
+ *  21 = Hyperbolic Escher Mirror
+ *  22 = Bioluminescent Mycelium Bloom
+ *  23 = Astral Gold Astrolabe
  */
 export const MG3D_POST_FRAGMENT = /* glsl */ `
 precision highp float;
@@ -85,7 +91,10 @@ vec3 shoulder(vec3 color) {
   return min(color, 0.68) + excess / (1.0 + excess * 3.3);
 }
 
+${MG3D_POST_EXTRA_GLSL}
+
 vec3 evalLens(int mode, vec2 uv, vec2 px, float aspect, vec2 centered, float rad, vec3 src, vec3 bloom) {
+  if (mode >= 20 && mode <= 23) return evalExtraLens(mode, uv, px, aspect, centered, rad, src, bloom);
   vec3 col = src;
   if (mode == 0) {
     vec3 anam = (tap(uv + vec2(8.0 * px.x, 0.0)) + tap(uv - vec2(8.0 * px.x, 0.0))) * 0.5;
