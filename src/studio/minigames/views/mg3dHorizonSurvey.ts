@@ -155,92 +155,109 @@ function cepheidCorridor(k: Kit): Drive {
 // 1C · 3D Logarithmic Cosmic Distance Staircase
 function distanceStaircase(k: Kit): Drive {
   const host = grp(k.root);
-  host.rotation.set(0.28, -0.44, 0);
+  host.rotation.set(0.24, -0.38, 0);
+  k.dial(host, 2.95, -1.8, 160);
   const rungMat = k.shader(`
     vec2 q = st - 0.5; float r = length(q);
-    float edge = smoothstep(0.46, 0.495, max(abs(q.x), abs(q.y)));
-    float beat = exp(-abs(r - fract(time * 0.45) * 0.45) * 28.0);
-    gl_FragColor = vec4(mix(h, m, lock), 0.06 + edge * 0.52 + beat * 0.42);
+    float edge = smoothstep(0.45, 0.495, max(abs(q.x), abs(q.y)));
+    float beat = exp(-abs(r - fract(time * 0.45) * 0.46) * 24.0);
+    gl_FragColor = vec4(mix(h, m, lock), 0.1 + edge * 0.72 + beat * 0.65);
   `);
+  const spinePts: THREE.Vector3[] = [];
   const rungs: THREE.Group[] = [];
   for (let i = 0; i < 5; i++) {
-    const rg = grp(host, (i - 2) * 1.15, (i - 2) * 0.48, (i - 2) * -0.78);
-    k.mesh(rg, new THREE.PlaneGeometry(1.45, 1.05), rungMat);
-    k.halo(rg, 0.42 + i * 0.08, i === 3 ? 'mix(accent(), mint(), lock)' : 'accent()', 1.25);
+    const x = (i - 2) * 1.38, y = (i - 2) * 0.56, z = (i - 2) * -0.82;
+    spinePts.push(new THREE.Vector3(x, y, z));
+    const rg = grp(host, x, y, z);
+    k.mesh(rg, new THREE.PlaneGeometry(1.92, 1.38), rungMat);
+    k.halo(rg, 0.76 + i * 0.12, i === 3 ? 'mix(accent(), mint(), lock)' : 'accent()', 1.7);
     rungs.push(rg);
   }
-  const cursor = ring(host, 0.85, 0.025, k.shader(`gl_FragColor = vec4(m, 0.65 + 0.35 * lock);`));
+  attach(host, new THREE.Line(new THREE.BufferGeometry().setFromPoints(spinePts),
+    new THREE.LineBasicMaterial({ ...additive, color: 0xffcf82, opacity: 0.72 })));
+  const cursor = ring(host, 1.05, 0.032, k.shader(`gl_FragColor = vec4(m, 0.75 + 0.25 * lock);`));
   return (t, a, b, lock) => {
-    host.rotation.y = -0.44 + sin(t * 0.25) * 0.08;
+    host.rotation.y = -0.38 + sin(t * 0.25) * 0.08;
     const idxFloat = 3 + a * 3.5;
-    cursor.position.set((idxFloat - 2) * 1.15, (idxFloat - 2) * 0.48, (idxFloat - 2) * -0.78 + 0.14);
-    cursor.scale.setScalar(0.85 + b * 0.35 + lock * 0.18);
-    rungs.forEach((rg, idx) => { rg.position.y = (idx - 2) * 0.48 + sin(t * 2.2 + idx * 0.8) * 0.06; });
+    cursor.position.set((idxFloat - 2) * 1.38, (idxFloat - 2) * 0.56, (idxFloat - 2) * -0.82 + 0.16);
+    cursor.scale.setScalar(0.88 + b * 0.35 + lock * 0.18);
+    rungs.forEach((rg, idx) => { rg.position.y = (idx - 2) * 0.56 + sin(t * 2.2 + idx * 0.8) * 0.07; });
   };
 }
 
 // 2B · 3D Paraboloidal Dust-Sheet Echo Chamber
 function echoChamber(k: Kit): Drive {
   const host = grp(k.root);
-  host.rotation.set(0.24, -0.38, 0);
-  const coreFlash = k.halo(host, 1.8, 'vec3(1.0, 0.96, 0.86)', 1.7);
+  host.rotation.set(0.22, -0.36, 0);
+  k.dial(host, 2.86, -1.35, 160);
+  const coreFlash = k.halo(host, 2.45, 'vec3(1.0, 0.96, 0.86)', 1.9);
+  const cone = k.mesh(host, new THREE.ConeGeometry(2.35, 3.6, 48, 1, true), k.shader(`
+    gl_FragColor = vec4(mix(h, m, 0.35), (0.08 + 0.24 * rim) * (1.0 - st.y * 0.75));
+  `));
+  cone.rotation.x = -PI * 0.5;
+  cone.position.z = 0.2;
   const sheets: THREE.Mesh[] = [];
   for (let i = 0; i < 3; i++) {
-    const z = -1.2 + i * 1.25;
-    const m = k.mesh(host, new THREE.PlaneGeometry(4.4, 3.0), k.shader(`
-      vec2 q = (st - 0.5) * vec2(4.4, 3.0);
+    const z = -1.25 + i * 1.28;
+    const m = k.mesh(host, new THREE.PlaneGeometry(5.4, 3.8), k.shader(`
+      vec2 q = (st - 0.5) * vec2(5.4, 3.8);
       float r = length(q);
-      float rewind = clamp(0.15 + abs(a) * 2.4 + (1.0 - lock) * 0.85, 0.08, 2.1);
-      float echoR = rewind * ${(0.65 + i * 0.38).toFixed(2)};
-      float ringHit = exp(-abs(r - echoR) * (10.0 + lock * 14.0));
-      float dust = noise3(vec3(q * 1.4, ${(i * 3.1).toFixed(1)} + time * 0.08));
-      float env = (1.0 - smoothstep(1.3, 2.1, r)) * (1.0 - smoothstep(0.95, 1.48, abs(q.y)));
-      vec3 col = mix(h, m, ${i === 1 ? '0.55' : '0.18'}) * (0.25 + 1.45 * ringHit) * (0.55 + 0.65 * dust);
-      gl_FragColor = vec4(col, env * (0.06 * dust + ringHit * 0.88));
+      float rewind = clamp(0.45 + abs(a) * 2.2 + (1.0 - lock) * 0.95, 0.35, 2.3);
+      float echoR = rewind * ${(0.72 + i * 0.42).toFixed(2)};
+      float ringHit = exp(-abs(r - echoR) * (6.5 + lock * 9.0));
+      float dust = noise3(vec3(q * 1.2, ${(i * 3.1).toFixed(1)} + time * 0.08));
+      float env = (1.0 - smoothstep(1.8, 2.65, r)) * (1.0 - smoothstep(1.3, 1.88, abs(q.y)));
+      vec3 col = mix(h, m, ${i === 1 ? '0.58' : i === 2 ? '0.32' : '0.12'}) * (0.45 + 1.85 * ringHit) * (0.65 + 0.65 * dust);
+      gl_FragColor = vec4(col, env * (0.14 * dust + ringHit * 0.95));
     `));
     m.position.z = z;
     sheets.push(m);
   }
   return (t, _a, b, lock) => {
-    host.rotation.y = -0.38 + sin(t * 0.22) * 0.08;
+    host.rotation.y = -0.36 + sin(t * 0.22) * 0.08;
     sheets.forEach((s, idx) => { s.rotation.x = b * 0.75 * (idx - 1); });
-    coreFlash.scale.setScalar(0.55 + lock * 2.4 + sin(t * 3.0) * 0.08);
+    coreFlash.scale.setScalar(1.35 + lock * 1.85 + sin(t * 3.0) * 0.08);
   };
 }
 
 // 2C · 3D Volumetric Remnant Blast Filament Shell
 function remnantShell(k: Kit): Drive {
   const host = grp(k.root);
-  const shell = k.mesh(host, new THREE.IcosahedronGeometry(2.05, 4), k.shader(`
-    float n1 = noise3(local * 2.4 + time * 0.14);
-    float fil = exp(-abs(n1 - 0.5) * 18.0);
-    vec3 col = mix(vec3(1.0, 0.38, 0.24), mix(h, m, 0.5), n1);
-    gl_FragColor = vec4(col * (0.4 + 1.2 * fil), (0.06 + 0.65 * fil) * (0.35 + 0.65 * rim));
+  k.dial(host, 2.75, 0, 160);
+  const shell = k.mesh(host, new THREE.IcosahedronGeometry(2.25, 4), k.shader(`
+    float n1 = noise3(local * 2.1 + time * 0.14);
+    float fil = exp(-abs(n1 - 0.5) * 14.0);
+    vec3 col = mix(vec3(1.0, 0.36, 0.24), mix(h, m, 0.62), n1);
+    gl_FragColor = vec4(col * (0.55 + 1.65 * fil), (0.12 + 0.85 * fil) * (0.4 + 0.6 * rim));
   `));
-  const pulsar = k.halo(host, 1.15, 'mint()', 1.6);
+  const synch = k.mesh(host, new THREE.SphereGeometry(1.45, 36, 28), k.shader(`
+    float n2 = noise3(local * 3.2 - time * 0.18);
+    gl_FragColor = vec4(mix(vec3(0.32, 0.84, 1.0), m, 0.5), (0.12 + 0.42 * n2) * (0.45 + 0.55 * face));
+  `));
+  const pulsar = k.halo(host, 1.65, 'mint()', 1.9);
   const rays: number[] = [];
-  for (let i = 0; i < 64; i++) {
+  for (let i = 0; i < 84; i++) {
     const th = k.rand() * TAU, ph = Math.acos(2 * k.rand() - 1);
     const dx = Math.sin(ph) * cos(th), dy = cos(ph), dz = Math.sin(ph) * sin(th);
-    rays.push(0, 0, 0, dx * 2.2, dy * 2.2, dz * 2.2);
+    rays.push(0, 0, 0, dx * 2.45, dy * 2.45, dz * 2.45);
   }
   const web = attach(host, new THREE.LineSegments(
     new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(rays, 3)),
-    new THREE.LineBasicMaterial({ ...additive, color: 0xf4bd78, opacity: 0.42 })
+    new THREE.LineBasicMaterial({ ...additive, color: 0xffc87e, opacity: 0.58 })
   ));
   return (t, a, b, lock) => {
-    const rad = Math.max(0.22, 1.08 - lock * 0.72 + abs(a) * 0.48);
-    shell.scale.setScalar(rad);
-    shell.rotation.y = t * 0.16 + b * 1.6;
-    web.scale.setScalar(rad);
-    web.rotation.y = shell.rotation.y;
-    pulsar.scale.setScalar(0.55 + lock * 1.65);
+    const rad = Math.max(0.76, 1.24 - lock * 0.38 + abs(a) * 0.44);
+    shell.scale.setScalar(rad); shell.rotation.y = t * 0.16 + b * 1.6;
+    synch.scale.setScalar(rad * 0.92); synch.rotation.y = -t * 0.22;
+    web.scale.setScalar(rad); web.rotation.y = shell.rotation.y;
+    pulsar.scale.setScalar(1.05 + lock * 1.45);
   };
 }
 
 // 3B · 3D Closed 93-BLY Celestial Enclosure Sphere
 function enclosureSphere(k: Kit): Drive {
   const host = grp(k.root);
+  const eq = grp(host); eq.rotation.x = PI * 0.5; k.dial(eq, 2.66, 0, 180);
   k.mesh(host, new THREE.SphereGeometry(2.35, 48, 36), k.shader(`
     vec3 dir = normalize(local);
     float mer = exp(-abs(fract(atan(dir.z, dir.x) / 0.5236) - 0.5) * 42.0);
@@ -263,85 +280,82 @@ function enclosureSphere(k: Kit): Drive {
   const seam = ring(host, 2.43, 0.015, k.shader(`gl_FragColor = vec4(vec3(1.0), 0.2 + 0.8 * lock);`));
   seam.rotation.y = PI * 0.5;
   return (t, a, b) => {
-    host.rotation.y = t * 0.12;
-    patchA.rotation.y = -a * 0.85;
-    patchB.rotation.y = a * 0.85;
-    patchB.rotation.z = b * 0.95;
+    host.rotation.y = t * 0.12; patchA.rotation.y = -a * 0.85; patchB.rotation.y = a * 0.85; patchB.rotation.z = b * 0.95;
   };
 }
 
 // 3C · 3D Floating Dual-Glass Tile Comparator
 function dualTileComparator(k: Kit): Drive {
   const host = grp(k.root);
-  host.rotation.set(0.2, -0.45, 0);
-  const tileGeo = new THREE.PlaneGeometry(2.6, 2.0);
+  host.rotation.set(0.2, -0.42, 0);
+  k.dial(host, 2.86, -1.2, 144);
+  const tileGeo = new THREE.PlaneGeometry(3.25, 2.45);
   const makeTile = (colExpr: string) => k.mesh(host, tileGeo, k.shader(`
     vec2 q = st * 2.0 - 1.0;
-    float edge = smoothstep(0.93, 0.99, max(abs(q.x), abs(q.y)));
-    float g = exp(-sq(length(q - vec2(-0.4, 0.3))) * 26.0) + exp(-sq(length(q - vec2(0.35, -0.25))) * 26.0) + exp(-sq(length(q)) * 24.0);
-    gl_FragColor = vec4(${colExpr}, 0.08 + edge * 0.5 + g * 1.15);
+    float edge = smoothstep(0.92, 0.99, max(abs(q.x), abs(q.y)));
+    float grid = (exp(-abs(fract(st.x * 6.0) - 0.5) * 44.0) + exp(-abs(fract(st.y * 6.0) - 0.5) * 44.0)) * 0.18;
+    float g = exp(-sq(length(q - vec2(-0.4, 0.3))) * 18.0) + exp(-sq(length(q - vec2(0.35, -0.25))) * 18.0) + exp(-sq(length(q)) * 16.0);
+    gl_FragColor = vec4(${colExpr}, 0.12 + grid + edge * 0.72 + g * 1.45);
   `));
-  const tileL = makeTile('vec3(0.35, 0.84, 1.0)');
-  const tileR = makeTile('vec3(1.0, 0.68, 0.28)');
-  tileL.position.z = -0.9;
-  tileR.position.z = 0.9;
-  const knots: [number, number][] = [[-0.52, 0.3], [0.46, -0.25], [0, 0], [-0.4, -0.36], [0.38, 0.34]];
+  const tileL = makeTile('vec3(0.38, 0.86, 1.0)');
+  const tileR = makeTile('vec3(1.0, 0.70, 0.30)');
+  tileL.position.z = -1.0;
+  tileR.position.z = 1.0;
+  const knots: [number, number][] = [[-0.65, 0.36], [0.56, -0.3], [0, 0], [-0.48, -0.42], [0.46, 0.4]];
   const threadGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(knots.length * 6), 3));
-  const threadMat = new THREE.LineBasicMaterial({ ...additive, color: 0xf4c77e, opacity: 0.72 });
+  const threadMat = new THREE.LineBasicMaterial({ ...additive, color: 0xffd288, opacity: 0.88 });
   attach(host, new THREE.LineSegments(threadGeo, threadMat));
   const pos = threadGeo.attributes.position;
   return (t, a, b, lock) => {
-    host.rotation.y = -0.45 + sin(t * 0.25) * 0.1;
+    host.rotation.y = -0.42 + sin(t * 0.25) * 0.1;
     tileR.position.x = a * 1.5;
     tileR.rotation.z = b * 0.75;
     const cR = cos(tileR.rotation.z), sR = sin(tileR.rotation.z);
     knots.forEach(([kx, ky], i) => {
-      pos.setXYZ(i * 2, kx, ky, -0.9);
-      pos.setXYZ(i * 2 + 1, kx * cR - ky * sR + tileR.position.x, kx * sR + ky * cR, 0.9);
+      pos.setXYZ(i * 2, kx, ky, -1.0);
+      pos.setXYZ(i * 2 + 1, kx * cR - ky * sR + tileR.position.x, kx * sR + ky * cR, 1.0);
     });
     pos.needsUpdate = true;
-    threadMat.color.setHex(lock > 0.75 ? 0x8be9c0 : 0xf4c77e);
+    threadMat.color.setHex(lock > 0.75 ? 0x8be9c0 : 0xffd288);
   };
 }
 
 // 4B · 3D Multi-Layer Depth-Peeling Microscope
 function depthMicroscope(k: Kit): Drive {
   const host = grp(k.root);
-  host.rotation.set(0.32, -0.34, 0);
-  // 3 stacked spectral strata: Optical Dust -> Infrared Protostars -> X-Ray Jet Core
-  const opt = k.mesh(host, new THREE.PlaneGeometry(3.4, 2.4), k.shader(`
+  host.rotation.set(0.28, -0.36, 0);
+  const opt = k.mesh(host, new THREE.PlaneGeometry(4.2, 2.95), k.shader(`
     vec2 q = st * 2.0 - 1.0; float n1 = noise3(vec3(q * 2.2, time * 0.1));
-    float env = 1.0 - smoothstep(0.65, 0.98, max(abs(q.x), abs(q.y)));
-    gl_FragColor = vec4(vec3(0.45, 0.68, 1.0), env * (0.1 + 0.36 * n1));
+    float edge = smoothstep(0.94, 0.99, max(abs(q.x), abs(q.y)));
+    float env = 1.0 - smoothstep(0.75, 0.99, max(abs(q.x), abs(q.y)));
+    gl_FragColor = vec4(vec3(0.45, 0.74, 1.0), env * (0.16 + 0.56 * n1) + edge * 0.6);
   `));
-  opt.position.z = 0.85;
-  const ir = k.mesh(host, new THREE.PlaneGeometry(3.4, 2.4), k.shader(`
+  opt.position.z = 1.05;
+  const ir = k.mesh(host, new THREE.PlaneGeometry(4.2, 2.95), k.shader(`
     vec2 q = st * 2.0 - 1.0;
-    float c = exp(-sq(length(q - vec2(-0.22, 0.14))) * 22.0) + exp(-sq(length(q - vec2(0.28, -0.18))) * 20.0);
-    float env = 1.0 - smoothstep(0.68, 0.98, max(abs(q.x), abs(q.y)));
-    gl_FragColor = vec4(vec3(1.0, 0.56, 0.22), env * (0.06 + c * 0.9));
+    float edge = smoothstep(0.94, 0.99, max(abs(q.x), abs(q.y)));
+    float c = exp(-sq(length(q - vec2(-0.26, 0.16))) * 15.0) + exp(-sq(length(q - vec2(0.3, -0.2))) * 14.0);
+    gl_FragColor = vec4(vec3(1.0, 0.6, 0.24), 0.1 + c * 1.25 + edge * 0.6);
   `));
   ir.position.z = 0;
-  const xray = k.mesh(host, new THREE.PlaneGeometry(3.4, 2.4), k.shader(`
+  const xray = k.mesh(host, new THREE.PlaneGeometry(4.2, 2.95), k.shader(`
     vec2 q = st * 2.0 - 1.0;
-    float jet = exp(-abs(q.y - q.x * 0.38) * 32.0) * exp(-abs(q.x) * 1.4);
-    float core = exp(-sq(length(q)) * 28.0);
-    gl_FragColor = vec4(m, 0.05 + (jet * 0.85 + core * 1.2) * (0.45 + 0.75 * lock));
+    float edge = smoothstep(0.94, 0.99, max(abs(q.x), abs(q.y)));
+    float jet = exp(-abs(q.y - q.x * 0.38) * 26.0) * exp(-abs(q.x) * 1.2);
+    float core = exp(-sq(length(q)) * 22.0);
+    gl_FragColor = vec4(m, 0.1 + edge * 0.55 + (jet * 1.15 + core * 1.55) * (0.55 + 0.75 * lock));
   `));
-  xray.position.z = -0.85;
-  // Floating Zeiss glass loupe ring + focus cone
-  const loupe = grp(host, 0, 0, 1.75);
-  k.dial(loupe, 0.92, 0, 96);
-  k.mesh(loupe, new THREE.CircleGeometry(0.88, 48), k.glass);
-  const cone = k.mesh(loupe, new THREE.ConeGeometry(0.88, 2.4, 36, 1, true), k.shader(`
-    gl_FragColor = vec4(mix(h, m, lock), (0.06 + 0.22 * rim) * (1.0 - st.y * 0.7));
+  xray.position.z = -1.05;
+  const loupe = grp(host, 0, 0, 2.0);
+  k.dial(loupe, 1.08, 0, 120);
+  k.mesh(loupe, new THREE.CircleGeometry(1.04, 48), k.glass);
+  const cone = k.mesh(loupe, new THREE.ConeGeometry(1.04, 2.9, 36, 1, true), k.shader(`
+    gl_FragColor = vec4(mix(h, m, lock), (0.09 + 0.3 * rim) * (1.0 - st.y * 0.7));
   `));
   cone.rotation.x = -PI * 0.5;
-  cone.position.z = -1.2;
+  cone.position.z = -1.45;
   return (t, a, b) => {
-    host.rotation.y = -0.34 + sin(t * 0.24) * 0.08;
-    loupe.position.z = 1.65 + a * 1.25;
-    loupe.position.x = b * 1.1;
+    host.rotation.y = -0.36 + sin(t * 0.24) * 0.08; loupe.position.z = 1.9 + a * 1.25; loupe.position.x = b * 1.15;
   };
 }
 
@@ -358,9 +372,11 @@ function pillarTomograph(k: Kit): Drive {
     gl_FragColor = vec4(col, (0.14 + 0.34 * n1 + 0.65 * sliceHit) * (0.4 + 0.6 * rim));
   `, false, 'float d = noise3(p * 1.8) * 0.26; p.xz += normalize(p.xz + 0.001) * d;'));
   const scanRing = grp(host);
-  k.dial(scanRing, 1.48, 0, 120);
+  k.dial(scanRing, 1.54, 0, 120);
   scanRing.rotation.x = PI * 0.5;
-  const protostar = k.halo(host, 0.85, 'mint()', 1.6);
+  const topCap = grp(host, 0, 2.1, 0); topCap.rotation.x = PI * 0.5; k.dial(topCap, 0.95, 0, 72);
+  const botCap = grp(host, 0, -2.1, 0); botCap.rotation.x = PI * 0.5; k.dial(botCap, 1.42, 0, 96);
+  const protostar = k.halo(host, 1.05, 'mint()', 1.85);
   protostar.position.set(0.08, 0.2, 0.12);
   return (t, a, _b, lock) => {
     pillar.rotation.y = t * 0.14;
@@ -425,13 +441,9 @@ function parallaxTunnel(k: Kit): Drive {
   ));
   return (t, a, b, lock) => {
     const ph = t * 1.1 + a * TAU;
-    loopStars.forEach((s) => {
-      s.node.position.set(s.x + cos(ph) * s.amp, s.y + sin(ph * 2) * s.amp * 0.52, s.z);
-    });
+    loopStars.forEach((s) => s.node.position.set(s.x + cos(ph) * s.amp, s.y + sin(ph * 2) * s.amp * 0.52, s.z));
     const rf = (t * 0.16 + b + 0.5) % 1;
-    rogue.position.set(-1.9 + rf * 3.8, -1.0 + rf * 2.1, 0.8 - rf * 2.0);
-    rogue.scale.setScalar(0.5 + lock * 0.55);
-    trackLine.rotation.z = b * 0.2;
+    rogue.position.set(-1.9 + rf * 3.8, -1.0 + rf * 2.1, 0.8 - rf * 2.0); rogue.scale.setScalar(0.5 + lock * 0.55); trackLine.rotation.z = b * 0.2;
   };
 }
 
@@ -473,14 +485,11 @@ export function createHorizonSurvey3DConcept(
     dispose() {
       const res = new Set<THREE.BufferGeometry | THREE.Material>();
       k.root.traverse((o) => {
-        if (o instanceof THREE.Mesh || o instanceof THREE.Points || o instanceof THREE.Line) {
-          res.add(o.geometry);
-          if (Array.isArray(o.material)) o.material.forEach((m) => res.add(m));
-          else res.add(o.material);
-        }
+        if (!(o instanceof THREE.Mesh || o instanceof THREE.Points || o instanceof THREE.Line)) return;
+        res.add(o.geometry);
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => res.add(m));
       });
-      res.forEach((r) => r.dispose());
-      k.root.clear();
+      res.forEach((r) => r.dispose()); k.root.clear();
     },
   };
 }

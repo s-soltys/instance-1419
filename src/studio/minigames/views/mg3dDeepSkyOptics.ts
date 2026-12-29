@@ -114,32 +114,34 @@ type Kit = ReturnType<typeof buildKit>;
 // 1B · 3D Parallax Constellation Depth Cube
 function constellationCube(k: Kit): Drive {
   const pivot = grp(k.root);
-  const s = 1.95;
+  const s = 1.98;
   const boxEdges = new THREE.EdgesGeometry(new THREE.BoxGeometry(s * 2, s * 2, s * 2));
-  attach(pivot, new THREE.LineSegments(boxEdges, new THREE.LineBasicMaterial({ ...additive, color: 0x8cc9ee, opacity: 0.36 })));
-  k.dial(pivot, 2.75, 0, 144);
+  attach(pivot, new THREE.LineSegments(boxEdges, new THREE.LineBasicMaterial({ ...additive, color: 0x9cd8ff, opacity: 0.62 })));
+  k.mesh(pivot, new THREE.BoxGeometry(s * 1.98, s * 1.98, s * 1.98), k.glass);
+  k.dial(pivot, 2.78, 0, 144);
+  const eq = grp(pivot); eq.rotation.x = PI * 0.5; k.dial(eq, 2.62, 0, 120);
+  const neb = k.starHalo(pivot, 4.4, 'mix(vec3(0.32, 0.58, 0.96), accent(), 0.45)', 0.55);
+  neb.position.z = -0.35;
   const asterism: [number, number, number][] = [
-    [-1.15, 0.65, -0.9], [-0.45, 0.92, 0.7], [0.22, 0.42, -0.45],
-    [0.98, 0.78, 0.85], [0.76, -0.36, -0.75], [-0.08, -0.68, 0.55], [-0.92, -0.42, 0.15],
+    [-1.18, 0.68, -0.85], [-0.45, 0.96, 0.72], [0.22, 0.44, -0.45],
+    [1.02, 0.80, 0.85], [0.78, -0.38, -0.75], [-0.08, -0.72, 0.55], [-0.95, -0.44, 0.18],
   ];
   const linePts: number[] = [];
   for (let i = 0; i < asterism.length; i++) {
     const p1 = asterism[i], p2 = asterism[(i + 1) % asterism.length];
     linePts.push(...p1, ...p2);
-    const node = k.starHalo(pivot, 0.62, 'mix(accent(), mint(), lock)', 1.35);
-    node.position.set(...p1);
+    k.starHalo(pivot, 0.88, 'mix(accent(), mint(), lock)', 1.75).position.set(...p1);
   }
-  const edgeMat = new THREE.LineBasicMaterial({ ...additive, color: 0xf4c77e, opacity: 0.4 });
+  const edgeMat = new THREE.LineBasicMaterial({ ...additive, color: 0xf4c77e, opacity: 0.72 });
   attach(pivot, new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(linePts, 3)), edgeMat));
-  // 28 decoy depth stars that drift off alignment until viewing angle locks
   const decoys: number[] = [];
-  for (let i = 0; i < 28; i++) decoys.push((k.rand() - 0.5) * 3.4, (k.rand() - 0.5) * 3.4, (k.rand() - 0.5) * 3.4);
-  k.points(pivot, decoys, 46, 'vec3(0.56, 0.78, 0.98)');
+  for (let i = 0; i < 48; i++) decoys.push((k.rand() - 0.5) * 3.6, (k.rand() - 0.5) * 3.6, (k.rand() - 0.5) * 3.6);
+  k.points(pivot, decoys, 62, 'mix(vec3(0.58, 0.84, 1.0), accent(), f * 0.45)');
   return (t, a, b, lock) => {
     pivot.rotation.y = a * 2.1 + sin(t * 0.25) * 0.04;
     pivot.rotation.x = b * 1.65;
-    edgeMat.opacity = 0.22 + lock * 0.78;
-    edgeMat.color.setHex(lock > 0.72 ? 0x8be9c0 : 0xf4c77e);
+    edgeMat.opacity = 0.48 + lock * 0.52;
+    edgeMat.color.setHex(lock > 0.72 ? 0x8be9c0 : 0xffd288);
   };
 }
 
@@ -176,46 +178,45 @@ function armillaryGlobe(k: Kit): Drive {
 // 2B · 3D Stacked Glass Epoch Plates (Time-Slice)
 function epochPlates(k: Kit): Drive {
   const host = grp(k.root);
-  host.rotation.set(0.26, -0.46, 0);
-  const zs = [-2.1, -0.7, 0.7, 2.1];
+  host.rotation.set(0.24, -0.44, 0);
+  k.dial(host, 2.85, -2.25, 144);
+  const zs = [-2.0, -0.68, 0.68, 2.0];
   const plateMat = k.shader(`
-    vec2 edge = abs(st - 0.5);
-    float border = smoothstep(0.465, 0.495, max(edge.x, edge.y));
-    float grid = (exp(-abs(fract(st.x * 8.0) - 0.5) * 48.0) + exp(-abs(fract(st.y * 8.0) - 0.5) * 48.0)) * 0.14;
-    gl_FragColor = vec4(mix(h, vec3(0.55, 0.85, 1.0), 0.55), 0.045 + grid + border * 0.52);
+    vec2 edge = abs(st - 0.5), q = st * 2.0 - 1.0;
+    float border = smoothstep(0.455, 0.495, max(edge.x, edge.y));
+    float grid = (exp(-abs(fract(st.x * 8.0) - 0.5) * 44.0) + exp(-abs(fract(st.y * 8.0) - 0.5) * 44.0)) * 0.22;
+    float neb = exp(-sq(length(q - vec2(-0.18, 0.1))) * 3.6) * 0.24 + exp(-sq(length(q + vec2(0.28, 0.18))) * 5.2) * 0.2;
+    vec3 col = mix(vec3(0.48, 0.84, 1.0), h, 0.42);
+    gl_FragColor = vec4(col, 0.09 + grid + neb + border * 0.78);
   `);
   zs.forEach((z, idx) => {
-    const p = k.mesh(host, new THREE.PlaneGeometry(3.1, 2.2), plateMat);
-    p.position.z = z;
+    k.mesh(host, new THREE.PlaneGeometry(3.5, 2.48), plateMat).position.z = z;
     if (idx < 3) {
       const s = idx / 3;
-      const sx = -1.0 + s * 1.9;
-      const sy = -0.35 + s * 0.65 - (s - 0.35) * (s - 0.35) * 0.8;
-      k.starHalo(host, 0.44, 'accent()', 1.2).position.set(sx, sy, z);
+      const sx = -1.1 + s * 2.1;
+      const sy = -0.35 + s * 0.68 - (s - 0.35) * (s - 0.35) * 0.85;
+      k.starHalo(host, 0.68, 'accent()', 1.65).position.set(sx, sy, z);
     }
   });
-  // Pulsing future t+1 bullseye gate
-  const gate = ring(host, 0.24, 0.02, k.shader(`gl_FragColor = vec4(m, 0.65 + 0.35 * sin(time * 4.5));`));
-  gate.position.set(0.9, -0.04, 2.1);
-
+  const gate = ring(host, 0.32, 0.026, k.shader(`gl_FragColor = vec4(m, 0.75 + 0.25 * sin(time * 4.5));`));
+  gate.position.set(1.0, -0.04, 2.0);
   const steps = 90;
   const ribbonGeo = new THREE.PlaneGeometry(1, 1, steps, 1);
   const ribbon = k.mesh(host, ribbonGeo, k.shader(`
     float d = abs(st.y - 0.5);
-    gl_FragColor = vec4(mix(h, m, lock), (0.35 * exp(-7.0 * d) + 1.3 * exp(-34.0 * d)) * (0.7 + 0.4 * lock));
+    gl_FragColor = vec4(mix(h, m, lock), (0.48 * exp(-6.0 * d) + 1.65 * exp(-28.0 * d)) * (0.85 + 0.35 * lock));
   `));
   ribbon.frustumCulled = false;
   const pos = ribbonGeo.attributes.position;
-
   return (t, a, b) => {
-    host.rotation.y = -0.46 + sin(t * 0.3) * 0.08;
+    host.rotation.y = -0.44 + sin(t * 0.3) * 0.08;
     for (let i = 0; i <= steps; i++) {
       const s = i / steps;
-      const x = -1.0 + s * (1.9 + b * 0.9);
-      const y = -0.35 + s * 0.65 - (s - 0.35) * (s - 0.35) * (0.8 + a * 1.3);
-      const z = -2.1 + s * 4.2;
-      pos.setXYZ(i, x, y + 0.06, z);
-      pos.setXYZ(i + steps + 1, x, y - 0.06, z);
+      const x = -1.1 + s * (2.1 + b * 0.9);
+      const y = -0.35 + s * 0.68 - (s - 0.35) * (s - 0.35) * (0.85 + a * 1.3);
+      const z = -2.0 + s * 4.0;
+      pos.setXYZ(i, x, y + 0.1, z);
+      pos.setXYZ(i + steps + 1, x, y - 0.1, z);
     }
     pos.needsUpdate = true;
   };
@@ -224,35 +225,35 @@ function epochPlates(k: Kit): Drive {
 // 2C · 3D Proper-Motion Curvature Ribbon Field
 function curvatureField(k: Kit): Drive {
   const host = grp(k.root);
-  for (let i = 0; i < 6; i++) {
+  k.dial(host, 2.82, -0.75, 160);
+  for (let i = 0; i < 8; i++) {
     const pts: THREE.Vector3[] = [];
-    const y0 = (i - 2.5) * 0.65;
-    const z0 = (k.rand() - 0.5) * 2.4;
-    for (let j = 0; j <= 32; j++) {
-      const s = j / 32;
-      pts.push(new THREE.Vector3(-3.0 + s * 6.0, y0 + sin(s * 2.2 + i) * 0.25, z0));
+    const y0 = (i - 3.5) * 0.56;
+    const z0 = (k.rand() - 0.5) * 2.2;
+    for (let j = 0; j <= 36; j++) {
+      const s = j / 36;
+      pts.push(new THREE.Vector3(-3.2 + s * 6.4, y0 + sin(s * 2.4 + i) * 0.32, z0));
     }
     attach(host, new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
-      new THREE.LineBasicMaterial({ ...additive, color: 0x6ca8d8, opacity: 0.32 })));
+      new THREE.LineBasicMaterial({ ...additive, color: 0x76b8ec, opacity: 0.54 })));
   }
   const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-2.8, -0.9, -0.6), new THREE.Vector3(-0.8, 0.25, 0.1),
-    new THREE.Vector3(1.1, 0.62, 0.35), new THREE.Vector3(2.4, 0.18, 0.55),
+    new THREE.Vector3(-3.0, -1.0, -0.5), new THREE.Vector3(-0.85, 0.3, 0.1),
+    new THREE.Vector3(1.15, 0.72, 0.35), new THREE.Vector3(2.65, 0.22, 0.55),
   ]);
-  attach(host, new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(72)),
-    new THREE.LineBasicMaterial({ ...additive, color: 0xffc672, opacity: 0.85 })));
-  const rover = k.starHalo(host, 0.65, 'accent()', 1.45);
-  const cone = k.mesh(host, new THREE.ConeGeometry(0.68, 2.6, 36, 1, true), k.shader(`
-    float scan = 0.5 + 0.5 * sin(st.y * 42.0 - time * 5.0);
-    gl_FragColor = vec4(mix(h, m, lock), (0.08 + 0.26 * rim + 0.14 * scan) * (1.0 - st.y));
+  k.mesh(host, new THREE.TubeGeometry(curve, 64, 0.036, 8, false), k.shader(`
+    float flow = 0.65 + 0.35 * sin(st.x * 26.0 - time * 4.5);
+    gl_FragColor = vec4(mix(h, m, lock * 0.5), (0.65 + 0.35 * rim) * flow);
+  `));
+  const rover = k.starHalo(host, 1.05, 'accent()', 1.85);
+  const cone = k.mesh(host, new THREE.ConeGeometry(0.95, 3.1, 40, 1, true), k.shader(`
+    float scan = 0.55 + 0.45 * sin(st.y * 42.0 - time * 5.0);
+    gl_FragColor = vec4(mix(h, m, lock), (0.14 + 0.42 * rim + 0.22 * scan) * (1.0 - st.y * 0.85));
   `));
   cone.rotation.z = PI * 0.5;
   return (t, a, b, lock) => {
-    const s = (t * 0.16) % 1;
-    curve.getPoint(s, rover.position);
-    cone.position.set(1.5 + a * 1.4, 0.24 + b * 1.4, 0.45);
-    cone.rotation.y = a * 0.7;
-    cone.scale.setScalar(0.85 + lock * 0.25);
+    const s = (t * 0.16) % 1; curve.getPoint(s, rover.position);
+    cone.position.set(1.35 + a * 1.4, 0.24 + b * 1.4, 0.45); cone.rotation.y = a * 0.7; cone.scale.setScalar(0.92 + lock * 0.26);
   };
 }
 
@@ -290,10 +291,7 @@ function radioDishArray(k: Kit): Drive {
   beacon.position.set(0, 0, 1.25);
   return (t, a, b, lock) => {
     host.rotation.z = t * 0.08;
-    dishes.forEach((d, idx) => {
-      d.rotation.x = 0.52 + b * 0.95;
-      d.rotation.z = a * 1.2 * (idx % 2 === 0 ? 1 : -1);
-    });
+    dishes.forEach((d, idx) => { d.rotation.x = 0.52 + b * 0.95; d.rotation.z = a * 1.2 * (idx % 2 === 0 ? 1 : -1); });
     beacon.scale.setScalar(0.65 + lock * 0.75);
   };
 }
@@ -322,37 +320,36 @@ function phaseHemisphere(k: Kit): Drive {
 // 4B · 3D Volumetric Star Corona & Floating Occulter
 function solarCoronagraph(k: Kit): Drive {
   const host = grp(k.root);
-  k.dial(host, 2.75, 0.35, 180);
-  // Blazing corona plasma backdrop (dims smoothly as occulter locks!)
-  const corona = k.mesh(host, new THREE.PlaneGeometry(5.6, 5.6), k.shader(`
+  k.dial(host, 2.82, 0.35, 180);
+  const corona = k.mesh(host, new THREE.PlaneGeometry(6.4, 6.4), k.shader(`
     vec2 q = st - 0.5; float r = length(q), ang = atan(q.y, q.x);
-    float rays = 0.55 + 0.45 * sin(ang * 14.0 + time * 1.6) * cos(ang * 7.0 - time * 1.1);
-    float spikes = exp(-abs(q.x) * 140.0 - r * 5.0) + exp(-abs(q.y) * 140.0 - r * 5.0);
-    float glare = mix(1.35, 0.24, lock);
-    float env = 1.0 - smoothstep(0.32, 0.5, r);
-    vec3 col = mix(h, vec3(1.0, 0.95, 0.84), exp(-r * 8.0));
-    gl_FragColor = vec4(col, env * glare * (exp(-r * 7.5) * (0.85 + 0.5 * rays) + 0.65 * spikes));
+    float rays = 0.58 + 0.42 * sin(ang * 14.0 + time * 1.6) * cos(ang * 7.0 - time * 1.1);
+    float streamers = pow(max(0.0, 0.5 + 0.5 * cos(ang * 6.0 - r * 5.0 + time * 0.5)), 2.5);
+    float spikes = exp(-abs(q.x) * 120.0 - r * 4.0) + exp(-abs(q.y) * 120.0 - r * 4.0);
+    float diamond = exp(-abs(r - 0.105) * 42.0) * (0.95 + 0.45 * sin(ang * 3.0 + time));
+    float glare = mix(2.1, 0.92, lock);
+    float env = 1.0 - smoothstep(0.34, 0.5, r);
+    vec3 col = mix(h, vec3(1.0, 0.96, 0.86), exp(-r * 6.5) + diamond * 0.65);
+    gl_FragColor = vec4(col, env * glare * (exp(-r * 4.6) * (0.95 + 0.75 * rays + 0.6 * streamers) + 0.8 * spikes + diamond));
   `));
   corona.position.z = -0.35;
-  // Floating obsidian Lyot occulter disk on 4 fine spider vanes
   const occ = grp(host, 0, 0, 0.45);
   k.mesh(occ, new THREE.CylinderGeometry(0.56, 0.56, 0.08, 48), k.obsidian).rotation.x = PI * 0.5;
-  ring(occ, 0.58, 0.016, k.brass);
-  const vaneGeo = new THREE.BoxGeometry(4.6, 0.014, 0.014);
+  ring(occ, 0.58, 0.022, k.brass);
+  const vaneGeo = new THREE.BoxGeometry(5.1, 0.018, 0.018);
   k.mesh(occ, vaneGeo, k.brass);
   k.mesh(occ, vaneGeo, k.brass).rotation.z = PI * 0.5;
-  // 3 faint orbiting exoplanets emerging once glare is masked
-  const planets = [0.95, 1.48, 1.98].map((r, i) => ({
-    r, speed: 0.45 - i * 0.11, phase: i * 2.1,
-    halo: k.starHalo(host, 0.42, 'mint()', 1.4),
-  }));
+  const planets = [1.08, 1.62, 2.15].map((r, i) => {
+    ring(host, r, 0.008, k.shader(`gl_FragColor = vec4(m, 0.16 + 0.24 * lock);`)).position.z = -0.14;
+    return { r, speed: 0.45 - i * 0.11, phase: i * 2.1, halo: k.starHalo(host, 0.58, 'mint()', 1.85) };
+  });
   return (t, a, b, lock) => {
     occ.position.x = a * 2.1;
     occ.position.y = b * 2.1;
     planets.forEach((p) => {
       const ang = t * p.speed + p.phase;
-      p.halo.position.set(cos(ang) * p.r, sin(ang) * p.r * 0.85, -0.1);
-      p.halo.scale.setScalar(0.12 + lock * 0.45);
+      p.halo.position.set(cos(ang) * p.r, sin(ang) * p.r * 0.88, -0.1);
+      p.halo.scale.setScalar(0.32 + lock * 0.55);
     });
   };
 }
@@ -360,57 +357,64 @@ function solarCoronagraph(k: Kit): Drive {
 // 4C · 3D Tilted Fomalhaut Debris-Disk Belt
 function fomalhautBelt(k: Kit): Drive {
   const host = grp(k.root);
-  host.rotation.x = 0.62;
-  k.mesh(host, new THREE.SphereGeometry(0.42, 32, 24), k.obsidian);
-  ring(host, 0.48, 0.016, k.brass);
+  host.rotation.x = 0.58;
+  k.dial(host, 2.75, 0, 160);
+  k.starHalo(host, 2.15, 'accent()', 1.25).position.z = -0.18;
+  k.mesh(host, new THREE.SphereGeometry(0.46, 32, 24), k.obsidian);
+  ring(host, 0.52, 0.02, k.brass);
   const beltPts: number[] = [];
-  for (let i = 0; i < 2200; i++) {
+  for (let i = 0; i < 2400; i++) {
     const ang = k.rand() * TAU;
-    const rad = 1.65 + (k.rand() - 0.5) * 0.72;
-    beltPts.push(cos(ang) * rad, sin(ang) * rad, (k.rand() - 0.5) * 0.18);
+    const rad = 1.85 + (k.rand() - 0.5) * 0.82;
+    beltPts.push(cos(ang) * rad, sin(ang) * rad, (k.rand() - 0.5) * 0.22);
   }
-  k.points(host, beltPts, 34, 'mix(accent(), mint(), 0.25 + 0.55 * lock)');
-  k.mesh(host, new THREE.TorusGeometry(1.68, 0.22, 16, 128), k.shader(`
-    gl_FragColor = vec4(mix(h, m, 0.35), (0.06 + 0.22 * lock) * (0.5 + 0.5 * face));
+  k.points(host, beltPts, 46, 'mix(accent(), mint(), 0.28 + 0.55 * lock)');
+  k.mesh(host, new THREE.TorusGeometry(1.88, 0.28, 18, 128), k.shader(`
+    gl_FragColor = vec4(mix(h, m, 0.38), (0.14 + 0.3 * lock) * (0.55 + 0.45 * face));
   `));
-  const fomb = k.starHalo(host, 0.55, 'mint()', 1.5);
+  const fomb = k.starHalo(host, 0.82, 'mint()', 1.9);
   return (t, a, b, lock) => {
     host.rotation.z = t * 0.11 + a * 1.4;
-    host.rotation.x = 0.62 + b * 0.75;
+    host.rotation.x = 0.58 + b * 0.75;
     const ang = t * 0.35 + 1.2;
-    fomb.position.set(cos(ang) * 1.38, sin(ang) * 1.38, 0.08);
-    fomb.scale.setScalar(0.15 + lock * 0.58);
+    fomb.position.set(cos(ang) * 1.52, sin(ang) * 1.52, 0.1);
+    fomb.scale.setScalar(0.38 + lock * 0.65);
   };
 }
 
 // 5B · 3D Mechanical 12-Blade Shutter & Photon Rain
 function mechanicalShutter(k: Kit): Drive {
   const host = grp(k.root);
-  host.rotation.x = 0.48;
-  k.dial(host, 2.35, 0.4, 144);
-  // Collector plate resolving a spiral galaxy underneath
-  const plate = k.mesh(host, new THREE.CircleGeometry(2.15, 64), k.shader(`
+  host.rotation.x = 0.36;
+  k.dial(host, 2.55, 0.42, 160);
+  ring(host, 2.38, 0.045, k.brass).position.z = 0.42;
+  const plate = k.mesh(host, new THREE.CircleGeometry(2.26, 64), k.shader(`
     vec2 q = st * 2.0 - 1.0; float r = length(q), ang = atan(q.y, q.x);
-    float arm = exp(-sq(sin(ang * 2.0 - r * 7.5)) * 12.0) * exp(-r * 2.4);
-    float ray = exp(-abs(q.y - q.x * 0.65 - 0.18) * 120.0) * (1.0 - lock);
-    vec3 gal = mix(h, vec3(0.75, 0.92, 1.0), r) * arm * (0.4 + 1.2 * lock);
-    gl_FragColor = vec4(gal + vec3(1.0, 0.25, 0.36) * ray * 0.95, 0.85 * (1.0 - smoothstep(0.82, 1.0, r)));
+    float arm = exp(-sq(sin(ang * 2.0 - r * 7.5)) * 9.0) * exp(-r * 2.0) + 0.7 * exp(-r * 6.5);
+    float ray = exp(-abs(q.y - q.x * 0.65 - 0.18) * 110.0) * (1.0 - lock);
+    vec3 gal = mix(vec3(1.0, 0.86, 0.58), vec3(0.45, 0.88, 1.0), r) * arm * (1.05 + 1.35 * lock);
+    gl_FragColor = vec4(gal + vec3(1.0, 0.25, 0.36) * ray * 1.1, 0.96 * (1.0 - smoothstep(0.84, 1.0, r)));
   `));
-  plate.position.z = -0.55;
-  // 12 beveled shutter iris leaves
-  const leafGeo = new THREE.BoxGeometry(1.18, 0.46, 0.04);
-  leafGeo.translate(0.54, 0, 0);
+  plate.position.z = -0.48;
+  const bladeMat = k.shader(`
+    vec2 edge = abs(st - 0.5);
+    float bevel = smoothstep(0.38, 0.49, max(edge.x, edge.y));
+    float spec = pow(abs(dot(n, normalize(vec3(-0.4, 0.55, 0.7)))), 10.0);
+    gl_FragColor = vec4(vec3(0.08, 0.12, 0.19) + h * (0.18 * face + 0.72 * bevel) + vec3(0.85, 0.92, 1.0) * spec * 0.45, 1.0);
+  `, true);
+  const leafGeo = new THREE.BoxGeometry(1.24, 0.48, 0.045);
+  leafGeo.translate(0.56, 0, 0);
   const blades: THREE.Mesh[] = [];
   for (let i = 0; i < 12; i++) {
-    const piv = grp(host, cos((i / 12) * TAU) * 1.92, sin((i / 12) * TAU) * 1.92, 0.4);
+    const piv = grp(host, cos((i / 12) * TAU) * 2.06, sin((i / 12) * TAU) * 2.06, 0.42);
     piv.rotation.z = (i / 12) * TAU + PI * 0.72;
-    blades.push(k.mesh(piv, leafGeo, k.obsidian));
+    blades.push(k.mesh(piv, leafGeo, bladeMat));
   }
   const rainCoords: number[] = [];
-  for (let i = 0; i < 420; i++) rainCoords.push((k.rand() - 0.5) * 3.0, (k.rand() - 0.5) * 3.0, (k.rand() - 0.5) * 3.4);
-  const rain = k.points(host, rainCoords, 30, 'mix(accent(), mint(), f)');
+  for (let i = 0; i < 520; i++) rainCoords.push((k.rand() - 0.5) * 3.4, (k.rand() - 0.5) * 3.4, (k.rand() - 0.5) * 3.4);
+  const rain = k.points(host, rainCoords, 44, 'mix(accent(), mint(), f)');
   return (t, a, b, lock) => {
-    const open = 0.28 + (0.5 - a) * 0.85 + lock * 0.25;
+    const open = 0.42 + (0.5 - a) * 0.78 + lock * 0.25;
     blades.forEach((bl) => { bl.rotation.z = open; });
     rain.position.z = -((t * 0.9 + b * 2.0) % 1.4) + 0.7;
   };
@@ -419,27 +423,24 @@ function mechanicalShutter(k: Kit): Drive {
 // 5C · 3D Layered Glass Sub-Frame Exposure Stack
 function subframeStack(k: Kit): Drive {
   const host = grp(k.root);
-  host.rotation.set(0.24, -0.52, 0);
-  const makePlate = (bad: boolean) => k.mesh(host, new THREE.PlaneGeometry(3.0, 2.2), k.shader(`
+  host.rotation.set(0.22, -0.48, 0);
+  k.dial(host, 2.75, -1.65, 144);
+  const makePlate = (bad: boolean) => k.mesh(host, new THREE.PlaneGeometry(3.45, 2.52), k.shader(`
     vec2 q = st * 2.0 - 1.0; float r = length(q), ang = atan(q.y, q.x);
-    float edge = smoothstep(0.94, 0.99, max(abs(q.x), abs(q.y)));
-    float gal = exp(-sq(sin(ang * 2.0 - r * 7.2)) * 10.0) * exp(-r * 2.6);
-    float streak = ${bad ? 'exp(-abs(q.y - q.x * 0.72 + 0.1) * 140.0) * 1.35' : '0.0'};
-    vec3 col = mix(h, m, 0.35) * (gal * 0.95 + edge * 0.45) + vec3(1.0, 0.24, 0.34) * streak;
-    gl_FragColor = vec4(col, 0.08 + gal * 0.68 + edge * 0.48 + streak * 0.9);
+    float edge = smoothstep(0.93, 0.99, max(abs(q.x), abs(q.y)));
+    float gal = exp(-sq(sin(ang * 2.0 - r * 7.2)) * 8.0) * exp(-r * 1.9) + 0.85 * exp(-r * 6.5);
+    float streak = ${bad ? 'exp(-abs(q.y - q.x * 0.72 + 0.1) * 105.0) * 1.85' : '0.0'};
+    vec3 col = mix(h, m, 0.38) * (gal * 1.65 + edge * 0.72) + vec3(1.0, 0.28, 0.38) * streak;
+    gl_FragColor = vec4(col, 0.14 + gal * 0.88 + edge * 0.68 + streak * 0.98);
   `));
   const plates = [makePlate(false), makePlate(false), makePlate(true), makePlate(false)];
   return (t, a, b, lock) => {
-    host.rotation.y = -0.52 + sin(t * 0.26) * 0.08;
-    const spacing = 0.95 - lock * 0.52 + abs(a) * 0.55;
+    host.rotation.y = -0.48 + sin(t * 0.26) * 0.08;
+    const spacing = 0.92 - lock * 0.48 + abs(a) * 0.55;
     plates.forEach((pl, idx) => {
       pl.position.z = (idx - 1.5) * spacing;
-      if (idx === 2) {
-        pl.position.x = 2.4 * (0.55 - b);
-        pl.rotation.z = (0.55 - b) * 0.45;
-      } else {
-        pl.position.x = (idx - 1) * a * 0.95;
-      }
+      if (idx === 2) { pl.position.x = 2.4 * (0.55 - b); pl.rotation.z = (0.55 - b) * 0.45; }
+      else pl.position.x = (idx - 1) * a * 0.95;
     });
   };
 }

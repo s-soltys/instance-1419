@@ -128,6 +128,8 @@ export class Minigame3DConceptStage {
         uWarmth: { value: 0.85 },
         uLock: { value: 0 },
         uMode: { value: 0 },
+        uModeB: { value: 0 },
+        uBlend: { value: 0 },
       },
     });
     this.postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.postMat);
@@ -252,6 +254,11 @@ export class Minigame3DConceptStage {
   setOpticalGrade(grade: MinigameOpticalGradeId): void {
     this.opticalGrade = grade;
     this.postMat.uniforms.uMode.value = GRADE_MODE_INDEX[grade] ?? 0;
+  }
+
+  setOpticalAlchemy(gradeB: MinigameOpticalGradeId, blend01: number): void {
+    this.postMat.uniforms.uModeB.value = GRADE_MODE_INDEX[gradeB] ?? 0;
+    this.postMat.uniforms.uBlend.value = Math.max(0, Math.min(1, blend01));
   }
 
   setBackdrop(mode: Minigame3DBackdropId): void {

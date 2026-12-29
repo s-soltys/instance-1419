@@ -8,7 +8,9 @@ export type MinigameLayoutShellId =
   | 'gimbal_3d'
   | 'telemetry_arc'
   | 'museum_plinth'
-  | 'dream_bleed';
+  | 'dream_bleed'
+  | 'astrolabe_ring'
+  | 'dual_band_monitor';
 
 export type MinigameOpticalGradeId =
   | 'zeiss'
@@ -128,6 +130,33 @@ export const MINIGAME_LAYOUT_SHELLS: readonly MinigameLayoutShellSpec[] = [
     label: 'Dream-Bleed Aperture',
     shortDesc: 'Shifts 4–6 anomaly prototype: breathing golden-violet dream-ink filaments & opalescent edge aura framing live optics.',
   },
+  {
+    id: 'astrolabe_ring',
+    badge: 'L8',
+    label: 'Orbital Astrolabe Ring',
+    shortDesc: 'Counter-rotating 360° brass celestial meridian & eccentric ecliptic rete with jeweled star-pointers framing live optics.',
+  },
+  {
+    id: 'dual_band_monitor',
+    badge: 'L9',
+    label: 'Dual-Band Split Monitor',
+    shortDesc: 'Live Zeiss optical viewport paired with a real-time false-color thermal infrared twin scope mirroring your moves.',
+  },
+];
+
+export const OPTICAL_ALCHEMY_PRESETS: ReadonlyArray<{
+  label: string;
+  gradeA: MinigameOpticalGradeId;
+  gradeB: MinigameOpticalGradeId;
+  blend: number;
+}> = [
+  { label: '⚗ Alchemy: Off', gradeA: 'zeiss', gradeB: 'zeiss', blend: 0 },
+  { label: '⚗ Gold Cyanotype', gradeA: 'cyanotype', gradeB: 'kintsugi_gold', blend: 0.52 },
+  { label: '⚗ Opaline Mandala', gradeA: 'opaline_caustics', gradeB: 'kaleido_mandala', blend: 0.50 },
+  { label: '⚗ Dream Droste', gradeA: 'oneiric_dream', gradeB: 'droste_spiral', blend: 0.48 },
+  { label: '⚗ Thermal Prism', gradeA: 'infrared', gradeB: 'prism_chromatic', blend: 0.46 },
+  { label: '⚗ Glass Eclipse', gradeA: 'stained_glass', gradeB: 'eclipse_corona', blend: 0.50 },
+  { label: '⚗ Phosphor Mercury', gradeA: 'phosphor_crt', gradeB: 'liquid_mercury', blend: 0.48 },
 ];
 
 function entry(

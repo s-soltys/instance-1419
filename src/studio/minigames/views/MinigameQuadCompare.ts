@@ -39,6 +39,7 @@ export class MinigameQuadCompare {
   private readonly titleEl: HTMLElement;
   private readonly subEl: HTMLElement;
   private readonly modeBtn: HTMLButtonElement;
+  private readonly slotBtn: HTMLButtonElement;
   private readonly quartetBtn: HTMLButtonElement;
   private readonly slA: HTMLInputElement;
   private readonly slB: HTMLInputElement;
@@ -64,6 +65,7 @@ export class MinigameQuadCompare {
 
   private minigameId = 'wave_shaper';
   private viewMode: 'directions' | 'lenses' = 'directions';
+  private lensSlot: 'b' | 'c' = 'b';
   private quartetIdx = 0;
   private warmth01 = 0.85;
   private tune01 = 0.56;
@@ -88,6 +90,7 @@ export class MinigameQuadCompare {
           </div>
           <div class="mgs-quad-sliders">
             <button type="button" class="mgs-choice-btn" data-q-mode aria-pressed="false">✦ 4 GPU Lenses</button>
+            <button type="button" class="mgs-choice-btn" data-q-slot hidden>Model: B (3D I)</button>
             <button type="button" class="mgs-choice-btn" data-q-quartet hidden>⟳ Next Quartet</button>
             <label class="mgs-concept-slider"><span>Tune A</span><input type="range" min="0" max="100" value="56" data-q-sl-a /><output data-q-out-a>56%</output></label>
             <label class="mgs-concept-slider"><span>Tune B</span><input type="range" min="0" max="100" value="48" data-q-sl-b /><output data-q-out-b>48%</output></label>
@@ -138,6 +141,7 @@ export class MinigameQuadCompare {
     this.titleEl = this.backdrop.querySelector('[data-q-title]')!;
     this.subEl = this.backdrop.querySelector('[data-q-sub]')!;
     this.modeBtn = this.backdrop.querySelector('[data-q-mode]')!;
+    this.slotBtn = this.backdrop.querySelector('[data-q-slot]')!;
     this.quartetBtn = this.backdrop.querySelector('[data-q-quartet]')!;
     this.slA = this.backdrop.querySelector('[data-q-sl-a]')!;
     this.slB = this.backdrop.querySelector('[data-q-sl-b]')!;
@@ -151,6 +155,7 @@ export class MinigameQuadCompare {
     this.backdrop.querySelector<HTMLButtonElement>('[data-q-close]')!.onclick = () => this.close();
     this.backdrop.querySelector<HTMLButtonElement>('[data-q-snap]')!.onclick = () => this.exportQuadPng();
     this.modeBtn.onclick = () => this.setMode(this.viewMode === 'directions' ? 'lenses' : 'directions');
+    this.slotBtn.onclick = () => { this.lensSlot = this.lensSlot === 'b' ? 'c' : 'b'; this.syncModeUi(); };
     this.quartetBtn.onclick = () => {
       this.quartetIdx = (this.quartetIdx + 1) % LENS_QUARTETS.length;
       this.syncModeUi();
@@ -175,9 +180,10 @@ export class MinigameQuadCompare {
       btn.onclick = () => {
         const modeIdx = LENS_QUARTETS[this.quartetIdx].modes[Number(btn.dataset.qLensSlot)];
         const grade = MINIGAME_OPTICAL_GRADES[modeIdx]?.id;
+        const pickedSlot = this.lensSlot;
         this.close();
         if (grade) this.cb.onSelectGrade?.(grade);
-        this.cb.onSelectChoice('b');
+        this.cb.onSelectChoice(pickedSlot);
       };
     });
 
@@ -246,6 +252,8 @@ export class MinigameQuadCompare {
     this.backdrop.querySelectorAll<HTMLElement>('[data-q-dir-ov]').forEach((el) => { el.hidden = lensMode; });
     this.modeBtn.setAttribute('aria-pressed', String(lensMode));
     this.modeBtn.textContent = lensMode ? '⊞ 4 Directions' : '✦ 4 GPU Lenses';
+    this.slotBtn.hidden = !lensMode;
+    this.slotBtn.textContent = this.lensSlot === 'b' ? 'Model: B (3D I)' : 'Model: C (3D II)';
     this.quartetBtn.hidden = !lensMode;
     const q = LENS_QUARTETS[this.quartetIdx];
     this.quartetBtn.textContent = `⟳ ${q.label}`;
@@ -275,7 +283,8 @@ export class MinigameQuadCompare {
         uniforms: {
           uScene: { value: this.rt.texture },
           uResolution: { value: new THREE.Vector2(640, 360) },
-          uTime: { value: 0 }, uWarmth: { value: 0.85 }, uLock: { value: 0 }, uMode: { value: 0 },
+          uTime: { value: 0 }, uWarmth: { value: 0.85 }, uLock: { value: 0 },
+          uMode: { value: 0 }, uModeB: { value: 0 }, uBlend: { value: 0 },
         },
       });
       this.postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.postMat));
@@ -346,12 +355,15 @@ export class MinigameQuadCompare {
     const shared = { t: this.elapsed, tune01: this.tune01, tuneB01: this.tuneB01, warmth01: this.warmth01, pointerX: 0, pointerY: 0, reducedMotion: false };
 
     if (this.viewMode === 'lenses' && this.rt && this.postScene && this.postMat) {
-      setCam(this.camB, this.rigB, 0);
-      const lk = this.rigB.update(shared);
+      const activeCam = this.lensSlot === 'b' ? this.camB : this.camC;
+      const activeRig = this.lensSlot === 'b' ? this.rigB : this.rigC;
+      const activeScene = this.lensSlot === 'b' ? this.sceneB : this.sceneC;
+      setCam(activeCam, activeRig, this.lensSlot === 'b' ? 0 : 0.14);
+      const lk = activeRig.update(shared);
       this.renderer.setScissorTest(false);
       this.renderer.setRenderTarget(this.rt);
       this.renderer.setClearColor(0x04070f, 1);
-      this.renderer.render(this.sceneB, this.camB);
+      this.renderer.render(activeScene, activeCam);
       this.renderer.setRenderTarget(null);
       this.renderer.setScissorTest(true);
       const halfH = Math.floor(h * 0.5);

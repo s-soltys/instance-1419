@@ -4,6 +4,7 @@ import {
   MINIGAME_LAYOUT_SHELLS,
   MINIGAME_OPTICAL_GRADES,
   MINIGAME_VIEW_CATALOG,
+  OPTICAL_ALCHEMY_PRESETS,
   exportMinigameViewsMarkdown,
   findMinigameViewEntry,
 } from '../../src/studio/minigames/views/minigameViewCatalog';
@@ -96,16 +97,18 @@ describe('Minigame Views & Layouts Studio (21 x 5 = 105 proposals)', () => {
     expect(md).toContain('3D Volumetric Standing-Wave Ribbon');
     expect(md).toContain('Love the Carina standing-wave canyon');
     expect(md).toContain('Brass Ocular Eyepiece');
-    expect(MINIGAME_LAYOUT_SHELLS).toHaveLength(8);
+    expect(MINIGAME_LAYOUT_SHELLS).toHaveLength(10);
     expect(MINIGAME_OPTICAL_GRADES).toHaveLength(14);
+    expect(OPTICAL_ALCHEMY_PRESETS).toHaveLength(7);
     expect(MINIGAME_3D_BACKDROPS).toHaveLength(4);
     const bd = new Minigame3DStageBackdrop();
     for (const b of MINIGAME_3D_BACKDROPS) { bd.setMode(b.id); bd.update(1.2, 0.85); }
     bd.dispose();
     expect(MG3D_POST_VERTEX).toContain('vUv = uv');
-    expect(MG3D_POST_FRAGMENT).toContain('uMode == 5');
-    expect(MG3D_POST_FRAGMENT).toContain('uMode == 8');
-    expect(MG3D_POST_FRAGMENT).toContain('uMode == 13');
+    expect(MG3D_POST_FRAGMENT).toContain('mode == 5');
+    expect(MG3D_POST_FRAGMENT).toContain('mode == 8');
+    expect(MG3D_POST_FRAGMENT).toContain('mode == 13');
+    expect(MG3D_POST_FRAGMENT).toContain('uBlend');
   });
 
   it('progresses cleanly through all 3 passes in Playable Optical Resonance Challenge', () => {

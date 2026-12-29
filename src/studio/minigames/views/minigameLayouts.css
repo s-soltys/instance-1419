@@ -363,7 +363,9 @@
 .mgs-stage-frame[data-layout-shell='gimbal_3d'] .mgs-shell-overlay,
 .mgs-stage-frame[data-layout-shell='telemetry_arc'] .mgs-shell-overlay,
 .mgs-stage-frame[data-layout-shell='museum_plinth'] .mgs-shell-overlay,
-.mgs-stage-frame[data-layout-shell='dream_bleed'] .mgs-shell-overlay {
+.mgs-stage-frame[data-layout-shell='dream_bleed'] .mgs-shell-overlay,
+.mgs-stage-frame[data-layout-shell='astrolabe_ring'] .mgs-shell-overlay,
+.mgs-stage-frame[data-layout-shell='dual_band_monitor'] .mgs-shell-overlay {
   display: block;
 }
 
@@ -946,4 +948,39 @@
   border-color: #8be9c0;
   background: rgba(139, 233, 192, 0.18);
   color: #e4fff3;
+}
+
+/* ==================== 4 ENTRY/EXIT IRIS VISUAL STYLE PROPOSALS ==================== */
+
+.mgs-stage-frame .iris-stage:not(.hidden) {
+  z-index: 42;
+  pointer-events: auto;
+}
+
+.mgs-iris-style-bar {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 46;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  background: rgba(5, 9, 17, 0.88);
+  border: 1px solid rgba(239, 189, 124, 0.38);
+  backdrop-filter: blur(8px);
+}
+
+.iris-stage[data-iris-style='cyanotype'] .iris-stage-canvas-mount {
+  filter: hue-rotate(175deg) saturate(1.45) contrast(1.14);
+}
+
+.iris-stage[data-iris-style='prism'] .iris-stage-canvas-mount {
+  filter: saturate(1.65) drop-shadow(-3px 0 8px rgba(84, 224, 255, 0.5)) drop-shadow(3px 0 8px rgba(255, 110, 175, 0.5));
+}
+
+.iris-stage[data-iris-style='oneiric'] .iris-stage-canvas-mount {
+  filter: saturate(1.42) brightness(1.12) drop-shadow(0 0 24px rgba(178, 122, 255, 0.45));
 }

@@ -3,13 +3,45 @@ import type { MinigameResult } from '../../engine/minigames/types';
 import { OpticalIrisStageView } from '../../ui/views/OpticalIrisStageView';
 import type { MinigameStudioMeta } from './minigameStudioMeta';
 
-/** Studio Entry/Exit Zeiss iris preview controller. */
+const IRIS_STYLES = [
+  { id: 'zeiss', label: '0 · Zeiss Shutter' },
+  { id: 'cyanotype', label: 'A · Cyanotype Flash' },
+  { id: 'prism', label: 'B · Prismatic Halo' },
+  { id: 'oneiric', label: 'C · Oneiric Dream Veil' },
+] as const;
+
+/** Studio Entry/Exit Zeiss iris preview controller with 4 visual treatment proposals. */
 export function createIrisPreview(root: HTMLElement, onVisibilityChange: () => void) {
   const entryBriefEl = root.querySelector<HTMLElement>('#reticle-brief')!;
   const exitFinaleEl = root.querySelector<HTMLElement>('#mg-capture-finale')!;
   const entryMount = root.querySelector<HTMLElement>('#reticle-brief-canvas-mount')!;
   const exitMount = root.querySelector<HTMLElement>('#mg-finale-canvas-mount')!;
   const setText = (sel: string, value: string) => { root.querySelector<HTMLElement>(sel)!.textContent = value; };
+
+  let irisStyle: (typeof IRIS_STYLES)[number]['id'] = 'zeiss';
+  const styleBars: HTMLElement[] = [];
+  const syncStyle = () => {
+    entryBriefEl.dataset.irisStyle = irisStyle;
+    exitFinaleEl.dataset.irisStyle = irisStyle;
+    for (const bar of styleBars) {
+      bar.querySelectorAll<HTMLButtonElement>('[data-iris-opt]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.irisOpt === irisStyle));
+      });
+    }
+  };
+  for (const host of [entryBriefEl, exitFinaleEl]) {
+    const bar = document.createElement('div');
+    bar.className = 'mgs-iris-style-bar';
+    bar.innerHTML = `<span class="mgs-view-group-label">IRIS STYLE</span>${IRIS_STYLES.map(
+      (s) => `<button type="button" class="mgs-choice-btn" data-iris-opt="${s.id}" aria-pressed="${s.id === irisStyle}">${s.label}</button>`
+    ).join('')}`;
+    bar.querySelectorAll<HTMLButtonElement>('[data-iris-opt]').forEach((btn) => {
+      btn.onclick = (e) => { e.stopPropagation(); irisStyle = btn.dataset.irisOpt as typeof irisStyle; syncStyle(); };
+    });
+    host.appendChild(bar);
+    styleBars.push(bar);
+  }
+  syncStyle();
 
   let entryIris: OpticalIrisStageView | null = null;
   let exitIris: OpticalIrisStageView | null = null;

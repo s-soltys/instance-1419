@@ -89,6 +89,7 @@ export function renderConceptStageHtml(): string {
       <select class="mgs-shell-select" data-c-grade aria-label="Optical visual treatment">
         ${MINIGAME_OPTICAL_GRADES.map((g) => `<option value="${g.id}">${g.label}</option>`).join('')}
       </select>
+      <button type="button" class="mgs-choice-btn" data-c-alchemy aria-pressed="false" title="Cycle 6 live Dual-Shader GPU Optical Alchemy blends">⚗ Alchemy: Off</button>
       <select class="mgs-shell-select" data-c-backdrop aria-label="3D Observatory backdrop">
         ${MINIGAME_3D_BACKDROPS.map((b) => `<option value="${b.id}">${b.label}</option>`).join('')}
       </select>
@@ -109,6 +110,7 @@ export function queryViewsDom(barEl: HTMLElement, conceptEl: HTMLElement) {
     canvasHost2D: conceptEl.querySelector<HTMLElement>('[data-host-2d]')!,
     shellSelect: barEl.querySelector<HTMLSelectElement>('#mgs-shell-select')!,
     gradeSelect: conceptEl.querySelector<HTMLSelectElement>('[data-c-grade]')!,
+    alchemyBtn: conceptEl.querySelector<HTMLButtonElement>('[data-c-alchemy]')!,
     backdropSelect: conceptEl.querySelector<HTMLSelectElement>('[data-c-backdrop]')!,
     pickBtn: barEl.querySelector<HTMLButtonElement>('#mgs-btn-pick')!,
     tourBtn: barEl.querySelector<HTMLButtonElement>('#mgs-btn-tour')!,

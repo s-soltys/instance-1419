@@ -1,4 +1,5 @@
 import type { MinigameLayoutShellId } from './minigameViewCatalog';
+import { drawExtendedLayoutOverlay } from './minigameLayoutOverlays';
 
 export interface LayoutShellTelemetry {
   code: string;
@@ -160,14 +161,7 @@ export class MinigameLayoutShell {
 
     if (this.shell === 'split_console') {
       this.drawSparkline();
-    } else if (
-      this.shell === 'brass_ocular' ||
-      this.shell === 'blueprint_plate' ||
-      this.shell === 'gimbal_3d' ||
-      this.shell === 'telemetry_arc' ||
-      this.shell === 'museum_plinth' ||
-      this.shell === 'dream_bleed'
-    ) {
+    } else if (this.shell !== 'fullbleed') {
       this.drawFrameOverlay();
     }
   };
@@ -379,107 +373,21 @@ export class MinigameLayoutShell {
       c.ellipse(0, 0, rx * 1.02, ry * 1.02, 0, Math.PI - 0.35, Math.PI + 0.35);
       c.stroke();
       c.restore();
-    } else if (this.shell === 'telemetry_arc') {
-      // L5 · Twin curved Zeiss cockpit telemetry arcs flanking left & right edges
-      const cx = w * 0.5;
-      const cy = h * 0.5;
-      const r = Math.min(w * 0.45, h * 0.56);
-      c.save();
-      c.translate(cx, cy);
-      // Left arc: Warmth & Clarity
-      c.strokeStyle = subtle;
-      c.lineWidth = 2;
-      c.beginPath(); c.arc(0, 0, r, Math.PI * 0.68, Math.PI * 1.32); c.stroke();
-      c.strokeStyle = accent;
-      c.lineWidth = 4;
-      c.beginPath();
-      c.arc(0, 0, r, Math.PI * 1.32 - Math.PI * 0.64 * warm, Math.PI * 1.32);
-      c.stroke();
-      // Right arc: Live Pass Convergence Lock
-      c.strokeStyle = subtle;
-      c.lineWidth = 2;
-      c.beginPath(); c.arc(0, 0, r, -Math.PI * 0.32, Math.PI * 0.32); c.stroke();
-      c.strokeStyle = '#8be9c0';
-      c.lineWidth = 4;
-      c.beginPath();
-      c.arc(0, 0, r, -Math.PI * 0.32, -Math.PI * 0.32 + Math.PI * 0.64 * prog);
-      c.stroke();
-      for (let i = 0; i <= 16; i++) {
-        const aL = Math.PI * 0.68 + (i / 16) * Math.PI * 0.64;
-        const aR = -Math.PI * 0.32 + (i / 16) * Math.PI * 0.64;
-        const len = i % 4 === 0 ? 10 : 5;
-        c.strokeStyle = i % 4 === 0 ? accent : subtle;
-        c.lineWidth = 1;
-        c.beginPath();
-        c.moveTo(Math.cos(aL) * (r + 5), Math.sin(aL) * (r + 5));
-        c.lineTo(Math.cos(aL) * (r + 5 + len), Math.sin(aL) * (r + 5 + len));
-        c.moveTo(Math.cos(aR) * (r + 5), Math.sin(aR) * (r + 5));
-        c.lineTo(Math.cos(aR) * (r + 5 + len), Math.sin(aR) * (r + 5 + len));
-        c.stroke();
-      }
-      c.font = '500 9.5px ui-monospace, monospace';
-      c.fillStyle = accent;
-      c.fillText(`H ${Math.round(this.telemetry.warmth)}%`, -r - 36, -6);
-      c.fillStyle = '#8be9c0';
-      c.fillText(`LOCK ${Math.round(prog * 100)}%`, r + 14, -6);
-      c.restore();
-    } else if (this.shell === 'museum_plinth') {
-      // L6 · Recessed Archival Gallery Mat + Double Brass Rule + Bottom-Left Museum Plaque
-      const m = 30;
-      c.save();
-      c.fillStyle = 'rgba(3, 5, 10, 0.78)';
-      c.beginPath();
-      c.rect(0, 0, w, h);
-      c.rect(m, m + 36, w - m * 2, h - m * 2 - 58);
-      c.fill('evenodd');
-      c.strokeStyle = accent;
-      c.lineWidth = 1.2;
-      c.strokeRect(m, m + 36, w - m * 2, h - m * 2 - 58);
-      c.strokeStyle = subtle;
-      c.lineWidth = 0.8;
-      c.strokeRect(m + 5, m + 41, w - m * 2 - 10, h - m * 2 - 68);
-      // Museum plate plaque
-      const py = h - m - 14;
-      c.font = '600 10px ui-monospace, monospace';
-      c.fillStyle = accent;
-      c.fillText(`${this.telemetry.code} · ${this.telemetry.title.toUpperCase()} · PASS ${this.telemetry.stageIndex}/${this.telemetry.stageCount}`, m + 4, py);
-      c.restore();
-    } else if (this.shell === 'dream_bleed') {
-      // L7 · Shifts 4-6 Anomaly Dream-Bleed Aperture: breathing golden-violet ink tendrils & opalescent edge motes
-      const cx = w * 0.5;
-      const cy = h * 0.5;
-      const rad = Math.min(w, h) * 0.44;
-      c.save();
-      const grad = c.createRadialGradient(cx, cy, rad * 0.65, cx, cy, Math.max(w, h) * 0.62);
-      grad.addColorStop(0, 'rgba(0,0,0,0)');
-      grad.addColorStop(0.68, warm > 0.38 ? 'rgba(138, 64, 196, 0.14)' : 'rgba(54, 146, 224, 0.16)');
-      grad.addColorStop(1, warm > 0.38 ? 'rgba(244, 148, 84, 0.28)' : 'rgba(128, 226, 255, 0.26)');
-      c.fillStyle = grad;
-      c.fillRect(0, 0, w, h);
-
-      // Breathing peripheral silk filament waves around the aperture
-      for (let k = 0; k < 3; k++) {
-        c.strokeStyle = k === 0
-          ? (warm > 0.38 ? 'rgba(244, 189, 120, 0.42)' : 'rgba(142, 226, 255, 0.45)')
-          : k === 1
-            ? 'rgba(176, 114, 255, 0.34)'
-            : 'rgba(139, 233, 192, 0.28)';
-        c.lineWidth = 1.6 - k * 0.35;
-        c.beginPath();
-        for (let i = 0; i <= 96; i++) {
-          const a = (i / 96) * TAU;
-          const wave = Math.sin(a * (5 + k * 2) + this.elapsed * (0.7 + k * 0.35)) * (14 + k * 8)
-            + Math.cos(a * 3 - this.elapsed * 0.5) * 9;
-          const rx = w * 0.45 + wave;
-          const ry = h * 0.43 + wave * 0.72;
-          const px = cx + Math.cos(a) * rx;
-          const py = cy + Math.sin(a) * ry;
-          if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
-        }
-        c.closePath();
-        c.stroke();
-      }
-      c.restore();
+    } else if (
+      this.shell === 'telemetry_arc' ||
+      this.shell === 'museum_plinth' ||
+      this.shell === 'dream_bleed' ||
+      this.shell === 'astrolabe_ring' ||
+      this.shell === 'dual_band_monitor'
+    ) {
+      const src = this.shell === 'dual_band_monitor'
+        ? this.stageFrame.querySelector<HTMLCanvasElement>('#minigame-mount canvas')
+        : null;
+      drawExtendedLayoutOverlay(c, {
+        shell: this.shell, w, h, elapsed: this.elapsed, warm, accent, subtle, prog,
+        code: this.telemetry.code, title: this.telemetry.title, warmth: this.telemetry.warmth,
+        stageIndex: this.telemetry.stageIndex, stageCount: this.telemetry.stageCount, sourceCanvas: src,
+      });
     }
   }
 

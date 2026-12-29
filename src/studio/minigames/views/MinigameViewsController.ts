@@ -2,6 +2,7 @@ import './minigameLayouts.css';
 import {
   MINIGAME_LAYOUT_SHELLS,
   MINIGAME_OPTICAL_GRADES,
+  OPTICAL_ALCHEMY_PRESETS,
   exportMinigameViewsMarkdown,
   findMinigameViewEntry,
   loadMinigameViewPicks,
@@ -62,33 +63,17 @@ export class MinigameViewsController {
   private readonly quadCompare: MinigameQuadCompare;
   private readonly challenge: MinigameConceptChallenge;
   private readonly board: MinigameProposalsBoard;
-  private readonly barEl: HTMLElement;
-  private readonly summaryEl: HTMLElement;
-  private readonly conceptStageEl: HTMLElement;
-  private readonly dom: ViewsDom;
-
-  private stage3D: Minigame3DConceptStage | null = null;
-  private canvas2D: Minigame2DConceptCanvas | null = null;
-
-  private activeId = 'constellation_recall';
-  private choice: MinigameViewChoice = '0';
-  private shell: MinigameLayoutShellId = 'fullbleed';
-  private grade: MinigameOpticalGradeId = 'zeiss';
+  private readonly barEl: HTMLElement; private readonly summaryEl: HTMLElement;
+  private readonly conceptStageEl: HTMLElement; private readonly dom: ViewsDom;
+  private stage3D: Minigame3DConceptStage | null = null; private canvas2D: Minigame2DConceptCanvas | null = null;
+  private activeId = 'constellation_recall'; private choice: MinigameViewChoice = '0';
+  private shell: MinigameLayoutShellId = 'fullbleed'; private grade: MinigameOpticalGradeId = 'zeiss';
   private backdropMode: Minigame3DBackdropId = 'space';
-  private tune01 = 0.42;
-  private tuneB01 = 0.54;
-  private warmth01 = 0.85;
-  private lock01 = 0;
-  private lastTickMs = 0;
-  private camPresetIdx = 0;
-  private autoOrbitOn = false;
-  private wipeOn = false;
-  private wipeRatio = 0.48;
-  private draggingWipe = false;
-  private tourTimer: number | null = null;
-  private tourIdx = 0;
-  private picks: MinigameViewPickStore = loadMinigameViewPicks();
-  private disposed = false;
+  private tune01 = 0.42; private tuneB01 = 0.54; private warmth01 = 0.85; private lock01 = 0; private lastTickMs = 0;
+  private camPresetIdx = 0; private alchemyIdx = 0; private autoOrbitOn = false;
+  private wipeOn = false; private wipeRatio = 0.48; private draggingWipe = false;
+  private tourTimer: number | null = null; private tourIdx = 0;
+  private picks: MinigameViewPickStore = loadMinigameViewPicks(); private disposed = false;
 
   constructor(private readonly host: MinigameViewsHost, params: URLSearchParams) {
     const rawView = (params.get('view') ?? '0').toLowerCase();
@@ -149,7 +134,13 @@ export class MinigameViewsController {
       btn.onclick = () => { this.stopTour(); this.setChoice(btn.dataset.choice as MinigameViewChoice); };
     });
     d.shellSelect.onchange = () => { this.stopTour(); this.setShell(d.shellSelect.value as MinigameLayoutShellId); d.shellSelect.blur(); };
-    d.gradeSelect.onchange = () => { this.setOpticalGrade(d.gradeSelect.value as MinigameOpticalGradeId); d.gradeSelect.blur(); };
+    d.gradeSelect.onchange = () => { this.setOpticalAlchemy('zeiss', 0); this.setOpticalGrade(d.gradeSelect.value as MinigameOpticalGradeId); d.gradeSelect.blur(); };
+    d.alchemyBtn.onclick = () => {
+      this.alchemyIdx = (this.alchemyIdx + 1) % OPTICAL_ALCHEMY_PRESETS.length;
+      const p = OPTICAL_ALCHEMY_PRESETS[this.alchemyIdx];
+      if (p.blend > 0) this.setOpticalGrade(p.gradeA);
+      this.setOpticalAlchemy(p.gradeB, p.blend, p.label);
+    };
     d.backdropSelect.onchange = () => { this.setBackdropMode(d.backdropSelect.value as Minigame3DBackdropId); d.backdropSelect.blur(); };
     d.pickBtn.onclick = () => this.togglePick();
     this.barEl.querySelector<HTMLButtonElement>('#mgs-btn-quad')!.onclick = () => this.openQuadCompare();
@@ -263,6 +254,14 @@ export class MinigameViewsController {
     this.grade = next; this.dom.gradeSelect.value = next;
     this.conceptStageEl.dataset.opticalGrade = next;
     this.stage3D?.setOpticalGrade(next); this.host.onSyncUrl();
+  }
+
+  setOpticalAlchemy(gradeB: MinigameOpticalGradeId, blend01: number, label?: string): void {
+    this.stage3D?.setOpticalAlchemy(gradeB, blend01);
+    const active = blend01 > 0.001;
+    if (!active) this.alchemyIdx = 0;
+    this.dom.alchemyBtn.setAttribute('aria-pressed', String(active));
+    this.dom.alchemyBtn.textContent = label ?? (active ? `⚗ × ${gradeB}` : '⚗ Alchemy: Off');
   }
 
   setBackdropMode(next: Minigame3DBackdropId): void {
@@ -382,7 +381,7 @@ export class MinigameViewsController {
       const labels = this.stage3D.loadConcept(this.activeId, this.choice as 'b' | 'c');
       d.labelA.textContent = labels.tuneLabel;
       d.labelB.textContent = labels.tuneBLabel;
-      d.camBtn.hidden = false; d.orbitBtn.hidden = false; d.backdropSelect.hidden = false;
+      d.camBtn.hidden = false; d.orbitBtn.hidden = false; d.backdropSelect.hidden = false; d.alchemyBtn.hidden = false;
       d.hintEl.textContent = 'DRAG ORBIT · SHIFT+DRAG TUNE · SCROLL ZOOM';
       this.stage3D.setOpticalGrade(this.grade); this.stage3D.setBackdrop(this.backdropMode);
       this.stage3D.setAutoOrbit(this.autoOrbitOn); this.pushConceptParams(); this.stage3D.setActive(true);
@@ -391,7 +390,7 @@ export class MinigameViewsController {
       if (!this.canvas2D) this.canvas2D = new Minigame2DConceptCanvas(d.canvasHost2D, (lk) => this.onLockFrame(lk));
       const labels = getConcept2DLabels(this.activeId);
       d.labelA.textContent = labels.tuneLabel; d.labelB.textContent = labels.tuneBLabel;
-      d.camBtn.hidden = true; d.orbitBtn.hidden = true; d.backdropSelect.hidden = true;
+      d.camBtn.hidden = true; d.orbitBtn.hidden = true; d.backdropSelect.hidden = true; d.alchemyBtn.hidden = true;
       d.hintEl.textContent = 'HOVER FOR 2.1× LOUPE · ADJUST PLATE CONTROLS';
       this.canvas2D.setInstrument(this.activeId); this.pushConceptParams(); this.canvas2D.setActive(true);
     } else {
@@ -410,17 +409,8 @@ export class MinigameViewsController {
     this.host.onConceptActiveChange(this.isConceptActive());
     if (triggerUrlSync) this.host.onSyncUrl();
   }
-
-  private setWipeRatio(ratio: number): void {
-    this.wipeRatio = Math.max(0.12, Math.min(0.88, ratio));
-    this.conceptStageEl.style.setProperty('--mgs-wipe-x', `${(this.wipeRatio * 100).toFixed(2)}%`);
-  }
-
-  private pushConceptParams(): void {
-    const [a, b] = this.challenge.mapDialInputs(this.tune01, this.tuneB01);
-    this.stage3D?.setParams(a, b, this.warmth01);
-    this.canvas2D?.setParams(a, b, this.warmth01);
-  }
+  private setWipeRatio(r: number): void { this.wipeRatio = Math.max(0.12, Math.min(0.88, r)); this.conceptStageEl.style.setProperty('--mgs-wipe-x', `${(this.wipeRatio * 100).toFixed(2)}%`); }
+  private pushConceptParams(): void { const [a, b] = this.challenge.mapDialInputs(this.tune01, this.tuneB01); this.stage3D?.setParams(a, b, this.warmth01); this.canvas2D?.setParams(a, b, this.warmth01); }
 
   private onLockFrame(lock01: number): void {
     this.lock01 = lock01;
@@ -479,11 +469,9 @@ export class MinigameViewsController {
     if (preset === 'clear') this.picks = {};
     else for (const id of Object.keys(RECOMMENDED_MIX_PICKS)) {
       const c = preset === 'best' ? RECOMMENDED_MIX_PICKS[id] : preset;
-      const entry = findMinigameViewEntry(id);
-      this.picks[id] = { choice: c, shell: c === 'a' ? entry.choices[1].recommendedShell ?? 'split_console' : 'fullbleed' };
+      this.picks[id] = { choice: c, shell: c === 'a' ? findMinigameViewEntry(id).choices[1].recommendedShell ?? 'split_console' : 'fullbleed' };
     }
-    saveMinigameViewPicks(this.picks);
-    this.applyActiveMode(false);
+    saveMinigameViewPicks(this.picks); this.applyActiveMode(false);
   }
 
   private downloadMarkdown(): void {
