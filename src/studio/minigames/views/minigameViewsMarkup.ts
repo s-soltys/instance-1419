@@ -95,6 +95,7 @@ export function renderConceptStageHtml(): string {
       </select>
       <button type="button" class="mgs-choice-btn" data-c-cam title="Cycle 3D camera angle (Hero / Top / Macro / Side)">◎ Hero</button>
       <button type="button" class="mgs-choice-btn" data-c-orbit aria-pressed="false" title="Toggle smooth 360° turntable auto-orbit">⟳ Orbit</button>
+      <button type="button" class="mgs-choice-btn" data-c-vectors aria-pressed="false" title="Toggle live astrophysics formula, RA/Dec calipers &amp; resonance trace HUD">📐 Vectors</button>
       <button type="button" class="mgs-choice-btn" data-c-wipe aria-pressed="false" title="Drag golden split divider comparing Live 2D Game vs Concept View">◧ Wipe</button>
       <button type="button" class="mgs-choice-btn" data-c-play aria-pressed="false" title="Play a 3-pass optical calibration challenge right on this concept">▶ Play 3-Pass</button>
       <button type="button" class="mgs-choice-btn" data-c-audio aria-pressed="false" title="Toggle harmonic Web Audio resonance feedback">♪ Tone</button>
@@ -116,6 +117,7 @@ export function queryViewsDom(barEl: HTMLElement, conceptEl: HTMLElement) {
     tourBtn: barEl.querySelector<HTMLButtonElement>('#mgs-btn-tour')!,
     camBtn: conceptEl.querySelector<HTMLButtonElement>('[data-c-cam]')!,
     orbitBtn: conceptEl.querySelector<HTMLButtonElement>('[data-c-orbit]')!,
+    vectorsBtn: conceptEl.querySelector<HTMLButtonElement>('[data-c-vectors]')!,
     wipeBtn: conceptEl.querySelector<HTMLButtonElement>('[data-c-wipe]')!,
     wipeBar: conceptEl.querySelector<HTMLElement>('[data-c-wipe-bar]')!,
     playBtn: conceptEl.querySelector<HTMLButtonElement>('[data-c-play]')!,

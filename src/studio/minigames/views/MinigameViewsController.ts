@@ -70,7 +70,7 @@ export class MinigameViewsController {
   private shell: MinigameLayoutShellId = 'fullbleed'; private grade: MinigameOpticalGradeId = 'zeiss';
   private backdropMode: Minigame3DBackdropId = 'space';
   private tune01 = 0.42; private tuneB01 = 0.54; private warmth01 = 0.85; private lock01 = 0; private lastTickMs = 0;
-  private camPresetIdx = 0; private alchemyIdx = 0; private autoOrbitOn = false;
+  private camPresetIdx = 0; private alchemyIdx = 0; private autoOrbitOn = false; private vectorsOn = false;
   private wipeOn = false; private wipeRatio = 0.48; private draggingWipe = false;
   private tourTimer: number | null = null; private tourIdx = 0;
   private picks: MinigameViewPickStore = loadMinigameViewPicks(); private disposed = false;
@@ -169,11 +169,8 @@ export class MinigameViewsController {
       d.camBtn.textContent = camLabels[this.camPresetIdx];
       this.stage3D?.setCameraPreset(camOrder[this.camPresetIdx]);
     };
-    d.orbitBtn.onclick = () => {
-      this.autoOrbitOn = !this.autoOrbitOn;
-      d.orbitBtn.setAttribute('aria-pressed', String(this.autoOrbitOn));
-      this.stage3D?.setAutoOrbit(this.autoOrbitOn);
-    };
+    d.orbitBtn.onclick = () => { this.autoOrbitOn = !this.autoOrbitOn; d.orbitBtn.setAttribute('aria-pressed', String(this.autoOrbitOn)); this.stage3D?.setAutoOrbit(this.autoOrbitOn); };
+    d.vectorsBtn.onclick = () => this.setVectorsVisible(!this.vectorsOn);
     d.wipeBtn.onclick = () => this.setWipeCompare(!this.wipeOn);
     d.wipeBar.addEventListener('pointerdown', (e) => {
       this.draggingWipe = true;
@@ -268,6 +265,10 @@ export class MinigameViewsController {
     if (!MINIGAME_3D_BACKDROPS.some((b) => b.id === next)) return;
     this.backdropMode = next; this.dom.backdropSelect.value = next;
     this.stage3D?.setBackdrop(next);
+  }
+
+  setVectorsVisible(on: boolean): void {
+    this.vectorsOn = on; this.dom.vectorsBtn.setAttribute('aria-pressed', String(on)); this.stage3D?.setVectorsVisible(on);
   }
 
   openQuadCompare(mode: 'directions' | 'lenses' = 'directions', quartetIdx?: number): void {
@@ -381,16 +382,16 @@ export class MinigameViewsController {
       const labels = this.stage3D.loadConcept(this.activeId, this.choice as 'b' | 'c');
       d.labelA.textContent = labels.tuneLabel;
       d.labelB.textContent = labels.tuneBLabel;
-      d.camBtn.hidden = false; d.orbitBtn.hidden = false; d.backdropSelect.hidden = false; d.alchemyBtn.hidden = false;
+      d.camBtn.hidden = false; d.orbitBtn.hidden = false; d.backdropSelect.hidden = false; d.alchemyBtn.hidden = false; d.vectorsBtn.hidden = false;
       d.hintEl.textContent = 'DRAG ORBIT · SHIFT+DRAG TUNE · SCROLL ZOOM';
       this.stage3D.setOpticalGrade(this.grade); this.stage3D.setBackdrop(this.backdropMode);
-      this.stage3D.setAutoOrbit(this.autoOrbitOn); this.pushConceptParams(); this.stage3D.setActive(true);
+      this.stage3D.setAutoOrbit(this.autoOrbitOn); this.stage3D.setVectorsVisible(this.vectorsOn); this.pushConceptParams(); this.stage3D.setActive(true);
     } else if (is2D) {
       this.stage3D?.setActive(false);
       if (!this.canvas2D) this.canvas2D = new Minigame2DConceptCanvas(d.canvasHost2D, (lk) => this.onLockFrame(lk));
       const labels = getConcept2DLabels(this.activeId);
       d.labelA.textContent = labels.tuneLabel; d.labelB.textContent = labels.tuneBLabel;
-      d.camBtn.hidden = true; d.orbitBtn.hidden = true; d.backdropSelect.hidden = true; d.alchemyBtn.hidden = true;
+      d.camBtn.hidden = true; d.orbitBtn.hidden = true; d.backdropSelect.hidden = true; d.alchemyBtn.hidden = true; d.vectorsBtn.hidden = true;
       d.hintEl.textContent = 'HOVER FOR 2.1× LOUPE · ADJUST PLATE CONTROLS';
       this.canvas2D.setInstrument(this.activeId); this.pushConceptParams(); this.canvas2D.setActive(true);
     } else {

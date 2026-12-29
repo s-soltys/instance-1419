@@ -33,6 +33,7 @@ interface StudioDebugApi {
   setOpticalGrade(grade: MinigameOpticalGradeId): void;
   setOpticalAlchemy(gradeB: MinigameOpticalGradeId, blend01: number): void;
   setBackdropMode(mode: Minigame3DBackdropId): void;
+  setVectorsVisible(on: boolean): void;
   openQuadCompare(mode?: 'directions' | 'lenses', quartetIdx?: number): void;
   openProposalsBoard(tab?: 'single' | 'all21'): void;
   setWipeCompare(on: boolean, ratio?: number): void;
@@ -474,9 +475,8 @@ export function mountMinigameStudio(root: HTMLElement): void {
     closeReview() { review.close(); },
     setViewChoice: (c) => views.setChoice(c),
     setLayoutShell: (s) => views.setShell(s),
-    setOpticalGrade: (g) => views.setOpticalGrade(g),
-    setOpticalAlchemy: (gB, b) => views.setOpticalAlchemy(gB, b),
-    setBackdropMode: (m) => views.setBackdropMode(m),
+    setOpticalGrade: (g) => views.setOpticalGrade(g), setOpticalAlchemy: (gB, b) => views.setOpticalAlchemy(gB, b),
+    setBackdropMode: (m) => views.setBackdropMode(m), setVectorsVisible: (on) => views.setVectorsVisible(on),
     openQuadCompare: (m, q) => views.openQuadCompare(m, q),
     openProposalsBoard: (t) => views.openProposalsBoard(t),
     setWipeCompare: (on, r) => views.setWipeCompare(on, r),

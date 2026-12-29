@@ -4,6 +4,7 @@ import type { MinigameOpticalGradeId } from './minigameViewCatalog';
 import { createMinigame3DConceptRig } from './mg3dRegistry';
 import { MG3D_POST_FRAGMENT, MG3D_POST_VERTEX } from './mg3dPostShader';
 import { Minigame3DStageBackdrop, type Minigame3DBackdropId } from './mg3dStageBackdrop';
+import { Minigame3DVectorOverlay } from './minigame3dVectorOverlay';
 
 export type CameraPresetId = 'hero' | 'top' | 'macro' | 'side';
 
@@ -22,6 +23,8 @@ const GRADE_MODE_INDEX: Record<MinigameOpticalGradeId, number> = {
   phosphor_crt: 11,
   opaline_caustics: 12,
   eclipse_corona: 13,
+  soap_iridescence: 14,
+  chagall_gouache: 15,
 };
 
 export interface Stage3DCallbacks {
@@ -47,6 +50,7 @@ export class Minigame3DConceptStage {
 
   private readonly starPoints: THREE.Points;
   private readonly backdrop: Minigame3DStageBackdrop;
+  private readonly vectorHud: Minigame3DVectorOverlay;
   private readonly ambientLight: THREE.AmbientLight;
   private readonly keyLight: THREE.DirectionalLight;
   private readonly rimLight: THREE.PointLight;
@@ -166,6 +170,7 @@ export class Minigame3DConceptStage {
     this.scene.add(this.starPoints);
     this.backdrop = new Minigame3DStageBackdrop();
     this.scene.add(this.backdrop.root);
+    this.vectorHud = new Minigame3DVectorOverlay(this.host);
 
     this.ambientLight = new THREE.AmbientLight(0x6d84a8, 0.75);
     this.keyLight = new THREE.DirectionalLight(0xffdfb0, 1.85);
@@ -265,6 +270,10 @@ export class Minigame3DConceptStage {
     this.backdrop.setMode(mode);
   }
 
+  setVectorsVisible(on: boolean): void {
+    this.vectorHud.setEnabled(on);
+  }
+
   setAutoOrbit(on: boolean): void {
     this.autoOrbit = on;
   }
@@ -341,6 +350,7 @@ export class Minigame3DConceptStage {
     const rh = Math.max(2, Math.round(h * dpr));
     this.renderTarget.setSize(rw, rh);
     this.postMat.uniforms.uResolution.value.set(rw, rh);
+    this.vectorHud.resize();
   }
 
   private loop = (nowMs: number): void => {
@@ -394,6 +404,16 @@ export class Minigame3DConceptStage {
     this.postMat.uniforms.uMode.value = GRADE_MODE_INDEX[this.opticalGrade] ?? 0;
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.postScene, this.postCam);
+    this.vectorHud.render({
+      minigameId: this.minigameId,
+      tuneA: this.tune01,
+      tuneB: this.tuneB01,
+      lock01: this.lastLock,
+      warmth01: this.warmth01,
+      orbitYaw: this.orbitYaw,
+      orbitPitch: this.orbitPitch,
+      elapsed: this.elapsed,
+    });
   };
 
   private disposeActiveRig(): void {
@@ -408,6 +428,7 @@ export class Minigame3DConceptStage {
     this.setActive(false);
     this.disposed = true;
     this.disposeActiveRig();
+    this.vectorHud.dispose();
     this.backdrop.dispose();
     this.renderTarget.dispose();
     this.postQuad.geometry.dispose();

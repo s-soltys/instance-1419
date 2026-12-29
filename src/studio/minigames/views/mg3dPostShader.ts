@@ -23,6 +23,8 @@ void main() {
  *  11 = P31 Vector Phosphor Oscilloscope (glowing astronomical CRT phosphor + scanlines)
  *  12 = Submerged Opaline Caustic Reef (rippling water caustics + pearl iridescence)
  *  13 = Total Eclipse Diamond-Ring Corona (solarized dark velvet + blazing chromatic flare)
+ *  14 = Thin-Film Soap-Bubble Iridescence (optical path-difference rainbow interference)
+ *  15 = Chagall Cobalt Night Gouache (velvet ultramarine pigment dabs + luminous gold impasto)
  */
 export const MG3D_POST_FRAGMENT = /* glsl */ `
 precision highp float;
@@ -227,6 +229,34 @@ vec3 evalLens(int mode, vec2 uv, vec2 px, float aspect, vec2 centered, float rad
     vec3 corona = mix(vec3(0.42, 0.82, 1.0), vec3(1.0, 0.68, 0.28), uWarmth);
     vec3 rimCol = mix(vec3(0.04, 0.05, 0.10), corona * 1.45, smoothstep(0.08, 0.72, inv));
     col = mix(src * 0.35, rimCol, 0.72) + vec3(1.0, 0.96, 0.88) * diamond * (0.85 + 0.65 * uLock) + bloom * corona * 0.42;
+  } else if (mode == 14) {
+    // 14 · Thin-Film Soap-Bubble Iridescence: optical path-difference rainbow fringes
+    float tl = luma(tap(uv + vec2(-1.6, 1.6) * px));
+    float br = luma(tap(uv + vec2(1.6, -1.6) * px));
+    float tr = luma(tap(uv + vec2(1.6, 1.6) * px));
+    float bl = luma(tap(uv + vec2(-1.6, -1.6) * px));
+    float edge = clamp(length(vec2(tr - bl, tl - br)) * 4.5, 0.0, 1.0);
+    float y = luma(src + bloom * 0.35);
+    float opd = y * 3.4 + rad * 2.2 + sin(centered.x * 7.0 + uTime * 0.6) * 0.45 + cos(centered.y * 6.0 - uTime * 0.45) * 0.45;
+    vec3 film = 0.54 + 0.46 * cos(6.283185 * (opd + vec3(0.0, 0.33, 0.67)));
+    float sheen = smoothstep(0.06, 0.85, y) * 0.68 + edge * 0.72;
+    vec3 raw = mix(src * 0.78, src * 0.58 + film * (0.26 + 0.78 * min(y, 1.0)) + film * edge * 0.55, clamp(sheen, 0.0, 1.0)) + bloom * film * 0.24;
+    col = raw / (vec3(1.0) + raw * 0.42);
+  } else if (mode == 15) {
+    // 15 · Chagall Cobalt Night Gouache: impasto ultramarine brushstrokes + cadmium-gold glow
+    vec2 brushUv = uv + vec2(sin(uv.y * 68.0 + uTime * 0.25), cos(uv.x * 54.0 - uTime * 0.2)) * 0.0024;
+    vec3 p0 = tap(brushUv);
+    vec3 p1 = tap(brushUv + vec2(3.5, 1.5) * px);
+    vec3 p2 = tap(brushUv - vec2(3.5, 1.5) * px);
+    vec3 dab = (p0 * 0.5 + (p1 + p2) * 0.25) + bloom * 0.34;
+    float y = clamp(luma(dab) * 1.24, 0.0, 1.2);
+    float weave = 0.94 + 0.06 * sin(gl_FragCoord.x * 1.7) * cos(gl_FragCoord.y * 1.7);
+    vec3 cobalt = vec3(0.05, 0.11, 0.34);
+    vec3 ultramarine = vec3(0.16, 0.34, 0.78);
+    vec3 cadmium = mix(vec3(1.0, 0.76, 0.26), vec3(1.0, 0.46, 0.58), smoothstep(0.3, 0.9, rad));
+    vec3 painted = mix(cobalt, ultramarine, smoothstep(0.04, 0.42, y));
+    painted = mix(painted, cadmium * 1.18, smoothstep(0.32, 0.86, y));
+    col = mix(painted, painted + vec3(1.0, 0.96, 0.84) * smoothstep(0.75, 1.15, y), 0.75) * weave;
   }
   return col;
 }

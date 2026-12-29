@@ -378,9 +378,11 @@ export class MinigameLayoutShell {
       this.shell === 'museum_plinth' ||
       this.shell === 'dream_bleed' ||
       this.shell === 'astrolabe_ring' ||
-      this.shell === 'dual_band_monitor'
+      this.shell === 'dual_band_monitor' ||
+      this.shell === 'stereo_anaglyph' ||
+      this.shell === 'rotary_console'
     ) {
-      const src = this.shell === 'dual_band_monitor'
+      const src = this.shell === 'dual_band_monitor' || this.shell === 'stereo_anaglyph'
         ? this.stageFrame.querySelector<HTMLCanvasElement>('#minigame-mount canvas')
         : null;
       drawExtendedLayoutOverlay(c, {

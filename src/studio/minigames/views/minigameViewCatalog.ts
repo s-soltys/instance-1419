@@ -10,7 +10,9 @@ export type MinigameLayoutShellId =
   | 'museum_plinth'
   | 'dream_bleed'
   | 'astrolabe_ring'
-  | 'dual_band_monitor';
+  | 'dual_band_monitor'
+  | 'stereo_anaglyph'
+  | 'rotary_console';
 
 export type MinigameOpticalGradeId =
   | 'zeiss'
@@ -26,7 +28,9 @@ export type MinigameOpticalGradeId =
   | 'kintsugi_gold'
   | 'phosphor_crt'
   | 'opaline_caustics'
-  | 'eclipse_corona';
+  | 'eclipse_corona'
+  | 'soap_iridescence'
+  | 'chagall_gouache';
 
 export interface MinigameOpticalGradeSpec {
   id: MinigameOpticalGradeId;
@@ -49,6 +53,8 @@ export const MINIGAME_OPTICAL_GRADES: readonly MinigameOpticalGradeSpec[] = [
   { id: 'phosphor_crt', label: '✦ P31 Vector Oscilloscope', shortDesc: 'Luminous vintage astronomy CRT vector phosphor bloom, scanlines & curved glass.' },
   { id: 'opaline_caustics', label: '✦ Opaline Caustic Reef', shortDesc: 'Underwater Snell’s window wave refraction & dancing iridescent pearl caustics.' },
   { id: 'eclipse_corona', label: '✦ Eclipse Diamond-Ring', shortDesc: 'Total solar eclipse obsidian contrast with blazing diamond-ring corona flare.' },
+  { id: 'soap_iridescence', label: '✦ Thin-Film Soap-Bubble', shortDesc: 'Physical optical path-difference rainbow interference shimmering across every caustic rim.' },
+  { id: 'chagall_gouache', label: '✦ Chagall Cobalt Gouache', shortDesc: 'Velvet ultramarine impasto brushstrokes & luminous cadmium-gold starlight echoing the dream paintings.' },
 ];
 
 export interface MinigameLayoutShellSpec {
@@ -142,6 +148,18 @@ export const MINIGAME_LAYOUT_SHELLS: readonly MinigameLayoutShellSpec[] = [
     label: 'Dual-Band Split Monitor',
     shortDesc: 'Live Zeiss optical viewport paired with a real-time false-color thermal infrared twin scope mirroring your moves.',
   },
+  {
+    id: 'stereo_anaglyph',
+    badge: 'L10',
+    label: 'Stereo-Comparator Scope',
+    shortDesc: 'Vintage Palomar optical stereocomparator bezel with live red/cyan stereoscopic twin lenses tracking parallax.',
+  },
+  {
+    id: 'rotary_console',
+    badge: 'L11',
+    label: 'Brass Rotary Console',
+    shortDesc: 'Tactile brushed-brass observatory control deck beneath live optics with 3 animated vernier dials & analog needle gauge.',
+  },
 ];
 
 export const OPTICAL_ALCHEMY_PRESETS: ReadonlyArray<{
@@ -157,6 +175,8 @@ export const OPTICAL_ALCHEMY_PRESETS: ReadonlyArray<{
   { label: '⚗ Thermal Prism', gradeA: 'infrared', gradeB: 'prism_chromatic', blend: 0.46 },
   { label: '⚗ Glass Eclipse', gradeA: 'stained_glass', gradeB: 'eclipse_corona', blend: 0.50 },
   { label: '⚗ Phosphor Mercury', gradeA: 'phosphor_crt', gradeB: 'liquid_mercury', blend: 0.48 },
+  { label: '⚗ Chagall Gold', gradeA: 'chagall_gouache', gradeB: 'kintsugi_gold', blend: 0.46 },
+  { label: '⚗ Soap Mandala', gradeA: 'soap_iridescence', gradeB: 'kaleido_mandala', blend: 0.48 },
 ];
 
 function entry(
