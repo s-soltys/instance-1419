@@ -40,7 +40,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       totalVariants += stage.variants.length;
     }
 
-    expect(totalVariants).toBe(107);
+    expect(totalVariants).toBe(115);
   });
 
   it('exposes exactly 2 clean reference filters and 24 organic-psychedelic 3D filters', () => {
@@ -76,7 +76,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
     ]);
     expect(OVERSEER_PHASES).toHaveLength(7);
     expect(CINEMA_TOUR_CHAPTERS).toHaveLength(24);
-    expect(DREAM_PRISM_MODES).toHaveLength(10);
+    expect(DREAM_PRISM_MODES).toHaveLength(12);
     for (const f of psy) {
       expect(f.swatch).toHaveLength(2);
     }
@@ -145,7 +145,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       atmosphereFx: 'aurora_ribbons',
       lightMood: 'blood_eclipse',
       moodCycleOn: true,
-      prismFold: 9,
+      prismFold: 11,
       camRigMode: 'aerial',
       chromaDriftOn: true,
       hueShiftDeg: 140,
@@ -170,7 +170,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       fx: 'aurora_ribbons',
       mood: 'blood_eclipse',
       moodCycle: true,
-      prism: 9,
+      prism: 11,
       cam: 'aerial',
       drift: true,
       hue: 140,
@@ -178,7 +178,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       warmth: 28,
     });
 
-    expect(TRIPPY_LAB_RECIPES).toHaveLength(50);
+    expect(TRIPPY_LAB_RECIPES).toHaveLength(52);
     expect(DREAM_ATMOSPHERE_FX).toHaveLength(16);
     expect(DREAM_LIGHT_MOODS).toHaveLength(6);
     expect(QUAD_MATRIX_SETS).toHaveLength(6);

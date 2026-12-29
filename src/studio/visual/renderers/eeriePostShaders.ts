@@ -744,6 +744,63 @@ vec3 lensTap(sampler2D frame, vec2 uv, vec2 disp, int foldMode) {
     if (mask < 1.0) arc = mix(glassTap(frame, uv, disp), arc, mask);
     return arc;
   }
+  // Keep the aperture fixed on screen when the loupe displaces the sample.
+  float sampleRadius = max(r, 1e-4);
+  if (foldMode >= 10 && uLoupeOn > 0.5) r = length((vUv - 0.5) * aspect);
+  if (foldMode == 10) {
+    // ⧖ Möbius Spiral Ribbon. Project the half-twist as sin²(phase / 2)
+    // so the two faces meet smoothly without an angular branch cut.
+    float mask = smoothstep(0.24, 0.40, r);
+    if (mask == 0.0) return glassTap(frame, uv, disp);
+    vec2 dir = p / sampleRadius;
+    float depth = log(sampleRadius / 0.30);
+    float breath = sin(0.24 * uTime);
+    vec2 phase = turn(dir, -6.4 * depth + 0.17 * breath);
+    float fold = 0.5 - 0.5 * phase.x;
+    float shear = (0.18 + 0.04 * breath) * phase.y;
+    vec2 ray = turn(dir, 1.72 * depth + shear);
+    // Mirror in radius, keeping both turnarounds inside the short edge.
+    float radius = min(aspect.x, 1.0) * (0.21 + 0.26 * fold);
+    vec2 ribbonUv = mix(uv, 0.5 + ray * radius / aspect, mask);
+    float horizon = phase.y * sampleRadius * 0.154;
+    float glint = exp(-abs(horizon) * 440.0) * (1.0 - fold);
+    vec2 fringe = ray * (0.0007 + 0.0021 * glint) * mask / aspect;
+    vec3 ribbon = glassTap(frame, ribbonUv, disp + fringe);
+    vec3 film = mix(vec3(0.62, 0.39, 1.0), vec3(1.0, 0.74, 0.32), smoothstep(-0.003, 0.003, horizon));
+    return ribbon + film * (0.064 + 0.23 * ribbon) * glint * mask;
+  }
+  if (foldMode == 11) {
+    // ✧ 12-Facet Crystal Prism. Measure the arris in the facet's local
+    // plane so the bevel stays hairline-thin right out to the corners.
+    float mask = smoothstep(0.26, 0.42, r);
+    if (mask == 0.0) return glassTap(frame, uv, disp);
+    const float sector = 0.52359878;
+    float angle = sector * floor(atan(p.y, p.x) / sector + 0.5);
+    vec2 axis = vec2(cos(angle), sin(angle));
+    float depth = dot(p, axis);
+    float side = dot(p, vec2(-axis.y, axis.x));
+    float seam = abs(0.25881905 * depth - 0.96592583 * abs(side));
+    float bevel = exp(-seam * 690.0);
+    float breath = 0.5 + 0.5 * sin(uTime * 0.41);
+    float tilt = 0.095 + 0.27 * (depth - 0.34) + 0.009 * breath;
+    vec2 pane = 0.5 + 0.96 * p / aspect;
+    float spread = 0.0016 + 0.0022 * bevel;
+    vec2 facetFringe = axis * spread / aspect;
+    vec3 crystal = glassTap(frame, pane - axis * tilt / aspect, disp + facetFringe);
+    // Integrate the neighbouring face only where the cut crosses a pixel.
+    float coverage = 0.5 * (1.0 - smoothstep(0.0, 0.8, seam * uResolution.y));
+    if (coverage > 0.0) {
+      vec2 next = turn(axis, sign(side) * sector);
+      float nextTilt = tilt + 0.27 * dot(p, next - axis);
+      vec3 adjacent = glassTap(frame, pane - next * nextTilt / aspect, disp + next * spread / aspect);
+      crystal = mix(crystal, adjacent, coverage);
+    }
+    float lip = exp(-abs(depth - 0.385) * 560.0);
+    float gleam = 0.78 + 0.22 * sin(uTime * 0.41 + 2.0 * angle);
+    crystal += vec3(0.84, 0.93, 1.0) * (0.052 + 0.21 * crystal) * (bevel + 0.42 * lip) * gleam;
+    if (mask < 1.0) crystal = mix(glassTap(frame, uv, disp), crystal, mask);
+    return crystal;
+  }
   return glassTap(frame, uv, disp);
 }
 

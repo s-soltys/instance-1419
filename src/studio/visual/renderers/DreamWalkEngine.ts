@@ -78,6 +78,8 @@ const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
   sunken_aqueduct_escher: 13,
   stained_glass_abyss: 14,
   floating_cloud_temple: 15,
+  coral_glass_reef: 16,
+  sunlit_paper_lantern_sea: 17,
 };
 
 interface LightMoodOverride {

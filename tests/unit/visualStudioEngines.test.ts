@@ -131,6 +131,8 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uPrismFold');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('foldMode == 8');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('foldMode == 9');
+    expect(FEEDBACK_BLIT_FRAGMENT).toContain('foldMode == 10');
+    expect(FEEDBACK_BLIT_FRAGMENT).toContain('foldMode == 11');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uHueShift');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uAudioPulse');
     expect(FEEDBACK_BLIT_FRAGMENT).toContain('uLoupeOn');
@@ -157,6 +159,8 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       ['open_hub', 'sunken_aqueduct_escher'],
       ['open_hub', 'stained_glass_abyss'],
       ['open_hub', 'floating_cloud_temple'],
+      ['open_hub', 'coral_glass_reef'],
+      ['open_hub', 'sunlit_paper_lantern_sea'],
       ['pilgrimage_kitchen', 'liminal_nocturne'],
       ['pilgrimage_mirror', 'drowned_cathedral'],
       ['pilgrimage_mirror', 'observatory_garden'],
@@ -165,11 +169,13 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       ['pilgrimage_mirror', 'origami_star_cathedral'],
       ['pilgrimage_mirror', 'sunken_aqueduct_escher'],
       ['pilgrimage_mirror', 'stained_glass_abyss'],
+      ['pilgrimage_mirror', 'coral_glass_reef'],
       ['pilgrimage_threshold', 'last_meridian'],
       ['pilgrimage_threshold', 'hourglass_vault'],
       ['pilgrimage_threshold', 'solaris_mirror_atoll'],
       ['pilgrimage_threshold', 'mycelium_star_forest'],
       ['pilgrimage_threshold', 'floating_cloud_temple'],
+      ['pilgrimage_threshold', 'sunlit_paper_lantern_sea'],
     ];
     const cam = new THREE.Vector3(0, 1.7, 12);
 
