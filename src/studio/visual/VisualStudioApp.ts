@@ -916,7 +916,11 @@ export class VisualStudioApp {
                     ? 'mycelium_star_forest'
                     : v === 'l'
                       ? 'sunken_aqueduct_escher'
-                      : null;
+                      : v === 'm'
+                        ? 'stained_glass_abyss'
+                        : v === 'n'
+                          ? 'floating_cloud_temple'
+                          : null;
     const extra = sharedBiome();
     if (stageId === 'dream_hub') {
       const biome: DreamBiomeId =

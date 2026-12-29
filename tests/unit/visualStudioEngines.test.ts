@@ -152,6 +152,8 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       ['open_hub', 'origami_star_cathedral'],
       ['open_hub', 'mycelium_star_forest'],
       ['open_hub', 'sunken_aqueduct_escher'],
+      ['open_hub', 'stained_glass_abyss'],
+      ['open_hub', 'floating_cloud_temple'],
       ['pilgrimage_kitchen', 'liminal_nocturne'],
       ['pilgrimage_mirror', 'drowned_cathedral'],
       ['pilgrimage_mirror', 'observatory_garden'],
@@ -159,10 +161,12 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       ['pilgrimage_mirror', 'archive_nebula'],
       ['pilgrimage_mirror', 'origami_star_cathedral'],
       ['pilgrimage_mirror', 'sunken_aqueduct_escher'],
+      ['pilgrimage_mirror', 'stained_glass_abyss'],
       ['pilgrimage_threshold', 'last_meridian'],
       ['pilgrimage_threshold', 'hourglass_vault'],
       ['pilgrimage_threshold', 'solaris_mirror_atoll'],
       ['pilgrimage_threshold', 'mycelium_star_forest'],
+      ['pilgrimage_threshold', 'floating_cloud_temple'],
     ];
     const cam = new THREE.Vector3(0, 1.7, 12);
 
@@ -325,6 +329,8 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       'nebula_whales',
       'prism_butterflies',
       'gravity_fountains',
+      'stained_rose_petals',
+      'foucault_pendulums',
       'none',
     ];
     for (const m of modes) {

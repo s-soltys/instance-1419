@@ -6,6 +6,7 @@ import { buildExtraBiome, extraDreamAtmosphere } from './dreamBiomesExtra';
 import { archiveAtmosphere, buildArchive } from './dreamBiomesSurreal';
 import { cosmicAtmosphere } from './dreamBiomesCosmic';
 import { dreamlikeAtmosphere } from './dreamBiomesDreamlike';
+import { etherealAtmosphere } from './dreamBiomesEthereal';
 
 export type DreamBiomeId =
   | 'eclipse_ruins'
@@ -21,7 +22,9 @@ export type DreamBiomeId =
   | 'solaris_mirror_atoll'
   | 'origami_star_cathedral'
   | 'mycelium_star_forest'
-  | 'sunken_aqueduct_escher';
+  | 'sunken_aqueduct_escher'
+  | 'stained_glass_abyss'
+  | 'floating_cloud_temple';
 export type DreamLayoutMode = 'pilgrimage_kitchen' | 'pilgrimage_mirror' | 'pilgrimage_threshold' | 'open_hub';
 export type DreamLandmarkId = 'spawn' | 'kitchen' | 'mirror' | 'bedside' | 'threshold';
 export interface DreamLandmarkPoint {
@@ -253,7 +256,8 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   const time={value:0}, warmth={value:.9}, loss={value:0}, landmarks:DreamLandmarkPoint[]=[], echoes:DreamEchoPoint[]=[];
   const legacyFog=night?0x29354a:ice?0x225062:red?0x6a2221:0xd08b58;
   const archive=biome==='archive_nebula', extra=extraDreamAtmosphere(biome,hub);
-  const dreamlike=dreamlikeAtmosphere(biome,hub), themed=cosmicAtmosphere(biome,hub) ?? dreamlike;
+  const dreamlike=dreamlikeAtmosphere(biome,hub) ?? etherealAtmosphere(biome,hub);
+  const themed=cosmicAtmosphere(biome,hub) ?? dreamlike;
   const atmosphere=archive?archiveAtmosphere(hub):extra ?? themed;
   const fogConfig:DreamEnvironmentFogConfig=atmosphere?atmosphere.fog:mist?{
     color:0x161c32,density:.032,background:0x0d1224,

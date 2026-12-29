@@ -15,7 +15,9 @@ export type DreamAtmosphereFxId =
   | 'crystal_chimes'
   | 'nebula_whales'
   | 'prism_butterflies'
-  | 'gravity_fountains';
+  | 'gravity_fountains'
+  | 'stained_rose_petals'
+  | 'foucault_pendulums';
 
 export interface DreamAtmosphereFxRig {
   root: THREE.Group;
@@ -753,6 +755,181 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
     }
   }
 
+  function buildRosePetals(): void {
+    // Radial cuts follow a rose's folded lip. The last two cuts turn back
+    // through the light, forming a narrow bevel around the cupped glass.
+    const cuts = [0, 0.26, 0.51, 0.74, 0.91, 0.96, 1];
+    const geo = new THREE.PlaneGeometry(1, 1, 32, cuts.length-1);
+    const uv = geo.getAttribute('uv'), pos = geo.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const a = uv.getX(i)*2*Math.PI, r = cuts[Math.round(uv.getY(i)*(cuts.length-1))];
+      const tip = Math.cos(a), x = r*Math.sin(a)*(0.56+0.22*tip);
+      const y = r*(0.78*tip-0.13*Math.max(0,tip)**24+0.035*Math.sin(3*a));
+      const cup = 0.53*x*x + 0.21*y*y + 0.18*x*y + 0.05*r*r*Math.cos(5*a);
+      pos.setXYZ(i, x, y, cup-0.95*Math.max(0,r-0.96));
+      uv.setY(i, r);
+    }
+    const mat = glow('varying vec3 vView; varying vec2 petal; varying float phase, fade;', /* glsl */ `
+      vec4 view = modelViewMatrix * instanceMatrix * vec4(position,1.0);
+      vView = view.xyz;
+      petal = position.xy;
+      phase = float(gl_InstanceID)*2.39996;
+      float y = instanceMatrix[3].y;
+      fade = smoothstep(0.9,2.4,y)*(1.0-smoothstep(14.0,18.0,y));
+      fade *= smoothstep(2.4,4.2,length((modelViewMatrix * instanceMatrix[3]).xyz));
+      gl_Position = projectionMatrix * view;
+    `, /* glsl */ `
+      float warm = smoothstep(0.28,0.9,uWarmth), r = vUv.y;
+      vec3 n = normalize(cross(dFdx(vView),dFdy(vView)));
+      vec3 eye = normalize(vView), ray = reflect(eye,n);
+      float incidence = abs(dot(eye,n));
+      float rib = atan(petal.x,petal.y+0.83)*6.0+0.32*petal.y;
+      float vein = exp(-24.0*abs(fract(rib+0.5)-0.5))*smoothstep(0.0,0.45,0.72-petal.y);
+      float thickness = 1.0+0.07*sin(phase+petal.y*5.0)+0.04*cos(6.283*floor(rib+0.5)*0.37);
+      vec3 film = 0.5+0.5*cos(vec3(16.0,19.5,23.0)*thickness*sqrt(0.55+0.45*incidence*incidence));
+      float tint = 0.5+0.5*sin(phase+2.6*incidence+petal.y*1.6);
+      vec3 rose = mix(vec3(0.74,0.06,1.04),vec3(1.37,0.035,0.16),smoothstep(0.0,0.55,tint));
+      rose = mix(rose,vec3(1.48,0.61,0.045),smoothstep(0.78,1.0,tint));
+      vec3 ice = mix(vec3(0.05,0.28,1.35),vec3(0.71,1.12,1.36),tint);
+      vec3 glass = mix(ice,rose,warm)*(0.68+0.54*film);
+      vec3 rim = mix(vec3(0.11,0.31,1.68),vec3(0.06,1.48,0.93),film.g);
+      glass = mix(glass,rim,0.8*smoothstep(0.66,0.95,r)*(1.0-0.6*incidence));
+      vec3 lead = mix(vec3(0.87,1.18,1.5),vec3(1.64,0.91,0.23),warm);
+      float bevel = smoothstep(0.95-fwidth(r)*0.5,0.98,r);
+      float flash = pow(max(0.0,dot(ray,normalize(vec3(-0.45,0.74,0.51)))),48.0);
+      vec3 light = mix(glass,lead*(0.63+0.57*film.r),bevel)+0.28*lead*vein+2.6*flash;
+      gl_FragColor = vec4(light,fade*(0.53+0.18*warm+0.27*bevel));
+    `);
+    mat.blending = THREE.NormalBlending;
+    // Keep even the lowest spiral outside both arms, the plaza and the pilgrim path.
+    const rand = seededRand(15491);
+    const petals = Array.from({ length: 96 }, (_, i) => ({
+      x: (i%2 ? -1 : 1)*(10.6+11*rand()), z: (i%4 < 2 ? -1 : 1)*(10.6+21*rand()),
+      height: 17.1*rand(), lift: 0.24+0.29*rand(), phase: 6.283*rand(),
+      radius: 1.2+1.55*rand(), spin: (rand()<0.5 ? -1 : 1)*(0.16+0.17*rand()), size: 0.56+0.92*rand(),
+    }));
+    animate(instances(geo, mat, petals.length), (pose, i, t) => {
+      const p = petals[i], a = p.phase+p.spin*t;
+      const y = 0.9+(p.height+t*p.lift)%17.1;
+      pose.position.set(p.x+p.radius*Math.cos(a), y, p.z+p.radius*Math.sin(a));
+      pose.rotation.set(0.78*Math.sin(a*1.4)+p.phase, a*1.17, a+0.44*Math.sin(y));
+      pose.scale.setScalar(p.size);
+    });
+  }
+
+  function buildPendulums(): void {
+    // Scale a 21 m reference pendulum uniformly about the pivot. Even with
+    // full precession the 24 m swing plus bob stays within 8 m of its pivot.
+    const sites = [
+      [-15,-22,21], [15,-22,19], [-29,-15,23], [29,-15,20],
+      [-15,17,18], [15,17,22], [15,34,24],
+    ];
+    const swing = /* glsl */ `
+      float id = float(gl_InstanceID);
+      float lengthM = 21.0*instanceMatrix[1].y;
+      float phase = uTime*sqrt(9.81/lengthM)+id*3.141593;
+      const float amplitude = 0.255;
+      float angle = amplitude*sin(phase);
+      float yaw = 0.018*uTime;
+      mat2 plane = mat2(cos(yaw),sin(yaw),-sin(yaw),cos(yaw));
+      mat2 tilt = mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+    `;
+    // A diamond-cut quartz core, stepped brass crown and paired vernier rails.
+    const profile = [[0,-1.47],[0.24,-1.12],[0.79,-0.36],[0.86,0],[0.79,0.36],[0.24,1.12],[0,1.47]];
+    const quartz = new THREE.LatheGeometry(profile.map(([r,y]) => new THREE.Vector2(r,y)),16).toNonIndexed();
+    quartz.computeVertexNormals();
+    const parts = [quartz];
+    function metal(part: THREE.BufferGeometry, band = 2) {
+      const uv = part.getAttribute('uv');
+      for (let i = 0; i < uv.count; i++) uv.setY(i,uv.getY(i)+band);
+      parts.push(part.toNonIndexed());
+    }
+    metal(new THREE.CylinderGeometry(0.94,0.94,0.3,64,1,true),4);
+    for (const sign of [-1,1]) {
+      metal(new THREE.TorusGeometry(0.94,0.044,8,64).rotateX(Math.PI/2).translate(0,sign*0.15,0));
+      metal(new THREE.TorusGeometry(0.62,0.029,8,48).rotateX(Math.PI/2).translate(0,sign*0.68,0));
+      metal(new THREE.CylinderGeometry(0.25-0.15*sign,0.25+0.15*sign,0.54,24).translate(0,sign*1.23,0));
+      metal(new THREE.TorusGeometry(1.13,0.021,6,64).rotateX(Math.PI/2+sign*0.36));
+    }
+    const bob = glow('varying vec3 vView, vNormal;', swing + /* glsl */ `
+      vec3 p = position-vec3(0.0,21.0,0.0), n = normal;
+      p.xy = tilt*p.xy; n.xy = tilt*n.xy;
+      p.xz = plane*p.xz; n.xz = plane*n.xz;
+      vec4 view = modelViewMatrix * instanceMatrix * vec4(p,1.0);
+      vView = view.xyz;
+      vNormal = normalMatrix * mat3(instanceMatrix) * n;
+      gl_Position = projectionMatrix * view;
+    `, /* glsl */ `
+      float warm = smoothstep(0.28,0.9,uWarmth);
+      vec3 n = normalize(vNormal), eye = normalize(vView), ray = reflect(eye,n);
+      float edge = pow(max(0.0,1.0-abs(dot(eye,n))),2.0);
+      float sky = 0.5+0.5*ray.y;
+      float line = exp(-12.0*abs(ray.y+0.14*ray.x));
+      float sun = pow(max(0.0,dot(ray,normalize(vec3(-0.35,0.61,0.71)))),24.0);
+      vec3 brass = mix(vec3(0.68,0.82,1.0),vec3(1.0,0.59,0.19),warm);
+      vec3 crystal = mix(vec3(0.12,0.83,1.36),vec3(1.54,0.87,0.34),warm);
+      vec3 light = brass*(0.16+0.84*sky*sky+line+0.45*edge);
+      if (vUv.y < 1.5) {
+        float facet = 0.5+0.5*cos(31.0*ray.y+4.0*ray.x);
+        float heart = exp(-4.2*abs(vUv.y-0.5));
+        light = crystal*(0.14+0.39*facet+0.56*edge+0.78*heart)+vec3(0.63*heart*heart);
+      } else if (vUv.y > 3.5) {
+        float h = vUv.y-4.0;
+        float major = step(0.92,cos(vUv.x*75.398));
+        float tick = smoothstep(0.45,0.98,cos(vUv.x*301.593))*step(h,0.43+0.43*major);
+        light = light*0.48+brass*tick*1.5;
+      }
+      gl_FragColor = vec4(light+2.4*sun,1.0);
+    `);
+    bob.transparent = false;
+    bob.depthWrite = true;
+    bob.side = THREE.FrontSide;
+    bob.blending = THREE.NoBlending;
+    const bodies = instances(mergeGeometries(parts),bob,sites.length);
+    parts.forEach(part => part.dispose());
+
+    // A ribbon follows the lower finial. Its brightest point lags the bob.
+    const trace = glow('varying float strength;', swing + /* glsl */ `
+      float x = 2.0*uv.x-1.0;
+      mat4 frame = modelViewMatrix * instanceMatrix;
+      vec4 view;
+      if (position.z > 0.5) {
+        float a = amplitude*x, radius = 22.56+0.36*(uv.y-0.5);
+        vec3 p = vec3(sin(a)*radius,-cos(a)*radius,0.0);
+        p.xz = plane*p.xz;
+        view = frame * vec4(p,1.0);
+        float wake = exp(-3.4*abs(x-sin(phase-0.26)));
+        strength = (0.32+0.78*wake)*(1.0-smoothstep(0.91,1.0,abs(x)));
+      } else {
+        // Face the filament toward the active camera, including the water pass.
+        vec3 axis = vec3(tilt*vec2(0.0,-1.0),0.0);
+        axis.xz = plane*axis.xz;
+        vec3 down = mat3(frame)*axis;
+        view = frame[3]+vec4(down*19.55*(1.0-uv.y),0.0);
+        vec3 across = cross(down,frame[3].xyz);
+        view.xyz += across/max(length(across),0.001)*x*max(0.012,-view.z*0.00094);
+        strength = (0.71+0.21*cos(uv.y*26.0-phase*3.0))*(1.0-smoothstep(0.63,1.0,uv.y));
+        vUv.y = -1.0;
+      }
+      gl_Position = projectionMatrix * view;
+    `, /* glsl */ `
+      vec3 hue = mix(vec3(0.44,0.87,1.36),vec3(1.56,0.85,0.25),smoothstep(0.28,0.9,uWarmth));
+      float d = abs(vUv.y-0.5);
+      float line = vUv.y < 0.0 ? 1.0 : exp(-24.0*d)+0.21*exp(-7.0*d);
+      gl_FragColor = vec4(hue,strength*line);
+    `);
+    const sheets = [new THREE.PlaneGeometry(1,1,1,48),new THREE.PlaneGeometry(1,1,80,1).translate(0,0,1)];
+    const traces = instances(mergeGeometries(sheets),trace,sites.length);
+    sheets.forEach(sheet => sheet.dispose());
+    const pose = new THREE.Matrix4();
+    sites.forEach(([x,z,length],i) => {
+      pose.makeRotationY(Math.atan2(x,z)).scale(new THREE.Vector3().setScalar(length/21));
+      pose.setPosition(x,length+8+(i%3)*0.8,z);
+      bodies.setMatrixAt(i,pose);
+      traces.setMatrixAt(i,pose);
+    });
+  }
+
   return {
     root,
     setMode(next) {
@@ -774,6 +951,8 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
       else if (next === 'nebula_whales') buildWhales();
       else if (next === 'prism_butterflies') buildStarMoths();
       else if (next === 'gravity_fountains') buildFountains();
+      else if (next === 'stained_rose_petals') buildRosePetals();
+      else if (next === 'foucault_pendulums') buildPendulums();
     },
     getMode: () => mode,
     setWarmth(w) { uWarmth.value = THREE.MathUtils.clamp(w, 0, 1); },
