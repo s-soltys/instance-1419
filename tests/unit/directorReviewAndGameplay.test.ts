@@ -333,8 +333,14 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     expect(audioLab.isOpen()).toBe(true);
     audioLab.setPreset('robed_vigil_choir');
     expect(audioLab.getPreset()).toBe('robed_vigil_choir');
+    audioLab.setPreset('chrono_jade_horology');
+    expect(audioLab.getPreset()).toBe('chrono_jade_horology');
+    audioLab.setPreset('mirror_hall_bell_drone');
+    expect(audioLab.getPreset()).toBe('mirror_hall_bell_drone');
     audioLab.setWarmthPct(36);
     audioLab.playCue('prune_dissolve');
+    audioLab.playCue('choir_bell_ring');
+    audioLab.playCue('cryo_seal_engage');
     audioLab.hide();
     audioLab.dispose();
 

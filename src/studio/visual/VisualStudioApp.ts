@@ -1534,7 +1534,7 @@ export class VisualStudioApp {
       <button class="vs-dock-btn is-icon ${this.linkCopiedText ? 'is-active' : ''}" data-act="copy-link" type="button" title="Copy shareable deep-link to this exact scene & filter">${this.linkCopiedText || 'LINK'}</button>
       <button class="vs-dock-btn is-icon" data-act="snap" type="button" title="Download a full-res PNG snapshot of the live WebGL frame">SNAP</button>
       <button class="vs-dock-btn is-icon ${this.ambience.isEnabled() ? 'is-active' : ''}" data-act="sound" type="button" title="Toggle ambient D-Lydian space-dream drone">${this.ambience.isEnabled() ? '♪ ON' : '♪'}</button>
-      <button class="vs-dock-btn ${this.audioLab?.isOpen() || this.audioLab?.isPlaying() ? 'is-active' : ''}" data-act="audio-lab" type="button" title="Audition 5 procedural Web Audio soundscapes &amp; 6 tactile game cues">♫ SOUND</button>
+      <button class="vs-dock-btn ${this.audioLab?.isOpen() || this.audioLab?.isPlaying() ? 'is-active' : ''}" data-act="audio-lab" type="button" title="Audition 7 procedural Web Audio soundscapes &amp; 8 tactile game cues">♫ SOUND</button>
       <button class="vs-dock-btn is-opus-btn" data-act="variants-overview" type="button" title="Compare all 10 Curated Full-Game Variants side-by-side">◈ VARIANTS</button>
       <button class="vs-dock-btn is-opus-btn ${this.variantDuel?.isOpen() ? 'is-active' : ''}" data-act="variant-duel" type="button" title="Live A/B Full-Game Variant Duel — flip [Space] &amp; log winners directly to Feedback">⚔ DUEL</button>
       <button class="vs-dock-btn is-opus-btn" data-act="hybrid-mixer" type="button" title="Cherry-pick &amp; combine elements across all variants into a custom hybrid blueprint">⚗ MIX</button>
