@@ -1729,3 +1729,43 @@
   font-size: 11.5px;
   color: #bfd4e8;
 }
+
+/* ==================== COHESIVE GAME-VARIANT DIALOGUE & TITLE ACCENTS ==================== */
+
+.vs-title-original.is-silver-mercury .vs-orig-heading {
+  color: #eef6ff;
+  text-shadow: 0 0 28px rgba(170, 214, 255, 0.36);
+}
+
+.vs-title-original.is-dune-amber .vs-orig-heading {
+  color: #ffe3b8;
+  text-shadow: 0 0 28px rgba(236, 152, 62, 0.38);
+}
+
+.is-dune-ribbon {
+  border-color: rgba(232, 150, 66, 0.48) !important;
+  box-shadow: inset 2px 0 0 rgba(232, 150, 66, 0.72), 0 18px 48px rgba(18, 8, 2, 0.65) !important;
+}
+
+.is-mercury-ribbon {
+  border-color: rgba(192, 224, 252, 0.42) !important;
+  background: linear-gradient(180deg, rgba(10, 16, 28, 0.86), rgba(6, 10, 18, 0.92)) !important;
+  box-shadow: inset 2px 0 0 rgba(212, 236, 255, 0.76), 0 18px 48px rgba(0, 6, 18, 0.65) !important;
+}
+
+.is-foil-ribbon {
+  border-color: rgba(128, 198, 255, 0.46) !important;
+  background: linear-gradient(180deg, rgba(10, 12, 30, 0.88), rgba(6, 10, 22, 0.94)) !important;
+  box-shadow: inset 2px 0 0 rgba(154, 114, 255, 0.78), 0 0 28px rgba(72, 216, 240, 0.16) !important;
+}
+
+.is-nacre-ribbon {
+  border-color: rgba(114, 232, 206, 0.42) !important;
+  box-shadow: inset 2px 0 0 rgba(114, 232, 206, 0.68), 0 18px 48px rgba(4, 14, 22, 0.64) !important;
+}
+
+.is-palomar-ribbon {
+  border-color: rgba(126, 186, 242, 0.36) !important;
+  background: rgba(5, 13, 28, 0.90) !important;
+  box-shadow: inset 2px 0 0 rgba(142, 208, 255, 0.64) !important;
+}

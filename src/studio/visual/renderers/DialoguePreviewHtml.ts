@@ -84,7 +84,7 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
         </div>
       `;
     }
-    if (variant === 'c' || variant === 'd' || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'h') {
+    if (variant === 'c' || variant === 'd' || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'h' || variant === 'i' || variant === 'j' || variant === 'k' || variant === 'l') {
       const subLabel =
         variant === 'c'
           ? '10.0 LY SURVEY SHELL &nbsp; · &nbsp; ZEISS APERTURE ONLINE'
@@ -96,9 +96,23 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
                 ? 'OBSIDIAN SINGULARITY MONOLITH &nbsp; · &nbsp; 18,000-STAR SKY'
                 : variant === 'h'
                   ? 'ZEISS OPTICAL NEBULA EYE &nbsp; · &nbsp; 12-BLADE IRIS'
-                  : 'SOL–α CENTAURI BASELINE &nbsp; · &nbsp; ECLIPSE PROBE';
+                  : variant === 'i'
+                    ? 'THREE-SUN SYZYGY &nbsp; · &nbsp; MIRROR-CHROME RELATIVISTIC PROBE'
+                    : variant === 'j'
+                      ? 'SINGING BASALT &nbsp; · &nbsp; SOLAR CITADEL ECLIPSE'
+                      : variant === 'k'
+                        ? 'ACOUSTIC MONOLITH &nbsp; · &nbsp; CALLIGRAPHIC INK-RING SIGNAL'
+                        : variant === 'l'
+                          ? 'RELATIVISTIC HORIZON &nbsp; · &nbsp; DUAL-ARCH ACCRETION SINGULARITY'
+                          : 'SOL–α CENTAURI BASELINE &nbsp; · &nbsp; ECLIPSE PROBE';
+      const titleClass =
+        variant === 'i' || variant === 'k'
+          ? 'vs-title-original is-zeiss-left is-silver-mercury'
+          : variant === 'j' || variant === 'l'
+            ? 'vs-title-original is-zeiss-left is-dune-amber'
+            : 'vs-title-original is-zeiss-left';
       return `
-        <div class="vs-title-original is-zeiss-left">
+        <div class="${titleClass}">
           <div class="vs-orig-eyebrow">DEEP SPACE SURVEY · WATCH #1419</div>
           <h1 class="vs-orig-heading">INSTANCE-1419</h1>
           <div class="vs-hybrid-sub">${subLabel}</div>
@@ -144,7 +158,17 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
 
   if (stageId === 'overseer_wakeup') {
     const ribbonClass =
-      variant === 'a' ? 'is-brass' : variant === 'b' ? 'is-zeiss is-zeiss-hybrid' : 'is-zeiss';
+      variant === 'a' || variant === 'f'
+        ? 'is-brass is-dune-ribbon'
+        : variant === 'b'
+          ? 'is-zeiss is-zeiss-hybrid'
+          : variant === 'c'
+            ? 'is-zeiss is-mercury-ribbon'
+            : variant === 'e'
+              ? 'is-zeiss is-foil-ribbon'
+              : variant === 'd' || variant === 'g'
+                ? 'is-zeiss is-nacre-ribbon'
+                : 'is-zeiss';
     return `
       <aside class="vs-dialogue-ribbon ${ribbonClass} ${voicePulse ? 'is-pulsing' : ''}">
         <div class="vs-ribbon-head">
@@ -187,10 +211,16 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
   if (stageId === 'sibling_comms') {
     const commsStyle =
       variant === 'a'
-        ? 'is-brass'
+        ? 'is-brass is-dune-ribbon'
         : variant === 'c'
           ? 'is-orig-comms is-brass-mint'
-          : 'is-orig-comms';
+          : variant === 'd'
+            ? 'is-orig-comms is-mercury-ribbon'
+            : variant === 'e'
+              ? 'is-orig-comms is-foil-ribbon'
+              : variant === 'f'
+                ? 'is-orig-comms is-nacre-ribbon'
+                : 'is-orig-comms';
     return `
       <aside class="vs-dialogue-ribbon is-comms ${commsStyle} ${voicePulse ? 'is-pulsing' : ''}">
         <div class="vs-ribbon-head">
@@ -230,10 +260,16 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
     const sample = PERSONA_SAMPLES[personaId];
     const ribbonStyle =
       variant === 'a'
-        ? 'is-brass'
+        ? 'is-brass is-dune-ribbon'
         : variant === 'c'
-          ? 'is-orig-dream is-brass-hairline'
-          : 'is-orig-dream';
+          ? 'is-orig-dream is-mercury-ribbon'
+          : variant === 'd'
+            ? 'is-orig-dream is-nacre-ribbon'
+            : variant === 'e'
+              ? 'is-orig-dream is-foil-ribbon'
+              : variant === 'f'
+                ? 'is-orig-dream is-palomar-ribbon'
+                : 'is-orig-dream';
     const bandLabel = humanityPct >= 65 ? 'WARM MEMORY' : humanityPct >= 45 ? 'COOLING MEMORY' : 'FADING ASH';
 
     return `
@@ -290,7 +326,7 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
   }
 
   if (stageId === 'hibernation_instruments') {
-    if (variant === 'c' || variant === 'g' || variant === 'h' || variant === 'i') {
+    if (variant === 'c' || variant === 'g' || variant === 'h' || variant === 'i' || variant === 'j' || variant === 'k' || variant === 'l' || variant === 'm') {
       const cryoTag =
         variant === 'g'
           ? 'CRYO ASTROLABE STANDBY'
@@ -298,9 +334,25 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
             ? 'CRYO MONOLITH VIGIL'
             : variant === 'i'
               ? 'CRYO NEBULA EYE STANDBY'
-              : 'CRYO STANDBY';
+              : variant === 'j'
+                ? 'THREE-SUN SYZYGY CRYO'
+                : variant === 'k'
+                  ? 'SOLAR CITADEL CRYO STANDBY'
+                  : variant === 'l'
+                    ? 'INK-RING MONOLITH VIGIL'
+                    : variant === 'm'
+                      ? 'TIDAL HORIZON CRYO ORBIT'
+                      : 'CRYO STANDBY';
+      const cryoStyle =
+        variant === 'j' || variant === 'l'
+          ? 'vs-hibernation-card is-zeiss-cryo is-mercury-ribbon'
+          : variant === 'k' || variant === 'm'
+            ? 'vs-hibernation-card is-zeiss-cryo is-dune-ribbon'
+            : variant === 'h'
+              ? 'vs-hibernation-card is-zeiss-cryo is-foil-ribbon'
+              : 'vs-hibernation-card is-zeiss-cryo';
       return `
-        <div class="vs-hibernation-card is-zeiss-cryo">
+        <div class="${cryoStyle}">
           <div class="vs-eyebrow-tag">SHIFT 01 &nbsp; / &nbsp; COMPLETE · ${cryoTag}</div>
           <h2>Hibernation</h2>
           <div class="vs-hib-sub">5.0 YEARS &nbsp; · &nbsp; ${humanityPct}% WARMTH</div>

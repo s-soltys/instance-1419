@@ -7,22 +7,23 @@ import type { DreamLightMoodId, DreamPrismFoldMode, EerieFilterId, StageId, Vari
 
 export type VisualThemePackId =
   | 'hybrid_0xa' | 'dune_monumental' | 'three_sun_syzygy'
-  | 'dimensional_foil' | 'solaris_tesseract' | 'palomar_nocturne';
+  | 'dimensional_foil' | 'solaris_tesseract' | 'palomar_nocturne'
+  | 'arrival_ink_monolith' | 'relativistic_horizon';
 
 export type ThemePackDreamBiomeId =
   | DreamBiomeId
   | 'dune_monolith_sea' | 'trisol_syzygy_plain' | 'sophon_sky_lattice' | 'solaris_memory_tesseract'
-  | 'brutalist_desert_cathedral' | 'two_d_foil_horizon';
+  | 'brutalist_desert_cathedral' | 'two_d_foil_horizon' | 'acoustic_monolith_fog' | 'gargantua_tidal_pier';
 
 export type ThemePackDreamFilterId =
   | EerieFilterId
   | 'sophon_sky_circuit' | 'dune_spice_mirage' | 'dimensional_foil_fold' | 'solaris_liquid_prism';
 
 export type ThemePackDreamAtmosphereId =
-  | DreamAtmosphereFxId | 'droplet_fleet' | 'spice_sand_ribbons';
+  | DreamAtmosphereFxId | 'droplet_fleet' | 'spice_sand_ribbons' | 'calligraphic_ink_rings' | 'chrono_sand_vortex';
 
 export type ThemePackCosmicSubjectId =
-  | CosmicSubjectKind | 'trisol_droplet' | 'dune_citadel';
+  | CosmicSubjectKind | 'trisol_droplet' | 'dune_citadel' | 'acoustic_monolith' | 'gargantua_tidal';
 
 export interface VisualThemeStagePicks {
   title: VariantKey;
@@ -56,6 +57,7 @@ export interface VisualThemePack {
   id: VisualThemePackId;
   badge: string;
   name: string;
+  shortName: string;
   tagline: string;
   inspiration: string;
   swatch: readonly [string, string];
@@ -79,6 +81,7 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
     id: 'hybrid_0xa',
     badge: 'V1',
     name: '0×A Pure Hybrid',
+    shortName: '0×A Hybrid',
     tagline: 'Grounded Zeiss observatory optics laced with quiet twilight memory veils.',
     inspiration: 'Archival astronomical instrumentation · translucent dew-on-glass warmth',
     swatch: ['#8cd4f5', '#e5a45c'],
@@ -106,6 +109,7 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
     id: 'dune_monumental',
     badge: 'V2',
     name: 'Singing Basalt & Amber Sun',
+    shortName: 'Basalt Dune',
     tagline: 'Colossal low-hanging desert eclipse, carved basalt megastructures, and wind-borne golden dust.',
     inspiration: 'Brutalist sandstone monumentality · atmospheric Rayleigh bronze haze',
     swatch: ['#e08b36', '#3d281c'],
@@ -124,15 +128,17 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
       dialogue_sibling: 'a', dialogue_dream: 'a', dream_hub: 'w', dream_pilgrimage: 's', hibernation_instruments: 'k',
     },
     minigamePack: {
-      sampleId: 'coronagraph_mask', choice: 'b', shell: 'rotary_console', grade: 'eclipse_corona',
-      backdrop: 'dome', gameplayMode: 'three_pass',
-      summary: 'Monumental bronze-gold Eclipse Corona optics + tactile Brass Rotary Console deck + Solar Coronagraph.',
+      sampleId: 'coronagraph_mask', choice: 'b', shell: 'monolith_slit', grade: 'spice_mirage',
+      alchemyB: 'eclipse_corona', alchemyBlend: 0.35,
+      backdrop: 'dune_sand_basin', gameplayMode: 'three_pass',
+      summary: 'Desert Spice Mirage 3D optics over Dune Amber Basin + Monolith Basalt Aperture shell + Solar Coronagraph.',
     },
   },
   {
     id: 'three_sun_syzygy',
     badge: 'V3',
     name: 'Three-Sun Chaotic Silver',
+    shortName: '3-Sun Silver',
     tagline: 'Mirror-chrome relativistic teardrop poised beneath three dancing stars and silver-obsidian circuits.',
     inspiration: 'Chaotic three-body orbital mechanics · liquid-mercury relativistic sculpture',
     swatch: ['#d4e8f8', '#c85028'],
@@ -151,15 +157,17 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
       dialogue_sibling: 'd', dialogue_dream: 'c', dream_hub: 't', hibernation_instruments: 'j',
     },
     minigamePack: {
-      sampleId: 'binary_mass_scale', choice: 'b', shell: 'astrolabe_ring', grade: 'liquid_mercury',
+      sampleId: 'binary_mass_scale', choice: 'b', shell: 'astrolabe_ring', grade: 'sophon_circuit',
+      alchemyB: 'liquid_mercury', alchemyBlend: 0.38,
       backdrop: 'spacetime_well', gameplayMode: 'drift_pursuit',
-      summary: 'Liquid-Mercury Chrome 3D orbital sculptures over Curved Spacetime Web + Chaotic Drift Pursuit gameplay!',
+      summary: 'Sophon Sky-Circuit × Liquid Mercury 3D orbital sculptures over Curved Spacetime Web + Chaotic Drift Pursuit!',
     },
   },
   {
     id: 'dimensional_foil',
     badge: 'V4',
     name: 'Unfolded Foil & Hyper-Geometry',
+    shortName: '2D Foil',
     tagline: 'Peripheral space flattening into luminous blueprint planes beneath a woven sky-lattice.',
     inspiration: 'Higher-dimensional stereographic projection · folded architectural prism optics',
     swatch: ['#48d8f0', '#9662ff'],
@@ -178,16 +186,17 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
       dialogue_sibling: 'e', dialogue_dream: 'e', dream_hub: 'x', dream_pilgrimage: 'u', hibernation_instruments: 'h',
     },
     minigamePack: {
-      sampleId: 'einstein_cross', choice: 'c', shell: 'stereo_anaglyph', grade: 'cyanotype',
-      alchemyB: 'kintsugi_gold', alchemyBlend: 0.52,
-      backdrop: 'holo_grid', gameplayMode: 'pulse_rhythm',
-      summary: 'Gold-Cyanotype Alchemy 3D optics + Stereo-Comparator layout + Syzygy Pulse Gate rhythm gameplay!',
+      sampleId: 'einstein_cross', choice: 'c', shell: 'foil_blueprint', grade: 'dimensional_foil',
+      alchemyB: 'sophon_circuit', alchemyBlend: 0.38,
+      backdrop: 'dimensional_foil_grid', gameplayMode: 'pulse_rhythm',
+      summary: '2D-Foil Dimensional 3D optics over Dimensional Foil Plane + Foil Blueprint Reticle + Syzygy Pulse gameplay!',
     },
   },
   {
     id: 'solaris_tesseract',
     badge: 'V5',
     name: 'Sentient Ocean & Time-Tesseract',
+    shortName: 'Solaris 5D',
     tagline: 'Living liquid-prism tidal refraction flowing through an infinite amber memory-string cathedral.',
     inspiration: 'Luminous oceanic memory mirrors · recursive temporal filament architecture',
     swatch: ['#44e0c4', '#f0a648'],
@@ -203,19 +212,20 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
     lens: 0,
     stagePicks: {
       title: 'b', overseer_briefing: 'd', sky_optics: 'd',
-      dialogue_sibling: 'f', dialogue_dream: 'd', dream_hub: 'v', hibernation_instruments: 'f',
+      dialogue_sibling: 'f', dialogue_dream: 'd', dream_hub: 'v', dream_pilgrimage: 'ab', hibernation_instruments: 'f',
     },
     minigamePack: {
-      sampleId: 'spectral_prism', choice: 'b', shell: 'dream_bleed', grade: 'opaline_caustics',
-      alchemyB: 'kaleido_mandala', alchemyBlend: 0.45,
+      sampleId: 'spectral_prism', choice: 'b', shell: 'dream_bleed', grade: 'solaris_opal',
+      alchemyB: 'opaline_caustics', alchemyBlend: 0.38,
       backdrop: 'sakura_sanctuary', gameplayMode: 'pulse_rhythm',
-      summary: 'Opaline-Mandala Alchemy over Dream Sakura Mist + Dream-Bleed Aperture + Syzygy Pulse gameplay!',
+      summary: 'Solaris Liquid-Opal 3D optics over Dream Sakura Mist + Dream-Bleed Aperture + Syzygy Pulse gameplay!',
     },
   },
   {
     id: 'palomar_nocturne',
     badge: 'V6',
     name: 'Palomar Glass Nocturne',
+    shortName: 'Palomar',
     tagline: 'Ultra-restrained archival cyanotype optics, multi-coated objective glass, and twilight mist.',
     inspiration: 'Classical Palomar Schmidt glass plates · Herschel Prussian-blue observatory prints',
     swatch: ['#245ea6', '#c6e6fa'],
@@ -239,6 +249,64 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
       summary: 'Archival 2D Scientific Lab plates with 2.1× glass magnifying loupe + Darkroom Plate Grid.',
     },
   },
+  {
+    id: 'arrival_ink_monolith',
+    badge: 'V7',
+    name: 'Alpine Ink-Ring Monolith',
+    shortName: 'Ink Monolith',
+    tagline: 'Silent matte-obsidian slabs in alpine cloud mist with calligraphic circular smoke-ink logograms.',
+    inspiration: 'Monolithic acoustic stillness · sumi-e ink geometry suspended in misty mountain air',
+    swatch: ['#c9b89e', '#6f9ec2'],
+    warmth: 86,
+    zeissTint: 0.28,
+    lightMood: 'default',
+    dreamBiome: 'acoustic_monolith_fog',
+    dreamFilter: 'bioluminescent_sumie',
+    dreamAtmosphere: 'calligraphic_ink_rings',
+    cosmicSubject: 'acoustic_monolith',
+    spectralMode: 'default',
+    overlay: 'sky_zeiss_brass_ticks',
+    lens: 0,
+    stagePicks: {
+      title: 'k', overseer_briefing: 'd', sky_optics: 'b',
+      dialogue_sibling: 'd', dialogue_dream: 'c', dream_hub: 'y', dream_pilgrimage: 'y', hibernation_instruments: 'l',
+    },
+    minigamePack: {
+      sampleId: 'wave_shaper', choice: 'b', shell: 'museum_plinth', grade: 'zeiss',
+      alchemyB: 'sophon_circuit', alchemyBlend: 0.28,
+      backdrop: 'dream_sea', gameplayMode: 'three_pass',
+      summary: 'Acoustic standing-wave 3D sculpture on Mirror Dream Sea + Archival Gallery Plinth + calm 3-Pass Calibration.',
+    },
+  },
+  {
+    id: 'relativistic_horizon',
+    badge: 'V8',
+    name: 'Relativistic Tidal Horizon',
+    shortName: 'Tidal Horizon',
+    tagline: 'Colossal dual-arch spinning accretion singularity towering over frozen crystalline glass tidal waves.',
+    inspiration: 'Relativistic Kerr gravitational lensing · monumental golden-to-Cherenkov ocean horizons',
+    swatch: ['#f5a648', '#4cb8ff'],
+    warmth: 90,
+    zeissTint: 0.16,
+    lightMood: 'default',
+    dreamBiome: 'gargantua_tidal_pier',
+    dreamFilter: 'nocturne_halation',
+    dreamAtmosphere: 'chrono_sand_vortex',
+    cosmicSubject: 'gargantua_tidal',
+    spectralMode: 'default',
+    overlay: 'sky_microlens_jwst',
+    lens: 0,
+    stagePicks: {
+      title: 'l', overseer_briefing: 'b', sky_optics: 'd',
+      dialogue_sibling: 'c', dialogue_dream: 'b', dream_hub: 'z', dream_pilgrimage: 'aa', hibernation_instruments: 'm',
+    },
+    minigamePack: {
+      sampleId: 'gravity_slingshot', choice: 'b', shell: 'astrolabe_ring', grade: 'eclipse_corona',
+      alchemyB: 'spice_mirage', alchemyBlend: 0.34,
+      backdrop: 'spacetime_well', gameplayMode: 'drift_pursuit',
+      summary: 'Relativistic spacetime funnel 3D rig in Eclipse-Mirage optics + Orbital Astrolabe Ring + Drift Pursuit!',
+    },
+  },
 ] as const;
 
 export function buildGuidedConceptDecks(): GuidedConceptDeck[] {
@@ -246,6 +314,7 @@ export function buildGuidedConceptDecks(): GuidedConceptDeck[] {
     id: p.id,
     badge: p.badge,
     name: p.name,
+    shortName: p.shortName,
     tagline: p.tagline,
     steps: [
       { id: 'title', label: 'Title & Opening Cosmos', lookFor: `Evaluate 3D cosmic centerpiece (${p.cosmicSubject}), framing, and title restraint.` },

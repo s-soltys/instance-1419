@@ -26,6 +26,10 @@ const GRADE_MODE_INDEX: Record<MinigameOpticalGradeId, number> = {
   eclipse_corona: 13,
   soap_iridescence: 14,
   chagall_gouache: 15,
+  sophon_circuit: 16,
+  spice_mirage: 17,
+  dimensional_foil: 18,
+  solaris_opal: 19,
 };
 
 export interface Stage3DCallbacks {
@@ -68,6 +72,9 @@ export class Minigame3DConceptStage {
   private lastLock = 0;
   private pointerX = 0;
   private pointerY = 0;
+  private rippleX01 = 0.5;
+  private rippleY01 = 0.5;
+  private rippleAge01 = 1;
 
   private baseCamPos = new THREE.Vector3(0, 1.8, 5.4);
   private lookAtPos = new THREE.Vector3(0, 0, 0);
@@ -188,10 +195,16 @@ export class Minigame3DConceptStage {
     this.onResizeBound = () => this.resize();
     this.onPointerDownBound = (e: PointerEvent) => {
       this.dragging = true;
-      this.shiftDrag = e.shiftKey;
+      this.shiftDrag = e.shiftKey || e.button === 2;
       this.lastPtrX = e.clientX;
       this.lastPtrY = e.clientY;
-      canvas.style.cursor = this.shiftDrag ? 'ew-resize' : 'grabbing';
+      const r = canvas.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        this.rippleX01 = (e.clientX - r.left) / r.width;
+        this.rippleY01 = (e.clientY - r.top) / r.height;
+        this.rippleAge01 = 0;
+      }
+      canvas.style.cursor = this.shiftDrag ? 'crosshair' : 'grabbing';
       canvas.setPointerCapture?.(e.pointerId);
     };
     this.onPointerMoveBound = (e: PointerEvent) => {
@@ -369,6 +382,7 @@ export class Minigame3DConceptStage {
       this.elapsed += dt;
       if (this.autoOrbit && !this.dragging) this.orbitYaw += dt * 0.34;
     }
+    if (this.rippleAge01 < 1) this.rippleAge01 = Math.min(1, this.rippleAge01 + dt * 2.4);
 
     const warm = Math.max(0, Math.min(1, (this.warmth01 - 0.18) / 0.72));
     this.keyLight.color.setRGB(0.68 + warm * 0.32, 0.84 + warm * 0.04, 1.0 - warm * 0.28);
@@ -420,6 +434,14 @@ export class Minigame3DConceptStage {
       orbitPitch: this.orbitPitch,
       elapsed: this.elapsed,
       gameplaySnap: this.gameplaySnap,
+      tactile: {
+        pointerX01: (this.pointerX + 1) * 0.5,
+        pointerY01: (this.pointerY + 1) * 0.5,
+        shiftTuning: this.dragging && this.shiftDrag,
+        rippleX01: this.rippleX01,
+        rippleY01: this.rippleY01,
+        rippleAge01: this.rippleAge01,
+      },
     });
   };
 

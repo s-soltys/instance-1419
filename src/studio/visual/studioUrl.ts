@@ -21,6 +21,8 @@ const VALID_ATMOS: readonly DreamAtmosphereFxId[] = [
   'foucault_pendulums',
   'droplet_fleet',
   'spice_sand_ribbons',
+  'calligraphic_ink_rings',
+  'chrono_sand_vortex',
 ];
 
 export interface StudioUrlState {

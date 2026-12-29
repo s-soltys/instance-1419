@@ -94,6 +94,10 @@ const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
   solaris_memory_tesseract: 23,
   brutalist_desert_cathedral: 24,
   two_d_foil_horizon: 25,
+  acoustic_monolith_fog: 26,
+  gargantua_tidal_pier: 27,
+  chrono_jade_obelisks: 28,
+  prismatic_shimmer_glade: 29,
 };
 
 interface LightMoodOverride {

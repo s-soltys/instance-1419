@@ -329,5 +329,74 @@ export function drawExtendedLayoutOverlay(c: CanvasRenderingContext2D, s: Extend
     c.lineWidth = 1.6;
     c.beginPath(); c.arc(0, 0, r - 3, 0, TAU); c.stroke();
     c.restore();
+    return;
+  }
+
+  if (shell === 'monolith_slit') {
+    // L14 · Brutalist Basalt Proscenium Aperture with vertical glowing solar calibration slits & dust
+    const pilW = Math.min(72, w * 0.068);
+    c.save();
+    for (const side of [-1, 1]) {
+      const px = side < 0 ? 0 : w - pilW;
+      const g = c.createLinearGradient(px, 0, px + pilW, 0);
+      g.addColorStop(0, side < 0 ? 'rgba(9, 7, 10, 0.96)' : 'rgba(24, 16, 12, 0.78)');
+      g.addColorStop(1, side < 0 ? 'rgba(24, 16, 12, 0.78)' : 'rgba(9, 7, 10, 0.96)');
+      c.fillStyle = g;
+      c.fillRect(px, 0, pilW, h);
+      const slitX = side < 0 ? pilW - 14 : w - pilW + 14;
+      c.strokeStyle = warm > 0.38 ? 'rgba(244, 174, 88, 0.85)' : 'rgba(136, 218, 255, 0.85)';
+      c.lineWidth = 2.2;
+      c.beginPath(); c.moveTo(slitX, 54); c.lineTo(slitX, h - 54); c.stroke();
+      const fillH = (h - 108) * (side < 0 ? warm : prog);
+      c.strokeStyle = side < 0 ? accent : '#8be9c0';
+      c.lineWidth = 4.2;
+      c.beginPath(); c.moveTo(slitX, h - 54); c.lineTo(slitX, h - 54 - fillH); c.stroke();
+    }
+    // Floating amber spice / frost motes drifting across outer margins
+    for (let i = 0; i < 28; i++) {
+      const mx = ((i * 197 + elapsed * (22 + (i % 5) * 7)) % w);
+      const my = ((i * 89 + Math.sin(elapsed + i) * 26) % h + h) % h;
+      if (mx > pilW * 1.4 && mx < w - pilW * 1.4 && my > 64 && my < h - 64) continue;
+      c.fillStyle = warm > 0.38 ? 'rgba(255, 206, 128, 0.55)' : 'rgba(168, 232, 255, 0.55)';
+      c.beginPath(); c.arc(mx, my, 1.4 + (i % 3) * 0.6, 0, TAU); c.fill();
+    }
+    c.font = '600 9.5px ui-monospace, monospace';
+    c.fillStyle = accent;
+    c.fillText(`${s.code} · MONOLITH APERTURE · LOCK ${Math.round(prog * 100)}%`, pilW + 14, h - 18);
+    c.restore();
+    return;
+  }
+
+  if (shell === 'foil_blueprint') {
+    // L15 · Dimensional Foil Reticle: iridescent geometric crease corners & stereographic coordinate arcs
+    const m = 24;
+    c.save();
+    const irid = `hsla(${((elapsed * 28 + 195) % 360).toFixed(0)}, 86%, 72%, 0.64)`;
+    c.strokeStyle = irid;
+    c.lineWidth = 1.4;
+    c.strokeRect(m, m + 34, w - m * 2, h - m * 2 - 52);
+    // Corner dimensional fold triangles
+    const sz = 44;
+    const corners: [number, number, number, number][] = [
+      [m, m + 34, 1, 1], [w - m, m + 34, -1, 1], [m, h - m - 18, 1, -1], [w - m, h - m - 18, -1, -1],
+    ];
+    for (const [cx, cy, dx, dy] of corners) {
+      c.strokeStyle = accent; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(cx + dx * sz, cy); c.lineTo(cx, cy); c.lineTo(cx, cy + dy * sz); c.stroke();
+      c.strokeStyle = irid; c.lineWidth = 0.9;
+      c.beginPath(); c.moveTo(cx + dx * sz, cy); c.lineTo(cx, cy + dy * sz); c.stroke();
+    }
+    // Outer stereographic arc gauge
+    const cx0 = w * 0.5, cy0 = h * 0.5, r = Math.min(w, h) * 0.46;
+    c.strokeStyle = subtle; c.lineWidth = 0.85;
+    c.setLineDash([4, 6]);
+    c.beginPath(); c.arc(cx0, cy0, r, 0, TAU); c.stroke();
+    c.setLineDash([]);
+    c.strokeStyle = irid; c.lineWidth = 2.4;
+    c.beginPath(); c.arc(cx0, cy0, r + 4, -Math.PI * 0.5, -Math.PI * 0.5 + TAU * prog); c.stroke();
+    c.font = '600 9.5px ui-monospace, monospace';
+    c.fillStyle = '#a8e6ff';
+    c.fillText(`2D-FOIL VECTOR METRIC · ${s.code} · PASS ${s.stageIndex}/${s.stageCount}`, m + 12, h - m - 26);
+    c.restore();
   }
 }

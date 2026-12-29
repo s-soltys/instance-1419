@@ -8,6 +8,7 @@ import {
 } from './minigameViewCatalog';
 import { MINIGAME_3D_BACKDROPS } from './mg3dStageBackdrop';
 import { GAMEPLAY_MODES } from './MinigameGameplayLab';
+import { LIVE_FEEL_MUTATORS } from './MinigameFeelMutator';
 import { renderPackSelectOptionsHtml } from './minigameStudioPackBar';
 
 export const VALID_CHOICES: readonly MinigameViewChoice[] = ['0', 'a', 'b', 'c', 'd'];
@@ -47,6 +48,9 @@ export function renderViewBarHtml(): string {
     </div>
     <select class="mgs-shell-select" id="mgs-shell-select" aria-label="Live playable layout shell">
       ${MINIGAME_LAYOUT_SHELLS.map((s) => `<option value="${s.id}">${s.badge} · ${s.label}</option>`).join('')}
+    </select>
+    <select class="mgs-shell-select" id="mgs-feel-select" aria-label="Live gameplay feel mutator">
+      ${LIVE_FEEL_MUTATORS.map((f) => `<option value="${f.id}">${f.badge} · ${f.label}</option>`).join('')}
     </select>
     <select class="mgs-shell-select" id="mgs-pack-select" aria-label="Curated Game Variant Pack">
       ${renderPackSelectOptionsHtml()}
@@ -120,6 +124,7 @@ export function queryViewsDom(barEl: HTMLElement, conceptEl: HTMLElement) {
     canvasHost3D: conceptEl.querySelector<HTMLElement>('[data-host-3d]')!,
     canvasHost2D: conceptEl.querySelector<HTMLElement>('[data-host-2d]')!,
     shellSelect: barEl.querySelector<HTMLSelectElement>('#mgs-shell-select')!,
+    feelSelect: barEl.querySelector<HTMLSelectElement>('#mgs-feel-select')!,
     packSelect: barEl.querySelector<HTMLSelectElement>('#mgs-pack-select')!,
     feedbackBtn: barEl.querySelector<HTMLButtonElement>('#mgs-btn-feedback')!,
     gradeSelect: conceptEl.querySelector<HTMLSelectElement>('[data-c-grade]')!,

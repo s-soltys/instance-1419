@@ -3,6 +3,15 @@ import { drawGameplayLabOverlay, type GameplayLabSnapshot } from './MinigameGame
 
 const TAU = Math.PI * 2;
 
+export interface TactileReticleState {
+  pointerX01: number;
+  pointerY01: number;
+  shiftTuning: boolean;
+  rippleX01: number;
+  rippleY01: number;
+  rippleAge01: number; // 0..1 when active, >=1 when inactive
+}
+
 export interface VectorHudSnapshot {
   minigameId: string;
   tuneA: number;
@@ -13,6 +22,7 @@ export interface VectorHudSnapshot {
   orbitPitch: number;
   elapsed: number;
   gameplaySnap?: GameplayLabSnapshot | null;
+  tactile?: TactileReticleState | null;
 }
 
 /**
@@ -55,7 +65,8 @@ export class Minigame3DVectorOverlay {
 
   render(s: VectorHudSnapshot): void {
     const hasGameplay = Boolean(s.gameplaySnap && (s.gameplaySnap.active || s.gameplaySnap.burst01 > 0.01));
-    if (!this.enabled && !hasGameplay) {
+    const hasTactile = Boolean(s.tactile && (s.tactile.shiftTuning || s.tactile.rippleAge01 < 1));
+    if (!this.enabled && !hasGameplay && !hasTactile) {
       if (!this.canvas.hidden) this.canvas.hidden = true;
       return;
     }
@@ -69,6 +80,7 @@ export class Minigame3DVectorOverlay {
 
     if (!this.enabled) {
       if (s.gameplaySnap) drawGameplayLabOverlay(c, w, h, s.gameplaySnap, s.warmth01);
+      if (s.tactile) drawTactileReticle(c, w, h, s.tactile, s.tuneA, s.tuneB, s.warmth01);
       return;
     }
 
@@ -151,9 +163,46 @@ export class Minigame3DVectorOverlay {
     c.fillText(`LIVE RESONANCE ${(s.lock01 * 100).toFixed(1)}% · VECTOR OVERLAY ACTIVE`, 24, h - 70);
     c.restore();
     if (s.gameplaySnap) drawGameplayLabOverlay(c, w, h, s.gameplaySnap, s.warmth01);
+    if (s.tactile) drawTactileReticle(c, w, h, s.tactile, s.tuneA, s.tuneB, s.warmth01);
   }
 
   dispose(): void {
     this.canvas.remove();
   }
+}
+
+function drawTactileReticle(
+  c: CanvasRenderingContext2D, w: number, h: number,
+  t: TactileReticleState, tuneA: number, tuneB: number, warmth01: number
+): void {
+  const warm = Math.max(0, Math.min(1, (warmth01 - 0.18) / 0.72));
+  const rgb = warm > 0.38 ? '244, 189, 120' : '142, 226, 255';
+  c.save();
+  if (t.rippleAge01 < 1) {
+    const a = 1 - t.rippleAge01;
+    const rx = t.rippleX01 * w, ry = t.rippleY01 * h;
+    const r1 = 10 + t.rippleAge01 * 48;
+    c.strokeStyle = `rgba(${rgb}, ${(a * 0.78).toFixed(2)})`;
+    c.lineWidth = 1.6;
+    c.beginPath(); c.arc(rx, ry, r1, 0, TAU); c.stroke();
+    c.strokeStyle = `rgba(139, 233, 192, ${(a * 0.45).toFixed(2)})`;
+    c.lineWidth = 1;
+    c.beginPath(); c.arc(rx, ry, r1 * 0.56, 0, TAU); c.stroke();
+  }
+  if (t.shiftTuning) {
+    const px = t.pointerX01 * w, py = t.pointerY01 * h;
+    c.strokeStyle = `rgba(${rgb}, 0.72)`;
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.arc(px, py, 24, 0, TAU);
+    c.moveTo(px - 36, py); c.lineTo(px - 10, py);
+    c.moveTo(px + 10, py); c.lineTo(px + 36, py);
+    c.moveTo(px, py - 36); c.lineTo(px, py - 10);
+    c.moveTo(px, py + 10); c.lineTo(px, py + 36);
+    c.stroke();
+    c.font = '600 9.5px ui-monospace, monospace';
+    c.fillStyle = warm > 0.38 ? '#f4bd78' : '#8ee2ff';
+    c.fillText(`TUNE A ${Math.round(tuneA * 100)}% · B ${Math.round(tuneB * 100)}%`, px + 30, py - 14);
+  }
+  c.restore();
 }

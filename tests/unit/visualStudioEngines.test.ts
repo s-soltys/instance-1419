@@ -26,6 +26,8 @@ import {
 } from '../../src/studio/visual/models/cosmicModels';
 import { createQuantumMonolithRig } from '../../src/studio/visual/models/quantumMonolith';
 import { createGlassNebulaEyeRig } from '../../src/studio/visual/models/glassNebulaEye';
+import { createDuneCitadelRig, createTrisolDropletRig } from '../../src/studio/visual/models/cosmicSciFiSubjects';
+import { createAcousticMonolithRig, createGargantuaTidalRig } from '../../src/studio/visual/models/cosmicArrivalSubjects';
 import { EERIE_FILTERS } from '../../src/studio/visual/catalog';
 import { StudioAmbienceAudio } from '../../src/studio/visual/StudioAmbienceAudio';
 
@@ -180,6 +182,16 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       ['pilgrimage_threshold', 'floating_cloud_temple'],
       ['pilgrimage_threshold', 'sunlit_paper_lantern_sea'],
       ['pilgrimage_threshold', 'amber_sakura_observatory'],
+      ['open_hub', 'dune_monolith_sea'],
+      ['open_hub', 'trisol_syzygy_plain'],
+      ['pilgrimage_mirror', 'sophon_sky_lattice'],
+      ['pilgrimage_kitchen', 'solaris_memory_tesseract'],
+      ['open_hub', 'brutalist_desert_cathedral'],
+      ['pilgrimage_mirror', 'two_d_foil_horizon'],
+      ['open_hub', 'acoustic_monolith_fog'],
+      ['pilgrimage_mirror', 'gargantua_tidal_pier'],
+      ['open_hub', 'chrono_jade_obelisks'],
+      ['pilgrimage_mirror', 'prismatic_shimmer_glade'],
     ];
     const cam = new THREE.Vector3(0, 1.7, 12);
 
@@ -199,7 +211,7 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       rig.dispose();
       expect(rig.root.children).toHaveLength(0);
     }
-  }, 15000);
+  }, 30000);
 
   it('covers all 7 Overseer 3D diagram shots across warm & cool Zeiss tints with clean disposal', () => {
     const diagrams = createOverseerDiagrams();
@@ -289,6 +301,19 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
     nebulaEye.dispose();
     expect(nebulaEye.root.children).toHaveLength(0);
 
+    for (const scifiRig of [createTrisolDropletRig(), createDuneCitadelRig()]) {
+      scifiRig.update({ t: 2.0, mode: 'title', voiceLevel: 0.6, az: 0.1, el: -0.05, zeissTint: 0.4, transparentComposite: true, reducedMotion: false });
+      scifiRig.dispose();
+      expect(scifiRig.root.children).toHaveLength(0);
+    }
+    for (const arrivalRig of [createAcousticMonolithRig(), createGargantuaTidalRig()]) {
+      arrivalRig.triggerFlare?.();
+      arrivalRig.update(2.0, 0.65, 0.25, false);
+      arrivalRig.update(3.0, 0.2, 0.85, true);
+      arrivalRig.dispose();
+      expect(arrivalRig.root.children).toHaveLength(0);
+    }
+
     const bh = createFirstSignalBlackHole();
     const bands: CosmicSpectralMode[] = [
       'default',
@@ -360,6 +385,10 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
       'gravity_fountains',
       'stained_rose_petals',
       'foucault_pendulums',
+      'droplet_fleet',
+      'spice_sand_ribbons',
+      'calligraphic_ink_rings',
+      'chrono_sand_vortex',
       'none',
     ];
     for (const m of modes) {

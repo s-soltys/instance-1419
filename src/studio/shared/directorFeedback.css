@@ -234,6 +234,35 @@
   font-size: 9.8px;
 }
 
+.df-step-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+}
+
+.df-step-dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(182, 218, 254, 0.42);
+  background: rgba(182, 218, 254, 0.14);
+  cursor: pointer;
+  transition: transform 0.14s, background 0.14s, border-color 0.14s;
+}
+
+.df-step-dot.is-cur {
+  transform: scale(1.38);
+  border-color: #fff6e6;
+  background: #f6cb86;
+}
+
+.df-step-dot.is-love { background: #f6cb86; border-color: #f6cb86; }
+.df-step-dot.is-keep { background: #8be9c0; border-color: #8be9c0; }
+.df-step-dot.is-tweak { background: #7ec8f8; border-color: #7ec8f8; }
+.df-step-dot.is-cut { background: #ff7280; border-color: #ff7280; }
+
 .df-guided-extras {
   display: flex;
   flex-direction: column;

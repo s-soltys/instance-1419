@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildSciFiAtmosphereFx } from './dreamAtmosphereSciFi';
+import { createHyperAtmosphereRig, type HyperAtmosphereFxId } from './dreamAtmosphereHyper';
 
 export type DreamAtmosphereFxId =
   | 'none'
@@ -20,7 +21,8 @@ export type DreamAtmosphereFxId =
   | 'stained_rose_petals'
   | 'foucault_pendulums'
   | 'droplet_fleet'
-  | 'spice_sand_ribbons';
+  | 'spice_sand_ribbons'
+  | HyperAtmosphereFxId;
 
 export interface DreamAtmosphereFxRig {
   root: THREE.Group;
@@ -47,9 +49,12 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
   const g = new THREE.Group();
   const uTime = { value: 0 };
   const uWarmth = { value: 0.9 };
+  const hyperRig = createHyperAtmosphereRig();
   let updater: ((t: number, cam: THREE.Vector3) => void) | null = null;
 
   function disposeActive(): void {
+    hyperRig.setMode(null);
+    root.remove(hyperRig.root);
     const resources = new Set<THREE.BufferGeometry | THREE.Material>();
     g.traverse((obj) => {
       if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
@@ -961,17 +966,30 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
           g, uTime, uWarmth, glow, instances, animate,
           setUpdater: (fn) => { updater = fn; },
         });
+      } else if (next === 'calligraphic_ink_rings' || next === 'chrono_sand_vortex') {
+        root.remove(g);
+        hyperRig.setWarmth(uWarmth.value);
+        hyperRig.setMode(next);
+        root.add(hyperRig.root);
       }
     },
     getMode: () => mode,
-    setWarmth(w) { uWarmth.value = THREE.MathUtils.clamp(w, 0, 1); },
+    setWarmth(w) {
+      uWarmth.value = THREE.MathUtils.clamp(w, 0, 1);
+      hyperRig.setWarmth(uWarmth.value);
+    },
     update(t, cameraPos, reducedMotion) {
       if (mode === 'none') return;
+      if (mode === 'calligraphic_ink_rings' || mode === 'chrono_sand_vortex') {
+        hyperRig.update(t, cameraPos, reducedMotion);
+        return;
+      }
       if (!reducedMotion) uTime.value = t;
       updater?.(uTime.value, cameraPos);
     },
     dispose() {
       mode = 'none';
+      hyperRig.dispose();
       disposeActive();
     },
   };

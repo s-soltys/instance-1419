@@ -20,6 +20,7 @@ import {
 import { createQuantumMonolithRig, type QuantumMonolithRig } from '../models/quantumMonolith';
 import { createGlassNebulaEyeRig, type GlassNebulaEyeRig } from '../models/glassNebulaEye';
 import { createDuneCitadelRig, createTrisolDropletRig, type CosmicSciFiRig } from '../models/cosmicSciFiSubjects';
+import { createAcousticMonolithRig, createGargantuaTidalRig, type ArrivalCosmicRig } from '../models/cosmicArrivalSubjects';
 
 export type CosmicSubjectKind =
   | 'first_signal'
@@ -29,7 +30,9 @@ export type CosmicSubjectKind =
   | 'quantum_monolith'
   | 'glass_nebula_eye'
   | 'trisol_droplet'
-  | 'dune_citadel';
+  | 'dune_citadel'
+  | 'acoustic_monolith'
+  | 'gargantua_tidal';
 
 export interface CosmicStageConfig {
   subject: CosmicSubjectKind;
@@ -78,6 +81,8 @@ export class CosmicStageRenderer {
   private readonly nebulaEye: GlassNebulaEyeRig;
   private readonly trisolDroplet: CosmicSciFiRig;
   private readonly duneCitadel: CosmicSciFiRig;
+  private readonly acousticMonolith: ArrivalCosmicRig;
+  private readonly gargantuaTidal: ArrivalCosmicRig;
   private readonly diagrams: OverseerDiagramsRig;
 
   private config: CosmicStageConfig = {
@@ -167,6 +172,8 @@ export class CosmicStageRenderer {
     this.nebulaEye = createGlassNebulaEyeRig();
     this.trisolDroplet = createTrisolDropletRig();
     this.duneCitadel = createDuneCitadelRig();
+    this.acousticMonolith = createAcousticMonolithRig();
+    this.gargantuaTidal = createGargantuaTidalRig();
     this.diagrams = createOverseerDiagrams();
 
     this.scene.add(
@@ -179,6 +186,8 @@ export class CosmicStageRenderer {
       this.nebulaEye.root,
       this.trisolDroplet.root,
       this.duneCitadel.root,
+      this.acousticMonolith.root,
+      this.gargantuaTidal.root,
       this.diagrams.root
     );
     // Own the shared shadow pass so its shader program is released with the stage.
@@ -212,6 +221,8 @@ export class CosmicStageRenderer {
 
   triggerRelativisticFlare(): void {
     this.flareAge = 0;
+    if (this.config.subject === 'acoustic_monolith') this.acousticMonolith.triggerFlare?.();
+    if (this.config.subject === 'gargantua_tidal') this.gargantuaTidal.triggerFlare?.();
   }
 
   setSpectralMode(mode: CosmicSpectralMode): void {
@@ -386,6 +397,8 @@ export class CosmicStageRenderer {
     this.nebulaEye.root.visible = subject === 'glass_nebula_eye' && !hiddenByMap;
     this.trisolDroplet.root.visible = subject === 'trisol_droplet' && !hiddenByMap;
     this.duneCitadel.root.visible = subject === 'dune_citadel' && !hiddenByMap;
+    this.acousticMonolith.root.visible = subject === 'acoustic_monolith' && !hiddenByMap;
+    this.gargantuaTidal.root.visible = subject === 'gargantua_tidal' && !hiddenByMap;
 
     let skyExposure = 1.0;
     let flareProgress = 0;
@@ -465,6 +478,12 @@ export class CosmicStageRenderer {
       this.duneCitadel.update({
         t: this.worldTime, mode, voiceLevel: voice, az: this.az, el: this.el, zeissTint, transparentComposite: transparentBg, reducedMotion: false,
       });
+    } else if (subject === 'acoustic_monolith') {
+      this.acousticMonolith.root.rotation.set(this.el * 0.25, this.az * 0.45, 0);
+      this.acousticMonolith.update(this.worldTime, voice, zeissTint, false);
+    } else if (subject === 'gargantua_tidal') {
+      this.gargantuaTidal.root.rotation.set(this.el * 0.22, this.az * 0.42, 0);
+      this.gargantuaTidal.update(this.worldTime, voice, zeissTint, false);
     } else {
       this.orrery.update({
         t: this.worldTime,
@@ -518,6 +537,8 @@ export class CosmicStageRenderer {
     this.nebulaEye.dispose();
     this.trisolDroplet.dispose();
     this.duneCitadel.dispose();
+    this.acousticMonolith.dispose();
+    this.gargantuaTidal.dispose();
     this.diagrams.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

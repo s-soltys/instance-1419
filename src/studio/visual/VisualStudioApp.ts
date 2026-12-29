@@ -54,6 +54,8 @@ import {
 import { countDirectorFeedback } from '../shared/DirectorFeedbackStore';
 import { DirectorFeedbackDrawer } from '../shared/DirectorFeedbackUi';
 import { GuidedConceptTourBar } from '../shared/GuidedConceptTourBar';
+import { GameVariantsOverviewModal } from './GameVariantsOverviewModal';
+import { StudioTransitionLab, type StudioTransitionId } from './StudioTransitionLab';
 import { renderStageOverlayHtml, type PreviewPersonaId } from './renderers/DialoguePreviewHtml';
 
 const PERSONA_POSTURES: Record<PreviewPersonaId, string[]> = {
@@ -153,6 +155,8 @@ export class VisualStudioApp {
   private dreamGameplay!: DreamGameplayPrototype;
   private feedbackDrawer!: DirectorFeedbackDrawer;
   private guidedTour!: GuidedConceptTourBar;
+  private variantsModal!: GameVariantsOverviewModal;
+  private transitionLab!: StudioTransitionLab;
   private guidedControlsOpen = false;
   private feedbackCount = 0;
   private readonly onKeyDownBound = (e: KeyboardEvent) => this.handleKeyDown(e);
@@ -168,6 +172,7 @@ export class VisualStudioApp {
 
     const rawParams = new URLSearchParams(window.location.search);
     const initialGuided = rawParams.get('guided') === '1';
+    const initialVariants = rawParams.get('variants') === '1';
     const initialPack = rawParams.get('pack') as VisualThemePackId | null;
     const initialStep = Number(rawParams.get('step') ?? 0) || 0;
 
@@ -343,6 +348,22 @@ export class VisualStudioApp {
       },
       onClose: () => { this.guidedControlsOpen = false; this.renderChrome(); },
     });
+    this.variantsModal = new GameVariantsOverviewModal({
+      onStartGuided: (packId, stepIdx = 0) => { this.guidedTour.start(packId, stepIdx); this.renderChrome(); },
+      onPreviewPack: (packId) => { this.applyThemePackStep(packId, 'dream_hub'); },
+      onOpenFeedbackDrawer: () => this.feedbackDrawer.show(),
+    });
+    this.transitionLab = new StudioTransitionLab(this.root, {
+      switchStage: (stageId, opts) => {
+        this.stageId = stageId;
+        if (opts?.warmthPct !== undefined) this.humanityPct = opts.warmthPct;
+        if (opts?.autoGlide !== undefined) this.autoGlideOn = opts.autoGlide;
+        this.activateCurrentStage(false);
+        if (opts?.triggerPulse) this.triggerMemoryPulse(this.humanityPct < 45);
+      },
+      onLogFeedback: () => this.feedbackDrawer.show(),
+      onStateChange: () => this.renderChrome(),
+    });
 
     this.restoreHudBtn.addEventListener('click', () => this.toggleHud(false));
     const stopTouchWalk = () => this.walkEngine?.setTouchWalk(false);
@@ -371,6 +392,8 @@ export class VisualStudioApp {
     this.exposeStudioApi();
     if (initialGuided) {
       this.guidedTour.start(initialPack ?? undefined, initialStep);
+    } else if (initialVariants) {
+      this.variantsModal.show();
     } else if (initialPack && VISUAL_THEME_PACKS.some((p) => p.id === initialPack)) {
       this.applyThemePackStep(initialPack, 'title');
     } else if (parsedUrl.tour) {
@@ -575,6 +598,8 @@ export class VisualStudioApp {
       triggerRelativisticFlare: () => this.triggerRelativisticFlare(),
       saveCustomRecipe: (title?: string) => this.saveCurrentCustomRecipe(title),
       openGuidedReview: (packId?: VisualThemePackId, stepIdx = 0) => this.guidedTour.start(packId, stepIdx),
+      openVariantsOverview: () => this.variantsModal.show(),
+      playTransition: (id: StudioTransitionId) => this.transitionLab.play(id),
       openFeedbackDrawer: () => this.feedbackDrawer.show(),
       setDreamGameplayMode: (mode: DreamGameplayModeId) => { this.dreamGameplay.setMode(mode); this.renderControlsRail(); },
       applyThemePack: (packId: VisualThemePackId, aspectId = 'dream_hub') => this.applyThemePackStep(packId, aspectId),
@@ -774,12 +799,16 @@ export class VisualStudioApp {
                       ? 'trisol_droplet'
                       : v === 'j'
                         ? 'dune_citadel'
-                        : 'first_signal',
+                        : v === 'k'
+                          ? 'acoustic_monolith'
+                          : v === 'l'
+                            ? 'gargantua_tidal'
+                            : 'first_signal',
           mode: 'title',
           transparentBg: v !== 'a',
           frameAlignment: 'right',
           zeissTint:
-            v === 'c' ? 0.78 : v === 'i' ? 0.56 : v === 'j' ? 0.08 : v === 'f' ? 0.48 : v === 'g' ? 0.32 : v === 'h' ? 0.36 : v === 'e' ? 0.42 : v === 'b' ? 0.12 : v === 'd' ? 0.22 : 0,
+            v === 'c' ? 0.78 : v === 'i' ? 0.56 : v === 'j' ? 0.08 : v === 'k' ? 0.22 : v === 'l' ? 0.14 : v === 'f' ? 0.48 : v === 'g' ? 0.32 : v === 'h' ? 0.36 : v === 'e' ? 0.42 : v === 'b' ? 0.12 : v === 'd' ? 0.22 : 0,
         });
         cos.setSpectralMode(v === 'e' && this.cosmicSpectral === 'default' ? 'ultraviolet_x' : this.cosmicSpectral);
         cos.setTimeScale(this.timeScale);
@@ -936,7 +965,7 @@ export class VisualStudioApp {
       };
       this.overlayFx.setKind(skyFxMap[v] ?? 'sky_zeiss');
     } else if (this.stageId === 'hibernation_instruments') {
-      if (v === 'c' || v === 'g' || v === 'h' || v === 'i' || v === 'j' || v === 'k') {
+      if (v === 'c' || v === 'g' || v === 'h' || v === 'i' || v === 'j' || v === 'k' || v === 'l' || v === 'm') {
         const cos = this.ensureCosmic();
         this.mountCosmic.classList.remove('is-hidden');
         cos.configure({
@@ -951,11 +980,15 @@ export class VisualStudioApp {
                     ? 'trisol_droplet'
                     : v === 'k'
                       ? 'dune_citadel'
-                      : 'first_signal',
+                      : v === 'l'
+                        ? 'acoustic_monolith'
+                        : v === 'm'
+                          ? 'gargantua_tidal'
+                          : 'first_signal',
           mode: 'hibernation',
           frameAlignment: 'right',
           transparentBg: false,
-          zeissTint: v === 'g' ? 0.72 : v === 'h' ? 0.68 : v === 'i' ? 0.74 : v === 'j' ? 0.76 : v === 'k' ? 0.32 : 0.62,
+          zeissTint: v === 'g' ? 0.72 : v === 'h' ? 0.68 : v === 'i' ? 0.74 : v === 'j' ? 0.76 : v === 'k' ? 0.32 : v === 'l' ? 0.72 : v === 'm' ? 0.68 : 0.62,
         });
         cos.setSpectralMode(this.cosmicSpectral);
         cos.setTimeScale(this.timeScale);
@@ -1033,7 +1066,15 @@ export class VisualStudioApp {
                                             ? 'brutalist_desert_cathedral'
                                             : v === 'x'
                                               ? 'two_d_foil_horizon'
-                                              : null;
+                                              : v === 'y'
+                                                ? 'acoustic_monolith_fog'
+                                                : v === 'z'
+                                                  ? 'gargantua_tidal_pier'
+                                                  : v === 'aa'
+                                                    ? 'chrono_jade_obelisks'
+                                                    : v === 'ab'
+                                                      ? 'prismatic_shimmer_glade'
+                                                      : null;
     const extra = sharedBiome();
     if (stageId === 'dream_hub') {
       const biome: DreamBiomeId =
@@ -1211,7 +1252,9 @@ export class VisualStudioApp {
       <button class="vs-dock-btn is-icon ${this.linkCopiedText ? 'is-active' : ''}" data-act="copy-link" type="button" title="Copy shareable deep-link to this exact scene & filter">${this.linkCopiedText || 'LINK'}</button>
       <button class="vs-dock-btn is-icon" data-act="snap" type="button" title="Download a full-res PNG snapshot of the live WebGL frame">SNAP</button>
       <button class="vs-dock-btn is-icon ${this.ambience.isEnabled() ? 'is-active' : ''}" data-act="sound" type="button" title="Toggle ambient D-Lydian space-dream drone">${this.ambience.isEnabled() ? '♪ ON' : '♪'}</button>
-      <button class="vs-dock-btn is-opus-btn ${this.guidedTour?.isOpen() ? 'is-active' : ''}" data-act="guided-review" type="button" title="Step-by-step review of all 6 Curated Game Variants across every aspect">✦ 8:01 GUIDED</button>
+      <button class="vs-dock-btn is-opus-btn" data-act="variants-overview" type="button" title="Compare all Curated Full-Game Variants side-by-side">◈ VARIANTS</button>
+      <button class="vs-dock-btn ${this.transitionLab?.isMenuOpen() || this.transitionLab?.isPlaying() ? 'is-active' : ''}" data-act="transitions" type="button" title="Audition 4 live animated game-loop screen transitions">✦ SEAMS</button>
+      <button class="vs-dock-btn is-opus-btn ${this.guidedTour?.isOpen() ? 'is-active' : ''}" data-act="guided-review" type="button" title="Step-by-step review of all Curated Game Variants across every aspect">✦ 8:01 GUIDED</button>
       <button class="vs-dock-btn ${this.feedbackCount > 0 ? 'is-picked' : ''}" data-act="feedback-drawer" type="button" title="Log freeform feedback on the exact current state &amp; export full review (Shift+F)">📝 FEEDBACK (${this.feedbackCount})</button>
       <a class="vs-dock-btn" href="?minigamestudio=1" style="text-decoration:none" title="Open Minigame Views &amp; Layouts Studio (21 × 5 proposals)">MINIGAMES ↗</a>
       <button class="vs-dock-btn is-icon" data-act="hide" type="button" title="Hide Studio UI (H)">HIDE</button>
@@ -1234,6 +1277,8 @@ export class VisualStudioApp {
       this.ambience.setMood(spec.supportsWalk || this.stageId === 'dialogue_dream', this.humanityPct);
       this.renderChrome();
     });
+    this.dockEl.querySelector('[data-act="variants-overview"]')?.addEventListener('click', () => this.variantsModal.toggle());
+    this.dockEl.querySelector('[data-act="transitions"]')?.addEventListener('click', () => { this.transitionLab.toggleMenu(); this.renderChrome(); });
     this.dockEl.querySelector('[data-act="guided-review"]')?.addEventListener('click', () => { this.guidedTour.toggle(); this.renderChrome(); });
     this.dockEl.querySelector('[data-act="feedback-drawer"]')?.addEventListener('click', () => this.feedbackDrawer.toggle());
     if (this.feedbackDrawer?.isOpen()) this.feedbackDrawer.refreshSnapshot();
@@ -2832,6 +2877,8 @@ export class VisualStudioApp {
     this.dreamGameplay.dispose();
     this.feedbackDrawer.dispose();
     this.guidedTour.dispose();
+    this.variantsModal.dispose();
+    this.transitionLab.dispose();
     this.overlayFx.dispose();
     this.ambience.dispose();
     const w = window as unknown as Record<string, unknown>;

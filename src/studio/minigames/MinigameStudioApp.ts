@@ -18,6 +18,7 @@ import { MinigameViewsController, type MinigameViewInfo } from './views/Minigame
 import type { MinigameLayoutShellId, MinigameOpticalGradeId, MinigameViewChoice } from './views/minigameViewCatalog';
 import type { Minigame3DBackdropId } from './views/mg3dStageBackdrop';
 import type { GameplayModeId } from './views/MinigameGameplayLab';
+import type { LiveFeelMutatorId } from './views/MinigameFeelMutator';
 import type { VisualThemePackId } from '../visual/VisualThemePacks';
 
 type Stage = 1 | 2 | 3 | 4;
@@ -36,6 +37,7 @@ interface StudioDebugApi {
   setOpticalAlchemy(gradeB: MinigameOpticalGradeId, blend01: number): void;
   setBackdropMode(mode: Minigame3DBackdropId): void; setVectorsVisible(on: boolean): void;
   setGameplayMode(mode: GameplayModeId): void; triggerPulseCapture(): string;
+  setFeelMutator(mode: LiveFeelMutatorId): void;
   applyThemePack(packId: VisualThemePackId): void; openFeedbackDrawer(): void;
   openQuadCompare(mode?: 'directions' | 'lenses', quartetIdx?: number): void; openProposalsBoard(tab?: 'single' | 'all21'): void;
   setWipeCompare(on: boolean, ratio?: number): void; setConceptParams(tune01: number, tuneB01?: number, orbitYaw?: number, orbitPitch?: number): void;
@@ -125,6 +127,7 @@ export function mountMinigameStudio(root: HTMLElement): void {
   const iris = createIrisPreview(root, syncPause);
   const views = new MinigameViewsController({
     root, stageFrame: $('#mgs-stage-frame'), onSyncUrl: syncUrl, onConceptActiveChange: syncPause,
+    onRefreshLiveState: () => { if (activeMg) activeMg.updateState?.(buildStateVector(metaMap.get(activeId))); },
     onLaunchInstrument: (id) => { shift = metaMap.get(id)?.shift ?? shift; comparison.close(); void launch(id); },
   }, params);
   const hints = new InstrumentHintView(hintEl, {
@@ -155,23 +158,12 @@ export function mountMinigameStudio(root: HTMLElement): void {
     const baseBleed = shiftDef?.anomalyPhase?.minigameBleedIntensity ?? 0;
     const role = meta?.anomalyRole ?? 'baseline';
     const scale = role === 'direct_anomaly' ? 1 : role === 'boundary_bleed' ? 0.65 : 0.25;
-    return {
-      humanity,
-      fieldLook: look,
-      opticalFidelity: clarity,
-      chaosDrift: 14 + (shift - 1) * 10,
-      shift,
-      targetScale: meta?.scaleClass ?? 'star_system',
-      anomalyRole: role,
-      fractalStage: shiftDef?.anomalyPhase?.fractalStage ?? shift,
-      anomalyBleed: Math.max(0, Math.min(1, baseBleed * scale)),
-      maxHumanity: 90,
-      wavelengthNm: 560,
-      primarySiblingH: 68,
-      overseerSuspicion: 0,
-      prunedPersonas: 0,
-      proofFragments: [],
-    };
+    return views.transformLiveState({
+      humanity, fieldLook: look, opticalFidelity: clarity, chaosDrift: 14 + (shift - 1) * 10,
+      shift, targetScale: meta?.scaleClass ?? 'star_system', anomalyRole: role,
+      fractalStage: shiftDef?.anomalyPhase?.fractalStage ?? shift, anomalyBleed: Math.max(0, Math.min(1, baseBleed * scale)),
+      maxHumanity: 90, wavelengthNm: 560, primarySiblingH: 68, overseerSuspicion: 0, prunedPersonas: 0, proofFragments: [],
+    });
   }
 
   function syncToolbar(): void {
@@ -479,6 +471,7 @@ export function mountMinigameStudio(root: HTMLElement): void {
     setOpticalGrade: (g) => views.setOpticalGrade(g), setOpticalAlchemy: (gB, b) => views.setOpticalAlchemy(gB, b),
     setBackdropMode: (m) => views.setBackdropMode(m), setVectorsVisible: (on) => views.setVectorsVisible(on),
     setGameplayMode: (m) => views.setGameplayMode(m), triggerPulseCapture: () => views.triggerPulseCapture(),
+    setFeelMutator: (m) => views.setFeelMutator(m),
     applyThemePack: (id) => views.applyThemePack(id), openFeedbackDrawer: () => views.openFeedbackDrawer(),
     openQuadCompare: (m, q) => views.openQuadCompare(m, q), openProposalsBoard: (t) => views.openProposalsBoard(t),
     setWipeCompare: (on, r) => views.setWipeCompare(on, r), setConceptParams: (a, b, y, p) => views.setConceptParams(a, b, y, p),

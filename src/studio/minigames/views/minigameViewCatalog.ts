@@ -14,7 +14,9 @@ export type MinigameLayoutShellId =
   | 'stereo_anaglyph'
   | 'rotary_console'
   | 'polar_radar'
-  | 'synesthesia_ring';
+  | 'synesthesia_ring'
+  | 'monolith_slit'
+  | 'foil_blueprint';
 
 export type MinigameOpticalGradeId =
   | 'zeiss'
@@ -32,7 +34,11 @@ export type MinigameOpticalGradeId =
   | 'opaline_caustics'
   | 'eclipse_corona'
   | 'soap_iridescence'
-  | 'chagall_gouache';
+  | 'chagall_gouache'
+  | 'sophon_circuit'
+  | 'spice_mirage'
+  | 'dimensional_foil'
+  | 'solaris_opal';
 
 export interface MinigameOpticalGradeSpec {
   id: MinigameOpticalGradeId;
@@ -57,6 +63,10 @@ export const MINIGAME_OPTICAL_GRADES: readonly MinigameOpticalGradeSpec[] = [
   { id: 'eclipse_corona', label: '✦ Eclipse Diamond-Ring', shortDesc: 'Total solar eclipse obsidian contrast with blazing diamond-ring corona flare.' },
   { id: 'soap_iridescence', label: '✦ Thin-Film Soap-Bubble', shortDesc: 'Physical optical path-difference rainbow interference shimmering across every caustic rim.' },
   { id: 'chagall_gouache', label: '✦ Chagall Cobalt Gouache', shortDesc: 'Velvet ultramarine impasto brushstrokes & luminous cadmium-gold starlight echoing the dream paintings.' },
+  { id: 'sophon_circuit', label: '✦ Sophon Sky-Circuit', shortDesc: 'Logarithmic radial gold & cyan orbital circuit traces & glowing lock-reactive nodes framing the 3D optics.' },
+  { id: 'spice_mirage', label: '✦ Desert Spice Mirage', shortDesc: 'Warm amber thermal convection heat-shimmer, velvety sandstone bronze grading & sparkling suspended spice motes.' },
+  { id: 'dimensional_foil', label: '✦ 2D-Foil Dimensional', shortDesc: 'Crisp central 3D aperture folding progressively into graphic 2D engraved copperplate foil planes at the periphery.' },
+  { id: 'solaris_opal', label: '✦ Solaris Liquid-Opal', shortDesc: 'Viscous silk-mercury wave refraction & luminous oil-on-nacre iridescent ocean caustics flowing around the optics.' },
 ];
 
 export interface MinigameLayoutShellSpec {
@@ -174,6 +184,18 @@ export const MINIGAME_LAYOUT_SHELLS: readonly MinigameLayoutShellSpec[] = [
     label: 'Synesthetic Aurora Ring',
     shortDesc: 'Living 72-bar harmonic spectrum & dream-aurora crown breathing around live optics and crystallizing at lock.',
   },
+  {
+    id: 'monolith_slit',
+    badge: 'L14',
+    label: 'Monolith Basalt Aperture',
+    shortDesc: 'Brutalist dark basalt proscenium pillars with glowing bronze solar calibration slits & drifting amber spice motes.',
+  },
+  {
+    id: 'foil_blueprint',
+    badge: 'L15',
+    label: 'Dimensional Foil Reticle',
+    shortDesc: 'Iridescent planar dimensional crease corners & stereographic coordinate arcs flattening the outer viewport margin.',
+  },
 ];
 
 export const OPTICAL_ALCHEMY_PRESETS: ReadonlyArray<{
@@ -191,6 +213,10 @@ export const OPTICAL_ALCHEMY_PRESETS: ReadonlyArray<{
   { label: '⚗ Phosphor Mercury', gradeA: 'phosphor_crt', gradeB: 'liquid_mercury', blend: 0.48 },
   { label: '⚗ Chagall Gold', gradeA: 'chagall_gouache', gradeB: 'kintsugi_gold', blend: 0.46 },
   { label: '⚗ Soap Mandala', gradeA: 'soap_iridescence', gradeB: 'kaleido_mandala', blend: 0.48 },
+  { label: '⚗ Sophon Spice', gradeA: 'sophon_circuit', gradeB: 'spice_mirage', blend: 0.50 },
+  { label: '⚗ Foil Opal', gradeA: 'dimensional_foil', gradeB: 'solaris_opal', blend: 0.50 },
+  { label: '⚗ Solaris Circuit', gradeA: 'solaris_opal', gradeB: 'sophon_circuit', blend: 0.48 },
+  { label: '⚗ Dune Foil', gradeA: 'spice_mirage', gradeB: 'dimensional_foil', blend: 0.48 },
 ];
 
 function entry(

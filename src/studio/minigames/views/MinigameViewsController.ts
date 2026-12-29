@@ -17,6 +17,8 @@ import { MINIGAME_3D_BACKDROPS, type Minigame3DBackdropId } from './mg3dStageBac
 import { Minigame2DConceptCanvas, getConcept2DLabels } from './Minigame2DConceptCanvas';
 import { MinigameQuadCompare } from './MinigameQuadCompare';
 import { MinigameGameplayLab, type GameplayLabSnapshot, type GameplayModeId } from './MinigameGameplayLab';
+import { MinigameFeelMutatorController, isValidFeelMutator, type LiveFeelMutatorId } from './MinigameFeelMutator';
+import type { MinigameStateVector } from '../../../engine/minigames/types';
 import { MinigameProposalsBoard } from './MinigameProposalsBoard';
 import {
   MinigameStudioPackCoordinator,
@@ -58,6 +60,7 @@ export interface MinigameViewsHost {
   onSyncUrl: () => void;
   onConceptActiveChange: (conceptActive: boolean) => void;
   onLaunchInstrument: (id: string) => void;
+  onRefreshLiveState?: () => void;
 }
 
 /**
@@ -69,6 +72,7 @@ export class MinigameViewsController {
   private readonly shellCtrl: MinigameLayoutShell;
   private readonly quadCompare: MinigameQuadCompare;
   private readonly gameplay: MinigameGameplayLab;
+  private readonly feelMutator: MinigameFeelMutatorController;
   private readonly board: MinigameProposalsBoard;
   private readonly packCoord: MinigameStudioPackCoordinator;
   private readonly barEl: HTMLElement; private readonly summaryEl: HTMLElement;
@@ -103,6 +107,9 @@ export class MinigameViewsController {
       onClose: () => this.host.onConceptActiveChange(this.isConceptActive()),
     });
     this.gameplay = new MinigameGameplayLab((snap) => this.renderGameplayUi(snap));
+    this.feelMutator = new MinigameFeelMutatorController(host.stageFrame, () => this.host.onRefreshLiveState?.());
+    const rawFeel = params.get('feel');
+    if (isValidFeelMutator(rawFeel)) this.feelMutator.setMode(rawFeel);
     this.board = new MinigameProposalsBoard(mainEl, {
       getActiveId: () => this.activeId,
       getActiveChoice: () => this.choice,
@@ -146,6 +153,8 @@ export class MinigameViewsController {
       btn.onclick = () => { this.stopTour(); this.setChoice(btn.dataset.choice as MinigameViewChoice); };
     });
     d.shellSelect.onchange = () => { this.stopTour(); this.setShell(d.shellSelect.value as MinigameLayoutShellId); d.shellSelect.blur(); };
+    d.feelSelect.value = this.feelMutator.getMode();
+    d.feelSelect.onchange = () => { this.setFeelMutator(d.feelSelect.value as LiveFeelMutatorId); d.feelSelect.blur(); };
     d.gradeSelect.onchange = () => { this.setOpticalAlchemy('zeiss', 0); this.setOpticalGrade(d.gradeSelect.value as MinigameOpticalGradeId); d.gradeSelect.blur(); };
     d.alchemyBtn.onclick = () => {
       this.alchemyIdx = (this.alchemyIdx + 1) % OPTICAL_ALCHEMY_PRESETS.length;
@@ -227,6 +236,8 @@ export class MinigameViewsController {
   applyThemePack(id: VisualThemePackId): void { this.packCoord.selectPack(id, this.packCoord.isGuidedMode(), true); }
   openFeedbackDrawer(): void { this.packCoord.openFeedbackDrawer(); }
   setGameplayMode(mode: GameplayModeId): void { this.gameplay.startMode(mode); this.pushConceptParams(); }
+  setFeelMutator(mode: LiveFeelMutatorId): void { this.feelMutator.setMode(mode); this.dom.feelSelect.value = this.feelMutator.getMode(); this.host.onSyncUrl(); }
+  transformLiveState(base: MinigameStateVector): MinigameStateVector { return this.feelMutator.transformState(base); }
   triggerPulseCapture() { return this.gameplay.triggerPulseCapture(); }
 
   updateTelemetry(telemetry: Partial<LayoutShellTelemetry>): void {
@@ -312,6 +323,7 @@ export class MinigameViewsController {
     if (this.choice !== '0') url.searchParams.set('view', this.choice); else url.searchParams.delete('view');
     if (this.shell !== 'fullbleed') url.searchParams.set('shell', this.shell); else url.searchParams.delete('shell');
     if (this.grade !== 'zeiss') url.searchParams.set('grade', this.grade); else url.searchParams.delete('grade');
+    if (this.feelMutator.getMode() !== 'canonical') url.searchParams.set('feel', this.feelMutator.getMode()); else url.searchParams.delete('feel');
     this.packCoord.appendUrlParams(url);
   }
 
@@ -348,6 +360,7 @@ export class MinigameViewsController {
 
     d.shellSelect.value = this.shell;
     d.shellSelect.disabled = isConcept;
+    d.feelSelect.hidden = isConcept;
     d.gradeSelect.value = this.grade;
 
     const picked = this.picks[this.activeId]?.choice === this.choice;
@@ -480,7 +493,7 @@ export class MinigameViewsController {
 
   dispose(): void {
     this.disposed = true; this.stopTour();
-    this.gameplay.dispose(); this.packCoord.dispose(); this.quadCompare.dispose(); this.board.dispose();
+    this.gameplay.dispose(); this.feelMutator.dispose(); this.packCoord.dispose(); this.quadCompare.dispose(); this.board.dispose();
     this.stage3D?.dispose(); this.canvas2D?.dispose(); this.shellCtrl.dispose();
     this.barEl.remove(); this.summaryEl.remove(); this.conceptStageEl.remove();
   }

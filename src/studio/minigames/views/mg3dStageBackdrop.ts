@@ -6,7 +6,9 @@ export type Minigame3DBackdropId =
   | 'dream_sea'
   | 'holo_grid'
   | 'spacetime_well'
-  | 'sakura_sanctuary';
+  | 'sakura_sanctuary'
+  | 'dune_sand_basin'
+  | 'dimensional_foil_grid';
 
 export const MINIGAME_3D_BACKDROPS: ReadonlyArray<{ id: Minigame3DBackdropId; label: string }> = [
   { id: 'space', label: '🌌 Deep Space' },
@@ -15,6 +17,8 @@ export const MINIGAME_3D_BACKDROPS: ReadonlyArray<{ id: Minigame3DBackdropId; la
   { id: 'holo_grid', label: '📐 Celestial RA/Dec Grid' },
   { id: 'spacetime_well', label: '🕸️ Curved Spacetime Web' },
   { id: 'sakura_sanctuary', label: '🌸 Dream Sakura Mist' },
+  { id: 'dune_sand_basin', label: '🏜️ Dune Amber Basin' },
+  { id: 'dimensional_foil_grid', label: '💠 Dimensional Foil Plane' },
 ];
 
 /**
@@ -29,6 +33,8 @@ export class Minigame3DStageBackdrop {
   private readonly gridGroup = new THREE.Group();
   private readonly wellMesh: THREE.Mesh;
   private readonly sakuraGroup = new THREE.Group();
+  private readonly duneGroup = new THREE.Group();
+  private readonly foilGroup = new THREE.Group();
   private readonly seaUniforms = {
     uTime: { value: 0 },
     uWarmth: { value: 0.85 },
@@ -249,6 +255,77 @@ export class Minigame3DStageBackdrop {
     this.sakuraGroup.add(mist);
     this.sakuraGroup.visible = false;
     this.root.add(this.sakuraGroup);
+
+    // 6. Dune Amber Basin: wind-rippled golden sand horizon + sweeping luminescent spice motes
+    const duneGeo = new THREE.PlaneGeometry(34, 34, 36, 36);
+    const dunePos = duneGeo.attributes.position;
+    for (let i = 0; i < dunePos.count; i++) {
+      const dx = dunePos.getX(i), dy = dunePos.getY(i);
+      dunePos.setZ(i, 0.55 * Math.sin(dx * 0.42 + dy * 0.28) + 0.24 * Math.cos(dy * 0.72));
+    }
+    duneGeo.computeVertexNormals();
+    const duneFloor = new THREE.Mesh(duneGeo, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: this.seaUniforms,
+      vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        precision highp float; varying vec2 vP; uniform float uTime; uniform float uWarmth;
+        void main() {
+          float r = length(vP);
+          float rip = 0.5 + 0.5 * sin(vP.x * 2.8 + vP.y * 1.4 - uTime * 0.45 + sin(vP.y * 0.7) * 1.6);
+          float crest = pow(rip, 4.5);
+          float fade = 1.0 - smoothstep(3.0, 15.5, r);
+          vec3 col = mix(vec3(0.32, 0.62, 0.96), vec3(1.0, 0.60, 0.22), uWarmth);
+          gl_FragColor = vec4(col, fade * (0.06 + crest * 0.42));
+        }
+      `,
+    }));
+    duneFloor.rotation.x = -Math.PI * 0.5;
+    duneFloor.position.y = -3.1;
+    this.duneGroup.add(duneFloor);
+    const spiceGeo = new THREE.BufferGeometry();
+    const sPos = new Float32Array(280 * 3);
+    for (let i = 0; i < 280; i++) {
+      const a = (i * 2.39996) % (Math.PI * 2);
+      const rad = 2.5 + ((i * 41) % 100) / 100 * 9.5;
+      sPos[i * 3] = Math.cos(a) * rad;
+      sPos[i * 3 + 1] = (((i * 29) % 100) / 100 - 0.45) * 6.5;
+      sPos[i * 3 + 2] = Math.sin(a) * rad - 1.0;
+    }
+    spiceGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+    this.duneGroup.add(new THREE.Points(spiceGeo, new THREE.PointsMaterial({
+      color: 0xf4b96e, size: 0.14, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false,
+    })));
+    this.duneGroup.visible = false;
+    this.root.add(this.duneGroup);
+
+    // 7. Dimensional Foil Plane: iridescent flattened blueprint rings & stereographic vector planes
+    const foilPlane = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: this.seaUniforms,
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        precision highp float; varying vec2 vUv; uniform float uTime; uniform float uWarmth;
+        void main() {
+          vec2 p = (vUv - 0.5) * 2.0;
+          float r = length(p);
+          float rings = exp(-abs(fract(r * 7.0 - uTime * 0.08) - 0.5) * 34.0);
+          float diag = exp(-abs(fract((p.x + p.y) * 9.0) - 0.5) * 38.0) * 0.4;
+          vec3 irid = 0.55 + 0.45 * cos(6.283 * (r * 1.4 - uTime * 0.06 + vec3(0.0, 0.33, 0.67)));
+          vec3 col = mix(vec3(0.32, 0.82, 1.0), irid, 0.55 + 0.35 * uWarmth);
+          float fade = (1.0 - smoothstep(0.28, 0.96, r)) * smoothstep(0.08, 0.22, r);
+          gl_FragColor = vec4(col, fade * (rings * 0.46 + diag));
+        }
+      `,
+    }));
+    foilPlane.position.z = -7.8;
+    this.foilGroup.add(foilPlane);
+    const foilRing = new THREE.Mesh(
+      new THREE.RingGeometry(4.6, 4.66, 96),
+      new THREE.MeshBasicMaterial({ color: 0x74e0ff, transparent: true, opacity: 0.34, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    foilRing.position.z = -6.5;
+    this.foilGroup.add(foilRing);
+    this.foilGroup.visible = false;
+    this.root.add(this.foilGroup);
   }
 
   setMode(mode: Minigame3DBackdropId): void {
@@ -258,6 +335,8 @@ export class Minigame3DStageBackdrop {
     this.gridGroup.visible = mode === 'holo_grid';
     this.wellMesh.visible = mode === 'spacetime_well';
     this.sakuraGroup.visible = mode === 'sakura_sanctuary';
+    this.duneGroup.visible = mode === 'dune_sand_basin';
+    this.foilGroup.visible = mode === 'dimensional_foil_grid';
   }
 
   getMode(): Minigame3DBackdropId {
@@ -273,6 +352,8 @@ export class Minigame3DStageBackdrop {
     if (this.domeGroup.visible) this.domeGroup.rotation.y = t * 0.025;
     if (this.wellMesh.visible) this.wellMesh.rotation.z = t * 0.04;
     if (this.sakuraGroup.visible) this.sakuraGroup.rotation.y = t * 0.03;
+    if (this.duneGroup.visible) this.duneGroup.rotation.y = t * 0.018;
+    if (this.foilGroup.visible) this.foilGroup.rotation.z = t * 0.032;
     if (this.gridGroup.visible) {
       this.gridGroup.rotation.y = t * 0.03;
       this.gridGroup.rotation.x = Math.sin(t * 0.1) * 0.08;

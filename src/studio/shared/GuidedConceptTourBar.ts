@@ -17,6 +17,7 @@ export interface GuidedConceptDeck {
   id: string;
   badge: string;
   name: string;
+  shortName?: string;
   tagline: string;
   steps: readonly GuidedAspectStep[];
 }
@@ -49,6 +50,12 @@ export class GuidedConceptTourBar {
   private open = false;
   private detailsOpen = false;
   private controlsVisible = false;
+  private readonly onKeyBound = (e: KeyboardEvent) => {
+    if (!this.open || !e.altKey) return;
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); this.stepForward(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); this.stepBackward(); }
+  };
 
   constructor(
     private readonly concepts: readonly GuidedConceptDeck[],
@@ -58,6 +65,7 @@ export class GuidedConceptTourBar {
     this.el.className = 'df-guided-bar';
     this.el.hidden = true;
     document.body.appendChild(this.el);
+    window.addEventListener('keydown', this.onKeyBound);
   }
 
   isOpen(): boolean {
@@ -93,6 +101,28 @@ export class GuidedConceptTourBar {
     this.render();
   }
 
+  private stepBackward(): void {
+    if (this.stepIdx > 0) this.stepIdx -= 1;
+    else if (this.conceptIdx > 0) {
+      this.conceptIdx -= 1;
+      this.stepIdx = this.concepts[this.conceptIdx].steps.length - 1;
+    }
+    this.applyCurrent();
+  }
+
+  private stepForward(): void {
+    const concept = this.concepts[this.conceptIdx];
+    if (this.stepIdx < concept.steps.length - 1) this.stepIdx += 1;
+    else if (this.conceptIdx < this.concepts.length - 1) {
+      this.conceptIdx += 1;
+      this.stepIdx = 0;
+    } else {
+      this.cb.onOpenExportDrawer();
+      return;
+    }
+    this.applyCurrent();
+  }
+
   private render(): void {
     const concept = this.concepts[this.conceptIdx];
     const step = concept.steps[this.stepIdx];
@@ -105,21 +135,31 @@ export class GuidedConceptTourBar {
       <div class="df-guided-row">
         <div class="df-guided-concepts">
           ${this.concepts
-            .map((c, idx) => `<button type="button" class="df-btn" data-g-concept="${idx}" aria-pressed="${idx === this.conceptIdx}">${c.badge} · ${c.name}</button>`)
+            .map((c, idx) => {
+              const cv = ledger.conceptSummaries[c.id]?.verdict;
+              const mark = cv === 'love' ? ' ★' : cv === 'keep' ? ' ✓' : cv === 'tweak' ? ' ~' : cv === 'cut' ? ' ✕' : '';
+              return `<button type="button" class="df-btn" data-g-concept="${idx}" aria-pressed="${idx === this.conceptIdx}" title="${escapeAttr(`${c.badge} · ${c.name} — ${c.tagline}`)}">${c.badge} ${c.shortName ?? c.name}${mark}</button>`;
+            })
             .join('')}
         </div>
-        <div style="display:flex;gap:5px;align-items:center">
+        <div style="display:flex;gap:4px;align-items:center">
           <button type="button" class="df-btn" data-g-ctrl aria-pressed="${this.controlsVisible}" title="Toggle full Studio controls rail">⚙ Controls</button>
-          <button type="button" class="df-btn" data-g-more aria-pressed="${this.detailsOpen}" title="Expand quick tags &amp; overall concept rating">${this.detailsOpen ? '▾ Hide Tags' : '▸ Tags & Concept'}</button>
+          <button type="button" class="df-btn" data-g-more aria-pressed="${this.detailsOpen}" title="Expand quick tags &amp; overall concept rating">${this.detailsOpen ? '▾ Tags' : '▸ Tags & Rate'}</button>
           <button type="button" class="df-btn is-primary" data-g-export>📋 Export</button>
-          <button type="button" class="df-btn" data-g-close>✕ Exit</button>
+          <button type="button" class="df-btn" data-g-close>✕</button>
         </div>
       </div>
       <div class="df-guided-row">
         <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
-          <button type="button" class="df-btn" data-g-prev>←</button>
-          <strong style="font:600 11px ui-monospace,monospace;color:#f6cb86">C${this.conceptIdx + 1}/${this.concepts.length} · ${this.stepIdx + 1}/${concept.steps.length} ${step.label.toUpperCase()}</strong>
-          <button type="button" class="df-btn is-primary" data-g-next>${this.stepIdx < concept.steps.length - 1 ? 'Next →' : this.conceptIdx < this.concepts.length - 1 ? 'Next Concept →' : 'Export ✓'}</button>
+          <button type="button" class="df-btn" data-g-prev title="Previous aspect (Alt+←)">←</button>
+          <div class="df-step-dots" role="group" aria-label="Aspect steps">
+            ${concept.steps.map((st, idx) => {
+              const sv = ledger.aspectNotes[`${concept.id}::${st.id}`]?.verdict ?? '';
+              return `<button type="button" class="df-step-dot ${idx === this.stepIdx ? 'is-cur' : ''} ${sv ? `is-${sv}` : ''}" data-g-step="${idx}" title="${idx + 1}/${concept.steps.length} · ${escapeAttr(st.label)}"></button>`;
+            }).join('')}
+          </div>
+          <strong style="font:600 10.5px ui-monospace,monospace;color:#f6cb86">${concept.badge} · ${this.stepIdx + 1}/${concept.steps.length} ${step.label.toUpperCase()}</strong>
+          <button type="button" class="df-btn is-primary" data-g-next title="Next aspect (Alt+→)">${this.stepIdx < concept.steps.length - 1 ? 'Next →' : this.conceptIdx < this.concepts.length - 1 ? 'Next Concept →' : 'Export ✓'}</button>
           ${step.minigameLink ? `<a class="df-btn is-primary" href="${step.minigameLink}">Open Minigames ↗</a>` : ''}
         </div>
         <div class="df-verdicts">
@@ -146,6 +186,9 @@ export class GuidedConceptTourBar {
     this.el.querySelectorAll<HTMLButtonElement>('[data-g-concept]').forEach((b) => {
       b.onclick = () => { this.conceptIdx = Number(b.dataset.gConcept); this.stepIdx = 0; this.applyCurrent(); };
     });
+    this.el.querySelectorAll<HTMLButtonElement>('[data-g-step]').forEach((b) => {
+      b.onclick = () => { this.stepIdx = Number(b.dataset.gStep); this.applyCurrent(); };
+    });
     this.el.querySelector<HTMLButtonElement>('[data-g-ctrl]')!.onclick = () => {
       this.controlsVisible = this.cb.onToggleControls ? this.cb.onToggleControls() : !this.controlsVisible;
       this.render();
@@ -156,16 +199,8 @@ export class GuidedConceptTourBar {
     };
     this.el.querySelector<HTMLButtonElement>('[data-g-close]')!.onclick = () => this.close();
     this.el.querySelector<HTMLButtonElement>('[data-g-export]')!.onclick = () => this.cb.onOpenExportDrawer();
-    this.el.querySelector<HTMLButtonElement>('[data-g-prev]')!.onclick = () => {
-      if (this.stepIdx > 0) this.stepIdx -= 1;
-      else if (this.conceptIdx > 0) { this.conceptIdx -= 1; this.stepIdx = this.concepts[this.conceptIdx].steps.length - 1; }
-      this.applyCurrent();
-    };
-    this.el.querySelector<HTMLButtonElement>('[data-g-next]')!.onclick = () => {
-      if (this.stepIdx < concept.steps.length - 1) { this.stepIdx += 1; this.applyCurrent(); }
-      else if (this.conceptIdx < this.concepts.length - 1) { this.conceptIdx += 1; this.stepIdx = 0; this.applyCurrent(); }
-      else this.cb.onOpenExportDrawer();
-    };
+    this.el.querySelector<HTMLButtonElement>('[data-g-prev]')!.onclick = () => this.stepBackward();
+    this.el.querySelector<HTMLButtonElement>('[data-g-next]')!.onclick = () => this.stepForward();
     this.el.querySelectorAll<HTMLButtonElement>('[data-g-av]').forEach((b) => {
       b.onclick = () => {
         upsertAspectFeedback(concept.id, step.id, step.label, {
@@ -209,6 +244,7 @@ export class GuidedConceptTourBar {
   }
 
   dispose(): void {
+    window.removeEventListener('keydown', this.onKeyBound);
     this.el.remove();
   }
 }

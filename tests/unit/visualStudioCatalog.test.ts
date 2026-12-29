@@ -40,7 +40,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       totalVariants += stage.variants.length;
     }
 
-    expect(totalVariants).toBe(151);
+    expect(totalVariants).toBe(171);
   });
 
   it('exposes exactly 2 clean reference filters and 30 organic-psychedelic & sci-fi 3D filters', () => {
@@ -95,7 +95,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
     // Invalid saved key falls back to stage default
     expect(
       defaultVariantForStage(hub, {
-        dream_hub: { pick: 'z' as never, notes: {} },
+        dream_hub: { pick: 'invalid_v' as never, notes: {} },
       })
     ).toBe(hub.defaultVariant);
 
@@ -184,8 +184,8 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       warmth: 28,
     });
 
-    expect(TRIPPY_LAB_RECIPES).toHaveLength(62);
-    expect(DREAM_ATMOSPHERE_FX).toHaveLength(18);
+    expect(TRIPPY_LAB_RECIPES).toHaveLength(66);
+    expect(DREAM_ATMOSPHERE_FX).toHaveLength(20);
     expect(DREAM_LIGHT_MOODS).toHaveLength(6);
     expect(QUAD_MATRIX_SETS).toHaveLength(8);
     for (const qset of QUAD_MATRIX_SETS) {
@@ -203,7 +203,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
     }
 
     const dirty = parseStudioUrlParams(
-      '?visualstudio=1&stage=nonexistent&variant=z&filter=bogus&intensity=5&warmth=3&split=0&phase=bad'
+      '?visualstudio=1&stage=nonexistent&variant=invalid_v&filter=bogus&intensity=5&warmth=3&split=0&phase=bad'
     );
     expect(dirty.stage).toBeUndefined();
     expect(dirty.variant).toBeUndefined();

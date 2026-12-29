@@ -29,6 +29,10 @@ import {
   GAMEPLAY_MODES,
   MinigameGameplayLab,
 } from '../../src/studio/minigames/views/MinigameGameplayLab';
+import {
+  LIVE_FEEL_MUTATORS,
+  applyLiveFeelMutator,
+} from '../../src/studio/minigames/views/MinigameFeelMutator';
 import { DreamGameplayPrototype } from '../../src/studio/visual/DreamGameplayPrototype';
 
 describe('Director Feedback Store, Curated Game Variants & Playable Prototypes', () => {
@@ -79,10 +83,10 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     expect(afterDel.freeformEntries).toHaveLength(0);
   });
 
-  it('validates all 6 curated Game Variants across both Visual Studio and Minigame Studio catalogs', () => {
-    expect(VISUAL_THEME_PACKS).toHaveLength(6);
+  it('validates all 8 curated Game Variants across both Visual Studio and Minigame Studio catalogs', () => {
+    expect(VISUAL_THEME_PACKS).toHaveLength(8);
     const decks = buildGuidedConceptDecks();
-    expect(decks).toHaveLength(6);
+    expect(decks).toHaveLength(8);
 
     for (const pack of VISUAL_THEME_PACKS) {
       expect(EERIE_FILTERS.some((f) => f.id === pack.dreamFilter)).toBe(true);
@@ -166,5 +170,25 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     proto.setMode('off');
     proto.dispose();
     host.remove();
+  });
+
+  it('modulates live minigame state cleanly across all 4 LiveFeelMutator profiles', () => {
+    expect(LIVE_FEEL_MUTATORS).toHaveLength(4);
+    const base = {
+      humanity: 82, fieldLook: 'observatory' as const, opticalFidelity: 0.72, chaosDrift: 18,
+      shift: 2, targetScale: 'star_system' as const, anomalyRole: 'baseline' as const,
+      fractalStage: 2, anomalyBleed: 0.2, maxHumanity: 90, wavelengthNm: 560,
+      primarySiblingH: 68, overseerSuspicion: 0, prunedPersonas: 0, proofFragments: [],
+    };
+    expect(applyLiveFeelMutator(base, 'canonical')).toEqual(base);
+    const prec = applyLiveFeelMutator(base, 'zeiss_precision');
+    expect(prec.opticalFidelity).toBeGreaterThanOrEqual(0.98);
+    expect(prec.chaosDrift).toBeLessThanOrEqual(4);
+    const bleed = applyLiveFeelMutator(base, 'dream_bleed_s5', 1.2);
+    expect(bleed.anomalyBleed).toBeGreaterThanOrEqual(0.9);
+    expect(bleed.chaosDrift).toBeGreaterThanOrEqual(56);
+    const syz = applyLiveFeelMutator(base, 'syzygy_hyper', 1.0);
+    expect(syz.chaosDrift).toBeGreaterThan(25);
+    expect(syz.wavelengthNm).toBeGreaterThan(440);
   });
 });
