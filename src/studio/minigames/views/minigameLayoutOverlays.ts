@@ -267,5 +267,67 @@ export function drawExtendedLayoutOverlay(c: CanvasRenderingContext2D, s: Extend
     c.font = '600 9px ui-monospace, monospace'; c.fillStyle = accent;
     c.fillText(`${s.code} · ANALOG DECK · PASS ${s.stageIndex}/${s.stageCount}`, gx + 54, dy + 40);
     c.restore();
+    return;
+  }
+
+  if (shell === 'polar_radar') {
+    // L12 · Polar Astrometric Radar Deck: slow-sweeping azimuth phosphor cone + 12 cardinal bearings
+    const cx = w * 0.5, cy = h * 0.5, r = Math.min(w, h) * 0.45;
+    const sweep = (elapsed * 0.55) % TAU;
+    c.save();
+    c.translate(cx, cy);
+    for (let k = 1; k <= 3; k++) {
+      c.strokeStyle = subtle; c.lineWidth = 0.8;
+      c.beginPath(); c.arc(0, 0, r * (0.72 + k * 0.1), 0, TAU); c.stroke();
+    }
+    // Translucent sweeping wedge along outer rim (never occludes center gameplay!)
+    for (let i = 0; i < 18; i++) {
+      const a0 = sweep - i * 0.032, a1 = a0 - 0.035;
+      c.strokeStyle = warm > 0.38
+        ? `rgba(244, 189, 120, ${((1 - i / 18) * 0.28).toFixed(3)})`
+        : `rgba(116, 224, 255, ${((1 - i / 18) * 0.30).toFixed(3)})`;
+      c.lineWidth = 24;
+      c.beginPath(); c.arc(0, 0, r * 0.96, a1, a0); c.stroke();
+    }
+    // 12 bearing compass labels & pulsing phase echoes
+    c.font = '600 9px ui-monospace, monospace';
+    for (let b = 0; b < 12; b++) {
+      const a = (b / 12) * TAU - Math.PI * 0.5;
+      const deg = b * 30;
+      c.fillStyle = b % 3 === 0 ? accent : subtle;
+      c.fillText(`${String(deg).padStart(3, '0')}°`, Math.cos(a) * (r + 14) - 10, Math.sin(a) * (r + 14) + 3);
+      const diff = Math.abs((((sweep - a) % TAU) + TAU) % TAU);
+      if (diff < 0.7) {
+        const echo = 1 - diff / 0.7;
+        c.fillStyle = `rgba(139, 233, 192, ${(echo * 0.9).toFixed(2)})`;
+        c.beginPath(); c.arc(Math.cos(a) * r * 0.96, Math.sin(a) * r * 0.96, 3.6 + echo * 2.5, 0, TAU); c.fill();
+      }
+    }
+    c.restore();
+    return;
+  }
+
+  if (shell === 'synesthesia_ring') {
+    // L13 · Synesthetic Spectral Waveform Ring: 72-bar radial harmonic aura tightening to gold at lock
+    const cx = w * 0.5, cy = h * 0.5, r = Math.min(w, h) * 0.43;
+    c.save();
+    c.translate(cx, cy);
+    const bars = 72;
+    for (let i = 0; i < bars; i++) {
+      const a = (i / bars) * TAU;
+      const wave = 0.5 + 0.5 * Math.sin(a * 6 + elapsed * 2.4) * Math.cos(a * 3 - elapsed * 1.4);
+      const len = 8 + wave * (22 + prog * 18);
+      const hue = warm > 0.38 ? (32 + Math.sin(a * 2 + elapsed) * 28 + 260 * (1 - prog) * 0.25) : (188 + Math.sin(a * 3 + elapsed) * 36);
+      c.strokeStyle = `hsla(${hue.toFixed(0)}, 88%, 72%, ${(0.35 + prog * 0.52).toFixed(2)})`;
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      c.lineTo(Math.cos(a) * (r + len), Math.sin(a) * (r + len));
+      c.stroke();
+    }
+    c.strokeStyle = prog > 0.78 ? '#8be9c0' : accent;
+    c.lineWidth = 1.6;
+    c.beginPath(); c.arc(0, 0, r - 3, 0, TAU); c.stroke();
+    c.restore();
   }
 }

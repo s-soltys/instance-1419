@@ -12,7 +12,9 @@ export type MinigameLayoutShellId =
   | 'astrolabe_ring'
   | 'dual_band_monitor'
   | 'stereo_anaglyph'
-  | 'rotary_console';
+  | 'rotary_console'
+  | 'polar_radar'
+  | 'synesthesia_ring';
 
 export type MinigameOpticalGradeId =
   | 'zeiss'
@@ -159,6 +161,18 @@ export const MINIGAME_LAYOUT_SHELLS: readonly MinigameLayoutShellSpec[] = [
     badge: 'L11',
     label: 'Brass Rotary Console',
     shortDesc: 'Tactile brushed-brass observatory control deck beneath live optics with 3 animated vernier dials & analog needle gauge.',
+  },
+  {
+    id: 'polar_radar',
+    badge: 'L12',
+    label: 'Polar Astrometric Radar',
+    shortDesc: 'Slow-sweeping amber-and-teal radial azimuth phase scanner with 12 bearing callouts and pulsing harmonic echoes.',
+  },
+  {
+    id: 'synesthesia_ring',
+    badge: 'L13',
+    label: 'Synesthetic Aurora Ring',
+    shortDesc: 'Living 72-bar harmonic spectrum & dream-aurora crown breathing around live optics and crystallizing at lock.',
   },
 ];
 

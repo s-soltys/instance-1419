@@ -380,7 +380,9 @@ export class MinigameLayoutShell {
       this.shell === 'astrolabe_ring' ||
       this.shell === 'dual_band_monitor' ||
       this.shell === 'stereo_anaglyph' ||
-      this.shell === 'rotary_console'
+      this.shell === 'rotary_console' ||
+      this.shell === 'polar_radar' ||
+      this.shell === 'synesthesia_ring'
     ) {
       const src = this.shell === 'dual_band_monitor' || this.shell === 'stereo_anaglyph'
         ? this.stageFrame.querySelector<HTMLCanvasElement>('#minigame-mount canvas')

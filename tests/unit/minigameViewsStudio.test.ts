@@ -97,10 +97,10 @@ describe('Minigame Views & Layouts Studio (21 x 5 = 105 proposals)', () => {
     expect(md).toContain('3D Volumetric Standing-Wave Ribbon');
     expect(md).toContain('Love the Carina standing-wave canyon');
     expect(md).toContain('Brass Ocular Eyepiece');
-    expect(MINIGAME_LAYOUT_SHELLS).toHaveLength(12);
+    expect(MINIGAME_LAYOUT_SHELLS).toHaveLength(14);
     expect(MINIGAME_OPTICAL_GRADES).toHaveLength(16);
     expect(OPTICAL_ALCHEMY_PRESETS).toHaveLength(9);
-    expect(MINIGAME_3D_BACKDROPS).toHaveLength(4);
+    expect(MINIGAME_3D_BACKDROPS).toHaveLength(6);
     const bd = new Minigame3DStageBackdrop();
     for (const b of MINIGAME_3D_BACKDROPS) { bd.setMode(b.id); bd.update(1.2, 0.85); }
     bd.dispose();

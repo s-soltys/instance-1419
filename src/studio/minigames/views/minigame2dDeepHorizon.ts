@@ -191,13 +191,18 @@ export function drawDeepAndHorizon2DPlate(id: string, ctx: Draw2DPlateCtx): bool
     }
 
     case 'coronagraph_mask': {
-      // High-Contrast X-Ray Lyot Mask Negative
-      const glare = Math.max(0.05, 1 - lock * 0.9);
-      // Airy diffraction rings around blazing host star
+      // High-Contrast X-Ray Lyot Mask Negative + Glowing Volumetric Corona Wash
+      const glare = Math.max(0.28, 1.05 - lock * 0.62);
+      const corWash = c.createRadialGradient(cx, cy, R * 0.14, cx, cy, R * 1.15);
+      corWash.addColorStop(0, warm > 0.38 ? `rgba(255, 224, 156, ${(glare * 0.68).toFixed(3)})` : `rgba(154, 228, 255, ${(glare * 0.68).toFixed(3)})`);
+      corWash.addColorStop(0.42, warm > 0.38 ? `rgba(230, 138, 62, ${(glare * 0.28).toFixed(3)})` : `rgba(68, 148, 226, ${(glare * 0.28).toFixed(3)})`);
+      corWash.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = corWash;
+      c.beginPath(); c.arc(cx, cy, R * 1.15, 0, TAU); c.fill();
       for (let k = 1; k <= 7; k++) {
         c.strokeStyle = warm > 0.38
-          ? `rgba(255, 212, 146, ${(glare * (0.55 - k * 0.06)).toFixed(3)})`
-          : `rgba(156, 224, 255, ${(glare * (0.55 - k * 0.06)).toFixed(3)})`;
+          ? `rgba(255, 212, 146, ${(glare * (0.62 - k * 0.06)).toFixed(3)})`
+          : `rgba(156, 224, 255, ${(glare * (0.62 - k * 0.06)).toFixed(3)})`;
         c.lineWidth = k === 1 ? 3 : 1.3;
         c.beginPath(); c.arc(cx, cy, k * R * 0.16, 0, TAU); c.stroke();
       }
@@ -256,21 +261,13 @@ export function drawDeepAndHorizon2DPlate(id: string, ctx: Draw2DPlateCtx): bool
       c.fillRect(tx, ty, trayW, trayH);
       c.strokeRect(tx, ty, trayW, trayH);
       // Emerging deep-field spiral galaxy in developing bath
-      const gcx = tx + trayW * 0.5;
-      const gcy = ty + trayH * 0.5;
+    const gcx = tx + trayW * 0.5, gcy = ty + trayH * 0.5;
       for (let arm = 0; arm < 2; arm++) {
-        c.strokeStyle = arm === 0 ? accent : second;
-        c.globalAlpha = 0.2 + u * 0.72;
-        c.lineWidth = 2.2;
-        c.beginPath();
+        c.strokeStyle = arm === 0 ? accent : second; c.globalAlpha = 0.2 + u * 0.72; c.lineWidth = 2.2; c.beginPath();
         for (let i = 0; i <= 50; i++) {
-          const f = i / 50;
-          const a = arm * Math.PI + f * 3.8 + t * 0.08;
-          const r = f * R * 0.48;
-          const x = gcx + Math.cos(a) * r;
-          const y = gcy + Math.sin(a) * r * 0.68;
-          if (i === 0) c.moveTo(x, y);
-          else c.lineTo(x, y);
+          const f = i / 50, a = arm * Math.PI + f * 3.8 + t * 0.08, r = f * R * 0.48;
+          const x = gcx + Math.cos(a) * r, y = gcy + Math.sin(a) * r * 0.68;
+          if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
         }
         c.stroke();
       }
