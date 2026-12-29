@@ -1498,6 +1498,8 @@ export const DREAM_PRISM_MODES: ReadonlyArray<{ id: DreamPrismFoldMode; label: s
   { id: 11, label: 'Lens: ✧ 12-Facet Prism' },
   { id: 12, label: 'Lens: 🌀 Vortex Tunnel' },
   { id: 13, label: 'Lens: ◈ Diamond Split-Prism' },
+  { id: 14, label: 'Lens: 🫧 Mercury Mirror-Ball' },
+  { id: 15, label: 'Lens: ✦ Rose-12 Cathedral' },
 ];
 
 export interface QuadMatrixSet {

@@ -847,6 +847,33 @@ vec3 lensTap(sampler2D frame, vec2 uv, vec2 disp, int foldMode) {
     );
     split += vec3(1.0, 0.86, 0.62) * bevel * 0.16 * mask;
     return mix(base, split, mask * 0.88);
+  } else if (foldMode == 14) {
+    // 14 · Liquid Mercury Mirror-Ball: spherical reflective mercury-drop refraction with chromatic caustic horizon
+    float mask = smoothstep(0.24, 0.46, r);
+    if (mask == 0.0) return glassTap(frame, uv, disp);
+    float dome = sqrt(max(0.02, 1.0 - min(0.96, r * r * 1.45)));
+    vec2 dir = p / max(r, 1e-4);
+    float ripple = 0.014 * sin(r * 22.0 - uTime * 1.3) * cos(atan(p.y, p.x) * 4.0 + uTime * 0.5);
+    vec2 reflUv = clamp(0.5 + dir * (0.18 + 0.34 * (1.0 - dome) + ripple) / aspect, 0.002, 0.998);
+    vec2 fringe = dir * (0.0046 * mask) / aspect;
+    vec3 merc = glassTap(frame, reflUv, disp + fringe);
+    float rimGlint = exp(-abs(r - 0.36) * 58.0) * (0.65 + 0.35 * sin(atan(p.y, p.x) * 3.0 - uTime * 0.8));
+    merc = mix(merc, merc * 1.18 + vec3(0.76, 0.90, 1.0) * (0.18 * rimGlint), mask);
+    return mix(glassTap(frame, uv, disp), merc, mask * 0.92);
+  } else if (foldMode == 15) {
+    // 15 · Sacred Mandala Rose-12: 12-fold rotational cathedral rose-window symmetry with breathing gold/cyan filigree
+    float mask = smoothstep(0.21, 0.44, r);
+    if (mask == 0.0) return glassTap(frame, uv, disp);
+    const float sec = 0.52359878;
+    float a = atan(p.y, p.x) + uTime * 0.05;
+    float folded = abs(mod(a, sec) - sec * 0.5);
+    float rr = r * (0.94 + 0.045 * sin(uTime * 0.48 + r * 6.5));
+    vec2 roseUv = clamp(0.5 + vec2(cos(folded), sin(folded)) * rr / aspect, 0.002, 0.998);
+    vec2 ch = vec2(-sin(folded), cos(folded)) * (0.0038 * mask) / aspect;
+    vec3 rose = glassTap(frame, roseUv, disp + ch);
+    float lead = exp(-abs(folded) * 140.0) + exp(-abs(fract(r * 5.0 - uTime * 0.08) - 0.5) * 64.0) * 0.55;
+    rose += mix(vec3(0.58, 0.86, 1.0), vec3(1.0, 0.78, 0.42), 0.5 + 0.5 * sin(r * 10.0 + uTime * 0.5)) * lead * 0.14 * mask;
+    return mix(glassTap(frame, uv, disp), rose, mask * 0.90);
   }
   return glassTap(frame, uv, disp);
 }
