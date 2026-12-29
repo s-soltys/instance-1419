@@ -38,6 +38,7 @@ import { DialogueInteractiveLab } from '../../src/studio/visual/DialogueInteract
 import { SkyOpticsGameplayLab } from '../../src/studio/visual/SkyOpticsGameplayLab';
 import { StudioTransitionLab, STUDIO_TRANSITIONS } from '../../src/studio/visual/StudioTransitionLab';
 import { HybridVariantMixer } from '../../src/studio/visual/HybridVariantMixer';
+import { ShiftWarmthArcModal, SHIFT_ARC_MILESTONES } from '../../src/studio/visual/ShiftWarmthArcModal';
 
 describe('Director Feedback Store, Curated Game Variants & Playable Prototypes', () => {
   beforeEach(() => {
@@ -171,6 +172,8 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     expect(proto.getMode()).toBe('attunement');
     proto.setMode('chaotic_era');
     expect(proto.getMode()).toBe('chaotic_era');
+    proto.setMode('robed_encounter');
+    expect(proto.getMode()).toBe('robed_encounter');
     proto.setMode('off');
     proto.dispose();
     host.remove();
@@ -268,5 +271,19 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     expect(mixer.isOpen()).toBe(false);
     expect(previewed).toBe(0);
     mixer.dispose();
+
+    // 5. ShiftWarmthArcModal
+    expect(SHIFT_ARC_MILESTONES.map((m) => m.warmthPct)).toEqual([90, 72, 54, 36, 18]);
+    let arcWarmth = 90;
+    const arc = new ShiftWarmthArcModal({
+      getWarmthPct: () => arcWarmth,
+      onSetWarmthPct: (pct) => { arcWarmth = pct; },
+    });
+    expect(arc.isOpen()).toBe(false);
+    arc.show();
+    expect(arc.isOpen()).toBe(true);
+    arc.hide();
+    expect(arc.isOpen()).toBe(false);
+    arc.dispose();
   });
 });

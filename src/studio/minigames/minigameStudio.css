@@ -287,3 +287,11 @@
   .mgs-root .mgs-toolbar #mgs-variant { width: 150px; }
   .mgs-toolbar { justify-content: space-between; }
 }
+
+@media (max-height: 460px) {
+  .mgs-toolbar { padding-block: 3px; min-height: 30px; }
+  .mgs-statusbar { display: none !important; }
+  .mg-view-bar, .mg-view-strip, .mg-pack-bar { padding-block: 3px !important; gap: 4px !important; }
+  .mg-pack-bar p, .mg-concept-head p { display: none !important; }
+  .mg-3d-controls, .mg-concept-bar { padding: 4px 8px !important; gap: 4px !important; }
+}

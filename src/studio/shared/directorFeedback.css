@@ -313,3 +313,29 @@
   font: 400 12px/1.4 Georgia, serif;
   color: #d6e4f2;
 }
+
+@media (max-height: 460px) {
+  .df-guided-bar {
+    bottom: 6px;
+    width: calc(100vw - 14px);
+    padding: 4px 8px;
+    gap: 3px;
+  }
+  .df-guided-concepts {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .df-guided-concepts > * {
+    flex: 0 0 auto;
+  }
+  .df-guided-prompt {
+    display: none;
+  }
+  .df-guided-bar .df-btn {
+    padding: 3px 6px;
+    font-size: 9px;
+  }
+}

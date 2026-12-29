@@ -59,6 +59,7 @@ import { StudioTransitionLab, type StudioTransitionId } from './StudioTransition
 import { DialogueInteractiveLab, type DialogueDensityId } from './DialogueInteractiveLab';
 import { SkyOpticsGameplayLab } from './SkyOpticsGameplayLab';
 import { HybridVariantMixer } from './HybridVariantMixer';
+import { ShiftWarmthArcModal } from './ShiftWarmthArcModal';
 import { renderStageOverlayHtml, type PreviewPersonaId } from './renderers/DialoguePreviewHtml';
 
 const PERSONA_POSTURES: Record<PreviewPersonaId, string[]> = {
@@ -164,6 +165,7 @@ export class VisualStudioApp {
   private dialogueLab!: DialogueInteractiveLab;
   private skyGameplay!: SkyOpticsGameplayLab;
   private hybridMixer!: HybridVariantMixer;
+  private shiftArcModal!: ShiftWarmthArcModal;
   private guidedControlsOpen = false;
   private feedbackCount = 0;
   private readonly onKeyDownBound = (e: KeyboardEvent) => this.handleKeyDown(e);
@@ -320,10 +322,25 @@ export class VisualStudioApp {
 
     this.overlayFx = new OverlayEffectsCanvas(this.mountOverlayFx);
     this.dreamGameplay = new DreamGameplayPrototype(this.root, {
-      triggerPulse: () => this.triggerMemoryPulse(this.humanityPct < 45),
-      setWarmth: (pct) => { this.humanityPct = pct; this.walkEngine?.setWarmth(pct / 100); },
+      triggerPulse: (cold) => this.triggerMemoryPulse(cold ?? this.humanityPct < 45),
+      setWarmth: (pct) => {
+        this.humanityPct = pct;
+        this.walkEngine?.setWarmth(pct);
+        this.dreamCanvas?.setState(pct, false, false, this.personaId, this.postureKey, false);
+        this.overlayFx.setWarmth(pct);
+        this.skyGameplay?.setWarmth(pct);
+      },
       getWarmth: () => this.humanityPct,
       setTimeScale: (sc) => { this.timeScale = sc; this.walkEngine?.setTimeScale(sc); },
+      setRobedFiguresVisible: (vis) => {
+        this.robedFiguresVisible = vis;
+        this.walkEngine?.setRobedFiguresVisible(vis);
+      },
+      setMirrorPruned: (pruned) => {
+        this.mirrorPruned = pruned;
+        this.walkEngine?.setMirrorPruned(pruned);
+      },
+      teleportTo: (id) => { this.walkEngine?.teleportTo(id); },
     });
     this.feedbackCount = countDirectorFeedback().total;
     this.feedbackDrawer = new DirectorFeedbackDrawer({
@@ -363,7 +380,13 @@ export class VisualStudioApp {
       onClose: () => { this.guidedControlsOpen = false; this.renderChrome(); },
     });
     this.variantsModal = new GameVariantsOverviewModal({
-      onStartGuided: (packId, stepIdx = 0) => { this.guidedTour.start(packId, stepIdx); this.renderChrome(); },
+      onStartGuided: (packId, stepIdx = 0) => {
+        this.variantsModal.close();
+        this.shiftArcModal?.hide();
+        this.hybridMixer?.hide();
+        this.guidedTour.start(packId, stepIdx);
+        this.renderChrome();
+      },
       onPreviewPack: (packId) => { this.applyThemePackStep(packId, 'dream_hub'); },
       onOpenFeedbackDrawer: () => this.feedbackDrawer.show(),
     });
@@ -439,6 +462,30 @@ export class VisualStudioApp {
       onSavedToFeedback: () => {
         this.feedbackDrawer.notifyCount();
       },
+    });
+    this.shiftArcModal = new ShiftWarmthArcModal({
+      getWarmthPct: () => this.humanityPct,
+      onSetWarmthPct: (pct, animateMs) => {
+        if (animateMs && animateMs > 0) this.animateWarmthTo(pct, animateMs);
+        else {
+          this.humanityPct = pct;
+          this.walkEngine?.setWarmth(pct);
+          this.dreamCanvas?.setState(pct, false, false, this.personaId, this.postureKey, false);
+          this.overlayFx.setWarmth(pct);
+          this.skyGameplay?.setWarmth(pct);
+        }
+      },
+      onApplyPack: (packId) => {
+        this.applyThemePackStep(packId, this.stageId);
+      },
+      onTriggerColdPulse: () => {
+        this.triggerMemoryPulse(true);
+      },
+      onSetMirrorPruned: (pruned) => {
+        this.mirrorPruned = pruned;
+        this.walkEngine?.setMirrorPruned(pruned);
+      },
+      onVisibilityChange: () => this.renderChrome(),
     });
 
     this.restoreHudBtn.addEventListener('click', () => this.toggleHud(false));
@@ -674,7 +721,13 @@ export class VisualStudioApp {
       setCinemaTour: (enabled: boolean) => this.setCinemaTour(enabled),
       triggerRelativisticFlare: () => this.triggerRelativisticFlare(),
       saveCustomRecipe: (title?: string) => this.saveCurrentCustomRecipe(title),
-      openGuidedReview: (packId?: VisualThemePackId, stepIdx = 0) => this.guidedTour.start(packId, stepIdx),
+      openGuidedReview: (packId?: VisualThemePackId, stepIdx = 0) => {
+        this.variantsModal.close();
+        this.shiftArcModal.hide();
+        this.hybridMixer.hide();
+        this.guidedTour.start(packId, stepIdx);
+        this.renderChrome();
+      },
       openVariantsOverview: () => this.variantsModal.show(),
       playTransition: (id: StudioTransitionId) => this.transitionLab.play(id),
       openFeedbackDrawer: () => this.feedbackDrawer.show(),
@@ -688,6 +741,7 @@ export class VisualStudioApp {
         this.syncBrowserUrl();
       },
       openHybridMixer: () => this.hybridMixer.show(),
+      openShiftArc: () => this.shiftArcModal.show(),
       applyThemePack: (packId: VisualThemePackId, aspectId = 'dream_hub') => this.applyThemePackStep(packId, aspectId),
     };
   }
@@ -1322,6 +1376,7 @@ export class VisualStudioApp {
     const hideSideChrome =
       this.hudHidden ||
       this.quadMatrixOn ||
+      Boolean(this.shiftArcModal?.isOpen()) ||
       (Boolean(this.guidedTour?.isOpen()) && !this.guidedControlsOpen);
     this.dockEl.classList.toggle('is-hidden', this.hudHidden);
     this.restoreHudBtn.classList.toggle('is-visible', this.hudHidden);
@@ -1352,6 +1407,7 @@ export class VisualStudioApp {
       <button class="vs-dock-btn is-icon ${this.ambience.isEnabled() ? 'is-active' : ''}" data-act="sound" type="button" title="Toggle ambient D-Lydian space-dream drone">${this.ambience.isEnabled() ? '♪ ON' : '♪'}</button>
       <button class="vs-dock-btn is-opus-btn" data-act="variants-overview" type="button" title="Compare all Curated Full-Game Variants side-by-side">◈ VARIANTS</button>
       <button class="vs-dock-btn is-opus-btn" data-act="hybrid-mixer" type="button" title="Cherry-pick &amp; combine elements across all variants into a custom hybrid blueprint">⚗ MIX</button>
+      <button class="vs-dock-btn ${this.shiftArcModal?.isOpen() ? 'is-active' : ''}" data-act="shift-arc" type="button" title="Audition the 2-hour Permanent Pruning Warmth Arc (90% → 72% → 54% → 36% → 18%) live">⧖ ARC</button>
       <button class="vs-dock-btn ${this.transitionLab?.isMenuOpen() || this.transitionLab?.isPlaying() ? 'is-active' : ''}" data-act="transitions" type="button" title="Audition 4 live animated game-loop screen transitions">✦ SEAMS</button>
       <button class="vs-dock-btn is-opus-btn ${this.guidedTour?.isOpen() ? 'is-active' : ''}" data-act="guided-review" type="button" title="Step-by-step review of all Curated Game Variants across every aspect">✦ 8:01 GUIDED</button>
       <button class="vs-dock-btn ${this.feedbackCount > 0 ? 'is-picked' : ''}" data-act="feedback-drawer" type="button" title="Log freeform feedback on the exact current state &amp; export full review (Shift+F)">📝 FEEDBACK (${this.feedbackCount})</button>
@@ -1378,6 +1434,7 @@ export class VisualStudioApp {
     });
     this.dockEl.querySelector('[data-act="variants-overview"]')?.addEventListener('click', () => this.variantsModal.toggle());
     this.dockEl.querySelector('[data-act="hybrid-mixer"]')?.addEventListener('click', () => this.hybridMixer.toggle());
+    this.dockEl.querySelector('[data-act="shift-arc"]')?.addEventListener('click', () => this.shiftArcModal.toggle());
     this.dockEl.querySelector('[data-act="transitions"]')?.addEventListener('click', () => { this.transitionLab.toggleMenu(); this.renderChrome(); });
     this.dockEl.querySelector('[data-act="guided-review"]')?.addEventListener('click', () => { this.guidedTour.toggle(); this.renderChrome(); });
     this.dockEl.querySelector('[data-act="feedback-drawer"]')?.addEventListener('click', () => this.feedbackDrawer.toggle());
@@ -1526,7 +1583,7 @@ export class VisualStudioApp {
             </select>
             <button class="vs-chip is-psych" data-act="memory-pulse" type="button" title="Send a 3D spherical memory resonance wave across the room (M or click water)">✦ Pulse (M)</button>
             <button class="vs-chip is-compare ${this.robedFiguresVisible ? 'is-active' : ''}" data-act="toggle-robed-figures" type="button" title="Toggle ambient faceless robed silhouettes inside every 3D dream scene">${this.robedFiguresVisible ? '👤 Figures ON' : '👤 Figures OFF'}</button>
-            <button class="vs-chip is-compare ${this.dreamGameplay.getMode() !== 'off' ? 'is-active' : ''}" data-act="cycle-dream-gameplay" type="button" title="Playable Dream-Walk Gameplay Prototype: cycle Off / Memory Attunement / Three-Sun Chaotic Era">${this.dreamGameplay.getMode() === 'off' ? '🎮 Play Dream' : this.dreamGameplay.getMode() === 'attunement' ? '🎮 Attunement ON' : '🎮 Chaotic Era ON'}</button>
+            <button class="vs-chip is-compare ${this.dreamGameplay.getMode() !== 'off' ? 'is-active' : ''}" data-act="cycle-dream-gameplay" type="button" title="Playable Dream-Walk Gameplay Prototypes: cycle Off / Memory Attunement / Three-Sun Chaotic Era / Silent Vigil Encounter">${this.dreamGameplay.getMode() === 'off' ? '🎮 Play Dream' : this.dreamGameplay.getMode() === 'attunement' ? '🎮 Attunement ON' : this.dreamGameplay.getMode() === 'chaotic_era' ? '🎮 Chaotic Era ON' : '🕯️ Vigil ON'}</button>
             <button class="vs-chip is-psych ${this.chromaDriftOn ? 'is-active' : ''}" data-act="toggle-chroma-drift" type="button" title="Continuous luminance-preserving harmonic hue drift across the dreamworld (U)">${this.chromaDriftOn ? '🌈 Drift ON' : '🌈 Chroma Drift (U)'}</button>
             <button class="vs-chip is-psych ${this.dreamWarpOn ? 'is-active' : ''}" data-act="toggle-warp" type="button" title="Hypnotic Vertigo FOV breathing, liquid roll & organic horizon sway (B)">${this.dreamWarpOn ? '🌀 Warp ON' : '🌀 Dream Warp (B)'}</button>
             <button class="vs-chip is-psych" data-act="remix-trip" type="button" title="Generate a fresh harmonic combination of biome, blended filters, and 3D phenomenon (R)">🎲 Remix (R)</button>
@@ -1668,6 +1725,7 @@ export class VisualStudioApp {
     const hideRail =
       this.hudHidden ||
       this.quadMatrixOn ||
+      Boolean(this.shiftArcModal?.isOpen()) ||
       (Boolean(this.guidedTour?.isOpen()) && !this.guidedControlsOpen);
     this.controlsRailEl.classList.toggle('is-hidden', hideRail);
     this.controlsRailEl.innerHTML = rows.join('');
@@ -1847,7 +1905,7 @@ export class VisualStudioApp {
     });
 
     this.controlsRailEl.querySelector('[data-act="cycle-dream-gameplay"]')?.addEventListener('click', () => {
-      const order: readonly DreamGameplayModeId[] = ['off', 'attunement', 'chaotic_era'];
+      const order: readonly DreamGameplayModeId[] = ['off', 'attunement', 'chaotic_era', 'robed_encounter'];
       const next = order[(order.indexOf(this.dreamGameplay.getMode()) + 1) % order.length];
       this.dreamGameplay.setMode(next);
       this.renderControlsRail();
@@ -3040,6 +3098,7 @@ export class VisualStudioApp {
     this.dialogueLab.dispose();
     this.skyGameplay.dispose();
     this.hybridMixer.dispose();
+    this.shiftArcModal.dispose();
     this.overlayFx.dispose();
     this.ambience.dispose();
     const w = window as unknown as Record<string, unknown>;

@@ -91,7 +91,7 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
     lightMood: 'default',
     dreamBiome: 'twilight_mist',
     dreamFilter: 'oneiric_mikoshi',
-    dreamAtmosphere: 'starlight_spores',
+    dreamAtmosphere: 'none',
     cosmicSubject: 'first_signal',
     spectralMode: 'default',
     overlay: 'sky_zeiss_brass_ticks',
@@ -242,7 +242,7 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
     lens: 0,
     stagePicks: {
       title: 'h', overseer_briefing: 'g', sky_optics: 'c',
-      dialogue_sibling: 'c', dialogue_dream: 'f', dream_hub: 'h', hibernation_instruments: 'i',
+      dialogue_sibling: 'f', dialogue_dream: 'f', dream_hub: 'h', hibernation_instruments: 'i',
     },
     minigamePack: {
       sampleId: 'michelson_fringe', choice: 'd', shell: 'blueprint_plate', grade: 'zeiss',
@@ -327,7 +327,7 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
     overlay: 'dream_motes_robed_veil',
     lens: 0,
     stagePicks: {
-      title: 'c', overseer_briefing: 'b', sky_optics: 'b',
+      title: 'd', overseer_briefing: 'b', sky_optics: 'b',
       dialogue_sibling: 'b', dialogue_dream: 'h', dream_hub: 'ac', dream_pilgrimage: 'ad', hibernation_instruments: 'c',
     },
     minigamePack: {
