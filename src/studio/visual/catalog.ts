@@ -572,6 +572,35 @@ export const TRIPPY_LAB_RECIPES: readonly TrippyLabRecipe[] = [
     lightMood: 'golden_hour',
     note: 'Gravity-defying Escher stone staircases, upward-spiraling anti-gravity water ribbons & Art-Nouveau hot-wax batik silk veins.',
   },
+  {
+    rank: 41,
+    tag: '41 · 8-FOLD CATHEDRAL ROSE MANDALA',
+    title: 'Octagonal Gold-Leaf Origami Rosette',
+    stageId: 'dream_hub',
+    variant: 'j',
+    filter: 'klimt_mosaic',
+    intensity: 0.9,
+    warmthPct: 90,
+    atmosphereFx: 'crystal_chimes',
+    lightMood: 'opalescent_dawn',
+    prismFold: 8,
+    note: 'Octagonal cathedral rose-window kaleidoscope framing backlit origami arches, prismatic glass chimes & Byzantine 24k gold tesserae.',
+  },
+  {
+    rank: 42,
+    tag: '42 · GRAVITATIONAL EINSTEIN-RING WARP',
+    title: 'Relativistic Lensed Sky-Whale Atoll',
+    stageId: 'dream_hub',
+    variant: 'i',
+    filter: 'oneiric_mikoshi',
+    leftFilter: 'abyssal_stargate',
+    blendMix: 0.44,
+    intensity: 0.9,
+    warmthPct: 90,
+    atmosphereFx: 'nebula_whales',
+    prismFold: 9,
+    note: 'Relativistic Schwarzschild Einstein-ring lens bending Solaris Torii shrines & gliding astral sky-whales into a golden tangential arc.',
+  },
 ] as const;
 
 export interface CinemaTourChapter {
@@ -821,7 +850,7 @@ export const CINEMA_TOUR_CHAPTERS: readonly CinemaTourChapter[] = [
   },
   {
     index: 17,
-    tag: 'CHAPTER 17 / 17 · ESCHER SKY AQUEDUCTS',
+    tag: 'CHAPTER 17 / 18 · ESCHER SKY AQUEDUCTS',
     title: 'Impossible Stairwells & Anti-Gravity Ribbons',
     subtitle: 'Gravity-defying metaphysical arches, upward-spiraling liquid fountains & hand-dyed Batik Silk tapestries.',
     durationMs: 10000,
@@ -832,6 +861,22 @@ export const CINEMA_TOUR_CHAPTERS: readonly CinemaTourChapter[] = [
     warmthPct: 90,
     atmosphereFx: 'gravity_fountains',
     lightMood: 'golden_hour',
+  },
+  {
+    index: 18,
+    tag: 'CHAPTER 18 / 18 · EINSTEIN-RING ROSE PORTAL',
+    title: 'Gravitational Lens & 8-Fold Cathedral Mandala',
+    subtitle: 'Relativistic Einstein-ring optical refraction bending Solaris Torii shrines & gliding astral sky-whales.',
+    durationMs: 10000,
+    stageId: 'dream_hub',
+    variant: 'i',
+    filter: 'oneiric_mikoshi',
+    leftFilter: 'abyssal_stargate',
+    blendMix: 0.44,
+    intensity: 0.9,
+    warmthPct: 90,
+    atmosphereFx: 'nebula_whales',
+    prismFold: 9,
   },
 ] as const;
 
@@ -861,6 +906,8 @@ export const DREAM_PRISM_MODES: ReadonlyArray<{ id: DreamPrismFoldMode; label: s
   { id: 5, label: 'Lens: ◎ IMAX Fisheye' },
   { id: 6, label: 'Lens: ◐ Poincaré Disk' },
   { id: 7, label: 'Lens: ≋ Anamorphic Mirage' },
+  { id: 8, label: 'Lens: ✺ 8-Fold Rose Mandala' },
+  { id: 9, label: 'Lens: ◌ Einstein-Ring Warp' },
 ];
 
 export const DREAM_LIGHT_MOODS: ReadonlyArray<{ id: DreamLightMoodId; label: string }> = [

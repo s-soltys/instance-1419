@@ -38,7 +38,7 @@ export type EerieFilterId =
   | 'batik_silk'
   | 'thermal_aurora';
 
-export type DreamPrismFoldMode = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type DreamPrismFoldMode = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 export type OverseerPhaseId =
   | 'point_bloom'

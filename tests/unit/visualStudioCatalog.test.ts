@@ -4,6 +4,7 @@ import {
   defaultVariantForStage,
   DREAM_ATMOSPHERE_FX,
   DREAM_LIGHT_MOODS,
+  DREAM_PRISM_MODES,
   EERIE_FILTERS,
   exportStudioDirectionMarkdown,
   findStage,
@@ -69,7 +70,8 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       'thermal_aurora',
     ]);
     expect(OVERSEER_PHASES).toHaveLength(7);
-    expect(CINEMA_TOUR_CHAPTERS).toHaveLength(17);
+    expect(CINEMA_TOUR_CHAPTERS).toHaveLength(18);
+    expect(DREAM_PRISM_MODES).toHaveLength(10);
     for (const f of psy) {
       expect(f.swatch).toHaveLength(2);
     }
@@ -136,7 +138,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       timeScale: 0.25,
       atmosphereFx: 'aurora_ribbons',
       lightMood: 'blood_eclipse',
-      prismFold: 2,
+      prismFold: 9,
       camRigMode: 'aerial',
       chromaDriftOn: true,
       hueShiftDeg: 140,
@@ -159,7 +161,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       timeScale: 0.25,
       fx: 'aurora_ribbons',
       mood: 'blood_eclipse',
-      prism: 2,
+      prism: 9,
       cam: 'aerial',
       drift: true,
       hue: 140,
@@ -167,7 +169,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       warmth: 28,
     });
 
-    expect(TRIPPY_LAB_RECIPES).toHaveLength(40);
+    expect(TRIPPY_LAB_RECIPES).toHaveLength(42);
     expect(DREAM_ATMOSPHERE_FX).toHaveLength(14);
     expect(DREAM_LIGHT_MOODS).toHaveLength(6);
     for (const r of TRIPPY_LAB_RECIPES) {

@@ -108,7 +108,7 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
 
   if (params.has('prism')) {
     const pv = Number(params.get('prism'));
-    if (pv === 1 || pv === 2 || pv === 3 || pv === 4 || pv === 5 || pv === 6 || pv === 7) out.prism = pv;
+    if (Number.isInteger(pv) && pv >= 1 && pv <= 9) out.prism = pv as DreamPrismFoldMode;
   }
 
   const cam = params.get('cam');

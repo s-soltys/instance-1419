@@ -142,6 +142,20 @@ void main() {
   col += gleam * refl * 0.42 + uWaterGlow * rain * 0.36;
 
   float crest = smoothstep(0.52, 0.94, nB * 0.72 + nC * 0.28 + rain * 0.12);
+  // Sparse, world-anchored specular points. Broaden subpixel glints at
+  // grazing angles and conserve their energy as the crests recede.
+  float calm = (1.0 - uRain) * smoothstep(6.0, 10.0, dist) * (1.0 - smoothstep(26.0, 38.0, dist));
+  vec2 stars = p * 1.65;
+  vec2 footprint = fwidth(stars);
+  if (calm * crest > 0.0) {
+    float seed = hash21(floor(stars));
+    vec2 delta = fract(stars) - 0.5 - 0.52 * (vec2(seed, fract(seed * 71.3)) - 0.5);
+    vec2 width = sqrt(0.0016 + 0.22 * footprint * footprint);
+    vec2 d = delta / width;
+    float glint = exp(-dot(d, d)) * 0.0016 / (width.x * width.y);
+    float flash = smoothstep(0.76, 1.0, sin(53.0 * seed + t * 3.2 + 5.0 * nA));
+    col += vec3(0.65, 0.86, 1.0) * glint * flash * crest * calm * fresnel;
+  }
   vec3 pearl = nacre(ndotv * 1.7 + nA + 0.33 * nB + 0.06 * t);
   col += pearl * (0.055 + 0.24 * refl) * crest * fresnel * uDreamSheen * distAtten;
   if (uDreamSheen > 0.05) {
@@ -656,11 +670,16 @@ vec3 lensTap(sampler2D frame, vec2 uv, vec2 disp, int foldMode) {
     // Hyperbolic Poincare Disk: smooth non-Euclidean dream curvature outside a clear navigable core.
     float diskR = 0.485 * min(aspect.x, 1.0) * 1.18;
     float rn = r / max(diskR, 1e-4);
-    float warp = rn < 1.0 ? (rn / (1.0 + 0.36 * (1.0 - rn * rn))) : (1.0 / max(rn, 1.001));
+    // Smooth minimum rounds the inversion cusp without moving the inner field.
+    float inner = rn / max(0.5, 1.0 + 0.36 * (1.0 - rn * rn));
+    float outer = 1.0 / max(rn, 0.5);
+    float bevel = max(0.0, 1.0 - abs(inner - outer) / 0.14);
+    float warp = min(inner, outer) - 0.035 * bevel * bevel;
     float swirlAng = 0.14 * smoothstep(0.32, 1.15, rn) * sin(uTime * 0.28 + rn * 2.4);
     vec2 dir = r > 1e-4 ? p / r : vec2(1.0, 0.0);
     vec2 mapped = turn(dir, swirlAng) * (warp * diskR);
-    vec2 fringe = disp + (dir / aspect) * (0.0038 * smoothstep(0.45, 1.05, rn));
+    float dispersion = 0.0024 * smoothstep(0.45, 1.05, rn) + 0.0014 * smoothstep(0.0, 1.0, bevel);
+    vec2 fringe = disp + (dir / aspect) * dispersion;
     vec3 hyp = glassTap(frame, 0.5 + mapped / aspect, fringe);
     float rimGlow = exp(-72.0 * (rn - 0.96) * (rn - 0.96));
     hyp += rimGlow * vec3(0.56, 0.84, 1.08) * 0.34;
@@ -676,9 +695,48 @@ vec3 lensTap(sampler2D frame, vec2 uv, vec2 disp, int foldMode) {
     vec3 base = glassTap(frame, anaUv, anaFringe);
     vec3 streakL = glassTap(frame, anaUv + vec2(0.018, 0.0), vec2(0.0));
     vec3 streakR = glassTap(frame, anaUv - vec2(0.018, 0.0), vec2(0.0));
-    vec3 streak = max(streakL, streakR);
-    float flare = smoothstep(0.65, 1.85, dot(streak, vec3(0.2126, 0.7152, 0.0722)));
-    return base + streak * vec3(0.65, 0.86, 1.15) * flare * 0.22;
+    vec3 shoulder = glassTap(frame, anaUv + vec2(0.008, 0.0), vec2(0.0))
+                  + glassTap(frame, anaUv - vec2(0.008, 0.0), vec2(0.0));
+    vec3 streak = 0.16 * (streakL + streakR) + 0.34 * shoulder;
+    float flare = smoothstep(0.38, 1.65, dot(streak, vec3(0.2126, 0.7152, 0.0722)));
+    vec3 coating = mix(vec3(0.69, 0.87, 1.12), vec3(1.11, 0.90, 0.69), smoothstep(0.0, 1.0, uApproach));
+    return base + streak * coating * flare * 0.17;
+  }
+  if (foldMode == 8) {
+    // ✺ 8-Fold Cathedral Rose Mandala. Mirror into a 45° octant, then
+    // reflect across its bisector. Distance to the cut stays in glass units.
+    float mask = smoothstep(0.18, 0.44, r);
+    if (mask == 0.0) return glassTap(frame, uv, disp);
+    vec2 q = abs(turn(p, uTime * 0.039));
+    q = vec2(max(q.x, q.y), min(q.x, q.y));
+    vec2 petal = turn(q, -0.39269908);
+    float seam = abs(petal.y);
+    float bevel = exp(-seam * 158.0);
+    float roll = 0.23 * sin(0.17 * uTime) + 0.34 * (r - 0.44);
+    vec2 pane = vec2(0.76 * (petal.x - 0.32), 1.24 * seam - 0.11);
+    vec2 ray = turn(pane, roll);
+    vec2 fringe = turn(vec2(0.0, 0.0034 * bevel), roll);
+    vec3 rose = glassTap(frame, 0.5 + ray / aspect, disp + fringe / aspect);
+    rose += vec3(0.70, 0.89, 1.0) * (0.038 + 0.19 * rose) * bevel;
+    if (mask < 1.0) rose = mix(glassTap(frame, uv, disp), rose, mask);
+    return rose;
+  }
+  if (foldMode == 9) {
+    // ◌ Gravitational Einstein-Ring Warp. The signed point-mass lens
+    // equation reverses the inner image and stretches it along the ring.
+    float mask = smoothstep(0.19, 0.29, r);
+    if (mask == 0.0) return glassTap(frame, uv, disp);
+    float einstein = 0.34 + 0.006 * sin(uTime * 0.41);
+    vec2 source = p * (1.0 - einstein * einstein / (r * r));
+    vec3 arc = glassTap(frame, 0.5 + source / aspect, disp);
+    float offset = r - einstein;
+    float width = max(0.0016, 1.0 / max(uResolution.y, 1.0));
+    float core = exp(-abs(offset) / width);
+    float halo = exp(-abs(offset) * 76.0);
+    vec3 film = mix(vec3(0.28, 0.86, 1.0), vec3(1.0, 0.73, 0.31), smoothstep(-0.004, 0.004, offset));
+    arc += film * (0.12 + 0.32 * arc) * (core + 0.16 * halo);
+    if (mask < 1.0) arc = mix(glassTap(frame, uv, disp), arc, mask);
+    return arc;
   }
   return glassTap(frame, uv, disp);
 }

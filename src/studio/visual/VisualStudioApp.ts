@@ -2237,7 +2237,7 @@ export class VisualStudioApp {
     const moodList = DREAM_LIGHT_MOODS.map((m) => m.id);
     const nextMood = Math.random() < 0.5 ? moodList[Math.floor(Math.random() * moodList.length)] : 'default';
     const nextWarp = Math.random() < 0.45;
-    const nextPrism = (Math.random() < 0.4 ? (1 + Math.floor(Math.random() * 7)) : 0) as DreamPrismFoldMode;
+    const nextPrism = (Math.random() < 0.4 ? (1 + Math.floor(Math.random() * 9)) : 0) as DreamPrismFoldMode;
     const nextDrift = Math.random() < 0.3;
     const walkVariants = spec.variants.filter((v) => !(this.stageId === 'dream_hub' && v.key === '0'));
     const nextVar = walkVariants[Math.floor(Math.random() * walkVariants.length)];
@@ -2482,7 +2482,7 @@ export class VisualStudioApp {
       const spec = findStage(this.stageId);
       if (spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0')) {
         e.preventDefault();
-        this.prismFold = ((this.prismFold + 1) % 8) as DreamPrismFoldMode;
+        this.prismFold = ((this.prismFold + 1) % 10) as DreamPrismFoldMode;
         this.walkEngine?.setPrismFold(this.prismFold);
         this.renderControlsRail();
         this.syncBrowserUrl();
