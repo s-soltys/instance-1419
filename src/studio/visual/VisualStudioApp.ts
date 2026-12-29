@@ -396,6 +396,11 @@ export class VisualStudioApp {
       },
       onPreviewPack: (packId) => { this.applyThemePackStep(packId, 'dream_hub'); },
       onOpenFeedbackDrawer: () => this.feedbackDrawer.show(),
+      onDuelPack: (packA, packB) => {
+        this.shiftArcModal?.hide();
+        this.hybridMixer?.hide();
+        this.variantDuel?.show(packA, packB, 'dream_hub');
+      },
     });
     this.transitionLab = new StudioTransitionLab(this.root, {
       switchStage: (stageId, opts) => {
@@ -1479,12 +1484,23 @@ export class VisualStudioApp {
       <button class="vs-dock-btn is-icon" data-act="next-stage" type="button" title="Next stage">›</button>
       <span class="vs-dock-sep"></span>
       <div class="vs-variant-pills">
-        ${spec.variants
-          .map((item) => {
-            const star = rec?.pick === item.key ? '<span class="vs-star-dot">★</span>' : '';
-            return `<button class="vs-variant-pill ${item.key === this.variant ? 'is-current' : ''}" data-variant="${item.key}" type="button" title="${item.name}">${item.badge}${star}</button>`;
-          })
-          .join('')}
+        ${spec.variants.length > 10
+          ? `<button class="vs-dock-btn is-icon" data-act="prev-variant" type="button" title="Previous variant">‹</button>
+             <select class="vs-variant-select" data-variant-select aria-label="Select stage variant (${spec.variants.length} options)">
+               ${spec.variants
+                 .map((item) => {
+                   const star = rec?.pick === item.key ? ' ★' : '';
+                   return `<option value="${item.key}" ${item.key === this.variant ? 'selected' : ''}>${item.badge} · ${item.name}${star}</option>`;
+                 })
+                 .join('')}
+             </select>
+             <button class="vs-dock-btn is-icon" data-act="next-variant" type="button" title="Next variant">›</button>`
+          : spec.variants
+              .map((item) => {
+                const star = rec?.pick === item.key ? '<span class="vs-star-dot">★</span>' : '';
+                return `<button class="vs-variant-pill ${item.key === this.variant ? 'is-current' : ''}" data-variant="${item.key}" type="button" title="${item.name}">${item.badge}${star}</button>`;
+              })
+              .join('')}
       </div>
       <span class="vs-dock-sep"></span>
       <button class="vs-dock-btn ${isPicked ? 'is-picked is-active' : ''}" data-act="pick" type="button" title="Star / Pick variant (P)">${isPicked ? '★ PICKED' : '☆ PICK'}</button>
@@ -1507,6 +1523,20 @@ export class VisualStudioApp {
 
     this.dockEl.querySelectorAll<HTMLButtonElement>('[data-variant]').forEach((btn) => {
       btn.addEventListener('click', () => this.setVariant(btn.dataset.variant as VariantKey));
+    });
+    this.dockEl.querySelector<HTMLSelectElement>('[data-variant-select]')?.addEventListener('change', (e) => {
+      const val = (e.currentTarget as HTMLSelectElement).value as VariantKey;
+      this.setVariant(val);
+    });
+    this.dockEl.querySelector('[data-act="prev-variant"]')?.addEventListener('click', () => {
+      const idx = spec.variants.findIndex((x) => x.key === this.variant);
+      const next = spec.variants[(idx - 1 + spec.variants.length) % spec.variants.length];
+      if (next) this.setVariant(next.key);
+    });
+    this.dockEl.querySelector('[data-act="next-variant"]')?.addEventListener('click', () => {
+      const idx = spec.variants.findIndex((x) => x.key === this.variant);
+      const next = spec.variants[(idx + 1) % spec.variants.length];
+      if (next) this.setVariant(next.key);
     });
     this.dockEl.querySelector('[data-act="board"]')?.addEventListener('click', () => this.openModal('board'));
     this.dockEl.querySelector('[data-act="opus"]')?.addEventListener('click', () => this.openModal('board'));

@@ -12,6 +12,7 @@ export interface VariantsOverviewCallbacks {
   onStartGuided: (packId: VisualThemePackId, stepIdx?: number) => void;
   onPreviewPack: (packId: VisualThemePackId) => void;
   onOpenFeedbackDrawer: () => void;
+  onDuelPack?: (packA: VisualThemePackId, packB: VisualThemePackId) => void;
 }
 
 const VERDICT_LABEL: Record<FeedbackVerdict, string> = {
@@ -137,6 +138,7 @@ export class GameVariantsOverviewModal {
                 <div class="vo-actions">
                   <button type="button" class="df-btn is-primary" data-vo-start="${p.id}">▶ Walk All 9 Aspects</button>
                   <button type="button" class="df-btn" data-vo-hub="${p.id}">Jump Dream Hub</button>
+                  <button type="button" class="df-btn" data-vo-duel="${p.id}">${p.id === 'hybrid_0xa' ? '⚔ Duel vs V9' : '⚔ Duel vs V1'}</button>
                   <a class="df-btn" href="?minigamestudio=1&pack=${p.id}&guided=1">Minigame Pack ↗</a>
                 </div>
               </article>
@@ -165,6 +167,14 @@ export class GameVariantsOverviewModal {
       b.onclick = () => {
         this.close();
         this.cb.onPreviewPack(b.dataset.voHub as VisualThemePackId);
+      };
+    });
+    this.el.querySelectorAll<HTMLButtonElement>('[data-vo-duel]').forEach((b) => {
+      b.onclick = () => {
+        const id = b.dataset.voDuel as VisualThemePackId;
+        this.close();
+        const other: VisualThemePackId = id === 'hybrid_0xa' ? 'veiled_vigil_robed' : 'hybrid_0xa';
+        this.cb.onDuelPack?.(other, id);
       };
     });
   }
