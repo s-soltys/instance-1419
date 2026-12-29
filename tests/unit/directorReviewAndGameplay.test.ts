@@ -263,7 +263,7 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     expect(host.children).toHaveLength(0);
 
     // 3. StudioTransitionLab
-    expect(STUDIO_TRANSITIONS).toHaveLength(4);
+    expect(STUDIO_TRANSITIONS).toHaveLength(6);
     const tLab = new StudioTransitionLab(host, {
       switchStage: () => undefined,
     });
