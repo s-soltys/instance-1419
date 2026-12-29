@@ -449,6 +449,18 @@ export class StudioAmbienceAudio {
         lfoHz = 0.17;
         shimmerAmt = 0.96;
         wetAmt = 0.64;
+      } else if (this.filterId === 'chagall_gouache') {
+        cutBias = -45;
+        qVal = 1.25;
+        lfoHz = 0.085;
+        shimmerAmt = 0.56;
+        wetAmt = 0.54;
+      } else if (this.filterId === 'prismatic_soapfilm') {
+        cutBias = 310;
+        qVal = 2.85;
+        lfoHz = 0.19;
+        shimmerAmt = 1.0;
+        wetAmt = 0.66;
       }
     }
 

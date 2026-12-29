@@ -55,6 +55,8 @@ const FILTER_INDEX: Record<EerieFilterId, number> = {
   turner_stormlight: 19,
   batik_silk: 20,
   thermal_aurora: 21,
+  chagall_gouache: 22,
+  prismatic_soapfilm: 23,
 };
 
 const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {

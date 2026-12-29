@@ -546,7 +546,9 @@ void main() {
     else if (mode == 18) { col = copperplateEtching(src, s, halo); hold = 0.68; }
     else if (mode == 19) { col = turnerStormlight(src, s, halo); hold = 0.80; }
     else if (mode == 20) { col = batikSilk(src, s, halo); hold = 0.76; }
-    else { col = thermalAurora(src, s, halo); hold = 0.84; }
+    else if (mode == 21) { col = thermalAurora(src, s, halo); hold = 0.84; }
+    else if (mode == 22) { col = chagallGouache(src, s, halo); hold = 0.74; }
+    else { col = prismaticOilSlick(src, s, halo); hold = 0.85; }
   }
   if (uDreamWarp > 0.001) {
     vec2 centered = vUv - 0.5;

@@ -1,5 +1,5 @@
 /**
- * Artisan surface and light treatments for modes 16..21 in EERIE_POST_FRAGMENT.
+ * Artisan surface and light treatments for modes 16..23 in EERIE_POST_FRAGMENT.
  */
 export const EERIE_ARTISAN_FILTERS_GLSL = /* glsl */ `
 // Use the original exposure, before strokes or dye, to reserve the unlit sky.
@@ -305,5 +305,131 @@ vec3 thermalAurora(vec3 src, Surface s, vec3 halo) {
   aura *= 0.54 + 0.64 * radiance + 0.20 * crest;
   aura += mix(rose, gold, radiance) * (0.26 * scatter + 0.12 * rim);
   return artisanSky(aura, src, s, halo);
+}
+
+// Feather the painted corona outside the disk so the subsequent history
+// taps don't carry its bright inner edge back into the sky reserve.
+const vec3 eclipseAxis = normalize(vec3(0.18, 0.345, -1.0));
+float coronaCoverage(vec3 ray, float solid) {
+  if (uBiomeMood != 0.0) return 1.0;
+  float radius = length(ray - eclipseAxis);
+  return mix(smoothstep(0.103, 0.108, radius), 1.0, solid);
+}
+
+// 22 (21 · Chagall Velvet Gouache). Opaque strokes over a lapis ground.
+vec3 chagallGouache(vec3 src, Surface s, vec3 halo) {
+  float cold = 1.0 - smoothstep(0.28, 0.90, uWarmth);
+  float farWash = smoothstep(2.0, 19.0, s.viewDist);
+  float rim = smoothstep(0.04, 0.64, s.rim);
+  vec3 ray = (s.worldPos - uCameraPos) / max(0.001, s.viewDist);
+  vec2 dome = ray.xy + ray.z * vec2(-0.57, 0.36);
+  vec2 ground = mix(dome * 4.6, s.field * 0.32, s.solid);
+
+  // Bend a flat brush around the moon. A second, narrower load of paint
+  // catches along one side of each stroke, leaving the rag visible between.
+  vec2 paper = vUv * uResolution;
+  vec2 swirl = curl(ground * 0.76 + 0.38 * s.vapor);
+  vec2 arc = ray.xy - eclipseAxis.xy;
+  vec2 tangent = vec2(-arc.y, arc.x) / sqrt(0.012 + dot(arc, arc));
+  vec2 brush = mix(tangent, vec2(0.77, 0.36), s.solid) + 0.64 * swirl;
+  vec2 tooth = paper * 0.32;
+  float rag = 0.64 * vnoise(tooth) + 0.36 * vnoise(tooth.yx * vec2(2.1, 0.92)) - 0.5;
+  vec2 stroke = paper * vec2(0.045, 0.114) + 1.7 * brush + 0.22 * rag;
+  float dab = smoothstep(0.27, 0.71, vnoise(stroke));
+  float dry = smoothstep(0.41, 0.72, vnoise(stroke * vec2(1.3, 2.8) + swirl) + 0.34 * rag);
+
+  // Pick up adjacent pigment along the stroke, stopping at sharp value breaks.
+  vec2 reach = brush * px * (1.3 + 4.8 * farWash) * (0.65 + dab);
+  vec3 loaded = 0.5 * (scene(vUv + reach) + scene(vUv - reach));
+  float y = max(0.0, luma(src));
+  float pickup = 1.0 - smoothstep(0.09, 0.52, abs(luma(loaded) - y) / (0.11 + y));
+  vec3 paint = mix(src, loaded, pickup * (0.22 + 0.36 * farWash) * (1.0 - rim));
+  float value = max(0.0, luma(paint));
+  float tone = value / (0.34 + value);
+  float cloud = fbm(ground + 0.48 * swirl);
+  float body = tone + tone * (1.0 - tone) * (0.32 * (dab - 0.5) + 0.14 * (dry - 0.5) + 0.52 * (cloud - 0.5));
+
+  vec3 lapis = mix(vec3(0.022, 0.040, 0.30), vec3(0.008, 0.066, 0.18), cold);
+  vec3 plum = mix(vec3(0.22, 0.026, 0.16), vec3(0.094, 0.088, 0.21), cold);
+  vec3 cobalt = mix(vec3(0.055, 0.20, 0.86), vec3(0.054, 0.32, 0.62), cold);
+  vec3 rose = mix(vec3(0.91, 0.14, 0.26), vec3(0.42, 0.37, 0.74), cold);
+  vec3 ochre = mix(vec3(1.26, 0.62, 0.096), vec3(0.48, 0.71, 0.92), cold);
+  vec3 chalk = mix(vec3(1.64, 1.34, 0.77), vec3(1.05, 1.28, 1.52), cold);
+  float blush = smoothstep(0.32, 0.84, cloud + 0.16 * (paint.r - paint.b) / (0.25 + value));
+  vec3 col = mix(lapis, plum, blush) * (0.09 + 0.96 * smoothstep(0.0, 0.46, body));
+  col = mix(col, mix(cobalt, rose, blush), smoothstep(0.27, 0.66, body));
+  col = mix(col, ochre, smoothstep(0.56, 0.79, body));
+  col = mix(col, chalk, smoothstep(0.73, 0.93, body));
+  col *= 1.0 + 0.19 * rag + 0.085 * (dry - 0.5) - 0.27 * rim * (1.0 - tone);
+
+  // Chalk dust gathers in the dark just beyond a bright edge.
+  float dust = max(0.0, luma(halo) - 0.46 * y);
+  float bloomDust = dust / (0.30 + dust);
+  col += mix(cobalt, rose, bloomDust) * bloomDust * (0.31 + 0.18 * dry + 0.24 * rag);
+  col += chalk * smoothstep(0.76, 2.6, y) * (0.32 + 0.16 * dab);
+  col *= coronaCoverage(ray, s.solid);
+  return artisanSky(col, src, s, halo);
+}
+
+// 23 (22 · Prismatic Soap-Film). A draining membrane on black opal.
+vec3 prismaticOilSlick(vec3 src, Surface s, vec3 halo) {
+  float cold = 1.0 - smoothstep(0.28, 0.90, uWarmth);
+  float y = max(0.0, luma(src));
+  float light = y / (0.29 + y);
+  float rim = smoothstep(0.02, 0.78, s.rim);
+  vec3 eye = (uCameraPos - s.worldPos) / max(0.001, s.viewDist);
+
+  // Use the shallower depth change on each axis to keep the surface normal
+  // on this side of a silhouette. Explicit taps leave phase derivatives valid.
+  vec2 dx = vec2(px.x, 0.0), dy = vec2(0.0, px.y);
+  vec2 ahead = vec2(depthAt(vUv + dx), depthAt(vUv + dy)) - s.linearDepth;
+  vec2 behind = s.linearDepth - vec2(depthAt(vUv - dx), depthAt(vUv - dy));
+  vec2 fov = vec2(uInvProjection[0][0], uInvProjection[1][1]);
+  vec2 slope = mix(ahead, behind, lessThan(abs(behind), abs(ahead))) / (2.0 * px * fov * s.linearDepth);
+  vec2 screen = (vUv * 2.0 - 1.0) * fov;
+  vec3 normal = vec3(slope, 1.0 + dot(screen, slope));
+  float incidence = inversesqrt(max(1.0, dot(normal, normal) * (1.0 + dot(screen, screen))));
+  float water = (1.0 - smoothstep(0.012, 0.06, abs(s.worldPos.y))) * s.solid;
+  incidence = mix(incidence, abs(eye.y), water);
+  float grazing = 1.0 - incidence;
+  float fresnel = grazing * grazing * grazing * grazing * grazing;
+
+  vec3 p = mix(-eye * 8.0, s.worldPos, s.solid);
+  vec2 drift = uTime * vec2(0.041, -0.027);
+  vec2 q = p.xz * vec2(0.34, 0.26) + p.y * vec2(0.21, -0.39);
+  vec2 eddy = curl(q * 0.58 - drift);
+  q += 0.51 * eddy + 0.27 * sin(q.yx * 2.3 + drift) + drift;
+  float tide = fbm(q);
+  float ripple = sin(3.2 * p.z + 1.2 * p.x + 7.0 * tide - 0.46 * uTime);
+  float depth = log2(1.0 + s.viewDist);
+  float thickness = 1.62 + 2.75 * tide + 0.27 * sin(1.8 * depth + 2.4 * q.x + 0.16 * uTime);
+  thickness += 0.15 * water * ripple + 0.29 * rim;
+
+  // Refract into a water film. Filter the optical path before wrapping it,
+  // attenuating the narrow secondary reflection first at grazing angles.
+  float cosFilm = sqrt(1.0 - 0.565 * (1.0 - incidence * incidence));
+  float phase = 6.283185 * thickness * cosFilm + 0.86 * depth;
+  float span = fwidth(phase);
+  float coherence = 1.0 - smoothstep(0.42, 3.1, span);
+  float fine = 1.0 - smoothstep(0.20, 1.55, span);
+  vec3 waves = 0.5 + 0.5 * cos(phase + vec3(0.0, 2.19, 4.28));
+  waves *= waves;
+  vec3 gold = mix(vec3(1.12, 0.55, 0.052), vec3(0.55, 0.80, 0.99), cold);
+  vec3 orchid = mix(vec3(0.74, 0.028, 0.68), vec3(0.16, 0.085, 0.82), cold);
+  vec3 jade = mix(vec3(0.012, 0.79, 0.44), vec3(0.052, 0.94, 0.72), cold);
+  vec3 sapphire = vec3(0.052, 0.068, 0.64);
+  vec3 peach = mix(vec3(1.24, 0.29, 0.18), vec3(0.56, 0.88, 1.08), cold);
+  vec3 opal = gold * waves.r + orchid * waves.g + jade * waves.b;
+  float fringe = 0.5 + 0.5 * sin(2.0 * phase + 4.1 * tide);
+  opal = mix(opal, mix(sapphire, peach, waves.r), fine * fringe * fringe * 0.81);
+  opal = mix(vec3(0.095, 0.15, 0.31), opal, coherence);
+
+  float sheen = (0.58 + 0.42 * s.solid) * (0.46 + 0.78 * light + 0.68 * fresnel);
+  vec3 col = src * vec3(0.052, 0.068, 0.14) / (1.0 + 0.42 * y);
+  col += opal * (sheen * light * (0.36 + 0.64 * light) + rim * (0.056 + 0.36 * light));
+  vec3 pearl = mix(vec3(1.18, 0.80, 0.54), vec3(0.62, 0.89, 1.14), cold);
+  col += pearl * (0.84 * smoothstep(0.72, 2.5, y) + 0.21 * rim * light);
+  col *= coronaCoverage(-eye, s.solid);
+  return artisanSky(col, src, s, halo);
 }
 `;

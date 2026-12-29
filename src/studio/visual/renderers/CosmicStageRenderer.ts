@@ -17,8 +17,14 @@ import {
   type OverseerDiagramShot,
   type OverseerDiagramsRig,
 } from '../models/cosmicModels';
+import { createQuantumMonolithRig, type QuantumMonolithRig } from '../models/quantumMonolith';
 
-export type CosmicSubjectKind = 'first_signal' | 'bronze_probe' | 'orrery' | 'celestial_astrolabe';
+export type CosmicSubjectKind =
+  | 'first_signal'
+  | 'bronze_probe'
+  | 'orrery'
+  | 'celestial_astrolabe'
+  | 'quantum_monolith';
 
 export interface CosmicStageConfig {
   subject: CosmicSubjectKind;
@@ -63,6 +69,7 @@ export class CosmicStageRenderer {
   private readonly bronzeProbe: BronzeProbeRig;
   private readonly orrery: OrreryRig;
   private readonly astrolabe: CelestialAstrolabeRig;
+  private readonly monolith: QuantumMonolithRig;
   private readonly diagrams: OverseerDiagramsRig;
 
   private config: CosmicStageConfig = {
@@ -148,6 +155,7 @@ export class CosmicStageRenderer {
     this.bronzeProbe = createBronzeEclipseProbe();
     this.orrery = createOrreryGlobe();
     this.astrolabe = createCelestialAstrolabe();
+    this.monolith = createQuantumMonolithRig();
     this.diagrams = createOverseerDiagrams();
 
     this.scene.add(
@@ -156,6 +164,7 @@ export class CosmicStageRenderer {
       this.bronzeProbe.root,
       this.orrery.root,
       this.astrolabe.root,
+      this.monolith.root,
       this.diagrams.root
     );
     // Own the shared shadow pass so its shader program is released with the stage.
@@ -335,7 +344,7 @@ export class CosmicStageRenderer {
       frameAlignment === 'left'
         ? 0.37
         : frameAlignment === 'right'
-          ? subject === 'celestial_astrolabe'
+          ? subject === 'celestial_astrolabe' || subject === 'quantum_monolith'
             ? -0.46
             : -0.40
           : 0.0;
@@ -357,6 +366,7 @@ export class CosmicStageRenderer {
     this.bronzeProbe.root.visible = subject === 'bronze_probe' && !hiddenByMap;
     this.orrery.root.visible = subject === 'orrery';
     this.astrolabe.root.visible = subject === 'celestial_astrolabe' && !hiddenByMap;
+    this.monolith.root.visible = subject === 'quantum_monolith' && !hiddenByMap;
 
     let skyExposure = 1.0;
     let flareProgress = 0;
@@ -404,6 +414,17 @@ export class CosmicStageRenderer {
       });
     } else if (subject === 'celestial_astrolabe') {
       this.astrolabe.update({
+        t: this.worldTime,
+        mode,
+        voiceLevel: voice,
+        az: this.az,
+        el: this.el,
+        zeissTint,
+        transparentComposite: transparentBg,
+        reducedMotion: false,
+      });
+    } else if (subject === 'quantum_monolith') {
+      this.monolith.update({
         t: this.worldTime,
         mode,
         voiceLevel: voice,
@@ -462,6 +483,7 @@ export class CosmicStageRenderer {
     this.bronzeProbe.dispose();
     this.orrery.dispose();
     this.astrolabe.dispose();
+    this.monolith.dispose();
     this.diagrams.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

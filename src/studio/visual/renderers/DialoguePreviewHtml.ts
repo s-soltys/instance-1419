@@ -84,7 +84,7 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
         </div>
       `;
     }
-    if (variant === 'c' || variant === 'd' || variant === 'e' || variant === 'f') {
+    if (variant === 'c' || variant === 'd' || variant === 'e' || variant === 'f' || variant === 'g') {
       const subLabel =
         variant === 'c'
           ? '10.0 LY SURVEY SHELL &nbsp; · &nbsp; ZEISS APERTURE ONLINE'
@@ -92,7 +92,9 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
             ? 'CHANDRA X-RAY SYNCHROTRON JETS &nbsp; · &nbsp; 18,000-STAR SKY'
             : variant === 'f'
               ? 'ZEISS DYSON-RING ASTROLABE &nbsp; · &nbsp; 32-BEACON SURVEY SHELL'
-              : 'SOL–α CENTAURI BASELINE &nbsp; · &nbsp; ECLIPSE PROBE';
+              : variant === 'g'
+                ? 'OBSIDIAN SINGULARITY MONOLITH &nbsp; · &nbsp; 18,000-STAR SKY'
+                : 'SOL–α CENTAURI BASELINE &nbsp; · &nbsp; ECLIPSE PROBE';
       return `
         <div class="vs-title-original is-zeiss-left">
           <div class="vs-orig-eyebrow">DEEP SPACE SURVEY · WATCH #1419</div>
@@ -286,10 +288,16 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
   }
 
   if (stageId === 'hibernation_instruments') {
-    if (variant === 'c' || variant === 'g') {
+    if (variant === 'c' || variant === 'g' || variant === 'h') {
+      const cryoTag =
+        variant === 'g'
+          ? 'CRYO ASTROLABE STANDBY'
+          : variant === 'h'
+            ? 'CRYO MONOLITH VIGIL'
+            : 'CRYO STANDBY';
       return `
         <div class="vs-hibernation-card is-zeiss-cryo">
-          <div class="vs-eyebrow-tag">SHIFT 01 &nbsp; / &nbsp; COMPLETE · ${variant === 'g' ? 'CRYO ASTROLABE STANDBY' : 'CRYO STANDBY'}</div>
+          <div class="vs-eyebrow-tag">SHIFT 01 &nbsp; / &nbsp; COMPLETE · ${cryoTag}</div>
           <h2>Hibernation</h2>
           <div class="vs-hib-sub">5.0 YEARS &nbsp; · &nbsp; ${humanityPct}% WARMTH</div>
           <p>Both rooms stayed. Two mirrors recorded the same straight break across the deep field.</p>
