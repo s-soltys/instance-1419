@@ -19,6 +19,7 @@ import {
 } from '../models/cosmicModels';
 import { createQuantumMonolithRig, type QuantumMonolithRig } from '../models/quantumMonolith';
 import { createGlassNebulaEyeRig, type GlassNebulaEyeRig } from '../models/glassNebulaEye';
+import { createDuneCitadelRig, createTrisolDropletRig, type CosmicSciFiRig } from '../models/cosmicSciFiSubjects';
 
 export type CosmicSubjectKind =
   | 'first_signal'
@@ -26,7 +27,9 @@ export type CosmicSubjectKind =
   | 'orrery'
   | 'celestial_astrolabe'
   | 'quantum_monolith'
-  | 'glass_nebula_eye';
+  | 'glass_nebula_eye'
+  | 'trisol_droplet'
+  | 'dune_citadel';
 
 export interface CosmicStageConfig {
   subject: CosmicSubjectKind;
@@ -73,6 +76,8 @@ export class CosmicStageRenderer {
   private readonly astrolabe: CelestialAstrolabeRig;
   private readonly monolith: QuantumMonolithRig;
   private readonly nebulaEye: GlassNebulaEyeRig;
+  private readonly trisolDroplet: CosmicSciFiRig;
+  private readonly duneCitadel: CosmicSciFiRig;
   private readonly diagrams: OverseerDiagramsRig;
 
   private config: CosmicStageConfig = {
@@ -160,6 +165,8 @@ export class CosmicStageRenderer {
     this.astrolabe = createCelestialAstrolabe();
     this.monolith = createQuantumMonolithRig();
     this.nebulaEye = createGlassNebulaEyeRig();
+    this.trisolDroplet = createTrisolDropletRig();
+    this.duneCitadel = createDuneCitadelRig();
     this.diagrams = createOverseerDiagrams();
 
     this.scene.add(
@@ -170,6 +177,8 @@ export class CosmicStageRenderer {
       this.astrolabe.root,
       this.monolith.root,
       this.nebulaEye.root,
+      this.trisolDroplet.root,
+      this.duneCitadel.root,
       this.diagrams.root
     );
     // Own the shared shadow pass so its shader program is released with the stage.
@@ -375,6 +384,8 @@ export class CosmicStageRenderer {
     this.astrolabe.root.visible = subject === 'celestial_astrolabe' && !hiddenByMap;
     this.monolith.root.visible = subject === 'quantum_monolith' && !hiddenByMap;
     this.nebulaEye.root.visible = subject === 'glass_nebula_eye' && !hiddenByMap;
+    this.trisolDroplet.root.visible = subject === 'trisol_droplet' && !hiddenByMap;
+    this.duneCitadel.root.visible = subject === 'dune_citadel' && !hiddenByMap;
 
     let skyExposure = 1.0;
     let flareProgress = 0;
@@ -444,14 +455,15 @@ export class CosmicStageRenderer {
       });
     } else if (subject === 'glass_nebula_eye') {
       this.nebulaEye.update({
-        t: this.worldTime,
-        mode,
-        voiceLevel: voice,
-        az: this.az,
-        el: this.el,
-        zeissTint,
-        transparentComposite: transparentBg,
-        reducedMotion: false,
+        t: this.worldTime, mode, voiceLevel: voice, az: this.az, el: this.el, zeissTint, transparentComposite: transparentBg, reducedMotion: false,
+      });
+    } else if (subject === 'trisol_droplet') {
+      this.trisolDroplet.update({
+        t: this.worldTime, mode, voiceLevel: voice, az: this.az, el: this.el, zeissTint, transparentComposite: transparentBg, reducedMotion: false,
+      });
+    } else if (subject === 'dune_citadel') {
+      this.duneCitadel.update({
+        t: this.worldTime, mode, voiceLevel: voice, az: this.az, el: this.el, zeissTint, transparentComposite: transparentBg, reducedMotion: false,
       });
     } else {
       this.orrery.update({
@@ -504,6 +516,8 @@ export class CosmicStageRenderer {
     this.astrolabe.dispose();
     this.monolith.dispose();
     this.nebulaEye.dispose();
+    this.trisolDroplet.dispose();
+    this.duneCitadel.dispose();
     this.diagrams.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

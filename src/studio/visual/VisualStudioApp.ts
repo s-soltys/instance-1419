@@ -43,6 +43,17 @@ import type { CosmicSpectralMode } from './models/cosmicModels';
 import { DreamWalkEngine, type DreamCameraRigMode } from './renderers/DreamWalkEngine';
 import type { DreamBiomeId, DreamLayoutMode } from './models/dreamWalkModels';
 import { OverlayEffectsCanvas, type OverlayEffectKind } from './renderers/OverlayEffectsCanvas';
+import { DreamGameplayPrototype, type DreamGameplayModeId } from './DreamGameplayPrototype';
+import {
+  VISUAL_THEME_PACKS,
+  buildGuidedConceptDecks,
+  findVisualThemePack,
+  resolveThemePackStageVariant,
+  type VisualThemePackId,
+} from './VisualThemePacks';
+import { countDirectorFeedback } from '../shared/DirectorFeedbackStore';
+import { DirectorFeedbackDrawer } from '../shared/DirectorFeedbackUi';
+import { GuidedConceptTourBar } from '../shared/GuidedConceptTourBar';
 import { renderStageOverlayHtml, type PreviewPersonaId } from './renderers/DialoguePreviewHtml';
 
 const PERSONA_POSTURES: Record<PreviewPersonaId, string[]> = {
@@ -139,6 +150,11 @@ export class VisualStudioApp {
   private copyStatusText = '';
   private linkCopiedText = '';
   private linkCopiedTimer: number | null = null;
+  private dreamGameplay!: DreamGameplayPrototype;
+  private feedbackDrawer!: DirectorFeedbackDrawer;
+  private guidedTour!: GuidedConceptTourBar;
+  private guidedControlsOpen = false;
+  private feedbackCount = 0;
   private readonly onKeyDownBound = (e: KeyboardEvent) => this.handleKeyDown(e);
   private readonly onSplitMoveBound = (e: PointerEvent) => this.handleSplitMove(e);
   private readonly onSplitUpBound = () => {
@@ -149,6 +165,11 @@ export class VisualStudioApp {
     this.host = host;
     this.storeData = loadStudioStore();
     this.customRecipes = loadCustomRecipes();
+
+    const rawParams = new URLSearchParams(window.location.search);
+    const initialGuided = rawParams.get('guided') === '1';
+    const initialPack = rawParams.get('pack') as VisualThemePackId | null;
+    const initialStep = Number(rawParams.get('step') ?? 0) || 0;
 
     // Support direct deep links via studioUrl helper
     const parsedUrl = parseStudioUrlParams(window.location.search);
@@ -283,6 +304,45 @@ export class VisualStudioApp {
     this.modalBackdropEl = this.root.querySelector('.vs-modal-backdrop')!;
 
     this.overlayFx = new OverlayEffectsCanvas(this.mountOverlayFx);
+    this.dreamGameplay = new DreamGameplayPrototype(this.root, {
+      triggerPulse: () => this.triggerMemoryPulse(this.humanityPct < 45),
+      setWarmth: (pct) => { this.humanityPct = pct; this.walkEngine?.setWarmth(pct / 100); },
+      getWarmth: () => this.humanityPct,
+      setTimeScale: (sc) => { this.timeScale = sc; this.walkEngine?.setTimeScale(sc); },
+    });
+    this.feedbackCount = countDirectorFeedback().total;
+    this.feedbackDrawer = new DirectorFeedbackDrawer({
+      getLiveSnapshot: () => {
+        this.syncBrowserUrl();
+        const spec = findStage(this.stageId);
+        const cv = spec.variants.find((x) => x.key === this.variant) ?? spec.variants[0];
+        const parts = [`Stage: ${spec.title}`, `Variant: ${cv.badge} (${cv.name})`];
+        if (spec.supportsEerieFilter) parts.push(`Filter: ${this.filterId} (${Math.round(this.filterIntensity * 100)}%)`);
+        if (spec.supportsWalk) parts.push(`Atmos: ${this.atmosphereFx}`, `Lens: ${this.prismFold}`, `Light: ${this.lightMood}`);
+        if (spec.supportsWarmth) parts.push(`Warmth: ${this.humanityPct}%`);
+        if (this.dreamGameplay.getMode() !== 'off') parts.push(`Gameplay: ${this.dreamGameplay.getMode()}`);
+        return {
+          studio: 'visual',
+          title: `${spec.title} · ${cv.badge} ${cv.name}`,
+          stateSummary: parts.join(' · '),
+          deepLink: window.location.href,
+        };
+      },
+      conceptOrder: VISUAL_THEME_PACKS.map((p) => ({ id: p.id, name: `${p.badge} · ${p.name}` })),
+      onCountChanged: (n) => { this.feedbackCount = n; if (this.guidedTour) this.renderChrome(); },
+    });
+    this.guidedTour = new GuidedConceptTourBar(buildGuidedConceptDecks(), {
+      onApplyStep: (conceptId, aspectId) => this.applyThemePackStep(conceptId as VisualThemePackId, aspectId),
+      getCurrentDeepLink: () => { this.syncBrowserUrl(); return window.location.href; },
+      onFeedbackUpdated: () => this.feedbackDrawer.notifyCount(),
+      onOpenExportDrawer: () => this.feedbackDrawer.show(),
+      onToggleControls: () => {
+        this.guidedControlsOpen = !this.guidedControlsOpen;
+        this.renderChrome();
+        return this.guidedControlsOpen;
+      },
+      onClose: () => { this.guidedControlsOpen = false; this.renderChrome(); },
+    });
 
     this.restoreHudBtn.addEventListener('click', () => this.toggleHud(false));
     const stopTouchWalk = () => this.walkEngine?.setTouchWalk(false);
@@ -309,7 +369,11 @@ export class VisualStudioApp {
 
     this.activateCurrentStage(false);
     this.exposeStudioApi();
-    if (parsedUrl.tour) {
+    if (initialGuided) {
+      this.guidedTour.start(initialPack ?? undefined, initialStep);
+    } else if (initialPack && VISUAL_THEME_PACKS.some((p) => p.id === initialPack)) {
+      this.applyThemePackStep(initialPack, 'title');
+    } else if (parsedUrl.tour) {
       this.setCinemaTour(true);
     }
   }
@@ -510,7 +574,29 @@ export class VisualStudioApp {
       setCinemaTour: (enabled: boolean) => this.setCinemaTour(enabled),
       triggerRelativisticFlare: () => this.triggerRelativisticFlare(),
       saveCustomRecipe: (title?: string) => this.saveCurrentCustomRecipe(title),
+      openGuidedReview: (packId?: VisualThemePackId, stepIdx = 0) => this.guidedTour.start(packId, stepIdx),
+      openFeedbackDrawer: () => this.feedbackDrawer.show(),
+      setDreamGameplayMode: (mode: DreamGameplayModeId) => { this.dreamGameplay.setMode(mode); this.renderControlsRail(); },
+      applyThemePack: (packId: VisualThemePackId, aspectId = 'dream_hub') => this.applyThemePackStep(packId, aspectId),
     };
+  }
+
+  private applyThemePackStep(packId: VisualThemePackId, aspectId: string): void {
+    const pack = findVisualThemePack(packId);
+    const targetStage: StageId =
+      aspectId === 'minigames' ? 'sky_optics' : (STUDIO_STAGES.some((s) => s.id === aspectId) ? (aspectId as StageId) : 'title');
+    this.stageId = targetStage;
+    this.variant = resolveThemePackStageVariant(pack, targetStage);
+    this.humanityPct = pack.warmth;
+    this.filterId = pack.dreamFilter as EerieFilterId;
+    this.filterIntensity = 0.86;
+    this.atmosphereFx = pack.dreamAtmosphere as DreamAtmosphereFxId;
+    this.lightMood = pack.lightMood;
+    this.prismFold = pack.lens;
+    this.cosmicSpectral = pack.spectralMode;
+    this.quadMatrixOn = false;
+    this.splitCompareOn = false;
+    this.activateCurrentStage(false);
   }
 
   private ensureOptics(): OpticsScene {
@@ -586,8 +672,10 @@ export class VisualStudioApp {
       this.walkEngine = new DreamWalkEngine(this.mountWalk, {
         onEchoTriggered: (echo) => {
           this.showEchoToast({ tag: echo.tag, title: echo.title, whisper: echo.whisper });
+          this.dreamGameplay.onEchoTriggered(echo);
         },
-        onLandmarkProximity: (lm) => {
+        onLandmarkProximity: (lm, dist) => {
+          this.dreamGameplay.onLandmarkProximity(lm, dist);
           if (lm) {
             this.landmarkBadgeEl.textContent = `${lm.label}  ·  ${lm.cue}`;
             this.landmarkBadgeEl.classList.add('is-visible');
@@ -663,7 +751,7 @@ export class VisualStudioApp {
     let is3DWalkActive = false;
 
     if (this.stageId === 'title') {
-      if (v === '0' || v === 'b' || v === 'c' || v === 'd' || v === 'e' || v === 'f' || v === 'g' || v === 'h') {
+      if (v === '0' || v === 'b' || v === 'c' || v === 'd' || v === 'e' || v === 'f' || v === 'g' || v === 'h' || v === 'i' || v === 'j') {
         const opt = this.ensureOptics();
         this.mountOptics.classList.remove('is-hidden');
         opt.setAmbientDrift(true);
@@ -682,26 +770,16 @@ export class VisualStudioApp {
                   ? 'quantum_monolith'
                   : v === 'h'
                     ? 'glass_nebula_eye'
-                    : 'first_signal',
+                    : v === 'i'
+                      ? 'trisol_droplet'
+                      : v === 'j'
+                        ? 'dune_citadel'
+                        : 'first_signal',
           mode: 'title',
           transparentBg: v !== 'a',
           frameAlignment: 'right',
           zeissTint:
-            v === 'c'
-              ? 0.78
-              : v === 'f'
-                ? 0.48
-                : v === 'g'
-                  ? 0.32
-                  : v === 'h'
-                    ? 0.36
-                    : v === 'e'
-                      ? 0.42
-                      : v === 'b'
-                        ? 0.12
-                        : v === 'd'
-                          ? 0.22
-                          : 0,
+            v === 'c' ? 0.78 : v === 'i' ? 0.56 : v === 'j' ? 0.08 : v === 'f' ? 0.48 : v === 'g' ? 0.32 : v === 'h' ? 0.36 : v === 'e' ? 0.42 : v === 'b' ? 0.12 : v === 'd' ? 0.22 : 0,
         });
         cos.setSpectralMode(v === 'e' && this.cosmicSpectral === 'default' ? 'ultraviolet_x' : this.cosmicSpectral);
         cos.setTimeScale(this.timeScale);
@@ -858,7 +936,7 @@ export class VisualStudioApp {
       };
       this.overlayFx.setKind(skyFxMap[v] ?? 'sky_zeiss');
     } else if (this.stageId === 'hibernation_instruments') {
-      if (v === 'c' || v === 'g' || v === 'h' || v === 'i') {
+      if (v === 'c' || v === 'g' || v === 'h' || v === 'i' || v === 'j' || v === 'k') {
         const cos = this.ensureCosmic();
         this.mountCosmic.classList.remove('is-hidden');
         cos.configure({
@@ -869,11 +947,15 @@ export class VisualStudioApp {
                 ? 'quantum_monolith'
                 : v === 'i'
                   ? 'glass_nebula_eye'
-                  : 'first_signal',
+                  : v === 'j'
+                    ? 'trisol_droplet'
+                    : v === 'k'
+                      ? 'dune_citadel'
+                      : 'first_signal',
           mode: 'hibernation',
           frameAlignment: 'right',
           transparentBg: false,
-          zeissTint: v === 'g' ? 0.72 : v === 'h' ? 0.68 : v === 'i' ? 0.74 : 0.62,
+          zeissTint: v === 'g' ? 0.72 : v === 'h' ? 0.68 : v === 'i' ? 0.74 : v === 'j' ? 0.76 : v === 'k' ? 0.32 : 0.62,
         });
         cos.setSpectralMode(this.cosmicSpectral);
         cos.setTimeScale(this.timeScale);
@@ -939,7 +1021,19 @@ export class VisualStudioApp {
                                 ? 'amber_sakura_observatory'
                                 : v === 'r'
                                   ? 'kaleido_mirror_sanctum'
-                                  : null;
+                                  : v === 's'
+                                    ? 'dune_monolith_sea'
+                                    : v === 't'
+                                      ? 'trisol_syzygy_plain'
+                                      : v === 'u'
+                                        ? 'sophon_sky_lattice'
+                                        : v === 'v'
+                                          ? 'solaris_memory_tesseract'
+                                          : v === 'w'
+                                            ? 'brutalist_desert_cathedral'
+                                            : v === 'x'
+                                              ? 'two_d_foil_horizon'
+                                              : null;
     const extra = sharedBiome();
     if (stageId === 'dream_hub') {
       const biome: DreamBiomeId =
@@ -1089,10 +1183,11 @@ export class VisualStudioApp {
     const isPicked = rec?.pick === this.variant;
     const hasNote = Boolean(rec?.notes?.[this.variant]?.trim());
 
+    const hideSideChrome = this.hudHidden || (Boolean(this.guidedTour?.isOpen()) && !this.guidedControlsOpen);
     this.dockEl.classList.toggle('is-hidden', this.hudHidden);
     this.restoreHudBtn.classList.toggle('is-visible', this.hudHidden);
-    this.infoCardEl.classList.toggle('is-hidden', this.hudHidden);
-    this.controlsRailEl.classList.toggle('is-hidden', this.hudHidden);
+    this.infoCardEl.classList.toggle('is-hidden', hideSideChrome);
+    this.controlsRailEl.classList.toggle('is-hidden', hideSideChrome);
 
     this.dockEl.innerHTML = `
       <button class="vs-dock-btn" data-act="board" type="button" title="All stages & export (V)">STAGES (${String(spec.index).padStart(2, '0')}/${STUDIO_STAGES.length})</button>
@@ -1116,6 +1211,8 @@ export class VisualStudioApp {
       <button class="vs-dock-btn is-icon ${this.linkCopiedText ? 'is-active' : ''}" data-act="copy-link" type="button" title="Copy shareable deep-link to this exact scene & filter">${this.linkCopiedText || 'LINK'}</button>
       <button class="vs-dock-btn is-icon" data-act="snap" type="button" title="Download a full-res PNG snapshot of the live WebGL frame">SNAP</button>
       <button class="vs-dock-btn is-icon ${this.ambience.isEnabled() ? 'is-active' : ''}" data-act="sound" type="button" title="Toggle ambient D-Lydian space-dream drone">${this.ambience.isEnabled() ? '♪ ON' : '♪'}</button>
+      <button class="vs-dock-btn is-opus-btn ${this.guidedTour?.isOpen() ? 'is-active' : ''}" data-act="guided-review" type="button" title="Step-by-step review of all 6 Curated Game Variants across every aspect">✦ 8:01 GUIDED</button>
+      <button class="vs-dock-btn ${this.feedbackCount > 0 ? 'is-picked' : ''}" data-act="feedback-drawer" type="button" title="Log freeform feedback on the exact current state &amp; export full review (Shift+F)">📝 FEEDBACK (${this.feedbackCount})</button>
       <a class="vs-dock-btn" href="?minigamestudio=1" style="text-decoration:none" title="Open Minigame Views &amp; Layouts Studio (21 × 5 proposals)">MINIGAMES ↗</a>
       <button class="vs-dock-btn is-icon" data-act="hide" type="button" title="Hide Studio UI (H)">HIDE</button>
     `;
@@ -1137,6 +1234,9 @@ export class VisualStudioApp {
       this.ambience.setMood(spec.supportsWalk || this.stageId === 'dialogue_dream', this.humanityPct);
       this.renderChrome();
     });
+    this.dockEl.querySelector('[data-act="guided-review"]')?.addEventListener('click', () => { this.guidedTour.toggle(); this.renderChrome(); });
+    this.dockEl.querySelector('[data-act="feedback-drawer"]')?.addEventListener('click', () => this.feedbackDrawer.toggle());
+    if (this.feedbackDrawer?.isOpen()) this.feedbackDrawer.refreshSnapshot();
     this.dockEl.querySelector('[data-act="hide"]')?.addEventListener('click', () => this.toggleHud(true));
 
     this.infoCardEl.innerHTML = `
@@ -1280,6 +1380,7 @@ export class VisualStudioApp {
               <option value="0" ${this.timeScale === 0 ? 'selected' : ''}>Time: ⏸ Frozen</option>
             </select>
             <button class="vs-chip is-psych" data-act="memory-pulse" type="button" title="Send a 3D spherical memory resonance wave across the room (M or click water)">✦ Pulse (M)</button>
+            <button class="vs-chip is-compare ${this.dreamGameplay.getMode() !== 'off' ? 'is-active' : ''}" data-act="cycle-dream-gameplay" type="button" title="Playable Dream-Walk Gameplay Prototype: cycle Off / Memory Attunement / Three-Sun Chaotic Era">${this.dreamGameplay.getMode() === 'off' ? '🎮 Play Dream' : this.dreamGameplay.getMode() === 'attunement' ? '🎮 Attunement ON' : '🎮 Chaotic Era ON'}</button>
             <button class="vs-chip is-psych ${this.chromaDriftOn ? 'is-active' : ''}" data-act="toggle-chroma-drift" type="button" title="Continuous luminance-preserving harmonic hue drift across the dreamworld (U)">${this.chromaDriftOn ? '🌈 Drift ON' : '🌈 Chroma Drift (U)'}</button>
             <button class="vs-chip is-psych ${this.dreamWarpOn ? 'is-active' : ''}" data-act="toggle-warp" type="button" title="Hypnotic Vertigo FOV breathing, liquid roll & organic horizon sway (B)">${this.dreamWarpOn ? '🌀 Warp ON' : '🌀 Dream Warp (B)'}</button>
             <button class="vs-chip is-psych" data-act="remix-trip" type="button" title="Generate a fresh harmonic combination of biome, blended filters, and 3D phenomenon (R)">🎲 Remix (R)</button>
@@ -1391,7 +1492,8 @@ export class VisualStudioApp {
       return;
     }
 
-    this.controlsRailEl.classList.toggle('is-hidden', this.hudHidden);
+    const hideRail = this.hudHidden || (Boolean(this.guidedTour?.isOpen()) && !this.guidedControlsOpen);
+    this.controlsRailEl.classList.toggle('is-hidden', hideRail);
     this.controlsRailEl.innerHTML = rows.join('');
 
     // Wire events
@@ -1559,6 +1661,13 @@ export class VisualStudioApp {
 
     this.controlsRailEl.querySelector('[data-act="memory-pulse"]')?.addEventListener('click', () => {
       this.triggerMemoryPulse(false);
+    });
+
+    this.controlsRailEl.querySelector('[data-act="cycle-dream-gameplay"]')?.addEventListener('click', () => {
+      const order: readonly DreamGameplayModeId[] = ['off', 'attunement', 'chaotic_era'];
+      const next = order[(order.indexOf(this.dreamGameplay.getMode()) + 1) % order.length];
+      this.dreamGameplay.setMode(next);
+      this.renderControlsRail();
     });
 
     this.controlsRailEl.querySelector('[data-act="toggle-warp"]')?.addEventListener('click', () => {
@@ -2689,7 +2798,7 @@ export class VisualStudioApp {
     } else if (e.key.toLowerCase() === 'e') {
       e.preventDefault();
       this.setCinemaTour(!this.cinemaTourOn);
-    } else if (e.key.toLowerCase() === 'f') {
+    } else if (e.key.toLowerCase() === 'f' && !e.shiftKey) {
       e.preventDefault();
       this.triggerRelativisticFlare();
     } else if (e.key.toLowerCase() === 'b') {
@@ -2720,6 +2829,9 @@ export class VisualStudioApp {
     this.wakeup2D?.setActive(false);
     this.cosmic?.dispose();
     this.walkEngine?.dispose();
+    this.dreamGameplay.dispose();
+    this.feedbackDrawer.dispose();
+    this.guidedTour.dispose();
     this.overlayFx.dispose();
     this.ambience.dispose();
     const w = window as unknown as Record<string, unknown>;

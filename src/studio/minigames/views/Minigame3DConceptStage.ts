@@ -5,6 +5,7 @@ import { createMinigame3DConceptRig } from './mg3dRegistry';
 import { MG3D_POST_FRAGMENT, MG3D_POST_VERTEX } from './mg3dPostShader';
 import { Minigame3DStageBackdrop, type Minigame3DBackdropId } from './mg3dStageBackdrop';
 import { Minigame3DVectorOverlay } from './minigame3dVectorOverlay';
+import type { GameplayLabSnapshot } from './MinigameGameplayLab';
 
 export type CameraPresetId = 'hero' | 'top' | 'macro' | 'side';
 
@@ -63,6 +64,7 @@ export class Minigame3DConceptStage {
   private tuneB01 = 0.54;
   private warmth01 = 0.85;
   private opticalGrade: MinigameOpticalGradeId = 'zeiss';
+  private gameplaySnap: GameplayLabSnapshot | null = null;
   private lastLock = 0;
   private pointerX = 0;
   private pointerY = 0;
@@ -274,6 +276,10 @@ export class Minigame3DConceptStage {
     this.vectorHud.setEnabled(on);
   }
 
+  setGameplaySnapshot(snap: GameplayLabSnapshot | null): void {
+    this.gameplaySnap = snap;
+  }
+
   setAutoOrbit(on: boolean): void {
     this.autoOrbit = on;
   }
@@ -413,6 +419,7 @@ export class Minigame3DConceptStage {
       orbitYaw: this.orbitYaw,
       orbitPitch: this.orbitPitch,
       elapsed: this.elapsed,
+      gameplaySnap: this.gameplaySnap,
     });
   };
 

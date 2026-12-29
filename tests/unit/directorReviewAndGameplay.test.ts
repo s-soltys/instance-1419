@@ -1,0 +1,170 @@
+import { describe, expect, it, beforeEach } from 'vitest';
+import {
+  addFreeformFeedback,
+  countDirectorFeedback,
+  deleteFreeformFeedback,
+  exportDirectorReviewMarkdown,
+  loadDirectorLedger,
+  saveDirectorLedger,
+  upsertAspectFeedback,
+  upsertConceptSummary,
+} from '../../src/studio/shared/DirectorFeedbackStore';
+import {
+  VISUAL_THEME_PACKS,
+  buildGuidedConceptDecks,
+  resolveThemePackStageVariant,
+} from '../../src/studio/visual/VisualThemePacks';
+import {
+  DREAM_ATMOSPHERE_FX,
+  EERIE_FILTERS,
+  findStage,
+} from '../../src/studio/visual/catalog';
+import {
+  MINIGAME_LAYOUT_SHELLS,
+  MINIGAME_OPTICAL_GRADES,
+  MINIGAME_VIEW_CATALOG,
+} from '../../src/studio/minigames/views/minigameViewCatalog';
+import { MINIGAME_3D_BACKDROPS } from '../../src/studio/minigames/views/mg3dStageBackdrop';
+import {
+  GAMEPLAY_MODES,
+  MinigameGameplayLab,
+} from '../../src/studio/minigames/views/MinigameGameplayLab';
+import { DreamGameplayPrototype } from '../../src/studio/visual/DreamGameplayPrototype';
+
+describe('Director Feedback Store, Curated Game Variants & Playable Prototypes', () => {
+  beforeEach(() => {
+    saveDirectorLedger({ version: 1, conceptSummaries: {}, aspectNotes: {}, freeformEntries: [] });
+  });
+
+  it('persists guided concept/aspect verdicts and freeform snapshots and exports structured Markdown', () => {
+    upsertConceptSummary('dune_monumental', 'V2 · Singing Basalt & Amber Sun', {
+      verdict: 'love',
+      note: 'Monumental basalt scale feels incredible paired with 0xA Zeiss text.',
+    });
+    upsertAspectFeedback('dune_monumental', 'dream_hub', 'Dream Hub World & Atmosphere', {
+      verdict: 'love',
+      tags: ['3D Scale', 'Combine w/ 0×A'],
+      note: 'Keep Wind-Organ Cathedral for Shift 2 hub.',
+      deepLink: '?visualstudio=1&stage=dream_hub&variant=w',
+    });
+    upsertAspectFeedback('dune_monumental', 'minigames', 'Minigame Views, Layout & Gameplay', {
+      verdict: 'keep',
+      note: 'Rotary console shell + coronagraph 3D rig feels great.',
+      deepLink: '?minigamestudio=1&pack=dune_monumental&guided=1',
+    });
+    const afterAdd = addFreeformFeedback({
+      studio: 'minigame',
+      title: 'MG-04 · Lyot Coronagraph — Choice B',
+      stateSummary: 'choice=b · lens=eclipse_corona · gameplay=pulse_rhythm',
+      verdict: 'love',
+      tags: ['Shader/Filter', 'Gameplay Feel'],
+      note: 'Syzygy Pulse capture feels electric on the solar corona.',
+      deepLink: '?minigamestudio=1&mg=coronagraph_mask&view=b',
+    });
+
+    const counts = countDirectorFeedback(afterAdd);
+    expect(counts).toEqual({ concepts: 1, aspects: 2, freeform: 1, total: 4 });
+
+    const md = exportDirectorReviewMarkdown(afterAdd, [
+      { id: 'dune_monumental', name: 'V2 · Singing Basalt & Amber Sun' },
+    ]);
+    expect(md).toContain('## Part 1 · Guided Game-Variant Concept Review');
+    expect(md).toContain('V2 · Singing Basalt & Amber Sun — **★ LOVE**');
+    expect(md).toContain('Keep Wind-Organ Cathedral for Shift 2 hub.');
+    expect(md).toContain('## Part 2 · Freeform Experiment Feedback & Cherry-Picks');
+    expect(md).toContain('MG-04 · Lyot Coronagraph — Choice B');
+
+    const idToDelete = loadDirectorLedger().freeformEntries[0].id;
+    const afterDel = deleteFreeformFeedback(idToDelete);
+    expect(afterDel.freeformEntries).toHaveLength(0);
+  });
+
+  it('validates all 6 curated Game Variants across both Visual Studio and Minigame Studio catalogs', () => {
+    expect(VISUAL_THEME_PACKS).toHaveLength(6);
+    const decks = buildGuidedConceptDecks();
+    expect(decks).toHaveLength(6);
+
+    for (const pack of VISUAL_THEME_PACKS) {
+      expect(EERIE_FILTERS.some((f) => f.id === pack.dreamFilter)).toBe(true);
+      expect(DREAM_ATMOSPHERE_FX.some((a) => a.id === pack.dreamAtmosphere)).toBe(true);
+
+      for (const stageId of ['title', 'overseer_wakeup', 'sky_optics', 'sibling_comms', 'dialogue_dream', 'dream_hub', 'dream_walk_mirror', 'hibernation_instruments'] as const) {
+        const v = resolveThemePackStageVariant(pack, stageId);
+        expect(findStage(stageId).variants.some((s) => s.key === v)).toBe(true);
+      }
+
+      const mp = pack.minigamePack;
+      expect(MINIGAME_VIEW_CATALOG.some((m) => m.id === mp.sampleId)).toBe(true);
+      expect(MINIGAME_LAYOUT_SHELLS.some((s) => s.id === mp.shell)).toBe(true);
+      expect(MINIGAME_OPTICAL_GRADES.some((g) => g.id === mp.grade)).toBe(true);
+      expect(MINIGAME_3D_BACKDROPS.some((b) => b.id === mp.backdrop)).toBe(true);
+      expect(GAMEPLAY_MODES.some((g) => g.id === mp.gameplayMode)).toBe(true);
+    }
+
+    for (const deck of decks) {
+      expect(deck.steps).toHaveLength(9);
+      expect(deck.steps[7].id).toBe('minigames');
+      expect(deck.steps[7].minigameLink).toContain(`pack=${deck.id}`);
+    }
+  });
+
+  it('runs all 4 MinigameGameplayLab loops (Free, 3-Pass, Chaotic Drift Pursuit, Syzygy Pulse Gate)', () => {
+    const lab = new MinigameGameplayLab();
+    expect(lab.getMode()).toBe('free');
+    expect(lab.isActive()).toBe(false);
+
+    // 1. 3-Pass Optical Lock completes after 3 hold cycles
+    lab.startMode('three_pass');
+    for (let pass = 0; pass < 3; pass++) {
+      for (let i = 0; i < 12; i++) lab.tick(0.95, 0.08);
+    }
+    expect(lab.getSnapshot().completed).toBe(true);
+    expect(lab.getSnapshot().grade).toBe('S');
+
+    // 2. Chaotic Drift Pursuit integrates stability to 100% and computes live velocity
+    lab.startMode('drift_pursuit');
+    const [da0, db0] = lab.mapDialInputs(0.5, 0.5);
+    lab.tick(0.92, 0.5);
+    const [da1, db1] = lab.mapDialInputs(0.5, 0.5);
+    expect(da0 !== da1 || db0 !== db1).toBe(true);
+    expect(lab.getSnapshot().driftSpeed01).toBeGreaterThan(0);
+    for (let i = 0; i < 35; i++) lab.tick(0.95, 0.12);
+    expect(lab.getSnapshot().completed).toBe(true);
+
+    // 3. Syzygy Pulse Gate opens capture window and scores 4 captures
+    lab.startMode('pulse_rhythm');
+    for (let c = 0; c < 4; c++) {
+      // Advance into golden window (0.78..0.96 of 2.4s period -> ~2.09s)
+      while (!lab.getSnapshot().pulseWindowOpen) lab.tick(0.9, 0.06);
+      const res = lab.triggerPulseCapture();
+      expect(res === 'perfect' || res === 'good').toBe(true);
+      // Roll over to next pulse cycle
+      if (c < 3) {
+        for (let k = 0; k < 10; k++) lab.tick(0.9, 0.06);
+      }
+    }
+    expect(lab.getSnapshot().completed).toBe(true);
+    expect(lab.getSnapshot().score).toBeGreaterThan(1000);
+    lab.dispose();
+  });
+
+  it('cycles DreamGameplayPrototype modes cleanly without DOM errors', () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    let warmth = 90;
+    const proto = new DreamGameplayPrototype(host, {
+      triggerPulse: () => undefined,
+      setWarmth: (w) => { warmth = w; },
+      getWarmth: () => warmth,
+      setTimeScale: () => undefined,
+    });
+    expect(proto.getMode()).toBe('off');
+    proto.setMode('attunement');
+    expect(proto.getMode()).toBe('attunement');
+    proto.setMode('chaotic_era');
+    expect(proto.getMode()).toBe('chaotic_era');
+    proto.setMode('off');
+    proto.dispose();
+    host.remove();
+  });
+});

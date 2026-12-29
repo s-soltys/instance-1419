@@ -1,0 +1,288 @@
+import type { CosmicSpectralMode } from './models/cosmicModels';
+import type { DreamAtmosphereFxId } from './models/dreamAtmosphereFx';
+import type { DreamBiomeId } from './models/dreamWalkModels';
+import type { CosmicSubjectKind } from './renderers/CosmicStageRenderer';
+import type { OverlayEffectKind } from './renderers/OverlayEffectsCanvas';
+import type { DreamLightMoodId, DreamPrismFoldMode, EerieFilterId, StageId, VariantKey } from './types';
+
+export type VisualThemePackId =
+  | 'hybrid_0xa' | 'dune_monumental' | 'three_sun_syzygy'
+  | 'dimensional_foil' | 'solaris_tesseract' | 'palomar_nocturne';
+
+export type ThemePackDreamBiomeId =
+  | DreamBiomeId
+  | 'dune_monolith_sea' | 'trisol_syzygy_plain' | 'sophon_sky_lattice' | 'solaris_memory_tesseract'
+  | 'brutalist_desert_cathedral' | 'two_d_foil_horizon';
+
+export type ThemePackDreamFilterId =
+  | EerieFilterId
+  | 'sophon_sky_circuit' | 'dune_spice_mirage' | 'dimensional_foil_fold' | 'solaris_liquid_prism';
+
+export type ThemePackDreamAtmosphereId =
+  | DreamAtmosphereFxId | 'droplet_fleet' | 'spice_sand_ribbons';
+
+export type ThemePackCosmicSubjectId =
+  | CosmicSubjectKind | 'trisol_droplet' | 'dune_citadel';
+
+export interface VisualThemeStagePicks {
+  title: VariantKey;
+  overseer_briefing: VariantKey;
+  sky_optics: VariantKey;
+  dialogue_sibling: VariantKey;
+  dialogue_dream: VariantKey;
+  dream_hub: VariantKey;
+  dream_pilgrimage?: VariantKey;
+  hibernation_instruments: VariantKey;
+}
+
+import type { MinigameLayoutShellId, MinigameOpticalGradeId, MinigameViewChoice } from '../minigames/views/minigameViewCatalog';
+import type { Minigame3DBackdropId } from '../minigames/views/mg3dStageBackdrop';
+import type { GameplayModeId } from '../minigames/views/MinigameGameplayLab';
+import type { GuidedConceptDeck } from '../shared/GuidedConceptTourBar';
+
+export interface MinigamePackPreset {
+  sampleId: string;
+  choice: MinigameViewChoice;
+  shell: MinigameLayoutShellId;
+  grade: MinigameOpticalGradeId;
+  alchemyB?: MinigameOpticalGradeId;
+  alchemyBlend?: number;
+  backdrop: Minigame3DBackdropId;
+  gameplayMode: GameplayModeId;
+  summary: string;
+}
+
+export interface VisualThemePack {
+  id: VisualThemePackId;
+  badge: string;
+  name: string;
+  tagline: string;
+  inspiration: string;
+  swatch: readonly [string, string];
+  warmth: number;
+  zeissTint: number;
+  lightMood: DreamLightMoodId;
+  dreamBiome: ThemePackDreamBiomeId;
+  dreamFilter: ThemePackDreamFilterId;
+  dreamAtmosphere: ThemePackDreamAtmosphereId;
+  cosmicSubject: ThemePackCosmicSubjectId;
+  spectralMode: CosmicSpectralMode;
+  overlay: OverlayEffectKind;
+  lens: DreamPrismFoldMode;
+  stagePicks: VisualThemeStagePicks;
+  minigamePack: MinigamePackPreset;
+}
+
+/** Six cohesive full-game visual direction packs spanning grounded Zeiss optics and mythic sci-fi cinema. */
+export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
+  {
+    id: 'hybrid_0xa',
+    badge: 'V1',
+    name: '0×A Pure Hybrid',
+    tagline: 'Grounded Zeiss observatory optics laced with quiet twilight memory veils.',
+    inspiration: 'Archival astronomical instrumentation · translucent dew-on-glass warmth',
+    swatch: ['#8cd4f5', '#e5a45c'],
+    warmth: 90,
+    zeissTint: 0.42,
+    lightMood: 'default',
+    dreamBiome: 'twilight_mist',
+    dreamFilter: 'oneiric_mikoshi',
+    dreamAtmosphere: 'starlight_spores',
+    cosmicSubject: 'first_signal',
+    spectralMode: 'default',
+    overlay: 'sky_zeiss_brass_ticks',
+    lens: 0,
+    stagePicks: {
+      title: 'c', overseer_briefing: 'b', sky_optics: 'b',
+      dialogue_sibling: 'b', dialogue_dream: 'b', dream_hub: 'b', hibernation_instruments: 'c',
+    },
+    minigamePack: {
+      sampleId: 'lens_focus', choice: 'b', shell: 'brass_ocular', grade: 'zeiss',
+      backdrop: 'dome', gameplayMode: 'three_pass',
+      summary: 'Zeiss Optical Glass 3D concepts + Brass Ocular Eyepiece live layout + classic 3-Pass Calibration.',
+    },
+  },
+  {
+    id: 'dune_monumental',
+    badge: 'V2',
+    name: 'Singing Basalt & Amber Sun',
+    tagline: 'Colossal low-hanging desert eclipse, carved basalt megastructures, and wind-borne golden dust.',
+    inspiration: 'Brutalist sandstone monumentality · atmospheric Rayleigh bronze haze',
+    swatch: ['#e08b36', '#3d281c'],
+    warmth: 88,
+    zeissTint: 0.08,
+    lightMood: 'golden_hour',
+    dreamBiome: 'dune_monolith_sea',
+    dreamFilter: 'dune_spice_mirage',
+    dreamAtmosphere: 'spice_sand_ribbons',
+    cosmicSubject: 'dune_citadel',
+    spectralMode: 'infrared',
+    overlay: 'sky_solar_brass',
+    lens: 0,
+    stagePicks: {
+      title: 'j', overseer_briefing: 'f', sky_optics: 'a',
+      dialogue_sibling: 'a', dialogue_dream: 'a', dream_hub: 'w', dream_pilgrimage: 's', hibernation_instruments: 'k',
+    },
+    minigamePack: {
+      sampleId: 'coronagraph_mask', choice: 'b', shell: 'rotary_console', grade: 'eclipse_corona',
+      backdrop: 'dome', gameplayMode: 'three_pass',
+      summary: 'Monumental bronze-gold Eclipse Corona optics + tactile Brass Rotary Console deck + Solar Coronagraph.',
+    },
+  },
+  {
+    id: 'three_sun_syzygy',
+    badge: 'V3',
+    name: 'Three-Sun Chaotic Silver',
+    tagline: 'Mirror-chrome relativistic teardrop poised beneath three dancing stars and silver-obsidian circuits.',
+    inspiration: 'Chaotic three-body orbital mechanics · liquid-mercury relativistic sculpture',
+    swatch: ['#d4e8f8', '#c85028'],
+    warmth: 74,
+    zeissTint: 0.62,
+    lightMood: 'opalescent_dawn',
+    dreamBiome: 'trisol_syzygy_plain',
+    dreamFilter: 'sophon_sky_circuit',
+    dreamAtmosphere: 'droplet_fleet',
+    cosmicSubject: 'trisol_droplet',
+    spectralMode: 'cherenkov',
+    overlay: 'sky_einstein_cross',
+    lens: 0,
+    stagePicks: {
+      title: 'i', overseer_briefing: 'c', sky_optics: 'e',
+      dialogue_sibling: 'd', dialogue_dream: 'c', dream_hub: 't', hibernation_instruments: 'j',
+    },
+    minigamePack: {
+      sampleId: 'binary_mass_scale', choice: 'b', shell: 'astrolabe_ring', grade: 'liquid_mercury',
+      backdrop: 'spacetime_well', gameplayMode: 'drift_pursuit',
+      summary: 'Liquid-Mercury Chrome 3D orbital sculptures over Curved Spacetime Web + Chaotic Drift Pursuit gameplay!',
+    },
+  },
+  {
+    id: 'dimensional_foil',
+    badge: 'V4',
+    name: 'Unfolded Foil & Hyper-Geometry',
+    tagline: 'Peripheral space flattening into luminous blueprint planes beneath a woven sky-lattice.',
+    inspiration: 'Higher-dimensional stereographic projection · folded architectural prism optics',
+    swatch: ['#48d8f0', '#9662ff'],
+    warmth: 58,
+    zeissTint: 0.78,
+    lightMood: 'ultraviolet_midnight',
+    dreamBiome: 'sophon_sky_lattice',
+    dreamFilter: 'dimensional_foil_fold',
+    dreamAtmosphere: 'droplet_fleet',
+    cosmicSubject: 'quantum_monolith',
+    spectralMode: 'ultraviolet_x',
+    overlay: 'sky_spectral_prism_scanner',
+    lens: 4,
+    stagePicks: {
+      title: 'g', overseer_briefing: 'e', sky_optics: 'g',
+      dialogue_sibling: 'e', dialogue_dream: 'e', dream_hub: 'x', dream_pilgrimage: 'u', hibernation_instruments: 'h',
+    },
+    minigamePack: {
+      sampleId: 'einstein_cross', choice: 'c', shell: 'stereo_anaglyph', grade: 'cyanotype',
+      alchemyB: 'kintsugi_gold', alchemyBlend: 0.52,
+      backdrop: 'holo_grid', gameplayMode: 'pulse_rhythm',
+      summary: 'Gold-Cyanotype Alchemy 3D optics + Stereo-Comparator layout + Syzygy Pulse Gate rhythm gameplay!',
+    },
+  },
+  {
+    id: 'solaris_tesseract',
+    badge: 'V5',
+    name: 'Sentient Ocean & Time-Tesseract',
+    tagline: 'Living liquid-prism tidal refraction flowing through an infinite amber memory-string cathedral.',
+    inspiration: 'Luminous oceanic memory mirrors · recursive temporal filament architecture',
+    swatch: ['#44e0c4', '#f0a648'],
+    warmth: 84,
+    zeissTint: 0.24,
+    lightMood: 'opalescent_dawn',
+    dreamBiome: 'solaris_memory_tesseract',
+    dreamFilter: 'solaris_liquid_prism',
+    dreamAtmosphere: 'memory_frames',
+    cosmicSubject: 'first_signal',
+    spectralMode: 'opal_prism',
+    overlay: 'sky_microlens_jwst',
+    lens: 0,
+    stagePicks: {
+      title: 'b', overseer_briefing: 'd', sky_optics: 'd',
+      dialogue_sibling: 'f', dialogue_dream: 'd', dream_hub: 'v', hibernation_instruments: 'f',
+    },
+    minigamePack: {
+      sampleId: 'spectral_prism', choice: 'b', shell: 'dream_bleed', grade: 'opaline_caustics',
+      alchemyB: 'kaleido_mandala', alchemyBlend: 0.45,
+      backdrop: 'sakura_sanctuary', gameplayMode: 'pulse_rhythm',
+      summary: 'Opaline-Mandala Alchemy over Dream Sakura Mist + Dream-Bleed Aperture + Syzygy Pulse gameplay!',
+    },
+  },
+  {
+    id: 'palomar_nocturne',
+    badge: 'V6',
+    name: 'Palomar Glass Nocturne',
+    tagline: 'Ultra-restrained archival cyanotype optics, multi-coated objective glass, and twilight mist.',
+    inspiration: 'Classical Palomar Schmidt glass plates · Herschel Prussian-blue observatory prints',
+    swatch: ['#245ea6', '#c6e6fa'],
+    warmth: 68,
+    zeissTint: 0.88,
+    lightMood: 'glacial_cryo',
+    dreamBiome: 'archive_nebula',
+    dreamFilter: 'kintsugi_cyanotype',
+    dreamAtmosphere: 'foucault_pendulums',
+    cosmicSubject: 'glass_nebula_eye',
+    spectralMode: 'default',
+    overlay: 'sky_zeiss_outer_ring',
+    lens: 0,
+    stagePicks: {
+      title: 'h', overseer_briefing: 'g', sky_optics: 'c',
+      dialogue_sibling: 'c', dialogue_dream: 'f', dream_hub: 'h', hibernation_instruments: 'i',
+    },
+    minigamePack: {
+      sampleId: 'michelson_fringe', choice: 'd', shell: 'blueprint_plate', grade: 'zeiss',
+      backdrop: 'space', gameplayMode: 'three_pass',
+      summary: 'Archival 2D Scientific Lab plates with 2.1× glass magnifying loupe + Darkroom Plate Grid.',
+    },
+  },
+] as const;
+
+export function buildGuidedConceptDecks(): GuidedConceptDeck[] {
+  return VISUAL_THEME_PACKS.map((p) => ({
+    id: p.id,
+    badge: p.badge,
+    name: p.name,
+    tagline: p.tagline,
+    steps: [
+      { id: 'title', label: 'Title & Opening Cosmos', lookFor: `Evaluate 3D cosmic centerpiece (${p.cosmicSubject}), framing, and title restraint.` },
+      { id: 'overseer_wakeup', label: 'Overseer Briefing', lookFor: 'Check clinical clarity, 3D orbital charts, and Layout A right-side voice ribbon.' },
+      { id: 'sky_optics', label: 'Sky Optics & Reticle', lookFor: 'Verify the 18,000-star sky paired with this variant’s optical reticle & overlay language.' },
+      { id: 'sibling_comms', label: 'Sibling 1420 Comms', lookFor: 'Check warmth vs cyan contrast, waveform telemetry, and emotional intimacy.' },
+      { id: 'dialogue_dream', label: 'Dream Dialogue Portrait', lookFor: 'Verify wiped-impasto portrait mood, steam motion, and quiet typography.' },
+      { id: 'dream_hub', label: 'Dream Hub World & Atmosphere', lookFor: `Walk around ${p.dreamBiome} with ${p.dreamFilter} + ${p.dreamAtmosphere} (try 🎮 Play Dream!).` },
+      { id: 'dream_walk_mirror', label: 'Pilgrimage Walk & Cooling', lookFor: 'Walk toward the mirror shrine and slide Warmth 90% → 28% to feel permanent pruning.' },
+      {
+        id: 'minigames',
+        label: 'Minigame Views, Layout & Gameplay',
+        lookFor: p.minigamePack.summary,
+        minigameLink: `?minigamestudio=1&pack=${p.id}&guided=1`,
+      },
+      { id: 'hibernation_instruments', label: 'Cryo Hibernation Coda', lookFor: 'Feel the quiet restraint after all the color — 5-year sleep & live Warmth readout.' },
+    ],
+  }));
+}
+
+export function findVisualThemePack(id: VisualThemePackId): VisualThemePack {
+  return VISUAL_THEME_PACKS.find((p) => p.id === id) ?? VISUAL_THEME_PACKS[0];
+}
+
+export function resolveThemePackStageVariant(pack: VisualThemePack, stageId: StageId): VariantKey {
+  switch (stageId) {
+    case 'title': return pack.stagePicks.title;
+    case 'overseer_wakeup': return pack.stagePicks.overseer_briefing;
+    case 'sibling_comms': return pack.stagePicks.dialogue_sibling;
+    case 'dialogue_dream': return pack.stagePicks.dialogue_dream;
+    case 'sky_optics': return pack.stagePicks.sky_optics;
+    case 'hibernation_instruments': return pack.stagePicks.hibernation_instruments;
+    case 'dream_hub':
+      return pack.stagePicks.dream_hub;
+    case 'dream_walk_kitchen':
+    case 'dream_walk_mirror':
+    case 'dream_walk_threshold':
+      return pack.stagePicks.dream_pilgrimage ?? pack.stagePicks.dream_hub;
+  }
+}

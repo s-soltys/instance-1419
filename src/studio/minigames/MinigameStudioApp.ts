@@ -17,6 +17,8 @@ import { renderMinigameStudioHtml } from './studioTemplate';
 import { MinigameViewsController, type MinigameViewInfo } from './views/MinigameViewsController';
 import type { MinigameLayoutShellId, MinigameOpticalGradeId, MinigameViewChoice } from './views/minigameViewCatalog';
 import type { Minigame3DBackdropId } from './views/mg3dStageBackdrop';
+import type { GameplayModeId } from './views/MinigameGameplayLab';
+import type { VisualThemePackId } from '../visual/VisualThemePacks';
 
 type Stage = 1 | 2 | 3 | 4;
 
@@ -32,12 +34,11 @@ interface StudioDebugApi {
   setLayoutShell(shell: MinigameLayoutShellId): void;
   setOpticalGrade(grade: MinigameOpticalGradeId): void;
   setOpticalAlchemy(gradeB: MinigameOpticalGradeId, blend01: number): void;
-  setBackdropMode(mode: Minigame3DBackdropId): void;
-  setVectorsVisible(on: boolean): void;
-  openQuadCompare(mode?: 'directions' | 'lenses', quartetIdx?: number): void;
-  openProposalsBoard(tab?: 'single' | 'all21'): void;
-  setWipeCompare(on: boolean, ratio?: number): void;
-  setConceptParams(tune01: number, tuneB01?: number, orbitYaw?: number, orbitPitch?: number): void;
+  setBackdropMode(mode: Minigame3DBackdropId): void; setVectorsVisible(on: boolean): void;
+  setGameplayMode(mode: GameplayModeId): void; triggerPulseCapture(): string;
+  applyThemePack(packId: VisualThemePackId): void; openFeedbackDrawer(): void;
+  openQuadCompare(mode?: 'directions' | 'lenses', quartetIdx?: number): void; openProposalsBoard(tab?: 'single' | 'all21'): void;
+  setWipeCompare(on: boolean, ratio?: number): void; setConceptParams(tune01: number, tuneB01?: number, orbitYaw?: number, orbitPitch?: number): void;
   getViewInfo(): MinigameViewInfo;
   getInfo(): { id: string | null; stage: number; stageCount: number; stageProgress: number; completed: boolean; lastResult: MinigameResult | null; promptText: string; helperLabel: string; variantTag: string; fps: number; look: FieldLook };
   listIds(): string[];
@@ -477,10 +478,10 @@ export function mountMinigameStudio(root: HTMLElement): void {
     setLayoutShell: (s) => views.setShell(s),
     setOpticalGrade: (g) => views.setOpticalGrade(g), setOpticalAlchemy: (gB, b) => views.setOpticalAlchemy(gB, b),
     setBackdropMode: (m) => views.setBackdropMode(m), setVectorsVisible: (on) => views.setVectorsVisible(on),
-    openQuadCompare: (m, q) => views.openQuadCompare(m, q),
-    openProposalsBoard: (t) => views.openProposalsBoard(t),
-    setWipeCompare: (on, r) => views.setWipeCompare(on, r),
-    setConceptParams: (a, b, y, p) => views.setConceptParams(a, b, y, p),
+    setGameplayMode: (m) => views.setGameplayMode(m), triggerPulseCapture: () => views.triggerPulseCapture(),
+    applyThemePack: (id) => views.applyThemePack(id), openFeedbackDrawer: () => views.openFeedbackDrawer(),
+    openQuadCompare: (m, q) => views.openQuadCompare(m, q), openProposalsBoard: (t) => views.openProposalsBoard(t),
+    setWipeCompare: (on, r) => views.setWipeCompare(on, r), setConceptParams: (a, b, y, p) => views.setConceptParams(a, b, y, p),
     getViewInfo: () => views.getViewInfo(),
     getInfo() {
       const d = activeMg?.getSolvabilityHarness?.().getDiagnostics();
@@ -494,5 +495,5 @@ export function mountMinigameStudio(root: HTMLElement): void {
     activeMg?.destroy(); views.dispose(); showcase.dispose(); iris.dispose();
   });
 
-  void launch(activeId, initialStage);
+  if (!views.applyInitialPackIfPresent()) void launch(activeId, initialStage);
 }

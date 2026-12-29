@@ -7,6 +7,8 @@ import {
   type MinigameViewChoice,
 } from './minigameViewCatalog';
 import { MINIGAME_3D_BACKDROPS } from './mg3dStageBackdrop';
+import { GAMEPLAY_MODES } from './MinigameGameplayLab';
+import { renderPackSelectOptionsHtml } from './minigameStudioPackBar';
 
 export const VALID_CHOICES: readonly MinigameViewChoice[] = ['0', 'a', 'b', 'c', 'd'];
 
@@ -46,10 +48,14 @@ export function renderViewBarHtml(): string {
     <select class="mgs-shell-select" id="mgs-shell-select" aria-label="Live playable layout shell">
       ${MINIGAME_LAYOUT_SHELLS.map((s) => `<option value="${s.id}">${s.badge} · ${s.label}</option>`).join('')}
     </select>
+    <select class="mgs-shell-select" id="mgs-pack-select" aria-label="Curated Game Variant Pack">
+      ${renderPackSelectOptionsHtml()}
+    </select>
     <button type="button" class="mgs-choice-btn" id="mgs-btn-quad" title="Live 60 FPS 4-Up Matrix comparing B (3D), C (3D), D (2D) and A (Layout)">⊞ 4-Up Live</button>
     <button type="button" class="mgs-choice-btn" id="mgs-btn-all5" title="Full 21-Minigame (105-Proposal) Direction Board &amp; Style Packs">⊞ 21 Board</button>
     <button type="button" class="mgs-choice-btn" id="mgs-btn-tour" aria-pressed="false" title="Auto-showcase flagship 3D &amp; 2D views across instruments">🎬 Tour</button>
     <button type="button" class="mgs-pick-btn" id="mgs-btn-pick" aria-pressed="false">☆ Pick</button>
+    <button type="button" class="mgs-choice-btn" id="mgs-btn-feedback" title="Log Freeform Feedback &amp; Export Full Director Review (Shift+F)">📝 Feedback</button>
     <button type="button" class="mgs-choice-btn" id="mgs-btn-export-md" title="Download 21x5 direction sheet as Markdown">↓ Picks .md</button>
     <a class="mgs-studio-crosslink" href="?visualstudio=1">Visual Studio ↗</a>
   `;
@@ -98,7 +104,10 @@ export function renderConceptStageHtml(): string {
       <button type="button" class="mgs-choice-btn" data-c-vectors aria-pressed="false" title="Toggle live astrophysics formula, RA/Dec calipers &amp; resonance trace HUD">📐 Vectors</button>
       <button type="button" class="mgs-choice-btn" data-c-warmth-sweep aria-pressed="false" title="Animate Warmth H% smoothly from 90% (Harvest Gold) to 18% (Cryo Cyan)">🌡️ H% Sweep</button>
       <button type="button" class="mgs-choice-btn" data-c-wipe aria-pressed="false" title="Drag golden split divider comparing Live 2D Game vs Concept View">◧ Wipe</button>
-      <button type="button" class="mgs-choice-btn" data-c-play aria-pressed="false" title="Play a 3-pass optical calibration challenge right on this concept">▶ Play 3-Pass</button>
+      <select class="mgs-shell-select" data-c-play-mode aria-label="Playable gameplay loop">
+        ${GAMEPLAY_MODES.map((m) => `<option value="${m.id}">${m.label}</option>`).join('')}
+      </select>
+      <button type="button" class="mgs-pick-btn" data-c-capture hidden title="Capture inward pulse inside golden ring (Space)">🎯 Pulse [Space]</button>
       <button type="button" class="mgs-choice-btn" data-c-audio aria-pressed="false" title="Toggle harmonic Web Audio resonance feedback">♪ Tone</button>
       <button type="button" class="mgs-pick-btn" data-c-snap>◎ Snap Lock</button>
       <span class="mgs-concept-hint" data-c-hint>DRAG ORBIT · SHIFT+DRAG TUNE · SCROLL ZOOM</span>
@@ -111,6 +120,8 @@ export function queryViewsDom(barEl: HTMLElement, conceptEl: HTMLElement) {
     canvasHost3D: conceptEl.querySelector<HTMLElement>('[data-host-3d]')!,
     canvasHost2D: conceptEl.querySelector<HTMLElement>('[data-host-2d]')!,
     shellSelect: barEl.querySelector<HTMLSelectElement>('#mgs-shell-select')!,
+    packSelect: barEl.querySelector<HTMLSelectElement>('#mgs-pack-select')!,
+    feedbackBtn: barEl.querySelector<HTMLButtonElement>('#mgs-btn-feedback')!,
     gradeSelect: conceptEl.querySelector<HTMLSelectElement>('[data-c-grade]')!,
     alchemyBtn: conceptEl.querySelector<HTMLButtonElement>('[data-c-alchemy]')!,
     backdropSelect: conceptEl.querySelector<HTMLSelectElement>('[data-c-backdrop]')!,
@@ -122,7 +133,8 @@ export function queryViewsDom(barEl: HTMLElement, conceptEl: HTMLElement) {
     warmthSweepBtn: conceptEl.querySelector<HTMLButtonElement>('[data-c-warmth-sweep]')!,
     wipeBtn: conceptEl.querySelector<HTMLButtonElement>('[data-c-wipe]')!,
     wipeBar: conceptEl.querySelector<HTMLElement>('[data-c-wipe-bar]')!,
-    playBtn: conceptEl.querySelector<HTMLButtonElement>('[data-c-play]')!,
+    playModeSelect: conceptEl.querySelector<HTMLSelectElement>('[data-c-play-mode]')!,
+    captureBtn: conceptEl.querySelector<HTMLButtonElement>('[data-c-capture]')!,
     audioBtn: conceptEl.querySelector<HTMLButtonElement>('[data-c-audio]')!,
     sliderA: conceptEl.querySelector<HTMLInputElement>('[data-c-sl-a]')!,
     sliderB: conceptEl.querySelector<HTMLInputElement>('[data-c-sl-b]')!,

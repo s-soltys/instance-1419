@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { buildSciFiAtmosphereFx } from './dreamAtmosphereSciFi';
 
 export type DreamAtmosphereFxId =
   | 'none'
@@ -17,7 +18,9 @@ export type DreamAtmosphereFxId =
   | 'prism_butterflies'
   | 'gravity_fountains'
   | 'stained_rose_petals'
-  | 'foucault_pendulums';
+  | 'foucault_pendulums'
+  | 'droplet_fleet'
+  | 'spice_sand_ribbons';
 
 export interface DreamAtmosphereFxRig {
   root: THREE.Group;
@@ -953,6 +956,12 @@ export function createDreamAtmosphereFx(): DreamAtmosphereFxRig {
       else if (next === 'gravity_fountains') buildFountains();
       else if (next === 'stained_rose_petals') buildRosePetals();
       else if (next === 'foucault_pendulums') buildPendulums();
+      else if (next === 'droplet_fleet' || next === 'spice_sand_ribbons') {
+        buildSciFiAtmosphereFx(next, {
+          g, uTime, uWarmth, glow, instances, animate,
+          setUpdater: (fn) => { updater = fn; },
+        });
+      }
     },
     getMode: () => mode,
     setWarmth(w) { uWarmth.value = THREE.MathUtils.clamp(w, 0, 1); },

@@ -1,4 +1,5 @@
 import { PHYSICS_LAWS_BY_ID } from './minigame2dLoupeOverlay';
+import { drawGameplayLabOverlay, type GameplayLabSnapshot } from './MinigameGameplayLab';
 
 const TAU = Math.PI * 2;
 
@@ -11,6 +12,7 @@ export interface VectorHudSnapshot {
   orbitYaw: number;
   orbitPitch: number;
   elapsed: number;
+  gameplaySnap?: GameplayLabSnapshot | null;
 }
 
 /**
@@ -52,13 +54,23 @@ export class Minigame3DVectorOverlay {
   }
 
   render(s: VectorHudSnapshot): void {
-    if (!this.enabled) return;
+    const hasGameplay = Boolean(s.gameplaySnap && (s.gameplaySnap.active || s.gameplaySnap.burst01 > 0.01));
+    if (!this.enabled && !hasGameplay) {
+      if (!this.canvas.hidden) this.canvas.hidden = true;
+      return;
+    }
+    if (this.canvas.hidden) { this.canvas.hidden = false; this.resize(); }
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = this.canvas.width / dpr;
     const h = this.canvas.height / dpr;
     const c = this.ctx;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, w, h);
+
+    if (!this.enabled) {
+      if (s.gameplaySnap) drawGameplayLabOverlay(c, w, h, s.gameplaySnap, s.warmth01);
+      return;
+    }
 
     this.history.push(s.lock01);
     if (this.history.length > 72) this.history.shift();
@@ -138,6 +150,7 @@ export class Minigame3DVectorOverlay {
     c.fillStyle = s.lock01 > 0.82 ? mint : accent;
     c.fillText(`LIVE RESONANCE ${(s.lock01 * 100).toFixed(1)}% · VECTOR OVERLAY ACTIVE`, 24, h - 70);
     c.restore();
+    if (s.gameplaySnap) drawGameplayLabOverlay(c, w, h, s.gameplaySnap, s.warmth01);
   }
 
   dispose(): void {

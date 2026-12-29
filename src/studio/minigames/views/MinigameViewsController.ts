@@ -3,7 +3,6 @@ import {
   MINIGAME_LAYOUT_SHELLS,
   MINIGAME_OPTICAL_GRADES,
   OPTICAL_ALCHEMY_PRESETS,
-  exportMinigameViewsMarkdown,
   findMinigameViewEntry,
   loadMinigameViewPicks,
   saveMinigameViewPicks,
@@ -17,8 +16,15 @@ import { Minigame3DConceptStage, type CameraPresetId } from './Minigame3DConcept
 import { MINIGAME_3D_BACKDROPS, type Minigame3DBackdropId } from './mg3dStageBackdrop';
 import { Minigame2DConceptCanvas, getConcept2DLabels } from './Minigame2DConceptCanvas';
 import { MinigameQuadCompare } from './MinigameQuadCompare';
-import { MinigameConceptChallenge, type ChallengeStateSnapshot } from './MinigameConceptChallenge';
-import { MinigameProposalsBoard, RECOMMENDED_MIX_PICKS } from './MinigameProposalsBoard';
+import { MinigameGameplayLab, type GameplayLabSnapshot, type GameplayModeId } from './MinigameGameplayLab';
+import { MinigameProposalsBoard } from './MinigameProposalsBoard';
+import {
+  MinigameStudioPackCoordinator,
+  applyMinigameBoardPreset,
+  buildMinigameFeedbackSnapshot,
+  downloadMinigamePicksMarkdown,
+} from './minigameStudioPackBar';
+import type { VisualThemePack, VisualThemePackId } from '../../visual/VisualThemePacks';
 import {
   TOUR_STOPS,
   VALID_CHOICES,
@@ -41,6 +47,7 @@ export interface MinigameViewInfo {
   quadOpen: boolean;
   wipeOpen: boolean;
   challengeActive: boolean;
+  gameplayMode: GameplayModeId;
   pickedChoice: MinigameViewChoice | null;
   totalPicked: number;
 }
@@ -61,14 +68,15 @@ export interface MinigameViewsHost {
 export class MinigameViewsController {
   private readonly shellCtrl: MinigameLayoutShell;
   private readonly quadCompare: MinigameQuadCompare;
-  private readonly challenge: MinigameConceptChallenge;
+  private readonly gameplay: MinigameGameplayLab;
   private readonly board: MinigameProposalsBoard;
+  private readonly packCoord: MinigameStudioPackCoordinator;
   private readonly barEl: HTMLElement; private readonly summaryEl: HTMLElement;
   private readonly conceptStageEl: HTMLElement; private readonly dom: ViewsDom;
   private stage3D: Minigame3DConceptStage | null = null; private canvas2D: Minigame2DConceptCanvas | null = null;
   private activeId = 'constellation_recall'; private choice: MinigameViewChoice = '0';
   private shell: MinigameLayoutShellId = 'fullbleed'; private grade: MinigameOpticalGradeId = 'zeiss';
-  private backdropMode: Minigame3DBackdropId = 'space';
+  private backdropMode: Minigame3DBackdropId = 'space'; private pendingGameplayMode: GameplayModeId | null = null;
   private tune01 = 0.42; private tuneB01 = 0.54; private warmth01 = 0.85; private lock01 = 0; private lastTickMs = 0;
   private camPresetIdx = 0; private alchemyIdx = 0; private autoOrbitOn = false; private vectorsOn = false;
   private warmthSweepOn = false; private warmthSweepPhase = 0;
@@ -94,7 +102,7 @@ export class MinigameViewsController {
       onSelectGrade: (g) => this.setOpticalGrade(g),
       onClose: () => this.host.onConceptActiveChange(this.isConceptActive()),
     });
-    this.challenge = new MinigameConceptChallenge((snap) => this.renderChallengeUi(snap));
+    this.gameplay = new MinigameGameplayLab((snap) => this.renderGameplayUi(snap));
     this.board = new MinigameProposalsBoard(mainEl, {
       getActiveId: () => this.activeId,
       getActiveChoice: () => this.choice,
@@ -109,23 +117,26 @@ export class MinigameViewsController {
     });
 
     this.barEl = document.createElement('section');
-    this.barEl.className = 'mgs-view-bar';
-    this.barEl.setAttribute('aria-label', 'Minigame view and layout proposals');
+    this.barEl.className = 'mgs-view-bar'; this.barEl.setAttribute('aria-label', 'Minigame view and layout proposals');
     this.barEl.innerHTML = renderViewBarHtml();
-
-    this.summaryEl = document.createElement('div');
-    this.summaryEl.className = 'mgs-view-summary-strip';
-    toolbarEl.insertAdjacentElement('afterend', this.barEl);
-    this.barEl.insertAdjacentElement('afterend', this.summaryEl);
-
-    this.conceptStageEl = document.createElement('section');
-    this.conceptStageEl.className = 'mgs-concept-stage';
-    this.conceptStageEl.dataset.opticalGrade = this.grade;
-    this.conceptStageEl.hidden = true;
-    this.conceptStageEl.innerHTML = renderConceptStageHtml();
-    host.stageFrame.appendChild(this.conceptStageEl);
+    this.summaryEl = document.createElement('div'); this.summaryEl.className = 'mgs-view-summary-strip';
+    toolbarEl.insertAdjacentElement('afterend', this.barEl); this.barEl.insertAdjacentElement('afterend', this.summaryEl);
+    this.conceptStageEl = document.createElement('section'); this.conceptStageEl.className = 'mgs-concept-stage';
+    this.conceptStageEl.dataset.opticalGrade = this.grade; this.conceptStageEl.hidden = true;
+    this.conceptStageEl.innerHTML = renderConceptStageHtml(); host.stageFrame.appendChild(this.conceptStageEl);
 
     this.dom = queryViewsDom(this.barEl, this.conceptStageEl);
+    this.packCoord = new MinigameStudioPackCoordinator({
+      insertAfterEl: this.summaryEl,
+      feedbackBtn: this.dom.feedbackBtn,
+      packSelect: this.dom.packSelect,
+      getLiveSnapshot: () => buildMinigameFeedbackSnapshot({
+        activeId: this.activeId, choice: this.choice, shell: this.shell,
+        grade: this.grade, backdropMode: this.backdropMode, gameplayMode: this.gameplay.getMode(), warmth01: this.warmth01,
+      }),
+      onApplyPack: (pack, forceLaunch) => this.applyPackPreset(pack, forceLaunch),
+      onSyncUrl: () => this.host.onSyncUrl(),
+    }, params);
     this.bindEvents();
   }
 
@@ -147,29 +158,15 @@ export class MinigameViewsController {
     this.barEl.querySelector<HTMLButtonElement>('#mgs-btn-quad')!.onclick = () => this.openQuadCompare();
     this.barEl.querySelector<HTMLButtonElement>('#mgs-btn-all5')!.onclick = () => this.board.toggle('all21');
     d.tourBtn.onclick = () => this.toggleTour();
-    this.barEl.querySelector<HTMLButtonElement>('#mgs-btn-export-md')!.onclick = () => this.downloadMarkdown();
+    this.barEl.querySelector<HTMLButtonElement>('#mgs-btn-export-md')!.onclick = () => downloadMinigamePicksMarkdown(this.picks);
 
-    d.sliderA.oninput = () => {
-      this.tune01 = Number(d.sliderA.value) / 100;
-      d.outA.textContent = `${Math.round(this.tune01 * 100)}%`;
-      this.pushConceptParams();
-    };
-    d.sliderB.oninput = () => {
-      this.tuneB01 = Number(d.sliderB.value) / 100;
-      d.outB.textContent = `${Math.round(this.tuneB01 * 100)}%`;
-      this.pushConceptParams();
-    };
-    d.playBtn.onclick = () => {
-      if (this.challenge.isActive()) this.challenge.stop(); else this.challenge.start();
-      this.pushConceptParams();
-    };
+    d.sliderA.oninput = () => { this.tune01 = Number(d.sliderA.value) / 100; d.outA.textContent = `${Math.round(this.tune01 * 100)}%`; this.pushConceptParams(); };
+    d.sliderB.oninput = () => { this.tuneB01 = Number(d.sliderB.value) / 100; d.outB.textContent = `${Math.round(this.tuneB01 * 100)}%`; this.pushConceptParams(); };
+    d.playModeSelect.onchange = () => { this.setGameplayMode(d.playModeSelect.value as GameplayModeId); d.playModeSelect.blur(); };
+    d.captureBtn.onclick = () => this.gameplay.triggerPulseCapture();
     const camOrder: readonly CameraPresetId[] = ['hero', 'top', 'macro', 'side'];
     const camLabels = ['◎ Hero', '◎ Top', '◎ Macro', '◎ Side'];
-    d.camBtn.onclick = () => {
-      this.camPresetIdx = (this.camPresetIdx + 1) % camOrder.length;
-      d.camBtn.textContent = camLabels[this.camPresetIdx];
-      this.stage3D?.setCameraPreset(camOrder[this.camPresetIdx]);
-    };
+    d.camBtn.onclick = () => { this.camPresetIdx = (this.camPresetIdx + 1) % camOrder.length; d.camBtn.textContent = camLabels[this.camPresetIdx]; this.stage3D?.setCameraPreset(camOrder[this.camPresetIdx]); };
     d.orbitBtn.onclick = () => { this.autoOrbitOn = !this.autoOrbitOn; d.orbitBtn.setAttribute('aria-pressed', String(this.autoOrbitOn)); this.stage3D?.setAutoOrbit(this.autoOrbitOn); };
     d.vectorsBtn.onclick = () => this.setVectorsVisible(!this.vectorsOn);
     d.warmthSweepBtn.onclick = () => {
@@ -178,25 +175,25 @@ export class MinigameViewsController {
       d.warmthSweepBtn.textContent = this.warmthSweepOn ? '🌡️ Sweeping' : '🌡️ H% Sweep';
     };
     d.wipeBtn.onclick = () => this.setWipeCompare(!this.wipeOn);
-    d.wipeBar.addEventListener('pointerdown', (e) => {
-      this.draggingWipe = true;
-      d.wipeBar.setPointerCapture?.(e.pointerId);
-    });
+    d.wipeBar.addEventListener('pointerdown', (e) => { this.draggingWipe = true; d.wipeBar.setPointerCapture?.(e.pointerId); });
     window.addEventListener('pointermove', (e) => {
       if (!this.draggingWipe || this.disposed) return;
       const r = this.conceptStageEl.getBoundingClientRect();
       if (r.width > 0) this.setWipeRatio((e.clientX - r.left) / r.width);
     });
     window.addEventListener('pointerup', () => { this.draggingWipe = false; });
-    d.audioBtn.onclick = () => this.challenge.toggleAudio();
+    d.audioBtn.onclick = () => this.gameplay.toggleAudio();
     this.conceptStageEl.querySelector<HTMLButtonElement>('[data-c-snap]')!.onclick = () => {
       const [ta, tb] = this.choice === 'd' ? [0.66, 0.52] : (this.stage3D?.findLockTarget() ?? [0.66, 0.52]);
-      const [oa, ob] = this.challenge.isActive() ? this.challenge.mapDialInputs(0, 0) : [0, 0];
+      const [oa, ob] = this.gameplay.isActive() ? this.gameplay.mapDialInputs(0, 0) : [0, 0];
       this.setConceptParams((((ta - oa) % 1) + 1) % 1, (((tb - ob) % 1) + 1) % 1);
     };
 
     window.addEventListener('keydown', (e) => {
-      if (this.disposed || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      if (this.disposed || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
+      if (e.code === 'Space' && this.isConceptActive() && this.gameplay.getMode() === 'pulse_rhythm' && !e.repeat) {
+        e.preventDefault(); this.gameplay.triggerPulseCapture(); return;
+      }
       if (e.key === 'Escape') {
         if (this.quadCompare.isOpen()) { this.quadCompare.close(); return; }
         if (this.board.isOpen()) { this.board.close(); return; }
@@ -216,13 +213,21 @@ export class MinigameViewsController {
   onInstrumentChanged(minigameId: string, warmth: number, telemetry: Partial<LayoutShellTelemetry>): void {
     this.activeId = minigameId;
     this.warmth01 = Math.max(0.1, Math.min(1, warmth / 100));
-    this.challenge.stop();
+    const nextMode = this.pendingGameplayMode ?? 'free';
+    this.pendingGameplayMode = null;
+    this.gameplay.startMode(nextMode);
     const entry = findMinigameViewEntry(minigameId);
     if (this.choice === 'a' && entry.choices[1].recommendedShell) this.shell = entry.choices[1].recommendedShell;
     else if (this.choice === '0') this.shell = 'fullbleed';
     this.shellCtrl.updateTelemetry({ code: entry.code, title: entry.title, group: entry.group, warmth, ...telemetry });
     this.applyActiveMode(false);
   }
+
+  applyInitialPackIfPresent(): boolean { return this.packCoord.applyInitialPackIfPresent(); }
+  applyThemePack(id: VisualThemePackId): void { this.packCoord.selectPack(id, this.packCoord.isGuidedMode(), true); }
+  openFeedbackDrawer(): void { this.packCoord.openFeedbackDrawer(); }
+  setGameplayMode(mode: GameplayModeId): void { this.gameplay.startMode(mode); this.pushConceptParams(); }
+  triggerPulseCapture() { return this.gameplay.triggerPulseCapture(); }
 
   updateTelemetry(telemetry: Partial<LayoutShellTelemetry>): void {
     if (telemetry.warmth !== undefined) {
@@ -278,50 +283,36 @@ export class MinigameViewsController {
   }
 
   openQuadCompare(mode: 'directions' | 'lenses' = 'directions', quartetIdx?: number): void {
-    this.stopTour();
-    this.board.close();
-    this.stage3D?.setActive(false);
-    this.canvas2D?.setActive(false);
+    this.stopTour(); this.board.close(); this.stage3D?.setActive(false); this.canvas2D?.setActive(false);
     this.quadCompare.show(this.activeId, this.warmth01, mode);
     if (typeof quartetIdx === 'number') this.quadCompare.setMode(mode, quartetIdx);
     this.host.onConceptActiveChange(true);
   }
 
-  openProposalsBoard(tab: 'single' | 'all21' = 'all21'): void {
-    this.stopTour();
-    this.quadCompare.close();
-    this.board.toggle(tab);
-  }
+  openProposalsBoard(tab: 'single' | 'all21' = 'all21'): void { this.stopTour(); this.quadCompare.close(); this.board.toggle(tab); }
 
   setWipeCompare(on: boolean, ratio = this.wipeRatio): void {
-    this.wipeOn = on;
-    this.dom.wipeBtn.setAttribute('aria-pressed', String(on));
-    this.dom.wipeBar.hidden = !on;
-    this.conceptStageEl.classList.toggle('is-wipe', on);
-    this.setWipeRatio(ratio);
-    this.host.onConceptActiveChange(this.isConceptActive());
+    this.wipeOn = on; this.dom.wipeBtn.setAttribute('aria-pressed', String(on));
+    this.dom.wipeBar.hidden = !on; this.conceptStageEl.classList.toggle('is-wipe', on);
+    this.setWipeRatio(ratio); this.host.onConceptActiveChange(this.isConceptActive());
   }
 
   setConceptParams(tune01: number, tuneB01?: number, orbitYaw?: number, orbitPitch?: number): void {
     this.tune01 = Math.max(0, Math.min(1, tune01));
     if (tuneB01 !== undefined) this.tuneB01 = Math.max(0, Math.min(1, tuneB01));
-    this.dom.sliderA.value = String(Math.round(this.tune01 * 100));
-    this.dom.sliderB.value = String(Math.round(this.tuneB01 * 100));
-    this.dom.outA.textContent = `${Math.round(this.tune01 * 100)}%`;
-    this.dom.outB.textContent = `${Math.round(this.tuneB01 * 100)}%`;
+    this.dom.sliderA.value = String(Math.round(this.tune01 * 100)); this.dom.sliderB.value = String(Math.round(this.tuneB01 * 100));
+    this.dom.outA.textContent = `${Math.round(this.tune01 * 100)}%`; this.dom.outB.textContent = `${Math.round(this.tuneB01 * 100)}%`;
     if (orbitYaw !== undefined || orbitPitch !== undefined) this.stage3D?.setOrbit(orbitYaw ?? 0, orbitPitch ?? 0, 1);
     this.pushConceptParams();
   }
 
-  isConceptActive(): boolean {
-    if (this.quadCompare.isOpen()) return true;
-    return (this.choice === 'b' || this.choice === 'c' || this.choice === 'd') && !this.wipeOn;
-  }
+  isConceptActive(): boolean { return this.quadCompare.isOpen() || ((this.choice === 'b' || this.choice === 'c' || this.choice === 'd') && !this.wipeOn); }
 
   appendUrlParams(url: URL): void {
     if (this.choice !== '0') url.searchParams.set('view', this.choice); else url.searchParams.delete('view');
     if (this.shell !== 'fullbleed') url.searchParams.set('shell', this.shell); else url.searchParams.delete('shell');
     if (this.grade !== 'zeiss') url.searchParams.set('grade', this.grade); else url.searchParams.delete('grade');
+    this.packCoord.appendUrlParams(url);
   }
 
   getViewInfo(): MinigameViewInfo {
@@ -331,7 +322,7 @@ export class MinigameViewsController {
       choice: this.choice, shell: this.shell, grade: this.grade,
       choiceName: active.name, dimension: active.dimension, lock01: this.lock01,
       quadOpen: this.quadCompare.isOpen(), wipeOpen: this.wipeOn,
-      challengeActive: this.challenge.isActive(),
+      challengeActive: this.gameplay.isActive(), gameplayMode: this.gameplay.getMode(),
       pickedChoice: this.picks[this.activeId]?.choice ?? null,
       totalPicked: Object.values(this.picks).filter((r) => Boolean(r.choice)).length,
     };
@@ -403,7 +394,7 @@ export class MinigameViewsController {
     } else {
       this.stage3D?.setActive(false);
       this.canvas2D?.setActive(false);
-      this.challenge.stop();
+      this.gameplay.stop();
       if (this.wipeOn) this.setWipeCompare(false);
     }
 
@@ -415,44 +406,54 @@ export class MinigameViewsController {
 
     this.host.onConceptActiveChange(this.isConceptActive());
     if (triggerUrlSync) this.host.onSyncUrl();
+    this.packCoord.refreshFeedbackSnapshot();
   }
   private setWipeRatio(r: number): void { this.wipeRatio = Math.max(0.12, Math.min(0.88, r)); this.conceptStageEl.style.setProperty('--mgs-wipe-x', `${(this.wipeRatio * 100).toFixed(2)}%`); }
-  private pushConceptParams(): void { const [a, b] = this.challenge.mapDialInputs(this.tune01, this.tuneB01); this.stage3D?.setParams(a, b, this.warmth01); this.canvas2D?.setParams(a, b, this.warmth01); }
+  private pushConceptParams(): void { const [a, b] = this.gameplay.mapDialInputs(this.tune01, this.tuneB01); this.stage3D?.setParams(a, b, this.warmth01); this.canvas2D?.setParams(a, b, this.warmth01); }
 
   private onLockFrame(lock01: number): void {
     this.lock01 = lock01;
     const now = performance.now(), dt = this.lastTickMs ? Math.min(0.08, (now - this.lastTickMs) / 1000) : 0.016;
     this.lastTickMs = now;
     if (this.warmthSweepOn) { this.warmthSweepPhase += dt * 0.7; this.warmth01 = 0.18 + 0.72 * (0.5 + 0.5 * Math.cos(this.warmthSweepPhase)); this.pushConceptParams(); }
-    this.challenge.tick(lock01, dt);
-    const snap = this.challenge.getSnapshot();
-    this.dom.lockVal.textContent = snap.completed ? 'CALIBRATED' : `${Math.round(lock01 * 100)}%`;
+    this.gameplay.tick(lock01, dt);
+    if (this.gameplay.getMode() === 'drift_pursuit') this.pushConceptParams();
+    const snap = this.gameplay.getSnapshot();
+    this.stage3D?.setGameplaySnapshot(snap);
+    this.canvas2D?.setGameplaySnapshot(snap);
+    this.dom.lockVal.textContent = snap.completed ? `GRADE ${snap.grade}` : `${Math.round(lock01 * 100)}%`;
     this.dom.lockPill.classList.toggle('is-locked', lock01 >= 0.82 || snap.completed);
   }
 
-  private renderChallengeUi(snap: ChallengeStateSnapshot): void {
-    this.dom.playBtn.setAttribute('aria-pressed', String(snap.active));
-    this.dom.playBtn.textContent = snap.active ? (snap.completed ? '✓ Done · Replay' : `■ Pass ${snap.passIndex}/${snap.passCount}`) : '▶ Play 3-Pass';
+  private renderGameplayUi(snap: GameplayLabSnapshot): void {
+    this.dom.playModeSelect.value = snap.mode;
+    this.dom.captureBtn.hidden = snap.mode !== 'pulse_rhythm' || snap.completed;
+    this.dom.captureBtn.setAttribute('aria-pressed', String(snap.pulseWindowOpen));
     this.dom.audioBtn.setAttribute('aria-pressed', String(snap.audioOn));
     this.dom.audioBtn.textContent = snap.audioOn ? '♪ Tone ON' : '♪ Tone';
-    this.dom.lockLbl.textContent = snap.active
-      ? snap.completed ? '3-PASS COMPLETE' : `PASS ${snap.passIndex}/${snap.passCount} · HOLD ${Math.round(snap.holdProgress * 100)}%`
-      : 'RESONANCE';
+    this.dom.lockLbl.textContent = snap.active ? snap.statusLine : 'RESONANCE';
+  }
+
+  private applyPackPreset(pack: VisualThemePack, forceLaunch: boolean): void {
+    const mp = pack.minigamePack;
+    this.stopTour(); this.board.close(); this.quadCompare.close();
+    this.choice = mp.choice; this.shell = mp.shell; this.grade = mp.grade;
+    this.backdropMode = mp.backdrop; this.pendingGameplayMode = mp.gameplayMode;
+    this.dom.gradeSelect.value = mp.grade; this.dom.backdropSelect.value = mp.backdrop;
+    if (forceLaunch || mp.sampleId !== this.activeId) { this.host.onLaunchInstrument(mp.sampleId); }
+    else { this.gameplay.startMode(mp.gameplayMode); this.applyActiveMode(true); }
+    this.setOpticalAlchemy(mp.alchemyB ?? 'zeiss', mp.alchemyBlend ?? 0);
   }
 
   private toggleTour(): void {
     if (this.tourTimer !== null) { this.stopTour(); return; }
-    this.dom.tourBtn.setAttribute('aria-pressed', 'true');
-    this.dom.tourBtn.textContent = '■ Stop Tour';
+    this.dom.tourBtn.setAttribute('aria-pressed', 'true'); this.dom.tourBtn.textContent = '■ Stop Tour';
     const step = () => {
-      const stop = TOUR_STOPS[this.tourIdx % TOUR_STOPS.length];
-      this.tourIdx += 1;
+      const stop = TOUR_STOPS[this.tourIdx++ % TOUR_STOPS.length];
       if (stop.grade) this.setOpticalGrade(stop.grade);
-      this.choice = stop.choice;
-      this.host.onLaunchInstrument(stop.id);
+      this.choice = stop.choice; this.host.onLaunchInstrument(stop.id);
     };
-    step();
-    this.tourTimer = window.setInterval(step, 5200);
+    step(); this.tourTimer = window.setInterval(step, 5200);
   }
 
   private stopTour(): void {
@@ -473,23 +474,13 @@ export class MinigameViewsController {
   }
 
   private applyBoardPreset(preset: 'best' | 'a' | 'b' | 'c' | 'd' | 'clear'): void {
-    if (preset === 'clear') this.picks = {};
-    else for (const id of Object.keys(RECOMMENDED_MIX_PICKS)) {
-      const c = preset === 'best' ? RECOMMENDED_MIX_PICKS[id] : preset;
-      this.picks[id] = { choice: c, shell: c === 'a' ? findMinigameViewEntry(id).choices[1].recommendedShell ?? 'split_console' : 'fullbleed' };
-    }
+    this.picks = applyMinigameBoardPreset(preset, this.picks);
     saveMinigameViewPicks(this.picks); this.applyActiveMode(false);
-  }
-
-  private downloadMarkdown(): void {
-    const url = URL.createObjectURL(new Blob([exportMinigameViewsMarkdown(this.picks)], { type: 'text/markdown;charset=utf-8' }));
-    const a = document.createElement('a'); a.href = url; a.download = 'instance-1419-minigame-views-picks.md'; a.click();
-    URL.revokeObjectURL(url);
   }
 
   dispose(): void {
     this.disposed = true; this.stopTour();
-    this.challenge.dispose(); this.quadCompare.dispose(); this.board.dispose();
+    this.gameplay.dispose(); this.packCoord.dispose(); this.quadCompare.dispose(); this.board.dispose();
     this.stage3D?.dispose(); this.canvas2D?.dispose(); this.shellCtrl.dispose();
     this.barEl.remove(); this.summaryEl.remove(); this.conceptStageEl.remove();
   }

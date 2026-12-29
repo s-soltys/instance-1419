@@ -9,6 +9,8 @@ import { dreamlikeAtmosphere } from './dreamBiomesDreamlike';
 import { etherealAtmosphere } from './dreamBiomesEthereal';
 import { celestialAtmosphere } from './dreamBiomesCelestial';
 import { mythicAtmosphere } from './dreamBiomesMythic';
+import { scifiAtmosphere } from './dreamBiomesSciFi';
+import { monolithAtmosphere } from './dreamBiomesMonolith';
 
 export type DreamBiomeId =
   | 'eclipse_ruins'
@@ -30,7 +32,13 @@ export type DreamBiomeId =
   | 'coral_glass_reef'
   | 'sunlit_paper_lantern_sea'
   | 'amber_sakura_observatory'
-  | 'kaleido_mirror_sanctum';
+  | 'kaleido_mirror_sanctum'
+  | 'dune_monolith_sea'
+  | 'trisol_syzygy_plain'
+  | 'sophon_sky_lattice'
+  | 'solaris_memory_tesseract'
+  | 'brutalist_desert_cathedral'
+  | 'two_d_foil_horizon';
 export type DreamLayoutMode = 'pilgrimage_kitchen' | 'pilgrimage_mirror' | 'pilgrimage_threshold' | 'open_hub';
 export type DreamLandmarkId = 'spawn' | 'kitchen' | 'mirror' | 'bedside' | 'threshold';
 export interface DreamLandmarkPoint {
@@ -263,7 +271,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   const legacyFog=night?0x29354a:ice?0x225062:red?0x6a2221:0xd08b58;
   const archive=biome==='archive_nebula', extra=extraDreamAtmosphere(biome,hub);
   const dreamlike=dreamlikeAtmosphere(biome,hub) ?? etherealAtmosphere(biome,hub) ?? celestialAtmosphere(biome,hub)
-    ?? mythicAtmosphere(biome,hub);
+    ?? mythicAtmosphere(biome,hub) ?? scifiAtmosphere(biome,hub) ?? monolithAtmosphere(biome,hub);
   const themed=cosmicAtmosphere(biome,hub) ?? dreamlike;
   const atmosphere=archive?archiveAtmosphere(hub):extra ?? themed;
   const fogConfig:DreamEnvironmentFogConfig=atmosphere?atmosphere.fog:mist?{

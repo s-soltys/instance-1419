@@ -480,11 +480,13 @@ export class StudioAmbienceAudio {
         shimmerAmt = 0.58;
         wetAmt = 0.62;
       } else if (this.filterId === 'cloisonne_enamel') {
-        cutBias = 250;
-        qVal = 2.65;
-        lfoHz = 0.14;
-        shimmerAmt = 0.94;
-        wetAmt = 0.60;
+        cutBias = 250; qVal = 2.65; lfoHz = 0.14; shimmerAmt = 0.94; wetAmt = 0.60;
+      } else if (this.filterId === 'sophon_sky_circuit' || this.filterId === 'dimensional_foil_fold') {
+        cutBias = 380; qVal = 3.2; lfoHz = 0.16; shimmerAmt = 1.0; wetAmt = 0.64;
+      } else if (this.filterId === 'dune_spice_mirage') {
+        cutBias = -180; qVal = 1.5; lfoHz = 0.07; shimmerAmt = 0.62; wetAmt = 0.54;
+      } else if (this.filterId === 'solaris_liquid_prism') {
+        cutBias = 190; qVal = 2.4; lfoHz = 0.11; shimmerAmt = 0.96; wetAmt = 0.70;
       }
     }
 

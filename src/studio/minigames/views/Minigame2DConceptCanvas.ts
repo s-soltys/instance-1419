@@ -1,6 +1,7 @@
 import { drawDeepAndHorizon2DPlate } from './minigame2dDeepHorizon';
 import { drawWaveAndGravity2DPlate } from './minigame2dWaveGravity';
 import { drawPlateFormulaAndLoupe, drawPlateStarfieldBackdrop } from './minigame2dLoupeOverlay';
+import { drawGameplayLabOverlay, type GameplayLabSnapshot } from './MinigameGameplayLab';
 
 export interface Concept2DLabels {
   tuneLabel: string;
@@ -47,6 +48,7 @@ export class Minigame2DConceptCanvas {
   private tune01 = 0.35;
   private tuneB01 = 0.55;
   private warmth01 = 0.85;
+  private gameplaySnap: GameplayLabSnapshot | null = null;
   private pointerX = 0;
   private pointerY = 0;
   private pointerInside = false;
@@ -88,6 +90,10 @@ export class Minigame2DConceptCanvas {
     this.tune01 = tune01;
     this.tuneB01 = tuneB01;
     this.warmth01 = warmth01;
+  }
+
+  setGameplaySnapshot(snap: GameplayLabSnapshot | null): void {
+    this.gameplaySnap = snap;
   }
 
   setActive(active: boolean): void {
@@ -158,6 +164,7 @@ export class Minigame2DConceptCanvas {
       c, this.canvas, dpr, w, h, this.minigameId,
       this.pointerX, this.pointerY, this.pointerInside, this.elapsed, accent, second, lock
     );
+    if (this.gameplaySnap) drawGameplayLabOverlay(c, w, h, this.gameplaySnap, this.warmth01);
     this.onLockChange?.(lock);
   };
 

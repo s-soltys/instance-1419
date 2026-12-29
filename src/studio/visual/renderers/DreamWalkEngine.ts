@@ -61,6 +61,10 @@ const FILTER_INDEX: Record<EerieFilterId, number> = {
   crystalline_borealis: 25,
   redon_pastel_velour: 26,
   cloisonne_enamel: 27,
+  sophon_sky_circuit: 28,
+  dune_spice_mirage: 29,
+  dimensional_foil_fold: 30,
+  solaris_liquid_prism: 31,
 };
 
 const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
@@ -84,6 +88,12 @@ const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
   sunlit_paper_lantern_sea: 17,
   amber_sakura_observatory: 18,
   kaleido_mirror_sanctum: 19,
+  dune_monolith_sea: 20,
+  trisol_syzygy_plain: 21,
+  sophon_sky_lattice: 22,
+  solaris_memory_tesseract: 23,
+  brutalist_desert_cathedral: 24,
+  two_d_foil_horizon: 25,
 };
 
 interface LightMoodOverride {
