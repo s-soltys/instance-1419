@@ -312,43 +312,51 @@ export function drawDeepAndHorizon2DPlate(id: string, ctx: Draw2DPlateCtx): bool
     }
 
     case 'cepheid_ladder': {
-      // Clinical Astronomical ECG Pulse Strip + Leavitt Law Period-Luminosity Line
-      const sw = R * 2.55;
-      const sh = R * 1.3;
-      const sx = cx - sw * 0.5;
+      // Live Beating Cepheid Supergiant Star (Left) + Clinical Astronomical ECG Pulse Strip (Right)
+      const period = 0.2 + u * 0.36;
+      const reddening = (1 - v) * 0.35;
+      const beatPh = ((t * 0.06) % period) / period;
+      const beat = beatPh < 0.22 ? beatPh / 0.22 : Math.exp(-(beatPh - 0.22) * 3.2);
+      const starX = cx - R * 1.02;
+      const starRad = R * (0.24 + beat * 0.14);
+      const starG = c.createRadialGradient(starX, cy, 4, starX, cy, starRad * 1.9);
+      starG.addColorStop(0, '#fff9e6');
+      starG.addColorStop(0.45, accent);
+      starG.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = starG;
+      c.beginPath(); c.arc(starX, cy, starRad * 1.9, 0, TAU); c.fill();
+      c.strokeStyle = accentSoft;
+      c.beginPath(); c.arc(starX, cy, R * 0.44, 0, TAU); c.stroke();
+
+      const sw = R * 1.78;
+      const sh = R * 1.18;
+      const sx = cx - R * 0.38;
       const sy = cy - sh * 0.5;
       c.strokeStyle = accentSoft;
       c.strokeRect(sx, sy, sw, sh);
-      const period = 0.2 + u * 0.36;
-      const reddening = (1 - v) * 0.35;
-      // Primary Cepheid sawtooth heartbeat pulse
       c.strokeStyle = accent;
       c.lineWidth = 2.2;
       c.beginPath();
-      for (let i = 0; i <= 180; i++) {
-        const f = i / 180;
+      for (let i = 0; i <= 150; i++) {
+        const f = i / 150;
         const ph = ((f + t * 0.06) % period) / period;
-        // Classic steep rise, slow exponential Cepheid decay
         const pulse = ph < 0.22 ? ph / 0.22 : Math.exp(-(ph - 0.22) * 3.2);
         const x = sx + f * sw;
         const y = sy + sh * 0.68 - pulse * sh * 0.44;
-        if (i === 0) c.moveTo(x, y);
-        else c.lineTo(x, y);
+        if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
       }
       c.stroke();
-      // Secondary dust-reddened reference trace
       c.setLineDash([4, 4]);
       c.strokeStyle = second;
       c.lineWidth = 1.4;
       c.beginPath();
-      for (let i = 0; i <= 180; i++) {
-        const f = i / 180;
+      for (let i = 0; i <= 150; i++) {
+        const f = i / 150;
         const ph = ((f + t * 0.06) % period) / period;
         const pulse = ph < 0.22 ? ph / 0.22 : Math.exp(-(ph - 0.22) * 3.2);
         const x = sx + f * sw;
         const y = sy + sh * (0.76 + reddening * 0.14) - pulse * sh * (0.36 - reddening * 0.15);
-        if (i === 0) c.moveTo(x, y);
-        else c.lineTo(x, y);
+        if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
       }
       c.stroke();
       c.setLineDash([]);

@@ -97,7 +97,7 @@ describe('Minigame Views & Layouts Studio (21 x 5 = 105 proposals)', () => {
     expect(md).toContain('Love the Carina standing-wave canyon');
     expect(md).toContain('Brass Ocular Eyepiece');
     expect(MINIGAME_LAYOUT_SHELLS).toHaveLength(8);
-    expect(MINIGAME_OPTICAL_GRADES).toHaveLength(10);
+    expect(MINIGAME_OPTICAL_GRADES).toHaveLength(14);
     expect(MINIGAME_3D_BACKDROPS).toHaveLength(4);
     const bd = new Minigame3DStageBackdrop();
     for (const b of MINIGAME_3D_BACKDROPS) { bd.setMode(b.id); bd.update(1.2, 0.85); }
@@ -105,7 +105,7 @@ describe('Minigame Views & Layouts Studio (21 x 5 = 105 proposals)', () => {
     expect(MG3D_POST_VERTEX).toContain('vUv = uv');
     expect(MG3D_POST_FRAGMENT).toContain('uMode == 5');
     expect(MG3D_POST_FRAGMENT).toContain('uMode == 8');
-    expect(MG3D_POST_FRAGMENT).toContain('uMode == 9');
+    expect(MG3D_POST_FRAGMENT).toContain('uMode == 13');
   });
 
   it('progresses cleanly through all 3 passes in Playable Optical Resonance Challenge', () => {

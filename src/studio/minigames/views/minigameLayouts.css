@@ -714,6 +714,32 @@
   grid-template-rows: 1.12fr 0.88fr;
 }
 
+.mgs-quad-grid.is-lenses {
+  grid-template-rows: 1fr;
+}
+
+.mgs-quad-lens-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.mgs-quad-lens-cell {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 10px 12px;
+  background: transparent;
+  border: 1px solid rgba(239, 189, 124, 0.24);
+  cursor: pointer;
+}
+
+.mgs-quad-lens-cell:hover {
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
 .mgs-quad-top-gl {
   position: relative;
   border-bottom: 1px solid rgba(239, 189, 124, 0.28);

@@ -18,6 +18,10 @@ const GRADE_MODE_INDEX: Record<MinigameOpticalGradeId, number> = {
   risograph_gold: 7,
   stained_glass: 8,
   droste_spiral: 9,
+  kintsugi_gold: 10,
+  phosphor_crt: 11,
+  opaline_caustics: 12,
+  eclipse_corona: 13,
 };
 
 export interface Stage3DCallbacks {

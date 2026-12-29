@@ -20,7 +20,11 @@ export type MinigameOpticalGradeId =
   | 'liquid_mercury'
   | 'risograph_gold'
   | 'stained_glass'
-  | 'droste_spiral';
+  | 'droste_spiral'
+  | 'kintsugi_gold'
+  | 'phosphor_crt'
+  | 'opaline_caustics'
+  | 'eclipse_corona';
 
 export interface MinigameOpticalGradeSpec {
   id: MinigameOpticalGradeId;
@@ -39,6 +43,10 @@ export const MINIGAME_OPTICAL_GRADES: readonly MinigameOpticalGradeSpec[] = [
   { id: 'risograph_gold', label: '✦ Moebius Risograph', shortDesc: '3-plate halftone dot-screen printmaking in midnight indigo, coral & harvest gold.' },
   { id: 'stained_glass', label: '✦ Tiffany Stained-Glass', shortDesc: 'Animated Voronoi stained-glass jewel panes & backlit leaded-came refraction.' },
   { id: 'droste_spiral', label: '✦ Escher Droste Portal', shortDesc: 'Log-polar infinite recursive tunnel spiraling around a clear central instrument.' },
+  { id: 'kintsugi_gold', label: '✦ Kintsugi 24k Gold', shortDesc: 'Fractured midnight ceramic Voronoi seams inlaid with shimmering 24k molten gold.' },
+  { id: 'phosphor_crt', label: '✦ P31 Vector Oscilloscope', shortDesc: 'Luminous vintage astronomy CRT vector phosphor bloom, scanlines & curved glass.' },
+  { id: 'opaline_caustics', label: '✦ Opaline Caustic Reef', shortDesc: 'Underwater Snell’s window wave refraction & dancing iridescent pearl caustics.' },
+  { id: 'eclipse_corona', label: '✦ Eclipse Diamond-Ring', shortDesc: 'Total solar eclipse obsidian contrast with blazing diamond-ring corona flare.' },
 ];
 
 export interface MinigameLayoutShellSpec {

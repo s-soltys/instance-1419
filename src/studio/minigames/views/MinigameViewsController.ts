@@ -105,6 +105,7 @@ export class MinigameViewsController {
     this.quadCompare = new MinigameQuadCompare(mainEl, {
       onSelectChoice: (c) => this.setChoice(c),
       onPickChoice: (c) => this.pickInstrumentChoice(this.activeId, c),
+      onSelectGrade: (g) => this.setOpticalGrade(g),
       onClose: () => this.host.onConceptActiveChange(this.isConceptActive()),
     });
     this.challenge = new MinigameConceptChallenge((snap) => this.renderChallengeUi(snap));
@@ -270,12 +271,13 @@ export class MinigameViewsController {
     this.stage3D?.setBackdrop(next);
   }
 
-  openQuadCompare(): void {
+  openQuadCompare(mode: 'directions' | 'lenses' = 'directions', quartetIdx?: number): void {
     this.stopTour();
     this.board.close();
     this.stage3D?.setActive(false);
     this.canvas2D?.setActive(false);
-    this.quadCompare.show(this.activeId, this.warmth01);
+    this.quadCompare.show(this.activeId, this.warmth01, mode);
+    if (typeof quartetIdx === 'number') this.quadCompare.setMode(mode, quartetIdx);
     this.host.onConceptActiveChange(true);
   }
 

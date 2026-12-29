@@ -19,6 +19,10 @@ void main() {
  *   7 = Moebius Gold-Indigo Risograph (halftone dot-screen + 3-ink print grain)
  *   8 = Tiffany Stained-Glass Cathedral (Voronoi leaded-came cells + jewel refraction)
  *   9 = Escher Droste Infinite Portal (log-polar recursive tunnel around clear center)
+ *  10 = Kintsugi 24k Gold Porcelain (Voronoi fractured midnight ceramic + molten gold seams)
+ *  11 = P31 Vector Phosphor Oscilloscope (glowing astronomical CRT phosphor + scanlines)
+ *  12 = Submerged Opaline Caustic Reef (rippling water caustics + pearl iridescence)
+ *  13 = Total Eclipse Diamond-Ring Corona (solarized dark velvet + blazing chromatic flare)
  */
 export const MG3D_POST_FRAGMENT = /* glsl */ `
 precision highp float;
@@ -194,6 +198,54 @@ void main() {
     float portalMask = smoothstep(0.18, 0.38, rad);
     vec3 irisRing = mix(vec3(0.45, 0.88, 1.0), vec3(1.0, 0.76, 0.38), uWarmth) * exp(-abs(rad - 0.35) * 44.0) * 0.42;
     col = mix(src + bloom * 0.16, max(src * 0.55, droste), portalMask * 0.94) + irisRing;
+  } else if (uMode == 10) {
+    // 10 · Kintsugi 24k Gold Porcelain: fractured midnight ceramic inlaid with molten gold seams
+    vec2 g = centered * 6.5;
+    vec2 cell = floor(g), f = fract(g);
+    float d1 = 8.0, d2 = 8.0;
+    for (int j = -1; j <= 1; j++) {
+      for (int i = -1; i <= 1; i++) {
+        vec2 n = vec2(float(i), float(j));
+        vec2 id = cell + n;
+        vec2 pt = n + 0.5 + 0.42 * (vec2(hash21(id + 2.1), hash21(id + 9.4)) - 0.5) - f;
+        float d = length(pt);
+        if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+      }
+    }
+    float crack = 1.0 - smoothstep(0.015, 0.068, d2 - d1);
+    float shimmer = 0.75 + 0.25 * sin(uTime * 2.2 + rad * 18.0);
+    vec3 glaze = mix(vec3(0.02, 0.04, 0.09), src * 1.18 + bloom * 0.22, 0.86);
+    vec3 gold24k = mix(vec3(1.0, 0.72, 0.22), vec3(1.0, 0.95, 0.72), smoothstep(0.2, 0.9, luma(src + bloom))) * shimmer;
+    col = mix(glaze, gold24k * (0.65 + 0.95 * luma(src + bloom) + 0.35 * uLock), crack * (0.55 + 0.45 * smoothstep(0.06, 0.48, rad)));
+  } else if (uMode == 11) {
+    // 11 · P31 Vector Phosphor Oscilloscope: CRT curvature, fine scanlines & luminous emerald-gold glow
+    vec2 cuv = vUv * 2.0 - 1.0;
+    cuv *= 1.0 + 0.08 * dot(cuv, cuv);
+    vec2 puv = cuv * 0.5 + 0.5;
+    vec3 ps = tap(puv) + softBloom(puv, px * 1.5) * 0.72;
+    float y = clamp(luma(ps) * 1.32, 0.0, 1.4);
+    float scan = 0.84 + 0.16 * sin(gl_FragCoord.y * 2.6);
+    vec3 phos = mix(vec3(0.06, 0.95, 0.58), vec3(1.0, 0.78, 0.36), uWarmth * 0.45);
+    col = phos * pow(y, 0.86) * scan + vec3(0.75, 1.0, 0.9) * smoothstep(0.85, 1.35, y) * 0.55;
+  } else if (uMode == 12) {
+    // 12 · Submerged Opaline Caustic Reef: liquid wave refraction + iridescent pearl caustics
+    vec2 rip = vec2(sin(centered.y * 16.0 + uTime * 1.25), cos(centered.x * 16.0 - uTime * 0.95)) * 0.0045;
+    vec3 wSrc = vec3(tap(vUv + rip * 1.2).r, tap(vUv + rip * 0.5).g, tap(vUv - rip).b);
+    vec2 q = centered * 8.0;
+    float c1 = sin(q.x + uTime * 0.8 + cos(q.y * 1.3 - uTime * 0.6));
+    float c2 = cos(q.y - uTime * 0.7 + sin(q.x * 1.4 + uTime * 0.5));
+    float caus = pow(max(0.0, 0.5 + 0.5 * c1 * c2), 4.0);
+    vec3 pearl = 0.55 + 0.45 * cos(6.2831 * (rad * 0.9 + caus * 0.5 + uTime * 0.08 + vec3(0.0, 0.33, 0.67)));
+    col = wSrc * 1.08 + pearl * caus * (0.26 + 0.55 * luma(wSrc + bloom)) + bloom * 0.25;
+  } else if (uMode == 13) {
+    // 13 · Total Eclipse Diamond-Ring Corona: inverted obsidian velvet + blazing solar flare
+    float y = luma(src);
+    float inv = 1.0 - exp(-y * 2.2);
+    float flareAng = atan(centered.y, centered.x);
+    float diamond = exp(-abs(rad - 0.34) * 38.0) * (0.35 + 0.65 * pow(max(0.0, cos(flareAng - 0.72 + uTime * 0.12)), 8.0));
+    vec3 corona = mix(vec3(0.42, 0.82, 1.0), vec3(1.0, 0.68, 0.28), uWarmth);
+    vec3 rimCol = mix(vec3(0.04, 0.05, 0.10), corona * 1.45, smoothstep(0.08, 0.72, inv));
+    col = mix(src * 0.35, rimCol, 0.72) + vec3(1.0, 0.96, 0.88) * diamond * (0.85 + 0.65 * uLock) + bloom * corona * 0.42;
   }
 
   // Subtle Zeiss optical vignette & film grain
