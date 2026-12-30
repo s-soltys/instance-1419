@@ -22,6 +22,7 @@ import { createGlassNebulaEyeRig, type GlassNebulaEyeRig } from '../models/glass
 import { createDuneCitadelRig, createTrisolDropletRig, type CosmicSciFiRig } from '../models/cosmicSciFiSubjects';
 import { createAcousticMonolithRig, createGargantuaTidalRig, type ArrivalCosmicRig } from '../models/cosmicArrivalSubjects';
 import { createChronoJadeRingRig, createVeiledSovereignRig } from '../models/cosmicVeiledSubjects';
+import { createBismuthCrownRig, createTesseractHypercubeRig } from '../models/cosmicTrippySubjects';
 
 export type CosmicSubjectKind =
   | 'first_signal'
@@ -35,7 +36,9 @@ export type CosmicSubjectKind =
   | 'acoustic_monolith'
   | 'gargantua_tidal'
   | 'veiled_sovereign_eclipse'
-  | 'chrono_jade_ring';
+  | 'chrono_jade_ring'
+  | 'tesseract_hypercube_core'
+  | 'bismuth_crystal_crown';
 
 export interface CosmicStageConfig {
   subject: CosmicSubjectKind;
@@ -88,6 +91,8 @@ export class CosmicStageRenderer {
   private readonly gargantuaTidal: ArrivalCosmicRig;
   private readonly veiledSovereign: ArrivalCosmicRig;
   private readonly chronoJadeRing: ArrivalCosmicRig;
+  private readonly tesseractCore: ArrivalCosmicRig;
+  private readonly bismuthCrown: ArrivalCosmicRig;
   private readonly diagrams: OverseerDiagramsRig;
 
   private config: CosmicStageConfig = {
@@ -181,6 +186,8 @@ export class CosmicStageRenderer {
     this.gargantuaTidal = createGargantuaTidalRig();
     this.veiledSovereign = createVeiledSovereignRig();
     this.chronoJadeRing = createChronoJadeRingRig();
+    this.tesseractCore = createTesseractHypercubeRig();
+    this.bismuthCrown = createBismuthCrownRig();
     this.diagrams = createOverseerDiagrams();
 
     this.scene.add(
@@ -197,6 +204,8 @@ export class CosmicStageRenderer {
       this.gargantuaTidal.root,
       this.veiledSovereign.root,
       this.chronoJadeRing.root,
+      this.tesseractCore.root,
+      this.bismuthCrown.root,
       this.diagrams.root
     );
     // Own the shared shadow pass so its shader program is released with the stage.
@@ -234,6 +243,8 @@ export class CosmicStageRenderer {
     if (this.config.subject === 'gargantua_tidal') this.gargantuaTidal.triggerFlare?.();
     if (this.config.subject === 'veiled_sovereign_eclipse') this.veiledSovereign.triggerFlare?.();
     if (this.config.subject === 'chrono_jade_ring') this.chronoJadeRing.triggerFlare?.();
+    if (this.config.subject === 'tesseract_hypercube_core') this.tesseractCore.triggerFlare?.();
+    if (this.config.subject === 'bismuth_crystal_crown') this.bismuthCrown.triggerFlare?.();
   }
 
   setSpectralMode(mode: CosmicSpectralMode): void {
@@ -412,6 +423,8 @@ export class CosmicStageRenderer {
     this.gargantuaTidal.root.visible = subject === 'gargantua_tidal' && !hiddenByMap;
     this.veiledSovereign.root.visible = subject === 'veiled_sovereign_eclipse' && !hiddenByMap;
     this.chronoJadeRing.root.visible = subject === 'chrono_jade_ring' && !hiddenByMap;
+    this.tesseractCore.root.visible = subject === 'tesseract_hypercube_core' && !hiddenByMap;
+    this.bismuthCrown.root.visible = subject === 'bismuth_crystal_crown' && !hiddenByMap;
 
     let skyExposure = 1.0;
     let flareProgress = 0;
@@ -503,6 +516,12 @@ export class CosmicStageRenderer {
     } else if (subject === 'chrono_jade_ring') {
       this.chronoJadeRing.root.rotation.set(this.el * 0.24, this.az * 0.45, 0);
       this.chronoJadeRing.update(this.worldTime, voice, zeissTint, false);
+    } else if (subject === 'tesseract_hypercube_core') {
+      this.tesseractCore.root.rotation.set(this.el * 0.24, this.az * 0.45, 0);
+      this.tesseractCore.update(this.worldTime, voice, zeissTint, false);
+    } else if (subject === 'bismuth_crystal_crown') {
+      this.bismuthCrown.root.rotation.set(this.el * 0.24, this.az * 0.45, 0);
+      this.bismuthCrown.update(this.worldTime, voice, zeissTint, false);
     } else {
       this.orrery.update({
         t: this.worldTime,
@@ -560,6 +579,8 @@ export class CosmicStageRenderer {
     this.gargantuaTidal.dispose();
     this.veiledSovereign.dispose();
     this.chronoJadeRing.dispose();
+    this.tesseractCore.dispose();
+    this.bismuthCrown.dispose();
     this.diagrams.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

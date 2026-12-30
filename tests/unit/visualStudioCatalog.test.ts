@@ -40,7 +40,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       totalVariants += stage.variants.length;
     }
 
-    expect(totalVariants).toBe(202);
+    expect(totalVariants).toBe(206);
   });
 
   it('exposes exactly 2 clean reference filters and 39 organic-psychedelic & sci-fi 3D filters', () => {
@@ -90,7 +90,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       'hyper_chromatic_aurora',
     ]);
     expect(OVERSEER_PHASES).toHaveLength(7);
-    expect(CINEMA_TOUR_CHAPTERS).toHaveLength(30);
+    expect(CINEMA_TOUR_CHAPTERS).toHaveLength(36);
     expect(DREAM_PRISM_MODES).toHaveLength(16);
     for (const f of psy) {
       expect(f.swatch).toHaveLength(2);
@@ -193,7 +193,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       warmth: 28,
     });
 
-    expect(TRIPPY_LAB_RECIPES).toHaveLength(76);
+    expect(TRIPPY_LAB_RECIPES).toHaveLength(84);
     expect(DREAM_ATMOSPHERE_FX).toHaveLength(24);
     expect(DREAM_LIGHT_MOODS).toHaveLength(6);
     expect(QUAD_MATRIX_SETS).toHaveLength(11);

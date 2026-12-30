@@ -381,13 +381,13 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
     dreamBiome: 'tesseract_gravity_cathedral',
     dreamFilter: 'sacred_geometric_lattice',
     dreamAtmosphere: 'celestial_glass_monoliths',
-    cosmicSubject: 'quantum_monolith',
+    cosmicSubject: 'tesseract_hypercube_core',
     spectralMode: 'default',
     overlay: 'overseer_tesseract_halo',
     lens: 0,
     stagePicks: {
-      title: 'g', overseer_briefing: 'g', sky_optics: 'g',
-      dialogue_sibling: 'f', dialogue_dream: 'g', dream_hub: 'ag', dream_pilgrimage: 'ag', hibernation_instruments: 'h',
+      title: 'o', overseer_briefing: 'g', sky_optics: 'g',
+      dialogue_sibling: 'f', dialogue_dream: 'g', dream_hub: 'ag', dream_pilgrimage: 'ag', hibernation_instruments: 'p',
     },
     minigamePack: {
       sampleId: 'michelson_fringe', choice: 'c', shell: 'celestial_gold_folio', grade: 'hyperbolic_escher_tile',
@@ -410,13 +410,13 @@ export const VISUAL_THEME_PACKS: readonly VisualThemePack[] = [
     dreamBiome: 'bismuth_eclipse_sanctum',
     dreamFilter: 'bismuth_iridescent_prism',
     dreamAtmosphere: 'solar_crown_seraph_rings',
-    cosmicSubject: 'glass_nebula_eye',
+    cosmicSubject: 'bismuth_crystal_crown',
     spectralMode: 'opal_prism',
     overlay: 'sky_spectral_prism_scanner',
     lens: 0,
     stagePicks: {
-      title: 'h', overseer_briefing: 'h', sky_optics: 'h',
-      dialogue_sibling: 'f', dialogue_dream: 'h', dream_hub: 'ah', dream_pilgrimage: 'ah', hibernation_instruments: 'i',
+      title: 'p', overseer_briefing: 'h', sky_optics: 'h',
+      dialogue_sibling: 'f', dialogue_dream: 'h', dream_hub: 'ah', dream_pilgrimage: 'ah', hibernation_instruments: 'q',
     },
     minigamePack: {
       sampleId: 'spectral_prism', choice: 'b', shell: 'synesthesia_ring', grade: 'biolum_mycelium_glow',

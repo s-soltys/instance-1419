@@ -12,6 +12,7 @@ import {
 import { DirectorFeedbackDrawer, type LiveExperimentSnapshot } from '../../shared/DirectorFeedbackUi';
 import type { GameplayModeId } from './MinigameGameplayLab';
 import type { Minigame3DBackdropId } from './mg3dStageBackdrop';
+import { MinigameQuickFinder } from './MinigameQuickFinder';
 import {
   exportMinigameViewsMarkdown,
   findMinigameViewEntry,
@@ -29,6 +30,11 @@ export interface MinigamePackBarHost {
   getLiveSnapshot: () => LiveExperimentSnapshot;
   onApplyPack: (pack: VisualThemePack, forceLaunch: boolean) => void;
   onSyncUrl: () => void;
+  onSelectMinigame?: (id: string) => void;
+  onSelectGrade?: (grade: MinigameOpticalGradeId) => void;
+  onSelectShell?: (shell: MinigameLayoutShellId) => void;
+  onSelectBackdrop?: (backdrop: Minigame3DBackdropId) => void;
+  onSelectGameplay?: (mode: GameplayModeId) => void;
 }
 
 export function buildMinigameFeedbackSnapshot(state: {
@@ -102,6 +108,8 @@ export function renderPackSelectOptionsHtml(): string {
  */
 export class MinigameStudioPackCoordinator {
   private readonly drawer: DirectorFeedbackDrawer;
+  private readonly quickFinder: MinigameQuickFinder;
+  private readonly findBtn: HTMLButtonElement;
   private readonly ribbonEl: HTMLElement;
   private activePackId: VisualThemePackId | null = null;
   private guidedMode = false;
@@ -114,6 +122,21 @@ export class MinigameStudioPackCoordinator {
         this.host.feedbackBtn.textContent = total > 0 ? `📝 Feedback (${total})` : '📝 Feedback';
       },
     });
+    this.quickFinder = new MinigameQuickFinder({
+      onSelectMinigame: (id) => this.host.onSelectMinigame?.(id),
+      onApplyPack: (packId) => this.selectPack(packId, this.guidedMode, true),
+      onSelectGrade: (g) => this.host.onSelectGrade?.(g),
+      onSelectShell: (s) => this.host.onSelectShell?.(s),
+      onSelectBackdrop: (b) => this.host.onSelectBackdrop?.(b),
+      onSelectGameplay: (m) => this.host.onSelectGameplay?.(m),
+    });
+    this.findBtn = document.createElement('button');
+    this.findBtn.type = 'button';
+    this.findBtn.className = 'mgs-choice-btn';
+    this.findBtn.textContent = '🔍 Find';
+    this.findBtn.title = 'Spotlight Quick Finder across all 21 instruments, 12 packs, 24 lenses, 20 shells & 12 backdrops (⌘K / Ctrl+K)';
+    this.findBtn.onclick = () => this.quickFinder.toggle();
+    this.host.feedbackBtn.insertAdjacentElement('beforebegin', this.findBtn);
 
     this.ribbonEl = document.createElement('section');
     this.ribbonEl.className = 'mgs-pack-ribbon';
@@ -223,6 +246,8 @@ export class MinigameStudioPackCoordinator {
 
   dispose(): void {
     this.drawer.dispose();
+    this.quickFinder.dispose();
+    this.findBtn.remove();
     this.ribbonEl.remove();
   }
 }

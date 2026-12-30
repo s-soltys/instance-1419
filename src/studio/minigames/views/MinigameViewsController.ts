@@ -1,15 +1,8 @@
 import './minigameLayouts.css';
 import {
-  MINIGAME_LAYOUT_SHELLS,
-  MINIGAME_OPTICAL_GRADES,
-  OPTICAL_ALCHEMY_PRESETS,
-  findMinigameViewEntry,
-  loadMinigameViewPicks,
-  saveMinigameViewPicks,
-  type MinigameLayoutShellId,
-  type MinigameOpticalGradeId,
-  type MinigameViewChoice,
-  type MinigameViewPickStore,
+  MINIGAME_LAYOUT_SHELLS, MINIGAME_OPTICAL_GRADES, OPTICAL_ALCHEMY_PRESETS,
+  findMinigameViewEntry, loadMinigameViewPicks, saveMinigameViewPicks,
+  type MinigameLayoutShellId, type MinigameOpticalGradeId, type MinigameViewChoice, type MinigameViewPickStore,
 } from './minigameViewCatalog';
 import { MinigameLayoutShell, type LayoutShellTelemetry } from './MinigameLayoutShell';
 import { Minigame3DConceptStage, type CameraPresetId } from './Minigame3DConceptStage';
@@ -21,19 +14,12 @@ import { MinigameFeelMutatorController, isValidFeelMutator, type LiveFeelMutator
 import type { MinigameStateVector } from '../../../engine/minigames/types';
 import { MinigameProposalsBoard } from './MinigameProposalsBoard';
 import {
-  MinigameStudioPackCoordinator,
-  applyMinigameBoardPreset,
-  buildMinigameFeedbackSnapshot,
-  downloadMinigamePicksMarkdown,
+  MinigameStudioPackCoordinator, applyMinigameBoardPreset,
+  buildMinigameFeedbackSnapshot, downloadMinigamePicksMarkdown,
 } from './minigameStudioPackBar';
 import type { VisualThemePack, VisualThemePackId } from '../../visual/VisualThemePacks';
 import {
-  TOUR_STOPS,
-  VALID_CHOICES,
-  queryViewsDom,
-  renderConceptStageHtml,
-  renderViewBarHtml,
-  type ViewsDom,
+  TOUR_STOPS, VALID_CHOICES, queryViewsDom, renderConceptStageHtml, renderViewBarHtml, type ViewsDom,
 } from './minigameViewsMarkup';
 
 const VALID_SHELLS = new Set<string>(MINIGAME_LAYOUT_SHELLS.map((s) => s.id));
@@ -134,15 +120,18 @@ export class MinigameViewsController {
 
     this.dom = queryViewsDom(this.barEl, this.conceptStageEl);
     this.packCoord = new MinigameStudioPackCoordinator({
-      insertAfterEl: this.summaryEl,
-      feedbackBtn: this.dom.feedbackBtn,
-      packSelect: this.dom.packSelect,
+      insertAfterEl: this.summaryEl, feedbackBtn: this.dom.feedbackBtn, packSelect: this.dom.packSelect,
       getLiveSnapshot: () => buildMinigameFeedbackSnapshot({
         activeId: this.activeId, choice: this.choice, shell: this.shell,
         grade: this.grade, backdropMode: this.backdropMode, gameplayMode: this.gameplay.getMode(), warmth01: this.warmth01,
       }),
       onApplyPack: (pack, forceLaunch) => this.applyPackPreset(pack, forceLaunch),
       onSyncUrl: () => this.host.onSyncUrl(),
+      onSelectMinigame: (id) => { this.stopTour(); this.host.onLaunchInstrument(id); },
+      onSelectGrade: (g) => { if (this.choice !== 'b' && this.choice !== 'c') this.setChoice('b'); this.setOpticalGrade(g); },
+      onSelectShell: (s) => { if (this.choice !== 'a') this.setChoice('a'); this.setShell(s); },
+      onSelectBackdrop: (b) => { if (this.choice !== 'b' && this.choice !== 'c') this.setChoice('b'); this.backdropMode = b; this.stage3D?.setBackdrop(b); this.dom.backdropSelect.value = b; this.host.onSyncUrl(); },
+      onSelectGameplay: (m) => { this.gameplay.startMode(m); this.applyActiveMode(true); },
     }, params);
     this.bindEvents();
   }
