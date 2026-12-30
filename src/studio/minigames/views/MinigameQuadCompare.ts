@@ -211,7 +211,7 @@ export class MinigameQuadCompare {
     const entry = findMinigameViewEntry(minigameId);
     const shellSpec = MINIGAME_LAYOUT_SHELLS.find((s) => s.id === entry.choices[1].recommendedShell);
 
-    this.subEl.textContent = `${entry.code} · LIVE 4-UP MATRIX (SHARED 60 FPS WEBGL2 + 20 GPU LENSES)`;
+    this.subEl.textContent = `${entry.code} · LIVE 4-UP MATRIX (SHARED 60 FPS WEBGL2 + 24 GPU LENSES)`;
     this.titleEl.textContent = `${entry.title} — All Directions & GPU Lenses`;
     this.labelB.textContent = entry.choices[2].name;
     this.labelC.textContent = entry.choices[3].name;

@@ -774,7 +774,7 @@ export class VisualStudioApp {
         this.syncBrowserUrl();
       },
       setPrismFold: (mode: DreamPrismFoldMode) => {
-        if (mode < 0 || mode > 13 || !Number.isInteger(mode)) return;
+        if (mode < 0 || mode > 15 || !Number.isInteger(mode)) return;
         this.prismFold = mode;
         this.walkEngine?.setPrismFold(mode);
         this.renderControlsRail();
