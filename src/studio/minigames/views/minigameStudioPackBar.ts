@@ -24,10 +24,13 @@ import {
 import { RECOMMENDED_MIX_PICKS } from './MinigameProposalsBoard';
 
 export interface MinigamePackBarHost {
+  rootEl?: HTMLElement;
   insertAfterEl: HTMLElement;
   feedbackBtn: HTMLButtonElement;
   packSelect: HTMLSelectElement;
   getLiveSnapshot: () => LiveExperimentSnapshot;
+  getActiveChoice?: () => MinigameViewChoice;
+  onSelectChoice?: (choice: MinigameViewChoice) => void;
   onApplyPack: (pack: VisualThemePack, forceLaunch: boolean) => void;
   onSyncUrl: () => void;
   onSelectMinigame?: (id: string) => void;
@@ -89,6 +92,14 @@ const VERDICTS: ReadonlyArray<{ id: FeedbackVerdict; label: string }> = [
   { id: 'cut', label: '✕ Cut' },
 ];
 
+const CHOICE_SWITCH: ReadonlyArray<{ key: MinigameViewChoice; label: string }> = [
+  { key: '0', label: 'Original 2D' },
+  { key: 'a', label: 'Live Layout' },
+  { key: 'b', label: '3D View I' },
+  { key: 'c', label: '3D View II' },
+  { key: 'd', label: '2D Lab' },
+];
+
 const PACK_IDS = new Set<string>(VISUAL_THEME_PACKS.map((p) => p.id));
 
 export function isValidThemePackId(raw: string | null): raw is VisualThemePackId {
@@ -104,7 +115,7 @@ export function renderPackSelectOptionsHtml(): string {
 
 /**
  * Coordinates the unified Director Feedback Drawer (shared with ?visualstudio=1) and
- * the 8:01 PM Concept Variant Ribbon when reviewing a curated Game Variant's Minigame aspect.
+ * the Calm Single-Bar Guided Minigame Screening Dock when reviewing Step 8/9 of a Variant Pack.
  */
 export class MinigameStudioPackCoordinator {
   private readonly drawer: DirectorFeedbackDrawer;
@@ -113,6 +124,7 @@ export class MinigameStudioPackCoordinator {
   private readonly ribbonEl: HTMLElement;
   private activePackId: VisualThemePackId | null = null;
   private guidedMode = false;
+  private configureOpen = false;
 
   constructor(private readonly host: MinigamePackBarHost, params: URLSearchParams) {
     this.drawer = new DirectorFeedbackDrawer({
@@ -141,7 +153,7 @@ export class MinigameStudioPackCoordinator {
     this.ribbonEl = document.createElement('section');
     this.ribbonEl.className = 'mgs-pack-ribbon';
     this.ribbonEl.hidden = true;
-    this.host.insertAfterEl.insertAdjacentElement('afterend', this.ribbonEl);
+    document.body.appendChild(this.ribbonEl);
 
     this.host.feedbackBtn.onclick = () => this.drawer.toggle();
     this.host.packSelect.onchange = () => {
@@ -163,7 +175,10 @@ export class MinigameStudioPackCoordinator {
   getActivePackId(): VisualThemePackId | null { return this.activePackId; }
   isGuidedMode(): boolean { return this.guidedMode; }
   openFeedbackDrawer(): void { this.drawer.show(); }
-  refreshFeedbackSnapshot(): void { if (this.drawer.isOpen()) this.drawer.refreshSnapshot(); }
+  refreshFeedbackSnapshot(): void {
+    if (this.drawer.isOpen()) this.drawer.refreshSnapshot();
+    if (this.guidedMode && this.activePackId) this.renderRibbon();
+  }
 
   applyInitialPackIfPresent(): boolean {
     if (!this.activePackId) return false;
@@ -183,7 +198,9 @@ export class MinigameStudioPackCoordinator {
   clearPack(sync = true): void {
     this.activePackId = null;
     this.guidedMode = false;
+    this.configureOpen = false;
     this.host.packSelect.value = '';
+    this.syncCleanClass();
     this.ribbonEl.hidden = true;
     if (sync) this.host.onSyncUrl();
   }
@@ -195,37 +212,73 @@ export class MinigameStudioPackCoordinator {
     else url.searchParams.delete('guided');
   }
 
+  private syncCleanClass(): void {
+    const clean = Boolean(this.guidedMode && this.activePackId);
+    const target = this.host.rootEl?.querySelector<HTMLElement>('#mgs-root') ?? this.host.rootEl;
+    target?.classList.toggle('is-guided-clean', clean);
+    target?.classList.toggle('is-guided-config-open', clean && this.configureOpen);
+  }
+
   private renderRibbon(): void {
-    if (!this.activePackId) { this.ribbonEl.hidden = true; return; }
+    this.syncCleanClass();
+    if (!this.activePackId || !this.guidedMode) { this.ribbonEl.hidden = true; return; }
     const pack = findVisualThemePack(this.activePackId);
     const saved = loadDirectorLedger().aspectNotes[`${pack.id}::minigames`];
-    const backHref = `?visualstudio=1&guided=1&pack=${pack.id}&step=8`;
+    const activeChoice = this.host.getActiveChoice?.() ?? pack.minigamePack.choice;
+    const prevHref = `?visualstudio=1&guided=1&pack=${pack.id}&step=6`;
+    const nextHref = `?visualstudio=1&guided=1&pack=${pack.id}&step=8`;
 
+    this.ribbonEl.className = 'df-guided-bar mgs-guided-dock';
     this.ribbonEl.hidden = false;
     this.ribbonEl.innerHTML = `
-      <div class="mgs-pack-ribbon-left">
-        <span class="mgs-pack-badge" style="border-color:${pack.swatch[0]};color:${pack.swatch[0]}">${pack.badge}</span>
-        <div>
-          <strong>${pack.name} · Step 8/9: Minigame Views, Layout &amp; Gameplay</strong>
-          <span>${pack.minigamePack.summary}</span>
+      <div class="df-guided-row df-guided-top">
+        <div class="df-guided-nav">
+          <a class="df-btn" href="${prevHref}" title="Back to Mirror Pilgrimage (Step 7)">← Back (Step 7)</a>
+          <div class="df-guided-picker" role="group" aria-label="Switch minigame view style">
+            ${CHOICE_SWITCH.map(
+              (c) => `<button type="button" class="df-btn" data-mp-choice="${c.key}" aria-pressed="${activeChoice === c.key}">${c.label}</button>`
+            ).join('')}
+          </div>
+          <a class="df-btn is-gold" href="${nextHref}" title="Continue to Cryo Hibernation Coda (Step 9)">Next: Cryo Coda (Step 9) →</a>
+        </div>
+        <div class="df-guided-utils">
+          <button type="button" class="df-btn ${this.configureOpen ? 'is-gold' : ''}" data-mp-cfg aria-pressed="${this.configureOpen}" title="Show lenses, layout shells, backdrops &amp; sliders">${this.configureOpen ? '▾ Hide Config' : '⚙ Configure'}</button>
+          <button type="button" class="df-btn is-primary" data-mp-export>📋 Export</button>
+          <button type="button" class="df-btn" data-mp-close title="Exit Guided Walkthrough to Full Minigame Studio">Exit</button>
         </div>
       </div>
-      <div class="mgs-pack-ribbon-right">
-        <div class="mgs-pack-verdicts" role="group" aria-label="Minigame aspect verdict">
-          ${VERDICTS.map(
-            (v) => `<button type="button" class="df-btn" data-mp-v="${v.id}" aria-pressed="${saved?.verdict === v.id}">${v.label}</button>`
-          ).join('')}
+      <div class="df-guided-target-bar">
+        <span class="df-guided-target-label">GIVING FEEDBACK ON</span>
+        <strong class="df-guided-target-name">${pack.badge} ${pack.name} · Step 8/9: Minigame Style &amp; Layout</strong>
+        <span class="df-guided-prompt">${escapeHtml(pack.minigamePack.summary)}</span>
+      </div>
+      <div class="df-guided-row df-guided-bottom">
+        <div class="df-guided-feedback">
+          <div class="df-verdicts" role="group" aria-label="Rate minigame style">
+            ${VERDICTS.map(
+              (v) => `<button type="button" class="df-btn" data-mp-v="${v.id}" data-v="${v.id}" aria-pressed="${saved?.verdict === v.id}">${v.label}</button>`
+            ).join('')}
+          </div>
+          <input type="text" class="df-guided-input" data-mp-note value="${escapeAttr(saved?.note ?? '')}" placeholder="Your feedback on ${pack.badge} Minigame Style &amp; Layout (auto-saved)…" />
         </div>
-        <input type="text" class="df-guided-input mgs-pack-note" data-mp-note value="${escapeAttr(saved?.note ?? '')}" placeholder="Aspect note for ${pack.badge} Minigames (auto-saved)..." />
-        <a class="df-btn is-primary" href="${backHref}" title="Return to Visual Studio Guided Tour Step 9 (Cryo Coda)">← Next: Cryo Coda (Step 9)</a>
-        <button type="button" class="df-btn" data-mp-close title="Dismiss Variant Pack ribbon">✕</button>
       </div>
     `;
 
+    this.ribbonEl.querySelectorAll<HTMLButtonElement>('[data-mp-choice]').forEach((btn) => {
+      btn.onclick = () => {
+        this.host.onSelectChoice?.(btn.dataset.mpChoice as MinigameViewChoice);
+        this.renderRibbon();
+      };
+    });
+    this.ribbonEl.querySelector<HTMLButtonElement>('[data-mp-cfg]')!.onclick = () => {
+      this.configureOpen = !this.configureOpen;
+      this.renderRibbon();
+    };
+    this.ribbonEl.querySelector<HTMLButtonElement>('[data-mp-export]')!.onclick = () => this.drawer.show();
     this.ribbonEl.querySelectorAll<HTMLButtonElement>('[data-mp-v]').forEach((btn) => {
       btn.onclick = () => {
         const v = btn.dataset.mpV as FeedbackVerdict;
-        upsertAspectFeedback(pack.id, 'minigames', 'Minigame Views, Layout & Gameplay', {
+        upsertAspectFeedback(pack.id, 'minigames', 'Minigame Style & Layout', {
           verdict: v,
           deepLink: window.location.href,
         });
@@ -235,7 +288,7 @@ export class MinigameStudioPackCoordinator {
     });
     const noteEl = this.ribbonEl.querySelector<HTMLInputElement>('[data-mp-note]')!;
     noteEl.oninput = () => {
-      upsertAspectFeedback(pack.id, 'minigames', 'Minigame Views, Layout & Gameplay', {
+      upsertAspectFeedback(pack.id, 'minigames', 'Minigame Style & Layout', {
         note: noteEl.value,
         deepLink: window.location.href,
       });
@@ -245,6 +298,8 @@ export class MinigameStudioPackCoordinator {
   }
 
   dispose(): void {
+    const target = this.host.rootEl?.querySelector<HTMLElement>('#mgs-root') ?? this.host.rootEl;
+    target?.classList.remove('is-guided-clean', 'is-guided-config-open');
     this.drawer.dispose();
     this.quickFinder.dispose();
     this.findBtn.remove();
@@ -254,4 +309,8 @@ export class MinigameStudioPackCoordinator {
 
 function escapeAttr(s: string): string {
   return s.replace(/[&"<>]/g, (c) => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' }[c]!));
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
 }

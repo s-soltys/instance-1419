@@ -120,11 +120,13 @@ export class MinigameViewsController {
 
     this.dom = queryViewsDom(this.barEl, this.conceptStageEl);
     this.packCoord = new MinigameStudioPackCoordinator({
-      insertAfterEl: this.summaryEl, feedbackBtn: this.dom.feedbackBtn, packSelect: this.dom.packSelect,
+      rootEl: host.root, insertAfterEl: this.summaryEl, feedbackBtn: this.dom.feedbackBtn, packSelect: this.dom.packSelect,
       getLiveSnapshot: () => buildMinigameFeedbackSnapshot({
         activeId: this.activeId, choice: this.choice, shell: this.shell,
         grade: this.grade, backdropMode: this.backdropMode, gameplayMode: this.gameplay.getMode(), warmth01: this.warmth01,
       }),
+      getActiveChoice: () => this.choice,
+      onSelectChoice: (c) => { this.stopTour(); this.setChoice(c); },
       onApplyPack: (pack, forceLaunch) => this.applyPackPreset(pack, forceLaunch),
       onSyncUrl: () => this.host.onSyncUrl(),
       onSelectMinigame: (id) => { this.stopTour(); this.host.onLaunchInstrument(id); },

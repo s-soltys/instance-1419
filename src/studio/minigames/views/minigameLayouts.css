@@ -984,6 +984,34 @@
   filter: saturate(1.42) brightness(1.12) drop-shadow(0 0 24px rgba(178, 122, 255, 0.45));
 }
 
+/* ==================== CLEAN SINGLE-DOCK GUIDED MODE IN MINIGAME STUDIO ==================== */
+
+.mgs-root.is-guided-clean .mgs-rail,
+.mgs-root.is-guided-clean .mgs-toolbar,
+.mgs-root.is-guided-clean .mgs-view-bar,
+.mgs-root.is-guided-clean .mgs-view-summary-strip,
+.mgs-root.is-guided-clean .mgs-statusbar,
+.mgs-root.is-guided-clean .mgs-concept-controls {
+  display: none !important;
+}
+
+.mgs-root.is-guided-clean {
+  grid-template-columns: 1fr !important;
+}
+
+.mgs-root.is-guided-clean .mgs-viewport-wrap {
+  padding-bottom: 148px;
+}
+
+.mgs-root.is-guided-clean.is-guided-config-open .mgs-view-bar {
+  display: flex !important;
+}
+
+.mgs-root.is-guided-clean.is-guided-config-open .mgs-concept-controls {
+  display: flex !important;
+  bottom: 12px !important;
+}
+
 /* ==================== 8:01 PM GUIDED CONCEPT VARIANT RIBBON ==================== */
 
 .mgs-pack-ribbon {

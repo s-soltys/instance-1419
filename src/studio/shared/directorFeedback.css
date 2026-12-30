@@ -208,66 +208,144 @@
   border-top: 1px solid rgba(239, 189, 124, 0.24);
 }
 
-/* ==================== GUIDED 8:01 STEP-BY-STEP CONCEPT BAR (BOTTOM CINEMA DOCK) ==================== */
+/* ==================== GUIDED STEP-BY-STEP SCREENING BAR (SINGLE BOTTOM DOCK) ==================== */
 
 .df-guided-bar {
   position: fixed;
-  bottom: 12px;
+  bottom: 14px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(1220px, calc(100vw - 24px));
+  width: min(1260px, calc(100vw - 28px));
   z-index: 9200;
-  padding: 7px 10px;
-  background: rgba(7, 12, 22, 0.90);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(239, 189, 124, 0.48);
-  border-radius: 6px;
-  box-shadow: 0 18px 54px rgba(0, 0, 0, 0.72);
+  padding: 10px 14px;
+  background: rgba(7, 11, 20, 0.92);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(239, 189, 124, 0.42);
+  border-radius: 8px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.78);
   color: #edf4fc;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
 }
 
 .df-guided-bar .df-btn {
-  padding: 4px 7px;
-  font-size: 9.8px;
+  padding: 5px 10px;
+  font-size: 11px;
+  white-space: nowrap;
 }
 
-.df-step-dots {
-  display: inline-flex;
+.df-guided-bar .df-btn:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+
+.df-btn.is-gold {
+  background: rgba(239, 189, 124, 0.24);
+  border-color: #efbd7c;
+  color: #fff8ea;
+  font-weight: 600;
+}
+
+.df-btn.is-gold:hover {
+  background: rgba(239, 189, 124, 0.36);
+}
+
+.df-guided-nav,
+.df-guided-utils,
+.df-guided-picker,
+.df-guided-feedback {
+  display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.df-guided-feedback {
+  flex: 1;
+  min-width: 340px;
+}
+
+.df-guided-sep {
+  width: 1px;
+  height: 18px;
+  background: rgba(182, 218, 254, 0.18);
+  margin: 0 2px;
+}
+
+.df-guided-select {
+  height: 29px;
+  padding: 0 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(182, 218, 254, 0.28);
+  background: rgba(4, 8, 16, 0.94);
+  color: #fff6e6;
+  font: 500 11.5px/1 system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+}
+
+.df-guided-select.is-concept {
+  border-color: rgba(239, 189, 124, 0.56);
+  color: #ffdfb0;
+  font-weight: 600;
+}
+
+.df-guided-select:focus {
+  outline: none;
+  border-color: #efbd7c;
+}
+
+.df-guided-progress {
+  font: 500 10.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #8eb4d4;
   padding: 0 4px;
 }
 
-.df-step-dot {
-  width: 9px;
-  height: 9px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid rgba(182, 218, 254, 0.42);
-  background: rgba(182, 218, 254, 0.14);
-  cursor: pointer;
-  transition: transform 0.14s, background 0.14s, border-color 0.14s;
+.df-guided-target-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  background: rgba(239, 189, 124, 0.08);
+  border: 1px solid rgba(239, 189, 124, 0.24);
+  border-left: 3px solid #efbd7c;
+  border-radius: 4px;
 }
 
-.df-step-dot.is-cur {
-  transform: scale(1.38);
-  border-color: #fff6e6;
-  background: #f6cb86;
+.df-guided-target-label {
+  font: 700 9.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.14em;
+  color: #efbd7c;
 }
 
-.df-step-dot.is-love { background: #f6cb86; border-color: #f6cb86; }
-.df-step-dot.is-keep { background: #8be9c0; border-color: #8be9c0; }
-.df-step-dot.is-tweak { background: #7ec8f8; border-color: #7ec8f8; }
-.df-step-dot.is-cut { background: #ff7280; border-color: #ff7280; }
+.df-guided-target-name {
+  font: 600 12px/1.25 system-ui, -apple-system, sans-serif;
+  color: #fff8ea;
+}
+
+.df-guided-config-pill {
+  font: 500 10.5px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #8be9c0;
+  padding: 2px 7px;
+  background: rgba(139, 233, 192, 0.10);
+  border: 1px solid rgba(139, 233, 192, 0.30);
+  border-radius: 3px;
+}
+
+.df-guided-config-pill[hidden] {
+  display: none !important;
+}
+
+.df-guided-bottom {
+  padding-top: 2px;
+}
 
 .df-guided-extras {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding-top: 4px;
+  padding-top: 6px;
   border-top: 1px solid rgba(182, 218, 254, 0.14);
 }
 
@@ -283,25 +361,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.df-guided-concepts {
-  display: flex;
-  gap: 4px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .df-guided-input {
   flex: 1;
-  min-width: 220px;
-  padding: 5px 9px;
-  background: rgba(3, 6, 12, 0.9);
+  min-width: 190px;
+  padding: 6px 10px;
+  background: rgba(3, 6, 12, 0.92);
   border: 1px solid rgba(182, 218, 254, 0.24);
-  border-radius: 3px;
+  border-radius: 4px;
   color: #fff6e6;
-  font: 400 12px/1.35 system-ui, sans-serif;
+  font: 400 12.5px/1.35 system-ui, sans-serif;
 }
 
 .df-guided-input:focus {
@@ -310,32 +382,28 @@
 }
 
 .df-guided-prompt {
-  font: 400 12px/1.4 Georgia, serif;
-  color: #d6e4f2;
+  font: 400 12.5px/1.4 system-ui, -apple-system, sans-serif;
+  color: #c8daec;
+  max-width: 470px;
 }
 
 @media (max-height: 460px) {
   .df-guided-bar {
     bottom: 6px;
     width: calc(100vw - 14px);
-    padding: 4px 8px;
-    gap: 3px;
+    padding: 5px 8px;
+    gap: 4px;
   }
-  .df-guided-concepts {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    max-width: 100%;
-    padding-bottom: 2px;
-    scrollbar-width: none;
-  }
-  .df-guided-concepts > * {
-    flex: 0 0 auto;
-  }
-  .df-guided-prompt {
+  .df-guided-prompt,
+  .df-guided-progress {
     display: none;
   }
   .df-guided-bar .df-btn {
     padding: 3px 6px;
-    font-size: 9px;
+    font-size: 9.5px;
+  }
+  .df-guided-select {
+    height: 24px;
+    font-size: 10px;
   }
 }

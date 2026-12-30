@@ -1,0 +1,249 @@
+/* ==================== LIVE IN-GAME PLAY & TUNE OVERLAY (?tune=1) ==================== */
+
+.lt-live-cosmic-host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#boot-screen .title-overlay,
+#boot-screen .prologue-convo-ribbon,
+#boot-screen .prologue-breath-panel {
+  position: relative;
+  z-index: 4;
+}
+
+.lt-live-overlay-host {
+  position: fixed;
+  inset: 0;
+  z-index: 38;
+  pointer-events: none;
+}
+
+.lt-live-walk-host {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+}
+
+/* Subtle live dialogue ribbon accents when tuned during gameplay */
+[data-lt-ribbon='dune'] {
+  border-color: rgba(232, 150, 66, 0.52) !important;
+  box-shadow: inset 2px 0 0 rgba(232, 150, 66, 0.78), 0 18px 48px rgba(18, 8, 2, 0.62) !important;
+}
+
+[data-lt-ribbon='mercury'] {
+  border-color: rgba(192, 224, 252, 0.48) !important;
+  box-shadow: inset 2px 0 0 rgba(212, 236, 255, 0.78), 0 18px 48px rgba(0, 8, 20, 0.62) !important;
+}
+
+[data-lt-ribbon='foil'] {
+  border-color: rgba(128, 198, 255, 0.52) !important;
+  box-shadow: inset 2px 0 0 rgba(154, 114, 255, 0.82), 0 0 28px rgba(72, 216, 240, 0.16) !important;
+}
+
+[data-lt-ribbon='nacre'] {
+  border-color: rgba(114, 232, 206, 0.48) !important;
+  box-shadow: inset 2px 0 0 rgba(114, 232, 206, 0.72), 0 18px 48px rgba(4, 14, 22, 0.62) !important;
+}
+
+[data-lt-ribbon='palomar'] {
+  border-color: rgba(126, 186, 242, 0.42) !important;
+  background: rgba(5, 13, 28, 0.90) !important;
+  box-shadow: inset 2px 0 0 rgba(142, 208, 255, 0.68) !important;
+}
+
+/* Whisper-quiet top-center trigger pill (sits cleanly in the empty center gap of every game screen) */
+.lt-pill {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9960;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(239, 189, 124, 0.55);
+  background: rgba(7, 11, 20, 0.88);
+  backdrop-filter: blur(14px);
+  color: #fff6e6;
+  font: 600 11.5px/1 system-ui, -apple-system, sans-serif;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+  transition: border-color 0.16s, background 0.16s, transform 0.16s;
+}
+
+.lt-pill:hover {
+  background: rgba(18, 26, 42, 0.96);
+  border-color: #f6cb86;
+  transform: translateX(-50%) translateY(-1px);
+}
+
+.lt-pill-badge {
+  font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #8be9c0;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(139, 233, 192, 0.12);
+  border: 1px solid rgba(139, 233, 192, 0.34);
+}
+
+/* Calm left-side slide-out panel (keeps right-side game dialogue completely unobstructed) */
+.lt-panel {
+  position: fixed;
+  left: 14px;
+  top: 52px;
+  width: min(376px, calc(100vw - 28px));
+  max-height: calc(100vh - 68px);
+  z-index: 9970;
+  display: flex;
+  flex-direction: column;
+  background: rgba(7, 11, 20, 0.95);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(239, 189, 124, 0.44);
+  border-radius: 8px;
+  box-shadow: 0 22px 68px rgba(0, 0, 0, 0.80);
+  color: #edf4fc;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  overflow: hidden;
+}
+
+.lt-panel[hidden] {
+  display: none !important;
+}
+
+.lt-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  background: linear-gradient(180deg, rgba(20, 29, 46, 0.96), rgba(9, 15, 26, 0.96));
+  border-bottom: 1px solid rgba(239, 189, 124, 0.24);
+}
+
+.lt-head-eyebrow {
+  font: 700 9.5px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.16em;
+  color: #efbd7c;
+  text-transform: uppercase;
+}
+
+.lt-head-title {
+  margin: 3px 0 2px;
+  font: 400 17px/1.2 Georgia, 'Iowan Old Style', serif;
+  color: #fff8ea;
+}
+
+.lt-head-sub {
+  font: 500 10.5px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #8eb4d4;
+}
+
+.lt-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lt-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lt-group-title {
+  font: 700 10px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.14em;
+  color: #efbd7c;
+  text-transform: uppercase;
+}
+
+.lt-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.lt-field span {
+  font: 500 11px/1.2 system-ui, -apple-system, sans-serif;
+  color: #b7cde2;
+}
+
+.lt-select {
+  width: 100%;
+  height: 31px;
+  padding: 0 9px;
+  border-radius: 4px;
+  border: 1px solid rgba(182, 218, 254, 0.26);
+  background: rgba(3, 7, 14, 0.94);
+  color: #fff6e6;
+  font: 500 12px/1 system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+}
+
+.lt-select:focus {
+  outline: none;
+  border-color: #efbd7c;
+}
+
+.lt-divider {
+  height: 1px;
+  background: rgba(182, 218, 254, 0.14);
+}
+
+.lt-feedback-box {
+  padding: 10px;
+  border-radius: 6px;
+  background: rgba(239, 189, 124, 0.07);
+  border: 1px solid rgba(239, 189, 124, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lt-saved-hint {
+  font: 500 10px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #8be9c0;
+}
+
+.lt-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: rgba(5, 9, 17, 0.96);
+  border-top: 1px solid rgba(239, 189, 124, 0.24);
+}
+
+.lt-foot-links {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.lt-cloud-return {
+  position: fixed;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9380;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(239, 189, 124, 0.56);
+  background: rgba(7, 11, 20, 0.90);
+  color: #fff6e6;
+  font: 600 11.5px/1 system-ui, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+}

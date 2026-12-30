@@ -177,6 +177,7 @@ export class VisualStudioApp {
   private cryoDrift!: CryoDriftLab;
   private quickFinder!: StudioQuickFinder;
   private guidedControlsOpen = false;
+  private labsMenuOpen = false;
   private feedbackCount = 0;
   private readonly onKeyDownBound = (e: KeyboardEvent) => this.handleKeyDown(e);
   private readonly onSplitMoveBound = (e: PointerEvent) => this.handleSplitMove(e);
@@ -380,8 +381,10 @@ export class VisualStudioApp {
     this.guidedTour = new GuidedConceptTourBar(buildGuidedConceptDecks(), {
       onApplyStep: (conceptId, aspectId) => this.applyThemePackStep(conceptId as VisualThemePackId, aspectId),
       getCurrentDeepLink: () => { this.syncBrowserUrl(); return window.location.href; },
+      getCurrentConfigLabel: () => this.getGuidedConfigLabel(),
       onFeedbackUpdated: () => this.feedbackDrawer.notifyCount(),
       onOpenExportDrawer: () => this.feedbackDrawer.show(),
+      onOpenOverview: () => this.variantsModal.show(),
       onToggleControls: () => {
         this.guidedControlsOpen = !this.guidedControlsOpen;
         this.renderChrome();
@@ -1327,8 +1330,9 @@ export class VisualStudioApp {
     this.root.classList.toggle('has-right-ribbon', hasRightRibbon);
     this.ambience.setMood(spec.supportsWalk || this.stageId === 'dialogue_dream', this.humanityPct);
 
-    this.walkHintEl.classList.toggle('is-hidden', !is3DWalkActive || this.hudHidden);
-    this.touchWalkBtn.classList.toggle('is-hidden', !is3DWalkActive || this.hudHidden);
+    const guidedOpen = Boolean(this.guidedTour?.isOpen());
+    this.walkHintEl.classList.toggle('is-hidden', !is3DWalkActive || this.hudHidden || guidedOpen);
+    this.touchWalkBtn.classList.toggle('is-hidden', !is3DWalkActive || this.hudHidden || guidedOpen);
     this.updateSplitHandleUi(is3DWalkActive);
     this.updateQuadOverlayUi(is3DWalkActive);
     this.syncBrowserUrl();
@@ -1549,28 +1553,43 @@ export class VisualStudioApp {
     const hasNote = Boolean(rec?.notes?.[this.variant]?.trim());
 
     const seqPlaying = Boolean(this.dreamSequences?.isPlaying());
+    const guidedOpen = Boolean(this.guidedTour?.isOpen());
     const hideSideChrome =
       this.hudHidden ||
       seqPlaying ||
       this.quadMatrixOn ||
       Boolean(this.shiftArcModal?.isOpen()) ||
       Boolean(this.variantDuel?.isOpen()) ||
-      (Boolean(this.guidedTour?.isOpen()) && !this.guidedControlsOpen);
-    this.dockEl.classList.toggle('is-hidden', this.hudHidden || seqPlaying);
-    this.restoreHudBtn.classList.toggle('is-visible', this.hudHidden && !seqPlaying);
-    this.infoCardEl.classList.toggle('is-hidden', hideSideChrome);
+      (guidedOpen && !this.guidedControlsOpen);
+    // In Guided Walkthrough, hide the competing top dock, info card & walk hints so ONLY the single Screening Bar is visible.
+    this.root.classList.toggle('is-guided-mode', guidedOpen);
+    this.root.classList.toggle('is-guided-configuring', guidedOpen && this.guidedControlsOpen);
+    this.dockEl.classList.toggle('is-hidden', this.hudHidden || seqPlaying || guidedOpen);
+    this.restoreHudBtn.classList.toggle('is-visible', this.hudHidden && !seqPlaying && !guidedOpen);
+    this.infoCardEl.classList.toggle('is-hidden', hideSideChrome || guidedOpen);
     this.controlsRailEl.classList.toggle('is-hidden', hideSideChrome);
+    const is3DWalkNow = spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0');
+    this.walkHintEl.classList.toggle('is-hidden', !is3DWalkNow || this.hudHidden || guidedOpen);
+    this.touchWalkBtn.classList.toggle('is-hidden', !is3DWalkNow || this.hudHidden || guidedOpen);
+    this.guidedTour?.refresh();
+
+    const anyLabActive =
+      this.cinemaTourOn ||
+      this.ambience.isEnabled() ||
+      Boolean(this.audioLab?.isOpen() || this.audioLab?.isPlaying()) ||
+      Boolean(this.variantDuel?.isOpen()) ||
+      Boolean(this.shiftArcModal?.isOpen()) ||
+      Boolean(this.dreamSequences?.isMenuOpen() || this.dreamSequences?.isPlaying()) ||
+      Boolean(this.transitionLab?.isMenuOpen() || this.transitionLab?.isPlaying());
 
     this.dockEl.innerHTML = `
       <button class="vs-dock-btn" data-act="board" type="button" title="All stages & export (V)">STAGES (${String(spec.index).padStart(2, '0')}/${STUDIO_STAGES.length})</button>
-      <button class="vs-dock-btn is-opus-btn" data-act="opus" type="button" title="Jump to Curated Highlights & 12 Trippy Lab Recipes">★ SHOWCASE</button>
-      <button class="vs-dock-btn is-opus-btn ${this.cinemaTourOn ? 'is-active' : ''}" data-act="cinema-tour" type="button" title="Launch live real-time WebGL2 Cinema Tour across 8 curated highlights (E)">🎬 TOUR</button>
       <button class="vs-dock-btn is-icon" data-act="prev-stage" type="button" title="Previous stage">‹</button>
       <span class="vs-dock-stage-title">${spec.title}</span>
       <button class="vs-dock-btn is-icon" data-act="next-stage" type="button" title="Next stage">›</button>
       <span class="vs-dock-sep"></span>
       <div class="vs-variant-pills">
-        ${spec.variants.length > 10
+        ${spec.variants.length > 8
           ? `<button class="vs-dock-btn is-icon" data-act="prev-variant" type="button" title="Previous variant">‹</button>
              <select class="vs-variant-select" data-variant-select aria-label="Select stage variant (${spec.variants.length} options)">
                ${spec.variants
@@ -1589,24 +1608,18 @@ export class VisualStudioApp {
               .join('')}
       </div>
       <span class="vs-dock-sep"></span>
-      <button class="vs-dock-btn ${isPicked ? 'is-picked is-active' : ''}" data-act="pick" type="button" title="Star / Pick variant (P)">${isPicked ? '★ PICKED' : '☆ PICK'}</button>
-      <button class="vs-dock-btn ${hasNote ? 'is-active' : ''}" data-act="note" type="button" title="Write note on this look (N)">${hasNote ? '✎ NOTE' : 'NOTE'}</button>
-      <button class="vs-dock-btn is-icon ${this.linkCopiedText ? 'is-active' : ''}" data-act="copy-link" type="button" title="Copy shareable deep-link to this exact scene & filter">${this.linkCopiedText || 'LINK'}</button>
-      <button class="vs-dock-btn is-icon" data-act="snap" type="button" title="Download a full-res PNG snapshot of the live WebGL frame">SNAP</button>
-      <button class="vs-dock-btn is-icon ${this.ambience.isEnabled() ? 'is-active' : ''}" data-act="sound" type="button" title="Toggle ambient D-Lydian space-dream drone">${this.ambience.isEnabled() ? '♪ ON' : '♪'}</button>
-      <button class="vs-dock-btn ${this.audioLab?.isOpen() || this.audioLab?.isPlaying() ? 'is-active' : ''}" data-act="audio-lab" type="button" title="Audition 7 procedural Web Audio soundscapes &amp; 8 tactile game cues">♫ SOUND</button>
-      <button class="vs-dock-btn" data-act="quick-finder" type="button" title="Spotlight Quick Explorer across all variants, worlds, shaders, phenomena, lenses &amp; sequences (⌘K / Ctrl+K)">🔍 FIND</button>
-      <button class="vs-dock-btn is-opus-btn" data-act="variants-overview" type="button" title="Compare all Curated Full-Game Variants side-by-side">◈ VARIANTS</button>
-      <button class="vs-dock-btn is-opus-btn ${this.variantDuel?.isOpen() ? 'is-active' : ''}" data-act="variant-duel" type="button" title="Live A/B Full-Game Variant Duel — flip [Space] &amp; log winners directly to Feedback">⚔ DUEL</button>
-      <button class="vs-dock-btn is-opus-btn" data-act="hybrid-mixer" type="button" title="Cherry-pick &amp; combine elements across all variants into a custom hybrid blueprint">⚗ MIX</button>
-      <button class="vs-dock-btn ${this.shiftArcModal?.isOpen() ? 'is-active' : ''}" data-act="shift-arc" type="button" title="Audition the 2-hour Permanent Pruning Warmth Arc (90% → 72% → 54% → 36% → 18%) live">⧖ ARC</button>
-      <button class="vs-dock-btn is-opus-btn ${this.dreamSequences?.isMenuOpen() || this.dreamSequences?.isPlaying() ? 'is-active' : ''}" data-act="dream-sequences" type="button" title="Watch 10 choreographed real-time 3D Dream Sequences with robed silhouettes &amp; live pruning">🎞️ SEQUENCES</button>
-      <button class="vs-dock-btn ${this.transitionLab?.isMenuOpen() || this.transitionLab?.isPlaying() ? 'is-active' : ''}" data-act="transitions" type="button" title="Audition 6 live animated game-loop screen transitions">✦ SEAMS</button>
-      <button class="vs-dock-btn is-opus-btn ${this.guidedTour?.isOpen() ? 'is-active' : ''}" data-act="guided-review" type="button" title="Step-by-step review of all 12 Curated Game Variants across every aspect">✦ GUIDED</button>
-      <button class="vs-dock-btn ${this.feedbackCount > 0 ? 'is-picked' : ''}" data-act="feedback-drawer" type="button" title="Log freeform feedback on the exact current state &amp; export full review (Shift+F)">📝 FEEDBACK (${this.feedbackCount})</button>
-      <a class="vs-dock-btn" href="?minigamestudio=1" style="text-decoration:none" title="Open Minigame Views &amp; Layouts Studio (21 × 5 proposals)">MINIGAMES ↗</a>
+      <button class="vs-dock-btn ${isPicked ? 'is-picked is-active' : ''}" data-act="pick" type="button" title="Star / Bookmark this look (P)">${isPicked ? '★' : '☆'}</button>
+      <button class="vs-dock-btn is-opus-btn" data-act="variants-overview" type="button" title="Compare all 12 Curated Full-Game Variants side-by-side">◈ VARIANTS</button>
+      <button class="vs-dock-btn is-opus-btn ${guidedOpen ? 'is-active' : ''}" data-act="guided-review" type="button" title="Calm single-bar Guided Walkthrough across V1–V12">✦ GUIDED</button>
+      <button class="vs-dock-btn" data-act="quick-finder" type="button" title="Instant Spotlight Search across all 359 visuals (⌘K / Ctrl+K)">🔍 FIND</button>
+      <button class="vs-dock-btn ${this.labsMenuOpen || anyLabActive ? 'is-active' : ''}" data-act="toggle-labs" type="button" aria-expanded="${this.labsMenuOpen}" title="Open creative labs: Duel, Mixer, Sequences, Transitions, Warmth Arc, Audio &amp; Snapshots">⚗ LABS ▾</button>
+      <button class="vs-dock-btn ${this.feedbackCount > 0 ? 'is-picked' : ''}" data-act="feedback-drawer" type="button" title="Give feedback on this exact screen &amp; export review (Shift+F)">📝 FEEDBACK (${this.feedbackCount})</button>
+      <a class="vs-dock-btn is-opus-btn" href="?tune=1" style="text-decoration:none" title="Play the real game and tune each section live as you play!">▶ PLAY &amp; TUNE</a>
+      <a class="vs-dock-btn" href="?minigamestudio=1" style="text-decoration:none" title="Open Minigame Views &amp; Layouts Studio">MINIGAMES ↗</a>
       <button class="vs-dock-btn is-icon" data-act="hide" type="button" title="Hide Studio UI (H)">HIDE</button>
     `;
+
+    this.renderLabsPopover(hasNote);
 
     this.dockEl.querySelectorAll<HTMLButtonElement>('[data-variant]').forEach((btn) => {
       btn.addEventListener('click', () => this.setVariant(btn.dataset.variant as VariantKey));
@@ -1626,31 +1639,16 @@ export class VisualStudioApp {
       if (next) this.setVariant(next.key);
     });
     this.dockEl.querySelector('[data-act="board"]')?.addEventListener('click', () => this.openModal('board'));
-    this.dockEl.querySelector('[data-act="opus"]')?.addEventListener('click', () => this.openModal('board'));
-    this.dockEl.querySelector('[data-act="cinema-tour"]')?.addEventListener('click', () => this.setCinemaTour(!this.cinemaTourOn));
     this.dockEl.querySelector('[data-act="prev-stage"]')?.addEventListener('click', () => this.stepStage(-1));
     this.dockEl.querySelector('[data-act="next-stage"]')?.addEventListener('click', () => this.stepStage(1));
     this.dockEl.querySelector('[data-act="pick"]')?.addEventListener('click', () => this.togglePick());
-    this.dockEl.querySelector('[data-act="note"]')?.addEventListener('click', () => this.openModal('note'));
-    this.dockEl.querySelector('[data-act="copy-link"]')?.addEventListener('click', () => this.copyDeepLink());
-    this.dockEl.querySelector('[data-act="snap"]')?.addEventListener('click', () => this.downloadSnapshot());
-    this.dockEl.querySelector('[data-act="sound"]')?.addEventListener('click', () => {
-      this.ambience.toggle();
-      this.ambience.setMood(spec.supportsWalk || this.stageId === 'dialogue_dream', this.humanityPct);
-      this.renderChrome();
-    });
-    this.dockEl.querySelector('[data-act="audio-lab"]')?.addEventListener('click', () => this.audioLab.toggle());
-    this.dockEl.querySelector('[data-act="quick-finder"]')?.addEventListener('click', () => this.quickFinder.toggle());
-    this.dockEl.querySelector('[data-act="variants-overview"]')?.addEventListener('click', () => this.variantsModal.toggle());
-    this.dockEl.querySelector('[data-act="variant-duel"]')?.addEventListener('click', () => this.variantDuel.toggle());
-    this.dockEl.querySelector('[data-act="hybrid-mixer"]')?.addEventListener('click', () => this.hybridMixer.toggle());
-    this.dockEl.querySelector('[data-act="shift-arc"]')?.addEventListener('click', () => this.shiftArcModal.toggle());
-    this.dockEl.querySelector('[data-act="dream-sequences"]')?.addEventListener('click', () => { this.dreamSequences.toggleMenu(); this.renderChrome(); });
-    this.dockEl.querySelector('[data-act="transitions"]')?.addEventListener('click', () => { this.transitionLab.toggleMenu(); this.renderChrome(); });
-    this.dockEl.querySelector('[data-act="guided-review"]')?.addEventListener('click', () => { this.guidedTour.toggle(); this.renderChrome(); });
-    this.dockEl.querySelector('[data-act="feedback-drawer"]')?.addEventListener('click', () => this.feedbackDrawer.toggle());
+    this.dockEl.querySelector('[data-act="quick-finder"]')?.addEventListener('click', () => { this.labsMenuOpen = false; this.quickFinder.toggle(); this.renderLabsPopover(hasNote); });
+    this.dockEl.querySelector('[data-act="variants-overview"]')?.addEventListener('click', () => { this.labsMenuOpen = false; this.variantsModal.toggle(); this.renderLabsPopover(hasNote); });
+    this.dockEl.querySelector('[data-act="guided-review"]')?.addEventListener('click', () => { this.labsMenuOpen = false; this.guidedTour.toggle(); this.renderChrome(); });
+    this.dockEl.querySelector('[data-act="toggle-labs"]')?.addEventListener('click', () => { this.labsMenuOpen = !this.labsMenuOpen; this.renderChrome(); });
+    this.dockEl.querySelector('[data-act="feedback-drawer"]')?.addEventListener('click', () => { this.labsMenuOpen = false; this.feedbackDrawer.toggle(); this.renderLabsPopover(hasNote); });
     if (this.feedbackDrawer?.isOpen()) this.feedbackDrawer.refreshSnapshot();
-    this.dockEl.querySelector('[data-act="hide"]')?.addEventListener('click', () => this.toggleHud(true));
+    this.dockEl.querySelector('[data-act="hide"]')?.addEventListener('click', () => { this.labsMenuOpen = false; this.toggleHud(true); });
 
     this.infoCardEl.innerHTML = `
       <div class="vs-info-top">
@@ -1665,6 +1663,71 @@ export class VisualStudioApp {
     `;
 
     this.renderControlsRail();
+  }
+
+  private getGuidedConfigLabel(): string {
+    const spec = findStage(this.stageId);
+    const cv = spec.variants.find((x) => x.key === this.variant) ?? spec.variants[0];
+    const parts: string[] = [cv.name];
+    if (spec.supportsWalk && !(this.stageId === 'dream_hub' && this.variant === '0')) {
+      const f = EERIE_FILTERS.find((x) => x.id === this.filterId)?.label ?? this.filterId;
+      parts.push(f);
+      if (this.atmosphereFx !== 'none') {
+        const a = DREAM_ATMOSPHERE_FX.find((x) => x.id === this.atmosphereFx)?.label ?? this.atmosphereFx;
+        parts.push(a);
+      }
+    }
+    if (spec.supportsWarmth) parts.push(`Warmth ${this.humanityPct}%`);
+    return parts.join(' · ');
+  }
+
+  private renderLabsPopover(hasNote: boolean): void {
+    let pop = this.root.querySelector<HTMLDivElement>('.vs-labs-popover');
+    if (!this.labsMenuOpen || this.hudHidden || Boolean(this.guidedTour?.isOpen())) {
+      pop?.remove();
+      return;
+    }
+    const spec = findStage(this.stageId);
+    if (!pop) {
+      pop = document.createElement('div');
+      pop.className = 'vs-labs-popover';
+      this.root.appendChild(pop);
+    }
+    pop.innerHTML = `
+      <div class="vs-labs-head"><span>CREATIVE LABS &amp; UTILITIES</span><button type="button" class="vs-dock-btn is-icon" data-lab="close">✕</button></div>
+      <div class="vs-labs-grid">
+        <button type="button" class="vs-dock-btn is-opus-btn ${this.variantDuel?.isOpen() ? 'is-active' : ''}" data-lab="duel">⚔ A/B Variant Duel</button>
+        <button type="button" class="vs-dock-btn is-opus-btn" data-lab="mixer">⚗ Hybrid Variant Mixer</button>
+        <button type="button" class="vs-dock-btn is-opus-btn ${this.dreamSequences?.isMenuOpen() || this.dreamSequences?.isPlaying() ? 'is-active' : ''}" data-lab="sequences">🎞️ 10 Dream Sequences</button>
+        <button type="button" class="vs-dock-btn ${this.transitionLab?.isMenuOpen() || this.transitionLab?.isPlaying() ? 'is-active' : ''}" data-lab="transitions">✦ 6 Screen Transitions</button>
+        <button type="button" class="vs-dock-btn ${this.shiftArcModal?.isOpen() ? 'is-active' : ''}" data-lab="arc">⧖ Shift Warmth Arc</button>
+        <button type="button" class="vs-dock-btn ${this.audioLab?.isOpen() || this.audioLab?.isPlaying() ? 'is-active' : ''}" data-lab="audio-lab">♫ Soundscapes &amp; Cues</button>
+        <button type="button" class="vs-dock-btn is-opus-btn" data-lab="showcase">★ 84 Trippy Recipes</button>
+        <button type="button" class="vs-dock-btn is-opus-btn ${this.cinemaTourOn ? 'is-active' : ''}" data-lab="tour">🎬 36-Chapter Cinema Tour</button>
+        <button type="button" class="vs-dock-btn ${this.ambience.isEnabled() ? 'is-active' : ''}" data-lab="ambient">${this.ambience.isEnabled() ? '♪ Space Drone ON' : '♪ Space Drone'}</button>
+        <button type="button" class="vs-dock-btn ${hasNote ? 'is-active' : ''}" data-lab="note">${hasNote ? '✎ Stage Note' : 'Stage Note (N)'}</button>
+        <button type="button" class="vs-dock-btn" data-lab="link">${this.linkCopiedText || '🔗 Copy Deep Link'}</button>
+        <button type="button" class="vs-dock-btn" data-lab="snap">📷 PNG Snapshot</button>
+      </div>
+    `;
+    const close = () => { this.labsMenuOpen = false; pop?.remove(); this.renderChrome(); };
+    pop.querySelector('[data-lab="close"]')?.addEventListener('click', close);
+    pop.querySelector('[data-lab="duel"]')?.addEventListener('click', () => { close(); this.variantDuel.toggle(); });
+    pop.querySelector('[data-lab="mixer"]')?.addEventListener('click', () => { close(); this.hybridMixer.toggle(); });
+    pop.querySelector('[data-lab="sequences"]')?.addEventListener('click', () => { close(); this.dreamSequences.toggleMenu(); this.renderChrome(); });
+    pop.querySelector('[data-lab="transitions"]')?.addEventListener('click', () => { close(); this.transitionLab.toggleMenu(); this.renderChrome(); });
+    pop.querySelector('[data-lab="arc"]')?.addEventListener('click', () => { close(); this.shiftArcModal.toggle(); });
+    pop.querySelector('[data-lab="audio-lab"]')?.addEventListener('click', () => { close(); this.audioLab.toggle(); });
+    pop.querySelector('[data-lab="showcase"]')?.addEventListener('click', () => { close(); this.openModal('board'); });
+    pop.querySelector('[data-lab="tour"]')?.addEventListener('click', () => { close(); this.setCinemaTour(!this.cinemaTourOn); });
+    pop.querySelector('[data-lab="ambient"]')?.addEventListener('click', () => {
+      this.ambience.toggle();
+      this.ambience.setMood(spec.supportsWalk || this.stageId === 'dialogue_dream', this.humanityPct);
+      this.renderChrome();
+    });
+    pop.querySelector('[data-lab="note"]')?.addEventListener('click', () => { close(); this.openModal('note'); });
+    pop.querySelector('[data-lab="link"]')?.addEventListener('click', () => { this.copyDeepLink(); });
+    pop.querySelector('[data-lab="snap"]')?.addEventListener('click', () => { close(); this.downloadSnapshot(); });
   }
 
   private renderControlsRail(): void {

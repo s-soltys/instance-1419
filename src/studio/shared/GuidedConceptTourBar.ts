@@ -25,8 +25,10 @@ export interface GuidedConceptDeck {
 export interface GuidedTourCallbacks {
   onApplyStep: (conceptId: string, aspectId: string) => void;
   getCurrentDeepLink: () => string;
+  getCurrentConfigLabel?: () => string;
   onFeedbackUpdated: () => void;
   onOpenExportDrawer: () => void;
+  onOpenOverview?: () => void;
   onToggleControls?: () => boolean;
   onClose?: () => void;
 }
@@ -38,10 +40,18 @@ const VERDICTS: ReadonlyArray<{ id: FeedbackVerdict; label: string }> = [
   { id: 'cut', label: '✕ Cut' },
 ];
 
+const VERDICT_MARK: Record<FeedbackVerdict, string> = {
+  love: ' ★',
+  keep: ' ✓',
+  tweak: ' ~',
+  cut: ' ✕',
+};
+
 /**
- * Step-by-step Creative Director Guided Review bar for the 8:01 PM workflow:
- * Walk through each High-Level Game Variant Concept one by one, stepping through every
- * aspect within that Concept, recording verdicts, tags & auto-saved notes along the way.
+ * Single-dock Creative Director Guided Walkthrough Bar:
+ * - Zero competing top/bottom bars: hides all other studio chrome by default.
+ * - Crystal-clear "GIVING FEEDBACK ON" header showing the exact Concept, Gameplay Aspect & live config.
+ * - One-click "⚙ Configure" reveals ONLY this screen's tuning sliders/pickers cleanly above the bar.
  */
 export class GuidedConceptTourBar {
   private readonly el: HTMLElement;
@@ -52,7 +62,7 @@ export class GuidedConceptTourBar {
   private controlsVisible = false;
   private readonly onKeyBound = (e: KeyboardEvent) => {
     if (!this.open || !e.altKey) return;
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); this.stepForward(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); this.stepBackward(); }
   };
@@ -63,6 +73,7 @@ export class GuidedConceptTourBar {
   ) {
     this.el = document.createElement('section');
     this.el.className = 'df-guided-bar';
+    this.el.setAttribute('aria-label', 'Guided Concept Walkthrough');
     this.el.hidden = true;
     document.body.appendChild(this.el);
     window.addEventListener('keydown', this.onKeyBound);
@@ -86,12 +97,24 @@ export class GuidedConceptTourBar {
 
   close(): void {
     this.open = false;
+    this.controlsVisible = false;
     this.el.hidden = true;
     this.cb.onClose?.();
   }
 
   toggle(): void {
     if (this.open) this.close(); else this.start();
+  }
+
+  /** Re-sync the live configuration badge when the user tweaks a shader, warmth, or variant. */
+  refresh(): void {
+    if (!this.open) return;
+    const cfgEl = this.el.querySelector<HTMLElement>('[data-g-config-pill]');
+    if (cfgEl && this.cb.getCurrentConfigLabel) {
+      const next = this.cb.getCurrentConfigLabel();
+      cfgEl.textContent = next;
+      cfgEl.hidden = !next;
+    }
   }
 
   private applyCurrent(): void {
@@ -130,43 +153,71 @@ export class GuidedConceptTourBar {
     const cSum = ledger.conceptSummaries[concept.id];
     const aNote = ledger.aspectNotes[`${concept.id}::${step.id}`];
     const activeTags = new Set(aNote?.tags ?? []);
+    const configLabel = this.cb.getCurrentConfigLabel?.() ?? '';
+
+    const ratedAspects = concept.steps.filter((st) => Boolean(ledger.aspectNotes[`${concept.id}::${st.id}`]?.verdict)).length;
+    const isLastStep = this.stepIdx >= concept.steps.length - 1;
+    const isLastConcept = this.conceptIdx >= this.concepts.length - 1;
+    const nextLabel = !isLastStep ? 'Next Aspect →' : !isLastConcept ? `Next Concept (${this.concepts[this.conceptIdx + 1].badge}) →` : 'Finish & Export ✓';
 
     this.el.innerHTML = `
-      <div class="df-guided-row">
-        <div class="df-guided-concepts">
-          ${this.concepts
-            .map((c, idx) => {
-              const cv = ledger.conceptSummaries[c.id]?.verdict;
-              const mark = cv === 'love' ? ' ★' : cv === 'keep' ? ' ✓' : cv === 'tweak' ? ' ~' : cv === 'cut' ? ' ✕' : '';
-              return `<button type="button" class="df-btn" data-g-concept="${idx}" aria-pressed="${idx === this.conceptIdx}" title="${escapeAttr(`${c.badge} · ${c.name} — ${c.tagline}`)}">${c.badge} ${c.shortName ?? c.name}${mark}</button>`;
-            })
-            .join('')}
-        </div>
-        <div style="display:flex;gap:4px;align-items:center">
-          <button type="button" class="df-btn" data-g-ctrl aria-pressed="${this.controlsVisible}" title="Toggle full Studio controls rail">⚙ Controls</button>
-          <button type="button" class="df-btn" data-g-more aria-pressed="${this.detailsOpen}" title="Expand quick tags &amp; overall concept rating">${this.detailsOpen ? '▾ Tags' : '▸ Tags & Rate'}</button>
-          <button type="button" class="df-btn is-primary" data-g-export>📋 Export</button>
-          <button type="button" class="df-btn" data-g-close>✕</button>
-        </div>
-      </div>
-      <div class="df-guided-row">
-        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
-          <button type="button" class="df-btn" data-g-prev title="Previous aspect (Alt+←)">←</button>
-          <div class="df-step-dots" role="group" aria-label="Aspect steps">
-            ${concept.steps.map((st, idx) => {
-              const sv = ledger.aspectNotes[`${concept.id}::${st.id}`]?.verdict ?? '';
-              return `<button type="button" class="df-step-dot ${idx === this.stepIdx ? 'is-cur' : ''} ${sv ? `is-${sv}` : ''}" data-g-step="${idx}" title="${idx + 1}/${concept.steps.length} · ${escapeAttr(st.label)}"></button>`;
-            }).join('')}
+      <div class="df-guided-row df-guided-top">
+        <div class="df-guided-nav">
+          <div class="df-guided-picker">
+            <button type="button" class="df-btn" data-g-prev-c title="Previous concept" ${this.conceptIdx === 0 ? 'disabled' : ''}>‹</button>
+            <select class="df-guided-select is-concept" data-g-concept-sel aria-label="Choose concept">
+              ${this.concepts
+                .map((c, idx) => {
+                  const cv = ledger.conceptSummaries[c.id]?.verdict;
+                  const mark = cv ? VERDICT_MARK[cv] : '';
+                  return `<option value="${idx}" ${idx === this.conceptIdx ? 'selected' : ''}>${c.badge} · ${c.name} (${idx + 1}/${this.concepts.length})${mark}</option>`;
+                })
+                .join('')}
+            </select>
+            <button type="button" class="df-btn" data-g-next-c title="Next concept" ${isLastConcept ? 'disabled' : ''}>›</button>
           </div>
-          <strong style="font:600 10.5px ui-monospace,monospace;color:#f6cb86">${concept.badge} · ${this.stepIdx + 1}/${concept.steps.length} ${step.label.toUpperCase()}</strong>
-          <button type="button" class="df-btn is-primary" data-g-next title="Next aspect (Alt+→)">${this.stepIdx < concept.steps.length - 1 ? 'Next →' : this.conceptIdx < this.concepts.length - 1 ? 'Next Concept →' : 'Export ✓'}</button>
-          ${step.minigameLink ? `<a class="df-btn is-primary" href="${step.minigameLink}">Open Minigames ↗</a>` : ''}
+          <span class="df-guided-sep" aria-hidden="true"></span>
+          <div class="df-guided-picker">
+            <button type="button" class="df-btn" data-g-prev title="Previous aspect (Alt+←)" ${this.conceptIdx === 0 && this.stepIdx === 0 ? 'disabled' : ''}>← Back</button>
+            <select class="df-guided-select" data-g-step-sel aria-label="Choose gameplay aspect">
+              ${concept.steps
+                .map((st, idx) => {
+                  const sv = ledger.aspectNotes[`${concept.id}::${st.id}`]?.verdict;
+                  const mark = sv ? VERDICT_MARK[sv] : '';
+                  return `<option value="${idx}" ${idx === this.stepIdx ? 'selected' : ''}>${idx + 1}/${concept.steps.length} · ${st.label}${mark}</option>`;
+                })
+                .join('')}
+            </select>
+            <button type="button" class="df-btn is-gold" data-g-next title="Next aspect (Alt+→)">${nextLabel}</button>
+          </div>
+          ${step.minigameLink ? `<a class="df-btn is-primary" href="${step.minigameLink}">Configure Minigames ↗</a>` : ''}
         </div>
-        <div class="df-verdicts">
-          ${VERDICTS.map((v) => `<button type="button" class="df-btn" data-g-av="${v.id}" data-v="${v.id}" aria-pressed="${aNote?.verdict === v.id}">${v.label}</button>`).join('')}
+        <div class="df-guided-utils">
+          <span class="df-guided-progress">${concept.badge}: ${ratedAspects}/${concept.steps.length} rated</span>
+          <button type="button" class="df-btn ${this.controlsVisible ? 'is-gold' : ''}" data-g-ctrl aria-pressed="${this.controlsVisible}" title="Open sliders, shaders, atmospheres &amp; options to configure this aspect">${this.controlsVisible ? '▾ Hide Config' : '⚙ Configure'}</button>
+          ${this.cb.onOpenOverview ? `<button type="button" class="df-btn" data-g-overview title="Compare all 12 concepts side by side">All 12</button>` : ''}
+          <button type="button" class="df-btn is-primary" data-g-export title="Review &amp; copy/download all notes">📋 Export</button>
+          <button type="button" class="df-btn" data-g-close title="Exit Guided Walkthrough to Freeform Studio">Exit</button>
         </div>
-        <input class="df-guided-input" data-g-anote value="${escapeAttr(aNote?.note ?? '')}" placeholder="${escapeAttr(step.lookFor)}" />
       </div>
+
+      <div class="df-guided-target-bar">
+        <span class="df-guided-target-label">GIVING FEEDBACK ON</span>
+        <strong class="df-guided-target-name">${escapeHtml(concept.badge)} ${escapeHtml(concept.name)} · ${escapeHtml(step.label)}</strong>
+        <span class="df-guided-config-pill" data-g-config-pill ${configLabel ? '' : 'hidden'}>${escapeHtml(configLabel)}</span>
+        <span class="df-guided-prompt">${escapeHtml(step.lookFor)}</span>
+      </div>
+
+      <div class="df-guided-row df-guided-bottom">
+        <div class="df-guided-feedback">
+          <div class="df-verdicts" role="group" aria-label="Rate ${escapeAttr(step.label)}">
+            ${VERDICTS.map((v) => `<button type="button" class="df-btn" data-g-av="${v.id}" data-v="${v.id}" aria-pressed="${aNote?.verdict === v.id}">${v.label}</button>`).join('')}
+          </div>
+          <input class="df-guided-input" data-g-anote value="${escapeAttr(aNote?.note ?? '')}" placeholder="Your feedback on ${escapeAttr(concept.badge)} · ${escapeAttr(step.label)} (auto-saved)…" />
+          <button type="button" class="df-btn" data-g-more aria-pressed="${this.detailsOpen}" title="Add quick tags or rate the overall concept">${this.detailsOpen ? '▾ Less' : '+ Tags & Overall'}</button>
+        </div>
+      </div>
+
       <div class="df-guided-extras" ${this.detailsOpen ? '' : 'hidden'}>
         <div class="df-guided-row">
           <div class="df-tags">
@@ -175,19 +226,31 @@ export class GuidedConceptTourBar {
         </div>
         <div class="df-guided-row" style="border-top:1px solid rgba(182,218,254,0.12);padding-top:6px">
           <div class="df-verdicts">
-            <span style="font:600 9.5px ui-monospace,monospace;color:#efbd7c;align-self:center;margin-right:2px">OVERALL ${concept.badge}:</span>
+            <span style="font:600 10px ui-monospace,monospace;color:#efbd7c;align-self:center;margin-right:4px">OVERALL ${concept.badge} CONCEPT:</span>
             ${VERDICTS.map((v) => `<button type="button" class="df-btn" data-g-cv="${v.id}" data-v="${v.id}" aria-pressed="${cSum?.verdict === v.id}">${v.label}</button>`).join('')}
           </div>
-          <input class="df-guided-input" data-g-cnote value="${escapeAttr(cSum?.note ?? '')}" placeholder="Overall take on ${escapeAttr(concept.name)}..." />
+          <input class="df-guided-input" data-g-cnote value="${escapeAttr(cSum?.note ?? '')}" placeholder="Overall note for ${escapeAttr(concept.name)}…" />
         </div>
       </div>
     `;
 
-    this.el.querySelectorAll<HTMLButtonElement>('[data-g-concept]').forEach((b) => {
-      b.onclick = () => { this.conceptIdx = Number(b.dataset.gConcept); this.stepIdx = 0; this.applyCurrent(); };
-    });
-    this.el.querySelectorAll<HTMLButtonElement>('[data-g-step]').forEach((b) => {
-      b.onclick = () => { this.stepIdx = Number(b.dataset.gStep); this.applyCurrent(); };
+    this.el.querySelector<HTMLSelectElement>('[data-g-concept-sel]')!.onchange = (e) => {
+      this.conceptIdx = Number((e.target as HTMLSelectElement).value);
+      this.stepIdx = 0;
+      this.applyCurrent();
+    };
+    this.el.querySelector<HTMLButtonElement>('[data-g-prev-c]')!.onclick = () => {
+      if (this.conceptIdx > 0) { this.conceptIdx -= 1; this.stepIdx = 0; this.applyCurrent(); }
+    };
+    this.el.querySelector<HTMLButtonElement>('[data-g-next-c]')!.onclick = () => {
+      if (this.conceptIdx < this.concepts.length - 1) { this.conceptIdx += 1; this.stepIdx = 0; this.applyCurrent(); }
+    };
+    this.el.querySelector<HTMLSelectElement>('[data-g-step-sel]')!.onchange = (e) => {
+      this.stepIdx = Number((e.target as HTMLSelectElement).value);
+      this.applyCurrent();
+    };
+    this.el.querySelector<HTMLButtonElement>('[data-g-overview]')?.addEventListener('click', () => {
+      this.cb.onOpenOverview?.();
     });
     this.el.querySelector<HTMLButtonElement>('[data-g-ctrl]')!.onclick = () => {
       this.controlsVisible = this.cb.onToggleControls ? this.cb.onToggleControls() : !this.controlsVisible;
@@ -251,4 +314,8 @@ export class GuidedConceptTourBar {
 
 function escapeAttr(s: string): string {
   return s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]!));
 }
