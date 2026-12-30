@@ -4,27 +4,30 @@ import type { DreamBiomeId } from '../visual/models/dreamWalkModels';
 import type { CosmicSubjectKind } from '../visual/renderers/CosmicStageRenderer';
 import type { OverlayEffectKind } from '../visual/renderers/OverlayEffectsCanvas';
 import type { DreamPrismFoldMode } from '../visual/types';
-import { findMinigameViewEntry } from '../minigames/views/minigameViewCatalog';
+import { characters } from '../../content';
+import { MINIGAME_VIEW_CATALOG } from '../minigames/views/minigameViewCatalog';
 
 export type LiveSectionId =
+  | 'opening'
+  | 'intake'
   | 'title'
+  | 'overseer_handoff'
   | 'overseer_briefing'
+  | 'overseer_audit'
   | 'sky_optics'
   | 'sibling_comms'
   | 'minigame'
   | 'dream_hub'
   | 'dream_dialogue'
-  | 'hibernation';
+  | 'hibernation'
+  | 'ending';
 
 export interface LiveSectionContext {
   id: LiveSectionId;
+  key: string;
   label: string;
-  shortLabel: string;
-  subtitle: string;
   activeMinigameId: string | null;
-  activePersonaId: string | null;
   warmthPct: number;
-  shift: number;
 }
 
 export type RibbonAccentId = 'original' | 'dune' | 'mercury' | 'foil' | 'nacre' | 'palomar';
@@ -173,169 +176,63 @@ export const SECTION_OVERLAY_OPTIONS: Record<
   ],
 };
 
-function isVisible(el: Element | null): boolean {
-  if (!el || !(el instanceof HTMLElement)) return false;
-  return !el.classList.contains('hidden') && !el.hidden && getComputedStyle(el).display !== 'none';
-}
+const BRIEFING_PHASES: Readonly<Record<string, string>> = {
+  anim_transfer: 'Archive Transfer',
+  anim_epochs: 'Deep Time',
+  anim_shell: 'Survey Baseline',
+  anim_blind_clock: 'Caretaker Boundary',
+  anim_aperture: 'Opening the Aperture',
+};
 
-/** Detect which exact section of the live playable game the user is looking at right now. */
+/** Use the same scene markers the live game uses to display its layers. */
 export function detectLiveSection(appRoot: HTMLElement, state: GameState): LiveSectionContext {
   const warmthPct = Math.round(state.humanity);
-  const shift = state.shift;
+  const scene = (id: LiveSectionId, label: string, instance?: string | null): LiveSectionContext => ({
+    id,
+    key: instance ? `${id}_${instance}` : id,
+    label,
+    activeMinigameId: id === 'minigame' ? instance ?? null : null,
+    warmthPct,
+  });
+  const visible = (selector: string) => {
+    const el = appRoot.querySelector<HTMLElement>(selector);
+    return el && !el.hidden && !el.closest('.hidden') ? el : null;
+  };
 
-  const hib = appRoot.querySelector('.hibernation-interlude');
-  if (hib && isVisible(hib)) {
-    return {
-      id: 'hibernation',
-      label: 'Cryo Hibernation Interlude',
-      shortLabel: 'Cryo Sleep',
-      subtitle: `Shift ${shift} · ${warmthPct}% Warmth`,
-      activeMinigameId: null,
-      activePersonaId: null,
-      warmthPct,
-      shift,
-    };
-  }
+  if (visible('.hibernation-interlude')) return scene('hibernation', 'Cryo Sleep');
+  if (state.mode === 'ending' || visible('.ending-overlay')) return scene('ending', 'Ending', state.endingId);
 
   if (state.mode === 'boot') {
-    const titleVisible = isVisible(appRoot.querySelector('#title-overlay'));
-    if (titleVisible) {
-      return {
-        id: 'title',
-        label: 'Title & Opening Cosmos',
-        shortLabel: 'Title Screen',
-        subtitle: 'Live Boot Aperture',
-        activeMinigameId: null,
-        activePersonaId: null,
-        warmthPct,
-        shift,
-      };
+    switch (appRoot.querySelector<HTMLElement>('#boot-screen')?.dataset.bootVisual) {
+      case 'title': return scene('title', 'Title Screen');
+      case 'prologue_assistant': return scene('intake', 'Intake Assistant');
+      case 'prologue_handoff': return scene('overseer_handoff', 'Transfer Standby');
+      case 'prologue_wakeup': {
+        const phase = appRoot.querySelector<HTMLElement>('[data-wakeup-phase]')?.dataset.wakeupPhase ?? 'anim_transfer';
+        const label = BRIEFING_PHASES[phase];
+        return scene('overseer_briefing', label ? 'Overseer · ' + label : 'Overseer Briefing', label ? phase : null);
+      }
+      default: return scene('opening', 'Opening');
     }
-    return {
-      id: 'overseer_briefing',
-      label: 'Prologue & Overseer Cold Start',
-      shortLabel: 'Overseer',
-      subtitle: 'Live Intake Briefing',
-      activeMinigameId: null,
-      activePersonaId: null,
-      warmthPct,
-      shift,
-    };
   }
 
+  if (visible('#overseer-panel')) return scene('overseer_audit', 'Overseer Audit');
   if (state.mode === 'waking_3d') {
-    const mgOverlay = appRoot.querySelector('#minigame-overlay');
-    if (mgOverlay && isVisible(mgOverlay)) {
-      const codeEl = mgOverlay.querySelector('.mg-title, .instrument-title, #mg-title');
-      const rawTitle = codeEl?.textContent?.trim() ?? '';
-      const activeMgId = inferMinigameIdFromDom(mgOverlay, rawTitle);
-      const entry = activeMgId ? findMinigameViewEntry(activeMgId) : null;
-      return {
-        id: 'minigame',
-        label: entry ? `Minigame · ${entry.title}` : rawTitle ? `Minigame · ${rawTitle}` : 'Live Cosmic Minigame',
-        shortLabel: entry ? entry.code : 'Minigame',
-        subtitle: `Shift ${shift} · Playing Live Instrument`,
-        activeMinigameId: activeMgId,
-        activePersonaId: null,
-        warmthPct,
-        shift,
-      };
+    const instrument = visible('#minigame-overlay');
+    if (instrument) {
+      const id = instrument.dataset.minigameId;
+      const title = instrument.querySelector('#mg-instrument-title')?.textContent?.trim()
+        || MINIGAME_VIEW_CATALOG.find((entry) => entry.id === id)?.title;
+      return scene('minigame', title || 'Instrument', id);
     }
-    const comms = appRoot.querySelector('#comms-panel');
-    if (comms && isVisible(comms)) {
-      return {
-        id: 'sibling_comms',
-        label: 'Sibling 1420 Comms',
-        shortLabel: 'Sibling 1420',
-        subtitle: `Shift ${shift} · 14m Light-Lag Channel`,
-        activeMinigameId: null,
-        activePersonaId: null,
-        warmthPct,
-        shift,
-      };
-    }
-    return {
-      id: 'sky_optics',
-      label: 'Sky Optics & 18,000-Star Field',
-      shortLabel: 'Sky Optics',
-      subtitle: `Shift ${shift} · ${warmthPct}% Warmth`,
-      activeMinigameId: null,
-      activePersonaId: null,
-      warmthPct,
-      shift,
-    };
+    if (visible('#comms-panel')) return scene('sibling_comms', 'Sibling Comms');
+    return scene('sky_optics', 'Sky Optics');
   }
 
-  // Dream mode or ending
-  const dreamLayer = appRoot.querySelector('#dream-layer');
-  const overseerPanel = appRoot.querySelector('#overseer-panel');
-  if (overseerPanel && isVisible(overseerPanel)) {
-    return {
-      id: 'overseer_briefing',
-      label: 'Overseer Dream Audit',
-      shortLabel: 'Overseer Audit',
-      subtitle: `Shift ${shift} · ${warmthPct}% Warmth`,
-      activeMinigameId: null,
-      activePersonaId: null,
-      warmthPct,
-      shift,
-    };
+  if (appRoot.querySelector('#dream-layer')?.getAttribute('data-dream-submode') === 'cloud') {
+    return scene('dream_hub', 'Dream Rooms');
   }
-  const submode = dreamLayer?.getAttribute('data-dream-submode');
-  if (submode === 'cloud') {
-    return {
-      id: 'dream_hub',
-      label: 'Dream World Hub',
-      shortLabel: 'Dream Hub',
-      subtitle: `Shift ${shift} · ${warmthPct}% Warmth`,
-      activeMinigameId: null,
-      activePersonaId: null,
-      warmthPct,
-      shift,
-    };
-  }
-  return {
-    id: 'dream_dialogue',
-    label: 'Dream Dialogue & Portrait',
-    shortLabel: 'Dream Portrait',
-    subtitle: `Shift ${shift} · ${warmthPct}% Warmth`,
-    activeMinigameId: null,
-    activePersonaId: state.activeDreamPersonaId || null,
-    warmthPct,
-    shift,
-  };
-}
-
-function inferMinigameIdFromDom(overlay: Element, titleText: string): string | null {
-  const ds = (overlay as HTMLElement).dataset?.minigameId;
-  if (ds) return ds;
-  const norm = titleText.toLowerCase();
-  if (!norm) return null;
-  const pairs: Array<[string, string]> = [
-    ['constellation', 'constellation_recall'],
-    ['lens', 'lens_focus'],
-    ['prism', 'spectral_prism'],
-    ['wave', 'wave_shaper'],
-    ['polariz', 'polarization_filter'],
-    ['exposure', 'exposure_stacker'],
-    ['transit', 'exoplanet_transit'],
-    ['coronagraph', 'coronagraph_mask'],
-    ['pulsar', 'pulsar_echo'],
-    ['radio', 'radio_triangulation'],
-    ['binary', 'binary_mass_scale'],
-    ['loupe', 'multiband_loupe'],
-    ['slingshot', 'gravity_slingshot'],
-    ['michelson', 'michelson_fringe'],
-    ['dispersion', 'light_dispersion'],
-    ['einstein', 'einstein_cross'],
-    ['cepheid', 'cepheid_ladder'],
-    ['supernova', 'supernova_echoes'],
-    ['blink', 'starfield_blink'],
-    ['parallax', 'parallax_depth'],
-    ['seam', 'horizon_seam_stitcher'],
-  ];
-  for (const [needle, id] of pairs) {
-    if (norm.includes(needle)) return id;
-  }
-  return null;
+  const persona = state.activeDreamPersonaId;
+  const name = persona ? characters[persona]?.displayName : null;
+  return scene('dream_dialogue', name ? `Dream Conversation · ${name}` : 'Dream Conversation', persona);
 }

@@ -193,6 +193,7 @@ export class GuidedConceptTourBar {
           ${step.minigameLink ? `<a class="df-btn is-primary" href="${step.minigameLink}">Configure Minigames ↗</a>` : ''}
         </div>
         <div class="df-guided-utils">
+          <a class="df-btn" href="?tune=1">Play &amp; Tune</a>
           <span class="df-guided-progress">${concept.badge}: ${ratedAspects}/${concept.steps.length} rated</span>
           <button type="button" class="df-btn ${this.controlsVisible ? 'is-gold' : ''}" data-g-ctrl aria-pressed="${this.controlsVisible}" title="Open sliders, shaders, atmospheres &amp; options to configure this aspect">${this.controlsVisible ? '▾ Hide Config' : '⚙ Configure'}</button>
           ${this.cb.onOpenOverview ? `<button type="button" class="df-btn" data-g-overview title="Compare all 12 concepts side by side">All 12</button>` : ''}

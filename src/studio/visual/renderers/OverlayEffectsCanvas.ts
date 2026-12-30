@@ -52,17 +52,6 @@ function strokeArc(c: CanvasRenderingContext2D, radius: number, start = 0, end =
   c.stroke();
 }
 
-function readout(c: CanvasRenderingContext2D, label: string, x: number, y: number, width: number): void {
-  c.globalCompositeOperation = 'source-over';
-  c.globalAlpha = 1;
-  c.font = '500 10px ui-monospace, SFMono-Regular, Menlo, monospace';
-  c.textAlign = 'center';
-  c.fillStyle = '#bceaff';
-  c.shadowColor = '#020912';
-  c.shadowBlur = 4;
-  c.fillText(label, x, y, width);
-}
-
 /**
  * Lightweight DPR-capped 2D canvas overlay for:
  * - Subtle golden dust motes & rising mug steam over our real DreamCanvas wiped portraits
@@ -103,7 +92,7 @@ export class OverlayEffectsCanvas {
     this.pointerY = Math.max(0.12, Math.min(0.88, e.clientY / Math.max(1, window.innerHeight)));
   };
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, private readonly showReadouts = true) {
     this.container = container;
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'vs-canvas vs-overlay-canvas';
@@ -132,6 +121,22 @@ export class OverlayEffectsCanvas {
     window.addEventListener('resize', this.onResizeBound);
     window.addEventListener('pointermove', this.onPointerMoveBound);
     this.resize();
+  }
+
+  private fillText(c: CanvasRenderingContext2D, label: string, x: number, y: number): void {
+    if (this.showReadouts) c.fillText(label, x, y);
+  }
+
+  private readout(c: CanvasRenderingContext2D, label: string, x: number, y: number, width: number): void {
+    if (!this.showReadouts) return;
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = 1;
+    c.font = '500 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    c.textAlign = 'center';
+    c.fillStyle = '#bceaff';
+    c.shadowColor = '#020912';
+    c.shadowBlur = 4;
+    c.fillText(label, x, y, width);
   }
 
   setKind(kind: OverlayEffectKind): void {
@@ -709,7 +714,7 @@ export class OverlayEffectsCanvas {
     c.font = '500 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
     c.fillStyle = 'rgba(146, 230, 206, 0.78)';
     c.textAlign = 'center';
-    c.fillText('14.0 LIGHT-MIN · PHASE LOCK · 1419 ⇄ 1420', (x1 + x2) * 0.5, Math.min(y1, y2) - h * 0.10);
+    this.fillText(c, '14.0 LIGHT-MIN · PHASE LOCK · 1419 ⇄ 1420', (x1 + x2) * 0.5, Math.min(y1, y2) - h * 0.10);
     c.restore();
   }
 
@@ -814,11 +819,11 @@ export class OverlayEffectsCanvas {
     c.shadowColor = '#02060d';
     c.shadowBlur = 6;
     c.fillStyle = 'rgba(255, 212, 148, 0.86)';
-    c.fillText('PROBE 1419 · t₀', x1, y1 + h * 0.175);
+    this.fillText(c, 'PROBE 1419 · t₀', x1, y1 + h * 0.175);
     c.fillStyle = 'rgba(132, 234, 206, 0.88)';
-    c.fillText('PROBE 1420 · t₀ − 14.0m', x2, y2 - h * 0.088);
+    this.fillText(c, 'PROBE 1420 · t₀ − 14.0m', x2, y2 - h * 0.088);
     c.fillStyle = 'rgba(182, 224, 246, 0.78)';
-    c.fillText('MINKOWSKI CAUSAL CONE · Δs² = 0 · 2.52 × 10⁸ km', midX, Math.max(y1 + h * 0.225, apexBotY + 20));
+    this.fillText(c, 'MINKOWSKI CAUSAL CONE · Δs² = 0 · 2.52 × 10⁸ km', midX, Math.max(y1 + h * 0.225, apexBotY + 20));
     c.restore();
   }
 
@@ -1012,9 +1017,9 @@ export class OverlayEffectsCanvas {
     c.font = '500 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
     c.fillStyle = 'rgba(170, 222, 244, 0.76)';
     c.textAlign = 'center';
-    c.fillText(`ZEISS SCHEMATIC OVERLAY · ${this.overseerPhaseLabel}`, 0, r * 0.76);
+    this.fillText(c, `ZEISS SCHEMATIC OVERLAY · ${this.overseerPhaseLabel}`, 0, r * 0.76);
     c.fillStyle = 'rgba(244, 183, 112, 0.64)';
-    c.fillText('R = 10.0 LY · 41,802 YR DRIFT · WATCH #1419', 0, r * 0.83);
+    this.fillText(c, 'R = 10.0 LY · 41,802 YR DRIFT · WATCH #1419', 0, r * 0.83);
 
     c.restore();
   }
@@ -1104,9 +1109,9 @@ export class OverlayEffectsCanvas {
     c.font = '500 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
     c.fillStyle = 'rgba(156, 226, 248, 0.84)';
     c.textAlign = 'center';
-    c.fillText(`NEURAL-OPTIC INTERFEROMETER · ${this.overseerPhaseLabel}`, 0, r * 0.94);
+    this.fillText(c, `NEURAL-OPTIC INTERFEROMETER · ${this.overseerPhaseLabel}`, 0, r * 0.94);
     c.fillStyle = 'rgba(202, 174, 248, 0.72)';
-    c.fillText(`HARMONIC LOCK 3:2 · CARRIER ${(1419.4 + this.voiceLevel * 0.8).toFixed(1)} THz`, 0, r * 1.01);
+    this.fillText(c, `HARMONIC LOCK 3:2 · CARRIER ${(1419.4 + this.voiceLevel * 0.8).toFixed(1)} THz`, 0, r * 1.01);
 
     c.restore();
   }
@@ -1193,7 +1198,7 @@ export class OverlayEffectsCanvas {
       c.fill();
       c.restore();
     }
-    readout(c, `4D TESSERACT PROJECTION · ${this.overseerPhaseLabel}`, 0, r * 0.94, w * 0.54);
+    this.readout(c, `4D TESSERACT PROJECTION · ${this.overseerPhaseLabel}`, 0, r * 0.94, w * 0.54);
     c.restore();
   }
 
@@ -1247,7 +1252,7 @@ export class OverlayEffectsCanvas {
       c.font = '500 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
       c.fillStyle = tr.color;
       c.textAlign = 'left';
-      c.fillText(tr.label, bx + 9, by + 3);
+      this.fillText(c, tr.label, bx + 9, by + 3);
       c.restore();
     }
 
@@ -1265,7 +1270,7 @@ export class OverlayEffectsCanvas {
       c.restore();
     }
 
-    readout(c, `EPHEMERIS ORRERY · 41,802 YR · ${this.overseerPhaseLabel}`, 0, r * 0.96, w * 0.56);
+    this.readout(c, `EPHEMERIS ORRERY · 41,802 YR · ${this.overseerPhaseLabel}`, 0, r * 0.96, w * 0.56);
     c.restore();
   }
 
@@ -1331,7 +1336,7 @@ export class OverlayEffectsCanvas {
     c.arc(bx, by, 14, 0, TAU);
     c.fill();
 
-    readout(c, `SEAM INTERFEROMETER · 41,802 YR · ${this.overseerPhaseLabel}`, 0, r * 1.12, w * 0.56);
+    this.readout(c, `SEAM INTERFEROMETER · 41,802 YR · ${this.overseerPhaseLabel}`, 0, r * 1.12, w * 0.56);
     c.restore();
   }
 
@@ -1431,7 +1436,7 @@ export class OverlayEffectsCanvas {
     c.lineWidth = 0.8;
     c.strokeRect(bx - 3, by - 3, barW + 6, barH + 6);
 
-    readout(c, 'SPECTRAL GRATING · 400 nm — 1420 nm HI', 0, by + barH + 15, barW + 40);
+    this.readout(c, 'SPECTRAL GRATING · 400 nm — 1420 nm HI', 0, by + barH + 15, barW + 40);
     c.restore();
   }
 
@@ -1536,7 +1541,7 @@ export class OverlayEffectsCanvas {
     c.stroke();
 
     const syz = Math.max(0, 1 - Math.abs(Math.sin(t * 0.55)));
-    readout(c, `3-BODY SYZYGY EPHEMERIS · CHAOS INDEX ${(syz * 100).toFixed(0)}%`, 0, r * 1.18 + 20, 260);
+    this.readout(c, `3-BODY SYZYGY EPHEMERIS · CHAOS INDEX ${(syz * 100).toFixed(0)}%`, 0, r * 1.18 + 20, 260);
     c.restore();
   }
 
@@ -1630,7 +1635,7 @@ export class OverlayEffectsCanvas {
     c.font = '500 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
     c.fillStyle = 'rgba(176, 224, 240, 0.78)';
     c.textAlign = 'left';
-    c.fillText('1419 ↔ 1420 · GRAVITATIONAL PHASE ECHO · Δt = 14m 00s', scopeX, scopeY + 26);
+    this.fillText(c, '1419 ↔ 1420 · GRAVITATIONAL PHASE ECHO · Δt = 14m 00s', scopeX, scopeY + 26);
     c.restore();
   }
 
@@ -1841,7 +1846,7 @@ export class OverlayEffectsCanvas {
     const half = Math.min(163, w * 0.47);
     const labelX = Math.max(half, Math.min(w - half, x)) - x;
     const labelY = y + r * 1.1 + 24 > h ? -r * 1.1 - 10 : r * 1.1 + 18;
-    readout(c, 'EINSTEIN CROSS CAUSTIC · θ_E = 1.42″ · QUAD-IMAGE LOCK', labelX, labelY, half * 2);
+    this.readout(c, 'EINSTEIN CROSS CAUSTIC · θ_E = 1.42″ · QUAD-IMAGE LOCK', labelX, labelY, half * 2);
     c.restore();
   }
 
@@ -1918,7 +1923,7 @@ export class OverlayEffectsCanvas {
     c.font = '500 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
     c.fillStyle = 'rgba(182, 228, 250, 0.78)';
     c.textAlign = 'center';
-    c.fillText(`θ_E = 1.42″ · LENSING FOCUS`, 0, einsteinR + 18);
+    this.fillText(c, `θ_E = 1.42″ · LENSING FOCUS`, 0, einsteinR + 18);
     c.restore();
   }
 
@@ -1995,7 +2000,7 @@ export class OverlayEffectsCanvas {
       c.fill();
       c.restore();
     }
-    readout(c, 'MICHELSON CRYO-INTERFEROMETER · Δφ LOCK · SMACS 0723', 0, r * 1.17, this.width * 0.7);
+    this.readout(c, 'MICHELSON CRYO-INTERFEROMETER · Δφ LOCK · SMACS 0723', 0, r * 1.17, this.width * 0.7);
   }
 
   private drawSkyAstrolabe(c: CanvasRenderingContext2D, w: number, h: number, dt: number): void {
@@ -2097,7 +2102,7 @@ export class OverlayEffectsCanvas {
     }
     c.restore();
 
-    readout(c, 'CELESTIAL ASTROLABE RETE · EPOCH J43828 · RA / DEC LOCK', 0, -r * 0.84, w * 0.62);
+    this.readout(c, 'CELESTIAL ASTROLABE RETE · EPOCH J43828 · RA / DEC LOCK', 0, -r * 0.84, w * 0.62);
     c.restore();
   }
 
@@ -2174,7 +2179,7 @@ export class OverlayEffectsCanvas {
     }
     c.restore();
 
-    readout(c, 'PULSAR SYNCHROTRON · QUADRUPOLE GW STRAIN h₊ / hₓ · SMACS 0723', 0, r * 1.18, this.width * 0.72);
+    this.readout(c, 'PULSAR SYNCHROTRON · QUADRUPOLE GW STRAIN h₊ / hₓ · SMACS 0723', 0, r * 1.18, this.width * 0.72);
   }
 
   private drawInstrumentPlate(

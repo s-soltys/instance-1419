@@ -1,126 +1,13 @@
 import '../minigames/views/minigameLayouts.css';
-import type { CosmicSpectralMode } from '../visual/models/cosmicModels';
-import type { DreamAtmosphereFxId } from '../visual/models/dreamAtmosphereFx';
 import type { DreamBiomeId } from '../visual/models/dreamWalkModels';
 import { CosmicStageRenderer, type CosmicSubjectKind } from '../visual/renderers/CosmicStageRenderer';
 import { DreamWalkEngine } from '../visual/renderers/DreamWalkEngine';
 import { OverlayEffectsCanvas, type OverlayEffectKind } from '../visual/renderers/OverlayEffectsCanvas';
-import type { DreamPrismFoldMode, EerieFilterId } from '../visual/types';
-import { findVisualThemePack, type VisualThemePackId } from '../visual/VisualThemePacks';
 import { MinigameLayoutShell } from '../minigames/views/MinigameLayoutShell';
-import { MinigameFeelMutatorController, type LiveFeelMutatorId } from '../minigames/views/MinigameFeelMutator';
-import { findMinigameViewEntry, type MinigameLayoutShellId } from '../minigames/views/minigameViewCatalog';
+import { findMinigameViewEntry } from '../minigames/views/minigameViewCatalog';
 import type { LiveSectionContext, LiveSectionId, RibbonAccentId } from './liveGameDetector';
 
-const STORAGE_KEY = 'i1419_live_tune_v1';
-
-export interface LiveTuneConfig {
-  presetPackId: 'original' | VisualThemePackId;
-  titleSubject: 'original' | CosmicSubjectKind;
-  titleSpectral: CosmicSpectralMode;
-  overseerSubject: 'original' | CosmicSubjectKind;
-  overseerOverlay: OverlayEffectKind;
-  overseerRibbon: RibbonAccentId;
-  skyOverlay: OverlayEffectKind;
-  siblingSubject: 'original' | CosmicSubjectKind;
-  siblingOverlay: OverlayEffectKind;
-  siblingRibbon: RibbonAccentId;
-  minigameShell: MinigameLayoutShellId;
-  minigameFeel: LiveFeelMutatorId;
-  dreamBiome: 'original_2d' | DreamBiomeId;
-  dreamFilter: EerieFilterId;
-  dreamAtmosphere: DreamAtmosphereFxId;
-  dreamLens: DreamPrismFoldMode;
-  dreamRobedFigures: boolean;
-  dreamPortraitOverlay: OverlayEffectKind;
-  dreamRibbon: RibbonAccentId;
-  cryoSubject: 'original' | CosmicSubjectKind;
-  cryoOverlay: OverlayEffectKind;
-}
-
-export function createOriginalTuneConfig(): LiveTuneConfig {
-  return {
-    presetPackId: 'original',
-    titleSubject: 'original',
-    titleSpectral: 'default',
-    overseerSubject: 'original',
-    overseerOverlay: 'none',
-    overseerRibbon: 'original',
-    skyOverlay: 'none',
-    siblingSubject: 'original',
-    siblingOverlay: 'none',
-    siblingRibbon: 'original',
-    minigameShell: 'fullbleed',
-    minigameFeel: 'canonical',
-    dreamBiome: 'original_2d',
-    dreamFilter: 'oneiric_mikoshi',
-    dreamAtmosphere: 'none',
-    dreamLens: 0,
-    dreamRobedFigures: true,
-    dreamPortraitOverlay: 'none',
-    dreamRibbon: 'original',
-    cryoSubject: 'original',
-    cryoOverlay: 'none',
-  };
-}
-
-export function loadLiveTuneConfig(): LiveTuneConfig {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createOriginalTuneConfig();
-    return { ...createOriginalTuneConfig(), ...(JSON.parse(raw) as Partial<LiveTuneConfig>) };
-  } catch {
-    return createOriginalTuneConfig();
-  }
-}
-
-export function saveLiveTuneConfig(cfg: LiveTuneConfig): void {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch { /* ignore */ }
-}
-
-const RIBBON_FOR_PACK: Record<VisualThemePackId, RibbonAccentId> = {
-  hybrid_0xa: 'original',
-  dune_monumental: 'dune',
-  three_sun_syzygy: 'mercury',
-  dimensional_foil: 'foil',
-  solaris_tesseract: 'nacre',
-  palomar_nocturne: 'palomar',
-  arrival_ink_monolith: 'mercury',
-  relativistic_horizon: 'dune',
-  veiled_vigil_robed: 'dune',
-  hyperion_chrono_jade: 'nacre',
-  tesseract_gravity_strings: 'foil',
-  bismuth_ophanim_crown: 'mercury',
-};
-
-export function configFromVariantPack(packId: 'original' | VisualThemePackId): LiveTuneConfig {
-  if (packId === 'original') return createOriginalTuneConfig();
-  const p = findVisualThemePack(packId);
-  const rib = RIBBON_FOR_PACK[packId] ?? 'original';
-  return {
-    presetPackId: packId,
-    titleSubject: p.cosmicSubject as CosmicSubjectKind,
-    titleSpectral: p.spectralMode,
-    overseerSubject: p.cosmicSubject as CosmicSubjectKind,
-    overseerOverlay: packId === 'veiled_vigil_robed' ? 'overseer_robed_echo' : packId === 'tesseract_gravity_strings' ? 'overseer_tesseract_halo' : 'overseer_zeiss_glass',
-    overseerRibbon: rib,
-    skyOverlay: p.overlay.startsWith('sky_') ? p.overlay : 'sky_zeiss_brass_ticks',
-    siblingSubject: 'first_signal',
-    siblingOverlay: packId === 'three_sun_syzygy' || packId === 'dimensional_foil' ? 'sibling_light_cone' : 'sibling_quantum_ribbon',
-    siblingRibbon: rib,
-    minigameShell: p.minigamePack.shell,
-    minigameFeel: packId === 'veiled_vigil_robed' ? 'dream_bleed_s5' : packId === 'three_sun_syzygy' ? 'syzygy_hyper' : 'zeiss_precision',
-    dreamBiome: p.dreamBiome as DreamBiomeId,
-    dreamFilter: p.dreamFilter as EerieFilterId,
-    dreamAtmosphere: p.dreamAtmosphere as DreamAtmosphereFxId,
-    dreamLens: p.lens,
-    dreamRobedFigures: true,
-    dreamPortraitOverlay: packId === 'veiled_vigil_robed' ? 'dream_motes_robed_veil' : packId === 'solaris_tesseract' ? 'dream_motes_prism_veil' : 'dream_motes_whisper',
-    dreamRibbon: rib,
-    cryoSubject: p.cosmicSubject as CosmicSubjectKind,
-    cryoOverlay: 'instrument_cryo_frost',
-  };
-}
+import type { LiveTuneConfig } from './liveGameLooks';
 
 /**
  * Safely mounts and pauses live WebGL2/2D visual preview layers directly inside the playable
@@ -134,18 +21,22 @@ export class LiveGameRenderBridge {
   private walkHost: HTMLDivElement | null = null;
   private walk: DreamWalkEngine | null = null;
   private mgShell: MinigameLayoutShell | null = null;
-  private mgFeel: MinigameFeelMutatorController | null = null;
   private lastBiome: DreamBiomeId | null = null;
   private lastCosmicMount: Element | null = null;
 
   constructor(private readonly appRoot: HTMLElement) {}
 
-  sync(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
+  sync(ctx: LiveSectionContext, cfg: LiveTuneConfig, previewDream: boolean): void {
     this.syncCosmic(ctx, cfg);
     this.syncOverlay(ctx, cfg);
     this.syncMinigame(ctx, cfg);
-    this.syncDreamWalk(ctx, cfg);
-    this.syncRibbonAccents(cfg);
+    this.syncDreamWalk(ctx, cfg, previewDream);
+    this.syncRibbonAccent(ctx, cfg);
+    if (cfg.imageGrade !== 'original') {
+      this.appRoot.dataset.ltImageGrade = cfg.imageGrade;
+    } else {
+      delete this.appRoot.dataset.ltImageGrade;
+    }
   }
 
   private ensureCosmic(targetMount: Element): CosmicStageRenderer {
@@ -166,26 +57,13 @@ export class LiveGameRenderBridge {
   private syncCosmic(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
     let subject: 'original' | CosmicSubjectKind = 'original';
     let mountEl: Element | null = null;
-    let align: 'left' | 'right' | 'center' = 'right';
-    let relayMint = 0;
 
     if (ctx.id === 'title') {
       subject = cfg.titleSubject;
       mountEl = this.appRoot.querySelector('#boot-screen');
-      align = 'right';
-    } else if (ctx.id === 'overseer_briefing') {
-      subject = cfg.overseerSubject;
-      mountEl = this.appRoot.querySelector('#boot-screen') ?? this.appRoot.querySelector('#dream-layer');
-      align = 'left';
-    } else if (ctx.id === 'sibling_comms') {
-      subject = cfg.siblingSubject;
-      mountEl = this.appRoot.querySelector('#optics-layer');
-      align = 'left';
-      relayMint = 0.85;
     } else if (ctx.id === 'hibernation') {
       subject = cfg.cryoSubject;
       mountEl = this.appRoot.querySelector('.hibernation-interlude');
-      align = 'right';
     }
 
     if (subject === 'original' || !mountEl) {
@@ -197,13 +75,12 @@ export class LiveGameRenderBridge {
     if (this.cosmicHost) this.cosmicHost.style.display = 'block';
     c.configure({
       subject,
-      mode: ctx.id === 'hibernation' ? 'hibernation' : ctx.id === 'sibling_comms' ? 'radio' : ctx.id === 'overseer_briefing' ? 'wake' : 'title',
+      mode: ctx.id === 'hibernation' ? 'hibernation' : 'title',
       transparentBg: true,
-      frameAlignment: align,
+      frameAlignment: 'right',
       zeissTint: ctx.id === 'hibernation' ? 0.85 : 0.42,
-      relayMintTint: relayMint,
     });
-    c.setSpectralMode(cfg.titleSpectral);
+    c.setSpectralMode(ctx.id === 'title' ? cfg.titleSpectral : 'default');
     c.setActive(true);
   }
 
@@ -225,7 +102,7 @@ export class LiveGameRenderBridge {
       this.overlayHost = document.createElement('div');
       this.overlayHost.className = 'lt-live-overlay-host';
       document.body.appendChild(this.overlayHost);
-      this.overlay = new OverlayEffectsCanvas(this.overlayHost);
+      this.overlay = new OverlayEffectsCanvas(this.overlayHost, false);
     }
     this.overlayHost.style.display = 'block';
     this.overlay!.setWarmth(ctx.warmthPct);
@@ -235,13 +112,11 @@ export class LiveGameRenderBridge {
   private syncMinigame(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
     const mgLayer = this.appRoot.querySelector<HTMLElement>('#minigame-layer');
     if (!mgLayer) return;
-    if (ctx.id !== 'minigame') {
-      this.mgShell?.setShell('fullbleed');
-      this.mgFeel?.setMode('canonical');
+    if (ctx.id !== 'minigame' || cfg.minigameShell === 'fullbleed') {
+      this.clearMinigameShell();
       return;
     }
     if (!this.mgShell) this.mgShell = new MinigameLayoutShell(mgLayer);
-    if (!this.mgFeel) this.mgFeel = new MinigameFeelMutatorController(mgLayer, () => {});
     const entry = ctx.activeMinigameId ? findMinigameViewEntry(ctx.activeMinigameId) : null;
     this.mgShell.updateTelemetry({
       code: entry?.code ?? 'INST',
@@ -250,12 +125,19 @@ export class LiveGameRenderBridge {
       warmth: ctx.warmthPct,
     });
     this.mgShell.setShell(cfg.minigameShell);
-    this.mgFeel.setMode(cfg.minigameFeel);
   }
 
-  private syncDreamWalk(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
+  private clearMinigameShell(): void {
+    if (!this.mgShell) return;
+    this.mgShell.setShell('fullbleed');
+    this.appRoot.querySelector('#minigame-layer')?.removeAttribute('data-layout-shell');
+    this.mgShell.dispose();
+    this.mgShell = null;
+  }
+
+  private syncDreamWalk(ctx: LiveSectionContext, cfg: LiveTuneConfig, preview: boolean): void {
     const dreamLayer = this.appRoot.querySelector<HTMLElement>('#dream-layer');
-    if (ctx.id !== 'dream_hub' || cfg.dreamBiome === 'original_2d' || !dreamLayer) {
+    if (!preview || ctx.id !== 'dream_hub' || cfg.dreamBiome === 'original_2d' || !dreamLayer) {
       this.walk?.setActive(false);
       if (this.walkHost) this.walkHost.style.display = 'none';
       return;
@@ -279,26 +161,29 @@ export class LiveGameRenderBridge {
     this.walk!.setActive(true);
   }
 
-  private syncRibbonAccents(cfg: LiveTuneConfig): void {
-    const pairs: Array<[string, RibbonAccentId]> = [
-      ['#prologue-convo-ribbon', cfg.overseerRibbon],
-      ['#overseer-panel', cfg.overseerRibbon],
-      ['#comms-panel', cfg.siblingRibbon],
-      ['#dream-ribbon', cfg.dreamRibbon],
-    ];
-    for (const [sel, accent] of pairs) {
-      const el = this.appRoot.querySelector<HTMLElement>(sel);
-      if (!el) continue;
-      if (accent === 'original') el.removeAttribute('data-lt-ribbon');
-      else el.dataset.ltRibbon = accent;
+  private syncRibbonAccent(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
+    const targets: Partial<Record<LiveSectionId, [string, RibbonAccentId]>> = {
+      intake: ['#prologue-convo-ribbon', cfg.overseerRibbon],
+      overseer_briefing: ['#prologue-convo-ribbon', cfg.overseerRibbon],
+      overseer_audit: ['#overseer-panel', cfg.dreamRibbon],
+      sibling_comms: ['#comms-panel', cfg.siblingRibbon],
+      dream_dialogue: ['#dream-ribbon', cfg.dreamRibbon],
+      ending: ['.ending-card', cfg.endingRibbon],
+    };
+    this.appRoot.querySelector('[data-lt-ribbon]')?.removeAttribute('data-lt-ribbon');
+    const target = targets[ctx.id];
+    if (target && target[1] !== 'original') {
+      this.appRoot.querySelector(target[0])?.setAttribute('data-lt-ribbon', target[1]);
     }
   }
 
   dispose(): void {
+    delete this.appRoot.dataset.ltImageGrade;
+    this.appRoot.querySelector('[data-lt-ribbon]')?.removeAttribute('data-lt-ribbon');
     this.cosmic?.dispose();
     this.overlay?.dispose();
     this.walk?.dispose();
-    this.mgShell?.dispose();
+    this.clearMinigameShell();
     this.cosmicHost?.remove();
     this.overlayHost?.remove();
     this.walkHost?.remove();

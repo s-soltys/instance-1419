@@ -8,13 +8,6 @@
   overflow: hidden;
 }
 
-#boot-screen .title-overlay,
-#boot-screen .prologue-convo-ribbon,
-#boot-screen .prologue-breath-panel {
-  position: relative;
-  z-index: 4;
-}
-
 .lt-live-overlay-host {
   position: fixed;
   inset: 0;
@@ -55,195 +48,182 @@
   box-shadow: inset 2px 0 0 rgba(142, 208, 255, 0.68) !important;
 }
 
-/* Whisper-quiet top-center trigger pill (sits cleanly in the empty center gap of every game screen) */
-.lt-pill {
-  position: fixed;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 9960;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(239, 189, 124, 0.55);
-  background: rgba(7, 11, 20, 0.88);
-  backdrop-filter: blur(14px);
-  color: #fff6e6;
-  font: 600 11.5px/1 system-ui, -apple-system, sans-serif;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
-  cursor: pointer;
-  transition: border-color 0.16s, background 0.16s, transform 0.16s;
+[data-lt-image-grade='warm'] #dream-layer .dream-visual-pane,
+[data-lt-image-grade='warm'] #wakeup-canvas-mount {
+  filter: sepia(0.25) saturate(1.18) brightness(1.12);
 }
 
-.lt-pill:hover {
-  background: rgba(18, 26, 42, 0.96);
-  border-color: #f6cb86;
-  transform: translateX(-50%) translateY(-1px);
+[data-lt-image-grade='cool'] #dream-layer .dream-visual-pane,
+[data-lt-image-grade='cool'] #wakeup-canvas-mount {
+  filter: saturate(0.68) hue-rotate(15deg) contrast(1.1);
 }
 
-.lt-pill-badge {
-  font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: #8be9c0;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: rgba(139, 233, 192, 0.12);
-  border: 1px solid rgba(139, 233, 192, 0.34);
-}
-
-/* Calm left-side slide-out panel (keeps right-side game dialogue completely unobstructed) */
+.lt-pill,
 .lt-panel {
   position: fixed;
-  left: 14px;
-  top: 52px;
-  width: min(376px, calc(100vw - 28px));
-  max-height: calc(100vh - 68px);
   z-index: 9970;
+  color: #edf4fc;
+  font: 14px/1.35 system-ui, sans-serif;
+  background: #0c121c;
+  border: 1px solid #6c5a45;
+  border-radius: 10px;
+  box-shadow: 0 14px 40px #0008;
+}
+
+.lt-pill {
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.lt-panel {
   display: flex;
   flex-direction: column;
-  background: rgba(7, 11, 20, 0.95);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(239, 189, 124, 0.44);
-  border-radius: 8px;
-  box-shadow: 0 22px 68px rgba(0, 0, 0, 0.80);
-  color: #edf4fc;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  top: max(14px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  width: min(320px, calc(44vw - 20px));
+  max-height: calc(100dvh - 28px);
   overflow: hidden;
 }
 
-.lt-panel[hidden] {
-  display: none !important;
+.lt-panel[hidden],
+.lt-pill[hidden] {
+  display: none;
 }
 
-.lt-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 12px 14px;
-  background: linear-gradient(180deg, rgba(20, 29, 46, 0.96), rgba(9, 15, 26, 0.96));
-  border-bottom: 1px solid rgba(239, 189, 124, 0.24);
-}
-
-.lt-head-eyebrow {
-  font: 700 9.5px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0.16em;
-  color: #efbd7c;
-  text-transform: uppercase;
-}
-
-.lt-head-title {
-  margin: 3px 0 2px;
-  font: 400 17px/1.2 Georgia, 'Iowan Old Style', serif;
-  color: #fff8ea;
-}
-
-.lt-head-sub {
-  font: 500 10.5px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: #8eb4d4;
-}
-
-.lt-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.lt-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.lt-group-title {
-  font: 700 10px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0.14em;
-  color: #efbd7c;
-  text-transform: uppercase;
-}
-
-.lt-field {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.lt-field span {
-  font: 500 11px/1.2 system-ui, -apple-system, sans-serif;
-  color: #b7cde2;
-}
-
-.lt-select {
-  width: 100%;
-  height: 31px;
-  padding: 0 9px;
-  border-radius: 4px;
-  border: 1px solid rgba(182, 218, 254, 0.26);
-  background: rgba(3, 7, 14, 0.94);
-  color: #fff6e6;
-  font: 500 12px/1 system-ui, -apple-system, sans-serif;
-  cursor: pointer;
-}
-
-.lt-select:focus {
-  outline: none;
-  border-color: #efbd7c;
-}
-
-.lt-divider {
-  height: 1px;
-  background: rgba(182, 218, 254, 0.14);
-}
-
-.lt-feedback-box {
-  padding: 10px;
-  border-radius: 6px;
-  background: rgba(239, 189, 124, 0.07);
-  border: 1px solid rgba(239, 189, 124, 0.28);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.lt-saved-hint {
-  font: 500 10px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: #8be9c0;
-}
-
+.lt-head,
 .lt-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  flex-wrap: wrap;
-  padding: 10px 14px;
-  background: rgba(5, 9, 17, 0.96);
-  border-top: 1px solid rgba(239, 189, 124, 0.24);
+  flex: none;
+  gap: 8px;
+  padding: 12px;
 }
 
-.lt-foot-links {
+.lt-head-eyebrow {
+  color: #b4c6d9;
+  font-size: 11px;
+}
+
+.lt-head-title {
+  margin: 3px 0 0;
+  color: #fff3dc;
+  font: 400 20px/1.15 Georgia, serif;
+}
+
+.lt-head .df-btn {
+  flex: none;
+}
+
+.lt-nav {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 0 12px 8px;
+  border-bottom: 1px solid #293546;
+}
+
+.lt-panel .df-btn[aria-pressed='true'] {
+  border-color: #e6ba82;
+  background: #30291f;
+  color: #fff3dc;
+}
+
+.lt-body {
   display: flex;
-  gap: 6px;
-  align-items: center;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
 }
 
-.lt-cloud-return {
-  position: fixed;
-  top: 58px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 9380;
-  padding: 7px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(239, 189, 124, 0.56);
-  background: rgba(7, 11, 20, 0.90);
-  color: #fff6e6;
-  font: 600 11.5px/1 system-ui, sans-serif;
+.lt-looks {
+  display: grid;
+  gap: 5px;
+}
+
+.lt-look {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #344256;
+  border-radius: 5px;
+  background: #101927;
+  padding: 8px 10px;
+  text-align: left;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+}
+
+.lt-look[aria-pressed='true'] {
+  background: #32271b;
+  border-color: #e6ba82;
+  color: #fff3dc;
+}
+
+.lt-look small {
+  color: #9cddc6;
+}
+
+.lt-field {
+  display: grid;
+  gap: 4px;
+  color: #c4d2e0;
+  font-size: 12px;
+}
+
+.lt-select {
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  color-scheme: dark;
+  color: #edf4fc;
+  background: #101927;
+  border: 1px solid #344256;
+  border-radius: 5px;
+  font: inherit;
+}
+
+.lt-panel :focus-visible,
+.lt-pill:focus-visible {
+  outline: 2px solid #e6ba82;
+  outline-offset: 1px;
+}
+
+.lt-feedback-look {
+  margin: 0;
+  color: #bdcedf;
+}
+
+.lt-foot {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  border-top: 1px solid #293546;
+}
+
+.lt-status {
+  color: #9cddc6;
+  font-size: 11px;
+}
+
+@media (min-width: 1050px) and (min-height: 580px) {
+  /* Place the dock above the dialogue so the portrait stays visible while comparing. */
+  .lt-panel:is([data-scene='intake'], [data-scene='dream_dialogue']) {
+    left: auto;
+    right: max(14px, env(safe-area-inset-right));
+    max-height: 48dvh;
+  }
+}
+
+@media (max-width: 620px) {
+  .lt-panel {
+    width: min(320px, calc(100vw - 28px));
+  }
 }

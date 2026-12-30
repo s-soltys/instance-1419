@@ -80,6 +80,7 @@ export class WakeupBriefingCanvas {
     this.container = container;
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'wakeup-briefing-canvas';
+    this.canvas.dataset.wakeupPhase = this.phase;
     this.canvas.setAttribute('aria-hidden', 'true');
     container.innerHTML = '';
     container.appendChild(this.canvas);
@@ -231,6 +232,7 @@ export class WakeupBriefingCanvas {
     this.dismissAperture = false;
     this.prevPhase = this.phase;
     this.phase = next;
+    this.canvas.dataset.wakeupPhase = next;
     this.phaseElapsed = 0;
     this.transitionT = 0;
   }
@@ -243,6 +245,7 @@ export class WakeupBriefingCanvas {
     this.dismissAperture = true;
     this.prevPhase = null;
     this.phase = 'anim_aperture';
+    this.canvas.dataset.wakeupPhase = this.phase;
     this.phaseElapsed = 0;
     this.transitionT = 1;
   }

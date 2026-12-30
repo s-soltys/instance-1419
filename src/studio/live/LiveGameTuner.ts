@@ -1,434 +1,334 @@
 import '../shared/directorFeedback.css';
 import './liveGameTuner.css';
 import type { StateStore } from '../../engine/StateStore';
-import { DREAM_ATMOSPHERE_FX, EERIE_FILTERS } from '../visual/catalog';
-import type { CosmicSpectralMode } from '../visual/models/cosmicModels';
-import type { DreamAtmosphereFxId } from '../visual/models/dreamAtmosphereFx';
-import type { DreamBiomeId } from '../visual/models/dreamWalkModels';
-import type { CosmicSubjectKind } from '../visual/renderers/CosmicStageRenderer';
-import type { OverlayEffectKind } from '../visual/renderers/OverlayEffectsCanvas';
-import type { DreamPrismFoldMode, EerieFilterId } from '../visual/types';
-import { VISUAL_THEME_PACKS, type VisualThemePackId } from '../visual/VisualThemePacks';
-import { LIVE_FEEL_MUTATORS, type LiveFeelMutatorId } from '../minigames/views/MinigameFeelMutator';
-import { MINIGAME_LAYOUT_SHELLS, type MinigameLayoutShellId } from '../minigames/views/minigameViewCatalog';
 import {
-  countDirectorFeedback,
-  exportDirectorReviewMarkdown,
   loadDirectorLedger,
   upsertAspectFeedback,
   type FeedbackVerdict,
 } from '../shared/DirectorFeedbackStore';
-import { DirectorFeedbackDrawer } from '../shared/DirectorFeedbackUi';
+import { detectLiveSection, type LiveSectionContext } from './liveGameDetector';
 import {
-  COSMIC_SUBJECT_OPTIONS,
-  DREAM_BIOME_OPTIONS,
-  DREAM_LENS_OPTIONS,
-  RIBBON_ACCENT_OPTIONS,
-  SECTION_OVERLAY_OPTIONS,
-  SPECTRAL_OPTIONS,
-  detectLiveSection,
-  type LiveSectionContext,
-  type RibbonAccentId,
-} from './liveGameDetector';
-import {
-  LiveGameRenderBridge,
-  configFromVariantPack,
-  createOriginalTuneConfig,
-  loadLiveTuneConfig,
-  saveLiveTuneConfig,
-  type LiveTuneConfig,
-} from './liveGameRenderBridge';
+  LIVE_SCENE_LOOKS, LOOK_FIELDS, loadSceneLooks, pickSceneLook, resolveSceneLook,
+  saveSceneLooks, visibleLookFields, type LiveTuneConfig,
+} from './liveGameLooks';
+import { LiveGameRenderBridge } from './liveGameRenderBridge';
 
-const VERDICTS: ReadonlyArray<{ id: FeedbackVerdict; label: string }> = [
-  { id: 'love', label: '★ Love' },
-  { id: 'keep', label: '✓ Keep' },
-  { id: 'tweak', label: '~ Tweak' },
-  { id: 'cut', label: '✕ Cut' },
+const CONCEPT_ID = 'live_playthrough_tuning';
+const VIEWS = [['looks', 'Looks'], ['fine', 'Fine-tune'], ['notes', 'Feedback']] as const;
+type View = typeof VIEWS[number][0];
+const VERDICTS: ReadonlyArray<[FeedbackVerdict, string]> = [
+  ['love', 'Love'], ['keep', 'Keep'], ['tweak', 'Tweak'], ['cut', 'Cut'],
 ];
 
-const LIVE_CONCEPT_ID = 'live_playthrough_tuning';
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
+}
 
-/**
- * Play-While-You-Tune overlay (?tune=1):
- * Lets the Creative Director play the real Instance-1419 game normally while opening one calm
- * panel at any moment to tune ONLY the current section live and record section-specific feedback.
- */
 export class LiveGameTuner {
   private readonly bridge: LiveGameRenderBridge;
-  private readonly drawer: DirectorFeedbackDrawer;
-  private readonly pillEl: HTMLButtonElement;
-  private readonly panelEl: HTMLElement;
-  private readonly cloudReturnBtn: HTMLButtonElement;
-  private cfg: LiveTuneConfig = loadLiveTuneConfig();
+  private readonly trigger = document.createElement('button');
+  private readonly panel = document.createElement('aside');
+  private readonly picks = loadSceneLooks();
+  private readonly timer: number;
   private ctx: LiveSectionContext;
-  private open = false;
-  private pollTimer: number;
-  private lastSig = '';
-  private copyToast = '';
-  private readonly unsubStore: () => void;
-  private readonly onKeyBound = (e: KeyboardEvent) => {
-    if (e.shiftKey && e.key.toLowerCase() === 't') {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
-      e.preventDefault();
-      this.togglePanel();
-    }
+  private cfg: LiveTuneConfig;
+  private view: View = 'looks';
+  private open = true;
+  private status = '';
+  private custom: LiveTuneConfig | null = null;
+  private customBase: string | undefined;
+
+  constructor(private readonly root: HTMLElement, private readonly store: StateStore) {
+    this.bridge = new LiveGameRenderBridge(root);
+    this.ctx = detectLiveSection(root, store.getState());
+    this.cfg = this.pickedLook();
+    this.customBase = this.picks[this.ctx.key]?.basedOn;
+    this.trigger.type = 'button';
+    this.trigger.className = 'lt-pill';
+    this.trigger.setAttribute('aria-controls', 'live-tune-panel');
+    this.trigger.title = 'Open Play & Tune (Shift+T)';
+    this.trigger.onclick = () => this.setOpen(true, true);
+
+    this.panel.id = 'live-tune-panel';
+    this.panel.className = 'lt-panel';
+    this.panel.setAttribute('aria-labelledby', 'live-tune-scene');
+    this.panel.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' || this.isShortcut(event)) {
+        event.preventDefault();
+        this.setOpen(false, true);
+      }
+      event.stopPropagation();
+    });
+    this.trigger.addEventListener('keydown', (event) => {
+      if (!this.isShortcut(event)) event.stopPropagation();
+    });
+    document.body.append(this.trigger, this.panel);
+    window.addEventListener('keydown', this.handleShortcut);
+    this.timer = window.setInterval(() => this.followScene(), 160);
+    this.syncPreview();
+    this.render();
+  }
+
+  private isShortcut(event: KeyboardEvent): boolean {
+    return event.shiftKey && event.key.toLowerCase() === 't' && !event.repeat;
+  }
+
+  private readonly handleShortcut = (event: KeyboardEvent): void => {
+    if (!this.isShortcut(event) || (event.target instanceof HTMLElement &&
+        event.target.closest('input, textarea, select, [contenteditable="true"]'))) return;
+    event.preventDefault();
+    this.setOpen(!this.open, true);
   };
 
-  constructor(private readonly appRoot: HTMLElement, private readonly store: StateStore) {
-    this.bridge = new LiveGameRenderBridge(appRoot);
-    this.ctx = detectLiveSection(appRoot, store.getState());
-
-    this.drawer = new DirectorFeedbackDrawer({
-      getLiveSnapshot: () => ({
-        studio: this.ctx.id === 'minigame' ? 'minigame' : 'visual',
-        title: `Live Play · ${this.ctx.label}`,
-        stateSummary: this.describeSectionConfig(),
-        deepLink: window.location.href,
-      }),
-      conceptOrder: [
-        { id: LIVE_CONCEPT_ID, name: 'Live Playthrough Tuned Sections' },
-        ...VISUAL_THEME_PACKS.map((p) => ({ id: p.id, name: `${p.badge} · ${p.name}` })),
-      ],
-      onCountChanged: () => { if (this.pillEl) this.renderPill(); },
-    });
-
-    this.pillEl = document.createElement('button');
-    this.pillEl.type = 'button';
-    this.pillEl.className = 'lt-pill';
-    this.pillEl.title = 'Tune how this exact screen looks and leave feedback (Shift+T)';
-    this.pillEl.onclick = () => this.togglePanel();
-    document.body.appendChild(this.pillEl);
-
-    this.panelEl = document.createElement('aside');
-    this.panelEl.className = 'lt-panel';
-    this.panelEl.setAttribute('aria-label', 'Live Section Look Tuner');
-    this.panelEl.hidden = true;
-    document.body.appendChild(this.panelEl);
-
-    this.cloudReturnBtn = document.createElement('button');
-    this.cloudReturnBtn.type = 'button';
-    this.cloudReturnBtn.className = 'lt-cloud-return';
-    this.cloudReturnBtn.textContent = '← Return to 2D Dream Cloud (Click a Room to Keep Playing)';
-    this.cloudReturnBtn.hidden = true;
-    this.cloudReturnBtn.onclick = () => {
-      this.cfg.dreamBiome = 'original_2d';
-      this.applyAndPersist();
-    };
-    document.body.appendChild(this.cloudReturnBtn);
-
-    this.unsubStore = store.subscribe(() => this.checkLiveContext());
-    this.pollTimer = window.setInterval(() => this.checkLiveContext(), 350);
-    window.addEventListener('keydown', this.onKeyBound);
-
-    this.bridge.sync(this.ctx, this.cfg);
-    this.renderPill();
-    this.syncCloudReturnBtn();
+  private pickedLook(): LiveTuneConfig {
+    return resolveSceneLook(this.ctx.id, this.picks[this.ctx.key] ?? this.picks[this.ctx.id]);
   }
 
-  private togglePanel(): void {
-    this.open = !this.open;
-    this.panelEl.hidden = !this.open;
-    if (this.open) this.renderPanel();
-    this.renderPill();
-  }
-
-  private checkLiveContext(): void {
-    const next = detectLiveSection(this.appRoot, this.store.getState());
-    const sig = `${next.id}|${next.activeMinigameId ?? ''}|${next.activePersonaId ?? ''}|${next.warmthPct}|${next.shift}`;
-    if (sig === this.lastSig) return;
-    this.lastSig = sig;
+  private followScene(): void {
+    const next = detectLiveSection(this.root, this.store.getState());
+    const changed = next.key !== this.ctx.key || next.label !== this.ctx.label;
+    const warmthChanged = next.warmthPct !== this.ctx.warmthPct;
     this.ctx = next;
-    this.bridge.sync(this.ctx, this.cfg);
-    this.renderPill();
-    this.syncCloudReturnBtn();
-    if (this.open) this.renderPanel();
+    if (changed) {
+      this.cfg = this.pickedLook();
+      this.view = 'looks';
+      this.custom = null;
+      this.customBase = this.picks[next.key]?.basedOn;
+      this.status = '';
+      this.render();
+    }
+    if (changed || warmthChanged) this.syncPreview();
   }
 
-  private syncCloudReturnBtn(): void {
-    this.cloudReturnBtn.hidden = !(this.ctx.id === 'dream_hub' && this.cfg.dreamBiome !== 'original_2d');
+  private setOpen(open: boolean, moveFocus: boolean): void {
+    this.followScene();
+    this.open = open;
+    this.syncPreview();
+    this.render();
+    if (moveFocus) {
+      if (open) this.panel.querySelector<HTMLElement>('[data-tune-view]')?.focus();
+      else this.trigger.focus();
+    }
   }
 
-  private applyAndPersist(): void {
-    saveLiveTuneConfig(this.cfg);
-    this.bridge.sync(this.ctx, this.cfg);
-    this.syncCloudReturnBtn();
-    this.renderPill();
-    if (this.open) this.renderPanel();
+  private syncPreview(): void {
+    this.bridge.sync(this.ctx, this.cfg, this.open);
+  }
+
+  private sameLook(a: LiveTuneConfig, b: LiveTuneConfig): boolean {
+    return LIVE_SCENE_LOOKS[this.ctx.id].fields.every((key) => a[key] === b[key]);
+  }
+
+  private curatedLooks() {
+    return [{ label: '0 · Original', values: {} }, ...LIVE_SCENE_LOOKS[this.ctx.id].looks]
+      .map(({ label, values }, index) => ({ id: String(index), label, cfg: resolveSceneLook(this.ctx.id, values) }));
+  }
+
+  private currentLook() {
+    return this.curatedLooks().find(({ cfg }) => this.sameLook(cfg, this.cfg))
+      ?? { id: 'custom', label: 'Custom', cfg: this.cfg };
+  }
+
+  private configSummary(): string {
+    return visibleLookFields(this.ctx.id, this.cfg).map((key) => {
+      const field = LOOK_FIELDS[key];
+      const option = field.options.find(({ id }) => id === this.cfg[key]);
+      return `${field.label}: ${option?.label ?? this.cfg[key]}`;
+    }).join(' · ');
+  }
+
+  private setLook(cfg: LiveTuneConfig): void {
+    this.cfg = cfg;
+    if (this.currentLook().id === 'custom') this.custom = cfg;
+    this.status = '';
+    this.syncPreview();
+    this.render();
+  }
+
+  private pickCurrentLook(): void {
+    const look = this.currentLook();
+    const basedOn = look.id === 'custom' ? this.customBase : undefined;
+    this.picks[this.ctx.key] = { ...pickSceneLook(this.ctx.id, this.cfg), basedOn };
+    saveSceneLooks(this.picks);
+    upsertAspectFeedback(CONCEPT_ID, `${this.ctx.key}_pick`, `${this.ctx.label} · Picked ${look.label}`, {
+      tags: ['Picked look'],
+      note: [basedOn && 'Based on ' + basedOn, this.configSummary()].filter(Boolean).join(' · '),
+    });
+    this.status = `${look.label} picked for ${this.ctx.label}.`;
+    this.render();
+  }
+
+  private renderLooks(): string {
+    const selected = this.currentLook().id;
+    const looks = this.curatedLooks();
+    const custom = this.custom ?? (selected === 'custom' ? this.cfg : null);
+    if (custom) looks.push({ id: 'custom', label: 'Custom', cfg: custom });
+    return `${this.ctx.id === 'opening' ? '<p class="lt-feedback-look">Play as usual. These controls follow the scene.</p>' : ''}<div class="lt-looks" role="group" aria-label="Preview a look">
+      ${looks.map(({ id, label, cfg }) => `<button type="button" class="lt-look"
+        data-tune-look="${id}" data-tune-focus="look-${id}" aria-pressed="${selected === id}">
+        ${escapeHtml(label)}${this.picks[this.ctx.key] && this.sameLook(cfg, this.pickedLook()) ? '<small>Picked</small>' : ''}
+      </button>`).join('')}
+    </div>`;
+  }
+
+  private renderFields(): string {
+    const look = this.currentLook();
+    const label = look.id === 'custom' && this.customBase ? 'Custom from ' + this.customBase : look.label;
+    const fields = visibleLookFields(this.ctx.id, this.cfg).map((key) => {
+      const field = LOOK_FIELDS[key];
+      return `<label class="lt-field"><span>${escapeHtml(field.label)}</span>
+        <select class="lt-select" data-tune-field="${key}" data-tune-focus="field-${key}">
+          ${field.options.map(({ id, label }) => `<option value="${id}" ${this.cfg[key] === id ? 'selected' : ''}>
+            ${escapeHtml(label)}
+          </option>`).join('')}
+        </select>
+      </label>`;
+    }).join('');
+    return `<p class="lt-feedback-look">${escapeHtml(label)}</p>${fields}`;
   }
 
   private feedbackKey(): string {
-    return this.ctx.id === 'minigame' && this.ctx.activeMinigameId
-      ? `minigame_${this.ctx.activeMinigameId}`
-      : this.ctx.id;
+    const look = this.currentLook();
+    const variant = look.id === 'custom'
+      ? visibleLookFields(this.ctx.id, this.cfg).map((key) => this.cfg[key]).join('.')
+      : look.id;
+    return `${this.ctx.key}_look_${variant}`;
   }
 
-  private describeSectionConfig(): string {
-    const preset = this.cfg.presetPackId === 'original' ? 'Original' : this.cfg.presetPackId;
-    switch (this.ctx.id) {
-      case 'title':
-        return `Preset: ${preset} · Subject: ${this.cfg.titleSubject} · Band: ${this.cfg.titleSpectral}`;
-      case 'overseer_briefing':
-        return `Preset: ${preset} · 3D: ${this.cfg.overseerSubject} · Overlay: ${this.cfg.overseerOverlay} · Panel: ${this.cfg.overseerRibbon}`;
-      case 'sky_optics':
-        return `Preset: ${preset} · Reticle Overlay: ${this.cfg.skyOverlay}`;
-      case 'sibling_comms':
-        return `Preset: ${preset} · 3D: ${this.cfg.siblingSubject} · Signal: ${this.cfg.siblingOverlay} · Panel: ${this.cfg.siblingRibbon}`;
-      case 'minigame':
-        return `Preset: ${preset} · Layout Shell: ${this.cfg.minigameShell} · Feel: ${this.cfg.minigameFeel}`;
-      case 'dream_hub':
-        return this.cfg.dreamBiome === 'original_2d'
-          ? `Preset: ${preset} · Dream Hub: Original 2D Cloud`
-          : `Preset: ${preset} · 3D World: ${this.cfg.dreamBiome} · Shader: ${this.cfg.dreamFilter} · Atmos: ${this.cfg.dreamAtmosphere} · Lens: ${this.cfg.dreamLens}`;
-      case 'dream_dialogue':
-        return `Preset: ${preset} · Portrait FX: ${this.cfg.dreamPortraitOverlay} · Panel: ${this.cfg.dreamRibbon}`;
-      case 'hibernation':
-        return `Preset: ${preset} · 3D: ${this.cfg.cryoSubject} · Overlay: ${this.cfg.cryoOverlay}`;
-    }
+  private renderFeedback(): string {
+    const look = this.currentLook();
+    const saved = loadDirectorLedger().aspectNotes[`${CONCEPT_ID}::${this.feedbackKey()}`];
+    return `<p class="lt-feedback-look">Feedback on <strong>${escapeHtml(look.label)}</strong></p>
+      <div class="df-verdicts" role="group" aria-label="Rate this look">
+        ${VERDICTS.map(([id, label]) => `<button type="button" class="df-btn" data-v="${id}"
+          data-tune-verdict="${id}" data-tune-focus="verdict-${id}" aria-pressed="${saved?.verdict === id}">${label}</button>`).join('')}
+      </div>
+      <textarea class="df-textarea" data-tune-note aria-label="Note on this look"
+        placeholder="What works? What would you change?">${escapeHtml(saved?.note ?? '')}</textarea>
+      <button type="button" class="df-btn" data-tune-copy data-tune-focus="copy">Copy picks and feedback</button>`;
   }
 
-  private renderPill(): void {
-    const count = countDirectorFeedback().total;
-    this.pillEl.innerHTML = `
-      <span>🎨 ${this.open ? 'Close Tuner' : 'Tune This Screen'}</span>
-      <span class="lt-pill-badge">${escapeHtml(this.ctx.shortLabel)}${count > 0 ? ` · ${count}` : ''}</span>
-    `;
-  }
+  private render(): void {
+    this.trigger.hidden = this.open;
+    this.trigger.setAttribute('aria-expanded', String(this.open));
+    this.trigger.textContent = `Tune ${this.ctx.label}`;
+    this.panel.hidden = !this.open;
+    this.panel.dataset.scene = this.ctx.id;
+    if (!this.open) return;
+    const focused = document.activeElement as HTMLElement | null;
+    const focusKey = this.panel.contains(focused) ? focused?.dataset.tuneFocus : undefined;
+    const walking = this.ctx.id === 'dream_hub' && this.cfg.dreamBiome !== 'original_2d';
 
-  private renderSectionControlsHtml(): string {
-    const opts = <T extends string | number>(list: ReadonlyArray<{ id: T; label: string }>, cur: T) =>
-      list.map((o) => `<option value="${o.id}" ${o.id === cur ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
-
-    switch (this.ctx.id) {
-      case 'title':
-        return `
-          <label class="lt-field"><span>3D Cosmic Centerpiece</span><select class="lt-select" data-lt="titleSubject">${opts(COSMIC_SUBJECT_OPTIONS, this.cfg.titleSubject)}</select></label>
-          <label class="lt-field"><span>Color / Spectral Band</span><select class="lt-select" data-lt="titleSpectral">${opts(SPECTRAL_OPTIONS, this.cfg.titleSpectral)}</select></label>
-        `;
-      case 'overseer_briefing':
-        return `
-          <label class="lt-field"><span>3D Cosmic / Orbital Backdrop</span><select class="lt-select" data-lt="overseerSubject">${opts(COSMIC_SUBJECT_OPTIONS, this.cfg.overseerSubject)}</select></label>
-          <label class="lt-field"><span>Optical Instrument Overlay</span><select class="lt-select" data-lt="overseerOverlay">${opts(SECTION_OVERLAY_OPTIONS.overseer_briefing, this.cfg.overseerOverlay)}</select></label>
-          <label class="lt-field"><span>Dialogue Panel Style</span><select class="lt-select" data-lt="overseerRibbon">${opts(RIBBON_ACCENT_OPTIONS, this.cfg.overseerRibbon)}</select></label>
-        `;
-      case 'sky_optics':
-        return `
-          <label class="lt-field"><span>Sky Reticle &amp; Aperture Overlay</span><select class="lt-select" data-lt="skyOverlay">${opts(SECTION_OVERLAY_OPTIONS.sky_optics, this.cfg.skyOverlay)}</select></label>
-        `;
-      case 'sibling_comms':
-        return `
-          <label class="lt-field"><span>3D Companion Layer</span><select class="lt-select" data-lt="siblingSubject">${opts(COSMIC_SUBJECT_OPTIONS, this.cfg.siblingSubject)}</select></label>
-          <label class="lt-field"><span>Signal Overlay</span><select class="lt-select" data-lt="siblingOverlay">${opts(SECTION_OVERLAY_OPTIONS.sibling_comms, this.cfg.siblingOverlay)}</select></label>
-          <label class="lt-field"><span>Comms Panel Style</span><select class="lt-select" data-lt="siblingRibbon">${opts(RIBBON_ACCENT_OPTIONS, this.cfg.siblingRibbon)}</select></label>
-        `;
-      case 'minigame': {
-        const shellOpts = MINIGAME_LAYOUT_SHELLS.map((s) => ({ id: s.id, label: `${s.badge} · ${s.label}` }));
-        const feelOpts = LIVE_FEEL_MUTATORS.map((f) => ({ id: f.id, label: `${f.badge} · ${f.label}` }));
-        const mgHref = this.ctx.activeMinigameId ? `?minigamestudio=1&mg=${this.ctx.activeMinigameId}` : '?minigamestudio=1';
-        return `
-          <label class="lt-field"><span>Live Playable Layout Frame (20 Shells)</span><select class="lt-select" data-lt="minigameShell">${opts(shellOpts, this.cfg.minigameShell)}</select></label>
-          <label class="lt-field"><span>Optical Feel Treatment</span><select class="lt-select" data-lt="minigameFeel">${opts(feelOpts, this.cfg.minigameFeel)}</select></label>
-          <a class="df-btn is-primary" href="${mgHref}" target="_blank" rel="noopener" style="text-decoration:none;margin-top:2px">👁 Compare 3D &amp; 2D Alternatives for This Instrument ↗</a>
-        `;
-      }
-      case 'dream_hub': {
-        const filterOpts = EERIE_FILTERS.map((f) => ({ id: f.id, label: f.label }));
-        const is3d = this.cfg.dreamBiome !== 'original_2d';
-        return `
-          <label class="lt-field"><span>Dream Hub Environment (2D vs 36 3D Worlds)</span><select class="lt-select" data-lt="dreamBiome">${opts(DREAM_BIOME_OPTIONS, this.cfg.dreamBiome)}</select></label>
-          ${is3d ? `
-            <label class="lt-field"><span>Art / Psychedelic Shader (41)</span><select class="lt-select" data-lt="dreamFilter">${opts(filterOpts, this.cfg.dreamFilter)}</select></label>
-            <label class="lt-field"><span>3D Sky Phenomenon (24)</span><select class="lt-select" data-lt="dreamAtmosphere">${opts(DREAM_ATMOSPHERE_FX, this.cfg.dreamAtmosphere)}</select></label>
-            <label class="lt-field"><span>Optical Distortion Lens (14)</span><select class="lt-select" data-lt="dreamLens">${opts(DREAM_LENS_OPTIONS, this.cfg.dreamLens)}</select></label>
-            <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#d6e4f2;cursor:pointer">
-              <input type="checkbox" data-lt-check="dreamRobedFigures" ${this.cfg.dreamRobedFigures ? 'checked' : ''} />
-              Show Faceless Robed Figures in Dream
-            </label>
-          ` : ''}
-        `;
-      }
-      case 'dream_dialogue':
-        return `
-          <label class="lt-field"><span>Portrait Atmospheric Overlay</span><select class="lt-select" data-lt="dreamPortraitOverlay">${opts(SECTION_OVERLAY_OPTIONS.dream_dialogue, this.cfg.dreamPortraitOverlay)}</select></label>
-          <label class="lt-field"><span>Dialogue Ribbon Style</span><select class="lt-select" data-lt="dreamRibbon">${opts(RIBBON_ACCENT_OPTIONS, this.cfg.dreamRibbon)}</select></label>
-        `;
-      case 'hibernation':
-        return `
-          <label class="lt-field"><span>3D Cryo Centerpiece</span><select class="lt-select" data-lt="cryoSubject">${opts(COSMIC_SUBJECT_OPTIONS, this.cfg.cryoSubject)}</select></label>
-          <label class="lt-field"><span>Cryo Frame Overlay</span><select class="lt-select" data-lt="cryoOverlay">${opts(SECTION_OVERLAY_OPTIONS.hibernation, this.cfg.cryoOverlay)}</select></label>
-        `;
-    }
-  }
-
-  private renderPanel(): void {
-    const ledger = loadDirectorLedger();
-    const fKey = this.feedbackKey();
-    const saved = ledger.aspectNotes[`${LIVE_CONCEPT_ID}::${fKey}`];
-    const total = countDirectorFeedback().total;
-
-    this.panelEl.innerHTML = `
+    this.panel.innerHTML = `
       <header class="lt-head">
         <div>
-          <div class="lt-head-eyebrow">NOW PLAYING · GIVING FEEDBACK ON</div>
-          <h3 class="lt-head-title">${escapeHtml(this.ctx.label)}</h3>
-          <div class="lt-head-sub">${escapeHtml(this.ctx.subtitle)}</div>
+          <div class="lt-head-eyebrow">Play &amp; Tune</div>
+          <h2 class="lt-head-title" id="live-tune-scene">${escapeHtml(this.ctx.label)}</h2>
         </div>
-        <button type="button" class="df-btn" data-lt-close title="Close panel &amp; keep playing">✕</button>
+        <button type="button" class="df-btn" data-tune-close data-tune-focus="close">${walking ? 'Back to rooms' : 'Back to game'}</button>
       </header>
-
+      <nav class="lt-nav" aria-label="Scene tuning">
+        ${VIEWS.map(([id, label]) => `<button type="button" class="df-btn" data-tune-view="${id}"
+          data-tune-focus="view-${id}" aria-pressed="${this.view === id}">${label}</button>`).join('')}
+      </nav>
       <div class="lt-body">
-        <div class="lt-group">
-          <div class="lt-group-title">1 · Full-Game Direction Preset (Optional)</div>
-          <select class="lt-select" data-lt-preset aria-label="Full game variant preset">
-            <option value="original" ${this.cfg.presetPackId === 'original' ? 'selected' : ''}>Original Game (No Visual Overrides)</option>
-            ${VISUAL_THEME_PACKS.map(
-              (p) => `<option value="${p.id}" ${this.cfg.presetPackId === p.id ? 'selected' : ''}>${p.badge} · ${escapeHtml(p.name)}</option>`
-            ).join('')}
-          </select>
-        </div>
-
-        <div class="lt-divider"></div>
-
-        <div class="lt-group">
-          <div class="lt-group-title">2 · Tune How "${escapeHtml(this.ctx.shortLabel)}" Looks</div>
-          ${this.renderSectionControlsHtml()}
-        </div>
-
-        <div class="lt-divider"></div>
-
-        <div class="lt-feedback-box">
-          <div class="lt-group-title">3 · Your Feedback on ${escapeHtml(this.ctx.shortLabel)}</div>
-          <div class="df-verdicts" role="group" aria-label="Rate ${escapeAttr(this.ctx.label)}">
-            ${VERDICTS.map(
-              (v) => `<button type="button" class="df-btn" data-lt-v="${v.id}" data-v="${v.id}" aria-pressed="${saved?.verdict === v.id}">${v.label}</button>`
-            ).join('')}
-          </div>
-          <textarea class="df-textarea" data-lt-note placeholder="Write what you like or want changed for ${escapeAttr(this.ctx.label)} (saves automatically with your tuned settings)…">${escapeHtml(saved?.note ?? '')}</textarea>
-          <div class="lt-saved-hint">Config attached: ${escapeHtml(this.describeSectionConfig())}</div>
-        </div>
+        ${this.view === 'looks' ? this.renderLooks() : this.view === 'fine' ? this.renderFields() : this.renderFeedback()}
       </div>
-
       <footer class="lt-foot">
-        <div class="lt-foot-links">
-          <button type="button" class="df-btn is-primary" data-lt-copy>${this.copyToast || '📋 Copy All Notes'}</button>
-          <button type="button" class="df-btn" data-lt-all>All (${total})</button>
-        </div>
-        <div class="lt-foot-links">
-          <button type="button" class="df-btn" data-lt-reset title="Reset this section to Original Game">Reset</button>
-          <a class="df-btn" href="?visualstudio=1&guided=1" style="text-decoration:none" title="Open full Guided Studio">Studio ↗</a>
-        </div>
-      </footer>
-    `;
+        <button type="button" class="df-btn is-primary" data-tune-pick data-tune-focus="pick">Pick this look</button>
+        <span class="lt-status" role="status">${escapeHtml(this.status)}</span>
+      </footer>`;
 
-    this.panelEl.querySelector<HTMLButtonElement>('[data-lt-close]')!.onclick = () => this.togglePanel();
-    this.panelEl.querySelector<HTMLSelectElement>('[data-lt-preset]')!.onchange = (e) => {
-      const val = (e.target as HTMLSelectElement).value as 'original' | VisualThemePackId;
-      this.cfg = configFromVariantPack(val);
-      this.applyAndPersist();
-    };
-
-    this.panelEl.querySelectorAll<HTMLSelectElement>('[data-lt]').forEach((sel) => {
-      sel.onchange = () => {
-        const key = sel.dataset.lt as keyof LiveTuneConfig;
-        const val = sel.value;
-        if (key === 'dreamLens') this.cfg.dreamLens = Number(val) as DreamPrismFoldMode;
-        else if (key === 'titleSubject') this.cfg.titleSubject = val as 'original' | CosmicSubjectKind;
-        else if (key === 'titleSpectral') this.cfg.titleSpectral = val as CosmicSpectralMode;
-        else if (key === 'overseerSubject') this.cfg.overseerSubject = val as 'original' | CosmicSubjectKind;
-        else if (key === 'overseerOverlay') this.cfg.overseerOverlay = val as OverlayEffectKind;
-        else if (key === 'overseerRibbon') this.cfg.overseerRibbon = val as RibbonAccentId;
-        else if (key === 'skyOverlay') this.cfg.skyOverlay = val as OverlayEffectKind;
-        else if (key === 'siblingSubject') this.cfg.siblingSubject = val as 'original' | CosmicSubjectKind;
-        else if (key === 'siblingOverlay') this.cfg.siblingOverlay = val as OverlayEffectKind;
-        else if (key === 'siblingRibbon') this.cfg.siblingRibbon = val as RibbonAccentId;
-        else if (key === 'minigameShell') this.cfg.minigameShell = val as MinigameLayoutShellId;
-        else if (key === 'minigameFeel') this.cfg.minigameFeel = val as LiveFeelMutatorId;
-        else if (key === 'dreamBiome') this.cfg.dreamBiome = val as 'original_2d' | DreamBiomeId;
-        else if (key === 'dreamFilter') this.cfg.dreamFilter = val as EerieFilterId;
-        else if (key === 'dreamAtmosphere') this.cfg.dreamAtmosphere = val as DreamAtmosphereFxId;
-        else if (key === 'dreamPortraitOverlay') this.cfg.dreamPortraitOverlay = val as OverlayEffectKind;
-        else if (key === 'dreamRibbon') this.cfg.dreamRibbon = val as RibbonAccentId;
-        else if (key === 'cryoSubject') this.cfg.cryoSubject = val as 'original' | CosmicSubjectKind;
-        else if (key === 'cryoOverlay') this.cfg.cryoOverlay = val as OverlayEffectKind;
-        this.applyAndPersist();
+    this.panel.querySelector<HTMLButtonElement>('[data-tune-close]')!.onclick = () => this.setOpen(false, true);
+    this.panel.querySelector<HTMLButtonElement>('[data-tune-pick]')!.onclick = () => this.pickCurrentLook();
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-view]').forEach((button) => {
+      button.onclick = () => {
+        this.view = button.dataset.tuneView as View;
+        this.status = '';
+        this.render();
+      };
+    });
+    const looks = this.curatedLooks();
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-look]').forEach((button) => {
+      button.onclick = () => {
+        const cfg = button.dataset.tuneLook === 'custom' ? this.custom ?? this.cfg : looks[Number(button.dataset.tuneLook)].cfg;
+        this.setLook(cfg);
+      };
+    });
+    this.panel.querySelectorAll<HTMLSelectElement>('[data-tune-field]').forEach((select) => {
+      select.onchange = () => {
+        const key = select.dataset.tuneField as keyof LiveTuneConfig;
+        const option = LOOK_FIELDS[key].options.find(({ id }) => String(id) === select.value);
+        if (!option) return;
+        const before = this.currentLook();
+        if (before.id !== 'custom') this.customBase = before.label;
+        this.setLook(resolveSceneLook(this.ctx.id, { ...this.cfg, [key]: option.id }));
       };
     });
 
-    const robedChk = this.panelEl.querySelector<HTMLInputElement>('[data-lt-check="dreamRobedFigures"]');
-    if (robedChk) {
-      robedChk.onchange = () => {
-        this.cfg.dreamRobedFigures = robedChk.checked;
-        this.applyAndPersist();
+    if (this.view === 'notes') this.bindNotes();
+    if (focusKey) this.panel.querySelector<HTMLElement>(`[data-tune-focus="${focusKey}"]`)?.focus({ preventScroll: true });
+  }
+
+  private bindNotes(): void {
+    const note = this.panel.querySelector<HTMLTextAreaElement>('[data-tune-note]')!;
+    const record = (verdict?: FeedbackVerdict) => {
+      upsertAspectFeedback(CONCEPT_ID, this.feedbackKey(),
+        `${this.ctx.label} · ${this.currentLook().label} (${this.configSummary()})`, { verdict, note: note.value });
+      this.status = 'Feedback saved';
+      this.panel.querySelector('.lt-status')!.textContent = this.status;
+    };
+    note.oninput = () => record();
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-verdict]').forEach((button) => {
+      button.onclick = () => {
+        record(button.dataset.tuneVerdict as FeedbackVerdict);
+        this.render();
       };
+    });
+    this.panel.querySelector<HTMLButtonElement>('[data-tune-copy]')!.onclick = () => void this.copyReview();
+  }
+
+  private async copyReview(): Promise<void> {
+    const entries = Object.values(loadDirectorLedger().aspectNotes)
+      .filter((entry) => entry.conceptId === CONCEPT_ID && (entry.verdict || entry.note.trim()));
+    const picks = entries.filter((entry) => entry.tags.includes('Picked look'));
+    const feedback = entries.filter((entry) => !entry.tags.includes('Picked look'));
+    const lines = ['# Play & Tune', ''];
+    if (picks.length) {
+      lines.push('## Picks', ...picks.map(({ aspectLabel, note }) => `- **${aspectLabel}** · ${note}`), '');
     }
-
-    this.panelEl.querySelectorAll<HTMLButtonElement>('[data-lt-v]').forEach((btn) => {
-      btn.onclick = () => {
-        const verdict = btn.dataset.ltV as FeedbackVerdict;
-        const noteVal = this.panelEl.querySelector<HTMLTextAreaElement>('[data-lt-note]')?.value ?? '';
-        upsertAspectFeedback(LIVE_CONCEPT_ID, fKey, `${this.ctx.label} (${this.describeSectionConfig()})`, {
-          verdict,
-          note: noteVal,
-          deepLink: window.location.href,
-        });
-        this.drawer.notifyCount();
-        this.renderPanel();
-      };
-    });
-
-    const noteEl = this.panelEl.querySelector<HTMLTextAreaElement>('[data-lt-note]')!;
-    noteEl.oninput = () => {
-      upsertAspectFeedback(LIVE_CONCEPT_ID, fKey, `${this.ctx.label} (${this.describeSectionConfig()})`, {
-        note: noteEl.value,
-        deepLink: window.location.href,
-      });
-      this.drawer.notifyCount();
-      this.renderPill();
-    };
-
-    this.panelEl.querySelector<HTMLButtonElement>('[data-lt-copy]')!.onclick = async () => {
-      const md = exportDirectorReviewMarkdown(loadDirectorLedger(), [
-        { id: LIVE_CONCEPT_ID, name: 'Live Playthrough Tuned Sections' },
-        ...VISUAL_THEME_PACKS.map((p) => ({ id: p.id, name: `${p.badge} · ${p.name}` })),
-      ]);
-      try { await navigator.clipboard.writeText(md); this.copyToast = '✓ Copied!'; } catch { this.copyToast = 'Open All →'; }
-      this.renderPanel();
-      window.setTimeout(() => { this.copyToast = ''; if (this.open) this.renderPanel(); }, 1800);
-    };
-    this.panelEl.querySelector<HTMLButtonElement>('[data-lt-all]')!.onclick = () => this.drawer.show();
-    this.panelEl.querySelector<HTMLButtonElement>('[data-lt-reset]')!.onclick = () => {
-      const orig = createOriginalTuneConfig();
-      if (this.ctx.id === 'title') { this.cfg.titleSubject = orig.titleSubject; this.cfg.titleSpectral = orig.titleSpectral; }
-      else if (this.ctx.id === 'overseer_briefing') { this.cfg.overseerSubject = orig.overseerSubject; this.cfg.overseerOverlay = orig.overseerOverlay; this.cfg.overseerRibbon = orig.overseerRibbon; }
-      else if (this.ctx.id === 'sky_optics') { this.cfg.skyOverlay = orig.skyOverlay; }
-      else if (this.ctx.id === 'sibling_comms') { this.cfg.siblingSubject = orig.siblingSubject; this.cfg.siblingOverlay = orig.siblingOverlay; this.cfg.siblingRibbon = orig.siblingRibbon; }
-      else if (this.ctx.id === 'minigame') { this.cfg.minigameShell = orig.minigameShell; this.cfg.minigameFeel = orig.minigameFeel; }
-      else if (this.ctx.id === 'dream_hub') { this.cfg.dreamBiome = orig.dreamBiome; }
-      else if (this.ctx.id === 'dream_dialogue') { this.cfg.dreamPortraitOverlay = orig.dreamPortraitOverlay; this.cfg.dreamRibbon = orig.dreamRibbon; }
-      else if (this.ctx.id === 'hibernation') { this.cfg.cryoSubject = orig.cryoSubject; this.cfg.cryoOverlay = orig.cryoOverlay; }
-      this.applyAndPersist();
-    };
+    if (feedback.length) {
+      lines.push('## Feedback', ...feedback.map(({ aspectLabel, note, verdict }) => {
+        const rating = VERDICTS.find(([id]) => id === verdict)?.[1];
+        return [`- **${aspectLabel}**`, rating, note.trim()].filter(Boolean).join(' · ');
+      }), '');
+    }
+    if (!entries.length) lines.push('No picks or feedback saved yet.');
+    const markdown = lines.join('\n');
+    try {
+      await navigator.clipboard.writeText(markdown);
+      this.status = 'Review copied';
+      this.render();
+    } catch {
+      const field = document.createElement('textarea');
+      field.className = 'df-textarea';
+      field.readOnly = true;
+      field.setAttribute('aria-label', 'Review text');
+      field.value = markdown;
+      this.panel.querySelector('.lt-body')?.append(field);
+      field.select();
+    }
   }
 
   dispose(): void {
-    this.unsubStore();
-    window.clearInterval(this.pollTimer);
-    window.removeEventListener('keydown', this.onKeyBound);
+    window.clearInterval(this.timer);
+    window.removeEventListener('keydown', this.handleShortcut);
     this.bridge.dispose();
-    this.drawer.dispose();
-    this.pillEl.remove();
-    this.panelEl.remove();
-    this.cloudReturnBtn.remove();
+    this.trigger.remove();
+    this.panel.remove();
   }
 }
 
-export function mountLiveGameTuner(appRoot: HTMLElement, store: StateStore): LiveGameTuner {
-  return new LiveGameTuner(appRoot, store);
-}
-
-function escapeAttr(s: string): string {
-  return s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]!));
+export function mountLiveGameTuner(root: HTMLElement, store: StateStore): LiveGameTuner {
+  return new LiveGameTuner(root, store);
 }
