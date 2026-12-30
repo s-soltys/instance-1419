@@ -179,7 +179,7 @@ export class LiveGameTuner {
     return `<label class="lt-field"><span>${escapeHtml(LOOK_FIELDS[key].label)}</span>
       <select class="lt-select" data-tune-field="${key}" data-tune-focus="field-${key}">
         ${fieldOptions(key, this.cfg).map(({ id, label }) => `<option value="${id}" ${this.cfg[key] === id ? 'selected' : ''}>
-          ${escapeHtml(label)}
+          ${escapeHtml(singleField && id === original ? '0 · Original' : label)}
         </option>`).join('')}
       </select>
     </label>`;
