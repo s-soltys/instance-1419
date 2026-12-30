@@ -84,7 +84,11 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
         </div>
       `;
     }
-    if (variant === 'c' || variant === 'd' || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'h' || variant === 'i' || variant === 'j' || variant === 'k' || variant === 'l') {
+    if (
+      variant === 'c' || variant === 'd' || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'h'
+      || variant === 'i' || variant === 'j' || variant === 'k' || variant === 'l' || variant === 'm' || variant === 'n'
+      || variant === 'o' || variant === 'p'
+    ) {
       const subLabel =
         variant === 'c'
           ? '10.0 LY SURVEY SHELL &nbsp; · &nbsp; ZEISS APERTURE ONLINE'
@@ -104,11 +108,19 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
                         ? 'ACOUSTIC MONOLITH &nbsp; · &nbsp; CALLIGRAPHIC INK-RING SIGNAL'
                         : variant === 'l'
                           ? 'RELATIVISTIC HORIZON &nbsp; · &nbsp; DUAL-ARCH ACCRETION SINGULARITY'
-                          : 'SOL–α CENTAURI BASELINE &nbsp; · &nbsp; ECLIPSE PROBE';
+                          : variant === 'm'
+                            ? 'VEILED SOVEREIGN ECLIPSE &nbsp; · &nbsp; CANDLE-GOLD VIGIL'
+                            : variant === 'n'
+                              ? 'CHRONOS JADE HOROLOGY &nbsp; · &nbsp; INVERSE-ENTROPY DIAL'
+                              : variant === 'o'
+                                ? '5D TESSERACT CORE &nbsp; · &nbsp; GRAVITY-STRING MEMORY'
+                                : variant === 'p'
+                                  ? 'BISMUTH ECLIPSE CROWN &nbsp; · &nbsp; THIN-FILM AURORA'
+                                  : 'SOL–α CENTAURI BASELINE &nbsp; · &nbsp; ECLIPSE PROBE';
       const titleClass =
-        variant === 'i' || variant === 'k'
+        variant === 'i' || variant === 'k' || variant === 'p'
           ? 'vs-title-original is-zeiss-left is-silver-mercury'
-          : variant === 'j' || variant === 'l'
+          : variant === 'j' || variant === 'l' || variant === 'm' || variant === 'o'
             ? 'vs-title-original is-zeiss-left is-dune-amber'
             : 'vs-title-original is-zeiss-left';
       return `
@@ -326,7 +338,11 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
   }
 
   if (stageId === 'hibernation_instruments') {
-    if (variant === 'c' || variant === 'g' || variant === 'h' || variant === 'i' || variant === 'j' || variant === 'k' || variant === 'l' || variant === 'm') {
+    if (
+      variant === 'c' || variant === 'g' || variant === 'h' || variant === 'i' || variant === 'j'
+      || variant === 'k' || variant === 'l' || variant === 'm' || variant === 'n' || variant === 'o'
+      || variant === 'p' || variant === 'q'
+    ) {
       const cryoTag =
         variant === 'g'
           ? 'CRYO ASTROLABE STANDBY'
@@ -342,13 +358,21 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
                     ? 'INK-RING MONOLITH VIGIL'
                     : variant === 'm'
                       ? 'TIDAL HORIZON CRYO ORBIT'
-                      : 'CRYO STANDBY';
+                      : variant === 'n'
+                        ? 'VEILED VIGIL CRYO'
+                        : variant === 'o'
+                          ? 'CHRONOS JADE CRYO DIAL'
+                          : variant === 'p'
+                            ? '5D TESSERACT CRYO VAULT'
+                            : variant === 'q'
+                              ? 'BISMUTH CROWN CRYO'
+                              : 'CRYO STANDBY';
       const cryoStyle =
-        variant === 'j' || variant === 'l'
+        variant === 'j' || variant === 'l' || variant === 'q'
           ? 'vs-hibernation-card is-zeiss-cryo is-mercury-ribbon'
-          : variant === 'k' || variant === 'm'
+          : variant === 'k' || variant === 'm' || variant === 'n'
             ? 'vs-hibernation-card is-zeiss-cryo is-dune-ribbon'
-            : variant === 'h'
+            : variant === 'h' || variant === 'p'
               ? 'vs-hibernation-card is-zeiss-cryo is-foil-ribbon'
               : 'vs-hibernation-card is-zeiss-cryo';
       return `
