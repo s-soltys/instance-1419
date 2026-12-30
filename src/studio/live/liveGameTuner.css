@@ -21,33 +21,6 @@
   z-index: 5;
 }
 
-/* Subtle live dialogue ribbon accents when tuned during gameplay */
-[data-lt-ribbon='dune'] {
-  border-color: rgba(232, 150, 66, 0.52) !important;
-  box-shadow: inset 2px 0 0 rgba(232, 150, 66, 0.78), 0 18px 48px rgba(18, 8, 2, 0.62) !important;
-}
-
-[data-lt-ribbon='mercury'] {
-  border-color: rgba(192, 224, 252, 0.48) !important;
-  box-shadow: inset 2px 0 0 rgba(212, 236, 255, 0.78), 0 18px 48px rgba(0, 8, 20, 0.62) !important;
-}
-
-[data-lt-ribbon='foil'] {
-  border-color: rgba(128, 198, 255, 0.52) !important;
-  box-shadow: inset 2px 0 0 rgba(154, 114, 255, 0.82), 0 0 28px rgba(72, 216, 240, 0.16) !important;
-}
-
-[data-lt-ribbon='nacre'] {
-  border-color: rgba(114, 232, 206, 0.48) !important;
-  box-shadow: inset 2px 0 0 rgba(114, 232, 206, 0.72), 0 18px 48px rgba(4, 14, 22, 0.62) !important;
-}
-
-[data-lt-ribbon='palomar'] {
-  border-color: rgba(126, 186, 242, 0.42) !important;
-  background: rgba(5, 13, 28, 0.90) !important;
-  box-shadow: inset 2px 0 0 rgba(142, 208, 255, 0.68) !important;
-}
-
 [data-lt-image-grade='warm'] #dream-layer .dream-visual-pane,
 [data-lt-image-grade='warm'] #wakeup-canvas-mount {
   filter: sepia(0.25) saturate(1.18) brightness(1.12);
@@ -121,7 +94,8 @@
 .lt-nav {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 4px;
   padding: 0 12px 8px;
   border-bottom: 1px solid #293546;
@@ -225,5 +199,35 @@
 @media (max-width: 620px) {
   .lt-panel {
     width: min(320px, calc(100vw - 28px));
+  }
+}
+
+.lt-animation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 7px;
+}
+
+.lt-animation .df-btn {
+  min-height: 32px;
+}
+
+.lt-panel:is([data-scene='opening'], [data-scene='title']) {
+  width: min(288px, calc(44vw - 20px));
+}
+
+@media (min-width: 680px) and (max-width: 1150px) {
+  body:has(.lt-panel:not([hidden]):is([data-scene='opening'], [data-scene='title']))
+    :is(#title-overlay, #prologue-breath-panel) {
+    --lt-plate-clearance: min(300px, 44vw);
+    margin-inline-start: var(--lt-plate-clearance);
+    max-width: calc(100vw - var(--lt-plate-clearance) - 72px);
+  }
+}
+
+@media (max-width: 620px) {
+  .lt-panel:is([data-scene='opening'], [data-scene='title']) {
+    width: min(288px, calc(100vw - 28px));
   }
 }

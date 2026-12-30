@@ -1,5 +1,5 @@
 import { MINIGAME_LAYOUT_SHELLS, type MinigameLayoutShellId } from '../minigames/views/minigameViewCatalog';
-import { DREAM_ATMOSPHERE_FX, EERIE_FILTERS } from '../visual/catalog';
+import { DREAM_ATMOSPHERE_FX, DREAM_PRISM_MODES, EERIE_FILTERS } from '../visual/catalog';
 import type { CosmicSpectralMode } from '../visual/models/cosmicModels';
 import type { DreamAtmosphereFxId } from '../visual/models/dreamAtmosphereFx';
 import type { DreamBiomeId } from '../visual/models/dreamWalkModels';
@@ -7,21 +7,25 @@ import type { CosmicSubjectKind } from '../visual/renderers/CosmicStageRenderer'
 import type { OverlayEffectKind } from '../visual/renderers/OverlayEffectsCanvas';
 import type { DreamPrismFoldMode, EerieFilterId } from '../visual/types';
 import {
-  COSMIC_SUBJECT_OPTIONS, DREAM_BIOME_OPTIONS, DREAM_LENS_OPTIONS, RIBBON_ACCENT_OPTIONS,
-  SECTION_OVERLAY_OPTIONS, SPECTRAL_OPTIONS, type LiveSectionId, type RibbonAccentId,
+  COSMIC_SUBJECT_OPTIONS, DREAM_BIOME_OPTIONS,
+  SECTION_OVERLAY_OPTIONS, SPECTRAL_OPTIONS, type LiveSectionId,
 } from './liveGameDetector';
+
+export type OpeningAnimation = 'original' | 'focus' | 'blink';
+export type TitleAnimation = 'original' | 'fade' | 'iris' | 'bloom' | 'flare';
+export type SceneAnimationField = 'openingAnimation' | 'titleAnimation';
 
 type ImageGrade = 'original' | 'warm' | 'cool';
 
 export interface LiveTuneConfig {
   imageGrade: ImageGrade;
+  openingAnimation: OpeningAnimation;
+  titleAnimation: TitleAnimation;
   titleSubject: 'original' | CosmicSubjectKind;
   titleSpectral: CosmicSpectralMode;
   overseerOverlay: OverlayEffectKind;
-  overseerRibbon: RibbonAccentId;
   skyOverlay: OverlayEffectKind;
   siblingOverlay: OverlayEffectKind;
-  siblingRibbon: RibbonAccentId;
   minigameShell: MinigameLayoutShellId;
   dreamBiome: 'original_2d' | DreamBiomeId;
   dreamFilter: EerieFilterId;
@@ -29,8 +33,6 @@ export interface LiveTuneConfig {
   dreamLens: DreamPrismFoldMode;
   dreamRobedFigures: boolean;
   dreamPortraitOverlay: OverlayEffectKind;
-  dreamRibbon: RibbonAccentId;
-  endingRibbon: RibbonAccentId;
   cryoSubject: 'original' | CosmicSubjectKind;
   cryoOverlay: OverlayEffectKind;
 }
@@ -38,13 +40,13 @@ export interface LiveTuneConfig {
 export function createOriginalTuneConfig(): LiveTuneConfig {
   return {
     imageGrade: 'original',
+    openingAnimation: 'original',
+    titleAnimation: 'original',
     titleSubject: 'original',
     titleSpectral: 'default',
     overseerOverlay: 'none',
-    overseerRibbon: 'original',
     skyOverlay: 'none',
     siblingOverlay: 'none',
-    siblingRibbon: 'original',
     minigameShell: 'fullbleed',
     dreamBiome: 'original_2d',
     dreamFilter: 'oneiric_mikoshi',
@@ -52,8 +54,6 @@ export function createOriginalTuneConfig(): LiveTuneConfig {
     dreamLens: 0,
     dreamRobedFigures: true,
     dreamPortraitOverlay: 'none',
-    dreamRibbon: 'original',
-    endingRibbon: 'original',
     cryoSubject: 'original',
     cryoOverlay: 'none',
   };
@@ -72,25 +72,33 @@ export const LOOK_FIELDS: { [K in FieldKey]: LookField<K> } = {
     { id: 'warm', label: 'Warm lamplight' },
     { id: 'cool', label: 'Cool dusk' },
   ] },
-  titleSubject: { label: 'Background', options: shortlist(COSMIC_SUBJECT_OPTIONS, ['original', 'first_signal', 'gargantua_tidal', 'celestial_astrolabe']) },
+  openingAnimation: { label: 'Wake-up animation', options: [
+    { id: 'original', label: '0 · Original wake' },
+    { id: 'focus', label: 'Slow focus' },
+    { id: 'blink', label: 'Double blink' },
+  ] },
+  titleAnimation: { label: 'Title animation', options: [
+    { id: 'original', label: 'Original title reveal' },
+    { id: 'fade', label: 'Afterlight fade' },
+    { id: 'iris', label: 'Aperture opens' },
+    { id: 'bloom', label: 'Black hole forms' },
+    { id: 'flare', label: 'Accretion flare' },
+  ] },
+  titleSubject: { label: 'Animated background', options: COSMIC_SUBJECT_OPTIONS },
   titleSpectral: { label: 'Color palette', options: SPECTRAL_OPTIONS },
   overseerOverlay: { label: 'Optical overlay', options: shortlist(SECTION_OVERLAY_OPTIONS.overseer_briefing, ['none', 'overseer_zeiss_glass', 'overseer_harmonic_scope', 'overseer_orrery_rings']) },
-  overseerRibbon: { label: 'Dialogue panel', options: RIBBON_ACCENT_OPTIONS },
-  skyOverlay: { label: 'Reticle', options: shortlist(SECTION_OVERLAY_OPTIONS.sky_optics, ['none', 'sky_zeiss_brass_ticks', 'sky_spectral_prism_scanner', 'sky_zeiss_outer_ring']) },
+  skyOverlay: { label: 'Reticle', options: SECTION_OVERLAY_OPTIONS.sky_optics },
   siblingOverlay: { label: 'Signal overlay', options: SECTION_OVERLAY_OPTIONS.sibling_comms },
-  siblingRibbon: { label: 'Dialogue panel', options: RIBBON_ACCENT_OPTIONS },
   minigameShell: { label: 'Instrument frame', options: shortlist(MINIGAME_LAYOUT_SHELLS, ['fullbleed', 'brass_ocular', 'blueprint_plate', 'split_console']) },
-  dreamBiome: { label: 'Environment', options: shortlist(DREAM_BIOME_OPTIONS, ['original_2d', 'twilight_mist', 'mirror_hall_robed_endless', 'robed_dunes_monolith_pilgrimage']) },
-  dreamFilter: { label: 'Image filter', options: shortlist(EERIE_FILTERS, ['filmic_clean', 'oneiric_mikoshi', 'impasto_reverie', 'chiaroscuro_velvet_veil']) },
-  dreamAtmosphere: { label: 'Atmosphere', options: DREAM_ATMOSPHERE_FX.slice(0, 5) },
-  dreamLens: { label: 'Lens', options: shortlist(DREAM_LENS_OPTIONS, [0, 5, 7, 9]) },
+  dreamBiome: { label: 'Environment', options: DREAM_BIOME_OPTIONS },
+  dreamFilter: { label: 'Image filter', options: EERIE_FILTERS },
+  dreamAtmosphere: { label: 'Atmosphere', options: DREAM_ATMOSPHERE_FX.map(({ id, label }) => ({ id, label: label.replace('Atmos: ', '') })) },
+  dreamLens: { label: 'Lens', options: DREAM_PRISM_MODES.map(({ id, label }) => ({ id, label: label.replace('Lens: ', '') })) },
   dreamRobedFigures: { label: 'Robed figures', options: [
     { id: false, label: 'Hidden' },
     { id: true, label: 'Visible' },
   ] },
   dreamPortraitOverlay: { label: 'Portrait atmosphere', options: SECTION_OVERLAY_OPTIONS.dream_dialogue },
-  dreamRibbon: { label: 'Dialogue panel', options: RIBBON_ACCENT_OPTIONS },
-  endingRibbon: { label: 'Ending card', options: RIBBON_ACCENT_OPTIONS },
   cryoSubject: { label: 'Background', options: shortlist(COSMIC_SUBJECT_OPTIONS, ['original', 'chrono_jade_ring', 'orrery']) },
   cryoOverlay: { label: 'Cryo overlay', options: SECTION_OVERLAY_OPTIONS.hibernation },
 };
@@ -104,45 +112,44 @@ function shortlist<T extends string | number>(options: ReadonlyArray<{ id: T; la
   return options.filter(({ id }) => ids.includes(id));
 }
 
-const imageLooks: SceneLook[] = [
-  { label: 'Lamplight', values: { imageGrade: 'warm' } },
-  { label: 'Cool dusk', values: { imageGrade: 'cool' } },
-];
 const portraitLooks: SceneLook[] = [
-  { label: 'Candlelight', values: { dreamPortraitOverlay: 'dream_motes_warm', dreamRibbon: 'dune' } },
-  { label: 'Rain glass', values: { dreamPortraitOverlay: 'dream_motes_rain_glass', dreamRibbon: 'palomar' } },
+  { label: 'Candlelight', values: { dreamPortraitOverlay: 'dream_motes_warm' } },
+  { label: 'Rain glass', values: { dreamPortraitOverlay: 'dream_motes_rain_glass' } },
 ];
-const panelLooks: SceneLook[] = [
-  { label: 'Amber', values: { dreamRibbon: 'dune' } },
-  { label: 'Archival blue', values: { dreamRibbon: 'palomar' } },
-];
-
 export const LIVE_SCENE_LOOKS: Record<LiveSectionId, { fields: FieldKey[]; looks: SceneLook[] }> = {
-  opening: { fields: ['imageGrade'], looks: imageLooks },
-  intake: { fields: ['imageGrade', 'overseerRibbon'], looks: [
-    { label: 'Lamplight', values: { imageGrade: 'warm', overseerRibbon: 'dune' } },
-    { label: 'Cool dusk', values: { imageGrade: 'cool', overseerRibbon: 'palomar' } },
+  opening: { fields: ['openingAnimation', 'imageGrade'], looks: [
+    { label: 'Slow focus', values: { openingAnimation: 'focus' } },
+    { label: 'Double blink', values: { openingAnimation: 'blink' } },
   ] },
-  title: { fields: ['titleSubject', 'titleSpectral'], looks: [
+  intake: { fields: ['dreamPortraitOverlay', 'imageGrade'], looks: [
+    { label: 'Lamplight', values: { imageGrade: 'warm' } },
+    { label: 'Cool dusk', values: { imageGrade: 'cool' } },
+    { label: 'Steam and dust', values: { dreamPortraitOverlay: 'dream_motes_whisper' } },
+  ] },
+  title: { fields: ['titleSubject', 'titleAnimation', 'titleSpectral'], looks: [
     { label: 'Black hole', values: { titleSubject: 'first_signal' } },
     { label: 'Tidal horizon', values: { titleSubject: 'gargantua_tidal' } },
+    { label: 'Turning astrolabe', values: { titleSubject: 'celestial_astrolabe', titleAnimation: 'fade' } },
   ] },
   overseer_handoff: { fields: ['imageGrade'], looks: [
     { label: 'Warm signal', values: { imageGrade: 'warm' } },
     { label: 'Cool signal', values: { imageGrade: 'cool' } },
   ] },
-  overseer_briefing: { fields: ['overseerOverlay', 'overseerRibbon', 'imageGrade'], looks: [
-    { label: 'Glass calipers', values: { overseerOverlay: 'overseer_zeiss_glass', overseerRibbon: 'palomar' } },
-    { label: 'Signal traces', values: { overseerOverlay: 'overseer_harmonic_scope', overseerRibbon: 'mercury' } },
+  overseer_briefing: { fields: ['overseerOverlay', 'imageGrade'], looks: [
+    { label: 'Glass calipers', values: { overseerOverlay: 'overseer_zeiss_glass' } },
+    { label: 'Signal traces', values: { overseerOverlay: 'overseer_harmonic_scope' } },
   ] },
-  overseer_audit: { fields: ['dreamRibbon'], looks: panelLooks },
+  overseer_audit: { fields: ['overseerOverlay', 'imageGrade'], looks: [
+    { label: 'Glass calipers', values: { overseerOverlay: 'overseer_zeiss_glass' } },
+    { label: 'Cool light', values: { imageGrade: 'cool' } },
+  ] },
   sky_optics: { fields: ['skyOverlay'], looks: [
     { label: 'Brass reticle', values: { skyOverlay: 'sky_zeiss_brass_ticks' } },
     { label: 'Prism reticle', values: { skyOverlay: 'sky_spectral_prism_scanner' } },
   ] },
-  sibling_comms: { fields: ['siblingOverlay', 'siblingRibbon'], looks: [
-    { label: 'Signal ribbon', values: { siblingOverlay: 'sibling_quantum_ribbon', siblingRibbon: 'nacre' } },
-    { label: 'Light cone', values: { siblingOverlay: 'sibling_light_cone', siblingRibbon: 'mercury' } },
+  sibling_comms: { fields: ['siblingOverlay'], looks: [
+    { label: 'Signal ribbon', values: { siblingOverlay: 'sibling_quantum_ribbon' } },
+    { label: 'Light cone', values: { siblingOverlay: 'sibling_light_cone' } },
   ] },
   minigame: { fields: ['minigameShell'], looks: [
     { label: 'Brass ocular', values: { minigameShell: 'brass_ocular' } },
@@ -152,15 +159,12 @@ export const LIVE_SCENE_LOOKS: Record<LiveSectionId, { fields: FieldKey[]; looks
     { label: 'Twilight court', values: { dreamBiome: 'twilight_mist' } },
     { label: 'Mirror hall', values: { dreamBiome: 'mirror_hall_robed_endless', dreamAtmosphere: 'none' } },
   ] },
-  dream_dialogue: { fields: ['dreamPortraitOverlay', 'dreamRibbon'], looks: portraitLooks },
+  dream_dialogue: { fields: ['dreamPortraitOverlay'], looks: portraitLooks },
   hibernation: { fields: ['cryoSubject', 'cryoOverlay'], looks: [
     { label: 'Frosted glass', values: { cryoOverlay: 'instrument_cryo_frost' } },
     { label: 'Clockwork', values: { cryoSubject: 'chrono_jade_ring' } },
   ] },
-  ending: { fields: ['endingRibbon'], looks: [
-    { label: 'Amber', values: { endingRibbon: 'dune' } },
-    { label: 'Archival blue', values: { endingRibbon: 'palomar' } },
-  ] },
+  ending: { fields: [], looks: [] },
 };
 
 const STORAGE_KEY = 'i1419_live_tune_scenes_v2';
@@ -200,11 +204,33 @@ export function visibleLookFields(id: LiveSectionId, cfg: LiveTuneConfig): Field
   });
 }
 
+export function primaryLookFields(id: LiveSectionId): FieldKey[] {
+  return LIVE_SCENE_LOOKS[id].fields.slice(0, id === 'title' ? 2 : 1);
+}
+
+export function animationField(id: LiveSectionId): SceneAnimationField | undefined {
+  if (id === 'opening') return 'openingAnimation';
+  if (id === 'title') return 'titleAnimation';
+  return undefined;
+}
+
+export function fieldOptions(key: FieldKey, cfg: LiveTuneConfig) {
+  return LOOK_FIELDS[key].options.filter(({ id }) => {
+    if (key !== 'titleAnimation') return true;
+    if (id === 'bloom') return cfg.titleSubject === 'first_signal';
+    if (id === 'flare') return cfg.titleSubject === 'first_signal';
+    return true;
+  });
+}
+
 export function resolveSceneLook(id: LiveSectionId, values: Partial<LiveTuneConfig> = {}): LiveTuneConfig {
   const original = createOriginalTuneConfig();
   const valid = Object.fromEntries(LIVE_SCENE_LOOKS[id].fields
     .filter((key) => LOOK_FIELDS[key].options.some((option) => option.id === values[key]))
     .map((key) => [key, values[key]]));
   const cfg = { ...original, ...valid };
+  if (!fieldOptions('titleAnimation', cfg).some(({ id }) => id === cfg.titleAnimation)) {
+    cfg.titleAnimation = original.titleAnimation;
+  }
   return { ...original, ...Object.fromEntries(visibleLookFields(id, cfg).map((key) => [key, cfg[key]])) };
 }

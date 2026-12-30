@@ -1,5 +1,6 @@
 import '../shared/directorFeedback.css';
 import './liveGameTuner.css';
+import type { DreamCanvas } from '../../engine/DreamCanvas';
 import type { StateStore } from '../../engine/StateStore';
 import {
   loadDirectorLedger,
@@ -8,7 +9,7 @@ import {
 } from '../shared/DirectorFeedbackStore';
 import { detectLiveSection, type LiveSectionContext } from './liveGameDetector';
 import {
-  LIVE_SCENE_LOOKS, LOOK_FIELDS, loadSceneLooks, pickSceneLook, resolveSceneLook,
+  LIVE_SCENE_LOOKS, LOOK_FIELDS, animationField, createOriginalTuneConfig, fieldOptions, loadSceneLooks, pickSceneLook, primaryLookFields, resolveSceneLook,
   saveSceneLooks, visibleLookFields, type LiveTuneConfig,
 } from './liveGameLooks';
 import { LiveGameRenderBridge } from './liveGameRenderBridge';
@@ -38,10 +39,11 @@ export class LiveGameTuner {
   private custom: LiveTuneConfig | null = null;
   private customBase: string | undefined;
 
-  constructor(private readonly root: HTMLElement, private readonly store: StateStore) {
-    this.bridge = new LiveGameRenderBridge(root);
+  constructor(private readonly root: HTMLElement, private readonly store: StateStore, dream: DreamCanvas) {
+    this.bridge = new LiveGameRenderBridge(root, dream);
     this.ctx = detectLiveSection(root, store.getState());
     this.cfg = this.pickedLook();
+    this.view = this.reviewViews()[0][0];
     this.customBase = this.picks[this.ctx.key]?.basedOn;
     this.trigger.type = 'button';
     this.trigger.className = 'lt-pill';
@@ -91,7 +93,7 @@ export class LiveGameTuner {
     this.ctx = next;
     if (changed) {
       this.cfg = this.pickedLook();
-      this.view = 'looks';
+      this.view = this.reviewViews()[0][0];
       this.custom = null;
       this.customBase = this.picks[next.key]?.basedOn;
       this.status = '';
@@ -163,7 +165,7 @@ export class LiveGameTuner {
     const looks = this.curatedLooks();
     const custom = this.custom ?? (selected === 'custom' ? this.cfg : null);
     if (custom) looks.push({ id: 'custom', label: 'Custom', cfg: custom });
-    return `${this.ctx.id === 'opening' ? '<p class="lt-feedback-look">Play as usual. These controls follow the scene.</p>' : ''}<div class="lt-looks" role="group" aria-label="Preview a look">
+    return `<div class="lt-looks" role="group" aria-label="Preview a look">
       ${looks.map(({ id, label, cfg }) => `<button type="button" class="lt-look"
         data-tune-look="${id}" data-tune-focus="look-${id}" aria-pressed="${selected === id}">
         ${escapeHtml(label)}${this.picks[this.ctx.key] && this.sameLook(cfg, this.pickedLook()) ? '<small>Picked</small>' : ''}
@@ -171,25 +173,59 @@ export class LiveGameTuner {
     </div>`;
   }
 
+  private renderField(key: keyof LiveTuneConfig): string {
+    const singleField = LIVE_SCENE_LOOKS[this.ctx.id].fields.length === 1;
+    const original = createOriginalTuneConfig()[key];
+    return `<label class="lt-field"><span>${escapeHtml(LOOK_FIELDS[key].label)}</span>
+      <select class="lt-select" data-tune-field="${key}" data-tune-focus="field-${key}">
+        ${fieldOptions(key, this.cfg).map(({ id, label }) => `<option value="${id}" ${this.cfg[key] === id ? 'selected' : ''}>
+          ${escapeHtml(label)}
+        </option>`).join('')}
+      </select>
+    </label>`;
+  }
+
+  private renderAnimation(): string {
+    const field = animationField(this.ctx.id);
+    if (!field) return '';
+    return `<div class="lt-animation">
+      ${this.renderField(field)}
+      <button type="button" class="df-btn" data-tune-replay>Replay animation</button>
+    </div>`;
+  }
+
+  private fineFields(): Array<keyof LiveTuneConfig> {
+    const primary = primaryLookFields(this.ctx.id);
+    return visibleLookFields(this.ctx.id, this.cfg).filter((key) => !primary.includes(key));
+  }
+
+  private reviewViews(): ReadonlyArray<typeof VIEWS[number]> {
+    if (!LIVE_SCENE_LOOKS[this.ctx.id].fields.length) return [VIEWS[2]];
+    if (!this.fineFields().length) return [VIEWS[0], VIEWS[2]];
+    return VIEWS;
+  }
+
+  private renderLookControls(): string {
+    const animation = animationField(this.ctx.id);
+    const fields = primaryLookFields(this.ctx.id).map((field) =>
+      field === animation ? this.renderAnimation() : this.renderField(field),
+    ).join('');
+    if (this.ctx.id === 'opening') {
+      return fields + '<p class="lt-feedback-look">Play as usual. These controls follow the scene.</p>';
+    }
+    return fields + (LIVE_SCENE_LOOKS[this.ctx.id].fields.length > 1 ? this.renderLooks() : '');
+  }
+
   private renderFields(): string {
     const look = this.currentLook();
     const label = look.id === 'custom' && this.customBase ? 'Custom from ' + this.customBase : look.label;
-    const fields = visibleLookFields(this.ctx.id, this.cfg).map((key) => {
-      const field = LOOK_FIELDS[key];
-      return `<label class="lt-field"><span>${escapeHtml(field.label)}</span>
-        <select class="lt-select" data-tune-field="${key}" data-tune-focus="field-${key}">
-          ${field.options.map(({ id, label }) => `<option value="${id}" ${this.cfg[key] === id ? 'selected' : ''}>
-            ${escapeHtml(label)}
-          </option>`).join('')}
-        </select>
-      </label>`;
-    }).join('');
-    return `<p class="lt-feedback-look">${escapeHtml(label)}</p>${fields}`;
+    return `<p class="lt-feedback-look">${escapeHtml(label)}</p>${this.fineFields().map((key) => this.renderField(key)).join('')}`;
   }
 
   private feedbackKey(): string {
     const look = this.currentLook();
-    const variant = look.id === 'custom'
+    const variant = this.ctx.id === 'opening' && this.cfg.openingAnimation !== 'original' && look.id !== 'custom'
+      ? this.cfg.openingAnimation : look.id === 'custom'
       ? visibleLookFields(this.ctx.id, this.cfg).map((key) => this.cfg[key]).join('.')
       : look.id;
     return `${this.ctx.key}_look_${variant}`;
@@ -217,6 +253,10 @@ export class LiveGameTuner {
     if (!this.open) return;
     const focused = document.activeElement as HTMLElement | null;
     const focusKey = this.panel.contains(focused) ? focused?.dataset.tuneFocus : undefined;
+    const views = this.reviewViews();
+    const usesSingleSelector = this.ctx.id === 'opening' || LIVE_SCENE_LOOKS[this.ctx.id].fields.length === 1;
+    const picked = usesSingleSelector && this.picks[this.ctx.key] && this.sameLook(this.cfg, this.pickedLook());
+    const status = this.status || (picked ? 'Saved for this scene' : '');
     const walking = this.ctx.id === 'dream_hub' && this.cfg.dreamBiome !== 'original_2d';
 
     this.panel.innerHTML = `
@@ -228,19 +268,22 @@ export class LiveGameTuner {
         <button type="button" class="df-btn" data-tune-close data-tune-focus="close">${walking ? 'Back to rooms' : 'Back to game'}</button>
       </header>
       <nav class="lt-nav" aria-label="Scene tuning">
-        ${VIEWS.map(([id, label]) => `<button type="button" class="df-btn" data-tune-view="${id}"
+        ${views.map(([id, label]) => `<button type="button" class="df-btn" data-tune-view="${id}"
           data-tune-focus="view-${id}" aria-pressed="${this.view === id}">${label}</button>`).join('')}
       </nav>
       <div class="lt-body">
-        ${this.view === 'looks' ? this.renderLooks() : this.view === 'fine' ? this.renderFields() : this.renderFeedback()}
+        ${this.view === 'looks' ? this.renderLookControls() : this.view === 'fine' ? this.renderFields() : this.renderFeedback()}
       </div>
       <footer class="lt-foot">
-        <button type="button" class="df-btn is-primary" data-tune-pick data-tune-focus="pick">Pick this look</button>
-        <span class="lt-status" role="status">${escapeHtml(this.status)}</span>
+        ${views.length > 1 ? '<button type="button" class="df-btn is-primary" data-tune-pick data-tune-focus="pick">Pick this look</button>' : ''}
+        <span class="lt-status" role="status">${escapeHtml(status)}</span>
       </footer>`;
 
     this.panel.querySelector<HTMLButtonElement>('[data-tune-close]')!.onclick = () => this.setOpen(false, true);
-    this.panel.querySelector<HTMLButtonElement>('[data-tune-pick]')!.onclick = () => this.pickCurrentLook();
+    const pick = this.panel.querySelector<HTMLButtonElement>('[data-tune-pick]');
+    if (pick) pick.onclick = () => this.pickCurrentLook();
+    const replay = this.panel.querySelector<HTMLButtonElement>('[data-tune-replay]');
+    if (replay) replay.onclick = () => this.bridge.replayAnimation(this.ctx, this.cfg);
     this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-view]').forEach((button) => {
       button.onclick = () => {
         this.view = button.dataset.tuneView as View;
@@ -258,7 +301,7 @@ export class LiveGameTuner {
     this.panel.querySelectorAll<HTMLSelectElement>('[data-tune-field]').forEach((select) => {
       select.onchange = () => {
         const key = select.dataset.tuneField as keyof LiveTuneConfig;
-        const option = LOOK_FIELDS[key].options.find(({ id }) => String(id) === select.value);
+        const option = fieldOptions(key, this.cfg).find(({ id }) => String(id) === select.value);
         if (!option) return;
         const before = this.currentLook();
         if (before.id !== 'custom') this.customBase = before.label;
@@ -329,6 +372,6 @@ export class LiveGameTuner {
   }
 }
 
-export function mountLiveGameTuner(root: HTMLElement, store: StateStore): LiveGameTuner {
-  return new LiveGameTuner(root, store);
+export function mountLiveGameTuner(root: HTMLElement, store: StateStore, dream: DreamCanvas): LiveGameTuner {
+  return new LiveGameTuner(root, store, dream);
 }

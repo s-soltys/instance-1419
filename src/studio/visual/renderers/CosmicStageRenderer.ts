@@ -232,6 +232,11 @@ export class CosmicStageRenderer {
     this.renderer.setClearColor(0x000000, next.transparentBg ? 0 : 1);
   }
 
+  resetOpeningAnimation(): void {
+    this.bloomFromPoint = false;
+    this.flareAge = -1;
+  }
+
   replayColdStartBloom(): void {
     this.phaseStartedAt = this.worldTime;
     this.bloomFromPoint = true;

@@ -3,7 +3,6 @@ import type { CosmicSpectralMode } from '../visual/models/cosmicModels';
 import type { DreamBiomeId } from '../visual/models/dreamWalkModels';
 import type { CosmicSubjectKind } from '../visual/renderers/CosmicStageRenderer';
 import type { OverlayEffectKind } from '../visual/renderers/OverlayEffectsCanvas';
-import type { DreamPrismFoldMode } from '../visual/types';
 import { characters } from '../../content';
 import { MINIGAME_VIEW_CATALOG } from '../minigames/views/minigameViewCatalog';
 
@@ -29,17 +28,6 @@ export interface LiveSectionContext {
   activeMinigameId: string | null;
   warmthPct: number;
 }
-
-export type RibbonAccentId = 'original' | 'dune' | 'mercury' | 'foil' | 'nacre' | 'palomar';
-
-export const RIBBON_ACCENT_OPTIONS: ReadonlyArray<{ id: RibbonAccentId; label: string }> = [
-  { id: 'original', label: 'Original Game Default' },
-  { id: 'dune', label: 'Dune Amber Brass' },
-  { id: 'mercury', label: 'Silver Mercury Chrome' },
-  { id: 'foil', label: 'Dimensional Foil Violet' },
-  { id: 'nacre', label: 'Solaris Nacre Cyan' },
-  { id: 'palomar', label: 'Palomar Archival Blue' },
-];
 
 export const COSMIC_SUBJECT_OPTIONS: ReadonlyArray<{ id: 'original' | CosmicSubjectKind; label: string }> = [
   { id: 'original', label: 'Original Game (No 3D Overlay)' },
@@ -108,23 +96,6 @@ export const DREAM_BIOME_OPTIONS: ReadonlyArray<{ id: 'original_2d' | DreamBiome
   { id: 'kaleido_mirror_sanctum', label: '3D · Mirror Orb Sanctum' },
   { id: 'liminal_nocturne', label: '3D · Liminal Nocturne' },
   { id: 'last_meridian', label: '3D · Last Meridian' },
-];
-
-export const DREAM_LENS_OPTIONS: ReadonlyArray<{ id: DreamPrismFoldMode; label: string }> = [
-  { id: 0, label: 'None (Natural Camera)' },
-  { id: 1, label: '3-Fold Crystal' },
-  { id: 2, label: '6-Fold Snowflake' },
-  { id: 3, label: 'Escher Mirror' },
-  { id: 4, label: 'Droste Infinite Portal' },
-  { id: 5, label: '180° IMAX Fisheye' },
-  { id: 6, label: 'Hyperbolic Poincaré Disk' },
-  { id: 7, label: 'Anamorphic Mirage' },
-  { id: 8, label: 'Rose Mandala' },
-  { id: 9, label: 'Einstein-Ring Warp' },
-  { id: 10, label: 'Möbius Spiral Ribbon' },
-  { id: 11, label: '12-Facet Crystal Prism' },
-  { id: 14, label: 'Mercury Mirror-Ball' },
-  { id: 15, label: 'Rose-12 Cathedral' },
 ];
 
 export const SECTION_OVERLAY_OPTIONS: Record<

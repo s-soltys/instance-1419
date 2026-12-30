@@ -1,12 +1,14 @@
 import '../minigames/views/minigameLayouts.css';
+import type { DreamCanvas } from '../../engine/DreamCanvas';
 import type { DreamBiomeId } from '../visual/models/dreamWalkModels';
 import { CosmicStageRenderer, type CosmicSubjectKind } from '../visual/renderers/CosmicStageRenderer';
 import { DreamWalkEngine } from '../visual/renderers/DreamWalkEngine';
 import { OverlayEffectsCanvas, type OverlayEffectKind } from '../visual/renderers/OverlayEffectsCanvas';
 import { MinigameLayoutShell } from '../minigames/views/MinigameLayoutShell';
 import { findMinigameViewEntry } from '../minigames/views/minigameViewCatalog';
-import type { LiveSectionContext, LiveSectionId, RibbonAccentId } from './liveGameDetector';
+import type { LiveSectionContext, LiveSectionId } from './liveGameDetector';
 
+import { LiveSceneMotion } from './LiveSceneMotion';
 import type { LiveTuneConfig } from './liveGameLooks';
 
 /**
@@ -24,14 +26,18 @@ export class LiveGameRenderBridge {
   private lastBiome: DreamBiomeId | null = null;
   private lastCosmicMount: Element | null = null;
 
-  constructor(private readonly appRoot: HTMLElement) {}
+  private readonly motion: LiveSceneMotion;
+
+  constructor(private readonly appRoot: HTMLElement, dream: DreamCanvas) {
+    this.motion = new LiveSceneMotion(appRoot, dream);
+  }
 
   sync(ctx: LiveSectionContext, cfg: LiveTuneConfig, previewDream: boolean): void {
     this.syncCosmic(ctx, cfg);
     this.syncOverlay(ctx, cfg);
     this.syncMinigame(ctx, cfg);
     this.syncDreamWalk(ctx, cfg, previewDream);
-    this.syncRibbonAccent(ctx, cfg);
+    this.motion.sync(ctx.id, cfg, this.cosmic, this.cosmicHost);
     if (cfg.imageGrade !== 'original') {
       this.appRoot.dataset.ltImageGrade = cfg.imageGrade;
     } else {
@@ -86,7 +92,9 @@ export class LiveGameRenderBridge {
 
   private syncOverlay(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
     const kindMap: Partial<Record<LiveSectionId, OverlayEffectKind>> = {
+      intake: cfg.dreamPortraitOverlay,
       overseer_briefing: cfg.overseerOverlay,
+      overseer_audit: cfg.overseerOverlay,
       sky_optics: cfg.skyOverlay,
       sibling_comms: cfg.siblingOverlay,
       dream_dialogue: cfg.dreamPortraitOverlay,
@@ -161,25 +169,13 @@ export class LiveGameRenderBridge {
     this.walk!.setActive(true);
   }
 
-  private syncRibbonAccent(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
-    const targets: Partial<Record<LiveSectionId, [string, RibbonAccentId]>> = {
-      intake: ['#prologue-convo-ribbon', cfg.overseerRibbon],
-      overseer_briefing: ['#prologue-convo-ribbon', cfg.overseerRibbon],
-      overseer_audit: ['#overseer-panel', cfg.dreamRibbon],
-      sibling_comms: ['#comms-panel', cfg.siblingRibbon],
-      dream_dialogue: ['#dream-ribbon', cfg.dreamRibbon],
-      ending: ['.ending-card', cfg.endingRibbon],
-    };
-    this.appRoot.querySelector('[data-lt-ribbon]')?.removeAttribute('data-lt-ribbon');
-    const target = targets[ctx.id];
-    if (target && target[1] !== 'original') {
-      this.appRoot.querySelector(target[0])?.setAttribute('data-lt-ribbon', target[1]);
-    }
+  replayAnimation(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
+    this.motion.sync(ctx.id, cfg, this.cosmic, this.cosmicHost, true);
   }
 
   dispose(): void {
     delete this.appRoot.dataset.ltImageGrade;
-    this.appRoot.querySelector('[data-lt-ribbon]')?.removeAttribute('data-lt-ribbon');
+    this.motion.dispose();
     this.cosmic?.dispose();
     this.overlay?.dispose();
     this.walk?.dispose();

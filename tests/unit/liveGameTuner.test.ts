@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialState } from '../../src/engine/gameState';
 import { detectLiveSection } from '../../src/studio/live/liveGameDetector';
-import { resolveSceneLook, visibleLookFields } from '../../src/studio/live/liveGameLooks';
+import { fieldOptions, primaryLookFields, resolveSceneLook, visibleLookFields } from '../../src/studio/live/liveGameLooks';
 
 describe('Play & Tune scene boundaries', () => {
   it('distinguishes Intake, the individual Overseer phases, and Title in the same boot mode', () => {
@@ -37,12 +37,37 @@ describe('Play & Tune scene boundaries', () => {
     });
     expect(intake).toMatchObject({ imageGrade: 'warm', titleSubject: 'original', overseerOverlay: 'none' });
     const title = resolveSceneLook('title', { titleSubject: 'gargantua_tidal', titleSpectral: 'infrared' });
-    expect(visibleLookFields('title', title)).toEqual(['titleSubject']);
+    expect(visibleLookFields('title', title)).toEqual(['titleSubject', 'titleAnimation']);
     expect(title.titleSpectral).toBe('default');
     const cryo = resolveSceneLook('hibernation', { cryoSubject: 'chrono_jade_ring', cryoOverlay: 'instrument_cryo_frost' });
     expect(cryo.cryoOverlay).toBe('none');
     const dream = resolveSceneLook('dream_hub', { dreamBiome: 'original_2d', dreamLens: 9 });
     expect(visibleLookFields('dream_hub', dream)).toEqual(['dreamBiome']);
     expect(dream.dreamLens).toBe(0);
+  });
+
+  it('only offers black-hole effects with that animated background and clears them when it changes', () => {
+    const blackHole = resolveSceneLook('title', { titleSubject: 'first_signal', titleAnimation: 'bloom' });
+    expect(blackHole.titleAnimation).toBe('bloom');
+    expect(fieldOptions('titleAnimation', blackHole).map(({ id }) => id)).toContain('flare');
+    const astrolabe = resolveSceneLook('title', { ...blackHole, titleSubject: 'celestial_astrolabe' });
+    expect(astrolabe.titleAnimation).toBe('original');
+    expect(fieldOptions('titleAnimation', astrolabe).map(({ id }) => id)).toEqual(['original', 'fade', 'iris']);
+  });
+
+  it('keeps the dialogue panel at its game default even with a legacy saved look', () => {
+    const legacy = { imageGrade: 'warm' as const, overseerRibbon: 'dune' };
+    const intake = resolveSceneLook('intake', legacy);
+    expect(intake.imageGrade).toBe('warm');
+    expect(intake).not.toHaveProperty('overseerRibbon');
+    expect(visibleLookFields('intake', intake)).toEqual(['dreamPortraitOverlay', 'imageGrade']);
+  });
+
+  it('surfaces the relevant control on each scene’s Looks tab', () => {
+    expect(primaryLookFields('title')).toEqual(['titleSubject', 'titleAnimation']);
+    expect(primaryLookFields('sibling_comms')).toEqual(['siblingOverlay']);
+    expect(primaryLookFields('minigame')).toEqual(['minigameShell']);
+    expect(primaryLookFields('sky_optics')).toEqual(['skyOverlay']);
+    expect(primaryLookFields('dream_hub')).toEqual(['dreamBiome']);
   });
 });

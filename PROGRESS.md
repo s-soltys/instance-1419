@@ -219,3 +219,9 @@ Each agent session reads the latest entries here before starting work and append
 * Each scene offers `0 · Original`, two curated looks, and fine-tuning for the selected look. The tuner removes incompatible settings, preserves the preset name for custom picks, and exports picks and look-specific feedback together.
 * `0 · Original` uses production presentation. The 3D dream option is a walkable preview in the tuner. Back to rooms restores the live room selector so the story can continue.
 * Verified with `npm run verify:fast` (393 tests), the Prologue/Sky/Dream visual E2E, the release bundle check, and browser playthroughs covering all five briefing phases, mobile landscape, dream room re-entry, instrument picks, and clipboard export.
+
+## Session 57 — 2026-12-30 — Animation choices in Play & Tune (P4-02)
+
+* Opening and Title expose animation choices and replay directly in Looks. Opening compares the original wake with Slow Focus and Double Blink using the live DreamCanvas. Title pairs the existing 3D subjects with an arrival animation and offers the First Signal bloom and flare when its black hole is selected.
+* Looks surfaces the primary control for the current scene, such as Signal Overlay during waking comms and Instrument Frame during live scans. Fine-tuning appears where the chosen visual has more controls. Play & Tune uses the game’s default dialogue panels throughout. The studio exposes portrait atmosphere, optical effects, and the 3D dream environment, filter, atmosphere, and lens catalog on their applicable scenes.
+* Verified with `npm run verify:fast` (396 tests), targeted Prologue E2E, the release-bundle check, and browser checks for replay, black-hole option compatibility, widescreen and landscape title legibility, waking signal overlays, and instrument frames.

@@ -256,7 +256,7 @@
       "owner": "ink-dialogue-writer",
       "status": "pending",
       "instrument_progress": "All 21 instruments have a dedicated desktop art and interaction pass, verified in full E2E and release-bundle isolation. Instrument Studio (?minigamestudio=1) includes Observatory/Darkroom live split comparison, 4 scenarios, per-look notes/export, and the 21-instrument Before/After Review Gallery (?minigamestudio=1&review=1). Shifts 2–6 story and VO remain outside this PR.",
-      "visual_review_progress": "Play & Tune (?tune=1) follows the playable scenes, including each Overseer briefing phase. It offers the original look, curated local presets and compatible fine-tuning, with per-scene picks and per-variant feedback export.",
+      "visual_review_progress": "Play & Tune (?tune=1) follows the playable scenes, including each Overseer briefing phase. The opening and title offer replayable animation choices, and the title can pair its motion with an animated background. Per-scene picks and feedback review compatible picture, lighting, and motion treatments while using the original dialogue panels.",
       "acceptance_criteria": [
         "All shifts & 9 persona scenes drafted, human-edited, Cast 2 VoxCPM2-8bit voiced, and cleared by consistency-auditor",
         "Remaining 13 Tier B/A minigames polished (Minigame Phase 3) and 3D 93B-ly enclosure reveal complete",
