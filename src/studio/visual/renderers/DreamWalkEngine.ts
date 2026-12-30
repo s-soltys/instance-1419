@@ -1337,17 +1337,18 @@ export class DreamWalkEngine {
         [hw, 0, rw, hh, this.quadFilters[3]], // Bottom-Right
       ];
       this.postMat.uniforms.uPrevFrame.value = this.sceneTarget.texture;
-      this.renderer.setRenderTarget(writeFb);
-      this.renderer.setScissorTest(true);
+      writeFb.scissorTest = true;
       for (const [qx, qy, qw, qh, fid] of quads) {
         this.postMat.uniforms.uFilterMode.value = FILTER_INDEX[fid];
         resUniform.set(qw, qh);
-        this.renderer.setViewport(qx, qy, qw, qh);
-        this.renderer.setScissor(qx, qy, qw, qh);
+        writeFb.viewport.set(qx, qy, qw, qh);
+        writeFb.scissor.set(qx, qy, qw, qh);
+        this.renderer.setRenderTarget(writeFb);
         this.renderer.render(this.postScene, this.postCam);
       }
-      this.renderer.setScissorTest(false);
-      this.renderer.setViewport(0, 0, tw, th);
+      writeFb.scissorTest = false;
+      writeFb.viewport.set(0, 0, tw, th);
+      writeFb.scissor.set(0, 0, tw, th);
       resUniform.set(prevResX, prevResY);
       this.postMat.uniforms.uFilterMode.value = FILTER_INDEX[this.filterId];
       this.feedbackPrimed = false;
