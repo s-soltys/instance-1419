@@ -52,6 +52,7 @@ export class EffectsStageHost {
   private loadedBiome: DreamBiomeId | null = null;
   private loadedMg3DKey = '';
   private opts: StageHostOptions;
+  private readonly resizeObserver: ResizeObserver | null;
   private disposed = false;
 
   constructor(container: HTMLElement, initialOpts: StageHostOptions) {
@@ -79,6 +80,10 @@ export class EffectsStageHost {
     this.mountMgShell = this.root.querySelector('.er-mount-mg-shell')!;
     this.mountMg2D = this.root.querySelector('.er-mg-2d-inner')!;
     this.mountOverlay = this.root.querySelector('.er-mount-overlay-fx')!;
+    this.resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => this.resizeActive())
+      : null;
+    this.resizeObserver?.observe(this.root);
   }
 
   private ensureOptics(): OpticsScene {
@@ -112,6 +117,7 @@ export class EffectsStageHost {
   private ensureOverlay(): OverlayEffectsCanvas {
     if (!this.overlay) {
       this.overlay = new OverlayEffectsCanvas(this.mountOverlay);
+      this.overlay.setCenteredLayout(true);
     }
     return this.overlay;
   }
@@ -165,6 +171,21 @@ export class EffectsStageHost {
     return this.transitions;
   }
 
+  private resizeActive(): void {
+    if (this.disposed) return;
+    if (!this.mountOptics.classList.contains('is-hidden')) this.optics?.resize();
+    if (!this.mountCosmic.classList.contains('is-hidden')) this.cosmic?.resize(true);
+    if (!this.mountDream2D.classList.contains('is-hidden')) this.dream2D?.resize();
+    if (!this.mountWalk.classList.contains('is-hidden')) this.walk?.resize(true);
+    if (!this.mountOverlay.classList.contains('is-hidden')) this.overlay?.resize();
+    if (!this.mountMg3D.classList.contains('is-hidden')) this.mg3D?.resize();
+    if (!this.mountMgShell.classList.contains('is-hidden')) {
+      this.mg2D?.resize();
+      this.mgShell?.resize();
+    }
+    this.transitions?.resize();
+  }
+
   private activateOptics(on: boolean): void {
     this.mountOptics.classList.toggle('is-hidden', !on);
     if (on) {
@@ -178,7 +199,13 @@ export class EffectsStageHost {
 
   private activateCosmic(on: boolean): void {
     this.mountCosmic.classList.toggle('is-hidden', !on);
-    if (!on) this.cosmic?.setActive(false);
+    if (on) {
+      const c = this.ensureCosmic();
+      c.setActive(true);
+      c.resize(true);
+    } else {
+      this.cosmic?.setActive(false);
+    }
   }
 
   private activateDream2D(on: boolean): void {
@@ -197,7 +224,7 @@ export class EffectsStageHost {
     if (on) {
       const w = this.ensureWalk();
       w.setActive(true);
-      w.resize();
+      w.resize(true);
     } else {
       this.walk?.setActive(false);
     }
@@ -205,7 +232,9 @@ export class EffectsStageHost {
 
   private activateOverlay(on: boolean): void {
     this.mountOverlay.classList.toggle('is-hidden', !on);
-    if (!on) {
+    if (on) {
+      this.ensureOverlay().resize();
+    } else {
       this.overlay?.setKind('none');
       this.overlay?.setActive(false);
     }
@@ -256,8 +285,8 @@ export class EffectsStageHost {
     switch (p.kind) {
       case 'cosmic': {
         this.activateOptics(true);
+        this.mountCosmic.classList.remove('is-hidden');
         const c = this.ensureCosmic();
-        this.activateCosmic(true);
         c.configure(
           {
             subject: p.subject,
@@ -267,16 +296,18 @@ export class EffectsStageHost {
             zeissTint: p.relayMint ? 0.35 : 0.42,
             relayMintTint: p.relayMint ?? 0,
           },
-          true
+          false
         );
+        c.resetOpeningAnimation();
         c.setSpectralMode(p.spectral);
         c.setActive(true);
+        c.resize(true);
         break;
       }
       case 'overseer_phase': {
         this.activateOptics(true);
+        this.mountCosmic.classList.remove('is-hidden');
         const c = this.ensureCosmic();
-        this.activateCosmic(true);
         c.configure(
           {
             subject: 'first_signal',
@@ -286,10 +317,12 @@ export class EffectsStageHost {
             frameAlignment: 'center',
             zeissTint: 0.45,
           },
-          true
+          p.phase === 'point_bloom'
         );
+        if (p.phase !== 'point_bloom') c.resetOpeningAnimation();
         c.setSpectralMode('default');
         c.setActive(true);
+        c.resize(true);
         break;
       }
       case 'overseer_overlay':
@@ -297,18 +330,22 @@ export class EffectsStageHost {
       case 'sky_overlay':
       case 'cryo_overlay': {
         this.activateOptics(true);
+        this.mountOverlay.classList.remove('is-hidden');
         const ov = this.ensureOverlay();
-        this.activateOverlay(true);
+        ov.resize();
         ov.setWarmth(this.opts.warmthPct);
         ov.setKind(p.overlay);
         break;
       }
       case 'portrait_overlay': {
+        this.mountDream2D.classList.remove('is-hidden');
         const d = this.ensureDream2D();
         d.setState(this.opts.warmthPct, false, false, 'phantom_spouse', 'base', true);
-        this.activateDream2D(true);
+        d.setActive(true);
+        d.resize();
+        this.mountOverlay.classList.remove('is-hidden');
         const ov = this.ensureOverlay();
-        this.activateOverlay(true);
+        ov.resize();
         ov.setWarmth(this.opts.warmthPct);
         ov.setKind(p.overlay);
         break;
@@ -360,6 +397,7 @@ export class EffectsStageHost {
     lens: Parameters<DreamWalkEngine['setPrismFold']>[0],
     splitOn: boolean
   ): void {
+    this.mountWalk.classList.remove('is-hidden');
     const w = this.ensureWalk();
     if (this.loadedBiome !== biome) {
       this.loadedBiome = biome;
@@ -374,13 +412,15 @@ export class EffectsStageHost {
     w.setRobedFiguresVisible(this.opts.robedFigures);
     w.setWarmth(this.opts.warmthPct);
     w.setAutoGlide(this.opts.autoGlide);
-    this.activateWalk(true);
+    w.setActive(true);
+    w.resize(true);
   }
 
   private applyMg3D(
     grade: Parameters<Minigame3DConceptStage['setOpticalGrade']>[0],
     backdrop: Parameters<Minigame3DConceptStage['setBackdrop']>[0]
   ): void {
+    this.mountMg3D.classList.remove('is-hidden');
     const s = this.ensureMg3D();
     const key = `${this.opts.mgSampleId}:b`;
     if (this.loadedMg3DKey !== key) {
@@ -392,13 +432,15 @@ export class EffectsStageHost {
     s.setOpticalGrade(grade);
     s.setBackdrop(backdrop);
     s.setAutoOrbit(true);
-    this.activateMg3D(true);
+    s.setActive(true);
+    s.resize();
   }
 
   private applyMgShell(
     minigameId: string,
     shellId: Parameters<MinigameLayoutShell['setShell']>[0]
   ): void {
+    this.mountMgShell.classList.remove('is-hidden');
     const { canvas2D, shell } = this.ensureMgShell();
     const entry = findMinigameViewEntry(minigameId);
     const spec = MINIGAME_LAYOUT_SHELLS.find((x) => x.id === shellId);
@@ -417,7 +459,10 @@ export class EffectsStageHost {
       stageProgress: 0.52,
     });
     shell.setShell(shellId);
-    this.activateMgShell(true);
+    canvas2D.setActive(true);
+    canvas2D.resize();
+    shell.setActive(true);
+    shell.resize();
   }
 
   setWarmth(pct: number): void {
@@ -491,6 +536,7 @@ export class EffectsStageHost {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.resizeObserver?.disconnect();
     this.transitions?.dispose();
     this.optics?.dispose();
     this.cosmic?.dispose();

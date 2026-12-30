@@ -72,6 +72,7 @@ export class OverlayEffectsCanvas {
   private voiceLevel = 0;
   private lockProgress = 0.64;
   private overseerPhaseLabel = '01 · COLD START';
+  private centeredLayout = false;
 
   private width = 1280;
   private height = 720;
@@ -88,8 +89,13 @@ export class OverlayEffectsCanvas {
 
   private readonly onResizeBound = () => this.resize();
   private readonly onPointerMoveBound = (e: PointerEvent) => {
-    this.pointerX = Math.max(0.08, Math.min(0.92, e.clientX / Math.max(1, window.innerWidth)));
-    this.pointerY = Math.max(0.12, Math.min(0.88, e.clientY / Math.max(1, window.innerHeight)));
+    const rect = this.canvas.getBoundingClientRect();
+    const ox = rect.width > 0 ? rect.left : 0;
+    const oy = rect.height > 0 ? rect.top : 0;
+    const rw = rect.width > 0 ? rect.width : Math.max(1, window.innerWidth);
+    const rh = rect.height > 0 ? rect.height : Math.max(1, window.innerHeight);
+    this.pointerX = Math.max(0.08, Math.min(0.92, (e.clientX - ox) / rw));
+    this.pointerY = Math.max(0.12, Math.min(0.88, (e.clientY - oy) / rh));
   };
 
   constructor(container: HTMLElement, private readonly showReadouts = true) {
@@ -159,6 +165,10 @@ export class OverlayEffectsCanvas {
 
   setOverseerPhaseLabel(label: string): void {
     this.overseerPhaseLabel = label.toUpperCase();
+  }
+
+  setCenteredLayout(centered: boolean): void {
+    this.centeredLayout = centered;
   }
 
   setActive(active: boolean): void {
@@ -649,10 +659,10 @@ export class OverlayEffectsCanvas {
   private drawSiblingQuantumRibbon(c: CanvasRenderingContext2D, w: number, h: number): void {
     // 14-light-minute relativistic carrier wave packet curving gracefully between Probe 1419 & 1420
     const t = this.elapsed;
-    const x1 = w * 0.305;
-    const y1 = h * 0.445;
-    const x2 = w * 0.438;
-    const y2 = h * 0.365;
+    const x1 = this.centeredLayout ? w * 0.4335 : w * 0.305;
+    const y1 = this.centeredLayout ? h * 0.54 : h * 0.445;
+    const x2 = this.centeredLayout ? w * 0.5665 : w * 0.438;
+    const y2 = this.centeredLayout ? h * 0.46 : h * 0.365;
     const pulse = 0.5 + 0.5 * Math.sin(t * 1.15);
 
     c.save();
@@ -721,10 +731,10 @@ export class OverlayEffectsCanvas {
   private drawSiblingLightCone(c: CanvasRenderingContext2D, w: number, h: number): void {
     // 14-light-minute relativistic Minkowski light-cone wavefronts & causal baseline connecting 1419 <-> 1420
     const t = this.elapsed;
-    const x1 = w * 0.276;
-    const y1 = h * 0.528;
-    const x2 = w * 0.438;
-    const y2 = h * 0.378;
+    const x1 = this.centeredLayout ? w * 0.419 : w * 0.276;
+    const y1 = this.centeredLayout ? h * 0.575 : h * 0.528;
+    const x2 = this.centeredLayout ? w * 0.581 : w * 0.438;
+    const y2 = this.centeredLayout ? h * 0.425 : h * 0.378;
     const dist = Math.hypot(x2 - x1, y2 - y1);
     const ang = Math.atan2(y2 - y1, x2 - x1);
     const voiceAmp = 1 + this.voiceLevel * 0.4;
@@ -946,8 +956,8 @@ export class OverlayEffectsCanvas {
 
   private drawOverseerZeissGlass(c: CanvasRenderingContext2D, w: number, h: number): void {
     // Transparent clinical 2D Zeiss telemetry hairlines layered cleanly over the 3D Black Hole
-    const cx = w * 0.315;
-    const cy = h * 0.475;
+    const cx = this.centeredLayout ? w * 0.5 : w * 0.315;
+    const cy = this.centeredLayout ? h * 0.5 : h * 0.475;
     const r = Math.min(w * 0.24, h * 0.335);
     const t = this.elapsed;
 
@@ -1026,8 +1036,8 @@ export class OverlayEffectsCanvas {
 
   private drawOverseerHarmonicScope(c: CanvasRenderingContext2D, w: number, h: number): void {
     // Optical Glass Interferometer + Voice-Reactive Lissajous Resonance Field around the 3D Black Hole
-    const cx = w * 0.315;
-    const cy = h * 0.475;
+    const cx = this.centeredLayout ? w * 0.5 : w * 0.315;
+    const cy = this.centeredLayout ? h * 0.5 : h * 0.475;
     const r = Math.min(w * 0.255, h * 0.36);
     const t = this.elapsed;
     const v = 0.32 + this.voiceLevel * 0.68;
@@ -1156,7 +1166,7 @@ export class OverlayEffectsCanvas {
     }
 
     c.save();
-    c.translate(w * 0.315, h * 0.475);
+    c.translate(this.centeredLayout ? w * 0.5 : w * 0.315, this.centeredLayout ? h * 0.5 : h * 0.475);
     c.globalCompositeOperation = 'screen';
     const scale = r * 0.86 / extent ** (1 / 16);
     const strut = c.createRadialGradient(0, 0, 0, 0, 0, r * 0.85);
@@ -1204,8 +1214,8 @@ export class OverlayEffectsCanvas {
 
   private drawOverseerOrrery(c: CanvasRenderingContext2D, w: number, h: number): void {
     // Calibrated concentric brass-and-cyan ephemeris tracks orbiting the 3D Overseer Black Hole
-    const cx = w * 0.315;
-    const cy = h * 0.475;
+    const cx = this.centeredLayout ? w * 0.5 : w * 0.315;
+    const cy = this.centeredLayout ? h * 0.5 : h * 0.475;
     const r = Math.min(w * 0.25, h * 0.36);
     const t = this.elapsed;
     const vBoost = 1 + this.voiceLevel * 0.35;
@@ -1277,7 +1287,7 @@ export class OverlayEffectsCanvas {
   private drawOverseerSeamInterferometer(c: CanvasRenderingContext2D, w: number, h: number): void {
     // Mach-Zehnder horizon-seam interferometer & deep-time right-ascension dial framing the 3D Overseer on left
     const t = this.elapsed;
-    const cx = w * 0.315;
+    const cx = this.centeredLayout ? w * 0.5 : w * 0.315;
     const cy = h * 0.50;
     const r = Math.min(w * 0.28, h * 0.40);
     const voice = 1 + this.voiceLevel * 0.52;
@@ -1445,10 +1455,15 @@ export class OverlayEffectsCanvas {
     this.drawOverseerZeissGlass(c, w, h);
     const t = this.elapsed;
     const pulse = 0.42 + 0.36 * Math.sin(t * 0.72) + this.voiceLevel * 0.22;
-    const figures = [
-      { cx: w * 0.085, baseY: h * 0.96, s: h * 0.44, ph: 0.3 },
-      { cx: w * 0.47, baseY: h * 0.96, s: h * 0.36, ph: 2.1 },
-    ];
+    const figures = this.centeredLayout
+      ? [
+          { cx: w * 0.24, baseY: h * 0.96, s: h * 0.44, ph: 0.3 },
+          { cx: w * 0.76, baseY: h * 0.96, s: h * 0.36, ph: 2.1 },
+        ]
+      : [
+          { cx: w * 0.085, baseY: h * 0.96, s: h * 0.44, ph: 0.3 },
+          { cx: w * 0.47, baseY: h * 0.96, s: h * 0.36, ph: 2.1 },
+        ];
     c.save();
     for (const f of figures) {
       const x = f.cx + Math.sin(t * 0.55 + f.ph) * 6;
@@ -1548,10 +1563,10 @@ export class OverlayEffectsCanvas {
   private drawSiblingGravitationalEcho(c: CanvasRenderingContext2D, w: number, h: number): void {
     // Dual-probe gravitational-wave phase echo & twin-channel relay trace linking 1419 <-> 1420
     const t = this.elapsed;
-    const x1 = w * 0.276;
-    const y1 = h * 0.528;
-    const x2 = w * 0.438;
-    const y2 = h * 0.378;
+    const x1 = this.centeredLayout ? w * 0.419 : w * 0.276;
+    const y1 = this.centeredLayout ? h * 0.515 : h * 0.528;
+    const x2 = this.centeredLayout ? w * 0.581 : w * 0.438;
+    const y2 = this.centeredLayout ? h * 0.365 : h * 0.378;
     const midX = (x1 + x2) * 0.5;
     const midY = (y1 + y2) * 0.5;
     const dist = Math.hypot(x2 - x1, y2 - y1);
@@ -1604,7 +1619,7 @@ export class OverlayEffectsCanvas {
 
     // Precision dual-channel gravitational echo oscilloscope anchored cleanly in lower-left quiet space
     const scopeW = Math.min(340, w * 0.34);
-    const scopeX = w * 0.06;
+    const scopeX = this.centeredLayout ? (w - scopeW) * 0.5 : w * 0.06;
     const scopeY = h * 0.80;
     c.strokeStyle = 'rgba(164, 214, 234, 0.26)';
     c.lineWidth = 1;
@@ -2188,7 +2203,7 @@ export class OverlayEffectsCanvas {
     h: number,
     kind: Extract<OverlayEffectKind, `instrument_${string}`>
   ): void {
-    const cx = w * 0.62;
+    const cx = this.centeredLayout ? w * 0.5 : w * 0.62;
     const cy = h * 0.50;
     const r = Math.min(w * 0.32, h * 0.40);
     const t = this.elapsed;

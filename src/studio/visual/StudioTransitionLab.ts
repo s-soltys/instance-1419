@@ -157,10 +157,14 @@ export class StudioTransitionLab {
     if (this.hideTimer) { window.clearTimeout(this.hideTimer); this.hideTimer = 0; }
   }
 
+  resize(): void {
+    if (!this.disposed) this.resizeCanvas();
+  }
+
   private resizeCanvas(): void {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.vw = Math.max(1, window.innerWidth);
-    this.vh = Math.max(1, window.innerHeight);
+    this.vw = Math.max(1, this.host.clientWidth || window.innerWidth);
+    this.vh = Math.max(1, this.host.clientHeight || window.innerHeight);
     this.canvas.width = Math.round(this.vw * dpr);
     this.canvas.height = Math.round(this.vh * dpr);
     this.ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
