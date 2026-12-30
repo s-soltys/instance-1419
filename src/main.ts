@@ -21,6 +21,10 @@ function bootstrap(): void {
   const params = new URLSearchParams(window.location.search);
   // Director studios are stripped from release builds (VITE_DEV_TOOLS=0 → dead branch, no chunk emitted).
   if (import.meta.env.VITE_DEV_TOOLS !== '0') {
+    if (params.get('review') === '1' || params.get('effects') === '1' || params.get('studio') === 'review') {
+      void import('./studio/review/EffectsReviewApp').then((m) => m.mountEffectsReview(appRoot));
+      return;
+    }
     if (params.get('visualstudio') === '1' || params.get('studio') === 'visual') {
       void import('./studio/visual/VisualStudioApp').then((m) => m.mountVisualStudio(appRoot));
       return;

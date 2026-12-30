@@ -1696,6 +1696,7 @@ export class VisualStudioApp {
     pop.innerHTML = `
       <div class="vs-labs-head"><span>CREATIVE LABS &amp; UTILITIES</span><button type="button" class="vs-dock-btn is-icon" data-lab="close">✕</button></div>
       <div class="vs-labs-grid">
+        <a class="vs-dock-btn is-opus-btn" href="?review=1" style="text-decoration:none;grid-column:1 / -1;justify-content:center">✓ Effects Review Studio (Approve / Tweak / Reject) ↗</a>
         <button type="button" class="vs-dock-btn is-opus-btn ${this.variantDuel?.isOpen() ? 'is-active' : ''}" data-lab="duel">⚔ A/B Variant Duel</button>
         <button type="button" class="vs-dock-btn is-opus-btn" data-lab="mixer">⚗ Hybrid Variant Mixer</button>
         <button type="button" class="vs-dock-btn is-opus-btn ${this.dreamSequences?.isMenuOpen() || this.dreamSequences?.isPlaying() ? 'is-active' : ''}" data-lab="sequences">🎞️ 10 Dream Sequences</button>
