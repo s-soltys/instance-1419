@@ -242,7 +242,7 @@ export class MinigameViewsController {
     this.choice = next;
     const entry = findMinigameViewEntry(this.activeId);
     if (next === '0') this.shell = 'fullbleed';
-    else if (next === 'a') this.shell = entry.choices[1].recommendedShell ?? 'split_console';
+    else if (next === 'a' && this.shell === 'fullbleed') this.shell = entry.choices[1].recommendedShell ?? 'split_console';
     this.board.close();
     this.quadCompare.close();
     this.applyActiveMode(true);
