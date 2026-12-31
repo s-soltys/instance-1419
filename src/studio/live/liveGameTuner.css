@@ -80,6 +80,25 @@
   pointer-events: none;
 }
 
+.lt-sibling-host {
+  position: absolute;
+  inset: 0;
+  z-index: 27;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#optics-mount[data-lt-sibling-zoom='1'] {
+  will-change: transform;
+}
+
+#optics-layer:has(.lt-sibling-host[style*='display: block']) .sky-markers,
+#optics-layer:has(.lt-sibling-host[style*='display: block']) .reticle,
+#optics-layer:has(.lt-sibling-host[style*='display: block']) .reticle-readout {
+  opacity: 0.2;
+  transition: opacity 0.35s ease;
+}
+
 .lt-live-overlay-host[data-section='hibernation'] {
   z-index: 650;
 }

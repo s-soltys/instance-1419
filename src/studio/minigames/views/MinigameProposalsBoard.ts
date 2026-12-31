@@ -249,7 +249,7 @@ export class MinigameProposalsBoard {
     const picks = this.cb.getPicks();
     const pickedCount = MINIGAME_VIEW_CATALOG.filter((item) => Boolean(picks[item.id]?.choice)).length;
     const useRecommended = pickedCount === 0;
-    const choiceCounts: Record<MinigameViewChoice, number> = { '0': 0, a: 0, b: 0, c: 0, d: 0 };
+    const choiceCounts: Record<MinigameViewChoice, number> = { '0': 0, hybrid: 0, a: 0, b: 0, c: 0, d: 0 };
     const groupSegments: string[] = [];
     const groupCountParts: string[] = [];
 

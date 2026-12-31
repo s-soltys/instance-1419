@@ -50,9 +50,13 @@ export function drawExtendedLayoutOverlay(c: CanvasRenderingContext2D, s: Extend
       c.lineTo(Math.cos(aR) * (r + 5 + len), Math.sin(aR) * (r + 5 + len));
       c.stroke();
     }
-    c.font = '500 9.5px ui-monospace, monospace';
-    c.fillStyle = accent; c.fillText(`H ${Math.round(s.warmth)}%`, -r - 36, -6);
-    c.fillStyle = '#8be9c0'; c.fillText(`LOCK ${Math.round(prog * 100)}%`, r + 14, -6);
+    c.font = '600 9.5px ui-monospace, monospace';
+    c.textAlign = 'right';
+    c.fillStyle = accent;
+    c.fillText(`H ${Math.round(s.warmth)}%`, Math.cos(Math.PI * 1.18) * (r + 16), Math.sin(Math.PI * 1.18) * (r + 16));
+    c.textAlign = 'left';
+    c.fillStyle = '#8be9c0';
+    c.fillText(`LOCK ${Math.round(prog * 100)}%`, Math.cos(-Math.PI * 0.18) * (r + 16), Math.sin(-Math.PI * 0.18) * (r + 16));
     c.restore();
     return;
   }

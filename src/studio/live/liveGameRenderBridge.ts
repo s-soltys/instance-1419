@@ -19,6 +19,7 @@ import type { LiveSectionContext, LiveSectionId } from './liveGameDetector';
 import { LiveSceneMotion } from './LiveSceneMotion';
 import type { LiveTuneConfig } from './liveGameLooks';
 import { OverseerProposalRenderer } from './OverseerProposalRenderer';
+import { SiblingCommsProposalRenderer } from './SiblingCommsProposalRenderer';
 import {
   proposalHides2dCanvas,
   proposalUsesScreenBlend,
@@ -36,6 +37,8 @@ export class LiveGameRenderBridge {
   private proposals: OverseerProposalRenderer | null = null;
   private overlayHost: HTMLDivElement | null = null;
   private overlay: OverlayEffectsCanvas | null = null;
+  private siblingHost: HTMLDivElement | null = null;
+  private siblingRenderer: SiblingCommsProposalRenderer | null = null;
   private walkHost: HTMLDivElement | null = null;
   private walk: DreamWalkEngine | null = null;
   private mgShell: MinigameLayoutShell | null = null;
@@ -76,6 +79,7 @@ export class LiveGameRenderBridge {
   sync(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
     this.syncTitleLiveControls(ctx, cfg);
     this.syncOverseerProposals(ctx, cfg);
+    this.syncSiblingProposals(ctx, cfg);
     this.syncCosmic(ctx, cfg);
     this.syncOverlay(ctx, cfg);
     this.syncMinigame(ctx, cfg);
@@ -274,12 +278,37 @@ export class LiveGameRenderBridge {
     c.setActive(true);
   }
 
+  private syncSiblingProposals(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
+    const opticsLayer = this.appRoot.querySelector<HTMLElement>('#optics-layer');
+    const isSibling = ctx.id === 'sibling_comms';
+    const propId = isSibling ? cfg.siblingOverlay : 'none';
+    if (!isSibling || propId === 'none' || !opticsLayer) {
+      this.siblingRenderer?.setProposal('none');
+      if (this.siblingHost) this.siblingHost.style.display = 'none';
+      return;
+    }
+    if (!this.siblingHost) {
+      this.siblingHost = document.createElement('div');
+      this.siblingHost.className = 'lt-sibling-host';
+    }
+    if (this.siblingHost.parentElement !== opticsLayer) {
+      opticsLayer.appendChild(this.siblingHost);
+    }
+    if (!this.siblingRenderer) {
+      this.siblingRenderer = new SiblingCommsProposalRenderer(this.siblingHost, this.appRoot);
+    }
+    this.siblingHost.style.display = 'block';
+    this.siblingRenderer.setWarmth(ctx.warmthPct);
+    this.siblingRenderer.setSpeed(cfg.cosmicSpeed);
+    this.siblingRenderer.setOpacity(cfg.overlayOpacity / 100);
+    this.siblingRenderer.setProposal(propId);
+  }
+
   private syncOverlay(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
     const kindMap: Partial<Record<LiveSectionId, OverlayEffectKind>> = {
       intake: cfg.dreamPortraitOverlay,
       overseer_audit: cfg.overseerOverlay,
       sky_optics: cfg.skyOverlay,
-      sibling_comms: cfg.siblingOverlay,
       dream_dialogue: cfg.dreamPortraitOverlay,
       hibernation: cfg.cryoOverlay,
     };
@@ -322,6 +351,33 @@ export class LiveGameRenderBridge {
     }
 
     const id = ctx.activeMinigameId;
+    const entry = findMinigameViewEntry(id);
+    const activeMg = this.minigameHost?.getActiveMinigame();
+    if (cfg.minigameView === 'hybrid' && entry.hybrid) {
+      this.hideMinigameConcepts();
+      activeMg?.setVisualMode?.('3d_hybrid');
+      if (cfg.minigameShell === 'fullbleed') {
+        this.clearMinigameShell();
+        return;
+      }
+      if (!this.mgShell) this.mgShell = new MinigameLayoutShell(mgLayer);
+      mgLayer.style.setProperty('--lt-shell-opacity', String(cfg.minigameShellOpacity / 100));
+      const diag = activeMg?.getSolvabilityHarness?.().getDiagnostics();
+      this.mgShell.updateTelemetry({
+        code: entry.code,
+        title: entry.title,
+        group: entry.group,
+        warmth: ctx.warmthPct,
+        stageIndex: diag?.stage ?? 1,
+        stageCount: diag?.stageCount ?? 3,
+        stageProgress: diag?.stageProgress ?? 0,
+      });
+      this.mgShell.setShell(cfg.minigameShell);
+      return;
+    }
+
+    activeMg?.setVisualMode?.('classic');
+
     if (cfg.minigameView === 'b' || cfg.minigameView === 'c') {
       this.clearMinigameShell();
       this.mg2d?.setActive(false);
@@ -380,7 +436,6 @@ export class LiveGameRenderBridge {
     }
     if (!this.mgShell) this.mgShell = new MinigameLayoutShell(mgLayer);
     mgLayer.style.setProperty('--lt-shell-opacity', String(cfg.minigameShellOpacity / 100));
-    const entry = findMinigameViewEntry(id);
     this.mgShell.updateTelemetry({
       code: entry.code,
       title: entry.title,
@@ -467,9 +522,11 @@ export class LiveGameRenderBridge {
     this.motion.dispose();
     this.transitions?.dispose();
     this.proposals?.dispose();
+    this.siblingRenderer?.dispose();
     this.cosmic?.dispose();
     this.overlay?.dispose();
     this.walk?.dispose();
+    this.minigameHost?.getActiveMinigame()?.setVisualMode?.('classic');
     this.hideMinigameConcepts();
     this.mg3d?.dispose();
     this.mg2d?.dispose();
@@ -479,6 +536,7 @@ export class LiveGameRenderBridge {
     this.mg3dHost?.remove();
     this.mg2dHost?.remove();
     this.proposalHost?.remove();
+    this.siblingHost?.remove();
     this.cosmicHost?.remove();
     this.overlayHost?.remove();
     this.walkHost?.remove();

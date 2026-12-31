@@ -23,6 +23,7 @@ import {
 } from './liveGameDetector';
 import type { LiveAreaId } from './liveSceneCatalog';
 import { OVERSEER_PHASE_PROPOSALS, proposalsForPhase, type OverseerProposalId } from './overseerProposals';
+import { SIBLING_PROPOSALS, type SiblingProposalId } from './SiblingCommsProposalRenderer';
 
 export type OpeningAnimation = 'original' | 'focus' | 'blink';
 export type TitleAnimation = 'original' | 'fade' | 'iris' | 'bloom' | 'flare';
@@ -45,7 +46,7 @@ export interface LiveTuneConfig {
   overseerPhase3d: 'original' | OverseerPhaseId;
   overseerOverlay: OverlayEffectKind;
   skyOverlay: OverlayEffectKind;
-  siblingOverlay: OverlayEffectKind;
+  siblingOverlay: SiblingProposalId;
   minigameView: MinigameViewChoice;
   minigameShell: MinigameLayoutShellId;
   minigameGrade: MinigameOpticalGradeId;
@@ -208,9 +209,10 @@ export const LOOK_FIELDS: { [K in LookFieldKey]: LookField<K> } = {
   overseerProposal: { label: 'Phase proposal', options: ALL_PROPOSAL_OPTIONS },
   overseerOverlay: { label: 'Optical overlay', options: SECTION_OVERLAY_OPTIONS.overseer_briefing },
   skyOverlay: { label: 'Reticle', options: SECTION_OVERLAY_OPTIONS.sky_optics },
-  siblingOverlay: { label: 'Signal overlay', options: SECTION_OVERLAY_OPTIONS.sibling_comms },
+  siblingOverlay: { label: 'Signal overlay', options: SIBLING_PROPOSALS.map(({ id, label }) => ({ id, label })) },
   minigameView: { label: 'View proposal', options: [
     { id: '0', label: '0 · Original Live Reticle' },
+    { id: 'hybrid', label: 'H · Playable 3D Hybrid (Live)' },
     { id: 'a', label: 'A · 2D Layout Shell (Live Playable)' },
     { id: 'b', label: 'B · 3D WebGL Concept' },
     { id: 'c', label: 'C · 3D WebGL Concept (Alt)' },
@@ -286,9 +288,9 @@ export const LIVE_SCENE_LOOKS: Record<LiveSectionId, { fields: LookFieldKey[]; l
     { label: 'Zeiss minimal ring', values: { skyOverlay: 'sky_zeiss' } },
   ] },
   sibling_comms: { fields: ['siblingOverlay'], looks: [
-    { label: 'Gravitational echo', values: { siblingOverlay: 'sibling_gravitational_echo' } },
-    { label: 'Signal ribbon', values: { siblingOverlay: 'sibling_quantum_ribbon' } },
-    { label: 'Light cone', values: { siblingOverlay: 'sibling_light_cone' } },
+    { label: 'Proposal A · Anchored Orbital Relay', values: { siblingOverlay: 'sibling_ribbon_anchored' } },
+    { label: 'Proposal B · Deep-Zoom Twin Probe Tether', values: { siblingOverlay: 'sibling_ribbon_twin_orbit' } },
+    { label: 'Proposal C · Precision Optical Carrier', values: { siblingOverlay: 'sibling_ribbon_carrier' } },
   ] },
   minigame: { fields: ['minigameView', 'minigameShell', 'minigameGrade'], looks: [] },
   dream_hub: { fields: ['dreamBiome', 'dreamFilter', 'dreamAtmosphere', 'dreamLens'], looks: [
@@ -344,7 +346,7 @@ export function visibleLookFields(id: LiveSectionId, cfg: LiveTuneConfig): LookF
   return LIVE_SCENE_LOOKS[id].fields.filter((key) => {
     if (key === 'cryoOverlay') return cfg.cryoSubject === 'original';
     if (id === 'minigame') {
-      if (key === 'minigameShell') return cfg.minigameView === '0' || cfg.minigameView === 'a';
+      if (key === 'minigameShell') return cfg.minigameView === '0' || cfg.minigameView === 'a' || cfg.minigameView === 'hybrid';
       if (key === 'minigameGrade') return cfg.minigameView === 'b' || cfg.minigameView === 'c';
       return true;
     }
@@ -375,7 +377,7 @@ export function visibleFineTuneControls(id: LiveSectionId, cfg: LiveTuneConfig):
       if (cfg.skyOverlay !== 'none') keys.push('overlayOpacity');
       break;
     case 'sibling_comms':
-      if (cfg.siblingOverlay !== 'none') keys.push('overlayOpacity');
+      if (cfg.siblingOverlay !== 'none') keys.push('overlayOpacity', 'cosmicSpeed');
       break;
     case 'dream_dialogue':
     case 'intake':
@@ -392,7 +394,7 @@ export function visibleFineTuneControls(id: LiveSectionId, cfg: LiveTuneConfig):
       if (cfg.cryoOverlay !== 'none') keys.push('overlayOpacity');
       break;
     case 'minigame':
-      if ((cfg.minigameView === '0' || cfg.minigameView === 'a') && cfg.minigameShell !== 'fullbleed') {
+      if ((cfg.minigameView === '0' || cfg.minigameView === 'a' || cfg.minigameView === 'hybrid') && cfg.minigameShell !== 'fullbleed') {
         keys.push('minigameShellOpacity');
       }
       break;
@@ -445,10 +447,17 @@ export function fieldOptions<K extends LookFieldKey>(
   }
   if (key === 'minigameView') {
     const entry = findMinigameViewEntry(activeMinigameId ?? 'wave_shaper');
-    return entry.choices.map((c) => ({
+    const items = entry.choices.map((c) => ({
       id: c.key as LiveTuneConfig[K],
       label: c.key === '0' ? '0 · Original Live Reticle' : `${c.badge} · ${c.name} (${c.dimension})`,
     }));
+    if (entry.hybrid) {
+      items.splice(1, 0, {
+        id: 'hybrid' as LiveTuneConfig[K],
+        label: `${entry.hybrid.badge} · ${entry.hybrid.name} (3D LIVE)`,
+      });
+    }
+    return items;
   }
   return LOOK_FIELDS[key].options;
 }

@@ -109,6 +109,40 @@ describe('Play & Tune scene boundaries', () => {
     expect(opts).toHaveLength(5);
     expect(opts[2].label).toContain('3D Parallax Constellation Depth Cube');
 
+    const waveOpts = fieldOptions('minigameView', orig, undefined, 'wave_shaper');
+    expect(waveOpts).toHaveLength(6);
+    expect(waveOpts[1]).toMatchObject({ id: 'hybrid', label: 'H · Playable 3D Standing-Wave Ribbon (3D LIVE)' });
+    const transitOpts = fieldOptions('minigameView', orig, undefined, 'exoplanet_transit');
+    expect(transitOpts).toHaveLength(6);
+    expect(transitOpts[1]).toMatchObject({ id: 'hybrid', label: 'H · Playable 3D Star + Photometer Bench (3D LIVE)' });
+
+    const hybridTransit = resolveSceneLook('minigame', { minigameView: 'hybrid', minigameShell: 'telemetry_arc', minigameShellOpacity: 90 });
+    expect(visibleLookFields('minigame', hybridTransit)).toEqual(['minigameView', 'minigameShell']);
+    expect(visibleFineTuneControls('minigame', hybridTransit).map((c) => c.key)).toEqual(['minigameShellOpacity']);
+    const hybridMd = formatAreaConfigMarkdown(
+      LIVE_AREAS.find((a) => a.id === 'minigames'),
+      { id: 'minigame', key: 'minigame_exoplanet_transit', label: 'KEPLER TRANSIT ARC', activeMinigameId: 'exoplanet_transit', warmthPct: 90 },
+      'H · Playable 3D Star + Photometer Bench',
+      hybridTransit,
+      'Great B+A merge.',
+    );
+    expect(hybridMd).toContain('H · Playable 3D Star + Photometer Bench (3D LIVE)');
+
+    const siblingCfg = resolveSceneLook('sibling_comms', { siblingOverlay: 'sibling_ribbon_anchored', overlayOpacity: 85, cosmicSpeed: 1.3 });
+    expect(visibleLookFields('sibling_comms', siblingCfg)).toEqual(['siblingOverlay']);
+    expect(visibleFineTuneControls('sibling_comms', siblingCfg).map((c) => c.key)).toEqual(['overlayOpacity', 'cosmicSpeed']);
+    expect(fieldOptions('siblingOverlay', siblingCfg).map((o) => o.id)).toEqual([
+      'none', 'sibling_ribbon_anchored', 'sibling_ribbon_twin_orbit', 'sibling_ribbon_carrier',
+    ]);
+    const siblingMd = formatAreaConfigMarkdown(
+      LIVE_AREAS.find((a) => a.id === 'comms'),
+      { id: 'sibling_comms', key: 'sibling_comms_intro_sibling_first_call', label: 'Sibling · First Call', activeMinigameId: null, warmthPct: 84 },
+      'Proposal A · Anchored Orbital Relay',
+      siblingCfg,
+      'Moves smoothly with Probe 1420.',
+    );
+    expect(siblingMd).toContain('Proposal A · Anchored Orbital Relay Ribbon (`sibling_ribbon_anchored`)');
+
     const md = formatAreaConfigMarkdown(
       LIVE_AREAS.find((a) => a.id === 'minigames'),
       { id: 'minigame', key: 'minigame_constellation_recall', label: 'Stellar Constellation', activeMinigameId: 'constellation_recall', warmthPct: 80 },

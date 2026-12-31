@@ -1,6 +1,25 @@
 import { drawMachinedBezelHandle } from '../render/OpticalBezelWidgets';
 import { drawDipResiduals } from './stellar/photometry';
 import { drawStellarDisc } from './stellar/stellarDisc';
+import {
+  CURVE_SAMPLES,
+  FREQ_A_MAX,
+  FREQ_A_MIN,
+  FREQ_B_MAX,
+  FREQ_B_MIN,
+  keplerSemiMajor01,
+  MATCH_SAMPLES,
+  SCENARIOS,
+  SIZE_CLASSES,
+  speed01FromKeplerAxis,
+  TRANSIT_PLATES,
+  TRANSIT_VARIANTS,
+  wrap01,
+  wrapDiff01,
+  type SizeStopRect,
+  type TransitScenarioConfig,
+} from './stellar/transitData';
+import { Exoplanet3DStage } from './stellar/exoplanet3DStage';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawGlowPolylineXY, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
@@ -9,152 +28,11 @@ import {
   drawOpticalStar,
 } from '../render/StarPSFAtlas';
 import { clamp, lerp } from '../tactilePhysics';
-import type {
-  CosmicPlateId,
-  InstrumentFieldGuide,
-  MinigameVariantSpec,
-  SpectralClass,
-} from '../types';
+import type { InstrumentFieldGuide } from '../types';
 import { smoothstep } from '../../../shared/math';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 
 const COPY = instrumentCopy('exoplanet_transit');
-
-interface TransitScenarioConfig {
-  starClass: SpectralClass;
-  starLabel: string;
-  planetColorA: string;
-  planetColorB: string;
-  grazing: boolean;
-  resonantPair: boolean;
-  flareSpikes: boolean;
-  spotModulation: boolean;
-  windowDays: number;
-  baseDepthScale: number;
-}
-
-interface SizeStopRect {
-  idx: 0 | 1 | 2;
-  label: string;
-  subLabel: string;
-  depthPpt: number;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-const TRANSIT_PLATES: readonly [CosmicPlateId, CosmicPlateId, CosmicPlateId] = [
-  'sombrero',
-  'southern_ring',
-  'rho_ophiuchi',
-];
-
-const TRANSIT_VARIANTS: readonly MinigameVariantSpec[] = [
-  { index: 0, id: 'exoplanet_transit_v1', label: 'Hot Jupiter Dip', plateId: 'sombrero' },
-  { index: 1, id: 'exoplanet_transit_v2', label: 'Twin Resonant Worlds', plateId: 'southern_ring' },
-  { index: 2, id: 'exoplanet_transit_v3', label: 'Young Protostar Transit', plateId: 'rho_ophiuchi' },
-  { index: 3, id: 'exoplanet_transit_v4', label: 'Grazing Inclination', plateId: 'sombrero' },
-];
-
-const SCENARIOS: readonly TransitScenarioConfig[] = [
-  {
-    starClass: 'G',
-    starLabel: 'G2V · 5780 K',
-    planetColorA: '#9ed2ff',
-    planetColorB: '#ffd48c',
-    grazing: false,
-    resonantPair: false,
-    flareSpikes: false,
-    spotModulation: true,
-    windowDays: 12.0,
-    baseDepthScale: 1.0,
-  },
-  {
-    starClass: 'M',
-    starLabel: 'M8V · 2650 K',
-    planetColorA: '#ffaa76',
-    planetColorB: '#9ee8ff',
-    grazing: false,
-    resonantPair: true,
-    flareSpikes: false,
-    spotModulation: false,
-    windowDays: 8.0,
-    baseDepthScale: 1.15,
-  },
-  {
-    starClass: 'K',
-    starLabel: 'K3V · 4620 K',
-    planetColorA: '#ffc987',
-    planetColorB: '#a8dcff',
-    grazing: false,
-    resonantPair: false,
-    flareSpikes: true,
-    spotModulation: false,
-    windowDays: 14.0,
-    baseDepthScale: 0.96,
-  },
-  {
-    starClass: 'A',
-    starLabel: 'A2IV · 8900 K',
-    planetColorA: '#b8dcff',
-    planetColorB: '#ffe2a6',
-    grazing: true,
-    resonantPair: false,
-    flareSpikes: false,
-    spotModulation: false,
-    windowDays: 16.0,
-    baseDepthScale: 0.92,
-  },
-];
-
-// Physically quadratic transit depth ΔF = (Rp / R★)² for a compact 0.70 R☉ star (~76.4 R⊕):
-// (4.6/76.4)² = 3.6 ppt, (7.7/76.4)² = 10.2 ppt, (10.4/76.4)² = 18.5 ppt.
-const SIZE_CLASSES: readonly { idx: 0 | 1 | 2; label: string; subLabel: string; depthPpt: number; visualR: number }[] = [
-  { idx: 0, label: '4.6 R⊕', subLabel: 'MINI-NEPTUNE', depthPpt: 3.6, visualR: 5.2 },
-  { idx: 1, label: '7.7 R⊕', subLabel: 'SATURN-CLASS', depthPpt: 10.2, visualR: 7.6 },
-  { idx: 2, label: '10.4 R⊕', subLabel: 'GAS GIANT', depthPpt: 18.5, visualR: 10.6 },
-];
-
-const CURVE_SAMPLES = 420;
-const MATCH_SAMPLES = 180;
-const FREQ_A_MIN = 1.0;
-const FREQ_A_MAX = 3.0;
-const FREQ_B_MIN = 1.9;
-const FREQ_B_MAX = 4.6;
-
-function wrap01(v: number): number {
-  const m = v % 1;
-  return m < 0 ? m + 1 : m;
-}
-
-function wrapDiff01(a: number, b: number): number {
-  let d = wrap01(a) - wrap01(b);
-  if (d > 0.5) d -= 1;
-  if (d < -0.5) d += 1;
-  return d;
-}
-
-/**
- * Computes normalized orbital semi-major axis following Kepler's Third Law (a ∝ P^(2/3) = f^(-2/3)).
- */
-function keplerSemiMajor01(freq: number, fMin: number, fMax: number): number {
-  const aCur = Math.pow(Math.max(0.2, freq), -2 / 3);
-  const aMin = Math.pow(fMax, -2 / 3);
-  const aMax = Math.pow(fMin, -2 / 3);
-  return clamp((aCur - aMin) / Math.max(0.0001, aMax - aMin), 0, 1);
-}
-
-/**
- * Inverse Kepler mapping: converts normalized semi-major axis a01 (0=innermost, 1=outermost) back to speed01.
- */
-function speed01FromKeplerAxis(a01: number, fMin: number, fMax: number): number {
-  const aMin = Math.pow(fMax, -2 / 3);
-  const aMax = Math.pow(fMin, -2 / 3);
-  const a = lerp(aMin, aMax, clamp(a01, 0, 1));
-  const freq = Math.pow(a, -1.5);
-  return clamp((freq - fMin) / Math.max(0.0001, fMax - fMin), 0, 1);
-}
 
 /**
  * TRN-08 — Exoplanet Transit Lab
@@ -196,11 +74,28 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
   private accSum = 0;
   private accCount = 0;
   private lastDipSparkAt = -10;
+  private visualMode: 'classic' | '3d_hybrid' = 'classic';
+  private stage3d: Exoplanet3DStage | null = null;
 
   // Pre-allocated render buffers (ZERO per-frame allocations)
   private readonly targetCurveXY = new Float32Array((CURVE_SAMPLES + 1) * 2);
   private readonly userCurveXY = new Float32Array((CURVE_SAMPLES + 1) * 2);
   private readonly sizeStops: SizeStopRect[] = [];
+
+  setVisualMode(mode: 'classic' | '3d_hybrid'): void {
+    this.visualMode = mode;
+    if (mode === '3d_hybrid' && this.ctx?.container) {
+      if (!this.stage3d) this.stage3d = new Exoplanet3DStage(this.ctx.container);
+    } else if (this.stage3d) {
+      this.stage3d.dispose();
+      this.stage3d = null;
+    }
+  }
+
+  protected override onDestroy(): void {
+    this.stage3d?.dispose();
+    this.stage3d = null;
+  }
 
   protected override onMount(): void {
     this.scenario = SCENARIOS[this.iterationIndex % SCENARIOS.length];
@@ -208,6 +103,9 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     this.accSum = 0;
     this.accCount = 0;
     this.hasInteracted = false;
+    if (this.visualMode === '3d_hybrid' && this.ctx?.container && !this.stage3d) {
+      this.stage3d = new Exoplanet3DStage(this.ctx.container);
+    }
   }
 
   protected onSetupStage(stage: 1 | 2 | 3, rng: () => number): void {
@@ -617,25 +515,11 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     const g = this.getLayoutGeometry(w, h);
     const match = this.cachedMatch;
     const lockedNow = match >= this.getMatchThreshold() && (this.stage < 3 || this.userSizeIdx === this.targetSizeIdx);
-
-    this.drawBackdropAndAmbient(c2d, w, h, {
-      blurPx: 3.5,
-      alpha: 0.62,
-      brightness: 0.88,
-      tintAlpha: 0.38,
-      reticleDuck: { cx: g.starCx, cy: g.starCy, r: g.maxRx * 0.72 },
-    });
+    const useHybrid3d = this.visualMode === '3d_hybrid' && Boolean(this.stage3d?.isReady());
 
     const uLive = (this.elapsedSec * 0.14) % 1;
     const liveFlux = this.evalFlux(uLive, this.userSpeedA, this.userSpeedB, this.userPhase, this.userSizeIdx, false);
     const liveDip01 = clamp((1.0 - liveFlux) / 0.018, 0, 1);
-
-    // Subtle 2.5D ecliptic astrometry ring around host system
-    drawInclinedAstrometryRing(c2d, g.starCx, g.starCy, g.maxRx * 1.06, g.ryB * 1.25, 0, this.palette.secondaryRgb, {
-      backAlpha: 0.06,
-      frontAlpha: 0.15,
-      ticks: 6,
-    });
 
     const freqA = this.getFreqA(this.userSpeedA);
     const rxA = this.getOrbitRadiusPx('A', this.userSpeedA, g.minRx, g.maxRx);
@@ -655,29 +539,41 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     const bLocked = this.stage < 2 || this.isParamMatched('speedB');
     const planetRB = g.compact ? 4.8 : 6.0;
 
-    // 1. Back hemisphere of orbital tracks + behind-star planets (true Z-order!)
-    this.drawOrbitArcHalf(c2d, g.starCx, g.starCy, rxA, g.ryA, Math.PI, Math.PI * 2, aLocked, this.activeOrbitKey === 'A', true);
-    if (this.stage >= 2) {
-      this.drawOrbitArcHalf(c2d, g.starCx, g.starCy, rxB, g.ryB, Math.PI, Math.PI * 2, bLocked, this.activeOrbitKey === 'B', true);
+    if (useHybrid3d && this.stage3d) {
+      c2d.clearRect(0, 0, w, h);
+      this.stage3d.render({
+        width: w, height: h, elapsedSec: this.elapsedSec,
+        starCx: g.starCx, starCy: g.starCy, starR: g.starR, starClass: this.scenario.starClass,
+        rxA, ryA: g.ryA, rxB, ryB: g.ryB, angA, angB, planetRA, planetRB,
+        stage: this.stage, aLocked, bLocked, liveDip01, warmth01: this.profile.warmth01,
+        pointerX: this.pointerNormX, pointerY: this.pointerNormY,
+      });
+    } else {
+      this.drawBackdropAndAmbient(c2d, w, h, {
+        blurPx: 3.5, alpha: 0.62, brightness: 0.88, tintAlpha: 0.38,
+        reticleDuck: { cx: g.starCx, cy: g.starCy, r: g.maxRx * 0.72 },
+      });
+      drawInclinedAstrometryRing(c2d, g.starCx, g.starCy, g.maxRx * 1.06, g.ryB * 1.25, 0, this.palette.secondaryRgb, {
+        backAlpha: 0.06, frontAlpha: 0.15, ticks: 6,
+      });
+      this.drawOrbitArcHalf(c2d, g.starCx, g.starCy, rxA, g.ryA, Math.PI, Math.PI * 2, aLocked, this.activeOrbitKey === 'A', true);
+      if (this.stage >= 2) {
+        this.drawOrbitArcHalf(c2d, g.starCx, g.starCy, rxB, g.ryB, Math.PI, Math.PI * 2, bLocked, this.activeOrbitKey === 'B', true);
+      }
+      if (!pAFront) {
+        drawCrescentPlanet(c2d, pAx, pAy, planetRA, Math.atan2(g.starCy - pAy, g.starCx - pAx), aLocked ? this.palette.lockHex : this.scenario.planetColorA, '#0a1220');
+      }
+      if (this.stage >= 2 && !pBFront) {
+        drawCrescentPlanet(c2d, pBx, pBy, planetRB, Math.atan2(g.starCy - pBy, g.starCx - pBx), bLocked ? this.palette.lockHex : this.scenario.planetColorB, '#0a1220');
+      }
+      const starAlpha = clamp(1 - liveDip01 * 0.22, 0.72, 1.0);
+      drawOpticalStar(c2d, g.starCx, g.starCy, g.starR * 1.65, {
+        spectralClass: this.scenario.starClass, spikes: 6,
+        alpha: starAlpha * (this.palette.mode === 'cold' ? 0.56 : 0.72),
+        vibeMode: this.palette.mode, timeSec: this.elapsedSec,
+      });
+      drawStellarDisc(c2d, g.starCx, g.starCy, g.starR, this.scenario.starClass, starAlpha);
     }
-
-    if (!pAFront) {
-      drawCrescentPlanet(c2d, pAx, pAy, planetRA, Math.atan2(g.starCy - pAy, g.starCx - pAx), aLocked ? this.palette.lockHex : this.scenario.planetColorA, '#0a1220');
-    }
-    if (this.stage >= 2 && !pBFront) {
-      drawCrescentPlanet(c2d, pBx, pBy, planetRB, Math.atan2(g.starCy - pBy, g.starCx - pBx), bLocked ? this.palette.lockHex : this.scenario.planetColorB, '#0a1220');
-    }
-
-    // 2. Host Star (Eddington limb-darkened photosphere + soft optical PSF corona that subtly dims on transit)
-    const starAlpha = clamp(1 - liveDip01 * 0.22, 0.72, 1.0);
-    drawOpticalStar(c2d, g.starCx, g.starCy, g.starR * 1.65, {
-      spectralClass: this.scenario.starClass,
-      spikes: 6,
-      alpha: starAlpha * (this.palette.mode === 'cold' ? 0.56 : 0.72),
-      vibeMode: this.palette.mode,
-      timeSec: this.elapsedSec,
-    });
-    drawStellarDisc(c2d, g.starCx, g.starCy, g.starR, this.scenario.starClass, starAlpha);
 
     // Calibrated equatorial radial scale ticks across orbital plane
     const eqLeft = g.starCx - g.maxRx * 1.06;
@@ -703,33 +599,17 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     c2d.stroke();
     c2d.restore();
 
-    // 3. Front hemisphere of orbital tracks + transiting foreground planets
-    this.drawOrbitArcHalf(c2d, g.starCx, g.starCy, rxA, g.ryA, 0, Math.PI, aLocked, this.activeOrbitKey === 'A', false);
-    if (this.stage >= 2) {
-      this.drawOrbitArcHalf(c2d, g.starCx, g.starCy, rxB, g.ryB, 0, Math.PI, bLocked, this.activeOrbitKey === 'B', false);
-    }
-
-    if (pAFront) {
-      drawCrescentPlanet(
-        c2d,
-        pAx,
-        pAy,
-        planetRA,
-        Math.atan2(g.starCy - pAy, g.starCx - pAx),
-        aLocked ? this.palette.lockHex : this.scenario.planetColorA,
-        '#05070e'
-      );
-    }
-    if (this.stage >= 2 && pBFront) {
-      drawCrescentPlanet(
-        c2d,
-        pBx,
-        pBy,
-        planetRB,
-        Math.atan2(g.starCy - pBy, g.starCx - pBx),
-        bLocked ? this.palette.lockHex : this.scenario.planetColorB,
-        '#05070e'
-      );
+    if (!useHybrid3d) {
+      this.drawOrbitArcHalf(c2d, g.starCx, g.starCy, rxA, g.ryA, 0, Math.PI, aLocked, this.activeOrbitKey === 'A', false);
+      if (this.stage >= 2) {
+        this.drawOrbitArcHalf(c2d, g.starCx, g.starCy, rxB, g.ryB, 0, Math.PI, bLocked, this.activeOrbitKey === 'B', false);
+      }
+      if (pAFront) {
+        drawCrescentPlanet(c2d, pAx, pAy, planetRA, Math.atan2(g.starCy - pAy, g.starCx - pAx), aLocked ? this.palette.lockHex : this.scenario.planetColorA, '#05070e');
+      }
+      if (this.stage >= 2 && pBFront) {
+        drawCrescentPlanet(c2d, pBx, pBy, planetRB, Math.atan2(g.starCy - pBy, g.starCx - pBx), bLocked ? this.palette.lockHex : this.scenario.planetColorB, '#05070e');
+      }
     }
 
     // Integrated Zeiss caliper beads + live orbital period tags welded directly onto orbital apses

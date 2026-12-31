@@ -268,6 +268,7 @@ export interface IMinigame {
   updateState?(nextState: MinigameStateVector): void;
   setBriefingHold?(active: boolean): void;
   setPaused?(paused: boolean): void;
+  setVisualMode?(mode: 'classic' | '3d_hybrid'): void;
   getRenderStats?(): { dpr: number; frameMs: number; resolutionScale: number; qualityChanges: number };
   onHelperAction?(actionId: string): void;
   getFieldGuide?(): InstrumentFieldGuide;

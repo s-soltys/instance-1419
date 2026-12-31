@@ -40,6 +40,7 @@ interface Scope {
   harm: number;
   order: number;
   lockedMask: number;
+  hybrid3d?: boolean;
 }
 
 const getGlass = lazySurface(720, 192, (p, i, u, v) => {
@@ -51,20 +52,24 @@ const getGlass = lazySurface(720, 192, (p, i, u, v) => {
   p[i + 3] = 98 + 44 * edge + 48 * lateral + 8 * Math.cos(v * 260);
 });
 
-function graduations(c: CanvasRenderingContext2D, l: Layout) {
+function graduations(c: CanvasRenderingContext2D, l: Layout, hybrid3d = false) {
   const { frameLeft: x, frameTop: y, frameRight: ex, frameBottom: ey, waveCy: cy } = l;
-  const glass = getGlass();
-  if (glass) c.drawImage(glass, x, y, ex - x, ey - y);
+  if (!hybrid3d) {
+    const glass = getGlass();
+    if (glass) c.drawImage(glass, x, y, ex - x, ey - y);
+  }
   c.lineWidth = 1;
-  c.strokeStyle = '#bde0ff44';
+  c.strokeStyle = hybrid3d ? '#bde0ff38' : '#bde0ff44';
   c.strokeRect(x, y, ex - x, ey - y);
-  c.strokeStyle = '#d7eaff66';
+  c.strokeStyle = hybrid3d ? '#d7eaff48' : '#d7eaff66';
   c.beginPath();
   for (let i = 0; i <= 80; i++) {
     const k = lerp(l.waveLeft, l.waveRight, i / 80);
     const dy = i % 10 === 0 ? 6 : i % 5 === 0 ? 4 : 1.1;
-    c.moveTo(k, cy - dy);
-    c.lineTo(k, cy + dy);
+    if (!hybrid3d) {
+      c.moveTo(k, cy - dy);
+      c.lineTo(k, cy + dy);
+    }
     c.moveTo(k, y - dy);
     c.lineTo(k, y + dy);
     c.moveTo(k, ey - dy);
@@ -167,8 +172,8 @@ export function drawOscilloscope(
   c: CanvasRenderingContext2D, l: Layout, s: Scope, user: Float32Array, target: Float32Array,
 ) {
   c.save();
-  graduations(c, l);
-  trace(c, user, target, s);
+  graduations(c, l, Boolean(s.hybrid3d));
+  if (!s.hybrid3d) trace(c, user, target, s);
   const phaseDeg = Math.round(s.phase * 360 - 180);
   control(c, l, s, 2, 'freq', s.freq, 'SPACING', `k ${s.cycles.toFixed(2)}×`);
   control(c, l, s, 1, 'phase', s.phase, 'TIMING', `φ ${phaseDeg >= 0 ? '+' : ''}${phaseDeg}°`);

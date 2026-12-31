@@ -1,4 +1,4 @@
-export type MinigameViewChoice = '0' | 'a' | 'b' | 'c' | 'd';
+export type MinigameViewChoice = '0' | 'hybrid' | 'a' | 'b' | 'c' | 'd';
 
 export type MinigameLayoutShellId =
   | 'fullbleed'
@@ -50,11 +50,19 @@ export interface MinigameChoiceSpec {
   recommendedShell?: MinigameLayoutShellId;
 }
 
+export interface MinigameHybridSpec {
+  badge: string;
+  name: string;
+  summary: string;
+  recommendedShell?: MinigameLayoutShellId;
+}
+
 export interface MinigameViewCatalogEntry {
   id: string;
   code: string;
   title: string;
   group: 'wave_spectrum' | 'gravity_orbits' | 'deep_sky_optics' | 'horizon_survey';
+  hybrid?: MinigameHybridSpec;
   choices: readonly [
     MinigameChoiceSpec,
     MinigameChoiceSpec,
@@ -131,13 +139,15 @@ function entry(
   a: { name: string; summary: string; shell: MinigameLayoutShellId },
   b: { name: string; summary: string },
   c: { name: string; summary: string },
-  d: { name: string; summary: string }
+  d: { name: string; summary: string },
+  hybrid?: MinigameHybridSpec,
 ): MinigameViewCatalogEntry {
   return {
     id,
     code,
     title,
     group,
+    ...(hybrid ? { hybrid } : {}),
     choices: [
       {
         key: '0',
@@ -203,6 +213,12 @@ export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
     {
       name: '2D Chladni Harmonic Nodal Plate',
       summary: 'Acoustic Chladni sand-on-obsidian nodal plate crystallizing into symmetrical star geometry as frequency & phase lock.',
+    },
+    {
+      badge: 'H',
+      name: 'Playable 3D Standing-Wave Ribbon',
+      summary: 'Real playable Carina Wave Tuner adapted directly onto the 3D Volumetric Standing-Wave Ribbon with Zeiss glass dial ports & live vernier rails (all 3 stages playable).',
+      recommendedShell: 'fullbleed',
     }
   ),
   entry(
@@ -366,6 +382,12 @@ export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
     {
       name: '2D Observatory Strip-Chart Drum',
       summary: 'Warm archival paper-and-ink drum recorder plotting rhythmic starlight transit dips in gold and Prussian indigo.',
+    },
+    {
+      badge: 'H',
+      name: 'Playable 3D Star + Photometer Bench',
+      summary: 'Merged B + A live playable version: 3D Convective Host Star & ringed transiting worlds synced 1:1 with the playable Dual-Pane Photometer Bench & Curved Telemetry Arc.',
+      recommendedShell: 'telemetry_arc',
     }
   ),
   entry(

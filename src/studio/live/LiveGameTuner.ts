@@ -54,6 +54,7 @@ import {
   type BatchItemSummary,
 } from './liveTunePanelView';
 import { findOverseerProposal, proposalsForPhase } from './overseerProposals';
+import { SIBLING_PROPOSALS } from './SiblingCommsProposalRenderer';
 
 const VIEWS = [['looks', 'Looks'], ['fine', 'Fine-tune'], ['batch', 'Batch']] as const;
 type View = typeof VIEWS[number][0];
@@ -78,6 +79,8 @@ export class LiveGameTuner {
   private returnedFromAperture = false;
   private dockSide: 'auto' | 'left' | 'right' = 'auto';
   private lastSceneId: string | null = null;
+  private lastActiveMgRef: object | null = null;
+  private pendingUrlView: string | null = new URLSearchParams(window.location.search).get('view');
   private confirmClearAll = false;
   private clearAllTimer: number | null = null;
 
@@ -85,7 +88,7 @@ export class LiveGameTuner {
     private readonly root: HTMLElement,
     private readonly store: StateStore,
     dream: DreamCanvas,
-    ui?: AppShell,
+    private readonly ui?: AppShell,
   ) {
     this.bridge = new LiveGameRenderBridge(
       root,
@@ -106,6 +109,7 @@ export class LiveGameTuner {
 
     this.ctx = detectLiveSection(root, store.getState());
     this.cfg = this.pickedLook();
+    this.applyPendingUrlView();
     this.view = this.reviewViews()[0][0];
     this.customBase = this.picks[this.ctx.key]?.basedOn;
     this.trigger.type = 'button';
@@ -205,13 +209,41 @@ export class LiveGameTuner {
     }
   }
 
+  private applyPendingUrlView(): void {
+    const viewParam = this.pendingUrlView;
+    if (!viewParam) return;
+    if (this.ctx.id === 'minigame') {
+      if (viewParam === 'hybrid') {
+        const entry = findMinigameViewEntry(this.ctx.activeMinigameId ?? 'wave_shaper');
+        if (entry.hybrid) {
+          this.cfg = resolveSceneLook('minigame', {
+            minigameView: 'hybrid',
+            minigameShell: entry.hybrid.recommendedShell ?? 'fullbleed',
+          });
+        }
+      }
+      this.pendingUrlView = null;
+    } else if (this.ctx.id === 'sibling_comms') {
+      if (SIBLING_PROPOSALS.some((p) => p.id === viewParam)) {
+        this.cfg = resolveSceneLook('sibling_comms', {
+          siblingOverlay: viewParam as LiveTuneConfig['siblingOverlay'],
+        });
+      }
+      this.pendingUrlView = null;
+    }
+  }
+
   private followScene(): void {
     const next = detectLiveSection(this.root, this.store.getState());
     const changed = next.key !== this.ctx.key || next.label !== this.ctx.label;
     const warmthChanged = next.warmthPct !== this.ctx.warmthPct;
+    const mgRef = this.ui?.parts.minigameHost.getActiveMinigame() ?? null;
+    const mgChanged = mgRef !== this.lastActiveMgRef;
+    this.lastActiveMgRef = mgRef;
     this.ctx = next;
     if (changed) {
       this.cfg = this.pickedLook();
+      this.applyPendingUrlView();
       this.view = this.reviewViews()[0][0];
       this.custom = null;
       this.customBase = this.picks[next.key]?.basedOn;
@@ -219,7 +251,9 @@ export class LiveGameTuner {
       this.clearAllConfirmReset();
       this.render();
     }
-    if (changed || warmthChanged) this.syncPreview();
+    if (changed || warmthChanged || mgChanged || (this.ctx.id === 'minigame' && this.cfg.minigameView === 'hybrid' && this.cfg.minigameShell !== 'fullbleed')) {
+      this.syncPreview();
+    }
   }
 
   private jumpToScene(sceneId: string): void {
@@ -269,7 +303,7 @@ export class LiveGameTuner {
     }
     if (this.ctx.id === 'minigame') {
       const entry = findMinigameViewEntry(this.ctx.activeMinigameId ?? 'wave_shaper');
-      return entry.choices.map((c) => {
+      const items = entry.choices.map((c) => {
         const vals: Partial<LiveTuneConfig> = { minigameView: c.key };
         if (c.key === '0') vals.minigameShell = 'fullbleed';
         else if (c.key === 'a') vals.minigameShell = c.recommendedShell ?? 'telemetry_arc';
@@ -279,6 +313,17 @@ export class LiveGameTuner {
           cfg: resolveSceneLook(this.ctx.id, vals, this.ctx.briefingPhase),
         };
       });
+      if (entry.hybrid) {
+        items.splice(1, 0, {
+          id: 'hybrid',
+          label: `${entry.hybrid.badge} · ${entry.hybrid.name}`,
+          cfg: resolveSceneLook(this.ctx.id, {
+            minigameView: 'hybrid',
+            minigameShell: entry.hybrid.recommendedShell ?? 'fullbleed',
+          }, this.ctx.briefingPhase),
+        });
+      }
+      return items;
     }
     return [{ label: '0 · Original', values: {} }, ...LIVE_SCENE_LOOKS[this.ctx.id].looks]
       .map(({ label, values }, index) => ({ id: String(index), label, cfg: resolveSceneLook(this.ctx.id, values, this.ctx.briefingPhase) }));
@@ -417,11 +462,17 @@ export class LiveGameTuner {
       || this.ctx.id === 'minigame';
     const propDesc = this.ctx.id === 'overseer_briefing'
       ? `<p class="lt-proposal-desc">${escapeTuneHtml(findOverseerProposal(this.cfg.overseerProposal, this.ctx.briefingPhase).desc)}</p>`
-      : this.ctx.id === 'minigame'
+      : this.ctx.id === 'sibling_comms'
         ? `<p class="lt-proposal-desc">${escapeTuneHtml(
-            findMinigameViewEntry(this.ctx.activeMinigameId ?? 'wave_shaper').choices.find((c) => c.key === this.cfg.minigameView)?.summary ?? '',
+            SIBLING_PROPOSALS.find((p) => p.id === this.cfg.siblingOverlay)?.desc ?? '',
           )}</p>`
-        : '';
+        : this.ctx.id === 'minigame'
+          ? `<p class="lt-proposal-desc">${escapeTuneHtml(
+              this.cfg.minigameView === 'hybrid'
+                ? (findMinigameViewEntry(this.ctx.activeMinigameId ?? 'wave_shaper').hybrid?.summary ?? '')
+                : (findMinigameViewEntry(this.ctx.activeMinigameId ?? 'wave_shaper').choices.find((c) => c.key === this.cfg.minigameView)?.summary ?? ''),
+            )}</p>`
+          : '';
     const inlineFine = this.fineFields().length === 0
       ? renderFineTuneControlsHtml(visibleFineTuneControls(this.ctx.id, this.cfg), this.cfg)
       : '';
@@ -682,6 +733,9 @@ export class LiveGameTuner {
         if (this.ctx.id === 'minigame' && key === 'minigameView') {
           if (option.id === '0') {
             patch.minigameShell = 'fullbleed';
+          } else if (option.id === 'hybrid') {
+            const entry = findMinigameViewEntry(this.ctx.activeMinigameId ?? 'wave_shaper');
+            patch.minigameShell = entry.hybrid?.recommendedShell ?? 'fullbleed';
           } else if (option.id === 'a') {
             const entry = findMinigameViewEntry(this.ctx.activeMinigameId ?? 'wave_shaper');
             patch.minigameShell = entry.choices[1].recommendedShell ?? 'telemetry_arc';
