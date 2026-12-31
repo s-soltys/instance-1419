@@ -1,9 +1,7 @@
 import * as THREE from 'three';
-import type { buildExtraBiome } from './dreamBiomesExtra';
-import type { DreamEnvironmentFogConfig } from './dreamWalkModels';
+import type { DreamEnvironmentFogConfig, DreamWorkshop as Workshop } from './dreamWalkModels';
 
 export type MonolithBiomeId = 'brutalist_desert_cathedral' | 'two_d_foil_horizon';
-type Workshop = Parameters<typeof buildExtraBiome>[1];
 type Site = [x: number, z: number, yaw: number];
 const { PI, sin, cos } = Math, tau = PI * 2, sides = [-1, 1];
 const M = THREE.Matrix4;

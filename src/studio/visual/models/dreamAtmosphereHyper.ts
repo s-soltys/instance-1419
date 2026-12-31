@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export type HyperAtmosphereFxId = 'calligraphic_ink_rings' | 'chrono_sand_vortex';
+export type HyperAtmosphereFxId = 'chrono_sand_vortex';
 
 export interface HyperAtmosphereRig {
   root: THREE.Group;
@@ -49,72 +49,6 @@ function instances(root: THREE.Group, geo: THREE.BufferGeometry, mat: THREE.Shad
   mesh.frustumCulled = false; // Vertex motion extends beyond the source geometry.
   root.add(mesh);
   return mesh;
-}
-
-function inkRings(root: THREE.Group, uniforms: Uniforms) {
-  const ink = material(uniforms, '', /* glsl */ `
-    vec3 p = position;
-    p.z += .06 * p.x * sin(.21*uTime + vId*3.4);
-    vec4 center = instanceMatrix * vec4(p,1.);
-    center.y += .26*sin(vId*2.7 + .31*uTime);
-    gl_Position = projectionMatrix * modelViewMatrix * center;
-  `, /* glsl */ `
-    vec2 p = vUv*2.-1.;
-    float r = length(p);
-    float t = uTime*.19;
-    float a = atan(p.y,p.x) + 2.4*vId + .13*sin(t+vId);
-    float b = a + .061*sin(4.*a+t) + .038*cos(7.*a-t);
-    // Variable brush pressure and capillary breaks. Integer frequencies close the seam.
-    float pulse = .48 + .26*sin(3.*b+t) + .21*cos(5.*b+vId) + .18*sin(9.*b-t);
-    float width = .007 + .125*smoothstep(.11,.96,pulse);
-    float flume = sin(13.*b+t+sin(7.*a-t)) + .52*cos(21.*a-2.*t);
-    float tooth = .003*sin(47.*a+flume) + .002*cos(78.*b-t);
-    float d = r - .65 + .039*cos(3.*b+vId) + .021*sin(6.*b-t) + .009*flume + tooth;
-    float aa = max(.0015, fwidth(r)*.74);
-    float edge = d + width*.81;
-    float twist = 153.*d+5.*flume+sin(19.*b)+2.4*sin(44.*d-8.*b+t);
-    float bristle = .5+.5*sin(twist+sin(2.4*twist-9.*a));
-    float pressure = smoothstep(-.05,.26,pulse);
-    float stroke = (1.-smoothstep(width-aa,width+aa+.011,abs(d))) * (.59+.41*pressure);
-    float rim = exp(-abs(edge)/(.003+aa))*(.15+.85*pressure);
-    // Ink floats off in a second, torn whorl with long fine tails.
-    float plume = d - .112*sin(4.*b+vId+t) - .052*flume;
-    float smoke = exp(-abs(plume)*12.) * (.36+.64*bristle);
-    float curl = exp(-abs(plume-.033*cos(8.*b+t))*79.);
-    float hair = exp(-abs(d+.123+.062*sin(3.*b-t)+.014*flume)/(.003+aa));
-    float mist = exp(-abs(d)*9.) * (.14+.34*bristle);
-    // Stagger the bead locations inside polar cells and drift the entire field.
-    vec2 grid = vec2((a+.18*t)*11.459156, r*11.+.45*sin(t+5.*b));
-    vec2 id = floor(grid);
-    id.x = mod(id.x,72.);
-    float seed = hash(id+vId);
-    vec2 bead = fract(grid)-.5 + .55*(vec2(seed,hash(id+7.))-.5);
-    float drop = (1.-smoothstep(.028,.075+aa*6.,length(bead))) * step(.74,seed);
-    float pooling = smoothstep(.08,.64,pulse);
-    float grain = .5+.5*sin(137.*r+31.*b+3.*flume+sin(28.*b-t));
-    float dye = stroke*(.71+.27*grain) + smoke*.62 + curl*.58 + mist + drop;
-    float light = rim + .42*hair*(1.-pooling) + .28*curl + .54*drop*seed;
-    vec3 soot = mix(vec3(.002,.006,.014),vec3(.009,.003,.006),heat);
-    vec3 shade = soot + metal*(.026*bristle + .11*smoke)*(1.-stroke*.88);
-    vec3 col = mix(shade,pearl,clamp(light,0.,1.)) + metal*(.26*rim+.055*mist*(1.-stroke));
-    float mask = smoothstep(.30,.43,r)*(1.-smoothstep(.86,.99,r));
-    gl_FragColor = vec4(col, min(.96,dye+light)*mask);
-  `);
-  // Even the outermost wisps stay outside |x| < 4.2 at maximum sway.
-  const sites = [
-    [-13, 8, -24, 7.6], [14, 7, -21, 6.7], [-11, 6, -12, 5.5], [12, 8, -10, 6.4],
-    [-10, 5.9, 3, 5.1], [10, 5.7, 4, 5.2], [-14, 7.6, 16, 7.1], [14, 7.5, 17, 7.1],
-    [-14, 8, 32, 7.5], [12, 6, 34, 5.8],
-  ];
-  const rings = instances(root, new THREE.RingGeometry(.29, 1, 96), ink, sites.length);
-  const pose = new THREE.Object3D();
-  sites.forEach(([x, y, z, radius], i) => {
-    pose.position.set(x, y, z);
-    pose.rotation.y = Math.atan2(-x, z > 26 ? -10 : 14);
-    pose.scale.setScalar(radius);
-    pose.updateMatrix();
-    rings.setMatrixAt(i, pose.matrix);
-  });
 }
 
 // Ribbon vertices and individual grains share this helical surface in both camera passes.
@@ -290,7 +224,6 @@ export function createHyperAtmosphereRig(): HyperAtmosphereRig {
       if (mode === next) return;
       dispose();
       mode = next;
-      if (mode === 'calligraphic_ink_rings') inkRings(root, uniforms);
       if (mode === 'chrono_sand_vortex') {
         sandRivers(root, uniforms);
         animate = sundials(root, uniforms);

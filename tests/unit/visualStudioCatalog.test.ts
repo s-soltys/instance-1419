@@ -18,7 +18,7 @@ import { parseStudioUrlParams, serializeStudioUrlParams } from '../../src/studio
 import type { StudioStoreData } from '../../src/studio/visual/types';
 
 describe('Visual Direction Studio catalog & export contracts', () => {
-  it('defines 10 sequential stages with unique IDs, valid defaults, and 0xA hybrids', () => {
+  it('defines 10 sequential stages with unique IDs and valid defaults', () => {
     expect(STUDIO_STAGES).toHaveLength(10);
     const ids = new Set<string>();
     let totalVariants = 0;
@@ -32,7 +32,6 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       const keys = new Set(stage.variants.map((v) => v.key));
       expect(keys.size).toBe(stage.variants.length);
       expect(keys.has(stage.defaultVariant)).toBe(true);
-      expect(stage.variants.some((v) => v.origin === 'hybrid')).toBe(true);
 
       if (stage.defaultFilter) {
         expect(EERIE_FILTERS.some((f) => f.id === stage.defaultFilter)).toBe(true);
@@ -40,59 +39,36 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       totalVariants += stage.variants.length;
     }
 
-    expect(totalVariants).toBe(206);
+    expect(totalVariants).toBe(96);
   });
 
-  it('exposes exactly 2 clean reference filters and 39 organic-psychedelic & sci-fi 3D filters', () => {
-    const clean = EERIE_FILTERS.filter((f) => f.category === 'clean');
-    const psy = EERIE_FILTERS.filter((f) => f.category === 'psychedelic');
-    expect(clean).toHaveLength(2);
-    expect(psy).toHaveLength(39);
-    expect(psy.map((f) => f.id)).toEqual([
-      'oneiric_mikoshi',
+  it('exposes exactly 19 kept art/trippy dream shaders, 6 Overseer phases, and 13 lens modes (incl. Normal)', () => {
+    expect(EERIE_FILTERS).toHaveLength(19);
+    expect(EERIE_FILTERS.map((f) => f.id)).toEqual([
       'impasto_reverie',
-      'opaline_mirage',
       'lucid_palimpsest',
       'velvet_phosphene',
       'shimmer_refraction',
-      'kintsugi_cyanotype',
       'abyssal_stargate',
       'melting_solarium',
       'bioluminescent_sumie',
-      'stained_glass_caustics',
       'aerochrome_kirlian',
-      'solar_risograph',
-      'liquid_mercury',
-      'ukiyoe_woodblock',
-      'klimt_mosaic',
       'copperplate_etching',
       'turner_stormlight',
       'batik_silk',
       'thermal_aurora',
       'chagall_gouache',
       'prismatic_soapfilm',
-      'ebru_marbling',
       'crystalline_borealis',
-      'redon_pastel_velour',
-      'cloisonne_enamel',
-      'sophon_sky_circuit',
-      'dune_spice_mirage',
-      'dimensional_foil_fold',
-      'solaris_liquid_prism',
       'arrival_ink_wash',
-      'gargantua_doppler_warp',
-      'shimmer_refraction_bloom',
-      'chiaroscuro_velvet_veil',
-      'sacred_geometric_lattice',
-      'anamorphic_eclipse_flare',
       'bismuth_iridescent_prism',
       'astral_gold_leaf_wash',
       'hyper_chromatic_aurora',
     ]);
-    expect(OVERSEER_PHASES).toHaveLength(7);
-    expect(CINEMA_TOUR_CHAPTERS).toHaveLength(36);
-    expect(DREAM_PRISM_MODES).toHaveLength(16);
-    for (const f of psy) {
+    expect(OVERSEER_PHASES).toHaveLength(6);
+    expect(CINEMA_TOUR_CHAPTERS).toHaveLength(8);
+    expect(DREAM_PRISM_MODES).toHaveLength(13);
+    for (const f of EERIE_FILTERS) {
       expect(f.swatch).toHaveLength(2);
     }
   });
@@ -101,7 +77,6 @@ describe('Visual Direction Studio catalog & export contracts', () => {
     const hub = findStage('dream_hub');
     expect(defaultVariantForStage(hub, {})).toBe(hub.defaultVariant);
     expect(defaultVariantForStage(hub, { dream_hub: { pick: 'c', notes: {} } })).toBe('c');
-    // Invalid saved key falls back to stage default
     expect(
       defaultVariantForStage(hub, {
         dream_hub: { pick: 'invalid_v' as never, notes: {} },
@@ -111,21 +86,21 @@ describe('Visual Direction Studio catalog & export contracts', () => {
     const sampleStore: StudioStoreData = {
       title: { pick: 'c', notes: { c: 'Silver disk + Zeiss serif feels photographed.' } },
       dream_hub: {
-        pick: 'b',
-        preferredFilter: 'oneiric_mikoshi',
+        pick: 'q',
+        preferredFilter: 'velvet_phosphene',
         preferredIntensity: 0.88,
-        notes: { b: 'Twilight Mist indigo 3D matches original Dream Cloud mood.' },
+        notes: { q: 'Amber Sakura Observatory glows gently.' },
       },
     };
     const md = exportStudioDirectionMarkdown(sampleStore);
     expect(md).toContain('01. Title Screen');
     expect(md).toContain('[x] **C · 0×A · Quiet Zeiss Aperture Eclipse**');
-    expect(md).toContain('04. Dream Hub · Multi-Room 3D vs 2D Cloud');
-    expect(md).toContain('1 · Oneiric Mikoshi (88% intensity)');
-    expect(md).toContain('Twilight Mist indigo 3D matches original Dream Cloud mood.');
+    expect(md).toContain('04. Dream Hub (Open 3D)');
+    expect(md).toContain('5 · Velvet Phosphene (88% intensity)');
+    expect(md).toContain('Amber Sakura Observatory glows gently.');
   });
 
-  it('validates all 8 Claude Opus curated showcase presets against live stages and all 5 psychedelic filters', () => {
+  it('validates all 8 curated showcase presets against live stages and kept filters', () => {
     expect(OPUS_CURATED_PRESETS).toHaveLength(8);
     const seenFilters = new Set<string>();
     for (const p of OPUS_CURATED_PRESETS) {
@@ -143,12 +118,12 @@ describe('Visual Direction Studio catalog & export contracts', () => {
   it('round-trips shareable ?visualstudio=1 deep-link URL params and sanitizes invalid values', () => {
     const query = serializeStudioUrlParams({
       stageId: 'dream_hub',
-      variant: 'b',
+      variant: 'q',
       supportsWalk: true,
       supportsOverseerPhase: false,
       supportsWarmth: true,
       filterId: 'velvet_phosphene',
-      leftFilterId: 'oneiric_mikoshi',
+      leftFilterId: 'thermal_aurora',
       intensity: 0.88,
       splitCompareOn: true,
       splitX: 0.5,
@@ -157,7 +132,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       quadSetIdx: 2,
       loupeOn: true,
       timeScale: 0.25,
-      atmosphereFx: 'aurora_ribbons',
+      atmosphereFx: 'prism_butterflies',
       lightMood: 'blood_eclipse',
       moodCycleOn: true,
       prismFold: 11,
@@ -172,9 +147,9 @@ describe('Visual Direction Studio catalog & export contracts', () => {
     const parsed = parseStudioUrlParams(query);
     expect(parsed).toEqual({
       stage: 'dream_hub',
-      variant: 'b',
+      variant: 'q',
       filter: 'velvet_phosphene',
-      leftFilter: 'oneiric_mikoshi',
+      leftFilter: 'thermal_aurora',
       intensity: 0.88,
       split: 0.5,
       blend: true,
@@ -182,7 +157,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       quadSet: 2,
       loupe: true,
       timeScale: 0.25,
-      fx: 'aurora_ribbons',
+      fx: 'prism_butterflies',
       mood: 'blood_eclipse',
       moodCycle: true,
       prism: 11,
@@ -193,10 +168,10 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       warmth: 28,
     });
 
-    expect(TRIPPY_LAB_RECIPES).toHaveLength(84);
-    expect(DREAM_ATMOSPHERE_FX).toHaveLength(24);
+    expect(TRIPPY_LAB_RECIPES).toHaveLength(12);
+    expect(DREAM_ATMOSPHERE_FX).toHaveLength(3);
     expect(DREAM_LIGHT_MOODS).toHaveLength(6);
-    expect(QUAD_MATRIX_SETS).toHaveLength(11);
+    expect(QUAD_MATRIX_SETS).toHaveLength(5);
     for (const qset of QUAD_MATRIX_SETS) {
       expect(qset.filters).toHaveLength(4);
       for (const fid of qset.filters) {

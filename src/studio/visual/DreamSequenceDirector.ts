@@ -2,16 +2,13 @@ import type { DreamAtmosphereFxId } from './models/dreamAtmosphereFx';
 import type { EerieFilterId, StageId, VariantKey } from './types';
 
 export type DreamSequenceId =
-  | 'kitchen_vigil'
-  | 'mirror_prune_choir'
+  | 'kitchen_warmth'
+  | 'mirror_prune_tide'
   | 'syzygy_echoes'
-  | 'arrival_mist_vigil'
+  | 'alpine_mist_monoliths'
   | 'sovereign_horizon'
   | 'desert_wind_pilgrimage'
-  | 'infinite_mirror_hall'
-  | 'ringed_dune_pilgrimage'
-  | 'tesseract_gravity_strings'
-  | 'bismuth_ophanim_eclipse';
+  | 'bismuth_aurora_eclipse';
 
 export interface DreamSequenceSpec {
   id: DreamSequenceId;
@@ -34,55 +31,55 @@ export interface DreamSequenceSpec {
 
 export const DREAM_SEQUENCES: readonly DreamSequenceSpec[] = [
   {
-    id: 'kitchen_vigil', badge: 'SEQ 01', title: 'The Table That Stayed Warm',
-    subtitle: 'Robed vigil procession · mirror-water kitchen aisle · impasto reverie',
-    durationSec: 15, stageId: 'dream_walk_kitchen', variant: 'ac', filter: 'impasto_reverie',
-    intensity: 0.78, atmosphereFx: 'starlight_spores', startWarmth: 90, endWarmth: 86, pulseAtNorm: 0.45,
+    id: 'kitchen_warmth', badge: 'SEQ 01', title: 'The Table That Stayed Warm',
+    subtitle: 'Amber sakura observatory · mirror-water kitchen aisle · impasto reverie',
+    durationSec: 15, stageId: 'dream_walk_kitchen', variant: 'q', filter: 'impasto_reverie',
+    intensity: 0.78, atmosphereFx: 'prism_butterflies', startWarmth: 90, endWarmth: 86, pulseAtNorm: 0.45,
     whispers: [
       'Two cups on the wood. Steam still rising into the dark.',
-      'Nobody turns when you step closer. The robe holds its breath.',
+      'Petals settle across the water while the table holds its heat.',
       'Keep what survives the glass. Leave the rest to the tide.',
     ],
   },
   {
-    id: 'mirror_prune_choir', badge: 'SEQ 02', title: 'The Glass That Never Cleared',
-    subtitle: 'Veiled choir amphitheater · permanent mirror prune · 90% → 28% warmth',
-    durationSec: 16, stageId: 'dream_walk_mirror', variant: 'ad', filter: 'opaline_mirage',
-    intensity: 0.80, atmosphereFx: 'ember_lanterns', startWarmth: 90, endWarmth: 28,
+    id: 'mirror_prune_tide', badge: 'SEQ 02', title: 'The Glass That Never Cleared',
+    subtitle: 'Last Meridian sanctuary · permanent mirror prune · 90% → 28% warmth',
+    durationSec: 16, stageId: 'dream_walk_mirror', variant: 'a', filter: 'velvet_phosphene',
+    intensity: 0.80, atmosphereFx: 'none', startWarmth: 90, endWarmth: 28,
     pruneAtNorm: 0.56, pulseAtNorm: 0.58,
     whispers: [
-      'Thirty-six silent shapes on the water-steps, facing inward.',
+      'Quiet pillars on the water-steps, facing the far eclipse.',
       'Wipe the center once—never clears the eyes anyway.',
       'One room released. The warmth ceiling settles lower for good.',
     ],
   },
   {
     id: 'syzygy_echoes', badge: 'SEQ 03', title: 'Drifting Under Three Suns',
-    subtitle: 'Three-sun syzygy plain · levitating orbital crane · 18 drifting echoes',
-    durationSec: 15, stageId: 'dream_hub', variant: 't', filter: 'sophon_sky_circuit',
-    intensity: 0.82, atmosphereFx: 'robed_drifting_echoes', startWarmth: 84, endWarmth: 62,
+    subtitle: 'Three-sun syzygy plain · levitating orbital crane · morpho star-moths',
+    durationSec: 15, stageId: 'dream_hub', variant: 't', filter: 'aerochrome_kirlian',
+    intensity: 0.82, atmosphereFx: 'prism_butterflies', startWarmth: 84, endWarmth: 62,
     camRigMode: 'levitate', pulseAtNorm: 0.40,
     whispers: [
       'Three lights cross the horizon. Nothing casts a single shadow.',
-      'Archived figures drift overhead—quiet silhouettes from earlier watches.',
+      'Iridescent wings drift overhead across the shallow salt mirror.',
       'The sky folds open like paper before the shift bell sounds.',
     ],
   },
   {
-    id: 'arrival_mist_vigil', badge: 'SEQ 04', title: 'Vigil in Alpine Mist',
-    subtitle: 'Acoustic obsidian monoliths · calligraphic ink-rings · vigil choir',
+    id: 'alpine_mist_monoliths', badge: 'SEQ 04', title: 'Stillness in Alpine Mist',
+    subtitle: 'Acoustic obsidian monoliths · arrival ink-mist wash',
     durationSec: 15, stageId: 'dream_hub', variant: 'y', filter: 'arrival_ink_wash',
-    intensity: 0.84, atmosphereFx: 'robed_vigil_choir', startWarmth: 86, endWarmth: 74, pulseAtNorm: 0.50,
+    intensity: 0.84, atmosphereFx: 'none', startWarmth: 86, endWarmth: 74, pulseAtNorm: 0.50,
     whispers: [
       'Stone suspended in mountain cloud. Ink rings turning without sound.',
-      'A circle of hooded shapes turns gently as the water ripples.',
+      'Fog parts slowly as the dark water carries the echo.',
       'Some signals are meant to be stood beneath, not decoded.',
     ],
   },
   {
     id: 'sovereign_horizon', badge: 'SEQ 05', title: 'The Sovereign Horizon',
-    subtitle: 'Relativistic tidal pier · Doppler warp · reverse-entropy sand & vigil figures',
-    durationSec: 16, stageId: 'dream_walk_mirror', variant: 'z', filter: 'gargantua_doppler_warp',
+    subtitle: 'Relativistic tidal pier · thermal aurora · rising sand & sundials',
+    durationSec: 16, stageId: 'dream_walk_mirror', variant: 'z', filter: 'thermal_aurora',
     intensity: 0.84, atmosphereFx: 'chrono_sand_vortex', startWarmth: 90, endWarmth: 48, pulseAtNorm: 0.52,
     whispers: [
       'A double arch of bent light hangs low above the frozen surf.',
@@ -92,61 +89,25 @@ export const DREAM_SEQUENCES: readonly DreamSequenceSpec[] = [
   },
   {
     id: 'desert_wind_pilgrimage', badge: 'SEQ 06', title: 'Wind-Organ Pilgrimage',
-    subtitle: 'Cyclopean desert cathedral · spice mirage · drifting robed echoes',
-    durationSec: 15, stageId: 'dream_hub', variant: 'w', filter: 'dune_spice_mirage',
-    intensity: 0.84, atmosphereFx: 'robed_drifting_echoes', startWarmth: 90, endWarmth: 78,
+    subtitle: 'Cyclopean desert cathedral · Turner storm-light · rising sand',
+    durationSec: 15, stageId: 'dream_hub', variant: 'w', filter: 'turner_stormlight',
+    intensity: 0.84, atmosphereFx: 'chrono_sand_vortex', startWarmth: 90, endWarmth: 78,
     camRigMode: 'levitate', pulseAtNorm: 0.44,
     whispers: [
       'Basalt ribs hum low in the amber wind beneath a ringed giant.',
-      'Veiled silhouettes drift slowly between the pouring sand curtains.',
+      'Golden dust lifts slowly between the stone colonnades.',
       'Nothing out here asks for a name. Only that you stay awake.',
     ],
   },
   {
-    id: 'infinite_mirror_hall', badge: 'SEQ 07', title: 'The Infinite Mirror-Hall',
-    subtitle: 'Infinity-mirror colonnade · candle-chalice figures · permanent cooling 90% → 34%',
-    durationSec: 16, stageId: 'dream_walk_mirror', variant: 'ae', filter: 'nocturne_halation',
-    intensity: 0.78, atmosphereFx: 'ember_lanterns', startWarmth: 90, endWarmth: 34,
-    pruneAtNorm: 0.54, pulseAtNorm: 0.56,
-    whispers: [
-      'Every arch repeats the hallway behind you, dimmer each time.',
-      'Hooded silhouettes hold small flames steady as the floor turns to ice.',
-      'One glass wipes clear. The rest of the hall remembers for you.',
-    ],
-  },
-  {
-    id: 'ringed_dune_pilgrimage', badge: 'SEQ 08', title: 'Pilgrimage Beneath the Ringed Sun',
-    subtitle: 'Veiled desert monoliths · ringed giant eclipse · levitating pilgrimage crane',
-    durationSec: 15, stageId: 'dream_hub', variant: 'af', filter: 'dune_spice_mirage',
-    intensity: 0.80, atmosphereFx: 'robed_vigil_choir', startWarmth: 90, endWarmth: 72,
-    camRigMode: 'levitate', pulseAtNorm: 0.46,
-    whispers: [
-      'A ringed giant hangs low behind tilted monoliths of black basalt.',
-      'Silent robed shapes glide across the copper tide with floating lanterns.',
-      'Warmth holds along the dunes—long enough to cross one last bridge.',
-    ],
-  },
-  {
-    id: 'tesseract_gravity_strings', badge: 'SEQ 09', title: 'The 5D Gravity Cathedral',
-    subtitle: 'Tesseract gravity-string arches · sacred golden-ratio filigree · dichroic monoliths',
-    durationSec: 16, stageId: 'dream_hub', variant: 'ag', filter: 'sacred_geometric_lattice',
-    intensity: 0.80, atmosphereFx: 'celestial_glass_monoliths', startWarmth: 90, endWarmth: 36,
-    camRigMode: 'levitate', pulseAtNorm: 0.48,
-    whispers: [
-      'Every watch ever slept hangs parallel—threads of light you can almost touch.',
-      'Dichroic shards turn slowly beside the rafters while the glass grows colder.',
-      'Memory is not a corridor. It is a room with too many floors.',
-    ],
-  },
-  {
-    id: 'bismuth_ophanim_eclipse', badge: 'SEQ 10', title: 'Iridescent Bismuth & Crown',
-    subtitle: 'Bismuth hopper-crystal sanctum · celestial astrolabe crown rings · liquid aurora',
+    id: 'bismuth_aurora_eclipse', badge: 'SEQ 07', title: 'Iridescent Bismuth & Aurora',
+    subtitle: 'Bismuth hopper-crystal sanctum · chromatic liquid aurora · morpho star-moths',
     durationSec: 16, stageId: 'dream_walk_mirror', variant: 'ah', filter: 'hyper_chromatic_aurora',
-    intensity: 0.78, atmosphereFx: 'solar_crown_seraph_rings', startWarmth: 90, endWarmth: 64,
+    intensity: 0.78, atmosphereFx: 'prism_butterflies', startWarmth: 90, endWarmth: 64,
     pulseAtNorm: 0.50,
     whispers: [
       'Stepped metallic crystal rises out of the water, holding every color at once.',
-      'Concentric brass rings turn overhead like a clock built for a sleeping sky.',
+      'Liquid aurora ribbons turn overhead above the sleeping sea.',
       'Even here, at the farthest edge of sleep, the kitchen table waits.',
     ],
   },
@@ -180,12 +141,12 @@ const CSS = [
 ].join('');
 
 function samplePose(id: DreamSequenceId, rawT: number, u: number): [number, number, number, number] {
-  if (id === 'kitchen_vigil') {
+  if (id === 'kitchen_warmth') {
     const z = lerp(28.0, 7.2, u);
     const x = corridorCurve(z) + Math.sin(u * Math.PI) * 0.55;
     return [x, z, Math.atan2(x, z) + Math.sin(u * Math.PI * 1.5) * 0.045, lerp(-0.015, 0.078, u) + Math.sin(rawT * Math.PI) * 0.018];
   }
-  if (id === 'mirror_prune_choir') {
+  if (id === 'mirror_prune_tide') {
     const z = lerp(26.0, 8.0, u);
     const x = corridorCurve(z) - Math.sin(u * Math.PI) * 0.45;
     return [x, z, Math.atan2(x, z) + Math.sin(rawT * Math.PI * 2) * (1 - u) * 0.14, lerp(0.055, 0.026, u) + Math.sin(rawT * Math.PI) * 0.018];

@@ -17,7 +17,6 @@ export interface StageHostOptions {
   filterIntensity: number;
   splitCompare: boolean;
   refBiome: DreamBiomeId;
-  robedFigures: boolean;
   autoGlide: boolean;
   mgSampleId: string;
 }
@@ -157,10 +156,9 @@ export class EffectsStageHost {
               w.loadScene(stageId === 'dream_walk_mirror' ? 'pilgrimage_mirror' : 'open_hub', biome, false);
             }
             w.setWarmth(opts?.warmthPct ?? this.opts.warmthPct);
-            w.setFilter('oneiric_mikoshi');
+            w.setFilter('velvet_phosphene');
             w.setAtmosphereFx('none');
             w.setPrismFold(0);
-            w.setRobedFiguresVisible(this.opts.robedFigures);
             w.setAutoGlide(opts?.autoGlide ?? true);
             this.activateWalk(true);
             if (opts?.triggerPulse) w.triggerMemoryPulse(undefined, (opts.warmthPct ?? this.opts.warmthPct) < 45);
@@ -372,7 +370,7 @@ export class EffectsStageHost {
         break;
       }
       case 'mg_lens': {
-        this.applyMg3D(p.grade, 'space');
+        this.applyMg3D(p.grade, 'dome');
         break;
       }
       case 'mg_backdrop': {
@@ -409,7 +407,6 @@ export class EffectsStageHost {
     w.setSplitCompare(splitOn ? 0.5 : 0, false);
     w.setAtmosphereFx(fx);
     w.setPrismFold(lens);
-    w.setRobedFiguresVisible(this.opts.robedFigures);
     w.setWarmth(this.opts.warmthPct);
     w.setAutoGlide(this.opts.autoGlide);
     w.setActive(true);
@@ -498,11 +495,6 @@ export class EffectsStageHost {
         this.showItem(this.activeItem);
       }
     }
-  }
-
-  setRobedFigures(on: boolean): void {
-    this.opts.robedFigures = on;
-    this.walk?.setRobedFiguresVisible(on);
   }
 
   setAutoGlide(on: boolean): void {

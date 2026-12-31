@@ -21,7 +21,7 @@ export class StudioAmbienceAudio {
   private enabled = false;
   private isDreamMode = false;
   private warmth01 = 0.9;
-  private filterId: EerieFilterId = 'oneiric_mikoshi';
+  private filterId: EerieFilterId = 'velvet_phosphene';
 
   isEnabled(): boolean {
     return this.enabled;
@@ -329,24 +329,12 @@ export class StudioAmbienceAudio {
     let shimmerAmt = 0.0;
     let wetAmt = 0.38;
     if (this.isDreamMode) {
-      if (this.filterId === 'oneiric_mikoshi') {
-        cutBias = 140;
-        qVal = 1.5;
-        lfoHz = 0.12;
-        shimmerAmt = 0.65;
-        wetAmt = 0.48;
-      } else if (this.filterId === 'impasto_reverie') {
+      if (this.filterId === 'impasto_reverie') {
         cutBias = -140;
         qVal = 0.7;
         lfoHz = 0.07;
         shimmerAmt = 0.15;
         wetAmt = 0.34;
-      } else if (this.filterId === 'opaline_mirage') {
-        cutBias = 280;
-        qVal = 1.8;
-        lfoHz = 0.14;
-        shimmerAmt = 1.0;
-        wetAmt = 0.52;
       } else if (this.filterId === 'lucid_palimpsest') {
         cutBias = 60;
         qVal = 1.2;
@@ -365,12 +353,6 @@ export class StudioAmbienceAudio {
         lfoHz = 0.19;
         shimmerAmt = 0.95;
         wetAmt = 0.58;
-      } else if (this.filterId === 'kintsugi_cyanotype') {
-        cutBias = 80;
-        qVal = 1.6;
-        lfoHz = 0.06;
-        shimmerAmt = 0.72;
-        wetAmt = 0.44;
       } else if (this.filterId === 'abyssal_stargate') {
         cutBias = 190;
         qVal = 2.5;
@@ -389,42 +371,12 @@ export class StudioAmbienceAudio {
         lfoHz = 0.065;
         shimmerAmt = 0.48;
         wetAmt = 0.58;
-      } else if (this.filterId === 'stained_glass_caustics') {
-        cutBias = 240;
-        qVal = 1.9;
-        lfoHz = 0.10;
-        shimmerAmt = 0.92;
-        wetAmt = 0.60;
       } else if (this.filterId === 'aerochrome_kirlian') {
         cutBias = 210;
         qVal = 2.3;
         lfoHz = 0.16;
         shimmerAmt = 0.82;
         wetAmt = 0.54;
-      } else if (this.filterId === 'solar_risograph') {
-        cutBias = -95;
-        qVal = 1.05;
-        lfoHz = 0.085;
-        shimmerAmt = 0.34;
-        wetAmt = 0.36;
-      } else if (this.filterId === 'liquid_mercury') {
-        cutBias = 290;
-        qVal = 2.4;
-        lfoHz = 0.11;
-        shimmerAmt = 0.96;
-        wetAmt = 0.62;
-      } else if (this.filterId === 'ukiyoe_woodblock') {
-        cutBias = -125;
-        qVal = 0.95;
-        lfoHz = 0.06;
-        shimmerAmt = 0.24;
-        wetAmt = 0.40;
-      } else if (this.filterId === 'klimt_mosaic') {
-        cutBias = 230;
-        qVal = 2.0;
-        lfoHz = 0.105;
-        shimmerAmt = 0.94;
-        wetAmt = 0.56;
       } else if (this.filterId === 'copperplate_etching') {
         cutBias = -150;
         qVal = 0.85;
@@ -461,36 +413,30 @@ export class StudioAmbienceAudio {
         lfoHz = 0.19;
         shimmerAmt = 1.0;
         wetAmt = 0.66;
-      } else if (this.filterId === 'ebru_marbling') {
-        cutBias = 90;
-        qVal = 1.8;
-        lfoHz = 0.125;
-        shimmerAmt = 0.74;
-        wetAmt = 0.56;
       } else if (this.filterId === 'crystalline_borealis') {
         cutBias = 340;
         qVal = 3.0;
         lfoHz = 0.15;
         shimmerAmt = 1.0;
         wetAmt = 0.68;
-      } else if (this.filterId === 'redon_pastel_velour') {
-        cutBias = -140;
-        qVal = 1.35;
-        lfoHz = 0.08;
-        shimmerAmt = 0.58;
-        wetAmt = 0.62;
-      } else if (this.filterId === 'cloisonne_enamel') {
-        cutBias = 250; qVal = 2.65; lfoHz = 0.14; shimmerAmt = 0.94; wetAmt = 0.60;
-      } else if (this.filterId === 'sophon_sky_circuit' || this.filterId === 'dimensional_foil_fold') {
-        cutBias = 380; qVal = 3.2; lfoHz = 0.16; shimmerAmt = 1.0; wetAmt = 0.64;
-      } else if (this.filterId === 'dune_spice_mirage') {
-        cutBias = -180; qVal = 1.5; lfoHz = 0.07; shimmerAmt = 0.62; wetAmt = 0.54;
-      } else if (this.filterId === 'solaris_liquid_prism' || this.filterId === 'shimmer_refraction_bloom') {
-        cutBias = 190; qVal = 2.4; lfoHz = 0.11; shimmerAmt = 0.96; wetAmt = 0.70;
       } else if (this.filterId === 'arrival_ink_wash') {
-        cutBias = -210; qVal = 1.3; lfoHz = 0.06; shimmerAmt = 0.45; wetAmt = 0.72;
-      } else if (this.filterId === 'gargantua_doppler_warp') {
-        cutBias = -120; qVal = 2.8; lfoHz = 0.09; shimmerAmt = 0.84; wetAmt = 0.76;
+        cutBias = -210;
+        qVal = 1.3;
+        lfoHz = 0.06;
+        shimmerAmt = 0.45;
+        wetAmt = 0.72;
+      } else if (this.filterId === 'bismuth_iridescent_prism' || this.filterId === 'hyper_chromatic_aurora') {
+        cutBias = 280;
+        qVal = 2.6;
+        lfoHz = 0.16;
+        shimmerAmt = 0.96;
+        wetAmt = 0.66;
+      } else if (this.filterId === 'astral_gold_leaf_wash') {
+        cutBias = 120;
+        qVal = 1.8;
+        lfoHz = 0.10;
+        shimmerAmt = 0.74;
+        wetAmt = 0.58;
       }
     }
 

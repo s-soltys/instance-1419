@@ -93,10 +93,10 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     expect(afterDel.freeformEntries).toHaveLength(0);
   });
 
-  it('validates all 12 curated Game Variants across both Visual Studio and Minigame Studio catalogs', () => {
-    expect(VISUAL_THEME_PACKS).toHaveLength(12);
+  it('validates all 8 curated Game Variants across both Visual Studio and Minigame Studio catalogs', () => {
+    expect(VISUAL_THEME_PACKS).toHaveLength(8);
     const decks = buildGuidedConceptDecks();
-    expect(decks).toHaveLength(12);
+    expect(decks).toHaveLength(8);
 
     for (const pack of VISUAL_THEME_PACKS) {
       expect(EERIE_FILTERS.some((f) => f.id === pack.dreamFilter)).toBe(true);
@@ -191,8 +191,6 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     expect(proto.getMode()).toBe('attunement');
     proto.setMode('chaotic_era');
     expect(proto.getMode()).toBe('chaotic_era');
-    proto.setMode('robed_encounter');
-    expect(proto.getMode()).toBe('robed_encounter');
     proto.setMode('choir_resonance');
     expect(proto.getMode()).toBe('choir_resonance');
     proto.setMode('off');
@@ -267,7 +265,7 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     expect(host.children).toHaveLength(0);
 
     // 3. StudioTransitionLab
-    expect(STUDIO_TRANSITIONS).toHaveLength(6);
+    expect(STUDIO_TRANSITIONS).toHaveLength(2);
     const tLab = new StudioTransitionLab(host, {
       switchStage: () => undefined,
     });
@@ -281,7 +279,7 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     // 4. HybridVariantMixer
     let previewed = 0;
     const mixer = new HybridVariantMixer({
-      getCurrentMix: () => ({ dreamBiomeVariant: 'ac', robedFiguresOn: true, warmthPct: 88 }),
+      getCurrentMix: () => ({ dreamBiomeVariant: 'a', warmthPct: 88 }),
       onPreviewLive: () => { previewed += 1; },
       onSavedToFeedback: () => undefined,
     });
@@ -308,7 +306,7 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     arc.dispose();
 
     // 6. DreamSequenceDirector & StudioAudioLab
-    expect(DREAM_SEQUENCES).toHaveLength(10);
+    expect(DREAM_SEQUENCES).toHaveLength(7);
     const seqHost = document.createElement('div');
     document.body.appendChild(seqHost);
     const seqDir = new DreamSequenceDirector(seqHost, {
@@ -332,8 +330,8 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
     expect(audioLab.isOpen()).toBe(false);
     audioLab.show();
     expect(audioLab.isOpen()).toBe(true);
-    audioLab.setPreset('robed_vigil_choir');
-    expect(audioLab.getPreset()).toBe('robed_vigil_choir');
+    audioLab.setPreset('dune_wind_organ');
+    expect(audioLab.getPreset()).toBe('dune_wind_organ');
     audioLab.setPreset('chrono_jade_horology');
     expect(audioLab.getPreset()).toBe('chrono_jade_horology');
     audioLab.setPreset('mirror_hall_bell_drone');
@@ -354,7 +352,7 @@ describe('Director Feedback Store, Curated Game Variants & Playable Prototypes',
       onFeedbackSaved: () => { savedWinners += 1; },
     });
     expect(duel.isOpen()).toBe(false);
-    duel.show('hybrid_0xa', 'veiled_vigil_robed', 'dream_hub');
+    duel.show('hybrid_0xa', 'relativistic_horizon', 'dream_hub');
     expect(duel.isOpen()).toBe(true);
     expect(duel.getSide()).toBe('a');
     duel.flip();

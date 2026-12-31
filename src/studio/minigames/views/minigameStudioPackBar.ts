@@ -63,7 +63,7 @@ export function applyMinigameBoardPreset(
   const next: MinigameViewPickStore = { ...picks };
   for (const id of Object.keys(RECOMMENDED_MIX_PICKS)) {
     const c = preset === 'best' ? RECOMMENDED_MIX_PICKS[id] : preset;
-    next[id] = { choice: c, shell: c === 'a' ? findMinigameViewEntry(id).choices[1].recommendedShell ?? 'split_console' : 'fullbleed' };
+    next[id] = { choice: c, shell: c === 'a' ? findMinigameViewEntry(id).choices[1].recommendedShell ?? 'telemetry_arc' : 'fullbleed' };
   }
   return next;
 }
@@ -146,7 +146,7 @@ export class MinigameStudioPackCoordinator {
     this.findBtn.type = 'button';
     this.findBtn.className = 'mgs-choice-btn';
     this.findBtn.textContent = '🔍 Find';
-    this.findBtn.title = 'Spotlight Quick Finder across all 21 instruments, 12 packs, 24 lenses, 20 shells & 12 backdrops (⌘K / Ctrl+K)';
+    this.findBtn.title = 'Spotlight Quick Finder across all instruments, variant packs, lenses, layout shells & backdrops (⌘K / Ctrl+K)';
     this.findBtn.onclick = () => this.quickFinder.toggle();
     this.host.feedbackBtn.insertAdjacentElement('beforebegin', this.findBtn);
 

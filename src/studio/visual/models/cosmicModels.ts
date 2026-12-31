@@ -1,12 +1,11 @@
 import * as THREE from 'three';
 import {
-  beacons, brass, brushedMetal, carrier, createAperture, createCharts, createHull, diagramOptics, lights, randomSequence,
+  carrier, createAperture, createCharts, createHull, diagramOptics, randomSequence,
 } from './overseerExtraShots';
-export { createCelestialAstrolabe, type CelestialAstrolabeRig } from './celestialAstrolabe';
-const { attach, additive, casting, ring, vernier } = diagramOptics;
+const { attach, additive } = diagramOptics;
 
 export type CosmicBackdropMode = 'title' | 'wake' | 'radio' | 'hibernation';
-export type OverseerDiagramShot = 'none' | 'clock' | 'home' | 'net' | 'pair' | 'hull' | 'aperture';
+export type OverseerDiagramShot = 'none' | 'home' | 'net' | 'pair' | 'hull' | 'aperture';
 
 export interface CosmicNebulaBackdrop {
   mesh: THREE.Mesh;
@@ -18,7 +17,7 @@ interface View { t: number; voiceLevel: number; az: number; el: number }
 interface StageView extends View { mode: CosmicBackdropMode; reducedMotion: boolean }
 export type CosmicSpectralMode = keyof typeof spectra;
 const spectra = {
-  default: 0, infrared: 1, cherenkov: 2, solarized: 3, biolum_abyss: 4, ultraviolet_x: 5, opal_prism: 6, crimson_horizon: 7,
+  default: 0, infrared: 1, cherenkov: 2, solarized: 3, ultraviolet_x: 4, crimson_horizon: 5,
 };
 
 export interface FirstSignalRig extends GroupRig {
@@ -27,17 +26,11 @@ export interface FirstSignalRig extends GroupRig {
     flareProgress?: number; spectralMode?: CosmicSpectralMode;
   }): { skyExposure: number };
 }
-export interface BronzeProbeRig extends GroupRig {
-  update(params: StageView & { yawOffset: number; pitchOffset: number; spread: number; openAmount: number }): void;
-}
-export interface OrreryRig extends GroupRig {
-  update(params: StageView & { expand: number; hiddenByMap: boolean }): void;
-}
 export interface OverseerDiagramsRig extends GroupRig {
   update(params: View & { shot: OverseerDiagramShot; age: number; zeissTint?: number }): { hidesPrimarySubject: boolean };
 }
 
-const { sin, cos, PI } = Math, tau = 2 * PI, ease = THREE.MathUtils.smoothstep;
+const { sin, PI } = Math, tau = 2 * PI, ease = THREE.MathUtils.smoothstep;
 const tintAmount = (value = 0) => THREE.MathUtils.clamp(value, 0, 1);
 const mint = new THREE.Color(0x6fd6b6);
 function cleanup(root: THREE.Object3D) {
@@ -129,14 +122,10 @@ function dust(parent: THREE.Group, uniforms: ReturnType<typeof energy>, count: n
         vec4 v=modelViewMatrix*vec4(r*cos(a),r*sin(a),position.z,1.);
         vec3 ember=mix(vec3(.96,.24,.046),vec3(1.,.86,.52),s*s);
         vec3 base=mix(ember,mix(vec3(.36,.58,.82),vec3(.87,.95,1.),s*s),zeiss);
-        if(spectral>6.5){
+        if(spectral>4.5){
           base=mix(vec3(1.54,.035,.038),vec3(1.65,.58,.092),s*s*s);
-        }else if(spectral>5.5){
-          base=vec3(.98,.92,1.16)+.39*cos(2.8*r+.9*sin(a)+vec3(0.,2.1,4.2));
-        }else if(spectral>4.5){
-          base=mix(vec3(.69,.17,1.36),vec3(.86,1.14,1.53),s*s);
         }else if(spectral>3.5){
-          base=mix(vec3(.03,.89,.53),vec3(.34,1.41,1.61),s*s);
+          base=mix(vec3(.69,.17,1.36),vec3(.86,1.14,1.53),s*s);
         }else if(spectral>2.5){
           base=vec3(.68,.62,.82)+vec3(.44,.40,.44)*cos(6.28318*(r*.24+a*.16+vec3(.04,.30,.62)));
         }else if(spectral>1.5){
@@ -167,21 +156,13 @@ export function createFirstSignalBlackHole(): FirstSignalRig {
       if (spectral < 0.5) return c;
       float y = dot(c, vec3(0.299, 0.587, 0.114));
       if (y < 1e-4) return vec3(0.0);
-      if (spectral > 6.5) {
+      if (spectral > 4.5) {
         vec3 ruby=mix(vec3(1.51,.018,.081),vec3(1.94,.37,.068),smoothstep(.07,.55,y));
         return y*mix(ruby,vec3(1.86,.94,.33),smoothstep(.54,1.35,y));
       }
-      if (spectral > 5.5) {
-        vec3 film=vec3(.98,1.04,1.17)+vec3(.49,.39,.33)*cos(4.2*phase+2.6*y+vec3(.2,2.38,4.4));
-        return y*mix(film,vec3(1.31,1.24,1.46),smoothstep(.54,1.48,y));
-      }
-      if (spectral > 4.5) {
+      if (spectral > 3.5) {
         vec3 uv=mix(vec3(.47,.055,1.68),vec3(1.61,.12,1.26),smoothstep(.06,.53,y));
         return y*mix(uv,vec3(1.21,1.39,1.63),smoothstep(.42,.89,y));
-      }
-      if (spectral > 3.5) {
-        vec3 jade=mix(vec3(.012,.71,.46),vec3(.035,1.42,1.38),smoothstep(.015,.39,y));
-        return y*mix(jade,vec3(.74,1.53,1.41),smoothstep(.48,1.27,y));
       }
       if (spectral < 1.5) return mix(c, vec3(1.48, 0.25, 0.08) * y + vec3(1.25, 0.84, 0.22) * y * y, 0.84);
       if (spectral < 2.5) return mix(c, vec3(0.38, 0.72, 1.48) * y + vec3(0.84, 0.34, 1.32) * y * y, 0.85);
@@ -263,11 +244,6 @@ export function createFirstSignalBlackHole(): FirstSignalRig {
         c+=hot*((1.32+.54*f+2.*flash)*echo+(.48+flash)*exp(-abs(x-.014)*39.));
         c+=vec3(.87,1.14,1.37)*pow(max(0.,dot(dir,vec2(-.8,.6))),32.)*exp(-x*35.)*(1.+flash);
         c=spectralShift(c*beam(-.19*dir.x*gain),r*1.45+.32*dir.y-.18*time-.18*dir.x);
-        if(spectral>3.5&&spectral<4.5){
-          float blush=gaussian((r-1.014)/max(.022,1.3*px));
-          float pearl=min(1.,max(c.g,c.b)*.82);
-          c=mix(c,vec3(1.42,.34,.64)*pearl+vec3(.26*pearl*echo),blush);
-        }
         gl_FragColor=lightLayer(c*power*(1.-smoothstep(2.6,3.9,planeR)),1.);
       }`,
   })));
@@ -377,112 +353,6 @@ export function createFirstSignalBlackHole(): FirstSignalRig {
     point.visible = bloomProgress < .43;
     point.material.uniforms.fade.value = 1 - ease(bloomProgress, .16, .43);
     return { skyExposure: hiddenByMap ? 1 : ease(bloomProgress, .15, .94) };
-  } };
-}
-
-export function createBronzeEclipseProbe(): BronzeProbeRig {
-  const root = new THREE.Group(), outer = attach(root, new THREE.Group()), middle = attach(root, new THREE.Group());
-  const inner = attach(root, new THREE.Group()), metal = brushedMetal(), glow = lights(), u = energy();
-  const basalt = metal(0x342e2c, .73, .36), bronze = metal(0xb87541, .47), gold = metal(0xffcc89, .36);
-  const beam = new THREE.MeshBasicMaterial({ color: 0xffca70, toneMapped: false });
-  casting(outer, basalt, 3, 2.49, 3.43, .52, .13, .036);
-  casting(outer, bronze, 3, 2.56, 3.34, .61, .15, .022);
-  casting(outer, gold, 3, 3.06, 3.33, .67, .16, .014);
-  casting(outer, basalt, 3, 2.73, 2.99, .66, .16, .009);
-  casting(outer, bronze, 3, 2.63, 3.71, .35, tau / 3 - .064, .012, PI / 3);
-  vernier(outer, 2.974, 540, .223, .346);
-  ring(outer, 2.435, .014, beam);
-  ring(outer, 3.78, .012, gold);
-  for (const [frame, radius, count] of [[middle, 1.92, 6], [inner, 1.44, 9]] as const) {
-    casting(frame, basalt, count, radius, radius + .29, .32, .06, .016);
-    casting(frame, gold, count, radius, radius + .082, .36, .083, .009);
-    casting(frame, bronze, count * 3, radius + .12, radius + .27, .347, .018, .006);
-    vernier(frame, radius + .26, count * 40, .14, .185);
-    ring(frame, radius - .044, .011, beam);
-  }
-  const lens = attach(root, new THREE.Mesh(new THREE.SphereGeometry(1.24, 96, 64), new THREE.ShaderMaterial({
-    uniforms: u, vertexShader: surface, fragmentShader: `${noise}
-      varying vec3 N,V; uniform float time,power;
-      void main(){
-        vec3 n=normalize(N); vec2 p=n.xy+vec2(.09,0.);
-        float r=length(p),d=abs(r-.55),f=cloud(p*12.-time*.23);
-        float rim=1.-clamp(dot(n,normalize(V)),0.,1.);
-        float fire=.014/(d+.009)+smoothstep(.54,.56,r)*exp(-d*6.)*f*f*2.;
-        vec3 c=vec3(1.,.51,.13)*(fire*(.47+f)+pow(rim,3.)+.31*exp(-abs(r-.72)*180.));
-        gl_FragColor=vec4(vec3(.012,.009,.017)+power*c,1.);
-      }`,
-  })));
-  const glint = glow(root, 1, 0xffdc90), lamp = attach(root, new THREE.PointLight(0xffa455, 17, 5));
-  const inverse = new THREE.Quaternion();
-  dust(root, u, 2800, 1.32, 3.08).rotation.x = .84;
-  return { root, dispose: cleanup(root), update({ t, mode, voiceLevel, az, el, yawOffset, pitchOffset, spread, openAmount, reducedMotion }) {
-    const sleep = mode === 'hibernation', time = reducedMotion ? 0 : t * (sleep ? .16 : 1), radio = mode === 'radio';
-    root.rotation.set(el + pitchOffset - (radio ? .34 : 0), az + yawOffset + (radio ? 1.3 : 0), radio ? .37 : -.42, 'YXZ');
-    root.scale.setScalar(sleep ? .68 : 1);
-    outer.rotation.z = .27 + time * .031;
-    middle.rotation.set(.41 + .16 * sin(time * .21), .63, -.087 * time);
-    inner.rotation.set(-.35, .28 * cos(time * .3), time * .16);
-    outer.position.z = -spread; middle.position.z = spread * .61; inner.position.z = spread * 1.58;
-    middle.scale.setScalar(1 + .14 * openAmount); inner.scale.setScalar(1 + .21 * openAmount);
-    lens.scale.setScalar(1 + .19 * openAmount);
-    u.time.value = time; u.power.value = sleep ? .53 : 1 + .59 * voiceLevel;
-    lamp.intensity = 17 * u.power.value;
-    glint.position.set(-.65, 0, 1.21).multiplyScalar(lens.scale.x).applyQuaternion(inverse.copy(root.quaternion).invert());
-    glint.scale.set(4.4, .073, 1);
-    glint.material.opacity = .76 * u.power.value;
-  } };
-}
-
-export function createOrreryGlobe(): OrreryRig {
-  const root = new THREE.Group(), bronze = brass(), glow = lights(), u = energy();
-  const globe = attach(root, new THREE.Mesh(new THREE.SphereGeometry(1.91, 128, 80), new THREE.ShaderMaterial({
-    uniforms: u, vertexShader: surface, fragmentShader: `${noise}
-      varying vec3 local,N,V; uniform float power;
-      float rule(float x){
-        float w=max(.0001,fwidth(x));
-        return (1.-smoothstep(.0,.91*w,abs(fract(x+.5)-.5)))*(1.-smoothstep(.19,.62,w));
-      }
-      void main(){
-        vec3 p=normalize(local),n=normalize(N);
-        float h=.61*cloud(p.xy*3.3+p.z*2.)+.39*cloud(p.zy*5.2-p.x*2.);
-        float land=smoothstep(.486,.511,h);
-        float longitude=atan(p.z,length(p.xz)<1e-5 ? 1. : p.x);
-        float grid=max(rule(longitude*5.729578),rule(asin(clamp(p.y,-1.,1.))*5.729578));
-        float sun=.42+.58*max(0.,dot(n,normalize(vec3(-.72,.6,.51))));
-        vec3 c=mix(vec3(.012,.065,.123),vec3(.047,.37,.43),land)*sun;
-        c+=vec3(.19,.56,.58)*(.42*grid+.72*land*rule(h*31.)+.64*exp(-175.*abs(h-.5)));
-        float rim=1.-clamp(dot(n,normalize(V)),0.,1.);
-        gl_FragColor=vec4(c+vec3(.35,.8,1.)*pow(rim,3.)*power,1.);
-      }`,
-  })));
-  const moon = attach(root, globe.clone(), 3.38, -.43, 1.2);
-  moon.scale.setScalar(.41);
-  ring(moon, 2.45, .046, bronze).rotation.x = 1.09;
-  const sites = Array.from({ length: 47 }, (_, i) =>
-    new THREE.Vector3().setFromSphericalCoords(1.944, Math.acos(1 - (2 * i + 1) / 47), i * 2.39996));
-  beacons(globe, sites, 0xacfaff);
-  const frames = Array.from({ length: 4 }, (_, i) => {
-    const frame = attach(root, new THREE.Group()), radius = 2.23 + i * .398;
-    ring(frame, radius, i % 2 ? .024 : .05, bronze);
-    ring(frame, radius - .09, .009, bronze);
-    vernier(frame, radius + .08, 360, .205);
-    const bead = attach(frame, new THREE.Mesh(new THREE.SphereGeometry(.094, 20, 12), bronze), radius);
-    glow(bead, 1.04, i % 2 ? 0xffb560 : 0x82e6ff);
-    return frame;
-  });
-  return { root, dispose: cleanup(root), update({ t, mode, voiceLevel, az, el, expand, hiddenByMap, reducedMotion }) {
-    const radio = mode === 'radio', sleep = mode === 'hibernation', time = reducedMotion ? 0 : t * (sleep ? .16 : 1);
-    root.visible = !hiddenByMap;
-    root.scale.setScalar(sleep ? .68 : radio ? .81 : .95);
-    root.rotation.set(el + .17, az + .19, .45, 'ZXY');
-    u.power.value = 1 + .6 * voiceLevel;
-    globe.rotation.y = time * .082;
-    globe.scale.setScalar(1 - .42 * expand);
-    moon.visible = radio; moon.rotation.y = -.14 * time;
-    frames.forEach((frame, i) => {
-      frame.rotation.set(.44 + 1.04 * i + .21 * sin(time * .23 + i), i * .55 + time * .05, time * (i % 2 ? -.14 : .09) + i * 1.8, 'YXZ');
-      frame.position.z = (i - 1.5) * expand * .78;
-    });
   } };
 }
 

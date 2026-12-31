@@ -1,9 +1,7 @@
 import * as THREE from 'three';
-import type { buildExtraBiome } from './dreamBiomesExtra';
-import type { DreamEnvironmentFogConfig } from './dreamWalkModels';
+import type { DreamEnvironmentFogConfig, DreamWorkshop as Workshop } from './dreamWalkModels';
 
 export type ArrivalBiomeId = 'acoustic_monolith_fog' | 'gargantua_tidal_pier';
-type Workshop = Parameters<typeof buildExtraBiome>[1];
 const { PI, cos, sin } = Math, sides = [-1, 1];
 const M = THREE.Matrix4;
 const instance = 'p=(instanceMatrix*vec4(p,1.)).xyz;';

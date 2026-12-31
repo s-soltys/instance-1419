@@ -33,13 +33,13 @@ describe('Play & Tune scene boundaries', () => {
 
   it('drops settings that do not apply to the scene or its active visual mode', () => {
     const intake = resolveSceneLook('intake', {
-      imageGrade: 'warm', titleSubject: 'first_signal', overseerOverlay: 'overseer_harmonic_scope',
+      imageGrade: 'warm', titleSubject: 'first_signal', overseerOverlay: 'overseer_orrery_rings',
     });
     expect(intake).toMatchObject({ imageGrade: 'warm', titleSubject: 'original', overseerOverlay: 'none' });
     const title = resolveSceneLook('title', { titleSubject: 'gargantua_tidal', titleSpectral: 'infrared' });
     expect(visibleLookFields('title', title)).toEqual(['titleSubject', 'titleAnimation']);
     expect(title.titleSpectral).toBe('default');
-    const cryo = resolveSceneLook('hibernation', { cryoSubject: 'chrono_jade_ring', cryoOverlay: 'instrument_cryo_frost' });
+    const cryo = resolveSceneLook('hibernation', { cryoSubject: 'gargantua_tidal', cryoOverlay: 'instrument_quantum_interferometer' });
     expect(cryo.cryoOverlay).toBe('none');
     const dream = resolveSceneLook('dream_hub', { dreamBiome: 'original_2d', dreamLens: 9 });
     expect(visibleLookFields('dream_hub', dream)).toEqual(['dreamBiome']);
@@ -50,9 +50,9 @@ describe('Play & Tune scene boundaries', () => {
     const blackHole = resolveSceneLook('title', { titleSubject: 'first_signal', titleAnimation: 'bloom' });
     expect(blackHole.titleAnimation).toBe('bloom');
     expect(fieldOptions('titleAnimation', blackHole).map(({ id }) => id)).toContain('flare');
-    const astrolabe = resolveSceneLook('title', { ...blackHole, titleSubject: 'celestial_astrolabe' });
-    expect(astrolabe.titleAnimation).toBe('original');
-    expect(fieldOptions('titleAnimation', astrolabe).map(({ id }) => id)).toEqual(['original', 'fade', 'iris']);
+    const nebulaEye = resolveSceneLook('title', { ...blackHole, titleSubject: 'glass_nebula_eye' });
+    expect(nebulaEye.titleAnimation).toBe('original');
+    expect(fieldOptions('titleAnimation', nebulaEye).map(({ id }) => id)).toEqual(['original', 'fade', 'iris']);
   });
 
   it('keeps the dialogue panel at its game default even with a legacy saved look', () => {

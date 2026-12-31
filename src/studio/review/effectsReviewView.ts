@@ -128,10 +128,9 @@ export function renderStageStripControlsHtml(params: {
   filterIntensity: number;
   refBiome: DreamBiomeId;
   autoGlide: boolean;
-  robedFigures: boolean;
   mgSampleId: string;
 }): string[] {
-  const { item, warmthPct, splitCompare, filterIntensity, refBiome, autoGlide, robedFigures, mgSampleId } = params;
+  const { item, warmthPct, splitCompare, filterIntensity, refBiome, autoGlide, mgSampleId } = params;
   const k = item.preview.kind;
   const controls: string[] = [];
 
@@ -157,8 +156,7 @@ export function renderStageStripControlsHtml(params: {
   }
   if (k === 'dream_world' || k === 'dream_shader' || k === 'dream_phenomenon' || k === 'dream_lens') {
     controls.push(
-      `<button type="button" class="er-strip-btn ${autoGlide ? 'is-active' : ''}" data-s-glide>Auto-Glide</button>`,
-      `<button type="button" class="er-strip-btn ${robedFigures ? 'is-active' : ''}" data-s-robed>Robed Figures</button>`
+      `<button type="button" class="er-strip-btn ${autoGlide ? 'is-active' : ''}" data-s-glide>Auto-Glide</button>`
     );
   }
   if (k === 'transition' || k === 'overseer_phase' || k === 'cosmic') {

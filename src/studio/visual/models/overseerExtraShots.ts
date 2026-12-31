@@ -66,20 +66,6 @@ function vernier(parent: THREE.Group, radius: number, count: number, size: numbe
   const ink = new THREE.LineBasicMaterial({ ...additive, color: 0xffcd87, opacity: .8 });
   return attach(parent, new THREE.LineSegments(vernierGeometry(radius, count, size, z), ink));
 }
-function brushedMetal() {
-  const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d')!, rand = randomSequence();
-  canvas.width = canvas.height = 1024;
-  ctx.fillStyle = '#d1c9ba'; ctx.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < 65536; i++) {
-    ctx.fillStyle = rand() < .48 ? '#32211627' : '#fff8db43';
-    ctx.fillRect(rand() * 1024, rand() * 1072 - 48, .3 + rand(), rand() ** 4 * 120);
-  }
-  const map = new THREE.CanvasTexture(canvas);
-  map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 4;
-  return (color: number, roughness: number, metalness = .68) => new THREE.MeshStandardMaterial({
-    color, roughness, metalness, map, roughnessMap: map, bumpMap: map, bumpScale: .024,
-  });
-}
 function casting(parent: THREE.Group, material: THREE.Material, count: number, inner: number, outer: number,
   depth: number, gap: number, bevel: number, angle = 0, shadows = true) {
   const parts: THREE.BufferGeometry[] = [];
@@ -107,17 +93,9 @@ function casting(parent: THREE.Group, material: THREE.Material, count: number, i
   const mesh = attach(parent, new THREE.Mesh(merged, material));
   mesh.receiveShadow = mesh.castShadow = shadows; return mesh;
 }
-function beacons(parent: THREE.Object3D, sites: THREE.Vector3[], color: number) {
-  attach(parent, new THREE.Points(new THREE.BufferGeometry().setFromPoints(sites), new THREE.ShaderMaterial({
-    ...additive, uniforms: { tint: { value: new THREE.Color(color) } },
-    vertexShader: `void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=170./max(.001,gl_Position.w);}`,
-    fragmentShader: `uniform vec3 tint; void main(){float r=length(gl_PointCoord-.5);
-      gl_FragColor=vec4(tint,exp(-125.*r*r)+.49*exp(-19.*r*r));}`,
-  })));
-}
 const brass = () => new THREE.MeshStandardMaterial({ color: 0xe9aa5c, metalness: .64, roughness: .33 });
 export const diagramOptics = { attach, additive, casting, ring, vernier, cyan };
-export { beacons, brass, brushedMetal, carrier, lights, randomSequence };
+export { carrier, randomSequence };
 function lineGeometry(vertices: number[]) {
   return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
 }
@@ -392,25 +370,6 @@ function surveyNet(net: THREE.Group, tint: { value: number }) {
   return time;
 }
 
-function clockwork(clock: THREE.Group, tint: { value: number }, time: { value: number }) {
-  const collar = attach(clock, new THREE.Group(), 0, 0, -.26), random = randomSequence();
-  casting(collar, burnished(tint), 12, 4.9, 4.945, .06, .048, .008, 0, false);
-  const marks = vernier(collar, 4.89, 240, .192, .04), grade = tintColor(marks.material.color, cyan);
-  const seeds = Array.from({ length: 216 }, () => new THREE.Vector3(random() * tau, 3.78 + random() * 1.42, random() - .5));
-  attach(clock, new THREE.Points(new THREE.BufferGeometry().setFromPoints(seeds), new THREE.ShaderMaterial({
-    ...additive, depthTest: false, uniforms: { tint, time },
-    vertexShader: `uniform float time; varying float light; void main(){
-      float a=position.x+time*(.039+.05*position.z), phase=7.*position.x+time*.63;
-      vec3 p=vec3(position.y*vec2(cos(a),sin(a)),1.6*position.z+.23*sin(phase));
-      light=.54+.38*cos(phase); gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-      gl_PointSize=(67.+119.*light)/gl_Position.w; }`,
-    fragmentShader: `uniform float tint; varying float light; void main(){
-      float r=length(gl_PointCoord-.5);
-      gl_FragColor=vec4(mix(vec3(1.,.7,.32),vec3(.54,.89,1.),tint),light*(exp(-104.*r*r)+.24*exp(-20.*r*r))); }`,
-  }))).frustumCulled = false; // Seed coordinates encode orbital elements, not world positions.
-  return (t: number) => { grade(tint.value); collar.rotation.set(.12, -.065, .061 * t); };
-}
-
 function baseline(home: THREE.Group, guide: THREE.LineBasicMaterial) {
   const arc = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-1.17, 0), new THREE.Vector3(0, 1.18), new THREE.Vector3(1.19, 0));
   const vertices = [];
@@ -425,10 +384,9 @@ function baseline(home: THREE.Group, guide: THREE.LineBasicMaterial) {
 }
 
 export function createCharts(root: THREE.Group) {
-  const clock = attach(root, new THREE.Group()), home = attach(root, new THREE.Group()), tint = { value: 0 };
+  const home = attach(root, new THREE.Group()), tint = { value: 0 };
   const net = attach(root, new THREE.Group()), pair = attach(root, new THREE.Group()), glow = lights(), bronze = brass();
-  const wire = new THREE.MeshBasicMaterial({ ...additive, color: 0xffba70, opacity: .63 });
-  const grades = [tintColor(vernier(clock, 4.52, 420, .427).material.color, cyan), tintColor(wire.color, cyan)];
+  const grades: Array<(amount: number) => void> = [];
   function star(parent: THREE.Object3D, r: number, x: number, color = 0xffefbb, halo = 0xff9239, corona = false) {
     const body = attach(parent, new THREE.Mesh(new THREE.SphereGeometry(r, 32, 20), new THREE.MeshBasicMaterial({ color })), x);
     const bloom = glow(body, r * 18, halo);
@@ -439,14 +397,7 @@ export function createCharts(root: THREE.Group) {
     }
     return body;
   }
-  for (const r of [3.99, 4.065, 4.56, 4.62]) ring(clock, r, .006, wire);
-  const hand = attach(clock, new THREE.Group()), time = surveyNet(net, tint), dial = clockwork(clock, tint, time);
-  attach(hand, new THREE.Mesh(new THREE.BoxGeometry(1.05, .016, .023), wire), 4.07);
-  star(hand, .065, 4.33);
-  clock.traverse(o => {
-    o.renderOrder = 8;
-    if (o instanceof THREE.Mesh || o instanceof THREE.Line || o instanceof THREE.Sprite) o.material.depthTest = false;
-  });
+  const time = surveyNet(net, tint);
   const orbit = new THREE.MeshBasicMaterial({ ...additive, color: 0xffc47a, opacity: .53 });
   const guide = new THREE.LineBasicMaterial({ ...additive, color: 0xffd69a, opacity: .58 });
   const ruler = baseline(home, guide);
@@ -473,10 +424,8 @@ export function createCharts(root: THREE.Group) {
   });
   return ({ shot, t, age, az, el, voiceLevel }: Frame, amount: number) => {
     tint.value = amount; time.value = t; grades.forEach(set => set(amount));
-    clock.visible = shot === 'clock'; pair.visible = shot === 'pair';
+    pair.visible = shot === 'pair';
     net.visible = shot === 'net'; home.visible = net.visible || shot === 'home';
-    dial(t); hand.rotation.z = PI / 2 - age * .43;
-    clock.rotation.set(.075 * sin(el), .12 * sin(az), -.018 * t);
     home.rotation.set(el + .12, az + .32 * sin(t * .21), .23);
     ruler.visible = !net.visible;
     ephemerides.forEach((path, i) => path.rotation.set(.98, .16 * sin(.21 * t + i), (i ? -.12 : .1) * t + i, 'ZXY'));

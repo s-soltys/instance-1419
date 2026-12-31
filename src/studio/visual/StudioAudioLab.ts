@@ -1,4 +1,4 @@
-export type SoundscapePresetId = 'zeiss_silence' | 'lydian_memory' | 'dune_wind_organ' | 'syzygy_metallic' | 'robed_vigil_choir' | 'chrono_jade_horology' | 'mirror_hall_bell_drone';
+export type SoundscapePresetId = 'zeiss_silence' | 'lydian_memory' | 'dune_wind_organ' | 'syzygy_metallic' | 'chrono_jade_horology' | 'mirror_hall_bell_drone';
 export type TactileCueId = 'aperture_unseal' | 'relativistic_flare' | 'memory_pulse' | 'prune_dissolve' | 'sibling_ping' | 'reticle_lock' | 'choir_bell_ring' | 'cryo_seal_engage';
 export interface StudioAudioLabCallbacks { getWarmthPct: () => number; onStateChange?: () => void }
 
@@ -11,7 +11,6 @@ const PRESETS: readonly PresetMeta[] = [
   { id: 'lydian_memory', label: 'Lydian Memory', hint: 'D-Lydian analog pad', cutBase: 310, cutSpan: 1450, q: 1.1, wet: 0.44 },
   { id: 'dune_wind_organ', label: 'Dune Wind Organ', hint: 'C2/G2 drone & grit wind', cutBase: 290, cutSpan: 1400, q: 1.35, wet: 0.48 },
   { id: 'syzygy_metallic', label: 'Syzygy Metallic', hint: 'FM bell-glass intervals', cutBase: 440, cutSpan: 2100, q: 1.9, wet: 0.56 },
-  { id: 'robed_vigil_choir', label: 'Robed Vigil Choir', hint: 'Twin-formant dark choir', cutBase: 380, cutSpan: 1550, q: 1.15, wet: 0.64 },
   { id: 'chrono_jade_horology', label: '⏳ Chronos Jade Horology', hint: 'Lydian fifths & reverse sand', cutBase: 540, cutSpan: 2050, q: 1.45, wet: 0.56 },
   { id: 'mirror_hall_bell_drone', label: '🪞 Mirror-Hall Glass Drone', hint: 'Sub-glass & beating silver', cutBase: 2650, cutSpan: -1250, q: 1.55, wet: 0.68 },
 ];
@@ -221,13 +220,6 @@ export class StudioAudioLab {
       m1.frequency.value = 404.6; mg1.gain.value = 48; m1.connect(mg1); mg1.connect(c1.frequency); m1.start();
       m2.frequency.value = 311.7; mg2.gain.value = 62; m2.connect(mg2); mg2.connect(c2.frequency); m2.start();
       lfo(0.13, 28, mg1.gain); this.bedSources.push(m1, m2); this.bedNodes.push(m1, mg1, m2, mg2);
-    } else if (id === 'robed_vigil_choir') {
-      const src = ctx.createGain(); src.gain.value = 0.55; this.bedNodes.push(src); osc(55, 'sine', 0.11);
-      ([110, 164.81, 246.94] as const).forEach((f, i) => { osc(f, 'sawtooth', 0.12 / (1 + i * 0.22), src, -4.5); osc(f, 'sawtooth', 0.11 / (1 + i * 0.22), src, 4.5); });
-      for (const [hz, q, lv, lfoHz, depth] of [[380, 6.2, 0.62, 0.06, 48], [880, 7.4, 0.42, 0.052, 95]] as const) {
-        const f = ctx.createBiquadFilter(), gn = ctx.createGain(); f.type = 'bandpass'; f.frequency.value = hz; f.Q.value = q; gn.gain.value = lv;
-        src.connect(f); f.connect(gn); gn.connect(bed); lfo(lfoHz, depth, f.frequency); this.bedNodes.push(f, gn);
-      }
     } else if (id === 'chrono_jade_horology') {
       const { clock, revSand } = this.ensureJadeBuffers(this.g);
       osc(73.42, 'sine', 0.12); osc(110, 'sine', 0.085); osc(164.81, 'triangle', 0.036, bed, -4); osc(220, 'sine', 0.042, bed, 4.5);

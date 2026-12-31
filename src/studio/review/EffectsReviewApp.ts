@@ -38,8 +38,7 @@ export class EffectsReviewApp {
   private warmthPct = 90;
   private filterIntensity = 0.85;
   private splitCompare = false;
-  private refBiome: DreamBiomeId = 'twilight_mist';
-  private robedFigures = true;
+  private refBiome: DreamBiomeId = 'amber_sakura_observatory';
   private autoGlide = true;
   private mgSampleId = 'parallax_depth';
   private copyToast = '';
@@ -86,7 +85,6 @@ export class EffectsReviewApp {
       filterIntensity: this.filterIntensity,
       splitCompare: this.splitCompare,
       refBiome: this.refBiome,
-      robedFigures: this.robedFigures,
       autoGlide: this.autoGlide,
       mgSampleId: this.mgSampleId,
     });
@@ -226,7 +224,6 @@ export class EffectsReviewApp {
       filterIntensity: this.filterIntensity,
       refBiome: this.refBiome,
       autoGlide: this.autoGlide,
-      robedFigures: this.robedFigures,
       mgSampleId: this.mgSampleId,
     });
     this.stageStripEl.hidden = controls.length === 0;
@@ -258,11 +255,6 @@ export class EffectsReviewApp {
     this.stageStripEl.querySelector<HTMLButtonElement>('[data-s-glide]')?.addEventListener('click', () => {
       this.autoGlide = !this.autoGlide;
       this.stageHost.setAutoGlide(this.autoGlide);
-      this.renderStageOverlay(item);
-    });
-    this.stageStripEl.querySelector<HTMLButtonElement>('[data-s-robed]')?.addEventListener('click', () => {
-      this.robedFigures = !this.robedFigures;
-      this.stageHost.setRobedFigures(this.robedFigures);
       this.renderStageOverlay(item);
     });
     this.stageStripEl.querySelector<HTMLButtonElement>('[data-s-replay]')?.addEventListener('click', () => this.stageHost.replay());

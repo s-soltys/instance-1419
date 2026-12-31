@@ -164,7 +164,6 @@ export class LiveGameRenderBridge {
     this.walk!.setFilter(cfg.dreamFilter);
     this.walk!.setAtmosphereFx(cfg.dreamAtmosphere);
     this.walk!.setPrismFold(cfg.dreamLens);
-    this.walk!.setRobedFiguresVisible(cfg.dreamRobedFigures);
     this.walk!.setWarmth(ctx.warmthPct);
     this.walk!.setActive(true);
   }

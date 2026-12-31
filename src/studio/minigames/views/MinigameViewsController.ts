@@ -66,7 +66,7 @@ export class MinigameViewsController {
   private stage3D: Minigame3DConceptStage | null = null; private canvas2D: Minigame2DConceptCanvas | null = null;
   private activeId = 'constellation_recall'; private choice: MinigameViewChoice = '0';
   private shell: MinigameLayoutShellId = 'fullbleed'; private grade: MinigameOpticalGradeId = 'zeiss';
-  private backdropMode: Minigame3DBackdropId = 'space'; private pendingGameplayMode: GameplayModeId | null = null;
+  private backdropMode: Minigame3DBackdropId = 'dome'; private pendingGameplayMode: GameplayModeId | null = null;
   private tune01 = 0.42; private tuneB01 = 0.54; private warmth01 = 0.85; private lock01 = 0; private lastTickMs = 0;
   private camPresetIdx = 0; private alchemyIdx = 0; private autoOrbitOn = false; private vectorsOn = false;
   private warmthSweepOn = false; private warmthSweepPhase = 0;
@@ -244,7 +244,7 @@ export class MinigameViewsController {
     this.choice = next;
     const entry = findMinigameViewEntry(this.activeId);
     if (next === '0') this.shell = 'fullbleed';
-    else if (next === 'a' && this.shell === 'fullbleed') this.shell = entry.choices[1].recommendedShell ?? 'split_console';
+    else if (next === 'a' && this.shell === 'fullbleed') this.shell = entry.choices[1].recommendedShell ?? 'telemetry_arc';
     this.board.close();
     this.quadCompare.close();
     this.applyActiveMode(true);
@@ -473,7 +473,7 @@ export class MinigameViewsController {
 
   private pickInstrumentChoice(id: string, c: MinigameViewChoice): void {
     const entry = findMinigameViewEntry(id);
-    this.picks[id] = { choice: c, shell: c === 'a' ? entry.choices[1].recommendedShell ?? 'split_console' : 'fullbleed' };
+    this.picks[id] = { choice: c, shell: c === 'a' ? entry.choices[1].recommendedShell ?? 'telemetry_arc' : 'fullbleed' };
     saveMinigameViewPicks(this.picks); if (id === this.activeId) this.setChoice(c); else this.applyActiveMode(false);
   }
 

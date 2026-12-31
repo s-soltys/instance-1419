@@ -1,66 +1,12 @@
 import * as THREE from 'three';
-import type { buildExtraBiome } from './dreamBiomesExtra';
-import type { DreamEnvironmentFogConfig } from './dreamWalkModels';
+import type { DreamEnvironmentFogConfig, DreamWorkshop as Workshop } from './dreamWalkModels';
 
-export type HyperBiomeId = 'chrono_jade_obelisks' | 'prismatic_shimmer_glade';
-type Workshop = Parameters<typeof buildExtraBiome>[1];
+export type HyperBiomeId = 'prismatic_shimmer_glade';
 const { PI, cos, sin } = Math, sides = [-1, 1], V = THREE.Vector3, M = THREE.Matrix4;
 const instance = 'p=(instanceMatrix*vec4(p,1.)).xyz;';
 const palette = `
   float heat=smoothstep(.28,.90,H);
-  vec3 metal=mix(vec3(.64,.86,1.),vec3(1.,.51,.094),heat);
-  vec3 jade=mix(vec3(.054,.58,.88),vec3(.008,.66,.31),heat);
   vec3 pearl=mix(vec3(.74,.83,1.),vec3(1.,.84,.61),heat);`;
-
-// Two rivers travel along opposite sides of the same fold. The aperture and
-// its shadow are projected in the dial plane, independently of camera roll.
-const sundial = `
-  vec3 c=vec3(.001,.006,.014)+jade*(.016+.24*exp(-y*6.));
-  vec2 stars=dome*142., cell=floor(stars);
-  vec2 delta=fract(stars)-.16-.68*vec2(hash(cell+7.),hash(cell-2.));
-  float dust=exp(-dot(delta,delta)*77.)*smoothstep(.77,1.,hash(cell));
-  vec3 axis=normalize(vec3(0.,.327,-1.));
-  vec2 q=vec2(d.x,dot(d,cross(vec3(1,0,0),axis)))/max(.01,dot(axis,d));
-  float r=length(q);
-  c+=pearl*dust*(1.12+3.*exp(-abs(r-.225)*23.));
-  float x=d.x+.23*(d.z+1.);
-  for(int j=0;j<2;j++){
-    float s=2.*float(j)-1.;
-    float wave=.32+.14*sin(x*5.+s*.27)+.14*x+s*(.06+.23*sin(x*3.1));
-    float flow=x*8.+s*t*.18;
-    float fold=y-wave+abs(x)*.13*(n(vec2(flow*.68,s))-.5);
-    float warp=n(vec2(flow,fold*12.))+.38*n(vec2(flow*3.,fold*42.));
-    float h=fold+.038*(warp-.68);
-    float comb=n(vec2(flow*17.+h*31.,h*3.));
-    float curtain=exp(-abs(h)*(h<0.?58.:10.))*(.21+comb*comb);
-    float strand=exp(-abs(h)*71.)*(.44+.56*sin(470.*h+warp*5.));
-    vec3 dye=j==0?metal:jade*1.63;
-    c+=dye*(.13*exp(-abs(h)*6.)+curtain*.68+1.31*strand)*(.27+warp);
-  }
-  c+=jade*exp(-abs(y-.087)*18.)*(.29+.48*n(dome*24.));
-  if(r<.91){
-    float a=bearingAngle(q), edge=abs(r-.177);
-    float minute=abs(fract(a*15.278875+t*.014+.5)-.5);
-    float hour=abs(fract(a*1.909859+t*.00175+.5)-.5);
-    float ticks=(1.-smoothstep(.042,.135,minute))*smoothstep(.151,.167,r);
-    ticks+=1.-smoothstep(.009,.027,hour);
-    ticks*=smoothstep(.126,.131,r)*(1.-smoothstep(.171,.173,r));
-    float shine=.52+.39*sin(3.*a-.4)+.13*cos(8.*a);
-    c*=.14+.86*smoothstep(.168,.181,r);
-    c+=metal*(.35*exp(-edge*16.)+.76*exp(-edge*87.))*(.55+shine);
-    vec3 alloy=metal*(.11+shine*1.51)+pearl*pow(max(0.,shine),8.);
-    c=mix(c,alloy,1.-smoothstep(.004,.006,edge));
-    float hair=min(abs(r-.188),min(abs(r-.144),abs(r-.206)));
-    c+=metal*(ticks*2.+exp(-hair*726.)+2.6*exp(-abs(r-.181)*930.));
-    vec2 g=mat2(.982,.189,-.189,.982)*q;
-    float needle=abs(g.x)-.034*max(0.,g.y+.237);
-    if(g.y<.175 && g.y>-.237){
-      c=mix(g.x<0.?alloy:vec3(.015,.021,.022),c,smoothstep(-.001,.001,needle));
-      c+=pearl*exp(-abs(needle)*796.);
-    }
-    c+=pearl*(exp(-abs(r-.029)*708.)*2.+4.*exp(-r*85.));
-    c+=metal*exp(-length(g+vec2(0.,.237))*65.)*3.;
-  }`;
 
 // The sky fragment is inserted inside main(), so expand the film lookup inline.
 const film = (path: string) => `mix(vec3(.49,.53,.85)+.31*(.52+.48*cos((${path})+vec3(0.,2.13,4.24))),
@@ -98,11 +44,10 @@ const mirage = `
   }`;
 
 export function hyperAtmosphere(biome: string, hub: boolean) {
-  const chrono = biome === 'chrono_jade_obelisks';
-  if (!chrono && biome !== 'prismatic_shimmer_glade') return;
+  if (biome !== 'prismatic_shimmer_glade') return;
   const haze = new THREE.Color();
   const fog: DreamEnvironmentFogConfig = {
-    color: chrono ? 0x417c68 : 0xe7bdd2, density: chrono ? .013 : .016, background: 0x0b1021,
+    color: 0xe7bdd2, density: .016, background: 0x0b1021,
     sunPosition: [-6,9,-9], sunColor: 0, sunIntensity: 0, hemiSky: 0, hemiGround: 0, hemiIntensity: 0,
     waterTint: new THREE.Color(), waterGlow: new THREE.Color(),
   };
@@ -110,24 +55,23 @@ export function hyperAtmosphere(biome: string, hub: boolean) {
     vec3 d=normalize(ray);
     float y=max(0.,d.y);
     vec2 dome=d.xz/(1.+y);
-    ${chrono ? sundial : mirage}
+    ${mirage}
     gl_FragColor=vec4(mix(haze,c,smoothstep(0.,.084,y)),1.);`;
   function build(w: Workshop) {
     const bases = flanks(hub,w.stairs);
-    if (chrono) obelisks(w,bases);
-    else grove(w,bases);
-    motes(w,bases,chrono);
+    grove(w,bases);
+    motes(w,bases);
     const sun = new THREE.Color(), top = new THREE.Color(), floor = new THREE.Color();
     const paints = [
-      [haze, chrono ? 0x73acbe : 0xc3caec, fog.color],
-      [sun, 0xd5edff, chrono ? 0xffe6aa : 0xffd0af],
-      [top, 0xafcafa, chrono ? 0xaaf2ce : 0xedd1ff], [floor, 0x303969, chrono ? 0x114839 : 0x66539c],
-      [w.stone.color, 0x94a6bb, chrono ? 0x507769 : 0xa78aab],
-      [w.basalt.color, 0x283953, chrono ? 0x0e302b : 0x453359],
+      [haze, 0xc3caec, fog.color],
+      [sun, 0xd5edff, 0xffd0af],
+      [top, 0xafcafa, 0xedd1ff], [floor, 0x303969, 0x66539c],
+      [w.stone.color, 0x94a6bb, 0xa78aab],
+      [w.basalt.color, 0x283953, 0x453359],
       [w.brass.color, 0xc7ebff, 0xe9a957], [w.brass.emissive, 0x0c1e39, 0x542504],
-      [w.gold.color, 0xa2e4ff, chrono ? 0xffc15d : 0xffac89],
-      [fog.waterTint, 0xc3dcff, chrono ? 0xa9e7ce : 0xf0dcff],
-      [fog.waterGlow, 0x101f40, chrono ? 0x02221d : 0x311a49],
+      [w.gold.color, 0xa2e4ff, 0xffac89],
+      [fog.waterTint, 0xc3dcff, 0xf0dcff],
+      [fog.waterGlow, 0x101f40, 0x311a49],
     ] as const;
     const tones = paints.map(([target,a,b]) => [target,new THREE.Color(a),new THREE.Color(b)]);
     return (h: number) => {
@@ -169,75 +113,6 @@ function field(w: Workshop, geo: THREE.BufferGeometry, mat: THREE.Material, pose
   poses.forEach((m,i) => mesh.setMatrixAt(i,m));
   mesh.frustumCulled = false;
   w.root.add(mesh);
-}
-
-// A second sample along the transmitted ray puts the cloudy inclusions
-// behind the cut surface. Engraving stays locked to the outer facets.
-function obelisks(w: Workshop, bases: THREE.Matrix4[]) {
-  const mineral=w.shader(`${palette}
-    vec3 N=normalize(cross(dFdx(p),dFdy(p))), V=normalize(cameraPosition-p);
-    float rim=pow(1.-clamp(dot(N,V),0.,1.),3.);
-    vec3 ray=refract(-V,N,.61), R=reflect(-V,N);
-    vec2 uv=vec2(36.*v.x,5.*v.y);
-    vec2 depth=uv+ray.xy*1.35;
-    depth.y+=.49*depth.x;
-    float cloud=n(depth*1.6)+.52*n(depth*4.3)+.19*n(depth*12.);
-    float seam=abs(cloud-.82+.13*sin(uv.y*5.));
-    float glow=exp(-seam*22.)+.13*exp(-seam*142.);
-    float side=.3+.7*abs(N.x+.42*N.z);
-    float flash=exp(-abs(R.y-.33*R.x-.17)*17.);
-    vec3 c=vec3(.001,.008,.013)+jade*(.022+.19*glow+.071*cloud*cloud)*side;
-    c+=jade*(.39*rim+.32*flash)+pearl*(.14*flash+.21*rim);
-    vec2 band=vec2(v.x*40.,v.y*4.+.39);
-    vec2 g=fract(band)-.5;
-    float id=hash(floor(band));
-    g.y*=7.4;
-    float glyph=abs(length(g)-.275);
-    if(id>.35)glyph=abs(abs(g.x)+abs(g.y)*.71-.31);
-    if(id>.68)glyph=min(glyph,abs(g.x));
-    float groove=min(abs(abs(g.y)-.54),abs(abs(g.y)-.67));
-    if(abs(g.y)<.46)groove=min(groove,glyph);
-    float rib=abs(fract(v.x*8.)-.5);
-    float vein=min(abs(rib-.456),abs(rib-.482))*6.;
-    float etch=min(groove,vein);
-    c*=smoothstep(.021,.11,etch);
-    c+=metal*(1.9*exp(-etch*27.)+.29*exp(-etch*7.))*(.8+.21*sin(p.y-t*.48));
-    gl_FragColor=vec4(mix(haze,c,exp(-dist*dist*.000105)),.92+.08*rim);`,instance,'alpha');
-  mineral.side=THREE.FrontSide;
-  mineral.depthWrite=true;
-  const shape=new THREE.LatheGeometry([[0,-.6],[2.12,.81],[1.68,15.2],[0,20.8]].map(([r,y])=>new THREE.Vector2(r,y)),8);
-  const pos=shape.attributes.position;
-  for(let i=0;i<pos.count;i++) shape.attributes.uv.setY(i,pos.getY(i)/20.8);
-  const shards: THREE.Matrix4[]=[];
-  for(const [i,m] of bases.entries()) {
-    const lean=.115*sin(i*7.3+.89);
-    shards.push(m.clone().multiply(new M().makeRotationZ(lean)));
-    for(const s of sides) {
-      const k=.31+.11*cos(i*3.4+s);
-      const sub=new M().makeRotationZ(-s*.22).scale(new V(k,k,k)).setPosition(s*2.35,0,-.48);
-      shards.push(m.clone().multiply(sub));
-    }
-  }
-  field(w,shape,mineral,shards);
-  const clock=new THREE.Group();
-  w.ring(clock,w.brass,4.08,.087);
-  w.ring(clock,w.gold,4.18,.021);
-  w.ring(clock,w.gold,3.8,.024);
-  for(let i=0;i<64;i++){
-    const a=PI*i/32, big=i%8===0;
-    w.put(clock,big?w.gold:w.brass,new THREE.BoxGeometry(big?.095:.055,big?.59:.22,.07),
-      3.91*sin(a),3.91*cos(a),0).rotation.z=-a;
-  }
-  w.ball(clock,w.gold,.18,0,4.09,0);
-  const local=new M();
-  w.repeat(w,clock,bases.length*2,(o,i,t)=>{
-    const s=i%2?1:-1;
-    o.rotation.set(PI/2+s*.49,i*.87+t*.083,s*t*.16,'YXZ');
-    o.position.set(0,5.3+.91*s,0);
-    o.scale.setScalar(i%2?.87:1.04);
-    o.matrixAutoUpdate=false;
-    o.matrix.multiplyMatrices(bases[i>>1],local.compose(o.position,o.quaternion,o.scale));
-  });
 }
 
 function glass(w: Workshop, prism: boolean) {
@@ -347,11 +222,11 @@ function grove(w: Workshop, bases: THREE.Matrix4[]) {
 }
 
 // Use the same frozen Workshop clock for the mirrored and direct passes.
-function motes(w: Workshop, bases: THREE.Matrix4[], sand: boolean) {
+function motes(w: Workshop, bases: THREE.Matrix4[]) {
   const sprite=w.shader(`${palette}
     vec2 q=2.*v-1.;
     float r=dot(q,q);
-    vec3 colour=${sand?'metal*3.6+pearl*.72':film('seed')+'*5.2+pearl*.7'};
+    vec3 colour=${film('seed')}*5.2+pearl*.7;
     float light=exp(-r*18.)+.24*exp(-r*3.8);
     gl_FragColor=vec4(colour,light*fade*exp(-dist*.019));`,`
     float id=float(gl_InstanceID);
@@ -359,17 +234,11 @@ function motes(w: Workshop, bases: THREE.Matrix4[], sand: boolean) {
     float age=fract(id*.47821+t*(.044+.016*sin(id*3.)));
     fade=smoothstep(.0,.11,age)*(1.-smoothstep(.76,1.,age));
     float a=seed+.42*sin(4.*age+seed);
-    ${sand?`
-    float lane=floor(fract(id*.71283)*9.);
-    a=lane*.69813+.062*sin(seed)+age*.9;
-    float r=3.63+.27*sin(seed*3.)+.39*cos(age*7.+lane);
-    vec3 loc=vec3(r*cos(a),age*16.,r*sin(a));`:`
     float r=2.21+2.93*fract(id*.67384);
     vec3 loc=vec3(r*cos(a),.28+age*10.+.24*sin(seed+t),r*sin(a));
-    fade*=.68+.32*cos(seed+t*1.7);`}
+    fade*=.68+.32*cos(seed+t*1.7);
     p=(instanceMatrix*vec4(loc,1.)).xyz+transpose(mat3(viewMatrix))*p*(.83+.37*cos(seed));`,
     'add','varying float seed,fade;');
   sprite.forceSinglePass=true;
-  const quad=sand?new THREE.PlaneGeometry(.126,.37):new THREE.PlaneGeometry(.37,.37);
-  field(w,quad,sprite,bases.flatMap(m=>Array(sand?780:198).fill(m)));
+  field(w,new THREE.PlaneGeometry(.37,.37),sprite,bases.flatMap(m=>Array(198).fill(m)));
 }

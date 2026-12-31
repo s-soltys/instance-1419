@@ -17,18 +17,15 @@ export interface LayoutShellTelemetry {
 const TAU = Math.PI * 2;
 
 /**
- * Wraps any live playable Instance-1419 minigame in one of 5 selectable visual & layout shells:
- * L0 Full-Bleed Zeiss · L1 Split Optical Bench · L2 Brass Ocular · L3 Darkroom Blueprint · L4 3D Gimbal Bay.
+ * Wraps any live playable Instance-1419 minigame in one of the 7 kept visual & layout shells:
+ * L0 Full-Bleed Zeiss · L2 Brass Ocular · L3 Darkroom Plate Grid · L5 Telemetry Arc ·
+ * L12 Polar Radar · L13 Synesthesia Ring · L14 Monolith Basalt Aperture.
  */
 export class MinigameLayoutShell {
   private shell: MinigameLayoutShellId = 'fullbleed';
-  private readonly drawerEl: HTMLElement;
   private readonly overlayEl: HTMLElement;
   private readonly overlayCanvas: HTMLCanvasElement;
   private readonly overlayCtx: CanvasRenderingContext2D;
-  private readonly sparkCanvas: HTMLCanvasElement;
-  private readonly sparkCtx: CanvasRenderingContext2D;
-  private readonly onPointerMoveBound: (e: PointerEvent) => void;
   private readonly onResizeBound: () => void;
 
   private telemetry: LayoutShellTelemetry = {
@@ -49,51 +46,14 @@ export class MinigameLayoutShell {
   private disposed = false;
 
   constructor(private readonly stageFrame: HTMLElement) {
-    this.drawerEl = document.createElement('aside');
-    this.drawerEl.className = 'mgs-shell-drawer';
-    this.drawerEl.innerHTML = `
-      <div class="mgs-drawer-tag" data-d-code>WAV-01 · OPTICAL BENCH</div>
-      <div class="mgs-drawer-title" data-d-title>Carina Wave Tuner</div>
-      <div class="mgs-drawer-card">
-        <h3>Live Convergence</h3>
-        <div style="display:flex;justify-content:space-between;font:11px var(--font-mono);color:#efbd7c">
-          <span data-d-pass>PASS 1 / 3</span><span data-d-pct>25%</span>
-        </div>
-        <div class="mgs-drawer-meter"><i data-d-bar style="width:25%"></i></div>
-        <canvas class="mgs-drawer-spark" width="264" height="54"></canvas>
-      </div>
-      <div class="mgs-drawer-card">
-        <h3>Physical Principle</h3>
-        <p data-d-principle></p>
-      </div>
-      <div class="mgs-drawer-card">
-        <h3>Sensor Calibration</h3>
-        <p data-d-sensor>Warmth 85% · Clarity 72%</p>
-      </div>
-    `;
-    this.sparkCanvas = this.drawerEl.querySelector<HTMLCanvasElement>('.mgs-drawer-spark')!;
-    this.sparkCtx = this.sparkCanvas.getContext('2d')!;
-
     this.overlayEl = document.createElement('div');
     this.overlayEl.className = 'mgs-shell-overlay';
     this.overlayCanvas = document.createElement('canvas');
     this.overlayEl.appendChild(this.overlayCanvas);
     this.overlayCtx = this.overlayCanvas.getContext('2d')!;
-
-    this.stageFrame.appendChild(this.drawerEl);
     this.stageFrame.appendChild(this.overlayEl);
 
-    this.onPointerMoveBound = (e: PointerEvent) => {
-      if (this.shell !== 'gimbal_3d') return;
-      const rect = this.stageFrame.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-      const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-      this.stageFrame.style.setProperty('--mgs-tilt-y', `${(nx * 5.2).toFixed(2)}deg`);
-      this.stageFrame.style.setProperty('--mgs-tilt-x', `${(-ny * 4.2).toFixed(2)}deg`);
-    };
     this.onResizeBound = () => this.resize();
-    this.stageFrame.addEventListener('pointermove', this.onPointerMoveBound);
     window.addEventListener('resize', this.onResizeBound);
 
     this.resize();
@@ -104,12 +64,7 @@ export class MinigameLayoutShell {
   setShell(shell: MinigameLayoutShellId): void {
     this.shell = shell;
     this.stageFrame.dataset.layoutShell = shell;
-    if (shell !== 'gimbal_3d') {
-      this.stageFrame.style.removeProperty('--mgs-tilt-x');
-      this.stageFrame.style.removeProperty('--mgs-tilt-y');
-    }
     this.resize();
-    // Notify active ResizeObserver / live minigame canvas of new width when entering/leaving split console
     window.dispatchEvent(new Event('resize'));
   }
 
@@ -123,24 +78,6 @@ export class MinigameLayoutShell {
 
   updateTelemetry(next: Partial<LayoutShellTelemetry>): void {
     this.telemetry = { ...this.telemetry, ...next };
-    const t = this.telemetry;
-    const codeEl = this.drawerEl.querySelector('[data-d-code]');
-    const titleEl = this.drawerEl.querySelector('[data-d-title]');
-    const passEl = this.drawerEl.querySelector('[data-d-pass]');
-    const pctEl = this.drawerEl.querySelector('[data-d-pct]');
-    const barEl = this.drawerEl.querySelector<HTMLElement>('[data-d-bar]');
-    const prinEl = this.drawerEl.querySelector('[data-d-principle]');
-    const sensEl = this.drawerEl.querySelector('[data-d-sensor]');
-    const pct = Math.round(Math.max(0, Math.min(1, t.stageProgress)) * 100);
-    if (codeEl) codeEl.textContent = `${t.code} · OPTICAL BENCH`;
-    if (titleEl) titleEl.textContent = t.title;
-    if (passEl) passEl.textContent = `PASS ${t.stageIndex} / ${t.stageCount}`;
-    if (pctEl) pctEl.textContent = `${pct}%`;
-    if (barEl) barEl.style.width = `${pct}%`;
-    if (prinEl) prinEl.textContent = t.principle || t.subtitle;
-    if (sensEl) {
-      sensEl.textContent = `Warmth H ${Math.round(t.warmth)}% · Clarity ${Math.round(t.clarity * 100)}%`;
-    }
   }
 
   resize(): void {
@@ -159,102 +96,10 @@ export class MinigameLayoutShell {
     if (!this.active) return;
     this.elapsed += dt;
 
-    if (this.shell === 'split_console') {
-      this.drawSparkline();
-    } else if (this.shell !== 'fullbleed') {
+    if (this.shell !== 'fullbleed') {
       this.drawFrameOverlay();
     }
   };
-
-  private drawSparkline(): void {
-    const c = this.sparkCtx;
-    const w = this.sparkCanvas.width;
-    const h = this.sparkCanvas.height;
-    const warm = (this.telemetry.warmth - 18) / 72;
-    const prog = Math.max(0, Math.min(1, this.telemetry.stageProgress));
-    const accent = warm > 0.38 ? '#f4bd78' : '#8ee2ff';
-    c.clearRect(0, 0, w, h);
-
-    const grp = this.telemetry.group ?? 'wave_spectrum';
-    if (grp === 'gravity_orbits') {
-      // Gravitational potential funnel + live orbital periapsis sweep
-      c.strokeStyle = 'rgba(154, 214, 248, 0.25)';
-      c.beginPath();
-      for (let x = 0; x <= w; x += 3) {
-        const u = (x / w) * 2 - 1;
-        const well = h * 0.18 + Math.exp(-u * u * 7.5) * h * 0.66;
-        if (x === 0) c.moveTo(x, well); else c.lineTo(x, well);
-      }
-      c.stroke();
-      const px = w * (0.5 + 0.38 * Math.sin(this.elapsed * 1.8));
-      const pu = (px / w) * 2 - 1;
-      const py = h * 0.18 + Math.exp(-pu * pu * 7.5) * h * 0.66;
-      c.fillStyle = accent;
-      c.beginPath(); c.arc(px, py, 4.2, 0, TAU); c.fill();
-      return;
-    }
-    if (grp === 'deep_sky_optics') {
-      // Live Photon SNR integration histogram bars
-      const bars = 24;
-      const bw = w / bars;
-      for (let i = 0; i < bars; i++) {
-        const u = i / bars;
-        const sig = Math.exp(-Math.pow((u - 0.5) * 4.2, 2)) * (0.4 + 0.55 * prog);
-        const noise = (1 - prog) * 0.25 * (0.5 + 0.5 * Math.sin(i * 7.3 + this.elapsed * 4.2));
-        const bh = Math.min(h - 4, (sig + noise) * h * 0.92);
-        c.fillStyle = Math.abs(u - 0.5) < 0.14 ? accent : 'rgba(142, 212, 250, 0.42)';
-        c.fillRect(i * bw + 1.5, h - bh, bw - 3, bh);
-      }
-      return;
-    }
-    if (grp === 'horizon_survey') {
-      // 93-BLY Horizon Antipodal Parity & Distance Rung meter
-      c.strokeStyle = 'rgba(154, 214, 248, 0.22)';
-      c.strokeRect(2, 6, w - 4, h - 12);
-      const mid = w * 0.5;
-      const gap = (1 - prog) * w * 0.22;
-      c.fillStyle = 'rgba(90, 214, 255, 0.55)';
-      c.fillRect(mid - gap - 42, 14, 42, h - 28);
-      c.fillStyle = warm > 0.38 ? 'rgba(244, 189, 120, 0.65)' : 'rgba(139, 233, 192, 0.65)';
-      c.fillRect(mid + gap, 14, 42, h - 28);
-      c.strokeStyle = '#ffffff';
-      c.beginPath(); c.moveTo(mid, 6); c.lineTo(mid, h - 6); c.stroke();
-      return;
-    }
-
-    c.strokeStyle = 'rgba(154, 214, 248, 0.14)';
-    c.lineWidth = 1;
-    c.beginPath();
-    c.moveTo(0, h * 0.5);
-    c.lineTo(w, h * 0.5);
-    c.stroke();
-
-    c.setLineDash([4, 4]);
-    c.strokeStyle = 'rgba(154, 220, 255, 0.42)';
-    c.beginPath();
-    for (let x = 0; x <= w; x += 3) {
-      const u = x / w;
-      const y = h * 0.5 + Math.sin(u * TAU * 2.5 - this.elapsed * 1.4) * (h * 0.30);
-      if (x === 0) c.moveTo(x, y);
-      else c.lineTo(x, y);
-    }
-    c.stroke();
-    c.setLineDash([]);
-
-    const jitter = (1 - prog) * 0.52;
-    c.strokeStyle = accent;
-    c.lineWidth = 1.6;
-    c.beginPath();
-    for (let x = 0; x <= w; x += 2) {
-      const u = x / w;
-      const targetY = Math.sin(u * TAU * 2.5 - this.elapsed * 1.4);
-      const err = Math.sin(u * TAU * 5.8 + this.elapsed * 3.1) * jitter;
-      const y = h * 0.5 + (targetY + err) * (h * 0.28);
-      if (x === 0) c.moveTo(x, y);
-      else c.lineTo(x, y);
-    }
-    c.stroke();
-  }
 
   private drawFrameOverlay(): void {
     const c = this.overlayCtx;
@@ -274,7 +119,6 @@ export class MinigameLayoutShell {
       const cy = h * 0.5;
       const r = Math.min(w, h) * 0.42;
 
-      // Vignetted dark telescope housing outside circular ocular
       c.save();
       c.fillStyle = 'rgba(2, 4, 9, 0.72)';
       c.beginPath();
@@ -292,7 +136,6 @@ export class MinigameLayoutShell {
       c.arc(0, 0, r * 1.075, 0, TAU);
       c.stroke();
 
-      // 180 precision vernier ocular ticks
       for (let i = 0; i < 180; i++) {
         const a = (i / 180) * TAU;
         const major = i % 15 === 0;
@@ -306,7 +149,6 @@ export class MinigameLayoutShell {
         c.stroke();
       }
 
-      // Illuminated golden perimeter pass-lock arc
       c.strokeStyle = accent;
       c.lineWidth = 3.2;
       c.lineCap = 'round';
@@ -321,7 +163,6 @@ export class MinigameLayoutShell {
       c.lineWidth = 1;
       c.strokeRect(pad, pad + 38, w - pad * 2, h - pad * 2 - 58);
 
-      // Fine Palomar astrometric coordinate ticks along all 4 edges
       const top = pad + 38;
       const bot = h - pad - 20;
       const left = pad;
@@ -352,35 +193,11 @@ export class MinigameLayoutShell {
       c.fillStyle = accent;
       c.fillText(`PLATE ${this.telemetry.code} · PALOMAR ASTROMETRIC GRID · EPOCH +41,802 YR`, left + 10, bot - 8);
       c.restore();
-    } else if (this.shell === 'gimbal_3d') {
-      const cx = w * 0.5;
-      const cy = h * 0.5;
-      const rx = w * 0.46;
-      const ry = h * 0.44;
-      c.save();
-      c.translate(cx, cy);
-      c.strokeStyle = subtle;
-      c.lineWidth = 1.1;
-      c.beginPath();
-      c.ellipse(0, 0, rx, ry, Math.sin(this.elapsed * 0.25) * 0.03, 0, TAU);
-      c.stroke();
-      c.strokeStyle = accent;
-      c.lineWidth = 1.8;
-      c.beginPath();
-      c.ellipse(0, 0, rx * 1.02, ry * 1.02, 0, -0.35, 0.35);
-      c.stroke();
-      c.beginPath();
-      c.ellipse(0, 0, rx * 1.02, ry * 1.02, 0, Math.PI - 0.35, Math.PI + 0.35);
-      c.stroke();
-      c.restore();
-    } else if (this.shell !== 'fullbleed' && this.shell !== 'split_console') {
-      const src = this.shell === 'dual_band_monitor' || this.shell === 'stereo_anaglyph'
-        ? this.stageFrame.querySelector<HTMLCanvasElement>('#minigame-mount canvas')
-        : null;
+    } else if (this.shell !== 'fullbleed') {
       drawExtendedLayoutOverlay(c, {
         shell: this.shell, w, h, elapsed: this.elapsed, warm, accent, subtle, prog,
         code: this.telemetry.code, title: this.telemetry.title, warmth: this.telemetry.warmth,
-        stageIndex: this.telemetry.stageIndex, stageCount: this.telemetry.stageCount, sourceCanvas: src,
+        stageIndex: this.telemetry.stageIndex, stageCount: this.telemetry.stageCount, sourceCanvas: null,
       });
     }
   }
@@ -388,9 +205,7 @@ export class MinigameLayoutShell {
   dispose(): void {
     this.disposed = true;
     cancelAnimationFrame(this.rafId);
-    this.stageFrame.removeEventListener('pointermove', this.onPointerMoveBound);
     window.removeEventListener('resize', this.onResizeBound);
-    this.drawerEl.remove();
     this.overlayEl.remove();
   }
 }

@@ -33,16 +33,18 @@ describe('Effects Review Studio catalog & persistence store', () => {
       expect(byGroup(g.id).length, `group ${g.id}`).toBeGreaterThan(0);
     }
 
-    expect(byGroup('title_cosmos')).toHaveLength(21); // 14 subjects + 7 alternate spectral bands
-    expect(byGroup('waking_channels')).toHaveLength(17); // 7 phases + 6 overlays + 1 orbs + 3 sibling overlays
-    expect(byGroup('sky_reticles')).toHaveLength(9);
-    expect(byGroup('dream_portraits')).toHaveLength(8);
-    expect(byGroup('dream_worlds')).toHaveLength(36);
-    expect(byGroup('dream_shaders')).toHaveLength(41);
-    expect(byGroup('dream_phenomena')).toHaveLength(23);
-    expect(byGroup('dream_lenses')).toHaveLength(15);
-    expect(byGroup('transitions_cryo')).toHaveLength(12); // 6 transitions + 6 cryo/instrument eyepieces
-    expect(byGroup('minigame_fx')).toHaveLength(62); // 24 GPU lenses + 20 shells + 12 backdrops + 6 2D plates
+    expect(byGroup('title_cosmos')).toHaveLength(9); // 4 subjects + 5 alternate spectral bands
+    expect(byGroup('waking_channels')).toHaveLength(11); // 6 phases + 2 overseer overlays + 3 sibling overlays
+    expect(byGroup('sky_reticles')).toHaveLength(1);
+    expect(byGroup('dream_portraits')).toHaveLength(3);
+    expect(byGroup('dream_worlds')).toHaveLength(17);
+    expect(byGroup('dream_shaders')).toHaveLength(19);
+    expect(byGroup('dream_phenomena')).toHaveLength(2);
+    expect(byGroup('dream_lenses')).toHaveLength(12);
+    expect(byGroup('transitions_cryo')).toHaveLength(3); // 2 transitions + 1 cryo eyepiece
+    expect(byGroup('minigame_fx')).toHaveLength(20); // 7 GPU lenses + 7 shells + 1 backdrop + 5 2D plates
+    expect(items).toHaveLength(97);
+    expect(items.some((x) => /robed|vigil/i.test(`${x.id} ${x.title} ${x.summary}`))).toBe(false);
   });
 
   it('saves, updates, toggle-clears verdicts, and computes per-group stats', () => {

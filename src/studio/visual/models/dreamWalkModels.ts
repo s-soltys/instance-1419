@@ -2,8 +2,6 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-import { buildExtraBiome, extraDreamAtmosphere } from './dreamBiomesExtra';
-import { archiveAtmosphere, buildArchive } from './dreamBiomesSurreal';
 import { cosmicAtmosphere } from './dreamBiomesCosmic';
 import { dreamlikeAtmosphere } from './dreamBiomesDreamlike';
 import { etherealAtmosphere } from './dreamBiomesEthereal';
@@ -13,47 +11,25 @@ import { scifiAtmosphere } from './dreamBiomesSciFi';
 import { monolithAtmosphere } from './dreamBiomesMonolith';
 import { arrivalAtmosphere } from './dreamBiomesArrival';
 import { hyperAtmosphere } from './dreamBiomesHyper';
-import { silhouetteAtmosphere } from './dreamBiomesSilhouettes';
-import { surrealRobedAtmosphere } from './dreamBiomesSurrealRobed';
 import { trippySciFiAtmosphere } from './dreamBiomesTrippySciFi';
-import { buildAmbientSceneRobedFigures } from './dreamRobedFigures';
 
 export type DreamBiomeId =
-  | 'eclipse_ruins'
   | 'drowned_cathedral'
-  | 'liminal_nocturne'
   | 'last_meridian'
-  | 'twilight_mist'
   | 'astral_glass'
-  | 'observatory_garden'
-  | 'hourglass_vault'
-  | 'prism_labyrinth'
-  | 'archive_nebula'
   | 'solaris_mirror_atoll'
-  | 'origami_star_cathedral'
   | 'mycelium_star_forest'
   | 'sunken_aqueduct_escher'
-  | 'stained_glass_abyss'
   | 'floating_cloud_temple'
   | 'coral_glass_reef'
-  | 'sunlit_paper_lantern_sea'
   | 'amber_sakura_observatory'
-  | 'kaleido_mirror_sanctum'
-  | 'dune_monolith_sea'
   | 'trisol_syzygy_plain'
   | 'sophon_sky_lattice'
-  | 'solaris_memory_tesseract'
   | 'brutalist_desert_cathedral'
   | 'two_d_foil_horizon'
   | 'acoustic_monolith_fog'
   | 'gargantua_tidal_pier'
-  | 'chrono_jade_obelisks'
   | 'prismatic_shimmer_glade'
-  | 'robed_vigil_procession'
-  | 'veiled_choir_amphitheater'
-  | 'mirror_hall_robed_endless'
-  | 'robed_dunes_monolith_pilgrimage'
-  | 'tesseract_gravity_cathedral'
   | 'bismuth_eclipse_sanctum';
 export type DreamLayoutMode = 'pilgrimage_kitchen' | 'pilgrimage_mirror' | 'pilgrimage_threshold' | 'open_hub';
 export type DreamLandmarkId = 'spawn' | 'kitchen' | 'mirror' | 'bedside' | 'threshold';
@@ -76,7 +52,6 @@ export interface DreamWalkRig {
   walkBounds: DreamWalkBounds; fogConfig: DreamEnvironmentFogConfig;
   getFloorElevation(x: number, z: number): number;
   setMirrorPruned(pruned: boolean): void;
-  setRobedFiguresVisible?(visible: boolean): void;
   setWarmth(warmth01: number): void;
   update(t: number, cameraPos: THREE.Vector3, reducedMotion: boolean): void;
   dispose(): void;
@@ -146,6 +121,21 @@ function octahedron(){
 }
 const shapes={group,put,batch,ring,ball,spin,wire,bevel,repeat,octahedron};
 export type DreamShapes = typeof shapes;
+export interface DreamWorkshop extends DreamShapes {
+  root: THREE.Group;
+  world: THREE.Group;
+  walkBounds: DreamWalkBounds;
+  stairs: boolean;
+  rand: () => number;
+  ticks: ((t: number) => void)[];
+  shader: (fragment: string, vertex?: string, mode?: 'solid' | 'alpha' | 'add', varyings?: string) => THREE.ShaderMaterial;
+  stone: THREE.MeshStandardMaterial;
+  brass: THREE.MeshStandardMaterial;
+  oak: THREE.MeshStandardMaterial;
+  tile: THREE.MeshStandardMaterial;
+  gold: THREE.MeshBasicMaterial;
+  basalt: THREE.MeshStandardMaterial;
+}
 function pleat(top:number,base:number,h:number,folds:number,depth:number) {
   const geo=new THREE.CylinderGeometry(top,base,h,folds*2,1,true), p=geo.attributes.position;
   for(let i=1;i<p.count;i++) if(i%(2*folds+1)%2) p.setXYZ(i,p.getX(i)*(1-depth),p.getY(i),p.getZ(i)*(1-depth));
@@ -208,30 +198,6 @@ const domeRay = `
   float y=max(0.,d.y);
   vec2 dome=d.xz/(1.+y);`;
 
-const twilightSky = `
-  ${domeRay}
-  vec3 moon=normalize(vec3(-.32,.37,-1.));
-  float r=length(d-moon);
-  vec3 silver=vec3(.62,.74,1.);
-  vec3 amber=mix(vec3(.48,.57,.97),vec3(1.,.51,.19),H);
-  vec3 c=mix(vec3(.043,.061,.14),vec3(.012,.019,.066),y);
-  c+=silver*(.49*exp(-r*5.)+.83*exp(-r*24.)+1.6*(1.-smoothstep(.049,.052,r)));
-
-  // Two depths of wind-sheared condensation. Sample towards the moon for
-  // the silver edge on each bank, then glaze the undersides with ochre.
-  vec2 q=dome*vec2(4.,8.)+vec2(.012,-.003)*t;
-  q+=vec2(.72*n(q*.92),.51*n(q*1.14+8.));
-  vec2 brush=q*vec2(4.4,8.)+vec2(.021*t,0.);
-  float wisps=.15*n(brush)+.073*n(brush*2.1)+.038*n(brush*4.3);
-  float cloud=.56*n(q)+.29*n(q*2.31)+wisps;
-  float sunward=.56*n(q+vec2(-.07,.15))+.29*n(q*2.31+vec2(-.16,.34))+wisps;
-  float edge=smoothstep(.015,.24,cloud-sunward);
-  vec3 vapour=vec3(.016,.023,.067)+silver*(edge*.19+wisps*.21+exp(-r*4.5)*.51);
-  vapour+=amber*(.04+edge*.17)*exp(-y*4.);
-  c=mix(c,vapour,smoothstep(.36,.8,cloud)*.89);
-  c+=amber*exp(-abs(y-.056)*13.)*(.12+.09*n(q*2.));
-  gl_FragColor=vec4(mix(haze,c,smoothstep(0.,.105,y)),1.);`;
-
 const astralSky = `
   ${domeRay}
   vec3 pearl=vec3(.85,.91,1.),gold=mix(vec3(.54,.71,1.),vec3(1.,.62,.26),H);
@@ -281,34 +247,27 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   let seed=1419;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const hub=layout==='open_hub', stairs=layout==='pilgrimage_threshold', ice=biome==='drowned_cathedral';
-  const night=biome==='liminal_nocturne', red=biome==='last_meridian', ruins=biome==='eclipse_ruins';
-  const mist=biome==='twilight_mist', astral=biome==='astral_glass';
+  const red=biome==='last_meridian', astral=biome==='astral_glass';
   const root=new THREE.Group(), world=group(root), ticks:((t:number)=>void)[]=[], lamps:THREE.PointLight[]=[];
   const time={value:0}, warmth={value:.9}, loss={value:0}, landmarks:DreamLandmarkPoint[]=[], echoes:DreamEchoPoint[]=[];
-  const legacyFog=night?0x29354a:ice?0x225062:red?0x6a2221:0xd08b58;
-  const archive=biome==='archive_nebula', extra=extraDreamAtmosphere(biome,hub);
+  const legacyFog=ice?0x225062:red?0x6a2221:0xd08b58;
   const dreamlike=dreamlikeAtmosphere(biome,hub) ?? etherealAtmosphere(biome,hub) ?? celestialAtmosphere(biome,hub)
     ?? mythicAtmosphere(biome,hub) ?? scifiAtmosphere(biome,hub) ?? monolithAtmosphere(biome,hub)
-    ?? arrivalAtmosphere(biome,hub) ?? hyperAtmosphere(biome,hub) ?? silhouetteAtmosphere(biome,hub) ?? surrealRobedAtmosphere(biome,hub) ?? trippySciFiAtmosphere(biome,hub);
+    ?? arrivalAtmosphere(biome,hub) ?? hyperAtmosphere(biome,hub) ?? trippySciFiAtmosphere(biome,hub);
   const themed=cosmicAtmosphere(biome,hub) ?? dreamlike;
-  const atmosphere=archive?archiveAtmosphere(hub):extra ?? themed;
-  const fogConfig:DreamEnvironmentFogConfig=atmosphere?atmosphere.fog:mist?{
-    color:0x161c32,density:.032,background:0x0d1224,
-    sunColor:0xd4ddff,sunIntensity:2.05,sunPosition:[-6,9,-10],
-    hemiSky:0xa6b8ee,hemiGround:0x28213a,hemiIntensity:1.04,
-    waterTint:new Color(0x4b5c82),waterGlow:new Color(0x0b1124),
-  }:astral?{
+  const atmosphere=themed;
+  const fogConfig:DreamEnvironmentFogConfig=atmosphere?atmosphere.fog:astral?{
     color:0x0e1120,density:.017,background:0x060812,
     sunColor:0xbbdaff,sunIntensity:2.16,sunPosition:[6,8,-11],
     hemiSky:0xa9b8ee,hemiGround:0x434362,hemiIntensity:1.04,
     waterTint:new Color(0x62739a),waterGlow:new Color(0x0a0d1c),
-  }:{color:legacyFog,density:night?.052:ice?.034:red?.019:.023,background:legacyFog,sunColor:night?0xa9bbef:ice?0xb9edff:red?0xff7851:0xffc887,
-    sunIntensity:night?1.1:ice?2.3:3.6,sunPosition:[-6,ice?14:6,-10],hemiSky:ice?0x98d6fa:night?0x8191be:0xffe6c6,
-    hemiGround:night?0x090b14:ice?0x112434:0x673e32,hemiIntensity:night?.58:1.04,
-    waterTint:new Color(night?0x253047:ice?0x66999f:red?0x9a5155:0xb3937b),waterGlow:new Color(night?0x040608:ice?0x07232b:red?0x280b09:0x251714)};
+  }:{color:legacyFog,density:ice?.034:.019,background:legacyFog,sunColor:ice?0xb9edff:0xff7851,
+    sunIntensity:ice?2.3:3.6,sunPosition:[-6,ice?14:6,-10],hemiSky:ice?0x98d6fa:0xffe6c6,
+    hemiGround:ice?0x112434:0x673e32,hemiIntensity:1.04,
+    waterTint:new Color(ice?0x66999f:0x9a5155),waterGlow:new Color(ice?0x07232b:0x280b09)};
   const {color:fog,density}=fogConfig;
-  const stone=surface('stone',ruins?0xbba48a:ice?0x506671:mist?0x49546e:astral?0x39435e:0x423842,rand);
-  const brass=surface('brass',mist?0xd89a57:0xffbf67,rand);
+  const stone=surface('stone',ice?0x506671:astral?0x39435e:0x423842,rand);
+  const brass=surface('brass',0xffbf67,rand);
   const oak=surface('oak',0xc27a40,rand), tile=surface('tile',0xc9ebe1,rand), dock=surface('dock',0x584849,rand);
   const basalt=stone.clone(); basalt.color.set(0x302831); basalt.roughness=.52;
   const basic=(color:number,power=1)=>new THREE.MeshBasicMaterial({color:new Color(color).multiplyScalar(power)});
@@ -329,20 +288,15 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
         #include <colorspace_fragment>
         }`});
   }
-  const skyMat=mist||astral||atmosphere
-    ? shader(atmosphere?.sky ?? (mist?twilightSky:astralSky),'ray=p+modelMatrix[3].xyz-cameraPosition;','solid','varying vec3 ray;')
+  const skyMat=astral||atmosphere
+    ? shader(atmosphere?.sky ?? astralSky,'ray=p+modelMatrix[3].xyz-cameraPosition;','solid','varying vec3 ray;')
     : shader(`
     vec3 d=normalize(p);float y=max(.001,d.y);vec2 q=d.xz/(y+.17)*vec2(1.7,3.1)+t*.009;
     float f=.52*n(q)+.26*n(q*2.3)+.14*n(q*5.2)+.08*n(q*12.);
     vec3 c=vec3(.006,.006,.02);float stars=smoothstep(.996,1.,hash(floor((q-t*.009)*155.)))*smoothstep(.15,.55,y);
-    ${ice?`c+=vec3(.035,.22,.26)*(.19+f*f+caustic(q*1.8)*.21)*y;`:night?`
-    c+=vec3(.2,.3,.49)*(smoothstep(.53,.85,f)*.36+.07*f)*(.25+.75*max(0.,-d.z));`:`
-    vec3 fire=${red?'vec3(1.,.092,.032)':'vec3(1.,.43,.14)'};
-    c+=stars*.68+fire*pow(1.-y,2.)*(.06+f*f*1.6+.06*sin(y*80.+f*14.));
-    ${ruins?`vec3 offset=d-normalize(vec3(.18,.345,-1.));float r=length(offset),rim=max(0.,r-.104);
-    float corona=exp(-rim*24.)*(.72+.35*n(offset.xy*26.+t*.04))+exp(-rim*130.)*1.25;
-    c+=fire*corona*.92+vec3(1.,.9,.72)*exp(-abs(r-.105)*190.)*.85;
-    c=mix(vec3(.008,.004,.009),c,smoothstep(.100,.106,r));`:''}`}
+    ${ice?`c+=vec3(.035,.22,.26)*(.19+f*f+caustic(q*1.8)*.21)*y;`:`
+    vec3 fire=vec3(1.,.092,.032);
+    c+=stars*.68+fire*pow(1.-y,2.)*(.06+f*f*1.6+.06*sin(y*80.+f*14.));`}
     c=mix(c*vec3(.56,.78,1.12),c,H);gl_FragColor=vec4(mix(haze,c,smoothstep(.0,.2,y)),1.);`,'','solid');
   skyMat.side=THREE.BackSide; skyMat.fog=false; skyMat.depthWrite=false;
   const sky=put(root,skyMat,new THREE.SphereGeometry(88,48,24)); sky.renderOrder=-10;
@@ -935,7 +889,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
       const z=start+(i+.5)*depth, x=hub?0:curveFn(z), course=group(path,x,0,z);
       const slope=hub?0:(curveFn(z+depth/2)-curveFn(z-depth/2))/depth;
       course.matrix.makeShear(0,0,0,0,slope,0).setPosition(x,0,z); course.matrixAutoUpdate=false;
-      bevel(course,night?dock:stone,width,.38,depth-.017,0,hub?-.076:-.07,0);
+      bevel(course,stone,width,.38,depth-.017,0,hub?-.076:-.07,0);
       for(const s of sides){
         const edge=s*(width/2-.23);
         bevel(course,brass,.036,.023,depth,edge,.12,0);
@@ -953,124 +907,6 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     for(const s of sides) ring(orb,brass,.28+s*.038,.009).rotation.x=s*.69;
     batch(orb); ticks.push(t=>{orb.rotation.y=t*.66+i;orb.position.y=position.y+.09*sin(t+i);});
   });
-  function sanctuary() {
-    const veil=shader(`
-      float u=v.x,hem=1.-v.y;
-      float folds=sin(39.*u+hem*2.+t*.32+.42*sin(u*22.-t*.23));
-      vec2 grain=vec2(u*19.,v.y*2.+.53*folds);
-      float frost=.59*n(grain)+.28*n(grain*3.)+.13*n(grain*9.);
-      float goldThread=exp(-abs(v.y-.047)*122.)+.64*exp(-abs(v.y-.073)*162.);
-      float selvedge=exp(-v.y*54.)+exp(-hem*71.);
-      vec3 moonlight=vec3(.39,.55,.91)*(.59+.34*folds+.67*frost);
-      vec3 ochre=mix(vec3(.64,.77,1.),vec3(1.,.51,.17),H);
-      vec3 c=mix(moonlight,ochre,hem*hem*(.13+.42*frost));
-      c+=ochre*goldThread*.89+vec3(.74,.82,1.)*selvedge;
-      float a=.12+.21*frost+.068*folds+.16*selvedge+.23*goldThread;
-      gl_FragColor=vec4(c,a*exp(-dist*dist*.00075));`,
-      `float span=sin(v.x*3.141593),drop=1.-v.y;
-       float wind=t*.31+.31*p.x+.17*p.z;
-       float fold=sin(v.x*39.+drop*2.+wind);
-       p.y-=span*(1.17+.38*drop+.21*sin(wind+v.x*6.));
-       p+=normal*span*(.16*fold+.62*sin(wind+drop*2.7)+.21*drop*sin(v.x*15.-wind));`,'alpha');
-    veil.forceSinglePass=true;
-
-    // The span is built in bay coordinates before batching. Local UVs keep
-    // both ends pinned to their brass collars, including along the bend.
-    function span(g:THREE.Group,from:THREE.Vector3,to:THREE.Vector3,depth:number) {
-      const cloth=new THREE.PlaneGeometry(1,1,48,12);
-      const {position,uv}=cloth.attributes;
-      for(let j=0;j<position.count;j++){
-        const u=uv.getX(j), v=uv.getY(j);
-        position.setXYZ(j,from.x+u*(to.x-from.x),from.y+u*(to.y-from.y)-depth*(1-v),from.z+u*(to.z-from.z));
-      }
-      cloth.computeVertexNormals();
-      put(g,veil,cloth);
-    }
-
-    const lanterns:THREE.Matrix4[]=[];
-    function suspend(anchor:THREE.Vector3,size:number) {
-      lanterns.push(new THREE.Matrix4().makeScale(size,size,size).setPosition(anchor));
-    }
-    for(const a of bearings) {
-      const aisle=group(world,0,0,0,a);
-      const last:THREE.Vector3[]=[];
-      for(let i=0;i<(hub?4:8);i++) {
-        const z=hub?10+i*6.2:-7+i*8;
-        const height=8.6+1.06*cos(i*1.6)+.45*sin(a+i);
-        const width=stairs && abs(z-16)<6?10.4:6.74+.44*cos(i*1.2);
-        for(const [j,s] of sides.entries()) {
-          const x=s*width+(hub?0:curveFn(z)), h=height+s*.31*sin(i);
-          pier(aisle,x,z,h,.365);
-          spin(aisle,brass,x,h,z,[[.54,-.055],[.54,.079],[.37,.1],[.31,.27],[.11,.36],[.053,.88],[0,1.14]],16);
-          for(const y of [.44,1.1,h-2.27,h-.51]) {
-            put(aisle,brass,new THREE.CylinderGeometry(.397,.397,.088,20),x,y,z);
-          }
-          ring(aisle,gold,.34,.012,x,h+.13,z).rotation.x=PI/2;
-          const pin=new V(x,h-.46,z);
-          if(i)span(aisle,last[j],pin,1.81);
-          if(j && i%3===0)span(aisle,last[0],pin,1.08);
-          last[j]=pin;
-          if((i+j)%2===0) {
-            const anchor=new V(x-s*1.32,1.62+1.85*rand(),z+.38).applyAxisAngle(new V(0,1,0),a);
-            suspend(anchor,.79+rand()*.41);
-          }
-        }
-      }
-    }
-
-    // Keep the approach clear. Stagger the lights on either shoulder of the
-    // actual view axis so the same arrangement works for the side shrines.
-    let mirrorStart=-1;
-    for(const mark of landmarks) {
-      if(mark.id==='spawn')continue;
-      if(mark.id==='mirror')mirrorStart=lanterns.length;
-      const forward=mark.position.clone().sub(mark.lookAt).setY(0).normalize();
-      const side=new V(forward.z,0,-forward.x);
-      for(const s of sides)for(let i=0;i<3;i++){
-        const anchor=mark.lookAt.clone()
-          .addScaledVector(side,s*(1.91+i*.49+.22*rand()))
-          .addScaledVector(forward,1.21-i*1.25+.41*rand());
-        anchor.y=(mark.id==='threshold'?3.76:1.55)+i*1.16+.79*rand()+s*.28;
-        suspend(anchor,.68+rand()*.58);
-      }
-    }
-    const drift=`
-      float id=float(gl_InstanceID);
-      float phase=id*2.39996;
-      vec3 centre=instanceMatrix[3].xyz;
-      centre.y+=.16*sin(t*.47+phase);
-      centre.xz+=.075*vec2(cos(t*.31+phase),sin(t*.29+phase));
-      float size=instanceMatrix[0].x;
-      float glimmer=.92+.08*sin(t*1.15+phase);
-      glow=glimmer*exp(-.00086*dot(centre-cameraPosition,centre-cameraPosition));
-      ${mirrorStart<0?'':`if(gl_InstanceID>=${mirrorStart} && gl_InstanceID<${mirrorStart+6})glow*=1.-loss;`}`;
-    const illumination='varying float glow;';
-    const amber=shader(`
-      float rib=smoothstep(.86,.99,cos(v.x*50.2655));
-      float pane=smoothstep(.246,.26,v.y)*(1.-smoothstep(.583,.598,v.y));
-      float heart=exp(-abs(v.y-.417)*8.);
-      vec3 c=mix(vec3(.43,.64,1.),vec3(1.,.41,.066),H);
-      vec3 gilt=c*(.29+.51*abs(sin(v.x*6.283)));
-      c=mix(gilt,c*(1.54+heart*3.4)+vec3(.6,.58,.32)*heart,pane*(1.-rib*.84));
-      gl_FragColor=vec4(c,glow);`,
-      drift+'p=centre+position*size;','alpha',illumination);
-    amber.side=THREE.FrontSide;
-    const aura=shader(`
-      float d=length(v-.5)*2.;
-      vec3 c=mix(vec3(.39,.59,1.),vec3(1.,.34,.067),H);
-      gl_FragColor=vec4(c,glow*(exp(-d*6.)+.17*pow(max(0.,1.-d),3.)));`,
-      drift+'p=centre+transpose(mat3(viewMatrix))*position*size;','add',illumination);
-    aura.side=THREE.FrontSide;
-    const silhouette=[[0,-.55],[.044,-.39],[.178,-.32],[.16,-.28],[.205,-.17],[.225,0],[.205,.17],
-      [.16,.28],[.195,.31],[.091,.39],[.035,.49],[.027,.54],[0,.58]];
-    const fluted=new THREE.LatheGeometry(silhouette.map(([x,y])=>new THREE.Vector2(x,y)),24);
-    for(const [geo,material] of [[fluted,amber],[new THREE.PlaneGeometry(3.9,3.9),aura]] as const) {
-      const lights=new THREE.InstancedMesh(geo,material,lanterns.length);
-      lanterns.forEach((matrix,index)=>lights.setMatrixAt(index,matrix));
-      lights.frustumCulled=false;
-      root.add(lights);
-    }
-  }
   function astrolabe() {
     // Each annulus carries the complete engraved scale. A derivative-wide
     // footprint keeps the thin edges legible as the viewer moves underneath.
@@ -1195,23 +1031,14 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   // Repeat bays around the arms, keeping the crossings and the shrine sightlines clear.
   const beams=shader(`float stripe=n(vec2(v.x*41.+v.y*.61,t*.24));
     gl_FragColor=vec4(.25,.74,1.,sin(v.x*3.14159)*sin(v.y*3.14159)*stripe*.32*exp(-dist*.029));`);
-  const sodium=shader(`float flicker=.71+.29*n(vec2(t*6.,floor(p.z)));
-    gl_FragColor=vec4(1.,.51,.13,pow(sin(v.y*1.57),2.)*flicker*.18*exp(-dist*.056));`);
-  const falls:number[][]=[];
   const workshop={...shapes,root,world,walkBounds,stairs,rand,ticks,shader,stone,brass,oak,tile,gold,basalt};
-  const tintExtra=archive?buildArchive(workshop):extra?buildExtraBiome(extra.garden,workshop,extra.prism):themed?.build(workshop);
-  if(mist) sanctuary();
-  else if(astral) archipelago();
+  const tintExtra=themed?.build(workshop);
+  if(astral) archipelago();
   else if(!atmosphere) for(const a of bearings) for(let i=0;i<(hub?3:10);i++) for(const s of sides) {
-    const z=hub?11+i*7:i*6-7, x=s*(night?3.9:ice?8:9.6)+(!hub&&night?curveFn(z):0);
+    const z=hub?11+i*7:i*6-7, x=s*(ice?8:9.6);
     const bay=group(world,0,0,0,a);
-    if(ruins) {
-      const h=10+3*sin(i*1.7+s); pier(bay,x,z,h,.85);
-      bevel(bay,stone,2.52,1,4.7,x,h,z,.16).rotation.x=.12*s; bevel(bay,brass,2.58,.1,4.3,x,h-.51,z);
-      const fall=new V(x,0,z+2.6).applyAxisAngle(new V(0,1,0),a); falls.push([fall.x,fall.z]);
-    }
-    if(ruins||red) {
-      const shard=group(bay,x*(red?1:1.55),0,z+1.6); shard.rotation.z=s*(red?.52:.16)*sin(i*7+s);
+    if(red) {
+      const shard=group(bay,x,0,z+1.6); shard.rotation.z=s*.52*sin(i*7+s);
       const h=5+rand()*12; put(shard,basalt,new THREE.CylinderGeometry(.96,1.34,3,5),0,.41,0);
       put(shard,stone,new THREE.CylinderGeometry(.38,1,h,5),0,h/2+2.57,0);
       put(shard,vein,new THREE.CylinderGeometry(1,1,.085,5),0,2.54,0);
@@ -1224,26 +1051,7 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
       }
       put(bay,vein,new THREE.CylinderGeometry(.044,.045,7.3,6),x-s*.98,3.8,z);
       put(bay,beams,new THREE.PlaneGeometry(6,23),s*4,8,z+1).rotation.z=s*.48;
-    } else {
-      const piling=group(bay,x,0,z); piling.rotation.z=s*(.045+rand()*.125);
-      put(piling,dock,new THREE.CylinderGeometry(.19,.28,2.35,8),0,.58,0); ring(piling,brass,.217,.04,0,1.45,0).rotation.x=PI/2;
-      if((i+(s>0?1:0))%2===0) {
-        spin(piling,basalt,0,1.5,0,[[.184,0],[.1,.37],[.052,2.46],[.25,2.54],[.25,2.6]],10);
-        put(piling,clear,new THREE.CylinderGeometry(.24,.17,.55,6),0,4.36,0);
-        put(piling,gold,new THREE.CylinderGeometry(.145,.104,.52,6),0,4.36,0); put(piling,basalt,new THREE.ConeGeometry(.38,.31,6),0,4.78,0);
-        for(const k of sides) bevel(piling,basalt,.033,.59,.05,k*.18,4.35,.105);
-        put(piling,sodium,new THREE.ConeGeometry(2.28,4.3,28,1,true),0,2.14,0);
-        put(piling,halo,new THREE.PlaneGeometry(5,5),0,4.35,.25); put(bay,halo,new THREE.PlaneGeometry(6,6),x,.04,z).rotation.x=-PI/2;
-      }
-      const frame=group(root,0,0,0,a), pane=group(frame,s*(9+rand()*5),2+rand()*5,z,rand()-.5);
-      for(const k of [-1,0,1]){bevel(pane,dock,.1,3,.14,k,0,0);bevel(pane,dock,2.1,.1,.14,0,1.45*k,0);}
-      batch(pane);ticks.push(t=>{pane.rotation.z=.14*sin(i+t*.24);pane.position.y=3+2*sin(t*.26+z+s);});
-      put(bay,basalt,new THREE.CylinderGeometry(1.63,2.62,13+rand()*31,6),s*(17+rand()*11),6,z).rotation.z=rand()*.28;
     }
-  }
-  if(ruins) {
-    const sand=particles(root,6500,1,12,-2.61,'vec3(1.,.58,.16)'), p=sand.geometry.attributes.position;
-    for(let i=0;i<p.count;i++){const [x,z]=falls[i%falls.length];p.setXYZ(i,x+p.getX(i)*1.62,p.getY(i),z+p.getZ(i));}
   }
   if(ice||red) {
     const vista=group(root,0,ice?5.8:10,hub?-40:-18);
@@ -1267,27 +1075,18 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
       }
     }
   }
-  if(mist||astral||extra?.prism) motes(mist?'dew':'stars');
-  else if(!atmosphere) particles(root,night?11500:3100,hub?59:71,night?11:16,night?-8:red?.88:.14,night?'vec3(.43,.64,.89)':red?'vec3(1.9,.35,.08)':'vec3(.62,.67,.64)',night).position.z=hub?0:18;
+  if(astral) motes('stars');
+  else if(!atmosphere) particles(root,3100,hub?59:71,16,red?.88:.14,red?'vec3(1.9,.35,.08)':'vec3(.62,.67,.64)',false).position.z=hub?0:18;
   if(!hub && lampCentres.length)motes('dust');
   const moving:THREE.Object3D[]=[];
   world.traverse(o=>{if(o instanceof THREE.Points || o instanceof THREE.Light) moving.push(o);});
   for(const o of moving) root.attach(o);
   batch(world);
-  const ambientFigures = buildAmbientSceneRobedFigures(
-    layout,
-    biome === 'robed_vigil_procession'
-      || biome === 'veiled_choir_amphitheater'
-      || biome === 'mirror_hall_robed_endless'
-      || biome === 'robed_dunes_monolith_pilgrimage'
-  );
-  root.add(ambientFigures.root);
   let pruned=false, lastTime=0;
   function setWarmth(warmth01:number){
     const h=warmth.value=THREE.MathUtils.clamp(warmth01,0,1);
     tintExtra?.(h);
-    ambientFigures.setWarmth(h);
-    const chill=mist||astral?Math.max(0,.9-h):1-h;
+    const chill=astral?Math.max(0,.9-h):1-h;
     if(dreamlike) haze.value.copy(dreamlike.haze);
     else haze.value.setHex(fog).lerp(new Color(0x243b59),.78*chill);
     fogConfig.color=haze.value.getHex(); fogConfig.density=density*(1.45-.5*h);
@@ -1302,13 +1101,9 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
     loss.value=reducedMotion?Number(pruned):THREE.MathUtils.clamp(loss.value+(pruned?1:-1)*dt*.76,0,1);
     sky.position.copy(cameraPos); if(!reducedMotion) time.value+=dt;
     for(const tick of ticks)tick(time.value);
-    ambientFigures.setPruneProgress(loss.value);
-    ambientFigures.update(time.value, cameraPos, reducedMotion);
   }
   function dispose() {
-    root.remove(ambientFigures.root);
-    ambientFigures.dispose();
-    const materials=new Set<Mat>([stone,basalt,brass,oak,dock,tile,vein,gold,dark,clear,shade,drape,halo,beams,sodium]);
+    const materials=new Set<Mat>([stone,basalt,brass,oak,dock,tile,vein,gold,dark,clear,shade,drape,halo,beams]);
     root.traverse(o=>{
       if(o instanceof THREE.Mesh||o instanceof THREE.Points){o.geometry.dispose(); materials.add(o.material);}
       if(o instanceof THREE.InstancedMesh)o.dispose();
@@ -1330,7 +1125,6 @@ export function buildDreamWalkEnvironment(layout: DreamLayoutMode, biome: DreamB
   return {
     root,landmarks,echoes,walkBounds,fogConfig,getFloorElevation,
     setMirrorPruned(value){pruned=value;},
-    setRobedFiguresVisible(visible){ambientFigures.setVisible(visible);},
     setWarmth,update,dispose,
   };
 }

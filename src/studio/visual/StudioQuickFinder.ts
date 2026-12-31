@@ -115,7 +115,7 @@ export class StudioQuickFinder {
     this.el = document.createElement('div');
     this.el.className = 'vs-qf-bg'; this.el.hidden = true;
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-label', 'Studio Quick Explorer');
-    this.el.innerHTML = `<div class="vs-qf-box"><div class="vs-qf-top"><span class="vs-qf-icon">⌘K</span><input class="vs-qf-input" type="search" spellcheck="false" autocomplete="off" placeholder="Jump anywhere… robed, dune, mirror, escher, jade, eclipse, vortex, choir, 0xa"><span class="vs-qf-count" data-count></span><button type="button" class="vs-qf-x" data-close>ESC</button></div><div class="vs-qf-cats" data-cats></div><div class="vs-qf-list" data-list></div><div class="vs-qf-foot"><span>↑↓ navigate · ↵ jump · esc close · ⌘K toggle</span><span>${this.items.length} indexed studio items</span></div></div>`;
+    this.el.innerHTML = `<div class="vs-qf-box"><div class="vs-qf-top"><span class="vs-qf-icon">⌘K</span><input class="vs-qf-input" type="search" spellcheck="false" autocomplete="off" placeholder="Jump anywhere… sakura, dune, syzygy, escher, aurora, eclipse, monolith, 0xa"><span class="vs-qf-count" data-count></span><button type="button" class="vs-qf-x" data-close>ESC</button></div><div class="vs-qf-cats" data-cats></div><div class="vs-qf-list" data-list></div><div class="vs-qf-foot"><span>↑↓ navigate · ↵ jump · esc close · ⌘K toggle</span><span>${this.items.length} indexed studio items</span></div></div>`;
     this.input = this.el.querySelector('.vs-qf-input')!;
     this.countEl = this.el.querySelector('[data-count]')!;
     this.catsEl = this.el.querySelector('[data-cats]')!;
@@ -194,7 +194,7 @@ export class StudioQuickFinder {
     const total = scored.length;
     this.countEl.textContent = total > MAX_RESULTS ? `${MAX_RESULTS} of ${total}` : `${total} match${total === 1 ? '' : 'es'}`;
     if (!this.visible.length) {
-      this.listEl.innerHTML = `<div class="vs-qf-empty">No experiments match "${esc(this.input.value.trim())}" — try <b>robed</b>, <b>dune</b>, <b>mirror</b>, <b>escher</b>, <b>jade</b>, <b>eclipse</b>, <b>0xa</b>.</div>`;
+      this.listEl.innerHTML = `<div class="vs-qf-empty">No experiments match "${esc(this.input.value.trim())}" — try <b>sakura</b>, <b>dune</b>, <b>syzygy</b>, <b>escher</b>, <b>aurora</b>, <b>eclipse</b>, <b>0xa</b>.</div>`;
       return;
     }
     this.listEl.innerHTML = this.visible.map((it, i) => {

@@ -2,7 +2,6 @@ import { EERIE_EXTRA_FILTERS_GLSL } from './eerieFiltersExtra';
 import { EERIE_ARTISAN_FILTERS_GLSL } from './eerieFiltersArtisan';
 import { EERIE_SURREAL_FILTERS_GLSL } from './eerieFiltersSurreal';
 import { EERIE_SCIFI_FILTERS_GLSL } from './eerieFiltersSciFi';
-import { EERIE_CHIAROSCURO_FILTERS_GLSL } from './eerieFiltersChiaroscuro';
 import { EERIE_TRIPPY_FILTERS_GLSL } from './eerieFiltersTrippy';
 
 /** Linear Dream Walk passes. Only the final display blit applies the renderer's output transform. */
@@ -298,43 +297,10 @@ vec3 bloom(float radius, out vec3 soft) {
   return sum * 0.125;
 }
 
-// 0 Filmic Clean and 1 Nocturne Halation
-vec3 filmic(vec3 src, bool night) {
-  vec2 shift = (vUv - 0.5) * periphery * px * (night ? 3.2 : 1.6);
-  vec3 col = vec3(scene(vUv + shift).r, src.g, scene(vUv - shift).b);
-  if (!night) return col;
-  float streak = 0.0;
-  for (int i = 1; i <= 8; i++) {
-    float x = float(i) / 8.0;
-    vec2 d = vec2(x * x * 0.062, 0.0);
-    streak += (max(luma(scene(vUv + d)) - 0.64, 0.0) + max(luma(scene(vUv - d)) - 0.64, 0.0)) * (1.1 - x);
-  }
-  float shade = 1.0 - smoothstep(0.03, 0.69, luma(src));
-  float mist = smoothstep(4.0, 36.0, depthAt(vUv));
-  col *= mix(vec3(1), vec3(0.57, 0.73, 1.08) + mist * vec3(0.05, 0.13, 0.21), shade);
-  return col + streak * vec3(0.033, 0.016, 0.007);
-}
-
-// 2 Oneiric Mikoshi. A gold tide crosses solid surfaces through a nearer violet veil.
-vec3 mikoshi(vec3 src, Surface s, vec3 soft) {
-  float cloud = fbm(s.field * 0.145 + vec2(0.0, uTime * 0.041));
-  float wave = dot(s.worldPos, vec3(0.19, 0.43, -0.34)) + 5.6 * cloud - 0.83 * uTime;
-  float crest = smoothstep(-0.45, 1.0, cos(wave)) * (1.0 - smoothstep(29.0, 53.0, s.viewDist));
-  // Integrate a sinusoidal density along the visible part of the near veil.
-  vec3 axis = vec3(0.16, 0.48, 0.09);
-  float span = 0.5 * dot(s.front - uCameraPos, axis);
-  float phase = dot(uCameraPos, axis) + span + 8.5 * s.vapor + 0.47 * uTime;
-  float swell = smoothstep(-0.12, 0.98, sin(phase) * (abs(span) < 0.001 ? 1.0 : sin(span) / span));
-  float mist = smoothstep(9.0, 37.0, s.viewDist + 9.0 * (cloud - 0.5));
-  vec3 fogged = mix(src, soft, mist * (0.32 + 0.41 * s.solid));
-  float y = luma(fogged), light = smoothstep(0.09, 0.75, y);
-  vec3 violet = vec3(0.38, 0.15, 0.93), gold = mix(vec3(0.95, 0.69, 0.87), vec3(1.0, 0.55, 0.22), uWarmth);
-  vec3 col = mix(y * vec3(0.46, 0.23, 0.85), fogged * vec3(1.21, 0.76, 0.86), 0.48 + 0.52 * light);
-  col *= 1.0 - mist * (0.57 - 0.43 * light);
-  col += gold * light * 0.22 + violet * (0.015 + 0.18 * cloud * cloud) * mist;
-  col += mix(violet, gold, smoothstep(0.37, 0.89, cloud)) * swell * swell * smoothstep(1.0, 15.0, s.viewDist) * 0.15;
-  float tide = (0.034 + 0.20 * cloud * cloud + 0.23 * y) * crest * (0.45 + 0.55 * s.solid);
-  return col + mix(violet, gold, crest) * (tide + s.rim * (0.024 + 0.13 * swell));
+// 0 Neutral clean pass-through (unfiltered Dream Worlds / Phenomena / Lenses / Split Before)
+vec3 filmic(vec3 src) {
+  vec2 shift = (vUv - 0.5) * periphery * px * 1.6;
+  return vec3(scene(vUv + shift).r, src.g, scene(vUv - shift).b);
 }
 
 // 3 Impasto Reverie. Four overlapping 3x3 sectors share the center pigment.
@@ -375,42 +341,6 @@ vec3 impasto(vec3 src, Surface s) {
   vec3 paint = mix(pigment, y * glaze, 0.48) * (1.0 + 0.057 * linen + 0.07 * flow.y);
   paint *= 1.0 - vec3(0.23, 0.43, 0.54) * ridge;
   return paint + vec3(0.24, 0.12, 0.033) * ridge * smoothstep(-0.02, 0.09, dFdy(y) - dFdx(y) + 0.024 * flow.x);
-}
-
-// 4 Opaline Mirage. Refract the view through curved glass, then catch the light
-// in a film whose thickness follows the surface, even as the camera moves.
-vec3 opaline(Surface s, vec3 halo) {
-  vec3 n = cross(dFdx(s.worldPos), dFdy(s.worldPos));
-  vec3 ray = (s.worldPos - uCameraPos) / max(s.viewDist, 1e-5);
-  float invLength = inversesqrt(max(dot(n, n), 1e-24));
-  float grazing = 1.0 - clamp(abs(dot(ray, n)) * invLength, 0.0, 1.0);
-  float fresnel = grazing * grazing * s.solid * (1.0 - smoothstep(0.04, 0.55, s.rim));
-  float farField = smoothstep(2.0, 23.0, s.viewDist);
-  vec2 lens = (ray.xy + ray.z * vec2(-0.54, 0.27)) * 3.7 + vec2(0.046, -0.07) * uTime;
-  vec2 flow = curl(lens + s.vapor) + 0.68 * sin(lens.yx * 3.1 + 4.0 * s.vapor);
-  vec2 bend = flow * (0.5 + 4.5 * farField + 1.4 * periphery) * strength;
-  vec2 uv = vUv + px * bend;
-  vec2 bow = px * vec2(-bend.y, bend.x) * 0.28;
-  vec3 glass = scene(uv + bow) * vec3(0.68, 0.18, 0.06) + scene(uv) * vec3(0.26, 0.64, 0.26)
-             + scene(uv - bow) * vec3(0.06, 0.18, 0.68);
-  // Only the reflector sits at sea level. Follow its actual wave crests under the curved glass.
-  if (abs(s.worldPos.y) < 0.015 && n.y * invLength > 0.85) {
-    vec3 wave = waterWaves(s.worldPos.xz, uTime * 0.34);
-    float crest = smoothstep(0.54, 0.89, dot(wave.yz, vec2(0.68, 0.32))) * (1.0 - 0.94 * farField);
-    float glint = smoothstep(0.012, 0.22, luma(glass)) + 0.42 * luma(halo);
-    vec3 film = nacre(wave.x + 0.68 * wave.y + 0.37 * wave.z) * vec3(1.13, 1.31, 1.28);
-    vec3 pearl = mix(vec3(0.84, 0.95, 1.0), film * film, 0.63);
-    return glass + vec3(0.10, 0.14, 0.16) * glint + pearl * crest * (0.075 + 0.56 * glint) * (0.36 + fresnel);
-  }
-  float ripple = fbm(s.field * vec2(0.28, 0.51) + uTime * vec2(-0.036, 0.08));
-  float phase = s.vapor * 1.23 + ripple * (0.13 + 0.52 * s.solid) + 1.17 * fresnel + uTime * 0.047;
-  vec3 film = nacre(phase) * vec3(1.19, 1.31, 1.24);
-  vec3 pearl = film * film * mix(vec3(1), film, 0.48);
-  float caustic = smoothstep(-0.24, 1.0, cos(10.0 * ripple + 5.0 * s.vapor - uTime * 0.27));
-  float light = smoothstep(0.024, 0.44, luma(glass));
-  float sheen = (0.025 + 0.09 * ripple + 0.14 * caustic * caustic) * fresnel + 0.042 * s.rim;
-  sheen += (0.006 + 0.14 * light) * (0.42 + 0.93 * caustic) * farField + 0.36 * luma(halo);
-  return glass * mix(vec3(1), pearl, 0.22 + 0.49 * farField) + pearl * sheen;
 }
 
 // 5 Lucid Palimpsest. The two exposures turn about a common optical center.
@@ -481,7 +411,6 @@ ${EERIE_EXTRA_FILTERS_GLSL}
 ${EERIE_ARTISAN_FILTERS_GLSL}
 ${EERIE_SURREAL_FILTERS_GLSL}
 ${EERIE_SCIFI_FILTERS_GLSL}
-${EERIE_CHIAROSCURO_FILTERS_GLSL}
 ${EERIE_TRIPPY_FILTERS_GLSL}
 
 // The HDR history's first seven alpha texels store camera back, eye and a
@@ -523,53 +452,33 @@ void main() {
   int mode = int(floor(uFilterMode + 0.5));
   strength = clamp(uIntensity, 0.0, 1.0);
   vec3 src = scene(vUv), soft, col, worldPos;
-  float radius = mode == 1 || mode == 4 ? 0.019 : (mode == 2 ? 0.0065 : 0.012);
+  float radius = 0.012;
   vec3 halo = bloom(radius * uResolution.y, soft);
   float hold = 0.0;
   Surface s;
   bool hasSurface = false;
   if (mode < 2) {
-    col = filmic(src, mode == 1);
+    col = filmic(src);
   } else {
     s = surface(mode);
     hasSurface = true;
     worldPos = s.worldPos;
     strength *= 1.0 - 0.28 * uApproach * (1.0 - periphery) * (1.0 - smoothstep(2.0, 6.0, s.viewDist));
-    if (mode == 2) { col = mikoshi(src, s, soft); hold = 0.83; }
-    else if (mode == 3) { col = impasto(src, s); hold = 0.72; }
-    else if (mode == 4) { col = opaline(s, halo); hold = 0.77; }
+    if (mode == 3) { col = impasto(src, s); hold = 0.72; }
     else if (mode == 5) { col = palimpsest(src, s, halo); hold = 0.84; }
     else if (mode == 6) { col = phosphene(src, s); hold = 0.76; }
     else if (mode == 7) { col = shimmer(src, s, halo); hold = 0.82; }
-    else if (mode == 8) { col = cyanotype(src, s, halo); hold = 0.74; }
     else if (mode == 9) { col = stargate(src, s, halo); hold = 0.89; }
     else if (mode == 10) { col = solarium(src, s, halo); hold = 0.80; }
     else if (mode == 11) { col = sumie(src, s, halo); hold = 0.76; }
-    else if (mode == 12) { col = stainedGlass(src, s, halo); hold = 0.78; }
     else if (mode == 13) { col = aerochrome(src, s, halo); hold = 0.82; }
-    else if (mode == 14) { col = risograph(src, s, halo); hold = 0.72; }
-    else if (mode == 15) { col = liquidMercury(src, s, halo); hold = 0.84; }
-    else if (mode == 16) { col = ukiyoeWoodblock(src, s, halo); hold = 0.70; }
-    else if (mode == 17) { col = klimtMosaic(src, s, halo); hold = 0.78; }
     else if (mode == 18) { col = copperplateEtching(src, s, halo); hold = 0.68; }
     else if (mode == 19) { col = turnerStormlight(src, s, halo); hold = 0.80; }
     else if (mode == 20) { col = batikSilk(src, s, halo); hold = 0.76; }
     else if (mode == 21) { col = thermalAurora(src, s, halo); hold = 0.84; }
     else if (mode == 22) { col = chagallGouache(src, s, halo); hold = 0.74; }
     else if (mode == 23) { col = prismaticOilSlick(src, s, halo); hold = 0.85; }
-    else if (mode == 24) { col = ebruMarbling(src, s, halo); hold = 0.72; }
-    else if (mode == 26) { col = redonPastelVelour(src, s, halo); hold = 0.74; }
-    else if (mode == 27) { col = cloisonneEnamel(src, s, halo); hold = 0.71; }
-    else if (mode == 28) { col = sophonSkyCircuit(src, s, halo); hold = 0.76; }
-    else if (mode == 29) { col = duneSpiceMirage(src, s, halo); hold = 0.74; }
-    else if (mode == 30) { col = dimensionalFoilFold(src, s, halo); hold = 0.70; }
-    else if (mode == 31) { col = solarisLiquidPrism(src, s, halo); hold = 0.82; }
     else if (mode == 32) { col = arrivalInkWash(src, s, halo); hold = 0.76; }
-    else if (mode == 33) { col = gargantuaDopplerWarp(src, s, halo); hold = 0.80; }
-    else if (mode == 34) { col = shimmerRefractionBloom(src, s, halo); hold = 0.84; }
-    else if (mode == 35) { col = chiaroscuroVelvetVeil(src, s, halo); hold = 0.48; }
-    else if (mode == 36) { col = sacredGeometricLattice(src, s, halo); hold = 0.24; }
-    else if (mode == 37) { col = anamorphicEclipseFlare(src, s, halo); hold = 0.16; }
     else if (mode == 38) { col = bismuthIridescentPrism(src, s, halo); hold = 0.42; }
     else if (mode == 39) { col = astralGoldLeafWash(src, s, halo); hold = 0.34; }
     else if (mode == 40) { col = hyperChromaticAurora(src, s, halo); hold = 0.56; }
@@ -712,23 +621,6 @@ vec3 lensTap(sampler2D frame, vec2 uv, vec2 disp, int foldMode) {
     hyp += rimGlow * vec3(0.56, 0.84, 1.08) * 0.34;
     return hyp;
   }
-  if (foldMode == 7) {
-    // Liquid Water-Mirror Anamorphosis: 35mm Panavision dream horizon rippled at zenith & nadir.
-    float edgeBand = smoothstep(0.24, 0.48, abs(uv.y - 0.5));
-    float rippleX = 0.014 * edgeBand * sin(uv.y * 28.0 - uTime * 1.45 + sin(uv.x * 7.0) * 1.2);
-    float rippleY = 0.009 * edgeBand * cos(uv.x * 16.0 + uTime * 1.15);
-    vec2 anaUv = vec2(uv.x + rippleX, uv.y + rippleY);
-    vec2 anaFringe = disp + vec2(0.0046 * edgeBand, 0.0);
-    vec3 base = glassTap(frame, anaUv, anaFringe);
-    vec3 streakL = glassTap(frame, anaUv + vec2(0.018, 0.0), vec2(0.0));
-    vec3 streakR = glassTap(frame, anaUv - vec2(0.018, 0.0), vec2(0.0));
-    vec3 shoulder = glassTap(frame, anaUv + vec2(0.008, 0.0), vec2(0.0))
-                  + glassTap(frame, anaUv - vec2(0.008, 0.0), vec2(0.0));
-    vec3 streak = 0.16 * (streakL + streakR) + 0.34 * shoulder;
-    float flare = smoothstep(0.38, 1.65, dot(streak, vec3(0.2126, 0.7152, 0.0722)));
-    vec3 coating = mix(vec3(0.69, 0.87, 1.12), vec3(1.11, 0.90, 0.69), smoothstep(0.0, 1.0, uApproach));
-    return base + streak * coating * flare * 0.17;
-  }
   if (foldMode == 8) {
     // ✺ 8-Fold Cathedral Rose Mandala. Mirror into a 45° octant, then
     // reflect across its bisector. Distance to the cut stays in glass units.
@@ -821,20 +713,6 @@ vec3 lensTap(sampler2D frame, vec2 uv, vec2 disp, int foldMode) {
     crystal += vec3(0.84, 0.93, 1.0) * (0.052 + 0.21 * crystal) * (bevel + 0.42 * lip) * gleam;
     if (mask < 1.0) crystal = mix(glassTap(frame, uv, disp), crystal, mask);
     return crystal;
-  } else if (foldMode == 12) {
-    // 12 · Non-Euclidean Vortex Tunnel: hypnotic log-polar conformal swirl framing a clear central shrine
-    float mask = smoothstep(0.20, 0.44, r);
-    if (mask == 0.0) return glassTap(frame, uv, disp);
-    float ang = atan(p.y, p.x);
-    float logR = log(max(r, 0.02));
-    float twist = ang + logR * 1.45 - uTime * 0.24;
-    float tunnelR = 0.24 + 0.34 * fract(logR * 0.55 - uTime * 0.14);
-    vec2 vUv2 = clamp(0.5 + vec2(cos(twist), sin(twist)) * tunnelR / aspect, 0.002, 0.998);
-    vec2 disp2 = vec2(-sin(twist), cos(twist)) * (0.0042 * mask) / aspect;
-    vec3 tun = glassTap(frame, vUv2, disp + disp2);
-    float ringGlow = exp(-abs(fract(logR * 0.55 - uTime * 0.14) - 0.5) * 28.0);
-    tun += vec3(0.86, 0.72, 1.0) * ringGlow * 0.14 * mask;
-    return mix(glassTap(frame, uv, disp), tun, mask * 0.90);
   } else if (foldMode == 13) {
     // 13 · Chromatic Diamond Split-Prism: 3-way diamond refractive split with golden/cyan/rose peripheral caustics
     float mask = smoothstep(0.22, 0.44, r);
@@ -865,20 +743,6 @@ vec3 lensTap(sampler2D frame, vec2 uv, vec2 disp, int foldMode) {
     float rimGlint = exp(-abs(r - 0.36) * 58.0) * (0.65 + 0.35 * sin(atan(p.y, p.x) * 3.0 - uTime * 0.8));
     merc = mix(merc, merc * 1.18 + vec3(0.76, 0.90, 1.0) * (0.18 * rimGlint), mask);
     return mix(glassTap(frame, uv, disp), merc, mask * 0.92);
-  } else if (foldMode == 15) {
-    // 15 · Sacred Mandala Rose-12: 12-fold rotational cathedral rose-window symmetry with breathing gold/cyan filigree
-    float mask = smoothstep(0.21, 0.44, r);
-    if (mask == 0.0) return glassTap(frame, uv, disp);
-    const float sec = 0.52359878;
-    float a = atan(p.y, p.x) + uTime * 0.05;
-    float folded = abs(mod(a, sec) - sec * 0.5);
-    float rr = r * (0.94 + 0.045 * sin(uTime * 0.48 + r * 6.5));
-    vec2 roseUv = clamp(0.5 + vec2(cos(folded), sin(folded)) * rr / aspect, 0.002, 0.998);
-    vec2 ch = vec2(-sin(folded), cos(folded)) * (0.0038 * mask) / aspect;
-    vec3 rose = glassTap(frame, roseUv, disp + ch);
-    float lead = exp(-abs(folded) * 140.0) + exp(-abs(fract(r * 5.0 - uTime * 0.08) - 0.5) * 64.0) * 0.55;
-    rose += mix(vec3(0.58, 0.86, 1.0), vec3(1.0, 0.78, 0.42), 0.5 + 0.5 * sin(r * 10.0 + uTime * 0.5)) * lead * 0.14 * mask;
-    return mix(glassTap(frame, uv, disp), rose, mask * 0.90);
   }
   return glassTap(frame, uv, disp);
 }

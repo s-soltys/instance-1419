@@ -1,5 +1,16 @@
-/** Dream Walk modes 38–40. Linear HDR, after the shared Chiaroscuro eclipse masks. */
+/** Dream Walk modes 38–40. Linear HDR, before feedback and the display transform. */
 export const EERIE_TRIPPY_FILTERS_GLSL = /* glsl */ `
+vec3 reserveUmbra(vec3 col, vec3 src, vec3 halo, Surface s, vec3 ray) {
+  float shade = uBiomeMood == 0.0 ? (1.0 - smoothstep(0.104, 0.109, length(ray - eclipseAxis))) : 0.0;
+  float cool = 1.0 - smoothstep(0.18, 0.88, uWarmth);
+  vec3 tint = mix(vec3(1.05, 0.97, 0.89), vec3(0.70, 0.91, 1.11), cool);
+  tint += vec3(0.08, 0.01, -0.04) * cos(1.92 * uBiomeMood);
+  vec3 spill = halo * tint * (0.085 + 0.095 * strength + 0.04 * uApproach);
+  vec3 black = min(src, vec3(0.004, 0.002, 0.006));
+  vec3 reserve = src + (black - src - spill) / max(0.001, strength);
+  return mix(col, reserve, shade * (1.0 - s.solid));
+}
+
 // Use the same swell, capillary ripples and distance fade as the planar reflector.
 float trippySea(Surface s) {
   return s.solid * (1.0 - smoothstep(0.015, 0.06, abs(s.worldPos.y)));

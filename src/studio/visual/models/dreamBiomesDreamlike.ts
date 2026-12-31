@@ -1,8 +1,5 @@
 import * as THREE from 'three';
-import type { buildExtraBiome } from './dreamBiomesExtra';
-import type { DreamBiomeId, DreamEnvironmentFogConfig } from './dreamWalkModels';
-
-type Workshop = Parameters<typeof buildExtraBiome>[1];
+import type { DreamBiomeId, DreamEnvironmentFogConfig, DreamWorkshop as Workshop } from './dreamWalkModels';
 const { PI, sin, cos } = Math, tau = PI*2, sides = [-1,1];
 const instance = 'p=(instanceMatrix*vec4(p,1.)).xyz;';
 const pigments = `

@@ -1,8 +1,6 @@
 import * as THREE from 'three';
-import type { buildExtraBiome } from './dreamBiomesExtra';
-import type { DreamBiomeId, DreamEnvironmentFogConfig } from './dreamWalkModels';
+import type { DreamBiomeId, DreamEnvironmentFogConfig, DreamWorkshop as Workshop } from './dreamWalkModels';
 
-type Workshop = Parameters<typeof buildExtraBiome>[1];
 type Site = [x:number, z:number, yaw:number];
 const { PI, sin, cos } = Math, tau=2*PI, sides=[-1,1], V=THREE.Vector3;
 const instance='p=(instanceMatrix*vec4(p,1.)).xyz;';
@@ -32,24 +30,11 @@ const dusk=`
   c=mix(moon+pearl*crescent*1.55,c,smoothstep(.103,.106,r));
   c+=pearl*(1.26*exp(-limb*419.)+hoop*step(.0,dot(d,axis))*max(step(orbit.y,0.),step(.105,r)));`;
 
-const vault=`
-  vec3 c=vec3(.006,.006,.038)+vec3(.075,.067,.21)*exp(-y*4.);
-  float a=bearingAngle(d.xz);
-  vec2 lines=abs(sin(vec2(a*12.)+vec2(1.,-1.)*y*19.));
-  c+=gilt*.48*exp(-min(lines.x,lines.y)*19.-y*6.);
-  float split=smoothstep(.004,.012,abs(d.x));
-  float ring=length(dome)-.69+.043*sign(d.x);
-  float inlay=exp(-abs(ring)*382.)+.38*exp(-abs(ring-.018)*648.);
-  float etch=exp(-abs(sin(a*96.))*7.-abs(ring+.022)*51.);
-  c+=gilt*split*(1.74*inlay+.39*etch+.44*exp(-abs(ring)*24.));
-  c+=pearl*exp(-abs(d.x)*371.-abs(d.z)*1.8)*y*1.8;`;
-
 export function mythicAtmosphere(biome:DreamBiomeId,hub:boolean) {
-  const sakura=biome==='amber_sakura_observatory';
-  if (!sakura && biome!=='kaleido_mirror_sanctum') return;
+  if (biome !== 'amber_sakura_observatory') return;
   const haze=new THREE.Color();
   const fog:DreamEnvironmentFogConfig={
-    color:sakura?0xc57980:0x49365f, density:sakura?.017:.014, background:0x090921,
+    color:0xc57980, density:.017, background:0x090921,
     sunPosition:[-3,8,-11], sunColor:0, sunIntensity:0, hemiSky:0, hemiGround:0, hemiIntensity:0,
     waterTint:new THREE.Color(), waterGlow:new THREE.Color(),
   };
@@ -57,11 +42,9 @@ export function mythicAtmosphere(biome:DreamBiomeId,hub:boolean) {
     vec3 d=ray/max(.001,length(ray));
     float y=max(0.,d.y);
     vec2 dome=d.xz/(1.+y);
-    ${sakura?dusk:vault}
+    ${dusk}
     gl_FragColor=vec4(mix(haze,c,smoothstep(0.,.116,y)),1.);`;
   function build(w:Workshop) {
-    // Local +X points inward from the water. Keep all four hub axes open,
-    // and recess the centre bay behind the threshold's two side shrines.
     const sites:Site[]=[];
     for (const s of sides) {
       if (hub) for (const k of sides) {
@@ -71,21 +54,16 @@ export function mythicAtmosphere(biome:DreamBiomeId,hub:boolean) {
         sites.push([s*(i===2 && w.stairs?17.6:14),z,s>0?PI:0]);
       }
     }
-    if (sakura) {
-      orchard(w,sites);
-      petals(w,hub);
-    } else {
-      gallery(w,sites);
-      constellations(w,sites);
-    }
+    orchard(w,sites);
+    petals(w,hub);
     const sun=new THREE.Color(), zenith=new THREE.Color(), ground=new THREE.Color();
     const paints=[
-      [haze,0x283e74,fog.color], [sun,0xbbd8ff,sakura?0xffbd8c:0xffdfa8],
-      [zenith,0xacc4ff,sakura?0xf9cbdf:0xaca8e1], [ground,0x33396b,sakura?0xbd5360:0x69376c],
-      [w.stone.color,0x768cae,sakura?0x70424d:0x342944], [w.basalt.color,0x233359,sakura?0x422535:0x16132e],
+      [haze,0x283e74,fog.color], [sun,0xbbd8ff,0xffbd8c],
+      [zenith,0xacc4ff,0xf9cbdf], [ground,0x33396b,0xbd5360],
+      [w.stone.color,0x768cae,0x70424d], [w.basalt.color,0x233359,0x422535],
       [w.brass.color,0xbad7ff,0xe29a4c], [w.brass.emissive,0x14274b,0x4a1903],
-      [w.gold.color,0xafdfff,0xffb95d], [fog.waterTint,0xb4dcff,sakura?0xffd5c9:0xffe6dc],
-      [fog.waterGlow,0x0b1536,sakura?0x2d0c23:0x100921],
+      [w.gold.color,0xafdfff,0xffb95d], [fog.waterTint,0xb4dcff,0xffd5c9],
+      [fog.waterGlow,0x0b1536,0x2d0c23],
     ] as const;
     const tones=paints.map(([target,a,b])=>[target,new THREE.Color(a),new THREE.Color(b)]);
     return (h:number)=>{
@@ -239,100 +217,4 @@ function petals(w:Workshop,hub:boolean) {
     return new THREE.Matrix4().makeScale(r,r,r).setPosition(x,0,z);
   });
   field(w,new THREE.PlaneGeometry(),falling,poses);
-}
-
-// The reflected direction picks up narrow vertical softboxes and the split
-// vault. A second, grazing highlight keeps pearl silhouettes off the dark sky.
-const reflection=`${palette}
-  vec3 eye=(cameraPosition-p)/max(.001,length(cameraPosition-p));
-  vec3 face=gradient/max(.001,length(gradient));
-  vec3 ray=reflect(-eye,face);
-  float a=bearingAngle(ray.xz);
-  float rim=1.-clamp(abs(dot(face,eye)),0.,1.);
-  float panels=abs(sin(a*3.+.54*cos(a*5.)));
-  float strip=exp(-panels*7.-abs(ray.y-.41)*4.2);
-  float halo=exp(-abs(ray.y-.36+.037*sign(ray.x))*43.);
-  float horizon=exp(-abs(ray.y)*13.);
-  float shine=pow(max(0.,dot(ray,vec3(-.44,.72,-.535))),94.);
-  vec3 studio=vec3(.009,.014,.049)+vec3(.25,.36,.67)*max(0.,ray.y);
-  studio+=pearl*(.58*horizon+2.2*strip+halo)+vec3(.21,.17,.22)*max(.0,-ray.y);`;
-
-function gallery(w:Workshop,sites:Site[]) {
-  const form=new THREE.Group(), frames:THREE.Matrix4[]=[];
-  const pane=w.shader(`${reflection}
-    vec2 q=vec2(local.x,max(0.,local.y-7.6));
-    float radius=length(q);
-    float depth=fract(radius*.92+.18*ray.x);
-    float arch=exp(-abs(depth-.5)*53.);
-    vec3 c=studio*.32+gilt*(.35*arch+.58*strip)+pearl*.17*rim;
-    gl_FragColor=vec4(mix(haze,c,exp(-.00029*dist*dist)),1.);`,
-    'local=p;gradient=mat3(instanceMatrix)*normal;'+instance,'solid','varying vec3 gradient,local;');
-  const opening=new THREE.Shape();
-  opening.moveTo(-3.4,-.23);
-  opening.lineTo(-3.4,7.6);
-  opening.absarc(0,7.6,3.4,PI,0,true);
-  opening.lineTo(3.4,-.23);
-  w.put(form,pane,new THREE.ExtrudeGeometry(opening,{depth:.12,bevelSize:.14,bevelThickness:.14,bevelSegments:1}));
-  for (const [m,r,t] of [[w.basalt,3.93,.48],[w.brass,3.53,.125],[w.gold,3.36,.027],[w.brass,4.42,.09]] as const) {
-    w.ring(form,m,r,t,0,7.6,0,PI);
-    for (const s of sides) w.bevel(form,m,2*t,7.8,2*t,s*r,3.7,0,t*.39);
-  }
-  for (const s of sides) {
-    w.spin(form,w.brass,3.93*s,0,0,[[.8,-.25],[.8,.37],[.54,.56],[.54,.74],[0,.74]],12);
-    w.bevel(form,w.gold,.028,7,.035,s*3.93,4,.49);
-  }
-  for(let i=0;i<31;i++){
-    const a=PI*i/30-PI/2;
-    w.bevel(form,w.brass,.09,i%5?.28:.72,.19,3.97*sin(a),7.6+3.97*cos(a),.44).rotation.z=-a;
-  }
-  const threads:THREE.Matrix4[]=[];
-  for (const [i,[x,z,yaw]] of sites.entries()) {
-    const m=new THREE.Matrix4().makeRotationY(yaw+PI/2+.24*sin(i*2.3)).setPosition(x,0,z);
-    frames.push(m);
-    for(let j=0;j<27;j++) {
-      const centre=new V((w.rand()-.5)*12,0,-2-w.rand()*5).applyMatrix4(m);
-      threads.push(new THREE.Matrix4().makeScale(.16,12+18*w.rand(),1).setPosition(centre));
-    }
-  }
-  w.batch(form);
-  for(const part of form.children) if(part instanceof THREE.Mesh) field(w,part.geometry,part.material,frames);
-  const filament=w.shader(`${palette}
-    float y=sin(v.y*3.14159), x=abs(v.x-.5);
-    float beam=exp(-x*16.)+.13*exp(-x*5.);
-    gl_FragColor=vec4(gilt,y*beam*(.78+.22*sin(t*.4+p.x))*exp(-dist*.021));`,`
-    vec3 centre=instanceMatrix[3].xyz;
-    vec3 side=vec3(centre.z-cameraPosition.z,0.,cameraPosition.x-centre.x);
-    p=centre+.16*p.x*side/max(.001,length(side));
-    p.y=v.y*instanceMatrix[1].y;`,'add');
-  filament.forceSinglePass=true;
-  field(w,new THREE.PlaneGeometry(),filament,threads);
-}
-
-function constellations(w:Workshop,sites:Site[]) {
-  const metal=w.shader(`${reflection}
-    vec3 mercury=mix(vec3(.13,.33,.79),vec3(.8,.96,1.),seed);
-    vec3 champagne=mix(vec3(1.,.49,.082),vec3(1.,.89,.71),smoothstep(.29,.55,seed));
-    vec3 opal=.64+.33*cos(vec3(.48,2.6,4.8)+rim*6.+ray.y*2.);
-    vec3 alloy=mix(mercury,mix(champagne,opal,smoothstep(.62,.85,seed)),heat);
-    vec3 c=alloy*(studio*1.89+.027)+pearl*(shine*3.8+.79*rim*rim*rim);
-    c+=alloy*.38*exp(-abs(ray.y+.55)*11.);
-    gl_FragColor=vec4(mix(haze,c,exp(-.00029*dist*dist)),1.);`,`
-    float id=float(gl_InstanceID);
-    seed=fract(id*.61803);
-    gradient=normal;
-    ${instance}
-    p.y+=.23*sin(.46*t+id*.53)+.071*cos(.83*t-id*.26);`,'solid','varying vec3 gradient; varying float seed;');
-  metal.side=THREE.FrontSide;
-  const poses:THREE.Matrix4[]=[];
-  for(const [i,[x,z,yaw]] of sites.entries()) {
-    const frame=new THREE.Matrix4().makeRotationY(yaw).setPosition(x,0,z);
-    for(let j=0;j<26;j++) {
-      const a=j*.54, r=1.56*Math.exp(.05*a);
-      const size=(j%6===0?.73:.15+.21*w.rand())*(.87+.28*w.rand());
-      const angle=a+i*2.4;
-      const centre=new V(4.52+r*cos(angle),1.23+j*.409,1.55*r*sin(angle)).applyMatrix4(frame);
-      poses.push(new THREE.Matrix4().makeScale(size,size,size).setPosition(centre));
-    }
-  }
-  field(w,new THREE.SphereGeometry(1,24,16),metal,poses);
 }

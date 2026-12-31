@@ -34,84 +34,44 @@ export interface DreamWalkCallbacks {
 
 const FILTER_INDEX: Record<EerieFilterId, number> = {
   filmic_clean: 0,
-  nocturne_halation: 1,
-  oneiric_mikoshi: 2,
   impasto_reverie: 3,
-  opaline_mirage: 4,
   lucid_palimpsest: 5,
   velvet_phosphene: 6,
   shimmer_refraction: 7,
-  kintsugi_cyanotype: 8,
   abyssal_stargate: 9,
   melting_solarium: 10,
   bioluminescent_sumie: 11,
-  stained_glass_caustics: 12,
   aerochrome_kirlian: 13,
-  solar_risograph: 14,
-  liquid_mercury: 15,
-  ukiyoe_woodblock: 16,
-  klimt_mosaic: 17,
   copperplate_etching: 18,
   turner_stormlight: 19,
   batik_silk: 20,
   thermal_aurora: 21,
   chagall_gouache: 22,
   prismatic_soapfilm: 23,
-  ebru_marbling: 24,
   crystalline_borealis: 25,
-  redon_pastel_velour: 26,
-  cloisonne_enamel: 27,
-  sophon_sky_circuit: 28,
-  dune_spice_mirage: 29,
-  dimensional_foil_fold: 30,
-  solaris_liquid_prism: 31,
   arrival_ink_wash: 32,
-  gargantua_doppler_warp: 33,
-  shimmer_refraction_bloom: 34,
-  chiaroscuro_velvet_veil: 35,
-  sacred_geometric_lattice: 36,
-  anamorphic_eclipse_flare: 37,
   bismuth_iridescent_prism: 38,
   astral_gold_leaf_wash: 39,
   hyper_chromatic_aurora: 40,
 };
 
 const BIOME_MOOD_INDEX: Record<DreamBiomeId, number> = {
-  eclipse_ruins: 0,
   drowned_cathedral: 1,
-  liminal_nocturne: 2,
   last_meridian: 3,
-  twilight_mist: 4,
   astral_glass: 5,
-  observatory_garden: 6,
-  hourglass_vault: 7,
-  prism_labyrinth: 8,
-  archive_nebula: 9,
   solaris_mirror_atoll: 10,
-  origami_star_cathedral: 11,
   mycelium_star_forest: 12,
   sunken_aqueduct_escher: 13,
-  stained_glass_abyss: 14,
   floating_cloud_temple: 15,
   coral_glass_reef: 16,
-  sunlit_paper_lantern_sea: 17,
   amber_sakura_observatory: 18,
-  kaleido_mirror_sanctum: 19,
-  dune_monolith_sea: 20,
   trisol_syzygy_plain: 21,
   sophon_sky_lattice: 22,
-  solaris_memory_tesseract: 23,
   brutalist_desert_cathedral: 24,
   two_d_foil_horizon: 25,
   acoustic_monolith_fog: 26,
   gargantua_tidal_pier: 27,
-  chrono_jade_obelisks: 28,
   prismatic_shimmer_glade: 29,
-  robed_vigil_procession: 30,
-  veiled_choir_amphitheater: 31,
-  mirror_hall_robed_endless: 32,
-  robed_dunes_monolith_pilgrimage: 33,
-  tesseract_gravity_cathedral: 34,
   bismuth_eclipse_sanctum: 35,
 };
 
@@ -242,17 +202,16 @@ export class DreamWalkEngine {
   private rig: DreamWalkRig | null = null;
   private readonly atmosphereFx: DreamAtmosphereFxRig;
   private currentLayout: DreamLayoutMode = 'open_hub';
-  private currentBiome: DreamBiomeId | null = null;
-  private filterId: EerieFilterId = 'oneiric_mikoshi';
+  private filterId: EerieFilterId = 'velvet_phosphene';
   private intensity01 = 0.82;
   private splitX = 0.0;
   private blendModeOn = false;
   private quadMatrixOn = false;
   private quadFilters: [EerieFilterId, EerieFilterId, EerieFilterId, EerieFilterId] = [
     'filmic_clean',
-    'oneiric_mikoshi',
-    'kintsugi_cyanotype',
-    'liquid_mercury',
+    'velvet_phosphene',
+    'thermal_aurora',
+    'hyper_chromatic_aurora',
   ];
   private prismFold: DreamPrismFoldMode = 0;
   private loupeOn = false;
@@ -280,7 +239,6 @@ export class DreamWalkEngine {
   };
   private warmth01 = 0.9;
   private mirrorPruned = false;
-  private robedFiguresVisible = true;
   private reducedMotion = false;
   private autoGlide = false;
   private touchWalkForward = false;
@@ -514,7 +472,6 @@ export class DreamWalkEngine {
     }
 
     this.currentLayout = layout;
-    this.currentBiome = biome;
     const rig = buildDreamWalkEnvironment(layout, biome);
     this.rig = rig;
     this.scene.add(rig.root);
@@ -534,20 +491,12 @@ export class DreamWalkEngine {
     (this.waterMat.uniforms.uWaterGlow.value as THREE.Color).copy(fc.waterGlow);
     (this.waterMat.uniforms.uFogColor.value as THREE.Color).setHex(fc.color);
     this.waterMat.uniforms.uFogDensity.value = fc.density;
-    this.waterMat.uniforms.uRain.value =
-      biome === 'liminal_nocturne'
-        ? 1.0
-        : biome === 'twilight_mist'
-          ? 0.35
-          : biome === 'observatory_garden'
-            ? 0.24
-            : 0.0;
+    this.waterMat.uniforms.uRain.value = 0.0;
     this.postMat.uniforms.uBiomeMood.value = BIOME_MOOD_INDEX[biome];
 
     rig.setWarmth(this.warmth01);
     this.applyLightMoodToScene(true);
     rig.setMirrorPruned(this.mirrorPruned);
-    rig.setRobedFiguresVisible?.(this.robedFiguresVisible);
     this.echoCooldowns.clear();
 
     if (keepPose) this.resetFeedbackBuffers();
@@ -886,15 +835,6 @@ export class DreamWalkEngine {
     this.timeScale = clamp(scale, 0, 3);
   }
 
-  setRobedFiguresVisible(visible: boolean): void {
-    this.robedFiguresVisible = visible;
-    this.rig?.setRobedFiguresVisible?.(visible);
-  }
-
-  isRobedFiguresVisible(): boolean {
-    return this.robedFiguresVisible;
-  }
-
   getTimeScale(): number {
     return this.timeScale;
   }
@@ -1116,13 +1056,6 @@ export class DreamWalkEngine {
     // Crossfade the nearest sightlines through the diagonals. A little tangent
     // lead keeps the next turn in frame even when the mirror has been pruned.
     let lookX = sx * 0.25, lookZ = sz * 0.25, lookY = 0;
-    // The eclipse in the ruins sky shader is centred at (.18, .345, -1).
-    if (this.currentBiome === 'eclipse_ruins') {
-      const lift = Math.max(0, (0.18 * sx - sz) / Math.hypot(0.18, 1)) ** 12;
-      lookX += 0.18 * lift;
-      lookY += 0.345 * lift;
-      lookZ -= lift;
-    }
     for (const lm of this.getLandmarks()) {
       if (lm.id === 'spawn' || (lm.id === 'mirror' && this.mirrorPruned)) continue;
       const { x, y, z } = lm.lookAt;

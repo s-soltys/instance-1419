@@ -1,33 +1,14 @@
-import { DREAM_LIGHT_MOODS, EERIE_FILTERS, OVERSEER_PHASES, STUDIO_STAGES } from './catalog';
+import { DREAM_LIGHT_MOODS, DREAM_PRISM_MODES, EERIE_FILTERS, OVERSEER_PHASES, STUDIO_STAGES } from './catalog';
 import type { DreamAtmosphereFxId } from './models/dreamAtmosphereFx';
 import type { DreamLightMoodId, DreamPrismFoldMode, EerieFilterId, OverseerPhaseId, StageId, VariantKey } from './types';
 
 const VALID_ATMOS: readonly DreamAtmosphereFxId[] = [
   'none',
-  'inverted_rain',
-  'starlight_spores',
-  'eclipse_shards',
-  'aurora_ribbons',
-  'celestial_rings',
-  'ember_lanterns',
-  'memory_frames',
-  'biolum_jellyfish',
-  'portal_vortex',
-  'crystal_chimes',
-  'nebula_whales',
   'prism_butterflies',
-  'gravity_fountains',
-  'stained_rose_petals',
-  'foucault_pendulums',
-  'droplet_fleet',
-  'spice_sand_ribbons',
-  'calligraphic_ink_rings',
   'chrono_sand_vortex',
-  'robed_vigil_choir',
-  'robed_drifting_echoes',
-  'celestial_glass_monoliths',
-  'solar_crown_seraph_rings',
 ];
+
+const VALID_PRISM_IDS = new Set<number>(DREAM_PRISM_MODES.map((m) => m.id));
 
 export interface StudioUrlState {
   stage?: StageId;
@@ -49,7 +30,6 @@ export interface StudioUrlState {
   drift?: boolean;
   hue?: number;
   warp?: boolean;
-  robedFiguresOff?: boolean;
   warmth?: number;
   phase?: OverseerPhaseId;
   hudHidden?: boolean;
@@ -73,12 +53,12 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
   }
 
   const filter = params.get('filter') as EerieFilterId | null;
-  if (filter && EERIE_FILTERS.some((f) => f.id === filter)) {
+  if (filter && (filter === 'filmic_clean' || EERIE_FILTERS.some((f) => f.id === filter))) {
     out.filter = filter;
   }
 
   const leftFilter = params.get('leftFilter');
-  if (leftFilter === 'raw' || (leftFilter && EERIE_FILTERS.some((f) => f.id === leftFilter))) {
+  if (leftFilter === 'raw' || leftFilter === 'filmic_clean' || (leftFilter && EERIE_FILTERS.some((f) => f.id === leftFilter))) {
     out.leftFilter = leftFilter as 'raw' | EerieFilterId;
   }
 
@@ -102,7 +82,7 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
 
   if (params.has('quadSet')) {
     const qv = Number(params.get('quadSet'));
-    if (Number.isInteger(qv) && qv >= 0 && qv <= 10) out.quadSet = qv;
+    if (Number.isInteger(qv) && qv >= 0 && qv <= 4) out.quadSet = qv;
   }
 
   if (params.get('loupe') === '1') {
@@ -130,7 +110,7 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
 
   if (params.has('prism')) {
     const pv = Number(params.get('prism'));
-    if (Number.isInteger(pv) && pv >= 1 && pv <= 15) out.prism = pv as DreamPrismFoldMode;
+    if (Number.isInteger(pv) && pv > 0 && VALID_PRISM_IDS.has(pv)) out.prism = pv as DreamPrismFoldMode;
   }
 
   const cam = params.get('cam');
@@ -149,10 +129,6 @@ export function parseStudioUrlParams(search: string): StudioUrlState {
 
   if (params.get('warp') === '1') {
     out.warp = true;
-  }
-
-  if (params.get('figures') === '0') {
-    out.robedFiguresOff = true;
   }
 
   if (params.has('warmth')) {
@@ -201,7 +177,6 @@ export function serializeStudioUrlParams(state: {
   chromaDriftOn?: boolean;
   hueShiftDeg?: number;
   dreamWarpOn?: boolean;
-  robedFiguresVisible?: boolean;
   humanityPct: number;
   overseerPhase: OverseerPhaseId;
 }): string {
@@ -258,9 +233,6 @@ export function serializeStudioUrlParams(state: {
     }
     if (state.dreamWarpOn) {
       params.set('warp', '1');
-    }
-    if (state.robedFiguresVisible === false) {
-      params.set('figures', '0');
     }
   }
   if (state.supportsOverseerPhase) {

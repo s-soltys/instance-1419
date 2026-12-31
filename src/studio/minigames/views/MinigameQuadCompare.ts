@@ -18,13 +18,9 @@ export interface QuadCompareCallbacks {
   onClose: () => void;
 }
 
-const LENS_QUARTETS: ReadonlyArray<{ label: string; modes: [number, number, number, number] }> = [
-  { label: '1/6 · Scientific & Optics', modes: [0, 1, 2, 3] },
-  { label: '2/6 · Psychedelic & Sacred', modes: [4, 5, 8, 9] },
-  { label: '3/6 · Artisanal & Phosphor', modes: [6, 7, 10, 11] },
-  { label: '4/6 · Iridescent & Gouache', modes: [12, 13, 14, 15] },
-  { label: '5/6 · Sci-Fi & Dimensional', modes: [16, 17, 18, 19] },
-  { label: '6/6 · Chiaroscuro & Escher', modes: [20, 21, 22, 23] },
+const LENS_QUARTETS: ReadonlyArray<{ label: string; grades: [MinigameOpticalGradeId, MinigameOpticalGradeId, MinigameOpticalGradeId, MinigameOpticalGradeId]; modes: [number, number, number, number] }> = [
+  { label: '1/2 · Scientific & Optics', grades: ['zeiss', 'cyanotype', 'infrared', 'prism_chromatic'], modes: [0, 1, 2, 3] },
+  { label: '2/2 · Dream, Gouache & Mirage', grades: ['oneiric_dream', 'chagall_gouache', 'spice_mirage', 'prism_chromatic'], modes: [4, 15, 17, 3] },
 ];
 
 /**
@@ -181,8 +177,7 @@ export class MinigameQuadCompare {
     });
     this.backdrop.querySelectorAll<HTMLButtonElement>('[data-q-lens-slot]').forEach((btn) => {
       btn.onclick = () => {
-        const modeIdx = LENS_QUARTETS[this.quartetIdx].modes[Number(btn.dataset.qLensSlot)];
-        const grade = MINIGAME_OPTICAL_GRADES[modeIdx]?.id;
+        const grade = LENS_QUARTETS[this.quartetIdx].grades[Number(btn.dataset.qLensSlot)];
         const pickedSlot = this.lensSlot;
         this.close();
         if (grade) this.cb.onSelectGrade?.(grade);
@@ -211,7 +206,7 @@ export class MinigameQuadCompare {
     const entry = findMinigameViewEntry(minigameId);
     const shellSpec = MINIGAME_LAYOUT_SHELLS.find((s) => s.id === entry.choices[1].recommendedShell);
 
-    this.subEl.textContent = `${entry.code} · LIVE 4-UP MATRIX (SHARED 60 FPS WEBGL2 + 24 GPU LENSES)`;
+    this.subEl.textContent = `${entry.code} · LIVE 4-UP MATRIX (SHARED 60 FPS WEBGL2 + 7 GPU LENSES)`;
     this.titleEl.textContent = `${entry.title} — All Directions & GPU Lenses`;
     this.labelB.textContent = entry.choices[2].name;
     this.labelC.textContent = entry.choices[3].name;
@@ -260,9 +255,10 @@ export class MinigameQuadCompare {
     this.quartetBtn.hidden = !lensMode;
     const q = LENS_QUARTETS[this.quartetIdx];
     this.quartetBtn.textContent = `⟳ ${q.label}`;
-    q.modes.forEach((mIdx, slot) => {
+    q.grades.forEach((gradeId, slot) => {
       const el = this.backdrop.querySelector(`[data-q-lens-lbl="${slot}"]`);
-      if (el) el.textContent = MINIGAME_OPTICAL_GRADES[mIdx]?.label ?? `Mode ${mIdx}`;
+      const spec = MINIGAME_OPTICAL_GRADES.find((g) => g.id === gradeId);
+      if (el) el.textContent = spec?.label ?? gradeId;
     });
     this.canvas2D?.setActive(this.open && !lensMode);
   }

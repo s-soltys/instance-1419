@@ -1,14 +1,11 @@
 import * as THREE from 'three';
-import type { buildExtraBiome } from './dreamBiomesExtra';
-import type { DreamBiomeId, DreamEnvironmentFogConfig } from './dreamWalkModels';
+import type { DreamBiomeId, DreamEnvironmentFogConfig, DreamWorkshop as Workshop } from './dreamWalkModels';
 
-type Workshop = Parameters<typeof buildExtraBiome>[1];
 type Site = [x:number, z:number, yaw:number, scale:number];
 const { PI, sin, cos } = Math, tau = PI*2, sides = [-1,1];
 const instance = 'p=(instanceMatrix*vec4(p,1.)).xyz;';
 const palette = `
   float heat=smoothstep(.28,.9,H);
-  vec3 flame=mix(vec3(.51,.76,1.),vec3(1.,.39,.064),heat);
   vec3 pearl=mix(vec3(.79,.91,1.),vec3(1.,.76,.39),heat);`;
 
 // Snell's cone has a half-angle of about 49 degrees in seawater. Ripple its
@@ -28,50 +25,19 @@ const surface = `
   float stripe=n(35.*d.xz/max(.001,length(d.xz))+t*.035);
   c+=sea*.29*stripe*stripe*smoothstep(.01,.39,y)*(1.-windowLight);`;
 
-const harvest = `
-  vec3 axis=normalize(vec3(0.,.306,-1.));
-  float r=length(d-axis)/.165;
-  vec3 moon=mix(vec3(.64,.83,1.),vec3(1.,.61,.215),heat);
-  vec3 c=vec3(.002,.003,.025)+vec3(.045,.048,.155)*exp(-y*4.2);
-  vec2 grid=dome*106., cell=floor(grid);
-  vec2 star=fract(grid)-.16-.68*vec2(hash(cell-7.),hash(cell+3.));
-  float size=hash(cell);
-  c+=pearl*smoothstep(.86,1.,size)*exp(-dot(star,star)*121.)*2.;
-  float limb=abs(r-1.);
-  c+=moon*(.39*exp(-limb*3.)+.13*exp(-limb*.82)+.7*exp(-limb*49.));
-  if(r<1.01){
-    vec2 uv=vec2(d.x,dot(d,vec3(0.,-axis.z,axis.y)))/.165;
-    uv*=1.+.32*r*r;
-    float maria=.56*n(uv*3.)+.29*n(uv*8.)+.15*n(uv*32.);
-    vec2 spot=uv*7., centre=fract(spot)-.5;
-    float crater=length(centre)-.3*hash(floor(spot));
-    float relief=.13*exp(-abs(crater)*51.)-.11*(1.-smoothstep(-.09,.0,crater));
-    vec3 disc=moon*(1.44+.95*smoothstep(.32,.68,maria)+relief+.4*exp(-limb*14.));
-    c=mix(c,disc,1.-smoothstep(.991,1.008,r));
-  }
-  vec2 cloud=vec2(d.x*3.+d.z*2.+t*.004,y*41.+1.8*n(dome*6.));
-  float silk=smoothstep(.58,.93,.68*n(cloud)+.32*n(cloud*3.))*exp(-y*4.);
-  c=mix(c,vec3(.17,.14,.27)+moon*.41*exp(-limb),silk*.67);
-  // Only the submerged Reflector camera sees the broken column of moonlight.
-  if(cameraPosition.y<0. && d.z<0.){
-    float glitter=n(vec2(d.x*17.,y*184.-.46*t));
-    c+=moon*2.9*smoothstep(.35,.91,glitter)*exp(-abs(d.x)*8.-abs(y-.24)*3.2);
-  }`;
-
 export function celestialAtmosphere(biome:DreamBiomeId, hub:boolean) {
-  const reef=biome==='coral_glass_reef';
-  if (!reef && biome!=='sunlit_paper_lantern_sea') return;
+  if (biome !== 'coral_glass_reef') return;
   const haze=new THREE.Color();
   const fog:DreamEnvironmentFogConfig={
-    color:reef?0x0b526a:0x49365d, density:reef?.022:.014, background:reef?0x071942:0x090929,
-    sunPosition:[-3,reef?15:7,-11], sunColor:0, sunIntensity:0, hemiSky:0, hemiGround:0, hemiIntensity:0,
+    color:0x0b526a, density:.022, background:0x071942,
+    sunPosition:[-3,15,-11], sunColor:0, sunIntensity:0, hemiSky:0, hemiGround:0, hemiIntensity:0,
     waterTint:new THREE.Color(), waterGlow:new THREE.Color(),
   };
   const sky=`${palette}
     vec3 d=ray/max(length(ray),.0001);
     float y=max(0.,d.y);
     vec2 dome=d.xz/(1.+y);
-    ${reef?surface:harvest}
+    ${surface}
     gl_FragColor=vec4(mix(haze,c,smoothstep(0.,.115,y)),1.);`;
   function build(w:Workshop) {
     const sites:Site[]=[], distant:Site[]=[];
@@ -85,24 +51,18 @@ export function celestialAtmosphere(biome:DreamBiomeId, hub:boolean) {
         distant.push([s*(i===4?15:25),z-12,-s*(i===4?.31:.88),1.27+.21*cos(i)]);
       }
     }
-    if (reef) {
-      shells(w,sites);
-      gardens(w,hub,sites,distant);
-      currents(w,sites.concat(distant));
-    } else {
-      moonGates(w,sites);
-      pavilions(w,distant);
-      toro(w,hub);
-    }
+    shells(w,sites);
+    gardens(w,hub,sites,distant);
+    currents(w,sites.concat(distant));
     const sun=new THREE.Color(), zenith=new THREE.Color(), ground=new THREE.Color();
     const paints=[
-      [haze,reef?0x182862:0x263967,fog.color],
-      [sun,0xbbd8ff,reef?0x99ffed:0xffbd76], [zenith,0xacc4ff,reef?0x69cfee:0xb6b8eb],
-      [ground,0x33396b,reef?0xae4572:0x914446],
-      [w.stone.color,0x7388a8,reef?0x386374:0x553237], [w.basalt.color,0x28365c,reef?0x183042:0x26192c],
+      [haze,0x182862,fog.color],
+      [sun,0xbbd8ff,0x99ffed], [zenith,0xacc4ff,0x69cfee],
+      [ground,0x33396b,0xae4572],
+      [w.stone.color,0x7388a8,0x386374], [w.basalt.color,0x28365c,0x183042],
       [w.brass.color,0xbad7ff,0xe29a4c], [w.brass.emissive,0x14274b,0x4a1903],
       [w.gold.color,0xafdfff,0xffab47],
-      [fog.waterTint,0xaccaff,reef?0x98e7ec:0xffdaca], [fog.waterGlow,0x0e193a,reef?0x052a40:0x100b23],
+      [fog.waterTint,0xaccaff,0x98e7ec], [fog.waterGlow,0x0e193a,0x052a40],
     ] as const;
     const tones=paints.map(([target,a,b])=>[target,new THREE.Color(a),new THREE.Color(b)]);
     return (h:number)=>{
@@ -113,7 +73,7 @@ export function celestialAtmosphere(biome:DreamBiomeId, hub:boolean) {
       fog.hemiSky=zenith.getHex();
       fog.hemiGround=ground.getHex();
       fog.sunIntensity=1.72+k*.58;
-      fog.hemiIntensity=reef?1.32:1.04;
+      fog.hemiIntensity=1.32;
     };
   }
   return {sky,fog,haze,build};
@@ -264,111 +224,4 @@ function currents(w:Workshop, sites:Site[]) {
     field.frustumCulled=false;
     w.root.add(field);
   }
-}
-
-function moonGates(w:Workshop, sites:Site[]) {
-  const gate=new THREE.Group();
-  const lacquer=w.shader(`${palette}
-    vec3 silk=mix(vec3(.073,.135,.32),vec3(.66,.042,.009),heat);
-    vec3 eye=cameraPosition-p;
-    vec3 ray=reflect(-eye/max(.001,length(eye)),face/max(.001,length(face)));
-    vec3 c=silk*(.36+.7*abs(face.z))+pearl*.43*exp(-abs(ray.y-.42)*28.);
-    gl_FragColor=vec4(mix(haze,c,exp(-dist*dist*.00028)),1.);`,
-    'face=mat3(instanceMatrix)*normal;'+instance,'solid','varying vec3 face;');
-  w.ring(gate,lacquer,3.54,.33,0,3.19,0);
-  for (const s of sides) {
-    w.ring(gate,w.brass,3.54,.053,0,3.19,s*.328);
-    w.spin(gate,lacquer,3.59*s,0,0,[[.42,-.22],[.42,.51],[.23,.68],[.19,6.38],[.35,6.47],[.35,6.74]],16);
-    for(const y of [.42,.65,5.63,6.43]) w.ring(gate,w.brass,y<1?.39:.26,.066,s*3.59,y,0).rotation.x=PI/2;
-    w.wire(gate,w.gold,.015,[s*2.83,6.83,0],[s*2.83,5.59,0]);
-    w.spin(gate,w.gold,s*2.83,5.61,0,[[0,-.52],[.24,-.38],[.31,0],[.24,.38],[0,.51]],12);
-  }
-  for(const [m,r,y] of [[w.basalt,.21,7.14],[lacquer,.15,6.81],[w.gold,.033,6.65]] as const) {
-    w.wire(gate,m,r,[-4.91,y+.61,0],[-3.4,y+.13,0],[0,y,0],[3.4,y+.13,0],[4.91,y+.61,0]).scale.z=2.3;
-  }
-  scatter(w,gate,sites);
-}
-
-function pavilions(w:Workshop, sites:Site[]) {
-  const house=new THREE.Group();
-  const shoji=w.shader(`${palette}
-    vec2 grid=fract(v*vec2(16.,6.));
-    float bars=min(grid.x,grid.y);
-    float pane=smoothstep(.018,.087,bars);
-    float candle=exp(-length(vec2(fract(4.*v.x)-.5,v.y-.32))*3.8);
-    float shade=.56+.44*sin(13.*v.x+.4*sin(.41*t+p.z));
-    vec3 c=flame*(.28+1.63*candle+.44*shade)*(.14+.86*pane);
-    gl_FragColor=vec4(mix(haze,c,exp(-dist*dist*.00046)),1.);`,instance,'solid');
-  function timber(x:number,y:number,z:number,width:number,height:number,depth:number) {
-    w.put(house,w.basalt,new THREE.BoxGeometry(width,height,depth),x,y,z);
-  }
-  timber(0,1.43,0,8.52,.42,8.52);
-  for(let i=0;i<4;i++) {
-    const wall=w.group(house,0,0,0,i*PI/2);
-    w.put(wall,shoji,new THREE.PlaneGeometry(6.6,2.52),0,3,3.29);
-    for(let j=-2;j<=2;j++) {
-      w.put(wall,w.basalt,new THREE.BoxGeometry(.185,5.41,.2),j*1.65,2.34,3.37);
-      w.put(wall,w.basalt,new THREE.BoxGeometry(.1,.88,.1),j*1.95,2,4.07);
-    }
-    for (const y of [2.4,4.23,4.61]) w.put(wall,w.basalt,new THREE.BoxGeometry(8.35,.15,.19),0,y,y===2.4?4.07:3.72);
-  }
-  // Square hip roofs with a bowed ridge and swept corner tiles.
-  for (const tier of [0,1]) {
-    const roof=w.group(house,0,4.48+tier*2.02,0);
-    roof.scale.setScalar(tier?.59:1);
-    const geo=new THREE.BoxGeometry(2,1,2,12,6,12), pos=geo.attributes.position;
-    for(let i=0;i<pos.count;i++) {
-      const x=pos.getX(i), z=pos.getZ(i), h=pos.getY(i)+.5;
-      const r=5.13-h*4.86;
-      pos.setXYZ(i,x*(r+1.57*h),2.29*h*h+.69*(x*z)**4*(1-h),z*r);
-    }
-    geo.computeVertexNormals();
-    w.put(roof,w.basalt,geo);
-    for (let i=0;i<4;i++) {
-      const edge=w.group(roof,0,0,0,i*PI/2);
-      w.wire(edge,w.brass,.07,[-5.13,.69,5.13],[-3,.08,5.13],[0,0,5.13],[3,.08,5.13],[5.13,.69,5.13]);
-    }
-  }
-  w.spin(house,w.brass,0,7.77,0,[[.37,0],[.19,.25],[.26,.46],[.12,.72],[0,1.74]],12);
-  scatter(w,house,sites);
-}
-
-function toro(w:Workshop, hub:boolean) {
-  const drift=`
-    float id=float(gl_InstanceID);
-    float phase=id*2.39996;
-    float scale=length(instanceMatrix[0].xyz);
-    vec3 centre=instanceMatrix[3].xyz;
-    centre.xz+=.29*vec2(sin(t*.19+phase),cos(t*.16+phase));
-    centre.y+=.038*sin(t*.71+phase)*scale;
-    glow=(1.+.09*sin(phase+t*1.71))*exp(-length(cameraPosition-centre)*.023);`;
-  const paper=w.shader(`${palette}
-    vec2 q=abs(v-.5);
-    float frame=max(q.x,q.y);
-    float edge=smoothstep(.437,.474,frame);
-    float fibre=.92+.18*n(v*vec2(41.,78.));
-    float wick=exp(-length(v-vec2(.5,.31))*5.);
-    float ribs=smoothstep(.91,1.,cos(v.y*50.265));
-    vec3 light=(flame*(1.68+3.1*wick)+pearl*wick)*glow*fibre*(1.-.24*ribs);
-    vec3 c=mix(light,vec3(.032,.014,.028),max(edge,cap));
-    gl_FragColor=vec4(mix(haze,c,exp(-dist*dist*.00029)),1.);`,
-    drift+`cap=abs(normal.y);p=centre+mat3(instanceMatrix)*p;`,'solid','varying float glow,cap;');
-  const aura=w.shader(`${palette}
-    float r=length(v-.5);
-    gl_FragColor=vec4(flame,glow*(.71*exp(-r*9.)+.36*exp(-r*r*38.)));`,
-    drift+`p=centre+vec3(0.,.44*scale,0.)+transpose(mat3(viewMatrix))*p*scale;`,'add','varying float glow;');
-  aura.side=paper.side=THREE.FrontSide;
-  const count=192;
-  const boxes=new THREE.InstancedMesh(new THREE.BoxGeometry(.58,.87,.58).translate(0,.41,0),paper,count);
-  const halos=new THREE.InstancedMesh(new THREE.PlaneGeometry(3.69,3.69),aura,count);
-  for (let i=0;i<count;i++) {
-    const s=sides[i%2], row=Math.floor(i/12), col=Math.floor(i/2)%6;
-    const z=hub?sides[row%2]*(8.1+3.9*Math.floor(row/2)+2*w.rand()):4.28*row-13+2.6*w.rand();
-    const x=(hub?8.1:w.stairs&&Math.abs(z-16)<6?11:7.8)+col*4.8+3*w.rand();
-    const r=.54+.76*w.rand(), m=new THREE.Matrix4().makeRotationY(tau*w.rand());
-    m.scale(new THREE.Vector3(r,r,r)).setPosition(x*s,0,z);
-    boxes.setMatrixAt(i,m);
-    halos.setMatrixAt(i,m);
-  }
-  w.root.add(boxes,halos);
 }

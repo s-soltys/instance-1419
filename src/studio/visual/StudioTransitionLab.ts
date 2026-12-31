@@ -2,11 +2,7 @@ import type { StageId } from './types';
 
 export type StudioTransitionId =
   | 'sleep_dive'
-  | 'memory_crossing'
-  | 'prune_wake'
-  | 'optical_entry'
-  | 'robed_veil_parting'
-  | 'foil_prism_fold';
+  | 'memory_crossing';
 
 export interface StudioTransitionMeta {
   id: StudioTransitionId;
@@ -19,10 +15,6 @@ export interface StudioTransitionMeta {
 export const STUDIO_TRANSITIONS: readonly StudioTransitionMeta[] = [
   { id: 'sleep_dive', badge: '01 · IRIS', label: 'Sleep Dive (Sky Optics → 3D Dream Hub)', shortDesc: 'Zeiss golden-indigo optical aperture seals sky optics and dilates into active 3D dream.', durationMs: 3400 },
   { id: 'memory_crossing', badge: '02 · CAUSTIC', label: 'Memory Crossing (3D Dream → Wiped-Impasto)', shortDesc: 'Golden water-ripple caustics dissolve 3D dream into wiped-impasto portrait.', durationMs: 3600 },
-  { id: 'prune_wake', badge: '03 · PRUNE', label: 'Prune Wake (Mirror 90% → 28% → Cryo Coda)', shortDesc: 'Frost-cyan warmth drain 90→28%, white waking doorway flash, quiet cryo settle.', durationMs: 4600 },
-  { id: 'optical_entry', badge: '04 · BLADES', label: 'Optical Lock Entry (Sky Optics → 3D Cosmos)', shortDesc: '12 machined brass diaphragm blades lock shut with rim glint and snap open to 3D cosmos.', durationMs: 3200 },
-  { id: 'robed_veil_parting', badge: '05 · VIGIL', label: 'Robed Vigil Drift (Sky Optics → Robed Dream Hub)', shortDesc: 'Faceless hooded silhouette veils rise from velvet mist and part smoothly into the dream sea.', durationMs: 3800 },
-  { id: 'foil_prism_fold', badge: '06 · FOIL', label: 'Dimensional Foil Fold (3D Dream → Cryo Coda)', shortDesc: 'Prismatic horizontal crease flattens the dream into a silver Zeiss telemetry plate.', durationMs: 3600 },
 ];
 
 export interface StudioTransitionCallbacks {
@@ -34,7 +26,6 @@ export interface StudioTransitionCallbacks {
 const STYLE_ID = 'i1419-trans-lab-css';
 const TAU = Math.PI * 2;
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
-const smooth = (t: number): number => { const x = clamp01(t); return x * x * (3 - 2 * x); };
 const easeInOut = (t: number): number => { const x = clamp01(t); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
 
 const CSS = [
@@ -124,9 +115,8 @@ export class StudioTransitionLab {
     this.canvas.hidden = false;
     this.caption.hidden = false;
     this.startMs = performance.now();
-    if (id === 'sleep_dive' || id === 'optical_entry' || id === 'robed_veil_parting') this.cb.switchStage('sky_optics', { autoGlide: false });
-    else if (id === 'memory_crossing' || id === 'foil_prism_fold') this.cb.switchStage('dream_hub', { autoGlide: true, triggerPulse: true });
-    else this.cb.switchStage('dream_walk_mirror', { warmthPct: 90, autoGlide: true });
+    if (id === 'sleep_dive') this.cb.switchStage('sky_optics', { autoGlide: false });
+    else this.cb.switchStage('dream_hub', { autoGlide: true, triggerPulse: true });
     this.cb.onStateChange?.(id);
     this.tick(this.startMs);
   }
@@ -198,22 +188,9 @@ export class StudioTransitionLab {
     if (id === 'sleep_dive') {
       this.captionText.textContent = t < 0.48 ? 'TRANSITION · SKY OPTICS → ZEISS IRIS SEAL' : 'TRANSITION · SKY OPTICS → 3D DREAM HUB';
       if (t >= 0.48) this.once(1, () => this.cb.switchStage('dream_hub', { autoGlide: true, triggerPulse: true }));
-    } else if (id === 'memory_crossing') {
+    } else {
       this.captionText.textContent = t < 0.48 ? 'TRANSITION · 3D DREAM → GOLDEN CAUSTIC RIPPLE' : 'TRANSITION · 3D DREAM → WIPED-IMPASTO PORTRAIT';
       if (t >= 0.48) this.once(1, () => this.cb.switchStage('dialogue_dream'));
-    } else if (id === 'prune_wake') {
-      for (const [at, bit, w] of [[0.13, 1, 72], [0.25, 2, 54], [0.37, 4, 36], [0.48, 8, 28]] as const) if (t >= at) this.once(bit, () => this.cb.switchStage('dream_walk_mirror', { warmthPct: w, autoGlide: true }));
-      if (t >= 0.72) this.once(16, () => this.cb.switchStage('hibernation_instruments', { warmthPct: 28 }));
-      this.captionText.textContent = t < 0.54 ? 'TRANSITION · MIRROR 90% → COOLING TO 28%' : t < 0.76 ? 'TRANSITION · WAKING WHITE DOORWAY' : 'TRANSITION · SETTLING ON CRYO CODA';
-    } else if (id === 'robed_veil_parting') {
-      this.captionText.textContent = t < 0.5 ? 'TRANSITION · ROBED SILHOUETTE VEIL RISING' : 'TRANSITION · VEILS PARTING INTO 3D DREAM HUB';
-      if (t >= 0.5) this.once(1, () => this.cb.switchStage('dream_hub', { warmthPct: 86, autoGlide: true, triggerPulse: true }));
-    } else if (id === 'foil_prism_fold') {
-      this.captionText.textContent = t < 0.52 ? 'TRANSITION · DIMENSIONAL FOIL HORIZON CREASE' : 'TRANSITION · FLATTENED INTO CRYO CODA';
-      if (t >= 0.52) this.once(1, () => this.cb.switchStage('hibernation_instruments', { warmthPct: 36 }));
-    } else {
-      this.captionText.textContent = t < 0.49 ? 'TRANSITION · SKY OPTICS → 12-BLADE BRASS IRIS' : 'TRANSITION · 12-BLADE IRIS → 3D COSMOS';
-      if (t >= 0.49) this.once(1, () => this.cb.switchStage('title', { triggerPulse: true }));
     }
   }
 
@@ -223,8 +200,8 @@ export class StudioTransitionLab {
     const w = this.vw, h = this.vh, cx = w * 0.5, cy = h * 0.5, maxR = Math.hypot(cx, cy) * 1.14;
     ctx.clearRect(0, 0, w, h);
     if (this.reducedMotion) {
-      const a = id === 'prune_wake' ? (t < 0.72 ? smooth((t - 0.36) / 0.36) : 1 - smooth((t - 0.72) / 0.28)) : Math.sin(t * Math.PI);
-      ctx.fillStyle = id === 'prune_wake' ? `rgba(225,244,255,${(a * 0.96).toFixed(3)})` : id === 'memory_crossing' ? `rgba(186,136,72,${(a * 0.94).toFixed(3)})` : `rgba(8,12,24,${(a * 0.98).toFixed(3)})`;
+      const a = Math.sin(t * Math.PI);
+      ctx.fillStyle = id === 'memory_crossing' ? `rgba(186,136,72,${(a * 0.94).toFixed(3)})` : `rgba(8,12,24,${(a * 0.98).toFixed(3)})`;
       ctx.fillRect(0, 0, w, h);
       return;
     }
@@ -239,7 +216,7 @@ export class StudioTransitionLab {
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 0.9); ctx.strokeStyle = `rgba(239,189,124,${(rimA * 0.5 * clamp01(r / 28)).toFixed(3)})`; ctx.lineWidth = 1;
       for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU, len = i % 3 === 0 ? 18 : 11; ctx.beginPath(); ctx.moveTo(Math.cos(a) * (r + 5), Math.sin(a) * (r + 5)); ctx.lineTo(Math.cos(a) * (r + len), Math.sin(a) * (r + len)); ctx.stroke(); }
       ctx.restore();
-    } else if (id === 'memory_crossing') {
+    } else {
       const veil = Math.pow(Math.sin(t * Math.PI), 0.72), bg = ctx.createRadialGradient(cx, cy, 10, cx, cy, maxR);
       bg.addColorStop(0, `rgba(248,205,134,${(veil * 0.94).toFixed(3)})`); bg.addColorStop(0.55, `rgba(148,94,40,${(veil * 0.95).toFixed(3)})`); bg.addColorStop(1, `rgba(16,11,8,${(veil * 0.97).toFixed(3)})`);
       ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
@@ -250,86 +227,6 @@ export class StudioTransitionLab {
         ctx.beginPath();
         for (let s = 0; s <= 48; s++) { const a = (s / 48) * TAU, dr = Math.sin(a * 6 + t * 5 + i) * 7 + Math.cos(a * 11 - t * 3.5) * 3.5; const x = cx + Math.cos(a) * (rr + dr), y = cy + Math.sin(a) * (rr + dr); if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
         ctx.strokeStyle = `rgba(255,224,158,${alpha.toFixed(3)})`; ctx.lineWidth = 1.6 + (1 - p) * 2.5; ctx.stroke();
-      }
-      ctx.restore();
-    } else if (id === 'prune_wake') {
-      const cool = smooth(t / 0.54) * (1 - smooth((t - 0.72) / 0.28));
-      if (cool > 0.01) {
-        const pulse = 0.5 + 0.5 * Math.sin(t * Math.PI * 10), vg = ctx.createRadialGradient(cx, cy, maxR * 0.22, cx, cy, maxR);
-        vg.addColorStop(0, 'rgba(120,214,240,0)'); vg.addColorStop(0.62, `rgba(110,204,234,${(cool * (0.24 + 0.14 * pulse)).toFixed(3)})`); vg.addColorStop(1, `rgba(10,32,48,${(cool * 0.78).toFixed(3)})`);
-        ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
-      }
-      if (t >= 0.52 && t <= 0.76) {
-        const d = smooth((t - 0.52) / 0.2), dw = w * (0.03 + 0.99 * d * d), dh = h * (0.56 + 0.48 * d);
-        ctx.save(); ctx.shadowColor = '#d8f4ff'; ctx.shadowBlur = 42 * (1 - d * 0.4); ctx.fillStyle = `rgba(246,251,255,${(0.35 + 0.65 * d).toFixed(3)})`; ctx.fillRect(cx - dw * 0.5, cy - dh * 0.5, dw, dh); ctx.restore();
-      } else if (t > 0.76) {
-        ctx.fillStyle = `rgba(235,248,255,${(1 - easeInOut((t - 0.76) / 0.24)).toFixed(3)})`; ctx.fillRect(0, 0, w, h);
-      }
-    } else {
-      const close = t < 0.43 ? easeInOut(t / 0.43) : t < 0.55 ? 1 : 1 - easeInOut((t - 0.55) / 0.45);
-      const ap = (1 - close) * maxR * 1.04, overlap = ap * Math.tan(Math.PI / 12) + 2;
-      for (let i = 0; i < 12; i++) {
-        ctx.save(); ctx.translate(cx, cy); ctx.rotate((i / 12) * TAU + close * 0.42);
-        const grad = ctx.createLinearGradient(ap, 0, ap + maxR * 0.55, maxR * 0.25);
-        grad.addColorStop(0, '#5a4424'); grad.addColorStop(0.14, '#241e16'); grad.addColorStop(1, '#0b0d14');
-        ctx.fillStyle = grad; ctx.beginPath(); ctx.moveTo(ap, -overlap); ctx.lineTo(ap, maxR * 1.4); ctx.lineTo(maxR * 1.6, maxR * 1.15); ctx.lineTo(maxR * 1.6, -maxR * 0.45); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = `rgba(242,198,124,${(0.32 + 0.52 * close).toFixed(3)})`; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(ap, -overlap); ctx.lineTo(ap, maxR * 1.4); ctx.stroke();
-        ctx.restore();
-      }
-      if (close > 0.88) {
-        const glint = Math.sin(clamp01((t - 0.42) / 0.14) * Math.PI), sg = ctx.createRadialGradient(cx, cy, 0, cx, cy, maxR * 0.35);
-        sg.addColorStop(0, `rgba(255,228,168,${(glint * 0.55).toFixed(3)})`); sg.addColorStop(1, 'rgba(255,228,168,0)');
-        ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(cx, cy, maxR * 0.35, 0, TAU); ctx.fill();
-      }
-    }
-    if (id === 'robed_veil_parting') {
-      ctx.clearRect(0, 0, w, h);
-      const veil = Math.pow(Math.sin(t * Math.PI), 0.78);
-      const part = t < 0.48 ? 0 : easeInOut((t - 0.48) / 0.52);
-      const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, `rgba(6,8,18,${(veil * 0.94).toFixed(3)})`);
-      bg.addColorStop(0.65, `rgba(18,12,24,${(veil * 0.96).toFixed(3)})`);
-      bg.addColorStop(1, `rgba(42,24,18,${(veil * 0.92).toFixed(3)})`);
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-      for (const side of [-1, 1]) {
-        for (let k = 0; k < 3; k++) {
-          const sx = cx + side * (w * (0.06 + k * 0.11) + part * w * (0.58 + k * 0.08));
-          const sy = h * (0.28 + k * 0.05) + (1 - veil) * 44;
-          const rw = Math.min(w, h) * (0.14 - k * 0.018);
-          ctx.save();
-          ctx.beginPath();
-          ctx.moveTo(sx, sy);
-          ctx.bezierCurveTo(sx + rw * 0.45, sy + h * 0.05, sx + rw * 0.95, sy + h * 0.25, sx + rw * 1.15, h + 12);
-          ctx.lineTo(sx - rw * 1.15, h + 12);
-          ctx.bezierCurveTo(sx - rw * 0.95, sy + h * 0.25, sx - rw * 0.45, sy + h * 0.05, sx, sy);
-          ctx.closePath();
-          const rg = ctx.createLinearGradient(sx, sy, sx, h);
-          rg.addColorStop(0, `rgba(10,10,18,${(veil * 0.95).toFixed(3)})`);
-          rg.addColorStop(0.75, `rgba(18,14,22,${(veil * 0.85).toFixed(3)})`);
-          rg.addColorStop(1, 'rgba(24,16,22,0)');
-          ctx.fillStyle = rg; ctx.fill();
-          ctx.strokeStyle = `rgba(244,190,118,${(veil * (0.52 - k * 0.12)).toFixed(3)})`;
-          ctx.lineWidth = 1.6; ctx.stroke();
-          ctx.restore();
-        }
-      }
-    } else if (id === 'foil_prism_fold') {
-      ctx.clearRect(0, 0, w, h);
-      const fold = t < 0.5 ? easeInOut(t / 0.5) : 1 - easeInOut((t - 0.5) / 0.5);
-      const bandH = Math.max(2, h * (1 - fold * 0.96));
-      const topH = (h - bandH) * 0.5;
-      ctx.fillStyle = `rgba(5,9,18,${(0.96 * Math.pow(fold, 0.45)).toFixed(3)})`;
-      ctx.fillRect(0, 0, w, topH);
-      ctx.fillRect(0, h - topH, w, topH);
-      const seamY = [topH, h - topH];
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      for (const y of seamY) {
-        const g = ctx.createLinearGradient(0, y - 14, 0, y + 14);
-        g.addColorStop(0, 'rgba(110,210,255,0)');
-        g.addColorStop(0.45, `rgba(128,220,255,${(fold * 0.72).toFixed(3)})`);
-        g.addColorStop(0.55, `rgba(248,196,120,${(fold * 0.85).toFixed(3)})`);
-        g.addColorStop(1, 'rgba(248,196,120,0)');
-        ctx.fillStyle = g; ctx.fillRect(0, y - 14, w, 28);
       }
       ctx.restore();
     }

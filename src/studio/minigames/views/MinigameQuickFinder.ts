@@ -113,7 +113,7 @@ export class MinigameQuickFinder {
     this.el = document.createElement('div');
     this.el.className = 'mg-qf-bg'; this.el.hidden = true;
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-label', 'Minigame Studio Quick Explorer');
-    this.el.innerHTML = `<div class="mg-qf-box"><div class="mg-qf-top"><span class="mg-qf-icon">⌘K</span><input class="mg-qf-input" type="search" spellcheck="false" autocomplete="off" placeholder="Jump anywhere… pulsar, prism, robed, dune, escher, jade, astrolabe, surge, V9, L16"><span class="mg-qf-count" data-count></span><button type="button" class="mg-qf-x" data-close>ESC</button></div><div class="mg-qf-cats" data-cats></div><div class="mg-qf-list" data-list></div><div class="mg-qf-foot"><span>↑↓ navigate · ↵ jump · esc close · ⌘K toggle</span><span>${this.items.length} indexed minigame items</span></div></div>`;
+    this.el.innerHTML = `<div class="mg-qf-box"><div class="mg-qf-top"><span class="mg-qf-icon">⌘K</span><input class="mg-qf-input" type="search" spellcheck="false" autocomplete="off" placeholder="Jump anywhere… pulsar, prism, dune, chagall, radar, surge, V1, L5"><span class="mg-qf-count" data-count></span><button type="button" class="mg-qf-x" data-close>ESC</button></div><div class="mg-qf-cats" data-cats></div><div class="mg-qf-list" data-list></div><div class="mg-qf-foot"><span>↑↓ navigate · ↵ jump · esc close · ⌘K toggle</span><span>${this.items.length} indexed minigame items</span></div></div>`;
     this.input = this.el.querySelector('.mg-qf-input')!;
     this.countEl = this.el.querySelector('[data-count]')!;
     this.catsEl = this.el.querySelector('[data-cats]')!;
@@ -192,7 +192,7 @@ export class MinigameQuickFinder {
     const total = scored.length;
     this.countEl.textContent = total > MAX_RESULTS ? `${MAX_RESULTS} of ${total}` : `${total} match${total === 1 ? '' : 'es'}`;
     if (!this.visible.length) {
-      this.listEl.innerHTML = `<div class="mg-qf-empty">No minigame items match "${esc(this.input.value.trim())}" — try <b>pulsar</b>, <b>prism</b>, <b>robed</b>, <b>escher</b>, <b>jade</b>, <b>astrolabe</b>, <b>surge</b>, <b>V9</b>.</div>`;
+      this.listEl.innerHTML = `<div class="mg-qf-empty">No minigame items match "${esc(this.input.value.trim())}" — try <b>pulsar</b>, <b>prism</b>, <b>chagall</b>, <b>spice</b>, <b>radar</b>, <b>surge</b>, <b>V1</b>.</div>`;
       return;
     }
     this.listEl.innerHTML = this.visible.map((it, i) => {

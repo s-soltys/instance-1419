@@ -31,7 +31,7 @@ const GROUP_META: Record<MinigameViewCatalogEntry['group'], { title: string; sho
 
 const VIEW_CHOICE_LEGEND: ReadonlyArray<{ badge: string; label: string }> = [
   { badge: '0', label: 'Original Live' },
-  { badge: 'A', label: 'Live Playable Layout Shell (18 shells)' },
+  { badge: 'A', label: 'Live Playable Layout Shell (7 shells)' },
   { badge: 'B', label: '3D WebGL Concept I' },
   { badge: 'C', label: '3D WebGL Concept II' },
   { badge: 'D', label: '2D Scientific Lab (4 archival plate themes)' },

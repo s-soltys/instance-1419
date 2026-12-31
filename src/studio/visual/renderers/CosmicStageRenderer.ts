@@ -1,44 +1,24 @@
 import * as THREE from 'three';
 import type { OverseerPhaseId } from '../types';
 import {
-  createBronzeEclipseProbe,
-  createCelestialAstrolabe,
   createCosmicNebulaBackdrop,
   createFirstSignalBlackHole,
-  createOrreryGlobe,
   createOverseerDiagrams,
-  type BronzeProbeRig,
-  type CelestialAstrolabeRig,
   type CosmicBackdropMode,
   type CosmicNebulaBackdrop,
   type CosmicSpectralMode,
   type FirstSignalRig,
-  type OrreryRig,
   type OverseerDiagramShot,
   type OverseerDiagramsRig,
 } from '../models/cosmicModels';
-import { createQuantumMonolithRig, type QuantumMonolithRig } from '../models/quantumMonolith';
 import { createGlassNebulaEyeRig, type GlassNebulaEyeRig } from '../models/glassNebulaEye';
-import { createDuneCitadelRig, createTrisolDropletRig, type CosmicSciFiRig } from '../models/cosmicSciFiSubjects';
 import { createAcousticMonolithRig, createGargantuaTidalRig, type ArrivalCosmicRig } from '../models/cosmicArrivalSubjects';
-import { createChronoJadeRingRig, createVeiledSovereignRig } from '../models/cosmicVeiledSubjects';
-import { createBismuthCrownRig, createTesseractHypercubeRig } from '../models/cosmicTrippySubjects';
 
 export type CosmicSubjectKind =
   | 'first_signal'
-  | 'bronze_probe'
-  | 'orrery'
-  | 'celestial_astrolabe'
-  | 'quantum_monolith'
   | 'glass_nebula_eye'
-  | 'trisol_droplet'
-  | 'dune_citadel'
   | 'acoustic_monolith'
-  | 'gargantua_tidal'
-  | 'veiled_sovereign_eclipse'
-  | 'chrono_jade_ring'
-  | 'tesseract_hypercube_core'
-  | 'bismuth_crystal_crown';
+  | 'gargantua_tidal';
 
 export interface CosmicStageConfig {
   subject: CosmicSubjectKind;
@@ -56,7 +36,6 @@ const PHASE_MAP: Record<
 > = {
   point_bloom: { shot: 'none', zoom: 1.05, yaw: -0.58, pitch: -0.24, spread: 0, open: 0, bloom: 0.95 },
   exploded_hull: { shot: 'hull', zoom: 1.24, yaw: 1.08, pitch: -0.14, spread: 1.18, open: 0, bloom: 1.0 },
-  clock_dial: { shot: 'clock', zoom: 0.88, yaw: 0.24, pitch: -0.12, spread: 0, open: 0, bloom: 1.0 },
   sol_centauri: { shot: 'home', zoom: 1.04, yaw: 0, pitch: 0, spread: 0, open: 0, bloom: 1.0 },
   survey_net: { shot: 'net', zoom: 0.98, yaw: 0, pitch: 0, spread: 0, open: 0, bloom: 1.0 },
   pair_link: { shot: 'pair', zoom: 1.14, yaw: 0, pitch: 0, spread: 0, open: 0, bloom: 1.0 },
@@ -80,19 +59,9 @@ export class CosmicStageRenderer {
 
   private readonly backdrop: CosmicNebulaBackdrop;
   private readonly firstSignal: FirstSignalRig;
-  private readonly bronzeProbe: BronzeProbeRig;
-  private readonly orrery: OrreryRig;
-  private readonly astrolabe: CelestialAstrolabeRig;
-  private readonly monolith: QuantumMonolithRig;
   private readonly nebulaEye: GlassNebulaEyeRig;
-  private readonly trisolDroplet: CosmicSciFiRig;
-  private readonly duneCitadel: CosmicSciFiRig;
   private readonly acousticMonolith: ArrivalCosmicRig;
   private readonly gargantuaTidal: ArrivalCosmicRig;
-  private readonly veiledSovereign: ArrivalCosmicRig;
-  private readonly chronoJadeRing: ArrivalCosmicRig;
-  private readonly tesseractCore: ArrivalCosmicRig;
-  private readonly bismuthCrown: ArrivalCosmicRig;
   private readonly diagrams: OverseerDiagramsRig;
 
   private config: CosmicStageConfig = {
@@ -175,37 +144,17 @@ export class CosmicStageRenderer {
 
     this.backdrop = createCosmicNebulaBackdrop();
     this.firstSignal = createFirstSignalBlackHole();
-    this.bronzeProbe = createBronzeEclipseProbe();
-    this.orrery = createOrreryGlobe();
-    this.astrolabe = createCelestialAstrolabe();
-    this.monolith = createQuantumMonolithRig();
     this.nebulaEye = createGlassNebulaEyeRig();
-    this.trisolDroplet = createTrisolDropletRig();
-    this.duneCitadel = createDuneCitadelRig();
     this.acousticMonolith = createAcousticMonolithRig();
     this.gargantuaTidal = createGargantuaTidalRig();
-    this.veiledSovereign = createVeiledSovereignRig();
-    this.chronoJadeRing = createChronoJadeRingRig();
-    this.tesseractCore = createTesseractHypercubeRig();
-    this.bismuthCrown = createBismuthCrownRig();
     this.diagrams = createOverseerDiagrams();
 
     this.scene.add(
       this.backdrop.mesh,
       this.firstSignal.root,
-      this.bronzeProbe.root,
-      this.orrery.root,
-      this.astrolabe.root,
-      this.monolith.root,
       this.nebulaEye.root,
-      this.trisolDroplet.root,
-      this.duneCitadel.root,
       this.acousticMonolith.root,
       this.gargantuaTidal.root,
-      this.veiledSovereign.root,
-      this.chronoJadeRing.root,
-      this.tesseractCore.root,
-      this.bismuthCrown.root,
       this.diagrams.root
     );
     // Own the shared shadow pass so its shader program is released with the stage.
@@ -246,10 +195,6 @@ export class CosmicStageRenderer {
     this.flareAge = 0;
     if (this.config.subject === 'acoustic_monolith') this.acousticMonolith.triggerFlare?.();
     if (this.config.subject === 'gargantua_tidal') this.gargantuaTidal.triggerFlare?.();
-    if (this.config.subject === 'veiled_sovereign_eclipse') this.veiledSovereign.triggerFlare?.();
-    if (this.config.subject === 'chrono_jade_ring') this.chronoJadeRing.triggerFlare?.();
-    if (this.config.subject === 'tesseract_hypercube_core') this.tesseractCore.triggerFlare?.();
-    if (this.config.subject === 'bismuth_crystal_crown') this.bismuthCrown.triggerFlare?.();
   }
 
   setSpectralMode(mode: CosmicSpectralMode): void {
@@ -396,9 +341,7 @@ export class CosmicStageRenderer {
       frameAlignment === 'left'
         ? 0.37
         : frameAlignment === 'right'
-          ? subject === 'celestial_astrolabe' ||
-            subject === 'quantum_monolith' ||
-            subject === 'glass_nebula_eye'
+          ? subject === 'glass_nebula_eye'
             ? -0.46
             : -0.40
           : 0.0;
@@ -417,19 +360,9 @@ export class CosmicStageRenderer {
     const hiddenByMap = diagramRes.hidesPrimarySubject;
 
     this.firstSignal.root.visible = subject === 'first_signal';
-    this.bronzeProbe.root.visible = subject === 'bronze_probe' && !hiddenByMap;
-    this.orrery.root.visible = subject === 'orrery';
-    this.astrolabe.root.visible = subject === 'celestial_astrolabe' && !hiddenByMap;
-    this.monolith.root.visible = subject === 'quantum_monolith' && !hiddenByMap;
     this.nebulaEye.root.visible = subject === 'glass_nebula_eye' && !hiddenByMap;
-    this.trisolDroplet.root.visible = subject === 'trisol_droplet' && !hiddenByMap;
-    this.duneCitadel.root.visible = subject === 'dune_citadel' && !hiddenByMap;
     this.acousticMonolith.root.visible = subject === 'acoustic_monolith' && !hiddenByMap;
     this.gargantuaTidal.root.visible = subject === 'gargantua_tidal' && !hiddenByMap;
-    this.veiledSovereign.root.visible = subject === 'veiled_sovereign_eclipse' && !hiddenByMap;
-    this.chronoJadeRing.root.visible = subject === 'chrono_jade_ring' && !hiddenByMap;
-    this.tesseractCore.root.visible = subject === 'tesseract_hypercube_core' && !hiddenByMap;
-    this.bismuthCrown.root.visible = subject === 'bismuth_crystal_crown' && !hiddenByMap;
 
     let skyExposure = 1.0;
     let flareProgress = 0;
@@ -462,51 +395,8 @@ export class CosmicStageRenderer {
         spectralMode: this.spectralMode,
       });
       skyExposure = res.skyExposure;
-    } else if (subject === 'bronze_probe') {
-      this.bronzeProbe.update({
-        t: this.worldTime,
-        mode,
-        voiceLevel: voice,
-        az: this.az,
-        el: this.el,
-        yawOffset: this.curYaw,
-        pitchOffset: this.curPitch,
-        spread: this.curSpread,
-        openAmount: this.curOpen,
-        reducedMotion: false,
-      });
-    } else if (subject === 'celestial_astrolabe') {
-      this.astrolabe.update({
-        t: this.worldTime,
-        mode,
-        voiceLevel: voice,
-        az: this.az,
-        el: this.el,
-        zeissTint,
-        transparentComposite: transparentBg,
-        reducedMotion: false,
-      });
-    } else if (subject === 'quantum_monolith') {
-      this.monolith.update({
-        t: this.worldTime,
-        mode,
-        voiceLevel: voice,
-        az: this.az,
-        el: this.el,
-        zeissTint,
-        transparentComposite: transparentBg,
-        reducedMotion: false,
-      });
     } else if (subject === 'glass_nebula_eye') {
       this.nebulaEye.update({
-        t: this.worldTime, mode, voiceLevel: voice, az: this.az, el: this.el, zeissTint, transparentComposite: transparentBg, reducedMotion: false,
-      });
-    } else if (subject === 'trisol_droplet') {
-      this.trisolDroplet.update({
-        t: this.worldTime, mode, voiceLevel: voice, az: this.az, el: this.el, zeissTint, transparentComposite: transparentBg, reducedMotion: false,
-      });
-    } else if (subject === 'dune_citadel') {
-      this.duneCitadel.update({
         t: this.worldTime, mode, voiceLevel: voice, az: this.az, el: this.el, zeissTint, transparentComposite: transparentBg, reducedMotion: false,
       });
     } else if (subject === 'acoustic_monolith') {
@@ -515,37 +405,14 @@ export class CosmicStageRenderer {
     } else if (subject === 'gargantua_tidal') {
       this.gargantuaTidal.root.rotation.set(this.el * 0.22, this.az * 0.42, 0);
       this.gargantuaTidal.update(this.worldTime, voice, zeissTint, false);
-    } else if (subject === 'veiled_sovereign_eclipse') {
-      this.veiledSovereign.root.rotation.set(this.el * 0.2, this.az * 0.38, 0);
-      this.veiledSovereign.update(this.worldTime, voice, zeissTint, false);
-    } else if (subject === 'chrono_jade_ring') {
-      this.chronoJadeRing.root.rotation.set(this.el * 0.24, this.az * 0.45, 0);
-      this.chronoJadeRing.update(this.worldTime, voice, zeissTint, false);
-    } else if (subject === 'tesseract_hypercube_core') {
-      this.tesseractCore.root.rotation.set(this.el * 0.24, this.az * 0.45, 0);
-      this.tesseractCore.update(this.worldTime, voice, zeissTint, false);
-    } else if (subject === 'bismuth_crystal_crown') {
-      this.bismuthCrown.root.rotation.set(this.el * 0.24, this.az * 0.45, 0);
-      this.bismuthCrown.update(this.worldTime, voice, zeissTint, false);
-    } else {
-      this.orrery.update({
-        t: this.worldTime,
-        mode,
-        voiceLevel: voice,
-        az: this.az,
-        el: this.el,
-        expand: this.curSpread,
-        hiddenByMap,
-        reducedMotion: false,
-      });
     }
 
     if (this.backdrop.mesh.visible) {
       this.backdrop.update({
         t: this.worldTime,
-        cold: subject === 'orrery' ? 1 : zeissTint * 0.72,
+        cold: zeissTint * 0.72,
         exposure: mode === 'hibernation' ? 0.42 : skyExposure,
-        warmthBoost: subject === 'bronze_probe' ? 0.25 : 0.0,
+        warmthBoost: 0.0,
       });
     }
 
@@ -573,19 +440,9 @@ export class CosmicStageRenderer {
     this.shadowDepth.dispose();
     this.backdrop.dispose();
     this.firstSignal.dispose();
-    this.bronzeProbe.dispose();
-    this.orrery.dispose();
-    this.astrolabe.dispose();
-    this.monolith.dispose();
     this.nebulaEye.dispose();
-    this.trisolDroplet.dispose();
-    this.duneCitadel.dispose();
     this.acousticMonolith.dispose();
     this.gargantuaTidal.dispose();
-    this.veiledSovereign.dispose();
-    this.chronoJadeRing.dispose();
-    this.tesseractCore.dispose();
-    this.bismuthCrown.dispose();
     this.diagrams.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

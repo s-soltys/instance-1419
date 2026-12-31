@@ -2,25 +2,12 @@ export type MinigameViewChoice = '0' | 'a' | 'b' | 'c' | 'd';
 
 export type MinigameLayoutShellId =
   | 'fullbleed'
-  | 'split_console'
   | 'brass_ocular'
   | 'blueprint_plate'
-  | 'gimbal_3d'
   | 'telemetry_arc'
-  | 'museum_plinth'
-  | 'dream_bleed'
-  | 'astrolabe_ring'
-  | 'dual_band_monitor'
-  | 'stereo_anaglyph'
-  | 'rotary_console'
   | 'polar_radar'
   | 'synesthesia_ring'
-  | 'monolith_slit'
-  | 'foil_blueprint'
-  | 'robed_vigil_shrine'
-  | 'dune_brass_astrolabe'
-  | 'chrono_jade_sundial'
-  | 'celestial_gold_folio';
+  | 'monolith_slit';
 
 export type MinigameOpticalGradeId =
   | 'zeiss'
@@ -28,25 +15,8 @@ export type MinigameOpticalGradeId =
   | 'infrared'
   | 'prism_chromatic'
   | 'oneiric_dream'
-  | 'kaleido_mandala'
-  | 'liquid_mercury'
-  | 'risograph_gold'
-  | 'stained_glass'
-  | 'droste_spiral'
-  | 'kintsugi_gold'
-  | 'phosphor_crt'
-  | 'opaline_caustics'
-  | 'eclipse_corona'
-  | 'soap_iridescence'
   | 'chagall_gouache'
-  | 'sophon_circuit'
-  | 'spice_mirage'
-  | 'dimensional_foil'
-  | 'solaris_opal'
-  | 'robed_candle_chiaroscuro'
-  | 'hyperbolic_escher_tile'
-  | 'biolum_mycelium_glow'
-  | 'astral_gold_astrolabe';
+  | 'spice_mirage';
 
 export interface MinigameOpticalGradeSpec {
   id: MinigameOpticalGradeId;
@@ -60,25 +30,8 @@ export const MINIGAME_OPTICAL_GRADES: readonly MinigameOpticalGradeSpec[] = [
   { id: 'infrared', label: '✦ JWST Thermal IR', shortDesc: 'Spitzer/Webb blackbody false-color colormap: indigo, crimson, solar gold & pearl.' },
   { id: 'prism_chromatic', label: '✦ 6-Band Cauchy Prism', shortDesc: 'Physical 6-wavelength radial dispersion splitting starlight across every facet.' },
   { id: 'oneiric_dream', label: '✦ Oneiric Dream Haze', shortDesc: 'Breathing organic silk drift & amethyst-gold dream aura bridging optics and sleep.' },
-  { id: 'kaleido_mandala', label: '✦ 6-Fold Mandala Lens', shortDesc: 'Trippy 6-fold sacred kaleidoscope folding peripheral optics around a clear center.' },
-  { id: 'liquid_mercury', label: '✦ Liquid Mercury Chrome', shortDesc: 'Rippling quicksilver mirror reflection & iridescent metallic solarization.' },
-  { id: 'risograph_gold', label: '✦ Moebius Risograph', shortDesc: '3-plate halftone dot-screen printmaking in midnight indigo, coral & harvest gold.' },
-  { id: 'stained_glass', label: '✦ Tiffany Stained-Glass', shortDesc: 'Animated Voronoi stained-glass jewel panes & backlit leaded-came refraction.' },
-  { id: 'droste_spiral', label: '✦ Escher Droste Portal', shortDesc: 'Log-polar infinite recursive tunnel spiraling around a clear central instrument.' },
-  { id: 'kintsugi_gold', label: '✦ Kintsugi 24k Gold', shortDesc: 'Fractured midnight ceramic Voronoi seams inlaid with shimmering 24k molten gold.' },
-  { id: 'phosphor_crt', label: '✦ P31 Vector Oscilloscope', shortDesc: 'Luminous vintage astronomy CRT vector phosphor bloom, scanlines & curved glass.' },
-  { id: 'opaline_caustics', label: '✦ Opaline Caustic Reef', shortDesc: 'Underwater Snell’s window wave refraction & dancing iridescent pearl caustics.' },
-  { id: 'eclipse_corona', label: '✦ Eclipse Diamond-Ring', shortDesc: 'Total solar eclipse obsidian contrast with blazing diamond-ring corona flare.' },
-  { id: 'soap_iridescence', label: '✦ Thin-Film Soap-Bubble', shortDesc: 'Physical optical path-difference rainbow interference shimmering across every caustic rim.' },
   { id: 'chagall_gouache', label: '✦ Chagall Cobalt Gouache', shortDesc: 'Velvet ultramarine impasto brushstrokes & luminous cadmium-gold starlight echoing the dream paintings.' },
-  { id: 'sophon_circuit', label: '✦ Sophon Sky-Circuit', shortDesc: 'Logarithmic radial gold & cyan orbital circuit traces & glowing lock-reactive nodes framing the 3D optics.' },
   { id: 'spice_mirage', label: '✦ Desert Spice Mirage', shortDesc: 'Warm amber thermal convection heat-shimmer, velvety sandstone bronze grading & sparkling suspended spice motes.' },
-  { id: 'dimensional_foil', label: '✦ 2D-Foil Dimensional', shortDesc: 'Crisp central 3D aperture folding progressively into graphic 2D engraved copperplate foil planes at the periphery.' },
-  { id: 'solaris_opal', label: '✦ Solaris Liquid-Opal', shortDesc: 'Viscous silk-mercury wave refraction & luminous oil-on-nacre iridescent ocean caustics flowing around the optics.' },
-  { id: 'robed_candle_chiaroscuro', label: '🕯️ Candlelight Chiaroscuro', shortDesc: 'Velvet obsidian darkroom contrast with carved warm amber/silver rim contours & drifting bokeh candle embers.' },
-  { id: 'hyperbolic_escher_tile', label: '◬ Hyperbolic Escher Mirror', shortDesc: 'Crystal-sharp playable center surrounded by a conformal Poincaré hyperbolic tessellation with prismatic crease hairlines.' },
-  { id: 'biolum_mycelium_glow', label: '🍄 Bioluminescent Mycelium', shortDesc: 'Organic pulsing cyan-emerald-violet spore filaments creeping across luminous instrument rims in deep abyssal glow.' },
-  { id: 'astral_gold_astrolabe', label: '🧭 Astral Gold Astrolabe', shortDesc: 'Finely engraved rotating brass celestial meridian rings, vernier degree ticks & gilded zenith specular bloom.' },
 ];
 
 export interface MinigameLayoutShellSpec {
@@ -119,12 +72,6 @@ export const MINIGAME_LAYOUT_SHELLS: readonly MinigameLayoutShellSpec[] = [
     shortDesc: 'Current borderless sky-first reticle with floating top/bottom whisper HUD.',
   },
   {
-    id: 'split_console',
-    badge: 'L1',
-    label: 'Split Optical Bench',
-    shortDesc: 'Unobstructed 64% optical viewport on left + dark-glass instrumentation telemetry & physics schematic drawer on right.',
-  },
-  {
     id: 'brass_ocular',
     badge: 'L2',
     label: 'Brass Ocular Eyepiece',
@@ -137,52 +84,10 @@ export const MINIGAME_LAYOUT_SHELLS: readonly MinigameLayoutShellSpec[] = [
     shortDesc: 'Palomar glass photographic plate border with astrometric RA/Dec rulers, vernier ticks & corner film notches.',
   },
   {
-    id: 'gimbal_3d',
-    badge: 'L4',
-    label: '3D Gimballed Bay',
-    shortDesc: 'Subtle perspective-tilted holographic Zeiss observatory gimbal ring reacting gently to pointer parallax.',
-  },
-  {
     id: 'telemetry_arc',
     badge: 'L5',
     label: 'Curved Telemetry Arc',
     shortDesc: 'Twin curved brass-and-cyan cockpit arcs flanking the live viewport with Warmth/Clarity on left and Pass Lock on right.',
-  },
-  {
-    id: 'museum_plinth',
-    badge: 'L6',
-    label: 'Archival Gallery Plinth',
-    shortDesc: 'Recessed obsidian gallery mat with double hairline brass rules & museum plate plaque — pure editorial restraint.',
-  },
-  {
-    id: 'dream_bleed',
-    badge: 'L7',
-    label: 'Dream-Bleed Aperture',
-    shortDesc: 'Shifts 4–6 anomaly prototype: breathing golden-violet dream-ink filaments & opalescent edge aura framing live optics.',
-  },
-  {
-    id: 'astrolabe_ring',
-    badge: 'L8',
-    label: 'Orbital Astrolabe Ring',
-    shortDesc: 'Counter-rotating 360° brass celestial meridian & eccentric ecliptic rete with jeweled star-pointers framing live optics.',
-  },
-  {
-    id: 'dual_band_monitor',
-    badge: 'L9',
-    label: 'Dual-Band Split Monitor',
-    shortDesc: 'Live Zeiss optical viewport paired with a real-time false-color thermal infrared twin scope mirroring your moves.',
-  },
-  {
-    id: 'stereo_anaglyph',
-    badge: 'L10',
-    label: 'Stereo-Comparator Scope',
-    shortDesc: 'Vintage Palomar optical stereocomparator bezel with live red/cyan stereoscopic twin lenses tracking parallax.',
-  },
-  {
-    id: 'rotary_console',
-    badge: 'L11',
-    label: 'Brass Rotary Console',
-    shortDesc: 'Tactile brushed-brass observatory control deck beneath live optics with 3 animated vernier dials & analog needle gauge.',
   },
   {
     id: 'polar_radar',
@@ -202,36 +107,6 @@ export const MINIGAME_LAYOUT_SHELLS: readonly MinigameLayoutShellSpec[] = [
     label: 'Monolith Basalt Aperture',
     shortDesc: 'Brutalist dark basalt proscenium pillars with glowing bronze solar calibration slits & drifting amber spice motes.',
   },
-  {
-    id: 'foil_blueprint',
-    badge: 'L15',
-    label: 'Dimensional Foil Reticle',
-    shortDesc: 'Iridescent planar dimensional crease corners & stereographic coordinate arcs flattening the outer viewport margin.',
-  },
-  {
-    id: 'robed_vigil_shrine',
-    badge: 'L16',
-    label: 'Robed Vigil Shrine Bezel',
-    shortDesc: 'Twin shadowed faceless hooded silhouettes flanking the optical frame with breathing crescent candlelight & dissolving mist.',
-  },
-  {
-    id: 'dune_brass_astrolabe',
-    badge: 'L17',
-    label: 'Singing Dune Brass Astrolabe',
-    shortDesc: 'Engraved desert-bronze horizon meridian arcs, rotating solar-eclipse sighting rings & drifting golden spice ticks.',
-  },
-  {
-    id: 'chrono_jade_sundial',
-    badge: 'L18',
-    label: 'Chronos Jade Sundial',
-    shortDesc: 'Canted emerald-jade & gilt astronomical sundial arcs with upward-drifting golden sand motes framing the live instrument.',
-  },
-  {
-    id: 'celestial_gold_folio',
-    badge: 'L19',
-    label: 'Illuminated Celestial Folio',
-    shortDesc: 'Museum gold-leaf astronomical folio corners, compass-rose cartouche ticks, and midnight vellum framing around the live instrument.',
-  },
 ];
 
 export const OPTICAL_ALCHEMY_PRESETS: ReadonlyArray<{
@@ -241,21 +116,11 @@ export const OPTICAL_ALCHEMY_PRESETS: ReadonlyArray<{
   blend: number;
 }> = [
   { label: '⚗ Alchemy: Off', gradeA: 'zeiss', gradeB: 'zeiss', blend: 0 },
-  { label: '⚗ Gold Cyanotype', gradeA: 'cyanotype', gradeB: 'kintsugi_gold', blend: 0.52 },
-  { label: '⚗ Opaline Mandala', gradeA: 'opaline_caustics', gradeB: 'kaleido_mandala', blend: 0.50 },
-  { label: '⚗ Dream Droste', gradeA: 'oneiric_dream', gradeB: 'droste_spiral', blend: 0.48 },
   { label: '⚗ Thermal Prism', gradeA: 'infrared', gradeB: 'prism_chromatic', blend: 0.46 },
-  { label: '⚗ Glass Eclipse', gradeA: 'stained_glass', gradeB: 'eclipse_corona', blend: 0.50 },
-  { label: '⚗ Phosphor Mercury', gradeA: 'phosphor_crt', gradeB: 'liquid_mercury', blend: 0.48 },
-  { label: '⚗ Chagall Gold', gradeA: 'chagall_gouache', gradeB: 'kintsugi_gold', blend: 0.46 },
-  { label: '⚗ Soap Mandala', gradeA: 'soap_iridescence', gradeB: 'kaleido_mandala', blend: 0.48 },
-  { label: '⚗ Sophon Spice', gradeA: 'sophon_circuit', gradeB: 'spice_mirage', blend: 0.50 },
-  { label: '⚗ Foil Opal', gradeA: 'dimensional_foil', gradeB: 'solaris_opal', blend: 0.50 },
-  { label: '⚗ Solaris Circuit', gradeA: 'solaris_opal', gradeB: 'sophon_circuit', blend: 0.48 },
-  { label: '⚗ Dune Foil', gradeA: 'spice_mirage', gradeB: 'dimensional_foil', blend: 0.48 },
-  { label: '⚗ Vigil Chiaroscuro', gradeA: 'robed_candle_chiaroscuro', gradeB: 'astral_gold_astrolabe', blend: 0.48 },
-  { label: '⚗ Escher Mycelium', gradeA: 'hyperbolic_escher_tile', gradeB: 'biolum_mycelium_glow', blend: 0.50 },
-  { label: '⚗ Chronos Astrolabe', gradeA: 'astral_gold_astrolabe', gradeB: 'opaline_caustics', blend: 0.44 },
+  { label: '⚗ Dream Prism', gradeA: 'oneiric_dream', gradeB: 'prism_chromatic', blend: 0.48 },
+  { label: '⚗ Chagall Dream', gradeA: 'chagall_gouache', gradeB: 'oneiric_dream', blend: 0.46 },
+  { label: '⚗ Spice Cyanotype', gradeA: 'spice_mirage', gradeB: 'cyanotype', blend: 0.45 },
+  { label: '⚗ Chagall Thermal', gradeA: 'chagall_gouache', gradeB: 'infrared', blend: 0.44 },
 ];
 
 function entry(
@@ -325,7 +190,7 @@ export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
     {
       name: 'Split Phosphor Bench (Live Playable)',
       summary: 'Live Wave Tuner paired with a dark-glass Fourier harmonic bench, live phase-error bar & Vernier readout.',
-      shell: 'split_console',
+      shell: 'telemetry_arc',
     },
     {
       name: '3D Volumetric Standing-Wave Ribbon',
@@ -348,7 +213,7 @@ export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
     {
       name: 'Optical Ray-Tracing Bench (Live Playable)',
       summary: 'Live Disperser framed inside a dark-glass Cauchy refraction bench with live UV/Vis/IR channel separation telemetry.',
-      shell: 'split_console',
+      shell: 'telemetry_arc',
     },
     {
       name: '3D Cut-Crystal Prism & Volumetric Cones',
@@ -394,7 +259,7 @@ export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
     {
       name: 'Interferometer Optical Bench (Live Playable)',
       summary: 'Live Michelson Fringe game paired with a split dark-glass delay-arm schematic & live white-light coherence envelope.',
-      shell: 'split_console',
+      shell: 'telemetry_arc',
     },
     {
       name: '3D Michelson Laser Optical Table',
@@ -465,7 +330,7 @@ export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
     {
       name: 'Orbital Flight Console (Live Playable)',
       summary: 'Live Slingshot paired with a split Apollo × Zeiss orbital mechanics console showing periapsis speed & ∆v curve.',
-      shell: 'split_console',
+      shell: 'telemetry_arc',
     },
     {
       name: '3D Warped Gravity-Well Funnel & Geodesic',
@@ -488,7 +353,7 @@ export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
     {
       name: 'Dual-Pane Photometer Bench (Live Playable)',
       summary: 'Live Exoplanet Transit paired with a dedicated dark-glass photometric ingress/egress telemetry console.',
-      shell: 'split_console',
+      shell: 'telemetry_arc',
     },
     {
       name: '3D Convective Host Star & Transiting Worlds',
@@ -511,7 +376,7 @@ export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
     {
       name: '3D Gimballed Ephemeris Bay (Live Playable)',
       summary: 'Live Binary Mass Scale mounted inside a subtle perspective-tilted Zeiss gimbal ring reacting to orbital balance.',
-      shell: 'gimbal_3d',
+      shell: 'synesthesia_ring',
     },
     {
       name: '3D Roche-Lobe Binary Accretion Dance',
@@ -534,7 +399,7 @@ export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
     {
       name: 'Quad-Channel Delay Console (Live Playable)',
       summary: 'Live Einstein Cross paired with a split 4-channel Refsdal time-delay correlation drawer on the right.',
-      shell: 'split_console',
+      shell: 'telemetry_arc',
     },
     {
       name: '3D Quadruple Light-Path Geodesic Cage',
@@ -628,7 +493,7 @@ export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
     {
       name: 'VLBI Correlation Console (Live Playable)',
       summary: 'Live Radio Array paired with a split interferometric baseline console showing cross-correlation fringe amplitude.',
-      shell: 'split_console',
+      shell: 'telemetry_arc',
     },
     {
       name: '3D Orbital Radio-Dish Ring & Signal Cones',
@@ -674,7 +539,7 @@ export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
     {
       name: 'Darkroom Light-Table Console (Live Playable)',
       summary: 'Live Exposure Stacker paired with a split darkroom shutter console & live photon SNR accumulation curve.',
-      shell: 'split_console',
+      shell: 'telemetry_arc',
     },
     {
       name: '3D Mechanical 12-Blade Shutter & Photon Rain',
@@ -699,7 +564,7 @@ export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
     {
       name: 'Photometry Workbench Console (Live Playable)',
       summary: 'Live Cepheid Ladder paired with a split Leavitt Law Period-Luminosity reference console & dust extinction meter.',
-      shell: 'split_console',
+      shell: 'telemetry_arc',
     },
     {
       name: '3D Pulsating Supergiant & Distance Corridor',
@@ -768,7 +633,7 @@ export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
     {
       name: '3D Gimballed Tri-Band Bay (Live Playable)',
       summary: 'Live Multi-Band Loupe inside a subtle perspective-tilted Zeiss observatory gimbal highlighting Optical / IR / X-Ray shifts.',
-      shell: 'gimbal_3d',
+      shell: 'synesthesia_ring',
     },
     {
       name: '3D Multi-Layer Depth-Peeling Microscope',
@@ -791,7 +656,7 @@ export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
     {
       name: 'Baseline Astrometry Console (Live Playable)',
       summary: 'Live Parallax Depth paired with a split orbital-baseline arcsecond bar graph & rogue proper-motion tracker.',
-      shell: 'split_console',
+      shell: 'telemetry_arc',
     },
     {
       name: '3D True Depth-Field Orbital Camera Swing',

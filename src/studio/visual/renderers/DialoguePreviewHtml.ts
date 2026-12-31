@@ -84,43 +84,21 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
         </div>
       `;
     }
-    if (
-      variant === 'c' || variant === 'd' || variant === 'e' || variant === 'f' || variant === 'g' || variant === 'h'
-      || variant === 'i' || variant === 'j' || variant === 'k' || variant === 'l' || variant === 'm' || variant === 'n'
-      || variant === 'o' || variant === 'p'
-    ) {
+    if (variant === 'c' || variant === 'e' || variant === 'h' || variant === 'k' || variant === 'l') {
       const subLabel =
         variant === 'c'
           ? '10.0 LY SURVEY SHELL &nbsp; · &nbsp; ZEISS APERTURE ONLINE'
           : variant === 'e'
             ? 'CHANDRA X-RAY SYNCHROTRON JETS &nbsp; · &nbsp; 18,000-STAR SKY'
-            : variant === 'f'
-              ? 'ZEISS DYSON-RING ASTROLABE &nbsp; · &nbsp; 32-BEACON SURVEY SHELL'
-              : variant === 'g'
-                ? 'OBSIDIAN SINGULARITY MONOLITH &nbsp; · &nbsp; 18,000-STAR SKY'
-                : variant === 'h'
-                  ? 'ZEISS OPTICAL NEBULA EYE &nbsp; · &nbsp; 12-BLADE IRIS'
-                  : variant === 'i'
-                    ? 'THREE-SUN SYZYGY &nbsp; · &nbsp; MIRROR-CHROME RELATIVISTIC PROBE'
-                    : variant === 'j'
-                      ? 'SINGING BASALT &nbsp; · &nbsp; SOLAR CITADEL ECLIPSE'
-                      : variant === 'k'
-                        ? 'ACOUSTIC MONOLITH &nbsp; · &nbsp; CALLIGRAPHIC INK-RING SIGNAL'
-                        : variant === 'l'
-                          ? 'RELATIVISTIC HORIZON &nbsp; · &nbsp; DUAL-ARCH ACCRETION SINGULARITY'
-                          : variant === 'm'
-                            ? 'VEILED SOVEREIGN ECLIPSE &nbsp; · &nbsp; CANDLE-GOLD VIGIL'
-                            : variant === 'n'
-                              ? 'CHRONOS JADE HOROLOGY &nbsp; · &nbsp; INVERSE-ENTROPY DIAL'
-                              : variant === 'o'
-                                ? '5D TESSERACT CORE &nbsp; · &nbsp; GRAVITY-STRING MEMORY'
-                                : variant === 'p'
-                                  ? 'BISMUTH ECLIPSE CROWN &nbsp; · &nbsp; THIN-FILM AURORA'
-                                  : 'SOL–α CENTAURI BASELINE &nbsp; · &nbsp; ECLIPSE PROBE';
+            : variant === 'h'
+              ? 'ZEISS OPTICAL NEBULA EYE &nbsp; · &nbsp; 12-BLADE IRIS'
+              : variant === 'k'
+                ? 'ACOUSTIC MONOLITH &nbsp; · &nbsp; CALLIGRAPHIC INK-RING SIGNAL'
+                : 'RELATIVISTIC HORIZON &nbsp; · &nbsp; DUAL-ARCH ACCRETION SINGULARITY';
       const titleClass =
-        variant === 'i' || variant === 'k' || variant === 'p'
+        variant === 'k'
           ? 'vs-title-original is-zeiss-left is-silver-mercury'
-          : variant === 'j' || variant === 'l' || variant === 'm' || variant === 'o'
+          : variant === 'l'
             ? 'vs-title-original is-zeiss-left is-dune-amber'
             : 'vs-title-original is-zeiss-left';
       return `
@@ -338,43 +316,21 @@ export function renderStageOverlayHtml(state: DialoguePreviewState): string {
   }
 
   if (stageId === 'hibernation_instruments') {
-    if (
-      variant === 'c' || variant === 'g' || variant === 'h' || variant === 'i' || variant === 'j'
-      || variant === 'k' || variant === 'l' || variant === 'm' || variant === 'n' || variant === 'o'
-      || variant === 'p' || variant === 'q'
-    ) {
+    if (variant === 'c' || variant === 'i' || variant === 'l' || variant === 'm') {
       const cryoTag =
-        variant === 'g'
-          ? 'CRYO ASTROLABE STANDBY'
-          : variant === 'h'
-            ? 'CRYO MONOLITH VIGIL'
-            : variant === 'i'
-              ? 'CRYO NEBULA EYE STANDBY'
-              : variant === 'j'
-                ? 'THREE-SUN SYZYGY CRYO'
-                : variant === 'k'
-                  ? 'SOLAR CITADEL CRYO STANDBY'
-                  : variant === 'l'
-                    ? 'INK-RING MONOLITH VIGIL'
-                    : variant === 'm'
-                      ? 'TIDAL HORIZON CRYO ORBIT'
-                      : variant === 'n'
-                        ? 'VEILED VIGIL CRYO'
-                        : variant === 'o'
-                          ? 'CHRONOS JADE CRYO DIAL'
-                          : variant === 'p'
-                            ? '5D TESSERACT CRYO VAULT'
-                            : variant === 'q'
-                              ? 'BISMUTH CROWN CRYO'
-                              : 'CRYO STANDBY';
+        variant === 'i'
+          ? 'CRYO NEBULA EYE STANDBY'
+          : variant === 'l'
+            ? 'INK-RING MONOLITH STANDBY'
+            : variant === 'm'
+              ? 'TIDAL HORIZON CRYO ORBIT'
+              : 'CRYO STANDBY';
       const cryoStyle =
-        variant === 'j' || variant === 'l' || variant === 'q'
+        variant === 'l'
           ? 'vs-hibernation-card is-zeiss-cryo is-mercury-ribbon'
-          : variant === 'k' || variant === 'm' || variant === 'n'
+          : variant === 'm'
             ? 'vs-hibernation-card is-zeiss-cryo is-dune-ribbon'
-            : variant === 'h' || variant === 'p'
-              ? 'vs-hibernation-card is-zeiss-cryo is-foil-ribbon'
-              : 'vs-hibernation-card is-zeiss-cryo';
+            : 'vs-hibernation-card is-zeiss-cryo';
       return `
         <div class="${cryoStyle}">
           <div class="vs-eyebrow-tag">SHIFT 01 &nbsp; / &nbsp; COMPLETE · ${cryoTag}</div>

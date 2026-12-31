@@ -42,7 +42,7 @@ import { CosmicStageRenderer } from './renderers/CosmicStageRenderer';
 import type { CosmicSpectralMode } from './models/cosmicModels';
 import { DreamWalkEngine, type DreamCameraRigMode } from './renderers/DreamWalkEngine';
 import type { DreamBiomeId, DreamLayoutMode } from './models/dreamWalkModels';
-import { OverlayEffectsCanvas, type OverlayEffectKind } from './renderers/OverlayEffectsCanvas';
+import { OverlayEffectsCanvas } from './renderers/OverlayEffectsCanvas';
 import { DreamGameplayPrototype, type DreamGameplayModeId } from './DreamGameplayPrototype';
 import {
   VISUAL_THEME_PACKS,
@@ -117,8 +117,8 @@ export class VisualStudioApp {
   private storeData: StudioStoreData;
   private customRecipes: SavedCustomRecipe[];
   private stageId: StageId = 'title';
-  private variant: VariantKey = 'b';
-  private filterId: EerieFilterId = 'oneiric_mikoshi';
+  private variant: VariantKey = 'l';
+  private filterId: EerieFilterId = 'velvet_phosphene';
   private splitLeftFilter: 'raw' | EerieFilterId = 'raw';
   private filterIntensity = 0.82;
   private splitCompareOn = false;
@@ -151,7 +151,6 @@ export class VisualStudioApp {
   private humanityPct = 90;
   private voicePulse = true;
   private mirrorPruned = false;
-  private robedFiguresVisible = true;
   private personaId: PreviewPersonaId = 'phantom_spouse';
   private postureKey = 'base';
   private hudHidden = false;
@@ -263,9 +262,6 @@ export class VisualStudioApp {
     if (parsedUrl.warp) {
       this.dreamWarpOn = true;
     }
-    if (parsedUrl.robedFiguresOff) {
-      this.robedFiguresVisible = false;
-    }
     if (typeof parsedUrl.warmth === 'number') {
       this.humanityPct = parsedUrl.warmth;
     }
@@ -343,10 +339,6 @@ export class VisualStudioApp {
       },
       getWarmth: () => this.humanityPct,
       setTimeScale: (sc) => { this.timeScale = sc; this.walkEngine?.setTimeScale(sc); },
-      setRobedFiguresVisible: (vis) => {
-        this.robedFiguresVisible = vis;
-        this.walkEngine?.setRobedFiguresVisible(vis);
-      },
       setMirrorPruned: (pruned) => {
         this.mirrorPruned = pruned;
         this.walkEngine?.setMirrorPruned(pruned);
@@ -455,14 +447,13 @@ export class VisualStudioApp {
     });
     this.hybridMixer = new HybridVariantMixer({
       getCurrentMix: () => ({
-        titleVariant: this.stageId === 'title' ? this.variant : 'c',
-        dreamBiomeVariant: findStage(this.stageId).supportsWalk ? this.variant : 'ac',
+        titleVariant: this.stageId === 'title' ? this.variant : 'l',
+        dreamBiomeVariant: findStage(this.stageId).supportsWalk ? this.variant : 'a',
         dreamFilter: this.filterId,
         dreamAtmosphere: this.atmosphereFx,
         lightMood: this.lightMood,
         prismFold: this.prismFold,
         warmthPct: this.humanityPct,
-        robedFiguresOn: this.robedFiguresVisible,
       }),
       onPreviewLive: (mix) => {
         this.stageId = 'dream_hub';
@@ -472,7 +463,6 @@ export class VisualStudioApp {
         this.lightMood = mix.lightMood;
         this.prismFold = mix.prismFold;
         this.humanityPct = mix.warmthPct;
-        this.robedFiguresVisible = mix.robedFiguresOn;
         this.quadMatrixOn = false;
         this.splitCompareOn = false;
         this.activateCurrentStage(false);
@@ -526,7 +516,6 @@ export class VisualStudioApp {
         this.atmosphereFx = seq.atmosphereFx;
         this.humanityPct = seq.startWarmth;
         this.camRigMode = seq.camRigMode ?? 'eye';
-        this.robedFiguresVisible = true;
         this.mirrorPruned = false;
         this.quadMatrixOn = false;
         this.splitCompareOn = false;
@@ -873,12 +862,6 @@ export class VisualStudioApp {
       setSkyGameplayActive: (active: boolean) => { this.skyGameplay.setActive(active); this.renderControlsRail(); },
       setCryoDriftActive: (active: boolean) => { this.cryoDrift.setActive(active); this.renderControlsRail(); },
       openQuickFinder: () => this.quickFinder.show(),
-      setRobedFiguresVisible: (visible: boolean) => {
-        this.robedFiguresVisible = visible;
-        this.walkEngine?.setRobedFiguresVisible(visible);
-        this.renderControlsRail();
-        this.syncBrowserUrl();
-      },
       openHybridMixer: () => this.hybridMixer.show(),
       openShiftArc: () => this.shiftArcModal.show(),
       playDreamSequence: (id: DreamSequenceId) => this.dreamSequences.play(id),
@@ -1079,36 +1062,18 @@ export class VisualStudioApp {
         this.mountCosmic.classList.remove('is-hidden');
         cos.configure({
           subject:
-            v === 'd'
-              ? 'bronze_probe'
-              : v === 'f'
-                ? 'celestial_astrolabe'
-                : v === 'g'
-                  ? 'quantum_monolith'
-                  : v === 'h'
-                    ? 'glass_nebula_eye'
-                    : v === 'i'
-                      ? 'trisol_droplet'
-                      : v === 'j'
-                        ? 'dune_citadel'
-                        : v === 'k'
-                          ? 'acoustic_monolith'
-                          : v === 'l'
-                            ? 'gargantua_tidal'
-                            : v === 'm'
-                              ? 'veiled_sovereign_eclipse'
-                              : v === 'n'
-                                ? 'chrono_jade_ring'
-                                : v === 'o'
-                                  ? 'tesseract_hypercube_core'
-                                  : v === 'p'
-                                    ? 'bismuth_crystal_crown'
-                                    : 'first_signal',
+            v === 'h'
+              ? 'glass_nebula_eye'
+              : v === 'k'
+                ? 'acoustic_monolith'
+                : v === 'l'
+                  ? 'gargantua_tidal'
+                  : 'first_signal',
           mode: 'title',
           transparentBg: v !== 'a',
           frameAlignment: 'right',
           zeissTint:
-            v === 'c' ? 0.78 : v === 'i' ? 0.56 : v === 'j' ? 0.08 : v === 'k' ? 0.22 : v === 'l' ? 0.14 : v === 'm' ? 0.12 : v === 'n' ? 0.16 : v === 'o' ? 0.24 : v === 'p' ? 0.18 : v === 'f' ? 0.48 : v === 'g' ? 0.32 : v === 'h' ? 0.36 : v === 'e' ? 0.42 : v === 'b' ? 0.12 : v === 'd' ? 0.22 : 0,
+            v === 'c' ? 0.78 : v === 'k' ? 0.22 : v === 'l' ? 0.14 : v === 'h' ? 0.36 : v === 'e' ? 0.42 : v === 'b' ? 0.12 : 0,
         });
         cos.setSpectralMode(v === 'e' && this.cosmicSpectral === 'default' ? 'ultraviolet_x' : this.cosmicSpectral);
         cos.setTimeScale(this.timeScale);
@@ -1138,22 +1103,10 @@ export class VisualStudioApp {
         cos.setVoicePulseEnabled(this.voicePulse);
         cos.setActive(true);
 
-        if (v === 'b' || v === 'd' || v === 'e' || v === 'f' || v === 'g' || v === 'h') {
+        if (v === 'b' || v === 'f') {
           this.overlayFx.setOverseerPhaseLabel(phaseMeta.label);
           this.overlayFx.setVoiceLevel(this.voicePulse ? 0.65 : 0);
-          this.overlayFx.setKind(
-            v === 'h'
-              ? 'overseer_robed_echo'
-              : v === 'g'
-                ? 'overseer_seam_interferometer'
-                : v === 'f'
-                  ? 'overseer_orrery_rings'
-                  : v === 'e'
-                    ? 'overseer_tesseract_halo'
-                    : v === 'd'
-                      ? 'overseer_harmonic_scope'
-                      : 'overseer_zeiss_glass'
-          );
+          this.overlayFx.setKind(v === 'f' ? 'overseer_orrery_rings' : 'overseer_zeiss_glass');
         }
       }
     } else if (this.stageId === 'sibling_comms') {
@@ -1220,7 +1173,6 @@ export class VisualStudioApp {
         walk.setDreamWarp(this.dreamWarpOn);
         walk.setWarmth(this.humanityPct);
         walk.setMirrorPruned(this.mirrorPruned);
-        walk.setRobedFiguresVisible(this.robedFiguresVisible);
         walk.setAutoGlide(this.autoGlideOn);
         walk.setActive(true);
       }
@@ -1239,17 +1191,7 @@ export class VisualStudioApp {
             ? 'dream_motes_warm'
             : v === 'b'
               ? 'dream_motes_whisper'
-              : v === 'c'
-                ? 'dream_motes_halo'
-                : v === 'e'
-                  ? 'dream_motes_prism_veil'
-                  : v === 'f'
-                    ? 'dream_motes_rain_glass'
-                    : v === 'g'
-                      ? 'dream_motes_botanical_frame'
-                      : v === 'h'
-                        ? 'dream_motes_robed_veil'
-                        : 'dream_motes_psychedelic'
+              : 'dream_motes_halo'
         );
       }
     } else if (this.stageId === 'sky_optics') {
@@ -1258,68 +1200,33 @@ export class VisualStudioApp {
       opt.setAmbientDrift(false);
       opt.setParameters(1420, 0.72, 24, 2, 2, 0.15, 0.25, 0.45, this.humanityPct);
       opt.setActive(true);
-      const skyFxMap: Partial<Record<VariantKey, OverlayEffectKind>> = {
-        '0': 'sky_zeiss',
-        a: 'sky_solar_brass',
-        b: 'sky_zeiss_brass_ticks',
-        c: 'sky_zeiss_outer_ring',
-        d: 'sky_microlens_jwst',
-        e: 'sky_einstein_cross',
-        f: 'sky_astrolabe_constellations',
-        g: 'sky_spectral_prism_scanner',
-        h: 'sky_three_body_ephemeris',
-      };
-      this.overlayFx.setKind(skyFxMap[v] ?? 'sky_zeiss');
+      this.overlayFx.setKind('sky_zeiss');
       this.skyGameplay?.setWarmth(this.humanityPct);
     } else if (this.stageId === 'hibernation_instruments') {
-      if (v === 'c' || v === 'g' || v === 'h' || v === 'i' || v === 'j' || v === 'k' || v === 'l' || v === 'm' || v === 'n' || v === 'o' || v === 'p' || v === 'q') {
+      if (v === 'c' || v === 'i' || v === 'l' || v === 'm') {
         const cos = this.ensureCosmic();
         this.mountCosmic.classList.remove('is-hidden');
         cos.configure({
           subject:
-            v === 'g'
-              ? 'celestial_astrolabe'
-              : v === 'h'
-                ? 'quantum_monolith'
-                : v === 'i'
-                  ? 'glass_nebula_eye'
-                  : v === 'j'
-                    ? 'trisol_droplet'
-                    : v === 'k'
-                      ? 'dune_citadel'
-                      : v === 'l'
-                        ? 'acoustic_monolith'
-                        : v === 'm'
-                          ? 'gargantua_tidal'
-                          : v === 'n'
-                            ? 'veiled_sovereign_eclipse'
-                            : v === 'o'
-                              ? 'chrono_jade_ring'
-                              : v === 'p'
-                                ? 'tesseract_hypercube_core'
-                                : v === 'q'
-                                  ? 'bismuth_crystal_crown'
-                                  : 'first_signal',
+            v === 'i'
+              ? 'glass_nebula_eye'
+              : v === 'l'
+                ? 'acoustic_monolith'
+                : v === 'm'
+                  ? 'gargantua_tidal'
+                  : 'first_signal',
           mode: 'hibernation',
           frameAlignment: 'right',
           transparentBg: false,
-          zeissTint: v === 'g' ? 0.72 : v === 'h' ? 0.68 : v === 'i' ? 0.74 : v === 'j' ? 0.76 : v === 'k' ? 0.32 : v === 'l' ? 0.72 : v === 'm' ? 0.68 : v === 'n' ? 0.78 : v === 'o' ? 0.72 : v === 'p' ? 0.74 : v === 'q' ? 0.68 : 0.62,
+          zeissTint: v === 'i' ? 0.74 : v === 'l' ? 0.72 : v === 'm' ? 0.68 : 0.62,
         });
         cos.setSpectralMode(this.cosmicSpectral);
         cos.setTimeScale(this.timeScale);
         cos.setVoicePulseEnabled(false);
         cos.setActive(true);
       } else {
-        const fxMap: Partial<Record<VariantKey, OverlayEffectKind>> = {
-          '0': 'instrument_zeiss',
-          a: 'instrument_solar_brass',
-          b: 'instrument_zeiss_brass_arc',
-          d: 'instrument_cryo_frost',
-          e: 'instrument_quantum_interferometer',
-          f: 'instrument_pulsar_ripples',
-        };
         this.overlayFx.setWarmth(this.humanityPct);
-        this.overlayFx.setKind(fxMap[v] ?? 'instrument_zeiss_brass_arc');
+        this.overlayFx.setKind('instrument_quantum_interferometer');
       }
     }
 
@@ -1341,114 +1248,29 @@ export class VisualStudioApp {
   }
 
   private resolveWalkScene(stageId: StageId, v: VariantKey): { layout: DreamLayoutMode; biome: DreamBiomeId } {
-    const sharedBiome = (): DreamBiomeId | null =>
-      v === 'e'
-        ? 'observatory_garden'
-        : v === 'f'
-          ? 'hourglass_vault'
-          : v === 'g'
-            ? 'prism_labyrinth'
-            : v === 'h'
-              ? 'archive_nebula'
-              : v === 'i'
-                ? 'solaris_mirror_atoll'
-                : v === 'j'
-                  ? 'origami_star_cathedral'
-                  : v === 'k'
-                    ? 'mycelium_star_forest'
-                    : v === 'l'
-                      ? 'sunken_aqueduct_escher'
-                      : v === 'm'
-                        ? 'stained_glass_abyss'
-                        : v === 'n'
-                          ? 'floating_cloud_temple'
-                          : v === 'o'
-                            ? 'coral_glass_reef'
-                            : v === 'p'
-                              ? 'sunlit_paper_lantern_sea'
-                              : v === 'q'
-                                ? 'amber_sakura_observatory'
-                                : v === 'r'
-                                  ? 'kaleido_mirror_sanctum'
-                                  : v === 's'
-                                    ? 'dune_monolith_sea'
-                                    : v === 't'
-                                      ? 'trisol_syzygy_plain'
-                                      : v === 'u'
-                                        ? 'sophon_sky_lattice'
-                                        : v === 'v'
-                                          ? 'solaris_memory_tesseract'
-                                          : v === 'w'
-                                            ? 'brutalist_desert_cathedral'
-                                            : v === 'x'
-                                              ? 'two_d_foil_horizon'
-                                              : v === 'y'
-                                                ? 'acoustic_monolith_fog'
-                                                : v === 'z'
-                                                  ? 'gargantua_tidal_pier'
-                                                  : v === 'aa'
-                                                    ? 'chrono_jade_obelisks'
-                                                    : v === 'ab'
-                                                      ? 'prismatic_shimmer_glade'
-                                                      : v === 'ac'
-                                                        ? 'robed_vigil_procession'
-                                                        : v === 'ad'
-                                                          ? 'veiled_choir_amphitheater'
-                                                          : v === 'ae'
-                                                            ? 'mirror_hall_robed_endless'
-                                                            : v === 'af'
-                                                              ? 'robed_dunes_monolith_pilgrimage'
-                                                              : v === 'ag'
-                                                                ? 'tesseract_gravity_cathedral'
-                                                                : v === 'ah'
-                                                                  ? 'bismuth_eclipse_sanctum'
-                                                                  : null;
-    const extra = sharedBiome();
-    if (stageId === 'dream_hub') {
-      const biome: DreamBiomeId =
-        extra ??
-        (v === 'b'
-          ? 'twilight_mist'
-          : v === 'c'
-            ? 'astral_glass'
-            : v === 'd'
-              ? 'drowned_cathedral'
-              : 'eclipse_ruins');
-      return { layout: 'open_hub', biome };
-    }
-    if (stageId === 'dream_walk_kitchen') {
-      const biome: DreamBiomeId =
-        extra ??
-        (v === 'b'
-          ? 'twilight_mist'
-          : v === 'c'
-            ? 'astral_glass'
-            : v === 'd'
-              ? 'liminal_nocturne'
-              : 'eclipse_ruins');
-      return { layout: 'pilgrimage_kitchen', biome };
-    }
-    if (stageId === 'dream_walk_mirror') {
-      const biome: DreamBiomeId =
-        extra ??
-        (v === 'b'
-          ? 'twilight_mist'
-          : v === 'c'
-            ? 'astral_glass'
-            : v === 'd'
-              ? 'drowned_cathedral'
-              : 'eclipse_ruins');
-      return { layout: 'pilgrimage_mirror', biome };
-    }
-    const biome: DreamBiomeId =
-      extra ??
-      (v === 'b'
-        ? 'twilight_mist'
-        : v === 'c'
-          ? 'astral_glass'
-          : v === 'd'
-            ? 'liminal_nocturne'
-            : 'eclipse_ruins');
+    const biomeMap: Partial<Record<VariantKey, DreamBiomeId>> = {
+      a: 'last_meridian',
+      c: 'astral_glass',
+      d: 'drowned_cathedral',
+      i: 'solaris_mirror_atoll',
+      k: 'mycelium_star_forest',
+      l: 'sunken_aqueduct_escher',
+      n: 'floating_cloud_temple',
+      o: 'coral_glass_reef',
+      q: 'amber_sakura_observatory',
+      t: 'trisol_syzygy_plain',
+      u: 'sophon_sky_lattice',
+      w: 'brutalist_desert_cathedral',
+      x: 'two_d_foil_horizon',
+      y: 'acoustic_monolith_fog',
+      z: 'gargantua_tidal_pier',
+      ab: 'prismatic_shimmer_glade',
+      ah: 'bismuth_eclipse_sanctum',
+    };
+    const biome: DreamBiomeId = biomeMap[v] ?? 'last_meridian';
+    if (stageId === 'dream_hub') return { layout: 'open_hub', biome };
+    if (stageId === 'dream_walk_kitchen') return { layout: 'pilgrimage_kitchen', biome };
+    if (stageId === 'dream_walk_mirror') return { layout: 'pilgrimage_mirror', biome };
     return { layout: 'pilgrimage_threshold', biome };
   }
 
@@ -1857,8 +1679,7 @@ export class VisualStudioApp {
               <option value="0" ${this.timeScale === 0 ? 'selected' : ''}>Time: ⏸ Frozen</option>
             </select>
             <button class="vs-chip is-psych" data-act="memory-pulse" type="button" title="Send a 3D spherical memory resonance wave across the room (M or click water)">✦ Pulse (M)</button>
-            <button class="vs-chip is-compare ${this.robedFiguresVisible ? 'is-active' : ''}" data-act="toggle-robed-figures" type="button" title="Toggle ambient faceless robed silhouettes inside every 3D dream scene">${this.robedFiguresVisible ? '👤 Figures ON' : '👤 Figures OFF'}</button>
-            <button class="vs-chip is-compare ${this.dreamGameplay.getMode() !== 'off' ? 'is-active' : ''}" data-act="cycle-dream-gameplay" type="button" title="Playable Dream-Walk Gameplay Prototypes: cycle Off / Memory Attunement / Three-Sun Chaotic Era / Silent Vigil / Choir Bell">${this.dreamGameplay.getMode() === 'off' ? '🎮 Play Dream' : this.dreamGameplay.getMode() === 'attunement' ? '🎮 Attunement ON' : this.dreamGameplay.getMode() === 'chaotic_era' ? '🎮 Chaotic Era ON' : this.dreamGameplay.getMode() === 'robed_encounter' ? '🕯️ Vigil ON' : '🔔 Choir Bell ON'}</button>
+            <button class="vs-chip is-compare ${this.dreamGameplay.getMode() !== 'off' ? 'is-active' : ''}" data-act="cycle-dream-gameplay" type="button" title="Playable Dream-Walk Gameplay Prototypes: cycle Off / Memory Attunement / Three-Sun Chaotic Era / Choir Bell">${this.dreamGameplay.getMode() === 'off' ? '🎮 Play Dream' : this.dreamGameplay.getMode() === 'attunement' ? '🎮 Attunement ON' : this.dreamGameplay.getMode() === 'chaotic_era' ? '🎮 Chaotic Era ON' : '🔔 Choir Bell ON'}</button>
             <button class="vs-chip is-psych ${this.chromaDriftOn ? 'is-active' : ''}" data-act="toggle-chroma-drift" type="button" title="Continuous luminance-preserving harmonic hue drift across the dreamworld (U)">${this.chromaDriftOn ? '🌈 Drift ON' : '🌈 Chroma Drift (U)'}</button>
             <button class="vs-chip is-psych ${this.dreamWarpOn ? 'is-active' : ''}" data-act="toggle-warp" type="button" title="Hypnotic Vertigo FOV breathing, liquid roll & organic horizon sway (B)">${this.dreamWarpOn ? '🌀 Warp ON' : '🌀 Dream Warp (B)'}</button>
             <button class="vs-chip is-psych" data-act="remix-trip" type="button" title="Generate a fresh harmonic combination of biome, blended filters, and 3D phenomenon (R)">🎲 Remix (R)</button>
@@ -1979,9 +1800,7 @@ export class VisualStudioApp {
           <option value="infrared" ${effectiveSpectral === 'infrared' ? 'selected' : ''}>Band: JWST Infrared</option>
           <option value="cherenkov" ${effectiveSpectral === 'cherenkov' ? 'selected' : ''}>Band: Cherenkov Violet</option>
           <option value="solarized" ${effectiveSpectral === 'solarized' ? 'selected' : ''}>Band: Solarized Corona</option>
-          <option value="biolum_abyss" ${effectiveSpectral === 'biolum_abyss' ? 'selected' : ''}>Band: Bioluminescent Abyss</option>
           <option value="ultraviolet_x" ${effectiveSpectral === 'ultraviolet_x' ? 'selected' : ''}>Band: Chandra X-Ray Jets</option>
-          <option value="opal_prism" ${effectiveSpectral === 'opal_prism' ? 'selected' : ''}>Band: Opaline Prism</option>
           <option value="crimson_horizon" ${effectiveSpectral === 'crimson_horizon' ? 'selected' : ''}>Band: Blood Event Horizon</option>
         </select>
         <select class="vs-select-chip" id="vs-cosmic-time" aria-label="Cosmic Time Dilation" title="Dilate or freeze the Black Hole accretion & flare while still orbiting freely in 3D (Z toggles Freeze)">
@@ -2184,15 +2003,8 @@ export class VisualStudioApp {
       this.triggerMemoryPulse(false);
     });
 
-    this.controlsRailEl.querySelector('[data-act="toggle-robed-figures"]')?.addEventListener('click', () => {
-      this.robedFiguresVisible = !this.robedFiguresVisible;
-      this.walkEngine?.setRobedFiguresVisible(this.robedFiguresVisible);
-      this.syncBrowserUrl();
-      this.renderControlsRail();
-    });
-
     this.controlsRailEl.querySelector('[data-act="cycle-dream-gameplay"]')?.addEventListener('click', () => {
-      const order: readonly DreamGameplayModeId[] = ['off', 'attunement', 'chaotic_era', 'robed_encounter', 'choir_resonance'];
+      const order: readonly DreamGameplayModeId[] = ['off', 'attunement', 'chaotic_era', 'choir_resonance'];
       const next = order[(order.indexOf(this.dreamGameplay.getMode()) + 1) % order.length];
       this.dreamGameplay.setMode(next);
       this.renderControlsRail();
@@ -2386,7 +2198,6 @@ export class VisualStudioApp {
         chromaDriftOn: this.chromaDriftOn,
         hueShiftDeg: this.hueShiftDeg,
         dreamWarpOn: this.dreamWarpOn,
-        robedFiguresVisible: this.robedFiguresVisible,
         humanityPct: this.humanityPct,
         overseerPhase: this.overseerPhase,
       });
@@ -2851,17 +2662,17 @@ export class VisualStudioApp {
     if (!is3DWalk) return false;
     const map: Record<string, EerieFilterId> = {
       '0': 'filmic_clean',
-      '1': 'oneiric_mikoshi',
+      '1': 'velvet_phosphene',
       '2': 'impasto_reverie',
-      '3': 'opaline_mirage',
+      '3': 'aerochrome_kirlian',
       '4': 'lucid_palimpsest',
-      '5': 'velvet_phosphene',
+      '5': 'thermal_aurora',
       '6': 'shimmer_refraction',
-      '7': 'kintsugi_cyanotype',
+      '7': 'crystalline_borealis',
       '8': 'abyssal_stargate',
       '9': 'melting_solarium',
       '-': 'bioluminescent_sumie',
-      '=': 'stained_glass_caustics',
+      '=': 'hyper_chromatic_aurora',
     };
     const nextFilter = map[key];
     if (!nextFilter) return false;
@@ -2996,7 +2807,8 @@ export class VisualStudioApp {
     const moodList = DREAM_LIGHT_MOODS.map((m) => m.id);
     const nextMood = Math.random() < 0.5 ? moodList[Math.floor(Math.random() * moodList.length)] : 'default';
     const nextWarp = Math.random() < 0.45;
-    const nextPrism = (Math.random() < 0.4 ? (1 + Math.floor(Math.random() * 15)) : 0) as DreamPrismFoldMode;
+    const nonZeroPrisms = DREAM_PRISM_MODES.filter((p) => p.id !== 0);
+    const nextPrism = (Math.random() < 0.4 ? nonZeroPrisms[Math.floor(Math.random() * nonZeroPrisms.length)].id : 0) as DreamPrismFoldMode;
     const nextDrift = Math.random() < 0.3;
     const walkVariants = spec.variants.filter((v) => !(this.stageId === 'dream_hub' && v.key === '0'));
     const nextVar = walkVariants[Math.floor(Math.random() * walkVariants.length)];
@@ -3170,12 +2982,11 @@ export class VisualStudioApp {
     this.hueShiftDeg = 0;
     this.dreamWarpOn = Boolean(ch.dreamWarp);
     this.cosmicSpectral = ch.cosmicSpectral ?? 'default';
-    if (ch.overseerPhase) this.overseerPhase = ch.overseerPhase;
     if (ch.leftFilter) {
       this.splitCompareOn = true;
       this.splitLeftFilter = ch.leftFilter;
-      this.splitX = ch.blendMix ?? 0.5;
-      this.blendModeOn = true;
+      this.splitX = ch.splitX ?? 0.5;
+      this.blendModeOn = Boolean(ch.blend);
     } else {
       this.splitCompareOn = false;
       this.blendModeOn = false;
@@ -3189,7 +3000,7 @@ export class VisualStudioApp {
       <div class="vs-cinema-meta">
         <span class="vs-cinema-tag">${ch.tag}</span>
         <strong class="vs-cinema-title">${ch.title}</strong>
-        <span class="vs-cinema-sub">${ch.subtitle}</span>
+        <span class="vs-cinema-sub">${ch.caption}</span>
       </div>
       <div class="vs-cinema-actions">
         <button class="vs-dock-btn" data-ct="next" type="button">NEXT ›</button>
@@ -3205,14 +3016,14 @@ export class VisualStudioApp {
       this.setCinemaTour(false);
     });
 
-    if (ch.triggerFlareAtMs) {
+    if (ch.triggerFlare) {
       this.cinemaCueTimer = window.setTimeout(() => {
         if (this.cinemaTourOn) this.triggerRelativisticFlare();
-      }, ch.triggerFlareAtMs);
-    } else if (ch.triggerPulseAtMs) {
+      }, 1400);
+    } else if (ch.triggerPulse) {
       this.cinemaCueTimer = window.setTimeout(() => {
         if (this.cinemaTourOn) this.triggerMemoryPulse(false);
-      }, ch.triggerPulseAtMs);
+      }, 1600);
     }
 
     this.cinemaTimer = window.setTimeout(() => {

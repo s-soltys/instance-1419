@@ -19,7 +19,6 @@ export interface HybridMixSelection {
   lightMood: DreamLightMoodId;
   prismFold: DreamPrismFoldMode;
   warmthPct: number;
-  robedFiguresOn: boolean;
   minigameChoice: MinigameViewChoice;
   minigameShell: MinigameLayoutShellId;
   minigameGrade: MinigameOpticalGradeId;
@@ -41,7 +40,7 @@ const MG_CHOICES: ReadonlyArray<{ id: MinigameViewChoice; label: string }> = [
   { id: 'b', label: 'B · 3D I' }, { id: 'c', label: 'C · 3D II' }, { id: 'd', label: 'D · 2D Lab' },
 ];
 const FIELD_KEYS: ReadonlyArray<Exclude<keyof HybridMixSelection, 'basePackId' | 'minigameChoice'>> = [
-  'name', 'titleVariant', 'dreamBiomeVariant', 'robedFiguresOn', 'dreamFilter', 'dreamAtmosphere',
+  'name', 'titleVariant', 'dreamBiomeVariant', 'dreamFilter', 'dreamAtmosphere',
   'lightMood', 'prismFold', 'warmthPct', 'minigameShell', 'minigameGrade', 'gameplayMode', 'note',
 ];
 
@@ -50,12 +49,12 @@ const esc = (s: string): string =>
 const pickOne = <T>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)];
 const clampWarmth = (v: number): number => Math.max(18, Math.min(100, Math.round(Number.isFinite(v) ? v : 90)));
 
-function packToMix(p: VisualThemePack, keep?: { robedFiguresOn: boolean; note: string }): HybridMixSelection {
+function packToMix(p: VisualThemePack, keep?: { note: string }): HybridMixSelection {
   return {
     name: `${p.shortName} Custom`, basePackId: p.id,
     titleVariant: p.stagePicks.title, dreamBiomeVariant: p.stagePicks.dream_hub,
     dreamFilter: p.dreamFilter, dreamAtmosphere: p.dreamAtmosphere, lightMood: p.lightMood,
-    prismFold: p.lens, warmthPct: clampWarmth(p.warmth), robedFiguresOn: keep?.robedFiguresOn ?? false,
+    prismFold: p.lens, warmthPct: clampWarmth(p.warmth),
     minigameChoice: p.minigamePack.choice, minigameShell: p.minigamePack.shell,
     minigameGrade: p.minigamePack.grade, gameplayMode: p.minigamePack.gameplayMode, note: keep?.note ?? '',
   };
@@ -189,7 +188,6 @@ export class HybridVariantMixer {
             <div class="hm-field"><label for="hm-name">Mix Name</label><input id="hm-name" class="hm-input" type="text" data-hm="name" placeholder="e.g. Palomar Optics × Ink Monolith 0×A" /></div>
             ${sel('hm-title', 'titleVariant', 'Title / Cosmic Subject', this.titleVariants.map((v) => ({ value: v.key, label: `${v.badge} · ${v.name}` })))}
             ${sel('hm-biome', 'dreamBiomeVariant', 'Dream World Biome', this.dreamVariants.map((v) => ({ value: v.key, label: `${v.badge} · ${v.name}` })))}
-            <label class="hm-check"><span><input type="checkbox" data-hm="robedFiguresOn" />Ambient Robed Silhouettes</span><b data-hm-robed-badge>OFF</b></label>
             ${sel('hm-filter', 'dreamFilter', 'Dream Shader', EERIE_FILTERS.map((f) => ({ value: f.id, label: f.label })))}
             ${sel('hm-atmos', 'dreamAtmosphere', '3D Phenomenon', DREAM_ATMOSPHERE_FX.map((f) => ({ value: f.id, label: f.label })))}
             ${sel('hm-mood', 'lightMood', 'Lighting Mood', DREAM_LIGHT_MOODS.map((m) => ({ value: m.id, label: m.label })))}
@@ -228,7 +226,7 @@ export class HybridVariantMixer {
       b.onclick = () => {
         const pack = VISUAL_THEME_PACKS.find((p) => p.id === b.dataset.hmPack);
         if (!pack) return;
-        this.mix = packToMix(pack, { robedFiguresOn: this.mix.robedFiguresOn, note: this.mix.note });
+        this.mix = packToMix(pack, { note: this.mix.note });
         this.syncControls();
       };
     });
@@ -240,8 +238,7 @@ export class HybridVariantMixer {
       const el = q<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(`[data-hm="${key}"]`);
       el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => {
         const rec = this.mix as unknown as Record<string, unknown>;
-        if (key === 'robedFiguresOn') rec[key] = (el as HTMLInputElement).checked;
-        else if (key === 'prismFold') rec[key] = Number(el.value) as DreamPrismFoldMode;
+        if (key === 'prismFold') rec[key] = Number(el.value) as DreamPrismFoldMode;
         else if (key === 'warmthPct') rec[key] = clampWarmth(Number(el.value));
         else rec[key] = el.value;
         this.syncControls();
@@ -264,7 +261,7 @@ export class HybridVariantMixer {
       titleVariant: tv.key, dreamBiomeVariant: dv.key, dreamFilter: pickOne(EERIE_FILTERS).id,
       dreamAtmosphere: pickOne(DREAM_ATMOSPHERE_FX).id, lightMood: pickOne(DREAM_LIGHT_MOODS).id,
       prismFold: Math.random() < 0.55 ? 0 : pickOne(DREAM_PRISM_MODES).id, warmthPct: pickOne(WARMTH_BANDS),
-      robedFiguresOn: Math.random() < 0.45, minigameChoice: pickOne(MG_CHOICES).id,
+      minigameChoice: pickOne(MG_CHOICES).id,
       minigameShell: pickOne(MINIGAME_LAYOUT_SHELLS).id, minigameGrade: pickOne(MINIGAME_OPTICAL_GRADES).id,
       gameplayMode: pickOne(GAMEPLAY_MODES).id, note: this.mix.note,
     };
@@ -275,12 +272,8 @@ export class HybridVariantMixer {
     for (const key of FIELD_KEYS) {
       const el = this.el.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(`[data-hm="${key}"]`);
       if (!el) continue;
-      if (key === 'robedFiguresOn') (el as HTMLInputElement).checked = m.robedFiguresOn;
-      else if (el.value !== String(m[key])) el.value = String(m[key]);
+      if (el.value !== String(m[key])) el.value = String(m[key]);
     }
-    const robedBadge = this.el.querySelector<HTMLElement>('[data-hm-robed-badge]')!;
-    robedBadge.textContent = m.robedFiguresOn ? 'ON' : 'OFF';
-    robedBadge.classList.toggle('is-on', m.robedFiguresOn);
     this.el.querySelector<HTMLElement>('[data-hm-warmth-val]')!.textContent = `${m.warmthPct}%`;
     this.el.querySelectorAll<HTMLButtonElement>('[data-hm-pack]').forEach((b) =>
       b.setAttribute('aria-pressed', String(b.dataset.hmPack === m.basePackId))
@@ -295,7 +288,7 @@ export class HybridVariantMixer {
   private formatStateSummary(m: HybridMixSelection): string {
     return [
       `Base:${m.basePackId}`, `Title:${m.titleVariant.toUpperCase()}`, `Dream:${m.dreamBiomeVariant.toUpperCase()}`,
-      `Robed:${m.robedFiguresOn ? 'ON' : 'OFF'}`, `Shader:${m.dreamFilter}`, `Atmos:${m.dreamAtmosphere}`,
+      `Shader:${m.dreamFilter}`, `Atmos:${m.dreamAtmosphere}`,
       `Light:${m.lightMood}`, `Lens:${m.prismFold}`, `Warmth:${m.warmthPct}%`,
       `MG:${m.minigameChoice.toUpperCase()}/${m.minigameShell}/${m.minigameGrade}/${m.gameplayMode}`,
     ].join(' · ');

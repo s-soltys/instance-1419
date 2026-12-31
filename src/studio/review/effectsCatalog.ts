@@ -121,8 +121,8 @@ export const EFFECT_REVIEW_GROUPS: readonly EffectGroupSpec[] = [
     id: 'dream_phenomena',
     order: 7,
     shortTitle: 'Sky Phenomena',
-    title: '7 · Dream Sky Phenomena & Robed Echoes',
-    usage: 'Additive/instanced 3D particles, creatures, monoliths & legless robed vigil figures.',
+    title: '7 · Dream Sky Phenomena',
+    usage: 'Additive/instanced 3D particles & atmospheric phenomena layered into dream scenes.',
   },
   {
     id: 'dream_lenses',
@@ -148,9 +148,9 @@ export const EFFECT_REVIEW_GROUPS: readonly EffectGroupSpec[] = [
 ];
 
 export const REFERENCE_BIOMES: ReadonlyArray<{ id: DreamBiomeId; label: string }> = [
-  { id: 'twilight_mist', label: 'Twilight Mist' },
-  { id: 'mirror_hall_robed_endless', label: 'Mirror-Hall (Robed)' },
-  { id: 'brutalist_desert_cathedral', label: 'Dune Cathedral' },
+  { id: 'amber_sakura_observatory', label: 'Sakura Observatory' },
+  { id: 'floating_cloud_temple', label: 'Cloud-Step Temple' },
+  { id: 'trisol_syzygy_plain', label: 'Three-Sun Plain' },
   { id: 'bismuth_eclipse_sanctum', label: 'Bismuth Sanctum' },
 ];
 
@@ -164,42 +164,22 @@ export const MINIGAME_SAMPLES: ReadonlyArray<{ id: string; label: string }> = [
 
 const COSMIC_SUMMARIES: Record<CosmicSubjectKind, { summary: string; tags: string[] }> = {
   first_signal: { summary: 'Photographic silver accretion disk with gold photon ring over live stars.', tags: ['Title', 'Classic'] },
-  bronze_probe: { summary: 'Bronze orbital eclipse probe silhouette with sweeping horizon halo.', tags: ['Title', 'Classic'] },
-  orrery: { summary: 'Concentric brass-and-glass Sol–Alpha Centauri survey orrery.', tags: ['Overseer', 'Classic'] },
-  celestial_astrolabe: { summary: 'Zeiss Dyson-ring astrolabe rotating inside a 32-beacon shell.', tags: ['Title', 'Cryo'] },
-  quantum_monolith: { summary: '1:4:9 beveled obsidian slab holding an internal nebula core.', tags: ['Title', 'Sci-Fi'] },
   glass_nebula_eye: { summary: '12-blade coated glass iris framing a volumetric Helix nebula.', tags: ['Title', 'Classic'] },
-  trisol_droplet: { summary: 'Mirror-chrome relativistic teardrop under three orbiting suns.', tags: ['Title', 'Sci-Fi'] },
-  dune_citadel: { summary: 'Monumental basalt solar citadel backlit by a warm desert eclipse.', tags: ['Title', 'Sci-Fi'] },
-  acoustic_monolith: { summary: 'Silent matte-obsidian slab emitting calligraphic circular ink-rings.', tags: ['Title', 'Sci-Fi'] },
+  acoustic_monolith: { summary: 'Silent matte-obsidian slab emitting calligraphic circular ink-rings and nebula mist.', tags: ['Title', 'Sci-Fi'] },
   gargantua_tidal: { summary: 'Dual-arch Kerr gravitational singularity with relativistic beaming.', tags: ['Title', 'Sci-Fi'] },
-  veiled_sovereign_eclipse: { summary: 'Legless hooded silhouette veiled in gold candle-rim mist.', tags: ['Title', 'Robed'] },
-  chrono_jade_ring: { summary: 'Emerald-jade horology ring with inverse-entropy dial ticks.', tags: ['Title', 'Cryo', 'Sci-Fi'] },
-  tesseract_hypercube_core: { summary: 'Rotating 4D-to-3D stereographic tesseract suspended in starlight.', tags: ['Title', 'Trippy', 'Sci-Fi'] },
-  bismuth_crystal_crown: { summary: 'Stepped iridescent bismuth crystal terraces & celestial crown rings.', tags: ['Title', 'Trippy'] },
 };
 
 const OVERSEER_PHASE_SUMMARIES: Record<OverseerPhaseId, string> = {
   point_bloom: 'Cold-start point ignition blooming into the luminous ship core.',
   exploded_hull: 'Three counter-rotating air-gapped containment hulls & carrier ring.',
-  clock_dial: '41,802-year deep-time astronomical clock dial.',
   sol_centauri: 'Sol–Alpha Centauri 4.37-LY baseline calibration view.',
   survey_net: '10-light-year 32-beacon spherical survey network pulsing outward.',
   pair_link: '1419 ↔ 1420 fourteen-light-minute paired relay diagram.',
   aperture_open: 'Twelve beveled iris blades retracting to unseal the cosmos.',
 };
 
-const EXTRA_PORTRAIT_META: Record<string, { label: string; summary: string }> = {
-  dream_motes_botanical_frame: { label: 'Botanical Glass Frame', summary: 'Soft conservatory foliage framing the painting perimeter.' },
-};
-
 const EXTRA_SKY_META: Record<string, { label: string; summary: string }> = {
   sky_zeiss: { label: 'Zeiss Minimal Ring', summary: 'Restrained etched Zeiss outer ring over the live starfield.' },
-};
-
-const EXTRA_CRYO_META: Record<string, { label: string; summary: string }> = {
-  instrument_zeiss: { label: 'Zeiss Instrument Eyepiece', summary: 'Clean multi-coated glass bezel framing deep-field optics.' },
-  instrument_solar_brass: { label: 'Solar Brass Bezel', summary: 'Warm engraved brass calibration ring around the ocular.' },
 };
 
 const PLATE_2D_SHOWCASE: ReadonlyArray<{ id: string; title: string; summary: string; group: string }> = [
@@ -208,17 +188,15 @@ const PLATE_2D_SHOWCASE: ReadonlyArray<{ id: string; title: string; summary: str
   { id: 'gravity_slingshot', title: 'Gravity Slingshot Plate', summary: 'Orbital potential contour map & periapsis trajectory plot.', group: 'Gravity & Orbits' },
   { id: 'pulsar_echo', title: 'Pulsar Echo Timing Plate', summary: 'Millisecond pulse phase ring & dispersion sweep chart.', group: 'Gravity & Orbits' },
   { id: 'coronagraph_mask', title: 'Coronagraph Mask Plate', summary: 'Star-occulter diffraction ring & apodized contrast map.', group: 'Deep-Sky Optics' },
-  { id: 'horizon_seam_stitcher', title: 'Horizon Seam Stitcher Plate', summary: 'Tiled sky parity grid & curvature residual readout.', group: 'Horizon Survey' },
 ];
 
 function stripPrefix(label: string): string {
   return label.replace(/^(Atmos|Lens):\s*/i, '').replace(/^\d+\s*·\s*/, '');
 }
 
-function classifyBiome(id: DreamBiomeId, label: string): string {
-  if (id.includes('robed') || id.includes('vigil') || id.includes('choir') || label.includes('Robed')) return 'Robed';
-  if (id.includes('dune') || id.includes('trisol') || id.includes('sophon') || id.includes('foil') || id.includes('solaris') || id.includes('monolith') || id.includes('gargantua') || id.includes('chrono_jade') || id.includes('brutalist')) return 'Sci-Fi';
-  if (id.includes('bismuth') || id.includes('tesseract') || id.includes('kaleido') || id.includes('prism') || id.includes('shimmer') || id.includes('mycelium') || id.includes('escher')) return 'Trippy';
+function classifyBiome(id: DreamBiomeId): string {
+  if (id.includes('trisol') || id.includes('sophon') || id.includes('foil') || id.includes('solaris') || id.includes('monolith') || id.includes('gargantua') || id.includes('brutalist')) return 'Sci-Fi';
+  if (id.includes('bismuth') || id.includes('shimmer') || id.includes('mycelium') || id.includes('escher')) return 'Trippy';
   return 'Classic';
 }
 
@@ -228,21 +206,14 @@ function buildOverlayItems(
   kind: 'overseer_overlay' | 'sibling_overlay' | 'sky_overlay' | 'portrait_overlay' | 'cryo_overlay',
   usageHint: string,
   subgroup?: string,
-  extras?: OverlayEffectKind[],
   extraMeta?: Record<string, { label: string; summary: string }>
 ): EffectReviewItem[] {
   const seen = new Set<OverlayEffectKind>();
   const merged: Array<{ id: OverlayEffectKind; label: string; summary?: string }> = [];
-  for (const id of extras ?? []) {
-    if (!seen.has(id)) {
-      seen.add(id);
-      merged.push({ id, label: extraMeta?.[id]?.label ?? id, summary: extraMeta?.[id]?.summary });
-    }
-  }
   for (const item of list) {
     if (item.id === 'none' || seen.has(item.id)) continue;
     seen.add(item.id);
-    merged.push({ id: item.id, label: item.label, summary: extraMeta?.[item.id]?.summary });
+    merged.push({ id: item.id, label: extraMeta?.[item.id]?.label ?? item.label, summary: extraMeta?.[item.id]?.summary });
   }
   return merged.map((o) => ({
     id: `${groupId}:${o.id}`,
@@ -259,7 +230,7 @@ function buildOverlayItems(
 export function buildEffectsReviewCatalog(): EffectReviewItem[] {
   const items: EffectReviewItem[] = [];
 
-  // 1. Title & Opening Cosmos (14 3D Subjects + 7 Alternate Spectral Bands)
+  // 1. Title & Opening Cosmos (4 3D Subjects + 5 Alternate Spectral Bands = 9)
   for (const subj of COSMIC_SUBJECT_OPTIONS) {
     if (subj.id === 'original') continue;
     const meta = COSMIC_SUMMARIES[subj.id];
@@ -288,7 +259,7 @@ export function buildEffectsReviewCatalog(): EffectReviewItem[] {
     });
   }
 
-  // 2. Overseer Briefing & Sibling Comms
+  // 2. Overseer Briefing & Sibling Comms (6 Phases + 2 Overseer Overlays + 3 Sibling Overlays = 11)
   for (const phase of OVERSEER_PHASES) {
     items.push({
       id: `waking_channels:phase_${phase.id}`,
@@ -310,16 +281,6 @@ export function buildEffectsReviewCatalog(): EffectReviewItem[] {
       'Overseer Overlay'
     )
   );
-  items.push({
-    id: 'waking_channels:sibling_dual_orbs',
-    groupId: 'waking_channels',
-    subgroup: 'Sibling 3D',
-    title: 'Sibling 1420 · Mint-Gold Dual Orbs',
-    summary: 'Paired amber and mint-cyan orbital glow showing the 14-light-minute lag link.',
-    usageHint: 'Background layer for Sibling 1420 conversations.',
-    tags: ['Sibling', '3D'],
-    preview: { kind: 'cosmic', subject: 'first_signal', spectral: 'default', mode: 'title', relayMint: 0.9 },
-  });
   items.push(
     ...buildOverlayItems(
       'waking_channels',
@@ -330,7 +291,7 @@ export function buildEffectsReviewCatalog(): EffectReviewItem[] {
     )
   );
 
-  // 3. Sky Optics & Telescope Reticles (all 9)
+  // 3. Sky Optics & Telescope Reticles (1)
   items.push(
     ...buildOverlayItems(
       'sky_reticles',
@@ -338,29 +299,25 @@ export function buildEffectsReviewCatalog(): EffectReviewItem[] {
       'sky_overlay',
       'Telescope aperture ring / reticle drawn over the live 18,000-star sky.',
       undefined,
-      ['sky_zeiss'],
       EXTRA_SKY_META
     )
   );
 
-  // 4. Dream Portraits & Conversations (all 8)
+  // 4. Dream Portraits & Conversations (3)
   items.push(
     ...buildOverlayItems(
       'dream_portraits',
       SECTION_OVERLAY_OPTIONS.dream_dialogue,
       'portrait_overlay',
-      'Subtle overlay resting on the preserved oil-impasto dream portrait.',
-      undefined,
-      ['dream_motes_botanical_frame'],
-      EXTRA_PORTRAIT_META
+      'Subtle overlay resting on the preserved oil-impasto dream portrait.'
     )
   );
 
-  // 5. Dream Worlds (all 36 3D biomes)
+  // 5. Dream Worlds (17 kept 3D biomes)
   for (const b of DREAM_BIOME_OPTIONS) {
     if (b.id === 'original_2d') continue;
     const cleanTitle = b.label.replace(/^3D\s*·\s*/, '');
-    const cat = classifyBiome(b.id, cleanTitle);
+    const cat = classifyBiome(b.id);
     items.push({
       id: `dream_worlds:${b.id}`,
       groupId: 'dream_worlds',
@@ -373,7 +330,7 @@ export function buildEffectsReviewCatalog(): EffectReviewItem[] {
     });
   }
 
-  // 6. Dream Shaders & Art Filters (all EERIE_FILTERS)
+  // 6. Dream Shaders & Art Filters (19 kept filters)
   for (const f of EERIE_FILTERS) {
     items.push({
       id: `dream_shaders:${f.id}`,
@@ -387,25 +344,22 @@ export function buildEffectsReviewCatalog(): EffectReviewItem[] {
     });
   }
 
-  // 7. Dream Sky Phenomena & Robed Echoes (23)
+  // 7. Dream Sky Phenomena (2 kept)
   for (const fx of DREAM_ATMOSPHERE_FX) {
     if (fx.id === 'none') continue;
-    const isRobed = fx.id.includes('robed');
     items.push({
       id: `dream_phenomena:${fx.id}`,
       groupId: 'dream_phenomena',
-      subgroup: isRobed ? 'Robed Echoes' : 'Sky FX',
+      subgroup: 'Sky FX',
       title: stripPrefix(fx.label),
-      summary: isRobed
-        ? 'Legless, footless, faceless veiled silhouette presence layered into the dream.'
-        : '3D ambient sky & water-reflected atmospheric phenomenon for dream scenes.',
+      summary: '3D ambient sky & water-reflected atmospheric phenomenon for dream scenes.',
       usageHint: 'Stackable atmosphere effect over any 3D dream world.',
-      tags: isRobed ? ['Robed', 'Phenomenon'] : ['Phenomenon'],
+      tags: ['Phenomenon'],
       preview: { kind: 'dream_phenomenon', fx: fx.id },
     });
   }
 
-  // 8. Dream Optical Lenses & Warps (15)
+  // 8. Dream Optical Lenses & Warps (12 kept)
   for (const l of DREAM_PRISM_MODES) {
     if (l.id === 0) continue;
     items.push({
@@ -419,7 +373,7 @@ export function buildEffectsReviewCatalog(): EffectReviewItem[] {
     });
   }
 
-  // 9. Screen Transitions & Cryo Eyepieces (6 + 6 = 12)
+  // 9. Screen Transitions & Cryo Eyepieces (2 + 1 = 3)
   for (const tr of STUDIO_TRANSITIONS) {
     items.push({
       id: `transitions_cryo:${tr.id}`,
@@ -438,13 +392,11 @@ export function buildEffectsReviewCatalog(): EffectReviewItem[] {
       SECTION_OVERLAY_OPTIONS.hibernation,
       'cryo_overlay',
       'Optical eyepiece framing overlay for Cryo Hibernation or instrument transitions.',
-      'Cryo Eyepiece',
-      ['instrument_zeiss', 'instrument_solar_brass'],
-      EXTRA_CRYO_META
+      'Cryo Eyepiece'
     )
   );
 
-  // 10. Minigame Visuals (24 GPU Lenses + 20 Layout Shells + 12 3D Backdrops + 6 2D Plates)
+  // 10. Minigame Visuals (7 GPU Lenses + 7 Layout Shells + 1 3D Backdrop + 5 2D Plates = 20)
   for (const g of MINIGAME_OPTICAL_GRADES) {
     items.push({
       id: `minigame_fx:lens_${g.id}`,

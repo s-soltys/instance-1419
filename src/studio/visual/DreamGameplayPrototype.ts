@@ -1,10 +1,10 @@
 import type { DreamEchoPoint, DreamLandmarkPoint } from './models/dreamWalkModels';
 import type { DreamLandmarkId } from './types';
 
-export type DreamGameplayModeId = 'off' | 'attunement' | 'chaotic_era' | 'robed_encounter' | 'choir_resonance';
+export type DreamGameplayModeId = 'off' | 'attunement' | 'chaotic_era' | 'choir_resonance';
 
 export const DREAM_GAMEPLAY_MODE_ORDER: readonly DreamGameplayModeId[] = [
-  'off', 'attunement', 'chaotic_era', 'robed_encounter', 'choir_resonance',
+  'off', 'attunement', 'chaotic_era', 'choir_resonance',
 ];
 
 export interface DreamGameplayCallbacks {
@@ -12,16 +12,9 @@ export interface DreamGameplayCallbacks {
   setWarmth: (warmthPct: number) => void;
   getWarmth: () => number;
   setTimeScale: (scale: number) => void;
-  setRobedFiguresVisible?: (visible: boolean) => void;
   setMirrorPruned?: (pruned: boolean) => void;
   teleportTo?: (id: DreamLandmarkId) => void;
 }
-
-const VIGIL_ENCOUNTERS: ReadonlyArray<{ id: DreamLandmarkId; title: string; whisper: string }> = [
-  { id: 'kitchen', title: 'Kitchen Figure', whisper: 'A draped silhouette stands across the steaming mugs. No face turns toward you.' },
-  { id: 'mirror', title: 'Mirror Figure', whisper: 'A veiled shape lingers beside the fogged glass—still, faceless, listening to the tap.' },
-  { id: 'threshold', title: 'Threshold Sentinel', whisper: 'A silent robed watcher waits beside the blinding doorway into waking space.' },
-];
 
 type ChoirBellState = 'pending' | 'rung' | 'muted';
 
@@ -33,14 +26,13 @@ const CHOIR_BELLS: ReadonlyArray<{ roman: string; title: string; note: string; f
 const MODE_TITLES: Record<Exclude<DreamGameplayModeId, 'off'>, string> = {
   attunement: 'PLAYABLE PROTOTYPE · MEMORY ATTUNEMENT',
   chaotic_era: 'PLAYABLE PROTOTYPE · THREE-SUN CHAOTIC ERA',
-  robed_encounter: 'PLAYABLE DREAM SEQUENCE · SILENT VIGIL ENCOUNTER',
   choir_resonance: 'PLAYABLE PROTOTYPE · 🔔 CHOIR BELL',
 };
 const BELL_STYLE_BASE = 'padding:2px 8px;border-radius:3px;font:600 10.5px ui-monospace,monospace;letter-spacing:0.08em;';
 
 /**
  * Interactive Playable Dream-Walk Gameplay Prototyper inside ?visualstudio=1.
- * Auditions 4 mechanics: Resonance Attunement, Chaotic Era Survival, Silent Vigil, & Choir Bell Pilgrimage.
+ * Auditions 3 mechanics: Resonance Attunement, Chaotic Era Survival, & Choir Bell Pilgrimage.
  */
 export class DreamGameplayPrototype {
   private readonly hudEl: HTMLElement;
@@ -57,8 +49,8 @@ export class DreamGameplayPrototype {
   private readonly jumpBtn: HTMLButtonElement;
 
   private mode: DreamGameplayModeId = 'off';
-  private holdingAttune = false; private holdingPrune = false;
-  private attuneHold = 0; private pruneHold = 0;
+  private holdingAttune = false;
+  private attuneHold = 0;
   private attunedIds = new Set<string>(); private keptIds = new Set<string>(); private prunedIds = new Set<string>();
   private bellStates: ChoirBellState[] = ['pending', 'pending', 'pending'];
   private choir = { harmony: 0, elapsed: 0, resonance: 0.45, motion: 0, pulse: 0, cueLock: 0 };
@@ -74,7 +66,7 @@ export class DreamGameplayPrototype {
 
   private readonly onKeyDownBound: (e: KeyboardEvent) => void;
   private readonly onKeyUpBound: (e: KeyboardEvent) => void;
-  private readonly onPtrUpBound = (): void => { this.holdingAttune = false; this.holdingPrune = false; };
+  private readonly onPtrUpBound = (): void => { this.holdingAttune = false; };
 
   constructor(private readonly host: HTMLElement, private readonly cb: DreamGameplayCallbacks) {
     this.hudEl = document.createElement('aside');
@@ -118,14 +110,10 @@ export class DreamGameplayPrototype {
 
     q<HTMLButtonElement>('[data-dg-pulse]').onclick = () => this.fireAnchorPulse();
     this.attuneBtn.addEventListener('pointerdown', () => { if (this.mode !== 'choir_resonance') this.holdingAttune = true; });
-    this.pruneBtn.addEventListener('pointerdown', () => { if (this.mode !== 'choir_resonance') this.holdingPrune = true; });
     this.attuneBtn.onclick = () => { if (this.mode === 'choir_resonance') this.strikeNextBell(); };
     this.pruneBtn.onclick = () => { if (this.mode === 'choir_resonance') this.muteNextBell(); };
     this.jumpBtn.onclick = () => {
-      if (this.mode === 'choir_resonance') { this.setMode('choir_resonance'); return; }
-      const next = VIGIL_ENCOUNTERS.find((e) => !this.keptIds.has(e.id) && !this.prunedIds.has(e.id));
-      if (next) this.cb.teleportTo?.(next.id);
-      else this.setMode('robed_encounter');
+      if (this.mode === 'choir_resonance') { this.setMode('choir_resonance'); }
     };
     window.addEventListener('pointerup', this.onPtrUpBound);
 
@@ -138,11 +126,9 @@ export class DreamGameplayPrototype {
         return;
       }
       if (e.code === 'KeyE') this.holdingAttune = true;
-      else if (e.code === 'KeyX' && this.mode === 'robed_encounter') { e.preventDefault(); this.holdingPrune = true; }
     };
     this.onKeyUpBound = (e: KeyboardEvent) => {
       if (e.code === 'KeyE') this.holdingAttune = false;
-      if (e.code === 'KeyX') this.holdingPrune = false;
     };
     window.addEventListener('keydown', this.onKeyDownBound);
     window.addEventListener('keyup', this.onKeyUpBound);
@@ -153,23 +139,21 @@ export class DreamGameplayPrototype {
     this.attunedIds.clear(); this.keptIds.clear(); this.prunedIds.clear();
     this.bellStates = ['pending', 'pending', 'pending'];
     this.choir = { harmony: 0, elapsed: 0, resonance: 0.45, motion: 0, pulse: 0, cueLock: 0 };
-    this.attuneHold = 0; this.pruneHold = 0;
-    this.holdingAttune = false; this.holdingPrune = false;
+    this.attuneHold = 0;
+    this.holdingAttune = false;
     this.eraElapsed = 0; this.anchorStability = 1;
     this.barFillEl.style.background = '';
     this.hudEl.hidden = mode === 'off';
-    const isVigil = mode === 'robed_encounter';
     const isChoir = mode === 'choir_resonance';
     this.bellsRowEl.hidden = !isChoir;
     this.attuneBtn.hidden = false;
-    this.pruneBtn.hidden = !isVigil && !isChoir;
-    this.jumpBtn.hidden = !isVigil;
-    this.attuneBtn.textContent = isChoir ? '[E] Ring Bell / Attune' : isVigil ? '✦ Keep Memory [E]' : '✦ Hold Attune [E]';
-    this.pruneBtn.textContent = isChoir ? '[X] Mute Bell (−9% Warmth)' : '✂ Hold Prune −18% [X]';
+    this.pruneBtn.hidden = !isChoir;
+    this.jumpBtn.hidden = true;
+    this.attuneBtn.textContent = isChoir ? '[E] Ring Bell / Attune' : '✦ Hold Attune [E]';
+    this.pruneBtn.textContent = '[X] Mute Bell (−9% Warmth)';
     if (!isChoir) this.hushChoirTone();
     if (mode !== 'chaotic_era') this.cb.setTimeScale(1);
     if (mode === 'off') { cancelAnimationFrame(this.rafId); return; }
-    if (isVigil) { this.cb.setRobedFiguresVisible?.(true); this.cb.setMirrorPruned?.(false); }
     this.modeLabelEl.textContent = MODE_TITLES[mode];
     if (isChoir) this.cueEl.textContent = `Listening for ${CHOIR_BELLS[0].title} across the sea — [E] Ring Bell or [X] Mute (−9% Warmth).`;
     this.syncUi();
@@ -328,44 +312,6 @@ export class DreamGameplayPrototype {
             : 'Explore shrines & floating echoes (WASD / Auto-Glide). Press [Space] to send sonar ripples.';
       }
       this.syncUi();
-    } else if (this.mode === 'robed_encounter') {
-      const activeEnc = VIGIL_ENCOUNTERS.find(
-        (enc) => this.nearLandmark?.id === enc.id && this.nearDist < 7.2 && !this.keptIds.has(enc.id) && !this.prunedIds.has(enc.id),
-      );
-      if (activeEnc && this.holdingAttune) {
-        this.attuneHold = Math.min(1, this.attuneHold + dt * 1.15);
-        this.pruneHold = 0;
-        if (this.attuneHold >= 1) {
-          this.keptIds.add(activeEnc.id);
-          this.attuneHold = 0;
-          this.cb.triggerPulse(false);
-          this.cueEl.textContent = `Remembered ${activeEnc.title} — Warmth ceiling preserved (${this.cb.getWarmth()}%).`;
-        }
-      } else if (activeEnc && this.holdingPrune) {
-        this.pruneHold = Math.min(1, this.pruneHold + dt * 1.05);
-        this.attuneHold = 0;
-        if (this.pruneHold >= 1) {
-          this.prunedIds.add(activeEnc.id);
-          this.pruneHold = 0;
-          const nextH = Math.max(18, this.cb.getWarmth() - 18);
-          this.cb.setWarmth(nextH);
-          if (activeEnc.id === 'mirror') this.cb.setMirrorPruned?.(true);
-          this.cb.triggerPulse(true);
-          this.cueEl.textContent = `Released ${activeEnc.title} — permanent Max Warmth stepped down to ${nextH}%.`;
-        }
-      } else {
-        this.attuneHold = Math.max(0, this.attuneHold - dt * 1.8);
-        this.pruneHold = Math.max(0, this.pruneHold - dt * 1.8);
-        const resolved = this.keptIds.size + this.prunedIds.size;
-        if (activeEnc) this.cueEl.textContent = `${activeEnc.whisper} Hold [E] Keep or [X] Prune −18%.`;
-        else if (resolved >= VIGIL_ENCOUNTERS.length) {
-          this.cueEl.textContent = `Vigil Complete · ${this.keptIds.size} Kept, ${this.prunedIds.size} Pruned · Final Warmth ${this.cb.getWarmth()}%. Click Next Figure to replay.`;
-        } else {
-          const next = VIGIL_ENCOUNTERS.find((e) => !this.keptIds.has(e.id) && !this.prunedIds.has(e.id));
-          this.cueEl.textContent = `Approach the robed silhouette at ${next?.title ?? 'the next shrine'} (or click ↳ Next Figure).`;
-        }
-      }
-      this.syncUi();
     } else if (this.mode === 'chaotic_era') {
       this.eraElapsed += dt;
       const chaotic = Math.sin(this.eraElapsed * 0.32) < -0.15;
@@ -438,7 +384,7 @@ export class DreamGameplayPrototype {
       this.attuneBtn.hidden = true;
       this.pruneBtn.hidden = true;
       this.jumpBtn.hidden = false;
-      this.jumpBtn.textContent = '↺ Replay Vigil';
+      this.jumpBtn.textContent = '↺ Replay Bells';
       this.cueEl.textContent = warm
         ? mutedCount === 0
           ? 'Choir Sealed — Warmth Kept. Three bronze harmonics linger across the dark water; the tide holds the chord.'
@@ -465,18 +411,6 @@ export class DreamGameplayPrototype {
       this.eraBadgeEl.dataset.state = done >= 4 ? 'stable' : 'calm';
       this.progressEl.textContent = this.attuneHold > 0.02 ? `ATTUNING ${Math.round(this.attuneHold * 100)}%` : `${done} / 4 MEMORIES ATTUNED`;
       this.barFillEl.style.width = `${Math.round((this.attuneHold > 0.02 ? this.attuneHold : done / 4) * 100)}%`;
-    } else if (this.mode === 'robed_encounter') {
-      const resolved = this.keptIds.size + this.prunedIds.size;
-      this.eraBadgeEl.textContent = resolved >= 3 ? '🕯️ VIGIL SEALED' : `🕯️ ${this.keptIds.size} KEPT · ${this.prunedIds.size} PRUNED`;
-      this.eraBadgeEl.dataset.state = this.prunedIds.size > 0 ? 'chaotic' : 'stable';
-      const holdPct = Math.max(this.attuneHold, this.pruneHold);
-      this.progressEl.textContent = this.pruneHold > 0.02
-        ? `PRUNING ROOM ${Math.round(this.pruneHold * 100)}%`
-        : this.attuneHold > 0.02
-          ? `REMEMBERING ${Math.round(this.attuneHold * 100)}%`
-          : `${resolved} / 3 SILHOUETTES MET · ${this.cb.getWarmth()}% H`;
-      this.barFillEl.style.width = `${Math.round((holdPct > 0.02 ? holdPct : resolved / 3) * 100)}%`;
-      this.jumpBtn.textContent = resolved >= 3 ? '↻ Replay Vigil' : '↳ Next Figure';
     } else if (this.mode === 'chaotic_era') {
       this.progressEl.textContent = `ANCHOR STABILITY ${Math.round(this.anchorStability * 100)}%`;
       this.barFillEl.style.width = `${Math.round(this.anchorStability * 100)}%`;
