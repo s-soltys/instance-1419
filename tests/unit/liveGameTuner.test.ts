@@ -1,8 +1,18 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { createInitialState } from '../../src/engine/gameState';
+import { buildAreaUrl, LIVE_AREAS, parseAreaParam, sectionToAreaId } from '../../src/studio/live/liveAreaNavigator';
 import { detectLiveSection } from '../../src/studio/live/liveGameDetector';
-import { fieldOptions, primaryLookFields, resolveSceneLook, visibleLookFields } from '../../src/studio/live/liveGameLooks';
+import {
+  fieldOptions,
+  hasReplayAction,
+  loadSceneLooks,
+  primaryLookFields,
+  resolveSceneLook,
+  visibleFineTuneControls,
+  visibleLookFields,
+} from '../../src/studio/live/liveGameLooks';
+import { formatAreaConfigMarkdown } from '../../src/studio/live/liveTunePanelView';
 
 describe('Play & Tune scene boundaries', () => {
   it('distinguishes Intake, the individual Overseer phases, and Title in the same boot mode', () => {
@@ -69,5 +79,74 @@ describe('Play & Tune scene boundaries', () => {
     expect(primaryLookFields('minigame')).toEqual(['minigameShell']);
     expect(primaryLookFields('sky_optics')).toEqual(['skyOverlay']);
     expect(primaryLookFields('dream_hub')).toEqual(['dreamBiome']);
+  });
+
+  it('parses all 8 canonical area params, aliases, and builds clean URLs', () => {
+    expect(LIVE_AREAS).toHaveLength(8);
+    for (const area of LIVE_AREAS) {
+      expect(parseAreaParam(`?tune=1&area=${area.id}`)).toBe(area.id);
+    }
+    expect(parseAreaParam('?tune=1&area=prologue')).toBe('opening');
+    expect(parseAreaParam('?tune=1&area=cosmos')).toBe('title');
+    expect(parseAreaParam('?tune=1&area=briefing')).toBe('overseer');
+    expect(parseAreaParam('?tune=1&area=1420')).toBe('comms');
+    expect(parseAreaParam('?tune=1&area=portraits')).toBe('dream_dialogue');
+    expect(parseAreaParam('?tune=1&area=cloud')).toBe('dream_hub');
+    expect(parseAreaParam('?tune=1&area=hibernation')).toBe('cryo');
+    expect(parseAreaParam('?tune=1&area=minigames')).toBeNull();
+    expect(parseAreaParam('?tune=1&area=instruments')).toBeNull();
+    expect(parseAreaParam('?tune=1&area=nonexistent')).toBeNull();
+
+    expect(sectionToAreaId('overseer_briefing')).toBe('overseer');
+    expect(sectionToAreaId('intake')).toBe('dream_dialogue');
+    expect(sectionToAreaId('minigame')).toBeNull();
+    expect(sectionToAreaId('ending')).toBeNull();
+    expect(buildAreaUrl('cryo', '?foo=bar')).toBe('?foo=bar&tune=1&area=cryo');
+  });
+
+  it('clamps fine-tune sliders, validates Overseer 3D phases & Cryo transitions, and gates controls', () => {
+    const opening = resolveSceneLook('opening', { openingAnimation: 'blink', wakeDurationSec: 9.9, imageGrade: 'warm', gradeStrength: -10 });
+    expect(opening.wakeDurationSec).toBe(5.0);
+    expect(opening.gradeStrength).toBe(0);
+    expect(visibleFineTuneControls('opening', opening).map((c) => c.key)).toEqual(['wakeDurationSec', 'gradeStrength']);
+
+    const overseer = resolveSceneLook('overseer_briefing', { overseerPhase3d: 'exploded_hull', cosmicOpacity: 500, cosmicSpeed: 0.05 });
+    expect(overseer.overseerPhase3d).toBe('exploded_hull');
+    expect(overseer.cosmicOpacity).toBe(100);
+    expect(overseer.cosmicSpeed).toBe(0.2);
+    expect(visibleFineTuneControls('overseer_briefing', overseer).map((c) => c.key)).toEqual(['cosmicOpacity', 'cosmicSpeed']);
+
+    const cryoOriginal = resolveSceneLook('hibernation', { cryoTransition: 'original' });
+    expect(hasReplayAction('hibernation', cryoOriginal)).toBe(false);
+    const cryoDive = resolveSceneLook('hibernation', { cryoTransition: 'sleep_dive', cryoSubject: 'gargantua_tidal', cosmicOpacity: 60 });
+    expect(cryoDive.cryoTransition).toBe('sleep_dive');
+    expect(cryoDive.cosmicOpacity).toBe(60);
+    expect(hasReplayAction('hibernation', cryoDive)).toBe(true);
+
+    const dream = resolveSceneLook('dream_hub', { dreamBiome: 'amber_sakura_observatory', dreamFilterIntensity: 70, dreamSplitCompare: true });
+    expect(visibleFineTuneControls('dream_hub', dream).map((c) => c.key)).toEqual([
+      'dreamFilterIntensity', 'dreamSplitCompare', 'dreamAutoGlide', 'dreamSpeed',
+    ]);
+    expect(dream.dreamFilterIntensity).toBe(70);
+    expect(dream.dreamSplitCompare).toBe(true);
+
+    const md = formatAreaConfigMarkdown(
+      LIVE_AREAS.find((a) => a.id === 'dream_hub'),
+      { id: 'dream_hub', key: 'dream_hub', label: 'Dream Rooms', activeMinigameId: null, warmthPct: 72 },
+      'Custom',
+      dream,
+      'Feels serene',
+    );
+    expect(md).toContain('### Area: 7 · Dream Hub / 3D');
+    expect(md).toContain('Filter intensity:** 70%');
+    expect(md).toContain('Split Before / After:** On');
+    expect(md).toContain('Feels serene');
+  });
+
+  it('starts from a clean slate and ignores previous v1/v2 studio picks in localStorage', () => {
+    localStorage.clear();
+    localStorage.setItem('i1419_live_tune_v1', JSON.stringify({ titleSubject: 'first_signal' }));
+    localStorage.setItem('i1419_live_tune_scenes_v2', JSON.stringify({ title: { titleSubject: 'gargantua_tidal' } }));
+    expect(loadSceneLooks()).toEqual({});
   });
 });

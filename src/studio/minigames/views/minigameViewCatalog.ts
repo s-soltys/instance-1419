@@ -673,7 +673,7 @@ export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
   ),
 ];
 
-export const MINIGAME_VIEW_PICKS_KEY = 'i1419.minigamestudio.viewPicks.v1';
+export const MINIGAME_VIEW_PICKS_KEY = 'i1419.minigamestudio.viewPicks.v2';
 
 export interface MinigameViewPickRecord {
   choice?: MinigameViewChoice;

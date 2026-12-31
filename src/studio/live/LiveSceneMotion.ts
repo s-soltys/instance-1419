@@ -19,7 +19,7 @@ export class LiveSceneMotion {
     cosmicHost: HTMLElement | null,
     replay = false,
   ): void {
-    const key = section === 'opening' ? 'opening:' + cfg.openingAnimation
+    const key = section === 'opening' ? `opening:${cfg.openingAnimation}:${cfg.wakeDurationSec}`
       : section === 'title' ? ['title', cfg.titleSubject, cfg.titleAnimation].join(':') : '';
     if (!replay && key === this.key) return;
     const sameScene = this.key.startsWith(section + ':');
@@ -35,24 +35,27 @@ export class LiveSceneMotion {
       if (cfg.openingAnimation === 'original') {
         if ((replay || sameScene) && !this.root.querySelector('#prologue-breath-panel.is-waking')) this.dream.setDrowsyPeek(true);
       } else {
-        this.playWake(cfg.openingAnimation);
+        this.playWake(cfg.openingAnimation, cfg.wakeDurationSec);
       }
     } else if (section === 'title') {
       this.playTitle(cfg.titleAnimation, cosmic, cosmicHost, replay || sameScene);
     }
   }
 
-  private playWake(mode: Exclude<OpeningAnimation, 'original'>): void {
+  private playWake(mode: Exclude<OpeningAnimation, 'original'>, durationSec: number): void {
+    const dur = Math.max(1.2, durationSec);
+    const scale = dur / 3.2;
     const start = performance.now();
     const update = (now: number) => {
       const elapsed = (now - start) / 1000;
+      const t = elapsed / scale;
       const progress = mode === 'focus'
-        ? 0.18 + 0.82 * (1 - (1 - clamp(elapsed / 3.2)) ** 2)
-        : Math.max(0.03, clamp(elapsed / 2.8)
-          - 0.36 * Math.exp(-((elapsed - 0.83) ** 2) / 0.018)
-          - 0.46 * Math.exp(-((elapsed - 1.62) ** 2) / 0.033));
-      this.dream.setOpeningPreview(elapsed >= 3.2 ? 1 : progress);
-      this.frame = elapsed < 3.2 ? requestAnimationFrame(update) : 0;
+        ? 0.18 + 0.82 * (1 - (1 - clamp(t / 3.2)) ** 2)
+        : Math.max(0.03, clamp(t / 2.8)
+          - 0.36 * Math.exp(-((t - 0.83) ** 2) / 0.018)
+          - 0.46 * Math.exp(-((t - 1.62) ** 2) / 0.033));
+      this.dream.setOpeningPreview(elapsed >= dur ? 1 : progress);
+      this.frame = elapsed < dur ? requestAnimationFrame(update) : 0;
     };
     update(start);
   }

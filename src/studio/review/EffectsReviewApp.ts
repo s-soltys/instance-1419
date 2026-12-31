@@ -54,8 +54,13 @@ export class EffectsReviewApp {
   private readonly onKeyBound = (e: KeyboardEvent) => this.handleKeyDown(e);
 
   constructor(container: HTMLElement) {
-    this.activeItemId = this.items[0]?.id ?? '';
-    this.activeGroupId = this.items[0]?.groupId ?? 'title_cosmos';
+    const groupParam = new URLSearchParams(window.location.search).get('group');
+    const matchedGroup = EFFECT_REVIEW_GROUPS.find((g) => g.id === groupParam);
+    const initialItem = matchedGroup
+      ? this.items.find((it) => it.groupId === matchedGroup.id) ?? this.items[0]
+      : this.items[0];
+    this.activeItemId = initialItem?.id ?? '';
+    this.activeGroupId = matchedGroup?.id ?? initialItem?.groupId ?? 'title_cosmos';
 
     this.root = document.createElement('div');
     this.root.className = 'er-root';

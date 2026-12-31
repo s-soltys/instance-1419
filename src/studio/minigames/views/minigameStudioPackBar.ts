@@ -74,6 +74,19 @@ export function downloadMinigamePicksMarkdown(picks: MinigameViewPickStore): voi
   URL.revokeObjectURL(url);
 }
 
+export async function copyMinigamePicksMarkdown(picks: MinigameViewPickStore, btn: HTMLButtonElement): Promise<void> {
+  const md = exportMinigameViewsMarkdown(picks);
+  const original = btn.dataset.origLabel ?? btn.textContent ?? '📋 Copy Picks';
+  btn.dataset.origLabel = original;
+  try {
+    await navigator.clipboard.writeText(md);
+    btn.textContent = '✓ Copied!';
+  } catch {
+    btn.textContent = '↓ Use Picks .md';
+  }
+  window.setTimeout(() => { btn.textContent = original; }, 1800);
+}
+
 export interface MinigamePackApplyState {
   sampleId: string;
   choice: MinigameViewChoice;

@@ -60,8 +60,9 @@ export function renderViewBarHtml(): string {
     <button type="button" class="mgs-choice-btn" id="mgs-btn-tour" aria-pressed="false" title="Auto-showcase flagship 3D &amp; 2D views across instruments">🎬 Tour</button>
     <button type="button" class="mgs-pick-btn" id="mgs-btn-pick" aria-pressed="false">☆ Pick</button>
     <button type="button" class="mgs-choice-btn" id="mgs-btn-feedback" title="Log Freeform Feedback &amp; Export Full Director Review (Shift+F)">📝 Feedback</button>
+    <button type="button" class="mgs-choice-btn" id="mgs-btn-copy-md" title="Copy your 21-instrument picks to clipboard to paste into chat">📋 Copy Picks</button>
     <button type="button" class="mgs-choice-btn" id="mgs-btn-export-md" title="Download 21x5 direction sheet as Markdown">↓ Picks .md</button>
-    <a class="mgs-studio-crosslink" href="?visualstudio=1">Visual Studio ↗</a>
+    <a class="mgs-studio-crosslink" href="?tune=1&area=opening">8 World Areas ↗</a>
   `;
 }
 

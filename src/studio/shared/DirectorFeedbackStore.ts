@@ -51,7 +51,7 @@ export interface DirectorReviewLedger {
   freeformEntries: FreeformFeedbackEntry[];
 }
 
-const STORAGE_KEY = 'i1419.directorReview.v1';
+const STORAGE_KEY = 'i1419.directorReview.v2';
 
 const VERDICT_BADGE: Record<FeedbackVerdict, string> = {
   love: '★ LOVE',

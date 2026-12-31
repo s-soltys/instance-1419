@@ -864,8 +864,8 @@ export const STUDIO_STAGES: readonly StageSpec[] = [
   },
 ] as const;
 
-export const STUDIO_STORAGE_KEY = 'i1419.visualstudio.picks.v2';
-export const STUDIO_CUSTOM_RECIPES_KEY = 'i1419.visualstudio.customRecipes.v1';
+export const STUDIO_STORAGE_KEY = 'i1419.visualstudio.picks.v3';
+export const STUDIO_CUSTOM_RECIPES_KEY = 'i1419.visualstudio.customRecipes.v2';
 
 export interface SavedCustomRecipe extends TrippyLabRecipe {
   id: string;

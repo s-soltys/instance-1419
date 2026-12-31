@@ -69,7 +69,7 @@ function bootstrap(): void {
 
   // Live In-Game Look Tuner (?tune=1): play the real game while tuning each section & leaving feedback.
   if (import.meta.env.VITE_DEV_TOOLS !== '0' && params.get('tune') === '1') {
-    void import('./studio/live/LiveGameTuner').then((m) => m.mountLiveGameTuner(appRoot, store, dream));
+    void import('./studio/live/LiveGameTuner').then((m) => m.mountLiveGameTuner(appRoot, store, dream, ui));
   }
 }
 

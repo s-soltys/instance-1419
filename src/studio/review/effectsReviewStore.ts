@@ -42,7 +42,7 @@ export interface OverallReviewStats extends GroupReviewStats {
   byGroup: Record<EffectGroupId, GroupReviewStats>;
 }
 
-const STORAGE_KEY = 'i1419.effectsReview.v1';
+const STORAGE_KEY = 'i1419.effectsReview.v2';
 
 const VALID_VERDICTS = new Set<EffectVerdict>(['love', 'approve', 'tweak', 'reject']);
 

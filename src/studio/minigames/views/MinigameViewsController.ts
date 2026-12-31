@@ -15,7 +15,7 @@ import type { MinigameStateVector } from '../../../engine/minigames/types';
 import { MinigameProposalsBoard } from './MinigameProposalsBoard';
 import {
   MinigameStudioPackCoordinator, applyMinigameBoardPreset,
-  buildMinigameFeedbackSnapshot, downloadMinigamePicksMarkdown,
+  buildMinigameFeedbackSnapshot, copyMinigamePicksMarkdown, downloadMinigamePicksMarkdown,
 } from './minigameStudioPackBar';
 import type { VisualThemePack, VisualThemePackId } from '../../visual/VisualThemePacks';
 import {
@@ -158,6 +158,8 @@ export class MinigameViewsController {
     this.barEl.querySelector<HTMLButtonElement>('#mgs-btn-quad')!.onclick = () => this.openQuadCompare();
     this.barEl.querySelector<HTMLButtonElement>('#mgs-btn-all5')!.onclick = () => this.board.toggle('all21');
     d.tourBtn.onclick = () => this.toggleTour();
+    const copyBtn = this.barEl.querySelector<HTMLButtonElement>('#mgs-btn-copy-md');
+    if (copyBtn) copyBtn.onclick = () => void copyMinigamePicksMarkdown(this.picks, copyBtn);
     this.barEl.querySelector<HTMLButtonElement>('#mgs-btn-export-md')!.onclick = () => downloadMinigamePicksMarkdown(this.picks);
 
     d.sliderA.oninput = () => { this.tune01 = Number(d.sliderA.value) / 100; d.outA.textContent = `${Math.round(this.tune01 * 100)}%`; this.pushConceptParams(); };

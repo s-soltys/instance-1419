@@ -1,8 +1,12 @@
 import type { GameState } from '../../engine/StateStore';
+import type { WakeupAnimPhase } from '../../ui/views/WakeupBriefingCanvas';
+import { OVERSEER_PHASES } from '../visual/catalog';
+import { STUDIO_TRANSITIONS, type StudioTransitionId } from '../visual/StudioTransitionLab';
 import type { CosmicSpectralMode } from '../visual/models/cosmicModels';
 import type { DreamBiomeId } from '../visual/models/dreamWalkModels';
 import type { CosmicSubjectKind } from '../visual/renderers/CosmicStageRenderer';
 import type { OverlayEffectKind } from '../visual/renderers/OverlayEffectsCanvas';
+import type { OverseerPhaseId } from '../visual/types';
 import { characters } from '../../content';
 import { MINIGAME_VIEW_CATALOG } from '../minigames/views/minigameViewCatalog';
 
@@ -97,6 +101,24 @@ export const SECTION_OVERLAY_OPTIONS: Record<
     { id: 'instrument_quantum_interferometer', label: 'Michelson Cryo-Interferometer' },
   ],
 };
+
+export const OVERSEER_PHASE_OPTIONS: ReadonlyArray<{ id: 'original' | OverseerPhaseId; label: string }> = [
+  { id: 'original', label: 'Original 2D Schematic' },
+  ...OVERSEER_PHASES.map((phase) => ({ id: phase.id, label: phase.label })),
+];
+
+export const CRYO_TRANSITION_OPTIONS: ReadonlyArray<{ id: 'original' | StudioTransitionId; label: string }> = [
+  { id: 'original', label: 'Original (No Extra Transition)' },
+  ...STUDIO_TRANSITIONS.map((tr) => ({ id: tr.id, label: tr.label })),
+];
+
+export const BRIEFING_PHASE_LIST: ReadonlyArray<{ id: WakeupAnimPhase; shortLabel: string }> = [
+  { id: 'anim_transfer', shortLabel: '01 Transfer' },
+  { id: 'anim_epochs', shortLabel: '02 Deep Time' },
+  { id: 'anim_shell', shortLabel: '03 Survey Net' },
+  { id: 'anim_blind_clock', shortLabel: '04 Boundary' },
+  { id: 'anim_aperture', shortLabel: '05 Aperture' },
+];
 
 const BRIEFING_PHASES: Readonly<Record<string, string>> = {
   anim_transfer: 'Archive Transfer',
