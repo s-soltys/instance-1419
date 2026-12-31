@@ -47,9 +47,9 @@ describe('Play & Tune scene boundaries', () => {
       imageGrade: 'warm', titleSubject: 'first_signal', overseerOverlay: 'overseer_orrery_rings',
     });
     expect(intake).toMatchObject({ imageGrade: 'warm', titleSubject: 'original', overseerOverlay: 'none' });
-    const title = resolveSceneLook('title', { titleStyle: 'engraved_seal', titleHorizonScale: 0.9, titleHorizonOffset: 20 });
+    const title = resolveSceneLook('title', { titleStyle: 'engraved_seal_ornate', titleHorizonScale: 0.75, titleHorizonOffset: 28 });
     expect(visibleLookFields('title', title)).toEqual(['titleStyle']);
-    expect(title).toMatchObject({ titleStyle: 'engraved_seal', titleHorizonScale: 0.9, titleHorizonOffset: 20 });
+    expect(title).toMatchObject({ titleStyle: 'engraved_seal_ornate', titleHorizonScale: 0.75, titleHorizonOffset: 28, cosmicSpeed: 1.2 });
     const cryo = resolveSceneLook('hibernation', { cryoSubject: 'gargantua_tidal', cryoOverlay: 'instrument_quantum_interferometer' });
     expect(cryo.cryoOverlay).toBe('none');
     const dream = resolveSceneLook('dream_hub', { dreamBiome: 'original_2d', dreamLens: 9 });
@@ -63,9 +63,12 @@ describe('Play & Tune scene boundaries', () => {
     const wrongPhase = resolveSceneLook('overseer_briefing', { overseerProposal: 'transfer_sine_ribbon' }, 'anim_epochs');
     expect(wrongPhase.overseerProposal).toBe('original');
     expect(fieldOptions('overseerProposal', wrongPhase, 'anim_shell').map(({ id }) => id)).toEqual([
-      'original', 'shell_hybrid_net', 'shell_expanded_net',
+      'original', 'shell_hybrid_net', 'shell_rim_constellation',
     ]);
+    const epochsMatrix = resolveSceneLook('overseer_briefing', { overseerProposal: 'epochs_matrix_dots' }, 'anim_epochs');
     expect(hasReplayAction('overseer_briefing', wrongPhase, 'anim_aperture')).toBe(true);
+    expect(hasReplayAction('overseer_briefing', epochsMatrix, 'anim_epochs')).toBe(true);
+    expect(hasReplayAction('overseer_briefing', wrongPhase, 'anim_epochs')).toBe(false);
     expect(hasReplayAction('overseer_briefing', wrongPhase, 'anim_transfer')).toBe(false);
   });
 

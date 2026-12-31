@@ -10,12 +10,12 @@ export interface TitleHorizonOptions {
 }
 
 export const DEFAULT_TITLE_HORIZON_OPTIONS: TitleHorizonOptions = {
-  scale: 1.0,
+  scale: 0.75,
   zeissTint: 0.42,
-  speed: 1.0,
+  speed: 1.2,
   opacity: 1.0,
-  offsetYawDeg: 17,
-  offsetPitchDeg: 1.5,
+  offsetYawDeg: 28,
+  offsetPitchDeg: 2.5,
 };
 
 const HORIZON_RADIUS = 115;

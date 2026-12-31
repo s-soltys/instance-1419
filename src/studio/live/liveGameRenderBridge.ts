@@ -5,7 +5,6 @@ import type { DreamBiomeId } from '../visual/models/dreamWalkModels';
 import { StudioTransitionLab, type StudioTransitionId } from '../visual/StudioTransitionLab';
 import {
   CosmicStageRenderer,
-  renderEngravedSealSvg,
   type CosmicSubjectKind,
 } from '../visual/renderers/CosmicStageRenderer';
 import { DreamWalkEngine } from '../visual/renderers/DreamWalkEngine';
@@ -37,7 +36,6 @@ export class LiveGameRenderBridge {
   private walk: DreamWalkEngine | null = null;
   private mgShell: MinigameLayoutShell | null = null;
   private transitions: StudioTransitionLab | null = null;
-  private sealWrap: HTMLDivElement | null = null;
   private lastBiome: DreamBiomeId | null = null;
   private lastCosmicMount: Element | null = null;
   private apertureTransitionActive = false;
@@ -72,7 +70,6 @@ export class LiveGameRenderBridge {
   private syncTitleLiveControls(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
     if (ctx.id !== 'title') {
       delete this.appRoot.dataset.ltTitleStyle;
-      if (this.sealWrap) this.sealWrap.style.display = 'none';
       return;
     }
 
@@ -83,20 +80,7 @@ export class LiveGameRenderBridge {
       speed: cfg.cosmicSpeed,
     });
 
-    if (cfg.titleStyle === 'engraved_seal') {
-      this.appRoot.dataset.ltTitleStyle = 'engraved_seal';
-      const titleEl = this.appRoot.querySelector<HTMLElement>('#boot-title');
-      if (titleEl && !this.sealWrap) {
-        this.sealWrap = document.createElement('div');
-        this.sealWrap.className = 'lt-engraved-seal-wrap';
-        this.sealWrap.innerHTML = renderEngravedSealSvg();
-        titleEl.insertAdjacentElement('afterend', this.sealWrap);
-      }
-      if (this.sealWrap) this.sealWrap.style.display = 'block';
-    } else {
-      delete this.appRoot.dataset.ltTitleStyle;
-      if (this.sealWrap) this.sealWrap.style.display = 'none';
-    }
+    this.appRoot.dataset.ltTitleStyle = cfg.titleStyle;
   }
 
   private ensureProposals(bootScreen: Element): OverseerProposalRenderer {
@@ -144,7 +128,10 @@ export class LiveGameRenderBridge {
     }
 
     const renderer = this.ensureProposals(bootScreen);
-    const isAperture = propId === 'aperture_calm_iris' || propId === 'aperture_soft_veil';
+    const isAperture =
+      propId === 'aperture_focus_pull' ||
+      propId === 'aperture_electronic_sweep' ||
+      propId === 'aperture_horizon_unfold';
     const hides2d = proposalHides2dCanvas(propId);
     const screenBlend = proposalUsesScreenBlend(propId);
 
@@ -175,7 +162,9 @@ export class LiveGameRenderBridge {
       return;
     }
     const activeProposal: OverseerProposalId =
-      proposalId === 'aperture_soft_veil' ? 'aperture_soft_veil' : 'aperture_calm_iris';
+      proposalId === 'aperture_electronic_sweep' || proposalId === 'aperture_horizon_unfold'
+        ? proposalId
+        : 'aperture_focus_pull';
     const ribbon = this.appRoot.querySelector<HTMLElement>('#prologue-convo-ribbon');
     ribbon?.classList.add('is-dissolving');
     this.setWakeupCanvasOpacity(true);
@@ -352,6 +341,10 @@ export class LiveGameRenderBridge {
   }
 
   replayAnimation(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
+    if (ctx.id === 'overseer_briefing' && ctx.briefingPhase === 'anim_epochs') {
+      this.proposals?.replayEpochs();
+      return;
+    }
     if (ctx.id === 'hibernation' && cfg.cryoTransition !== 'original') {
       this.playTransition(cfg.cryoTransition);
       return;
@@ -372,7 +365,6 @@ export class LiveGameRenderBridge {
     this.overlay?.dispose();
     this.walk?.dispose();
     this.clearMinigameShell();
-    this.sealWrap?.remove();
     this.proposalHost?.remove();
     this.cosmicHost?.remove();
     this.overlayHost?.remove();

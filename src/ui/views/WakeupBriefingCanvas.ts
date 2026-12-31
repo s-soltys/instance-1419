@@ -20,7 +20,7 @@ const VALID_PHASES: ReadonlySet<string> = new Set<WakeupAnimPhase>([
 const DEFAULT_CAPTIONS: Record<WakeupAnimPhase, { code: string; label: string }> = {
   anim_handoff_static: { code: '00 // TRANSFER STANDBY', label: 'CALIBRATING CARRIER · WHITE NOISE FLOOR' },
   anim_transfer: { code: '01 // ARCHIVE TRANSFER', label: 'ARCHIVE TRANSFER · SIGNAL LOCKED' },
-  anim_epochs: { code: '02 // DEEP TIME', label: '41,802 YEARS · 1,417 PRIOR INSTANCES' },
+  anim_epochs: { code: '02 // DEEP TIME', label: '41,802 YEARS ELAPSED · 1,417 PRIOR COPIES' },
   anim_shell: { code: '03 // SURVEY BASELINE', label: '10.0 LY SURVEY NET · NEAREST NEIGHBOR 1420' },
   anim_blind_clock: { code: '04 // CARETAKER BOUNDARY', label: 'BLIND OUTSIDE HULL · 24-MONTH CLOCK' },
   anim_aperture: { code: '05 // APERTURE CLEAR', label: 'UNSEALING OPTICAL SHELL' },
@@ -681,7 +681,7 @@ export class WakeupBriefingCanvas {
     ctx.fillText(`${years.toLocaleString()} YRS`, cx, cy - 4);
     ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillStyle = 'rgba(235, 176, 98, 0.86)';
-    ctx.fillText(`${copies.toLocaleString()} PRIOR WATCHES · WATCH #1419`, cx, cy + 16);
+    ctx.fillText(`${copies.toLocaleString()} PRIOR COPIES · #1419`, cx, cy + 16);
     ctx.textAlign = 'left';
   }
 

@@ -1,36 +1,35 @@
 import * as THREE from 'three';
-import { createHull } from '../visual/models/overseerExtraShots';
 import type { OverseerProposalId } from './overseerProposals';
 import {
-  createAstrolabeRig,
-  createBoundaryExtrasRig,
-  createCalmApertureRig,
+  buildEpochDotBuffers,
+  computeApertureBlurPx,
+  drawEpochsMatrix,
+  drawModernAperture,
+  drawTransferHarmonics,
+  type EpochDotBuffers,
+  type ModernApertureVariant,
+} from './overseerCanvasProposals';
+import {
+  createBoundaryProposalsRig,
   createGlowSpriteTexture,
   createHybridSurveyRig,
-  createSineTransferRig,
-  diagramOptics,
-  type AstrolabeRig,
-  type BoundaryExtrasRig,
-  type CalmApertureRig,
+  type BoundaryCutawayRig,
   type HybridSurveyRig,
-  type SineRibbonRig,
 } from './overseerProposalModels';
 
 export class OverseerProposalRenderer {
   private readonly host: HTMLElement;
+  private readonly blurVeil: HTMLDivElement;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly c2dCanvas: HTMLCanvasElement;
   private readonly c2d: CanvasRenderingContext2D;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.2, 120);
   private readonly glowMap: THREE.CanvasTexture;
+  private readonly epochDots: EpochDotBuffers;
 
-  private readonly sineRig: SineRibbonRig;
-  private readonly astrolabeRig: AstrolabeRig;
   private readonly surveyRig: HybridSurveyRig;
-  private readonly hullRig: ReturnType<typeof createHull>;
-  private readonly boundaryExtras: BoundaryExtrasRig;
-  private readonly apertureRig: CalmApertureRig;
+  private readonly boundaryRig: BoundaryCutawayRig;
 
   private proposal: OverseerProposalId = 'original';
   private active = false;
@@ -38,8 +37,8 @@ export class OverseerProposalRenderer {
   private rafId = 0;
   private lastMs = 0;
   private elapsed = 0;
+  private epochRunStartMs = 0;
   private timeScale = 1;
-  private apertureAge = 0;
   private apertureStartMs = 0;
   private apertureTransitionCallback: (() => void) | null = null;
   private apertureTransitioning = false;
@@ -59,7 +58,7 @@ export class OverseerProposalRenderer {
   private readonly _proj = new THREE.Vector3();
   private readonly onResizeBound = () => this.resize();
   private readonly onDownBound = (e: PointerEvent) => {
-    if (!this.active || (this.proposal !== 'shell_hybrid_net' && this.proposal !== 'shell_expanded_net')) return;
+    if (!this.active || (!this.isSurvey() && !this.isBoundary())) return;
     this.dragging = true;
     this.dragX = e.clientX;
     this.dragY = e.clientY;
@@ -75,6 +74,11 @@ export class OverseerProposalRenderer {
 
   constructor(host: HTMLElement) {
     this.host = host;
+
+    this.blurVeil = document.createElement('div');
+    this.blurVeil.className = 'lt-aperture-blur-veil';
+    this.blurVeil.style.display = 'none';
+
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
@@ -103,30 +107,22 @@ export class OverseerProposalRenderer {
       pointerEvents: 'none',
     });
     this.c2d = this.c2dCanvas.getContext('2d')!;
-    this.host.append(this.renderer.domElement, this.c2dCanvas);
+    this.host.append(this.blurVeil, this.renderer.domElement, this.c2dCanvas);
 
-    this.scene.add(new THREE.HemisphereLight(0xffeed9, 0x565c78, 0.9));
-    const key = new THREE.DirectionalLight(0xffebc9, 3.2);
+    this.scene.add(new THREE.HemisphereLight(0xffeed9, 0x5c6882, 1.35));
+    const key = new THREE.DirectionalLight(0xffebc9, 3.8);
     key.position.set(4, 6, 4.5);
     this.scene.add(key);
+    const rim = new THREE.DirectionalLight(0x88ccf0, 2.2);
+    rim.position.set(-5, 2, 3);
+    this.scene.add(rim);
 
     this.glowMap = createGlowSpriteTexture();
-    this.sineRig = createSineTransferRig(this.glowMap);
-    this.astrolabeRig = createAstrolabeRig(this.glowMap);
+    this.epochDots = buildEpochDotBuffers();
     this.surveyRig = createHybridSurveyRig(this.glowMap);
-    this.hullRig = createHull(new THREE.Group(), diagramOptics);
-    this.hullRig.root.scale.setScalar(0.6);
-    this.boundaryExtras = createBoundaryExtrasRig(this.glowMap);
-    this.apertureRig = createCalmApertureRig();
+    this.boundaryRig = createBoundaryProposalsRig(this.glowMap);
 
-    this.scene.add(
-      this.sineRig.root,
-      this.astrolabeRig.root,
-      this.surveyRig.root,
-      this.hullRig.root,
-      this.boundaryExtras.root,
-      this.apertureRig.root,
-    );
+    this.scene.add(this.surveyRig.root, this.boundaryRig.root);
 
     window.addEventListener('resize', this.onResizeBound);
     window.addEventListener('pointerdown', this.onDownBound);
@@ -139,7 +135,7 @@ export class OverseerProposalRenderer {
     const changed = this.proposal !== id;
     this.proposal = id;
     if (changed) {
-      this.apertureAge = 0;
+      this.epochRunStartMs = performance.now();
       this.apertureTransitioning = false;
       this.apertureTransitionFired = false;
       this.apertureTransitionCallback = null;
@@ -155,8 +151,11 @@ export class OverseerProposalRenderer {
     this.timeScale = Number.isFinite(scale) ? THREE.MathUtils.clamp(scale, 0.1, 2.5) : 1;
   }
 
+  replayEpochs(): void {
+    this.epochRunStartMs = performance.now();
+  }
+
   playApertureTransition(onComplete: () => void): void {
-    this.apertureAge = 0;
     this.apertureStartMs = performance.now();
     this.apertureTransitioning = true;
     this.apertureTransitionFired = false;
@@ -170,10 +169,15 @@ export class OverseerProposalRenderer {
     if (active) {
       this.resize();
       this.lastMs = performance.now();
+      if (this.epochRunStartMs === 0) this.epochRunStartMs = this.lastMs;
       this.rafId = requestAnimationFrame(this.loop);
     } else {
       cancelAnimationFrame(this.rafId);
       this.rafId = 0;
+      this.blurVeil.style.display = 'none';
+      this.blurVeil.style.backdropFilter = '';
+      this.blurVeil.style.setProperty('-webkit-backdrop-filter', '');
+      this.host.style.background = '';
       this.c2d.clearRect(0, 0, this.width, this.height);
       this.renderer.clear();
     }
@@ -195,11 +199,34 @@ export class OverseerProposalRenderer {
   }
 
   private isSurvey(): boolean {
-    return this.proposal === 'shell_hybrid_net' || this.proposal === 'shell_expanded_net';
+    return this.proposal === 'shell_hybrid_net' || this.proposal === 'shell_rim_constellation';
   }
 
-  private isAperture(): boolean {
-    return this.proposal === 'aperture_calm_iris' || this.proposal === 'aperture_soft_veil';
+  private isBoundary(): boolean {
+    return (
+      this.proposal === 'boundary_baffle_wall' ||
+      this.proposal === 'boundary_oneway_prism' ||
+      this.proposal === 'boundary_eclipsed_cage'
+    );
+  }
+
+  private apertureVariant(): ModernApertureVariant | null {
+    if (this.proposal === 'aperture_focus_pull') return 'focus_pull';
+    if (this.proposal === 'aperture_electronic_sweep') return 'electronic_sweep';
+    if (this.proposal === 'aperture_horizon_unfold') return 'horizon_unfold';
+    return null;
+  }
+
+  private updateBlurVeil(blurPx: number, dimAlpha: number): void {
+    if (blurPx <= 0.15 && dimAlpha <= 0.005) {
+      this.blurVeil.style.display = 'none';
+      return;
+    }
+    this.blurVeil.style.display = 'block';
+    const filterVal = `blur(${blurPx.toFixed(1)}px)`;
+    this.blurVeil.style.backdropFilter = filterVal;
+    this.blurVeil.style.setProperty('-webkit-backdrop-filter', filterVal);
+    this.blurVeil.style.background = `rgba(3, 6, 14, ${dimAlpha.toFixed(3)})`;
   }
 
   private loop = (nowMs: number): void => {
@@ -207,8 +234,7 @@ export class OverseerProposalRenderer {
     this.rafId = requestAnimationFrame(this.loop);
     const dt = Math.min(0.05, Math.max(0.001, (nowMs - this.lastMs) / 1000));
     this.lastMs = nowMs;
-    const scaledDt = dt * this.timeScale;
-    this.elapsed += scaledDt;
+    this.elapsed += dt * this.timeScale;
 
     const damp = 1 - Math.exp(-6 * dt);
     this.az += (this.targetAz - this.az) * damp;
@@ -216,143 +242,89 @@ export class OverseerProposalRenderer {
 
     const compact = this.width < 720 || this.height < 460;
     const isSurvey = this.isSurvey();
-    const isAperture = this.isAperture();
-    const cxRatio = isAperture ? 0.5 : isSurvey ? (compact ? 0.36 : 0.34) : compact ? 0.36 : 0.33;
+    const isBoundary = this.isBoundary();
+    const apertureVar = this.apertureVariant();
+    const cxRatio = apertureVar ? 0.5 : isSurvey ? (compact ? 0.36 : 0.34) : compact ? 0.36 : 0.33;
 
-    this.camera.position.set(0, 0, isAperture ? 11.2 : isSurvey ? 16.5 : 13.8);
+    this.camera.position.set(0, 0, isSurvey ? 16.5 : 14.4);
     this.camera.aspect = this.width / Math.max(1, this.height);
     this.camera.updateProjectionMatrix();
     this.camera.projectionMatrix.elements[8] = 1 - 2 * cxRatio;
 
-    // Toggle active rig visibility
-    this.sineRig.root.visible = this.proposal === 'transfer_sine_ribbon' || this.proposal === 'transfer_wave_field';
-    this.astrolabeRig.root.visible = this.proposal === 'epochs_3d_astrolabe';
     this.surveyRig.root.visible = isSurvey;
-    this.hullRig.root.visible = this.proposal === 'boundary_3d_hull';
-    this.boundaryExtras.root.visible = this.proposal === 'boundary_3d_chrono' || this.proposal === 'boundary_3d_acoustic';
-    this.apertureRig.root.visible = isAperture;
+    this.boundaryRig.root.visible = isBoundary;
 
     const ctx = this.c2d;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.width, this.height);
 
-    if (this.sineRig.root.visible) {
-      this.sineRig.update(this.elapsed, this.proposal === 'transfer_sine_ribbon' ? 'ribbon' : 'lattice');
-    } else if (this.astrolabeRig.root.visible) {
-      this.astrolabeRig.update(this.elapsed);
+    if (this.proposal === 'transfer_sine_ribbon' || this.proposal === 'transfer_harmonic_echo') {
+      this.host.style.background = '';
+      this.updateBlurVeil(0, 0);
+      drawTransferHarmonics(
+        ctx,
+        this.width,
+        this.height,
+        this.elapsed,
+        this.proposal === 'transfer_sine_ribbon' ? 'ribbon' : 'echo',
+      );
+    } else if (this.proposal === 'epochs_matrix_dots' || this.proposal === 'epochs_radial_matrix') {
+      this.host.style.background = '';
+      this.updateBlurVeil(0, 0);
+      const runAgeSec = Math.max(0, ((nowMs - this.epochRunStartMs) / 1000) * this.timeScale);
+      drawEpochsMatrix(
+        ctx,
+        this.width,
+        this.height,
+        this.elapsed,
+        runAgeSec,
+        this.epochDots,
+        this.proposal === 'epochs_matrix_dots' ? 'grid' : 'radial',
+      );
     } else if (isSurvey) {
-      this.surveyRig.update(this.elapsed, this.proposal === 'shell_expanded_net', this.az, this.el);
+      // Background scrim lives on host behind WebGL canvas so 3D Survey Net shines at full brightness!
+      this.host.style.background = 'rgba(3, 6, 12, 0.88)';
+      this.updateBlurVeil(0, 0);
+      this.surveyRig.update(this.elapsed, this.proposal === 'shell_rim_constellation', this.az, this.el);
       this.drawSurveyAnnotations(ctx);
-    } else if (this.proposal === 'epochs_strata_glow') {
-      this.drawEpochsStrataOverlay(ctx, cxRatio);
-    } else if (this.hullRig.root.visible) {
-      this.hullRig.update({
-        shot: 'hull',
-        t: this.elapsed,
-        age: 2.5,
-        az: this.az * 0.2,
-        el: this.el * 0.2,
-        voiceLevel: 0.14,
-        zeissTint: 0.35,
-      }, 0.35);
-    } else if (this.boundaryExtras.root.visible) {
-      this.boundaryExtras.update(this.elapsed, this.proposal === 'boundary_3d_chrono' ? 'chrono' : 'acoustic');
-    } else if (isAperture) {
-      const softVeil = this.proposal === 'aperture_soft_veil';
+    } else if (isBoundary) {
+      this.host.style.background = 'rgba(3, 6, 12, 0.90)';
+      this.updateBlurVeil(0, 0);
+      const mode =
+        this.proposal === 'boundary_baffle_wall'
+          ? 'baffle'
+          : this.proposal === 'boundary_oneway_prism'
+            ? 'prism'
+            : 'cage';
+      this.boundaryRig.update(this.elapsed, mode, this.az, this.el);
+      this.drawBoundaryAnnotations(ctx, mode);
+    } else if (apertureVar) {
+      this.host.style.background = '';
       if (this.apertureTransitioning) {
-        this.apertureAge = Math.max(0, (performance.now() - this.apertureStartMs) / 1000);
-        const open = this.apertureRig.update(this.apertureAge, softVeil);
-        if (softVeil) this.drawSoftVeilOverlay(ctx, open);
-        const targetDur = softVeil ? 2.45 : 2.15;
-        if (!this.apertureTransitionFired && this.apertureAge >= targetDur) {
+        const wallAge = Math.max(0, (nowMs - this.apertureStartMs) / 1000);
+        const dur = 2.25;
+        const p = Math.min(1, wallAge / dur);
+        this.updateBlurVeil(computeApertureBlurPx(p, apertureVar), 0.22 * (1 - p));
+        drawModernAperture(ctx, this.width, this.height, p, this.elapsed, apertureVar);
+        if (!this.apertureTransitionFired && wallAge >= dur) {
           this.apertureTransitionFired = true;
           const cb = this.apertureTransitionCallback;
           this.apertureTransitionCallback = null;
           cb?.();
         }
       } else {
-        // Static review mode: gently hold mid-open around ~0.50 so blades & pure starfield are both clearly visible
-        const previewAge = (softVeil ? 1.6 : 1.4) + Math.sin(this.elapsed * 0.7) * 0.22;
-        const open = this.apertureRig.update(previewAge, softVeil);
-        if (softVeil) this.drawSoftVeilOverlay(ctx, open);
+        // Static review mode: gentle breathing focus state so bokeh-blurred stars + 2D overlay read clearly
+        const previewP = 0.48 + Math.sin(this.elapsed * 0.65) * 0.16;
+        this.updateBlurVeil(computeApertureBlurPx(previewP, apertureVar), 0.10);
+        drawModernAperture(ctx, this.width, this.height, previewP, this.elapsed, apertureVar);
       }
+    } else {
+      this.host.style.background = '';
+      this.updateBlurVeil(0, 0);
     }
 
     this.renderer.render(this.scene, this.camera);
   };
-
-  private drawSoftVeilOverlay(ctx: CanvasRenderingContext2D, open: number): void {
-    const a = 0.28 * (1 - THREE.MathUtils.smootherstep(open, 0.35, 1.0));
-    if (a < 0.01) return;
-    const cx = this.width * 0.5;
-    const cy = this.height * 0.5;
-    const r = Math.hypot(cx, cy);
-    const g = ctx.createRadialGradient(cx, cy, r * 0.14, cx, cy, r * 0.9);
-    g.addColorStop(0, `rgba(235, 206, 162, ${(a * 0.35).toFixed(3)})`);
-    g.addColorStop(1, `rgba(2, 6, 14, ${a.toFixed(3)})`);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, this.width, this.height);
-  }
-
-  private drawEpochsStrataOverlay(ctx: CanvasRenderingContext2D, cxRatio: number): void {
-    const w = this.width;
-    const h = this.height;
-    const compact = w < 720 || h < 460;
-    const cx = w * cxRatio;
-    const cy = h * 0.5;
-    const r = Math.min(w * (compact ? 0.27 : 0.24), h * 0.34);
-
-    // Subtle twilight glow halo around the 41,802-year ring
-    const halo = ctx.createRadialGradient(cx, cy, r * 0.28, cx, cy, r * 1.48);
-    halo.addColorStop(0, 'rgba(235, 186, 118, 0.06)');
-    halo.addColorStop(0.55, 'rgba(116, 198, 236, 0.10)');
-    halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = halo;
-    ctx.fillRect(cx - r * 1.6, cy - r * 1.6, r * 3.2, r * 3.2);
-
-    // Expanding luminous epoch pulse ripples
-    for (let k = 0; k < 2; k++) {
-      const p = ((this.elapsed * 0.18 + k * 0.5) % 1);
-      const rr = r * (0.55 + p * 0.85);
-      const alpha = Math.sin(p * Math.PI) * 0.26;
-      ctx.strokeStyle = k === 0
-        ? `rgba(126, 200, 232, ${alpha.toFixed(3)})`
-        : `rgba(244, 194, 118, ${(alpha * 0.82).toFixed(3)})`;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(cx, cy, rr, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // Sweeping luminous comet arc chasing the rim
-    const head = -Math.PI * 0.5 + this.elapsed * 0.48;
-    for (let i = 0; i < 24; i++) {
-      const frac = i / 24;
-      const a0 = head - frac * 1.05;
-      const a1 = a0 - 0.055;
-      ctx.strokeStyle = `rgba(255, 214, 146, ${((1 - frac) * 0.48).toFixed(3)})`;
-      ctx.lineWidth = 2.6 * (1 - frac * 0.65);
-      ctx.beginPath();
-      ctx.arc(cx, cy, r * 1.005, a1, a0);
-      ctx.stroke();
-    }
-
-    // Differential orbiting starlight motes
-    for (let i = 0; i < 36; i++) {
-      const speed = 0.08 + (i % 5) * 0.04;
-      const rr = r * (0.72 + ((i * 37) % 100) / 145);
-      const ang = (i * 2.39996) + this.elapsed * speed * (i % 2 === 0 ? 1 : -0.7);
-      const px = cx + Math.cos(ang) * rr;
-      const py = cy + Math.sin(ang) * rr;
-      const a = 0.22 + 0.32 * Math.sin(this.elapsed * 1.5 + i);
-      ctx.fillStyle = i % 3 === 0
-        ? `rgba(255, 216, 152, ${a.toFixed(3)})`
-        : `rgba(156, 218, 248, ${a.toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(px, py, 1.3 + (i % 3) * 0.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
 
   private project(worldPos: THREE.Vector3): { x: number; y: number } {
     this._proj.copy(worldPos).project(this.camera);
@@ -362,54 +334,72 @@ export class OverseerProposalRenderer {
     };
   }
 
-  private drawSurveyAnnotations(ctx: CanvasRenderingContext2D): void {
-    const w = this.width;
-    const h = this.height;
-    const maxRight = w * 0.64;
-    const { anchors } = this.surveyRig;
+  private drawTag(
+    ctx: CanvasRenderingContext2D,
+    anchor: THREE.Vector3,
+    label: string,
+    color: string,
+    dx: number,
+    dy: number,
+    align: CanvasTextAlign = 'left',
+  ): void {
+    const maxRight = this.width * 0.64;
+    const pt = this.project(anchor);
+    const tx = Math.min(maxRight - (align === 'left' ? 112 : 10), Math.max(24, pt.x + dx));
+    const ty = Math.min(this.height - 48, Math.max(36, pt.y + dy));
+    ctx.strokeStyle = color.replace('1)', '0.45)');
+    ctx.lineWidth = 0.95;
+    ctx.beginPath();
+    ctx.moveTo(pt.x, pt.y);
+    ctx.lineTo(tx + (align === 'right' ? 4 : -4), ty - 3);
+    ctx.stroke();
 
-    const drawTag = (
-      anchor: THREE.Vector3,
-      label: string,
-      color: string,
-      dx: number,
-      dy: number,
-      align: CanvasTextAlign = 'left',
-    ) => {
-      const pt = this.project(anchor);
-      const tx = Math.min(maxRight - (align === 'left' ? 115 : 10), Math.max(24, pt.x + dx));
-      const ty = Math.min(h - 48, Math.max(36, pt.y + dy));
-      ctx.strokeStyle = color.replace('1)', '0.45)');
-      ctx.lineWidth = 0.95;
-      ctx.beginPath();
-      ctx.moveTo(pt.x, pt.y);
-      ctx.lineTo(tx + (align === 'right' ? 4 : -4), ty - 3);
-      ctx.stroke();
+    ctx.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = align;
+    ctx.fillStyle = 'rgba(2, 6, 12, 0.88)';
+    ctx.fillText(label, tx + 1, ty + 1);
+    ctx.fillStyle = color;
+    ctx.fillText(label, tx, ty);
+  }
 
-      ctx.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.textAlign = align;
-      ctx.fillStyle = 'rgba(2, 6, 12, 0.84)';
-      ctx.fillText(label, tx + 1, ty + 1);
-      ctx.fillStyle = color;
-      ctx.fillText(label, tx, ty);
-    };
-
-    drawTag(anchors.sol, 'SOL · α CENTAURI', 'rgba(255, 224, 162, 1)', 0, 32, 'center');
-    drawTag(anchors.chordMid, '10.0 LY', 'rgba(235, 198, 138, 1)', -44, -8, 'right');
-    drawTag(anchors.probe1419, 'PROBE 1419 (YOU)', 'rgba(255, 232, 180, 1)', 24, -18, 'left');
-    drawTag(anchors.arcMid, '14 LIGHT-MIN BASELINE', 'rgba(136, 238, 204, 1)', 22, 0, 'left');
-    drawTag(anchors.probe1420, 'PROBE 1420 (NEIGHBOR)', 'rgba(156, 244, 214, 1)', 22, 18, 'left');
-    drawTag(anchors.otherCopy, 'OTHER SHELL COPIES', 'rgba(174, 216, 244, 1)', -20, -22, 'right');
-
-    // Match WakeupBriefingCanvas lower-left etched phase caption
-    const leftPad = Math.max(24, w * 0.035);
-    const bottomY = h - Math.max(26, h * 0.05);
+  private drawCaption(ctx: CanvasRenderingContext2D, code: string, label: string): void {
+    const leftPad = Math.max(24, this.width * 0.035);
+    const bottomY = this.height - Math.max(26, this.height * 0.05);
     ctx.textAlign = 'left';
     ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillStyle = 'rgba(126, 200, 232, 0.8)';
-    ctx.fillText('03 // SURVEY BASELINE', leftPad, bottomY - 15);
-    ctx.fillStyle = 'rgba(226, 236, 246, 0.9)';
-    ctx.fillText('10.0 LY SURVEY NET · NEAREST NEIGHBOR 1420', leftPad, bottomY);
+    ctx.fillStyle = 'rgba(126, 200, 232, 0.82)';
+    ctx.fillText(code, leftPad, bottomY - 15);
+    ctx.fillStyle = 'rgba(226, 236, 246, 0.92)';
+    ctx.fillText(label, leftPad, bottomY);
+  }
+
+  private drawSurveyAnnotations(ctx: CanvasRenderingContext2D): void {
+    const { anchors } = this.surveyRig;
+    this.drawTag(ctx, anchors.sol, 'SOL · α CENTAURI', 'rgba(255, 224, 162, 1)', 0, 28, 'center');
+    this.drawTag(ctx, anchors.chordMid, '10.0 LY', 'rgba(235, 198, 138, 1)', -16, -24, 'right');
+    this.drawTag(ctx, anchors.probe1419, 'PROBE 1419 (YOU)', 'rgba(255, 232, 180, 1)', 18, -16, 'left');
+    this.drawTag(ctx, anchors.arcMid, '14 LIGHT-MIN BASELINE', 'rgba(136, 238, 204, 1)', 18, 0, 'left');
+    this.drawTag(ctx, anchors.probe1420, 'PROBE 1420 (NEIGHBOR)', 'rgba(156, 244, 214, 1)', 18, 18, 'left');
+    this.drawTag(ctx, anchors.otherCopy, 'OTHER SHELL COPIES', 'rgba(174, 216, 244, 1)', -16, -20, 'right');
+    this.drawCaption(ctx, '03 // SURVEY BASELINE', '10.0 LY SURVEY NET · NEAREST NEIGHBOR 1420');
+  }
+
+  private drawBoundaryAnnotations(ctx: CanvasRenderingContext2D, mode: 'baffle' | 'prism' | 'cage'): void {
+    const { anchors } = this.boundaryRig;
+    if (mode === 'baffle') {
+      this.drawTag(ctx, anchors.left, 'OUTSIDE SKY · BLOCKED', 'rgba(148, 214, 248, 1)', -12, 18, 'center');
+      this.drawTag(ctx, anchors.barrier, 'SEALED BULKHEAD', 'rgba(235, 198, 138, 1)', 0, -14, 'center');
+      this.drawTag(ctx, anchors.core, 'INWARD ONLY', 'rgba(255, 224, 162, 1)', 10, 14, 'center');
+    } else if (mode === 'prism') {
+      this.drawTag(ctx, anchors.left, 'NO SKY FEED', 'rgba(148, 214, 248, 1)', -12, 18, 'center');
+      this.drawTag(ctx, anchors.barrier, 'ONE-WAY GLASS', 'rgba(136, 226, 248, 1)', 0, -14, 'center');
+      this.drawTag(ctx, anchors.core, 'INNER CORE', 'rgba(255, 224, 162, 1)', 10, 14, 'center');
+    } else {
+      this.drawTag(ctx, anchors.left, 'OUTSIDE SKY · CUT OFF', 'rgba(148, 214, 248, 1)', -16, -12, 'center');
+      this.drawTag(ctx, anchors.barrier, 'SEALED BARRIER', 'rgba(235, 198, 138, 1)', 0, -14, 'center');
+      this.drawTag(ctx, anchors.core, 'INNER CORE', 'rgba(255, 224, 162, 1)', 0, 18, 'center');
+    }
+    this.drawCaption(ctx, '04 // CARETAKER BOUNDARY', 'OVERSEER BLIND OUTSIDE HULL');
   }
 
   dispose(): void {
@@ -429,6 +419,7 @@ export class OverseerProposalRenderer {
       }
     });
     this.glowMap.dispose();
+    this.blurVeil.remove();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();

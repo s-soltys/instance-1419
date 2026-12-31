@@ -319,9 +319,12 @@ export class LiveGameTuner {
     const fields = primaryLookFields(this.ctx.id).map((field) =>
       field === animation ? this.renderAnimation() : this.renderField(field),
     ).join('');
-    const replayLabel = this.ctx.id === 'overseer_briefing' && this.ctx.briefingPhase === 'anim_aperture'
-      ? '▶ Preview Transition → Title'
-      : 'Replay transition';
+    const replayLabel =
+      this.ctx.id === 'overseer_briefing' && this.ctx.briefingPhase === 'anim_aperture'
+        ? '▶ Preview Transition → Title'
+        : this.ctx.id === 'overseer_briefing' && this.ctx.briefingPhase === 'anim_epochs'
+          ? '▶ Replay Count (0 → 41,802)'
+          : 'Replay transition';
     const replayBtn = !animation && hasReplayAction(this.ctx.id, this.cfg, this.ctx.briefingPhase)
       ? `<button type="button" class="df-btn" data-tune-replay>${replayLabel}</button>`
       : '';

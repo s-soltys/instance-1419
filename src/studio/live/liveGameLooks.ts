@@ -18,7 +18,7 @@ import { OVERSEER_PHASE_PROPOSALS, proposalsForPhase, type OverseerProposalId } 
 
 export type OpeningAnimation = 'original' | 'focus' | 'blink';
 export type TitleAnimation = 'original' | 'fade' | 'iris' | 'bloom' | 'flare';
-export type TitleStyle = 'golden_serif' | 'engraved_seal';
+export type TitleStyle = 'engraved_seal' | 'engraved_seal_ornate' | 'golden_serif';
 export type SceneAnimationField = 'openingAnimation' | 'titleAnimation';
 export type CosmicAlign = 'right' | 'center' | 'left';
 
@@ -124,9 +124,9 @@ export function createOriginalTuneConfig(): LiveTuneConfig {
     imageGrade: 'original',
     openingAnimation: 'original',
     titleAnimation: 'original',
-    titleStyle: 'golden_serif',
-    titleHorizonScale: 1.0,
-    titleHorizonOffset: 17,
+    titleStyle: 'engraved_seal',
+    titleHorizonScale: 0.75,
+    titleHorizonOffset: 28,
     titleSubject: 'original',
     titleSpectral: 'default',
     overseerProposal: 'original',
@@ -147,7 +147,7 @@ export function createOriginalTuneConfig(): LiveTuneConfig {
     gradeStrength: 100,
     cosmicOpacity: 100,
     cosmicZeissTint: 42,
-    cosmicSpeed: 1.0,
+    cosmicSpeed: 1.2,
     cosmicAlign: 'right',
     overlayOpacity: 100,
     dreamFilterIntensity: 85,
@@ -187,8 +187,9 @@ export const LOOK_FIELDS: { [K in LookFieldKey]: LookField<K> } = {
     { id: 'flare', label: 'Accretion flare' },
   ] },
   titleStyle: { label: 'Title typography', options: [
-    { id: 'golden_serif', label: 'Golden Serif (Applied)' },
-    { id: 'engraved_seal', label: 'Engraved Gold Seal' },
+    { id: 'engraved_seal', label: 'Ornate Gold Seal (Applied)' },
+    { id: 'engraved_seal_ornate', label: 'Ornate Seal + Star Rule' },
+    { id: 'golden_serif', label: 'Golden Serif' },
   ] },
   overseerProposal: { label: 'Phase proposal', options: ALL_PROPOSAL_OPTIONS },
   overseerOverlay: { label: 'Optical overlay', options: SECTION_OVERLAY_OPTIONS.overseer_briefing },
@@ -207,7 +208,7 @@ export const LOOK_FIELDS: { [K in LookFieldKey]: LookField<K> } = {
 
 const FINE_CONTROL_SPECS: Readonly<Record<FineTuneFieldKey, FineTuneControlSpec>> = {
   titleHorizonScale: { kind: 'range', key: 'titleHorizonScale', label: 'Black hole size', min: 0.55, max: 1.35, step: 0.05, unit: '×' },
-  titleHorizonOffset: { kind: 'range', key: 'titleHorizonOffset', label: 'Right offset', min: 8, max: 26, step: 1, unit: '°' },
+  titleHorizonOffset: { kind: 'range', key: 'titleHorizonOffset', label: 'Right offset', min: 8, max: 36, step: 1, unit: '°' },
   wakeDurationSec: { kind: 'range', key: 'wakeDurationSec', label: 'Wake duration', min: 1.8, max: 5.0, step: 0.2, unit: 's' },
   gradeStrength: { kind: 'range', key: 'gradeStrength', label: 'Tone strength', min: 0, max: 100, step: 5, unit: '%' },
   cosmicOpacity: { kind: 'range', key: 'cosmicOpacity', label: '3D opacity', min: 20, max: 100, step: 5, unit: '%' },
@@ -250,7 +251,8 @@ export const LIVE_SCENE_LOOKS: Record<LiveSectionId, { fields: LookFieldKey[]; l
   opening: { fields: [], looks: [] },
   intake: { fields: ['dreamPortraitOverlay', 'imageGrade'], looks: portraitLooks },
   title: { fields: ['titleStyle'], looks: [
-    { label: 'Engraved Gold Seal', values: { titleStyle: 'engraved_seal' } },
+    { label: 'Ornate Seal + Star Rule', values: { titleStyle: 'engraved_seal_ornate' } },
+    { label: 'Golden Serif', values: { titleStyle: 'golden_serif' } },
   ] },
   overseer_handoff: { fields: [], looks: [] },
   overseer_briefing: { fields: ['overseerProposal'], looks: [] },
@@ -389,7 +391,9 @@ export function animationField(_id: LiveSectionId): SceneAnimationField | undefi
 }
 
 export function hasReplayAction(id: LiveSectionId, cfg: LiveTuneConfig, briefingPhase?: string): boolean {
-  if (id === 'overseer_briefing') return briefingPhase === 'anim_aperture';
+  if (id === 'overseer_briefing') {
+    return briefingPhase === 'anim_aperture' || (briefingPhase === 'anim_epochs' && cfg.overseerProposal !== 'original');
+  }
   if (id === 'hibernation') return cfg.cryoTransition !== 'original';
   return false;
 }

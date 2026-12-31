@@ -24,19 +24,27 @@
   display: block;
 }
 
-[data-lt-title-style='engraved_seal'] #boot-title {
+.lt-aperture-blur-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+[data-lt-title-style='engraved_seal_ornate'] .title-star-rule {
+  display: flex;
+}
+
+[data-lt-title-style='golden_serif'] .title-seal-block {
   display: none;
 }
 
-.lt-engraved-seal-wrap {
-  width: min(380px, 38vw);
-  margin: 4px 0 18px;
-}
-
-.lt-engraved-seal-wrap .vs-engraved-seal {
-  width: 100%;
+[data-lt-title-style='golden_serif'] .boot-title {
+  position: static;
+  width: auto;
   height: auto;
-  display: block;
+  overflow: visible;
+  clip-path: none;
 }
 
 .lt-proposal-desc {
@@ -111,19 +119,27 @@
   display: block;
 }
 
-[data-lt-title-style='engraved_seal'] #boot-title {
+.lt-aperture-blur-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+[data-lt-title-style='engraved_seal_ornate'] .title-star-rule {
+  display: flex;
+}
+
+[data-lt-title-style='golden_serif'] .title-seal-block {
   display: none;
 }
 
-.lt-engraved-seal-wrap {
-  width: min(380px, 38vw);
-  margin: 4px 0 18px;
-}
-
-.lt-engraved-seal-wrap .vs-engraved-seal {
-  width: 100%;
+[data-lt-title-style='golden_serif'] .boot-title {
+  position: static;
+  width: auto;
   height: auto;
-  display: block;
+  overflow: visible;
+  clip-path: none;
 }
 
 .lt-proposal-desc {
@@ -722,8 +738,8 @@
     left: max(14px, env(safe-area-inset-left));
     right: auto;
     bottom: max(14px, env(safe-area-inset-bottom));
-    width: min(390px, 44vw);
-    max-height: min(335px, calc(100dvh - 28px));
+    width: min(326px, 31vw);
+    max-height: min(365px, calc(100dvh - 28px));
   }
 
   .lt-panel[data-scene='title'] :is(.lt-head, .lt-foot) {
@@ -740,10 +756,6 @@
 
   .lt-panel[data-scene='title'] .lt-note-input {
     min-height: 34px;
-  }
-
-  body:has(.lt-panel:not([hidden])[data-scene='title']) .title-overlay {
-    transform: translateY(-112px);
   }
 }
 
