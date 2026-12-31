@@ -135,13 +135,10 @@ export function renderSceneContextHtml(opts: SceneContextBarOptions): string {
       return `<div class="lt-ctx-box" aria-label="Dream hub context">
         ${renderWarmthControl(ctx.warmthPct)}
       </div>`;
-    case 'minigames': {
-      const mg = encodeURIComponent(ctx.activeMinigameId ?? 'wave_shaper');
+    case 'minigames':
       return `<div class="lt-ctx-box" aria-label="Minigame preview context">
         ${renderWarmthControl(ctx.warmthPct)}
-        <a class="lt-ctx-link" href="?minigamestudio=1&mg=${mg}">Open 4-Up Compare Studio ↗</a>
       </div>`;
-    }
     case 'cryo':
       return `<div class="lt-ctx-box" aria-label="Transition previews">
         <div class="lt-ctx-title">Play transition</div>

@@ -73,7 +73,7 @@ export const DREAM_BIOME_OPTIONS: ReadonlyArray<{ id: 'original_2d' | DreamBiome
 ];
 
 export const SECTION_OVERLAY_OPTIONS: Record<
-  'overseer_briefing' | 'sky_optics' | 'sibling_comms' | 'dream_dialogue' | 'hibernation',
+  'overseer_briefing' | 'sky_optics' | 'dream_dialogue' | 'hibernation',
   ReadonlyArray<{ id: OverlayEffectKind; label: string }>
 > = {
   overseer_briefing: [
@@ -84,12 +84,6 @@ export const SECTION_OVERLAY_OPTIONS: Record<
   sky_optics: [
     { id: 'none', label: 'Original Sky Reticle' },
     { id: 'sky_zeiss', label: 'Zeiss Minimal Ring' },
-  ],
-  sibling_comms: [
-    { id: 'none', label: 'Original (No Extra Overlay)' },
-    { id: 'sibling_quantum_ribbon', label: '14-Min Quantum Ribbon' },
-    { id: 'sibling_light_cone', label: 'Minkowski Light-Cone Wavefronts' },
-    { id: 'sibling_gravitational_echo', label: 'Gravitational Echo Rings' },
   ],
   dream_dialogue: [
     { id: 'none', label: 'Original Wiped Portrait' },

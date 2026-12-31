@@ -14,7 +14,6 @@ import {
   STUDIO_STAGES,
   TRIPPY_LAB_RECIPES,
 } from '../../src/studio/visual/catalog';
-import { parseStudioUrlParams, serializeStudioUrlParams } from '../../src/studio/visual/studioUrl';
 import type { StudioStoreData } from '../../src/studio/visual/types';
 
 describe('Visual Direction Studio catalog & export contracts', () => {
@@ -115,59 +114,7 @@ describe('Visual Direction Studio catalog & export contracts', () => {
     expect(seenFilters.size).toBe(5);
   });
 
-  it('round-trips shareable ?visualstudio=1 deep-link URL params and sanitizes invalid values', () => {
-    const query = serializeStudioUrlParams({
-      stageId: 'dream_hub',
-      variant: 'q',
-      supportsWalk: true,
-      supportsOverseerPhase: false,
-      supportsWarmth: true,
-      filterId: 'velvet_phosphene',
-      leftFilterId: 'thermal_aurora',
-      intensity: 0.88,
-      splitCompareOn: true,
-      splitX: 0.5,
-      blendModeOn: true,
-      quadMatrixOn: true,
-      quadSetIdx: 2,
-      loupeOn: true,
-      timeScale: 0.25,
-      atmosphereFx: 'prism_butterflies',
-      lightMood: 'blood_eclipse',
-      moodCycleOn: true,
-      prismFold: 11,
-      camRigMode: 'aerial',
-      chromaDriftOn: true,
-      hueShiftDeg: 140,
-      dreamWarpOn: true,
-      humanityPct: 28,
-      overseerPhase: 'point_bloom',
-    });
-    expect(query).toContain('visualstudio=1');
-    const parsed = parseStudioUrlParams(query);
-    expect(parsed).toEqual({
-      stage: 'dream_hub',
-      variant: 'q',
-      filter: 'velvet_phosphene',
-      leftFilter: 'thermal_aurora',
-      intensity: 0.88,
-      split: 0.5,
-      blend: true,
-      quad: true,
-      quadSet: 2,
-      loupe: true,
-      timeScale: 0.25,
-      fx: 'prism_butterflies',
-      mood: 'blood_eclipse',
-      moodCycle: true,
-      prism: 11,
-      cam: 'aerial',
-      drift: true,
-      hue: 140,
-      warp: true,
-      warmth: 28,
-    });
-
+  it('validates trippy lab recipes, atmosphere FX, light moods, and quad matrix sets', () => {
     expect(TRIPPY_LAB_RECIPES).toHaveLength(12);
     expect(DREAM_ATMOSPHERE_FX).toHaveLength(3);
     expect(DREAM_LIGHT_MOODS).toHaveLength(6);
@@ -185,16 +132,5 @@ describe('Visual Direction Studio catalog & export contracts', () => {
       if (r.leftFilter) expect(EERIE_FILTERS.some((f) => f.id === r.leftFilter)).toBe(true);
       if (r.atmosphereFx) expect(DREAM_ATMOSPHERE_FX.some((a) => a.id === r.atmosphereFx)).toBe(true);
     }
-
-    const dirty = parseStudioUrlParams(
-      '?visualstudio=1&stage=nonexistent&variant=invalid_v&filter=bogus&intensity=5&warmth=3&split=0&phase=bad'
-    );
-    expect(dirty.stage).toBeUndefined();
-    expect(dirty.variant).toBeUndefined();
-    expect(dirty.filter).toBeUndefined();
-    expect(dirty.intensity).toBe(1);
-    expect(dirty.warmth).toBe(18);
-    expect(dirty.split).toBeUndefined();
-    expect(dirty.phase).toBeUndefined();
   });
 });

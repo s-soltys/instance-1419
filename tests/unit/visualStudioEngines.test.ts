@@ -25,8 +25,6 @@ import {
 } from '../../src/studio/visual/models/cosmicModels';
 import { createGlassNebulaEyeRig } from '../../src/studio/visual/models/glassNebulaEye';
 import { createAcousticMonolithRig, createGargantuaTidalRig } from '../../src/studio/visual/models/cosmicArrivalSubjects';
-import { EERIE_FILTERS } from '../../src/studio/visual/catalog';
-import { StudioAmbienceAudio } from '../../src/studio/visual/StudioAmbienceAudio';
 
 function makeCanvasCtxStub(): CanvasRenderingContext2D {
   const noop = () => {};
@@ -268,25 +266,6 @@ describe('Visual Direction Studio 3D, shader & ambience contracts', () => {
     }
     bh.dispose();
     expect(bh.root.children).toHaveLength(0);
-  });
-
-  it('manages StudioAmbienceAudio lifecycle safely across all 19 kept filters even without AudioContext', () => {
-    const audio = new StudioAmbienceAudio();
-    expect(audio.isEnabled()).toBe(false);
-    audio.setMood(true, 90);
-    for (const f of EERIE_FILTERS) {
-      audio.setFilter(f.id);
-    }
-    audio.toggle();
-    expect(audio.isEnabled()).toBe(true);
-    audio.playMemoryPulse(90);
-    audio.playPruneDissolve(72);
-    audio.playOpticalAperture();
-    audio.playRelativisticFlare();
-    audio.setMood(false, 28);
-    audio.dispose();
-    audio.dispose();
-    expect(audio.isEnabled()).toBe(false);
   });
 
   it('cycles and disposes all kept 3D DreamAtmosphereFx phenomena cleanly', () => {

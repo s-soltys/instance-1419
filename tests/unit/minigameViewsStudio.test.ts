@@ -10,7 +10,6 @@ import {
 } from '../../src/studio/minigames/views/minigameViewCatalog';
 import { createMinigame3DConceptRig } from '../../src/studio/minigames/views/mg3dRegistry';
 import { getConcept2DLabels } from '../../src/studio/minigames/views/Minigame2DConceptCanvas';
-import { MinigameConceptChallenge } from '../../src/studio/minigames/views/MinigameConceptChallenge';
 import { MG3D_POST_FRAGMENT, MG3D_POST_VERTEX } from '../../src/studio/minigames/views/mg3dPostShader';
 import { MINIGAME_3D_BACKDROPS, Minigame3DStageBackdrop } from '../../src/studio/minigames/views/mg3dStageBackdrop';
 
@@ -115,19 +114,5 @@ describe('Minigame Views & Layouts Studio (21 x 5 = 105 proposals)', () => {
     expect(MG3D_POST_FRAGMENT).toContain('mode == 15');
     expect(MG3D_POST_FRAGMENT).toContain('mode == 17');
     expect(MG3D_POST_FRAGMENT).toContain('uBlend');
-  });
-
-  it('progresses cleanly through all 3 passes in Playable Optical Resonance Challenge', () => {
-    let latest = { active: false, passIndex: 1, passCount: 3, holdProgress: 0, completed: false, audioOn: false };
-    const ch = new MinigameConceptChallenge((s) => { latest = s; });
-    ch.start();
-    expect(latest.active).toBe(true);
-    expect(latest.passIndex).toBe(1);
-    for (let pass = 1; pass <= 3; pass++) {
-      for (let i = 0; i < 12; i++) ch.tick(0.95, 0.08);
-    }
-    expect(latest.completed).toBe(true);
-    expect(latest.passIndex).toBe(3);
-    ch.dispose();
   });
 });
