@@ -120,6 +120,18 @@ export const BRIEFING_PHASE_LIST: ReadonlyArray<{ id: WakeupAnimPhase; shortLabe
   { id: 'anim_aperture', shortLabel: '05 Aperture' },
 ];
 
+const PERSONA_LABELS: Readonly<Record<string, string>> = {
+  phantom_spouse: 'Former Partner',
+  phantom_younger_self: 'Younger Self',
+  phantom_parent: 'Elder Parent',
+  phantom_upload_witness: 'Intake Assistant',
+  phantom_afternoon_stranger: 'Afternoon Stranger',
+  phantom_rival: 'Academic Rival',
+  phantom_skeptic: 'Old Skeptic',
+  phantom_technician: 'Lab Technician',
+  phantom_waiting_room: 'Clinic Acquaintance',
+};
+
 const BRIEFING_PHASES: Readonly<Record<string, string>> = {
   anim_transfer: 'Archive Transfer',
   anim_epochs: 'Deep Time',
@@ -177,6 +189,6 @@ export function detectLiveSection(appRoot: HTMLElement, state: GameState): LiveS
     return scene('dream_hub', 'Dream Rooms');
   }
   const persona = state.activeDreamPersonaId;
-  const name = persona ? characters[persona]?.displayName : null;
-  return scene('dream_dialogue', name ? `Dream Conversation · ${name}` : 'Dream Conversation', persona);
+  const name = persona ? PERSONA_LABELS[persona] ?? characters[persona]?.displayName : null;
+  return scene('dream_dialogue', name ? `Dream Portrait · ${name}` : 'Dream Portrait', persona);
 }

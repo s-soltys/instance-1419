@@ -39,6 +39,7 @@ export class Minigame3DVectorOverlay {
   constructor(private readonly host: HTMLElement) {
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'mgs-3d-vector-hud';
+    Object.assign(this.canvas.style, { width: '100%', height: '100%', display: 'block' });
     this.canvas.hidden = true;
     this.host.appendChild(this.canvas);
     this.ctx = this.canvas.getContext('2d')!;

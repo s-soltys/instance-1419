@@ -100,6 +100,7 @@ export class Minigame3DConceptStage {
     this.renderer.setClearColor(0x04070f, 1);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
+    Object.assign(this.renderer.domElement.style, { width: '100%', height: '100%', display: 'block' });
     this.host.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();

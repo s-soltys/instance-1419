@@ -92,7 +92,7 @@ export class Minigame2DConceptCanvas {
     this.onLockChange = onLockChange;
     this.onDialDrag = onDialDrag;
     this.canvas = document.createElement('canvas');
-    this.canvas.style.cursor = 'crosshair';
+    Object.assign(this.canvas.style, { width: '100%', height: '100%', display: 'block', cursor: 'crosshair' });
     this.ctx = this.canvas.getContext('2d')!;
     this.host.appendChild(this.canvas);
     this.themeBtn = document.createElement('button');

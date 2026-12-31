@@ -49,6 +49,7 @@ export class MinigameLayoutShell {
     this.overlayEl = document.createElement('div');
     this.overlayEl.className = 'mgs-shell-overlay';
     this.overlayCanvas = document.createElement('canvas');
+    Object.assign(this.overlayCanvas.style, { width: '100%', height: '100%', display: 'block' });
     this.overlayEl.appendChild(this.overlayCanvas);
     this.overlayCtx = this.overlayCanvas.getContext('2d')!;
     this.stageFrame.appendChild(this.overlayEl);

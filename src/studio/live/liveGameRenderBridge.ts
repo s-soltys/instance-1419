@@ -59,6 +59,7 @@ export class LiveGameRenderBridge {
     if (this.lastCosmicMount !== targetMount) {
       targetMount.prepend(this.cosmicHost);
       this.lastCosmicMount = targetMount;
+      this.cosmic?.resize(true);
     }
     if (!this.cosmic) {
       this.cosmic = new CosmicStageRenderer(this.cosmicHost);
@@ -66,9 +67,9 @@ export class LiveGameRenderBridge {
     return this.cosmic;
   }
 
-  private setWakeupCanvasOpacity(dim: boolean): void {
+  private setWakeupCanvasOpacity(hide: boolean): void {
     const mount = this.appRoot.querySelector<HTMLElement>('#wakeup-canvas-mount');
-    if (mount) mount.style.opacity = dim ? '0.12' : '';
+    if (mount) mount.style.opacity = hide ? '0' : '';
   }
 
   private syncCosmic(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
@@ -110,7 +111,7 @@ export class LiveGameRenderBridge {
       mode: isOverseer ? 'wake' : ctx.id === 'hibernation' ? 'hibernation' : 'title',
       transparentBg: true,
       phase: overseerPhase3d,
-      frameAlignment: isOverseer ? 'left' : ctx.id === 'title' ? cfg.cosmicAlign : 'right',
+      frameAlignment: isOverseer || ctx.id === 'hibernation' ? 'center' : cfg.cosmicAlign,
       zeissTint: ctx.id === 'hibernation' ? 0.85 : cfg.cosmicZeissTint / 100,
     }, replayBloom);
     if (isOverseer && overseerPhase3d !== 'point_bloom') c.resetOpeningAnimation();
@@ -143,6 +144,7 @@ export class LiveGameRenderBridge {
     }
     this.overlayHost.style.display = 'block';
     this.overlayHost.style.opacity = String(cfg.overlayOpacity / 100);
+    this.overlayHost.dataset.section = ctx.id;
     this.overlay!.setWarmth(ctx.warmthPct);
     this.overlay!.setKind(kind);
   }
@@ -179,10 +181,12 @@ export class LiveGameRenderBridge {
   private syncDreamWalk(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
     const dreamLayer = this.appRoot.querySelector<HTMLElement>('#dream-layer');
     if (ctx.id !== 'dream_hub' || cfg.dreamBiome === 'original_2d' || !dreamLayer) {
+      this.appRoot.removeAttribute('data-lt-dream-3d');
       this.walk?.setActive(false);
       if (this.walkHost) this.walkHost.style.display = 'none';
       return;
     }
+    this.appRoot.setAttribute('data-lt-dream-3d', '1');
     if (!this.walkHost) {
       this.walkHost = document.createElement('div');
       this.walkHost.className = 'lt-live-walk-host';
@@ -228,6 +232,7 @@ export class LiveGameRenderBridge {
 
   dispose(): void {
     delete this.appRoot.dataset.ltImageGrade;
+    this.appRoot.removeAttribute('data-lt-dream-3d');
     this.appRoot.style.removeProperty('--lt-grade-strength');
     this.setWakeupCanvasOpacity(false);
     this.motion.dispose();

@@ -8,6 +8,16 @@
   overflow: hidden;
 }
 
+.lt-live-cosmic-host > canvas,
+.lt-live-overlay-host > canvas,
+.lt-live-walk-host > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 .lt-live-overlay-host {
   position: fixed;
   inset: 0;
@@ -15,10 +25,32 @@
   pointer-events: none;
 }
 
+.lt-live-overlay-host[data-section='hibernation'] {
+  z-index: 650;
+}
+
 .lt-live-walk-host {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: 14;
+}
+
+[data-lt-dream-3d='1'] #dream-cloud-mount,
+[data-lt-dream-3d='1'] .dream-cloud-explore-hint {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hibernation-interlude > .lt-live-cosmic-host {
+  z-index: 0;
+}
+
+.hibernation-interlude > .hib-card {
+  z-index: 2;
+}
+
+#minigame-layer[data-layout-shell]:not([data-layout-shell='fullbleed']) .mgs-shell-overlay {
+  display: block;
 }
 
 #minigame-layer .mgs-shell-overlay,
@@ -394,11 +426,21 @@
 }
 
 @media (min-width: 1050px) and (min-height: 580px) {
-  /* Place the dock on the right so the portrait stays visible while comparing. */
+  /* Place the dock in the empty dark space above the dialogue on the right, clearing SETTINGS & SPOUSE text. */
   .lt-panel:is([data-scene='intake'], [data-scene='dream_dialogue']) {
+    top: max(42px, calc(env(safe-area-inset-top) + 34px));
     left: auto;
     right: max(14px, env(safe-area-inset-right));
-    max-height: min(64dvh, calc(100dvh - 28px));
+    width: min(360px, 34vw);
+    max-height: min(390px, calc(100dvh - 300px));
+  }
+
+  .lt-panel:is([data-scene='intake'], [data-scene='dream_dialogue']) :is(.lt-head, .lt-foot) {
+    padding: 7px 10px;
+  }
+
+  .lt-panel:is([data-scene='intake'], [data-scene='dream_dialogue']) :is(.lt-area-bar, .lt-ctx-box, .lt-nav, .lt-body) {
+    padding: 5px 10px;
   }
 }
 
@@ -423,12 +465,12 @@
   width: min(306px, calc(44vw - 20px));
 }
 
-@media (min-width: 680px) and (max-width: 1150px) {
+@media (min-width: 680px) and (max-width: 1380px) {
   body:has(.lt-panel:not([hidden]):is([data-scene='opening'], [data-scene='title']))
     :is(#title-overlay, #prologue-breath-panel) {
-    --lt-plate-clearance: min(318px, 44vw);
+    --lt-plate-clearance: min(300px, 30vw);
     margin-inline-start: var(--lt-plate-clearance);
-    max-width: calc(100vw - var(--lt-plate-clearance) - 72px);
+    max-width: calc(100vw - var(--lt-plate-clearance) - 56px);
   }
 }
 

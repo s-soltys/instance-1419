@@ -65,7 +65,14 @@ export class OverlayEffectsCanvas {
     this.container = container;
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'vs-canvas vs-overlay-canvas';
-    this.canvas.style.pointerEvents = 'none';
+    Object.assign(this.canvas.style, {
+      position: 'absolute',
+      inset: '0',
+      width: '100%',
+      height: '100%',
+      display: 'block',
+      pointerEvents: 'none',
+    });
     this.container.appendChild(this.canvas);
     const ctx = this.canvas.getContext('2d');
     if (!ctx) {

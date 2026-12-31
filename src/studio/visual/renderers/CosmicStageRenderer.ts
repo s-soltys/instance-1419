@@ -124,7 +124,14 @@ export class CosmicStageRenderer {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.14;
     this.renderer.domElement.className = 'vs-canvas vs-cosmic-canvas';
-    this.renderer.domElement.style.cursor = 'grab';
+    Object.assign(this.renderer.domElement.style, {
+      position: 'absolute',
+      inset: '0',
+      width: '100%',
+      height: '100%',
+      display: 'block',
+      cursor: 'grab',
+    });
     this.container.appendChild(this.renderer.domElement);
 
     this.scene.add(new THREE.HemisphereLight(0xffeed9, 0x565c78, 0.92));
@@ -230,7 +237,7 @@ export class CosmicStageRenderer {
     if (this.disposed || this.active === active) return;
     this.active = active;
     if (active) {
-      this.resize();
+      this.resize(true);
       this.lastMs = performance.now();
       this.loop(this.lastMs);
     } else {

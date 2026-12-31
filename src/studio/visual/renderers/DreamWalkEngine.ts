@@ -320,7 +320,14 @@ export class DreamWalkEngine {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.06;
     this.renderer.domElement.className = 'vs-canvas vs-walk-canvas';
-    this.renderer.domElement.style.cursor = 'grab';
+    Object.assign(this.renderer.domElement.style, {
+      position: 'absolute',
+      inset: '0',
+      width: '100%',
+      height: '100%',
+      display: 'block',
+      cursor: 'grab',
+    });
     this.container.appendChild(this.renderer.domElement);
 
     this.scene.fog = this.fog;
