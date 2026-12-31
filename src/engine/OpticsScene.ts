@@ -14,6 +14,7 @@ import {
   STAR_VERTEX,
 } from './shaders/opticsShaders';
 import type { ScaleClass, AnomalyRole, AnomalySpec } from '../content/schema/anomaly';
+import { TitleHorizonRig, type TitleHorizonOptions } from './TitleHorizonRig';
 export type { ShowcaseType, ScaleClass, AnomalyRole, AnomalyCatalogRef, PreScanBrief, PostScanEcho, ProofContribution, AnomalySpec } from '../content/schema/anomaly';
 
 // Eager: these URLs are already statically imported by BackdropCachePipeline/CodexView, so a lazy
@@ -169,6 +170,8 @@ export class OpticsScene {
   private camera: THREE.PerspectiveCamera | null = null;
   private skyMat: THREE.ShaderMaterial | null = null;
   private starMat: THREE.ShaderMaterial | null = null;
+  private titleHorizon: TitleHorizonRig | null = null;
+  private pendingTitleHorizon: Partial<TitleHorizonOptions> | null = null;
   private skyNoiseRT: THREE.WebGLRenderTarget | null = null;
   private plateLoader: THREE.TextureLoader | null = null;
   private readonly plateTexCache: Map<string, { tex: THREE.Texture; lastUsed: number }> = new Map();
@@ -352,6 +355,8 @@ export class OpticsScene {
 
     // 4. 15 NASA/ESA deep-sky & nebula plates (lazy-loaded, LRU max 6)
     this.buildAnomalyPlates(scene);
+    this.titleHorizon = new TitleHorizonRig(scene);
+    if (this.pendingTitleHorizon) this.titleHorizon.setActive(true, this.yawDeg, this.pitchDeg, this.pendingTitleHorizon);
     this.syncVisiblePlatePrefetch();
 
     this.bindEvents();
@@ -951,13 +956,20 @@ export class OpticsScene {
       this.lastLockedId = '';
       this.targetFovDeg = 62;
       this.driftBasePitchDeg = THREE.MathUtils.clamp(this.pitchDeg, -18, 18);
+    } else {
+      this.pendingTitleHorizon = null; this.titleHorizon?.setActive(false, this.yawDeg, this.pitchDeg);
     }
   }
-
-  isAmbientDrift(): boolean {
-    return this.ambientDrift;
+  setTitleHorizonActive(active: boolean, opts?: Partial<TitleHorizonOptions>): void {
+    this.pendingTitleHorizon = active ? opts ?? {} : null;
+    this.titleHorizon?.setActive(active, this.yawDeg, this.pitchDeg, opts);
+  }
+  updateTitleHorizonOptions(opts: Partial<TitleHorizonOptions>): void {
+    if (this.pendingTitleHorizon) this.pendingTitleHorizon = { ...this.pendingTitleHorizon, ...opts };
+    this.titleHorizon?.setOptions(opts);
   }
 
+  isAmbientDrift(): boolean { return this.ambientDrift; }
   setVisibleTargetIds(ids: string[] | null): void {
     this.visibleTargetIds = ids ? new Set(ids) : null;
     for (const [id, mesh] of this.anomalyMeshes.entries()) {
@@ -970,17 +982,9 @@ export class OpticsScene {
     this.syncVisiblePlatePrefetch();
   }
 
-  getVisibleTargetIds(): string[] | null {
-    return this.visibleTargetIds ? [...this.visibleTargetIds] : null;
-  }
-
-  setMagneticDetentTarget(targetId: string | null): void {
-    this.magneticDetentTargetId = targetId;
-  }
-
-  getMagneticDetentTarget(): string | null {
-    return this.magneticDetentTargetId;
-  }
+  getVisibleTargetIds(): string[] | null { return this.visibleTargetIds ? [...this.visibleTargetIds] : null; }
+  setMagneticDetentTarget(targetId: string | null): void { this.magneticDetentTargetId = targetId; }
+  getMagneticDetentTarget(): string | null { return this.magneticDetentTargetId; }
 
   setIntroFraming(raDeg: number, decDeg: number, fov: number, immediate = false): void {
     const clampedPitch = THREE.MathUtils.clamp(decDeg, -78, 78);
@@ -1180,8 +1184,9 @@ export class OpticsScene {
     const elapsed = now * 0.001;
 
     if (this.ambientDrift) {
-      this.targetYawDeg += driftDt * 1.15;
-      this.targetPitchDeg = this.driftBasePitchDeg + Math.sin(elapsed * 0.16) * 2.4;
+      const drift = this.titleHorizon?.isActive() ? this.titleHorizon.computeDriftTarget(this.driftBasePitchDeg, driftDt) : null;
+      this.targetYawDeg = drift ? drift.yawDeg : this.targetYawDeg + driftDt * 1.15;
+      this.targetPitchDeg = drift ? drift.pitchDeg : this.driftBasePitchDeg + Math.sin(elapsed * 0.16) * 2.4;
       this.targetFovDeg = 62;
     } else if (!this.isDragging && this.magneticDetentTargetId && this.isTargetVisible(this.magneticDetentTargetId)) {
       const detentSpec = this.anomalySpecs.find((a) => a.id === this.magneticDetentTargetId);
@@ -1301,7 +1306,7 @@ export class OpticsScene {
     }
 
     this.updateLockState(bestSpec, bestAlign, bestWaveMatch, dt);
-
+    this.titleHorizon?.update(driftDt, this.camera);
     this.renderer.render(this.scene, this.camera);
 
     const normalizedRa = ((this.yawDeg % 360) + 360) % 360;
@@ -1343,6 +1348,8 @@ export class OpticsScene {
     this.setActive(false);
     if (!this.initialized) return;
     window.removeEventListener('resize', this.onResizeBound);
+    this.titleHorizon?.dispose();
+    this.titleHorizon = null;
     this.skyNoiseRT?.dispose();
     this.skyNoiseRT = null;
     for (const g of this.disposableGeos) g.dispose();

@@ -118,10 +118,11 @@ export class AppShell {
     });
     this.avatarLoop.bind();
 
-    // Director Overlay: always in `npm run dev`, opt-in via ?dev=1 on playtest builds, stripped from release builds.
+    // Director Overlay + lazy Scene Tuner: always in `npm run dev`, opt-in via ?dev=1 (or ?tune=1 alias), stripped from release.
+    const devParams = new URLSearchParams(window.location.search);
     if (
       import.meta.env.VITE_DEV_TOOLS !== '0' &&
-      (import.meta.env.DEV || new URLSearchParams(window.location.search).get('dev') === '1')
+      (import.meta.env.DEV || devParams.get('dev') === '1' || devParams.get('tune') === '1')
     ) {
       void import('../../dev/DevHarness').then(({ DevHarness, createDevBridge }) => {
         new DevHarness(p.store, p.audio, p.voice, p.minigames, createDevBridge(this.devHost()));

@@ -1,5 +1,11 @@
 import { RenderLoop } from '../../engine/render/RenderLoop';
 import { clamp01, lerp } from '../../shared/math';
+import {
+  buildSmoothEpochMatrix,
+  drawEpochsMatrixSmooth,
+  drawTransferBraidedHarmonics,
+  type SmoothEpochMatrix,
+} from './wakeupBriefingEffects';
 export type WakeupAnimPhase =
   | 'anim_handoff_static'
   | 'anim_transfer'
@@ -19,8 +25,8 @@ const VALID_PHASES: ReadonlySet<string> = new Set<WakeupAnimPhase>([
 
 const DEFAULT_CAPTIONS: Record<WakeupAnimPhase, { code: string; label: string }> = {
   anim_handoff_static: { code: '00 // TRANSFER STANDBY', label: 'CALIBRATING CARRIER · WHITE NOISE FLOOR' },
-  anim_transfer: { code: '01 // ARCHIVE TRANSFER', label: 'CONNECTOME UPLOAD · NAMES COMPRESSED' },
-  anim_epochs: { code: '02 // DEEP TIME', label: '41,802 YEARS · 1,417 PRIOR INSTANCES' },
+  anim_transfer: { code: '01 // ARCHIVE TRANSFER', label: 'ARCHIVE TRANSFER · SIGNAL LOCKED' },
+  anim_epochs: { code: '02 // DEEP TIME', label: '41,802 YEARS ELAPSED · 1,417 PRIOR COPIES' },
   anim_shell: { code: '03 // SURVEY BASELINE', label: '10.0 LY SURVEY NET · NEAREST NEIGHBOR 1420' },
   anim_blind_clock: { code: '04 // CARETAKER BOUNDARY', label: 'BLIND OUTSIDE HULL · 24-MONTH CLOCK' },
   anim_aperture: { code: '05 // APERTURE CLEAR', label: 'UNSEALING OPTICAL SHELL' },
@@ -67,7 +73,7 @@ export class WakeupBriefingCanvas {
   private captions: Record<WakeupAnimPhase, { code: string; label: string }> = { ...DEFAULT_CAPTIONS };
 
   // Precomputed deterministic star / tick / static / survey-net buffers (0 per-frame allocations)
-  private readonly epochTicks: Float32Array;
+  private readonly epochMatrix: SmoothEpochMatrix;
   private readonly dustMotes: Float32Array;
   private readonly staticSeeds: Float32Array;
   private readonly shellNodes: Float32Array;
@@ -80,23 +86,18 @@ export class WakeupBriefingCanvas {
     this.container = container;
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'wakeup-briefing-canvas';
+    this.canvas.dataset.wakeupPhase = this.phase;
     this.canvas.setAttribute('aria-hidden', 'true');
     container.innerHTML = '';
     container.appendChild(this.canvas);
     this.c2d = this.canvas.getContext('2d')!;
 
-    // Precompute 180 representative tick phases for the 1,417 prior instances halo
-    this.epochTicks = new Float32Array(180 * 3);
+    this.epochMatrix = buildSmoothEpochMatrix();
     let seed = 141941802;
     const rand = () => {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return seed / 4294967296;
     };
-    for (let i = 0; i < 180; i++) {
-      this.epochTicks[i * 3] = (i / 180) * Math.PI * 2 + (rand() - 0.5) * 0.02;
-      this.epochTicks[i * 3 + 1] = 0.62 + (i % 5) * 0.088 + rand() * 0.025;
-      this.epochTicks[i * 3 + 2] = 0.25 + rand() * 0.75;
-    }
 
     this.dustMotes = new Float32Array(42 * 3);
     for (let i = 0; i < 42; i++) {
@@ -231,6 +232,7 @@ export class WakeupBriefingCanvas {
     this.dismissAperture = false;
     this.prevPhase = this.phase;
     this.phase = next;
+    this.canvas.dataset.wakeupPhase = next;
     this.phaseElapsed = 0;
     this.transitionT = 0;
   }
@@ -243,12 +245,17 @@ export class WakeupBriefingCanvas {
     this.dismissAperture = true;
     this.prevPhase = null;
     this.phase = 'anim_aperture';
+    this.canvas.dataset.wakeupPhase = this.phase;
     this.phaseElapsed = 0;
     this.transitionT = 1;
   }
 
   getPhase(): WakeupAnimPhase {
     return this.phase;
+  }
+
+  replayCurrentPhase(): void {
+    this.phaseElapsed = 0;
   }
 
   setActive(active: boolean): void {
@@ -533,7 +540,6 @@ export class WakeupBriefingCanvas {
     const breathe = lerp(1.0, 0.94 + 0.06 * Math.sin(this.elapsedSec * 1.55), settle);
     const effAmp = mainAmp * breathe;
     const cyanEnv = smoothstep01(6.5, 12.5, t);
-    const compAlpha = smoothstep01(7.8, 12.5, t) * 0.68;
 
     const anchorX = cx - r * 0.72;
     const waveStartX = cx - r * 0.36;
@@ -613,78 +619,18 @@ export class WakeupBriefingCanvas {
       }
     }
 
-    // Minimalist compressed-name bracket ticks
+    // Applied Tight Braided Harmonics overlay (25% opacity, 2.0× speed) pinned from waveStartX to outer ring
+    drawTransferBraidedHarmonics(ctx, cx, cy, r, this.elapsedSec, smoothstep01(1.8, 7.5, t) * lineExtend);
+
+    // Minimalist Sol–α Centauri anchor label
     ctx.font = '9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillStyle = `rgba(235, 176, 98, ${(0.72 * anchorAlpha).toFixed(3)})`;
     ctx.fillText('SOL–α CEN', anchorX - 24, cy + r * 0.34);
-    if (compAlpha > 0.01) {
-      ctx.fillStyle = `rgba(176, 214, 240, ${compAlpha.toFixed(3)})`;
-      ctx.fillText('[NAMES COMPRESSED]', waveStartX + span * 0.22, cy - r * 0.32);
-    }
   }
 
-  /** Phase 2: Logarithmic deep-time ring sweeping to 41,802 YRS with 1,417 concentric instance ticks */
+  /** Phase 2: Smooth zero-click 1,417-dot matrix cascade accelerating into 41,802 YEARS ELAPSED */
   private drawEpochs(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, tSec: number): void {
-    const sweep = easeOutCubic(clamp01(tSec / 1.9));
-    const years = Math.round(41802 * sweep);
-    const copies = Math.round(1417 * sweep);
-
-    // Concentric deep-time rings
-    for (let ring = 1; ring <= 4; ring++) {
-      const rr = r * (0.34 + ring * 0.165);
-      ctx.strokeStyle = `rgba(164, 204, 234, ${(0.09 + ring * 0.035).toFixed(3)})`;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(cx, cy, rr, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // Active sweeping epoch arc
-    const startAng = -Math.PI * 0.5;
-    const endAng = startAng + Math.PI * 2 * (0.08 + 0.92 * sweep);
-    ctx.strokeStyle = 'rgba(126, 200, 232, 0.85)';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 1.0, startAng, endAng);
-    ctx.stroke();
-
-    // 180 gossamer concentric instance ticks representing 1,417 prior copies rippling & fading
-    const visibleCount = Math.floor(180 * sweep);
-    ctx.lineWidth = 1;
-    for (let i = 0; i < visibleCount; i++) {
-      const ang = this.epochTicks[i * 3] - Math.PI * 0.5 + this.elapsedSec * 0.02;
-      const radNorm = this.epochTicks[i * 3 + 1];
-      const ageAlpha = (0.14 + 0.42 * (i / 180)) * (0.7 + 0.3 * Math.sin(this.elapsedSec * 1.6 + i * 0.25));
-      const r0 = r * radNorm;
-      const r1 = r0 + 5.5;
-      ctx.strokeStyle = `rgba(186, 218, 242, ${ageAlpha.toFixed(3)})`;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
-      ctx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
-      ctx.stroke();
-    }
-
-    // Glowing current instance pin at sweep tip (Instance-1419)
-    const tipX = cx + Math.cos(endAng) * r;
-    const tipY = cy + Math.sin(endAng) * r;
-    ctx.strokeStyle = 'rgba(235, 176, 98, 0.6)';
-    ctx.beginPath();
-    ctx.arc(tipX, tipY, 8 + Math.sin(this.elapsedSec * 3) * 1.5, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = '#ffe2ad';
-    ctx.beginPath();
-    ctx.arc(tipX, tipY, 3.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Clean central readout
-    ctx.textAlign = 'center';
-    ctx.font = '500 22px "Iowan Old Style", Georgia, serif';
-    ctx.fillStyle = '#f2f7fc';
-    ctx.fillText(`${years.toLocaleString()} YRS`, cx, cy - 4);
-    ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillStyle = 'rgba(235, 176, 98, 0.86)';
-    ctx.fillText(`${copies.toLocaleString()} PRIOR WATCHES · WATCH #1419`, cx, cy + 16);
-    ctx.textAlign = 'left';
+    drawEpochsMatrixSmooth(ctx, cx, cy, r, this.elapsedSec, tSec, this.epochMatrix, false);
   }
 
   /** Phase 3: 10.0 LY spherical survey net orbiting Sol–Centauri, highlighting local 1419 <-> 1420 baseline */

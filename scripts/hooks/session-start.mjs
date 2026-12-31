@@ -46,6 +46,7 @@ function main() {
     '3. Keep prose plain, grounded, and low-jargon (1-3 line bursts across jumps, <=5 choices, rich ◇ ASK hubs, zero spoken "1419").',
     '4. Export & present artifacts/shift_review.html (`npm run export:review`) first; ALWAYS ask Director to confirm before `npm run generate:voices`.',
     '5. Use `npm run verify:fast` (~5s) during dev; reserve full `npm run verify` for CI or phase sign-off.',
+    '6. Single dev mode (?dev=1 + Scene Tuner Shift+T; zero standalone studios); prune rejected visual options & unused renderers in the same commit (check-hygiene.mjs).',
   ].join('\n');
 
   const userMarkdown = `**Instance-1419** · \`${branch}\` · Next: \`${activeFeature}\` · ${statusLines.length} dirty file(s)`;

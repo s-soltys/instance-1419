@@ -451,4 +451,18 @@ describe('Harness 4.0 Contracts (H0-04)', () => {
     expect(computeWer('Cluster J fourteen nineteen A, too.', 'Cluster J1419A, too.')).toBe(0);
     expect(computeWer('Forty-one thousand years, hold onto it.', '41,000 years, hold on to it.')).toBe(0);
   });
+
+  it('enforces single unified ?dev=1 mode with zero standalone studio routes and live hygiene guard', () => {
+    const mainSrc = fs.readFileSync(path.join(ROOT, 'src', 'main.ts'), 'utf8');
+    for (const route of ['review', 'effects', 'visualstudio', 'minigamestudio', 'endgamestudio', 'dreamstudio', 'studio', 'cast']) {
+      expect(mainSrc).not.toMatch(new RegExp(`params\\.get\\(['"]${route}['"]\\)`));
+    }
+    const devSrc = fs.readFileSync(path.join(ROOT, 'src', 'dev', 'DevHarness.ts'), 'utf8');
+    expect(devSrc).toContain('data-qa-open-tuner');
+    const out = execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'check-hygiene.mjs')], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    });
+    expect(out).toContain('[check-hygiene] PASS');
+  });
 });

@@ -154,8 +154,10 @@ export class DevHarness {
     this.voice = voice;
     this.minigames = minigames;
     this.bridge = bridge;
-    this.devUrlEnabled = new URLSearchParams(window.location.search).get('dev') === '1';
-    this.isOpen = this.devUrlEnabled;
+    const params = new URLSearchParams(window.location.search);
+    this.devUrlEnabled = params.get('dev') === '1' || params.get('tune') === '1';
+    const wantsTuner = params.get('tuner') === '1' || params.get('tune') === '1' || params.has('area') || params.has('scene');
+    this.isOpen = this.devUrlEnabled && !wantsTuner;
 
     document.getElementById('qa-harness-root')?.remove();
     this.host = document.createElement('div');
@@ -193,6 +195,7 @@ export class DevHarness {
               <input id="qa-autohide" type="checkbox" checked />
               <span>Auto-hide on launch</span>
             </label>
+            <button class="qa-btn primary" data-qa-open-tuner type="button">SCENE TUNER [Shift+T]</button>
             <button class="qa-btn primary" id="qa-open-feedback" type="button">FEEDBACK [F8]</button>
             <button class="qa-btn" id="qa-export-telemetry" type="button">EXPORT TELEMETRY</button>
             <button class="qa-btn danger" id="qa-reset-btn" type="button">RESET SAVE</button>
@@ -245,11 +248,9 @@ export class DevHarness {
                   <button class="qa-btn" data-shift-jump="5" type="button">Shift 5</button>
                   <button class="qa-btn" data-shift-jump="6" type="button">Shift 6</button>
                 </div>
-                <div class="qa-card-title" style="margin-top:12px;">DIRECTOR STUDIOS</div>
+                <div class="qa-card-title" style="margin-top:12px;">VISUAL LOOKDEV</div>
                 <div class="qa-btn-row">
-                  <a class="qa-btn primary" href="?minigamestudio=1" style="text-decoration:none;">Minigame Studio (21)</a><a class="qa-btn primary" href="?endgamestudio=1" style="text-decoration:none;">Anomaly &amp; Endgame Studio</a>
-                  <a class="qa-btn" href="?dreamstudio=1" style="text-decoration:none;">Dream Studio</a>
-                  <a class="qa-btn" href="?studio=1" style="text-decoration:none;">Cast Studio</a>
+                  <button class="qa-btn primary" data-qa-open-tuner type="button">Scene Tuner (All Scenes &amp; 21 Minigames) [Shift+T]</button>
                 </div>
                 <div class="qa-card-title" style="margin-top:12px;">SHIFT 6 SIGNAL &amp; ENDINGS</div>
                 <div class="qa-btn-row">
@@ -636,6 +637,12 @@ export class DevHarness {
     });
     this.host.querySelector('#qa-close-btn')?.addEventListener('click', () => {
       this.setOpen(false);
+    });
+    this.host.querySelectorAll<HTMLButtonElement>('[data-qa-open-tuner]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.setOpen(false);
+        window.dispatchEvent(new CustomEvent('i1419:toggle-tuner', { detail: { open: true } }));
+      });
     });
     this.host.querySelector('#qa-open-feedback')?.addEventListener('click', () => {
       this.setOpen(false);
@@ -1102,30 +1109,23 @@ export class DevHarness {
     const mgShiftVal = this.host.querySelector<HTMLElement>('#qa-mg-shift-val');
     if (mgShiftSlider) mgShiftSlider.value = String(s.shift);
     if (mgShiftVal) mgShiftVal.textContent = String(s.shift);
-
     const gH = this.host.querySelector<HTMLInputElement>('#qa-global-h');
     const gHVal = this.host.querySelector<HTMLElement>('#qa-global-h-val');
     if (gH) gH.value = String(s.humanity);
     if (gHVal) gHVal.textContent = `${s.humanity}% (Max ${s.maxHumanity}%)`;
-
     const gSib = this.host.querySelector<HTMLInputElement>('#qa-global-sib');
     const gSibVal = this.host.querySelector<HTMLElement>('#qa-global-sib-val');
     if (gSib) gSib.value = String(s.primarySiblingH);
     if (gSibVal) gSibVal.textContent = `${s.primarySiblingH}%`;
-
     const gFid = this.host.querySelector<HTMLInputElement>('#qa-global-fid');
     const gFidVal = this.host.querySelector<HTMLElement>('#qa-global-fid-val');
     if (gFid) gFid.value = String(Math.round(s.opticalFidelity * 100));
     if (gFidVal) gFidVal.textContent = `${Math.round(s.opticalFidelity * 100)}%`;
-
     const gAnom = this.host.querySelector<HTMLInputElement>('#qa-global-anom');
     const gAnomVal = this.host.querySelector<HTMLElement>('#qa-global-anom-val');
     if (gAnom) gAnom.value = String(s.anomalyProgress);
     if (gAnomVal) gAnomVal.textContent = `${s.anomalyProgress}%`;
-
-    if (!this.anomalyOverrideActive) {
-      this.syncAnomalySlidersToShift(s.shift);
-    }
+    if (!this.anomalyOverrideActive) this.syncAnomalySlidersToShift(s.shift);
   }
 
   private syncAnomalySlidersToShift(shiftNum: number): void {
@@ -1133,17 +1133,14 @@ export class DevHarness {
     const fractalStage = shiftDef?.anomalyPhase?.fractalStage ?? shiftDef?.fractalStage ?? shiftNum;
     const shellPct = Math.round((shiftDef?.anomalyPhase?.skyShellCoverage ?? 0) * 100);
     const bleedPct = Math.round((shiftDef?.anomalyPhase?.dreamCrackBleed ?? 0) * 100);
-
     const gFractal = this.host.querySelector<HTMLInputElement>('#qa-global-fractal');
     const gFractalVal = this.host.querySelector<HTMLElement>('#qa-global-fractal-val');
     if (gFractal) gFractal.value = fractalStage.toFixed(1);
     if (gFractalVal) gFractalVal.textContent = fractalStage.toFixed(1);
-
     const gShell = this.host.querySelector<HTMLInputElement>('#qa-global-shell');
     const gShellVal = this.host.querySelector<HTMLElement>('#qa-global-shell-val');
     if (gShell) gShell.value = String(shellPct);
     if (gShellVal) gShellVal.textContent = `${shellPct}%`;
-
     const gBleed = this.host.querySelector<HTMLInputElement>('#qa-global-bleed');
     const gBleedVal = this.host.querySelector<HTMLElement>('#qa-global-bleed-val');
     if (gBleed) gBleed.value = String(bleedPct);

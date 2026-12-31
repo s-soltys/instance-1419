@@ -10,6 +10,8 @@ export interface HibernationInterludeOptions {
   monthsLeft: number;
   humanity: number;
   isFinalFreeze?: boolean;
+  /** Keep the overlay visible until hide() is called (used by dev/studio previews). */
+  persist?: boolean;
 }
 
 /**
@@ -100,6 +102,9 @@ export class HibernationInterludeView {
     this.el.classList.toggle('is-cold', isColdBand(opts.humanity));
     this.el.classList.remove('hidden');
     this.canSkip = false;
+    if (opts.persist) {
+      return Promise.resolve();
+    }
     this.audio.playCue('hibernation_drift');
 
     const totalMs = opts.isFinalFreeze
@@ -139,6 +144,10 @@ export class HibernationInterludeView {
     const resolve = this.activeResolve;
     this.activeResolve = null;
     resolve?.();
+  }
+
+  hide(): void {
+    this.finish();
   }
 
   destroy(): void {

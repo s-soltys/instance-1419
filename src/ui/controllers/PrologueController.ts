@@ -288,13 +288,12 @@ export class PrologueController {
     this.bootView.dissolvePrologueRibbon();
     this.wakeupCanvas.triggerApertureDismiss();
     this.audio.playCue('aperture_unseal');
-
     // Ensure live drifting 3D cosmos is glowing softly behind the unsealing Zeiss shutter arcs
     this.root.querySelector('#optics-layer')?.classList.remove('hidden');
     this.optics.setVisibleTargetIds([INTRO_TARGET_1_ID]);
     this.optics.setAmbientDrift(true);
+    this.optics.setTitleHorizonActive?.(true);
     this.optics.setActive(true);
-
     this.timers.after('step', 1600, () => {
       this.wakeupCanvas.setActive(false);
       this.host.dispatchFlow({ type: 'prologue.finished' });
@@ -385,7 +384,6 @@ export class PrologueController {
         this.optics.setActive(true);
       }
     }
-
     const animateFrom = Math.max(0, visibleEntries.length - 1);
     this.dialogueFeed.renderEntriesOnly(scrollEl, visibleEntries, {
       animateFromIndex: animateFrom,
@@ -447,6 +445,7 @@ export class PrologueController {
     const s = this.store.getState();
     this.host.applyIntroOpticsConstraints(s.introStage === 'prologue' ? 'scan_target_1' : s.introStage);
     this.optics.setAmbientDrift(true);
+    this.optics.setTitleHorizonActive?.(true);
     this.optics.setActive(true);
     this.bootView.showTitle(
       s,

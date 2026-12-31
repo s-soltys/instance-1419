@@ -2,76 +2,18 @@ import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { getWaveLayout, drawOscilloscope, STEPS as WAVE_STEPS, type WaveParamKey } from './signal/oscilloscope';
+import {
+  circularDist01,
+  circularLerp01,
+  VARIANT_PROFILES,
+  wrap01,
+  type WaveVariantProfile,
+} from './signal/waveProfiles';
+import { WaveRibbon3DStage } from './signal/waveRibbon3DStage';
 import { clamp, lerp } from '../tactilePhysics';
 import type { CosmicPlateId, MinigameVariantSpec } from '../types';
 
 const COPY = instrumentCopy('wave_shaper');
-
-interface WaveVariantProfile {
-  harmOrder: 2 | 3;
-  harmPhaseOffset: number;
-  freqRange: readonly [number, number];
-  baseWaveNm: number;
-  lineLabel: string;
-  travelSpeed: number;
-  envelopeDepth: number;
-}
-
-function wrap01(v: number): number {
-  const m = v % 1;
-  return m < 0 ? m + 1 : m;
-}
-
-function circularDist01(a: number, b: number): number {
-  const d = Math.abs(wrap01(a) - wrap01(b));
-  return Math.min(d, 1 - d);
-}
-
-function circularLerp01(from: number, to: number, t: number): number {
-  let delta = wrap01(to) - wrap01(from);
-  if (delta > 0.5) delta -= 1;
-  if (delta < -0.5) delta += 1;
-  return wrap01(from + delta * t);
-}
-
-const VARIANT_PROFILES: readonly WaveVariantProfile[] = [
-  {
-    harmOrder: 2,
-    harmPhaseOffset: 0,
-    freqRange: [1.4, 4.2],
-    baseWaveNm: 656.3,
-    lineLabel: 'H-α 656nm',
-    travelSpeed: 2.0,
-    envelopeDepth: 0,
-  },
-  {
-    harmOrder: 3,
-    harmPhaseOffset: 0,
-    freqRange: [1.3, 3.8],
-    baseWaveNm: 500.7,
-    lineLabel: '[O III] 501nm',
-    travelSpeed: 1.85,
-    envelopeDepth: 0.26,
-  },
-  {
-    harmOrder: 2,
-    harmPhaseOffset: Math.PI * 0.5,
-    freqRange: [1.8, 4.6],
-    baseWaveNm: 1282,
-    lineLabel: 'Pa-β 1282nm',
-    travelSpeed: 2.15,
-    envelopeDepth: 0.14,
-  },
-  {
-    harmOrder: 2,
-    harmPhaseOffset: Math.PI * 0.25,
-    freqRange: [2.0, 4.9],
-    baseWaveNm: 1644,
-    lineLabel: '[Fe II] 1644nm',
-    travelSpeed: 2.5,
-    envelopeDepth: 0.2,
-  },
-];
 
 /**
  * WAV-01 — Carina Wave Tuner
@@ -121,6 +63,23 @@ export class WaveShaperGame extends BaseCosmicMinigame {
   private shimmerCooldown = 0;
   private accSum = 0;
   private accCount = 0;
+  private visualMode: 'classic' | '3d_hybrid' = 'classic';
+  private stage3d: WaveRibbon3DStage | null = null;
+
+  setVisualMode(mode: 'classic' | '3d_hybrid'): void {
+    this.visualMode = mode;
+    if (mode === '3d_hybrid' && this.ctx?.container) {
+      if (!this.stage3d) this.stage3d = new WaveRibbon3DStage(this.ctx.container);
+    } else if (this.stage3d) {
+      this.stage3d.dispose();
+      this.stage3d = null;
+    }
+  }
+
+  protected override onDestroy(): void {
+    this.stage3d?.dispose();
+    this.stage3d = null;
+  }
 
   protected override onMount(): void {
     this.lockHoldTargetSec = 0.95;
@@ -130,6 +89,9 @@ export class WaveShaperGame extends BaseCosmicMinigame {
     this.lastTickAt = 0;
     this.prevMatch01 = 0;
     this.selectedStripIdx = -1;
+    if (this.visualMode === '3d_hybrid' && this.ctx?.container && !this.stage3d) {
+      this.stage3d = new WaveRibbon3DStage(this.ctx.container);
+    }
   }
 
   protected override onSetupStage(stage: 1 | 2 | 3 | 4, rng: () => number): void {
@@ -546,40 +508,52 @@ export class WaveShaperGame extends BaseCosmicMinigame {
     const overallClr = clamp((this.stage - 1) * 0.22 + match * 0.78, 0, 1);
     const layout = this.getWaveLayout(w, h);
     const { compact, waveLeft, waveW, waveCy, waveAmpPx } = layout;
-    const reactivePulse = 0.012 * match * Math.sin(this.elapsedSec * 2.1);
-    this.drawBackdropAndAmbient(c2d, w, h, {
-      blurPx: lerp(11, 0, overallClr),
-      alpha: lerp(0.54, 0.94, overallClr),
-      brightness: lerp(0.68, 1.15, overallClr) + match * 0.05 * Math.sin(this.elapsedSec * 2.4),
-      scale: lerp(1.08, 1.02, overallClr) + reactivePulse,
-      tintAlpha: lerp(0.46, 0.18, overallClr),
-      starOpacity: 0.72 + match * 0.26,
-      reticleDuck: { cx: w * 0.5, cy: waveCy, r: waveAmpPx * 1.25 },
-    });
-
     const travel = this.elapsedSec * this.variantCfg.travelSpeed;
     const fidelityJitter = this.profile.jitterAmplitude * 0.035;
     const wobble = clamp((1 - match) * .52 + fidelityJitter, 0, .6);
+    const range = this.variantCfg.freqRange;
+    const useHybrid3d = this.visualMode === '3d_hybrid' && Boolean(this.stage3d?.isReady());
 
-    for (let i = 0; i <= WAVE_STEPS; i++) {
-      const u = i / WAVE_STEPS;
-      const x = waveLeft + u * waveW;
-      const yt =
-        waveCy -
-        this.sampleWave(u, this.targetPhase, this.targetFreq, this.targetAmp, this.targetHarm, travel, 0, false) *
-          waveAmpPx;
-      const yu =
-        waveCy -
-        this.sampleWave(u, this.userPhase, this.userFreq, this.userAmp, this.userHarm, travel, wobble, false) *
-          waveAmpPx;
-      const idx = i * 2;
-      this.targetXY[idx] = x;
-      this.targetXY[idx + 1] = yt;
-      this.userXY[idx] = x;
-      this.userXY[idx + 1] = yu;
+    if (useHybrid3d && this.stage3d) {
+      c2d.clearRect(0, 0, w, h);
+      this.stage3d.render({
+        width: w, height: h, elapsedSec: this.elapsedSec, travel, stage: this.stage,
+        match, locked: match >= this.getLockThreshold(), warmth01: this.profile.warmth01, wobble,
+        userCycles: lerp(range[0], range[1], this.userFreq),
+        userPhi: wrap01(this.userPhase) * Math.PI * 2 - Math.PI,
+        userAmp: this.userAmp, userHarm: this.userHarm,
+        targetCycles: lerp(range[0], range[1], this.targetFreq),
+        targetPhi: wrap01(this.targetPhase) * Math.PI * 2 - Math.PI,
+        targetAmp: this.targetAmp, targetHarm: this.targetHarm,
+        harmOrder: this.variantCfg.harmOrder,
+        harmPhaseOffset: this.variantCfg.harmPhaseOffset,
+        envelopeDepth: this.variantCfg.envelopeDepth,
+        pointerX: this.pointerNormX, pointerY: this.pointerNormY,
+      });
+      this.particles.render(c2d, { parallaxX: this.pointerNormX, parallaxY: this.pointerNormY });
+    } else {
+      const reactivePulse = 0.012 * match * Math.sin(this.elapsedSec * 2.1);
+      this.drawBackdropAndAmbient(c2d, w, h, {
+        blurPx: lerp(11, 0, overallClr),
+        alpha: lerp(0.54, 0.94, overallClr),
+        brightness: lerp(0.68, 1.15, overallClr) + match * 0.05 * Math.sin(this.elapsedSec * 2.4),
+        scale: lerp(1.08, 1.02, overallClr) + reactivePulse,
+        tintAlpha: lerp(0.46, 0.18, overallClr),
+        starOpacity: 0.72 + match * 0.26,
+        reticleDuck: { cx: w * 0.5, cy: waveCy, r: waveAmpPx * 1.25 },
+      });
+
+      for (let i = 0; i <= WAVE_STEPS; i++) {
+        const u = i / WAVE_STEPS;
+        const x = waveLeft + u * waveW;
+        const idx = i * 2;
+        this.targetXY[idx] = x;
+        this.targetXY[idx + 1] = waveCy - this.sampleWave(u, this.targetPhase, this.targetFreq, this.targetAmp, this.targetHarm, travel, 0, false) * waveAmpPx;
+        this.userXY[idx] = x;
+        this.userXY[idx + 1] = waveCy - this.sampleWave(u, this.userPhase, this.userFreq, this.userAmp, this.userHarm, travel, wobble, false) * waveAmpPx;
+      }
     }
 
-    const range = this.variantCfg.freqRange;
     const dPhi = Math.round(circularDist01(this.userPhase, this.targetPhase) * 360);
     const dNu = Math.abs(this.userFreq - this.targetFreq) * (range[1] - range[0]);
     drawOscilloscope(c2d, layout, {
@@ -589,6 +563,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
       time: this.elapsedSec, lock: match >= this.getLockThreshold(), match,
       phase: this.userPhase, freq: this.userFreq, cycles: lerp(range[0], range[1], this.userFreq),
       amp: this.userAmp, harm: this.userHarm, order: this.variantCfg.harmOrder, lockedMask: this.lockedMask,
+      hybrid3d: useHybrid3d,
     }, this.userXY, this.targetXY);
 
     this.drawSharedOverlays(

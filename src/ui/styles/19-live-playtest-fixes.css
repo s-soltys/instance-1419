@@ -58,8 +58,19 @@
     padding: 36px 18px 14px 36px;
   }
 
+  .boot-screen[data-boot-visual='title'] {
+    padding: 16px;
+  }
+
+  .title-seal-block {
+    width: min(200px, 27vw);
+    gap: 8px;
+    margin: 0 0 4px;
+  }
+
   .boot-title {
     font-size: 30px;
+    letter-spacing: 0.16em;
     margin: 2px 0 12px;
   }
 }

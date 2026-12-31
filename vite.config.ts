@@ -5,39 +5,6 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 
 const isSingleFile = process.env.SINGLEFILE === '1';
 
-function devAuditionsPlugin(): Plugin {
-  const auditionsDir = path.resolve(process.cwd(), '.dev-auditions');
-  return {
-    name: 'dev-auditions-static',
-    apply: 'serve',
-    configureServer(server) {
-      server.middlewares.use('/auditions', (req, res, next) => {
-        const cleanUrl = (req.url ?? '/').split('?')[0].replace(/^\/+/, '');
-        const resolved = path.resolve(auditionsDir, cleanUrl);
-        if (
-          !resolved.startsWith(auditionsDir + path.sep) ||
-          !fs.existsSync(resolved) ||
-          fs.statSync(resolved).isDirectory()
-        ) {
-          next();
-          return;
-        }
-        const ext = path.extname(resolved).toLowerCase();
-        const mime =
-          ext === '.json'
-            ? 'application/json; charset=utf-8'
-            : ext === '.mp3'
-              ? 'audio/mpeg'
-              : ext === '.wav'
-                ? 'audio/wav'
-                : 'application/octet-stream';
-        res.setHeader('Content-Type', mime);
-        fs.createReadStream(resolved).pipe(res);
-      });
-    },
-  };
-}
-
 function devFeedbackSavePlugin(): Plugin {
   const feedbackRoot = path.resolve(process.cwd(), '.feedback-sessions');
   const MAX_BODY_BYTES = 64 * 1024 * 1024;
@@ -176,7 +143,7 @@ function devFeedbackSavePlugin(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [devAuditionsPlugin(), devFeedbackSavePlugin(), ...(isSingleFile ? [viteSingleFile()] : [])],
+  plugins: [devFeedbackSavePlugin(), ...(isSingleFile ? [viteSingleFile()] : [])],
   build: {
     target: 'es2022',
     outDir: isSingleFile ? 'dist-single' : 'dist',

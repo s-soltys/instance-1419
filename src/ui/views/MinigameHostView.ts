@@ -250,9 +250,7 @@ export class MinigameHostView {
 
     const freshRefs = this.getHudRefs();
     if (!freshRefs.overlay || !freshRefs.mount) return;
-
     const catalogEntry = this.minigames.getEntry(mg.id);
-
     const variantList = mg.variants ?? catalogEntry?.variants ?? [];
     const variantCount = Math.max(1, variantList.length || 4);
     const iterationIndex =
@@ -285,7 +283,7 @@ export class MinigameHostView {
     this.isFinishing = false;
     this.isExiting = false;
     this.currentHelperActionId = null;
-
+    freshRefs.overlay.dataset.minigameId = mg.id;
     freshRefs.overlay.classList.remove('hidden');
     this.applyVibeChrome(s.humanity);
 
@@ -759,7 +757,9 @@ export class MinigameHostView {
     if (!preserveDecoded) {
       bridge?.resetInstrumentState();
     }
-    this.root.querySelector('#minigame-overlay')?.classList.add('hidden');
+    const overlay = this.getHudRefs().overlay;
+    overlay?.classList.add('hidden');
+    overlay?.removeAttribute('data-minigame-id');
     this.hudRefs = null;
   }
 }

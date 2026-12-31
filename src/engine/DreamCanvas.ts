@@ -66,6 +66,7 @@ export class DreamCanvas {
   private revealStartMs = 0;
   private revealDurationSec = 2.45;
   private wakeProgress = 1.0;
+  private openingPreview: number | null = null;
   private wakeAnimating = false;
   private wakeStartMs = 0;
   private wakeStartProgress = 0.02;
@@ -315,6 +316,11 @@ export class DreamCanvas {
     }
   }
 
+  setOpeningPreview(progress: number | null): void {
+    this.openingPreview = progress;
+    this.lastRenderMs = 0;
+  }
+
   setWakeProgress(progress: number): void {
     this.drowsyPeek = false;
     this.sleepClosing = false;
@@ -510,7 +516,7 @@ export class DreamCanvas {
     u.uDreamCrackBleed.value += (this.dreamCrackBleed - u.uDreamCrackBleed.value) * smoothLerp;
     u.uReveal.value = easedReveal;
     u.uBlend.value = easedBlend;
-    u.uWakeProgress.value = this.wakeProgress;
+    u.uWakeProgress.value = this.openingPreview ?? this.wakeProgress;
     u.uHeadTilt.value = this.headTiltRad;
     u.uSlicePulse.value = this.slicePulse;
 

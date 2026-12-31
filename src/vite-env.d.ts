@@ -2,7 +2,7 @@
 
 interface ImportMetaEnv {
   /**
-   * Build-time switch for Director tooling (`?dev=1` overlay, `?studio=1` / `?dreamstudio=1` studios).
+   * Build-time switch for the unified Director Overlay & Scene Tuner (`?dev=1`).
    * Unset (dev server, GitHub Pages playtest builds) = enabled. `npm run build:release` sets it to `'0'`,
    * which statically removes those code paths and chunks from the bundle.
    */

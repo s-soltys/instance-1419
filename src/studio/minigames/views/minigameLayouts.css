@@ -1,0 +1,1308 @@
+/* ==================== MINIGAME VIEWS & LAYOUT PROPOSALS (21 x 5) ==================== */
+
+.mgs-root.clean-mode :is(.mgs-view-bar, .mgs-view-summary-strip) {
+  display: none;
+}
+
+.mgs-view-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 12px;
+  background: linear-gradient(180deg, #0b121c, #080d16);
+  border-bottom: 1px solid var(--line);
+}
+
+.mgs-view-group-label {
+  font: 600 9.5px/1.2 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-right: 2px;
+}
+
+.mgs-choice-pills {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.mgs-choice-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  min-height: 29px;
+  border: 1px solid rgba(182, 218, 254, 0.18);
+  border-radius: 3px;
+  background: rgba(6, 11, 20, 0.85);
+  color: #bfd2e6;
+  font: 500 11.5px/1.25 var(--font-sans);
+  cursor: pointer;
+  transition: background 0.16s, border-color 0.16s, color 0.16s;
+}
+
+.mgs-choice-btn:hover {
+  background: rgba(164, 202, 238, 0.12);
+  border-color: rgba(239, 189, 124, 0.45);
+  color: #fff;
+}
+
+.mgs-choice-btn[aria-pressed='true'] {
+  background: rgba(239, 189, 124, 0.18);
+  border-color: var(--gold);
+  color: #fff7e8;
+  box-shadow: 0 0 14px rgba(239, 189, 124, 0.18);
+}
+
+.mgs-choice-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 2px;
+  background: rgba(239, 189, 124, 0.16);
+  color: var(--gold);
+  font: 600 10px/1 var(--font-mono);
+}
+
+.mgs-choice-dim {
+  font: 500 9px/1 var(--font-mono);
+  letter-spacing: 0.1em;
+  color: #88b4d8;
+  opacity: 0.88;
+}
+
+.mgs-choice-btn[data-choice='b'] .mgs-choice-dim,
+.mgs-choice-btn[data-choice='c'] .mgs-choice-dim {
+  color: #8cf2cf;
+}
+
+.mgs-shell-select {
+  border: 1px solid rgba(182, 218, 254, 0.22);
+  border-radius: 3px;
+  background: #060b14;
+  color: #e6f0fb;
+  padding: 5px 9px;
+  min-height: 29px;
+  font: 500 11.5px var(--font-sans);
+  cursor: pointer;
+}
+
+.mgs-pick-btn {
+  padding: 5px 10px;
+  min-height: 29px;
+  border: 1px solid rgba(139, 233, 192, 0.32);
+  border-radius: 3px;
+  background: rgba(139, 233, 192, 0.08);
+  color: #b7f5da;
+  font: 500 11px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.mgs-pick-btn[aria-pressed='true'] {
+  background: rgba(139, 233, 192, 0.22);
+  border-color: #8be9c0;
+  color: #fff;
+}
+
+.mgs-view-summary-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 6px 14px;
+  background: #060b13;
+  border-bottom: 1px solid rgba(182, 218, 254, 0.12);
+  font-size: 12px;
+  color: #b4c8dc;
+}
+
+.mgs-view-summary-strip strong {
+  color: #fff4df;
+  font-weight: 500;
+}
+
+/* ==================== CONCEPT STAGE (3D WEBGL2 & 2D LAB) ==================== */
+
+.mgs-concept-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: radial-gradient(circle at 50% 48%, #0b1422 0%, #03060c 78%);
+  overflow: hidden;
+}
+
+.mgs-concept-stage[hidden] {
+  display: none !important;
+}
+
+.mgs-concept-canvas-host {
+  position: absolute;
+  inset: 0;
+}
+
+.mgs-concept-canvas-host canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mgs-3d-vector-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.mgs-concept-hud-top {
+  position: absolute;
+  top: 16px;
+  left: 22px;
+  right: 22px;
+  z-index: 4;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.mgs-concept-title-card {
+  background: rgba(5, 9, 17, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(239, 189, 124, 0.28);
+  border-left: 3px solid var(--gold);
+  padding: 10px 14px;
+  max-width: 520px;
+}
+
+.mgs-concept-eyebrow {
+  font: 600 10px/1.3 var(--font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.mgs-concept-title {
+  margin-top: 3px;
+  font: 400 19px/1.2 var(--font-serif);
+  color: #fff7e8;
+}
+
+.mgs-concept-desc {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #bed0e2;
+}
+
+.mgs-concept-lock-pill {
+  background: rgba(5, 10, 18, 0.78);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(139, 233, 192, 0.32);
+  padding: 8px 13px;
+  text-align: right;
+  font: 500 11px/1.35 var(--font-mono);
+  letter-spacing: 0.12em;
+  color: #a4d9f6;
+}
+
+.mgs-concept-lock-pill strong {
+  display: block;
+  font-size: 18px;
+  color: var(--gold);
+  letter-spacing: 0.06em;
+}
+
+.mgs-concept-lock-pill.is-locked {
+  border-color: #8be9c0;
+  box-shadow: 0 0 18px rgba(139, 233, 192, 0.26);
+}
+
+.mgs-concept-lock-pill.is-locked strong {
+  color: #8be9c0;
+}
+
+.mgs-concept-controls {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  width: min(1140px, calc(100% - 28px));
+  padding: 7px 12px;
+  background: rgba(6, 11, 20, 0.84);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(239, 189, 124, 0.34);
+  border-radius: 6px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+}
+
+.mgs-concept-slider {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 10px var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #cadbef;
+}
+
+.mgs-concept-slider input[type='range'] {
+  width: 96px;
+  cursor: pointer;
+}
+
+.mgs-concept-slider output {
+  min-width: 30px;
+  color: var(--gold);
+}
+
+.mgs-concept-hint {
+  display: none;
+}
+
+/* ==================== 5 PLAYABLE LIVE LAYOUT SHELLS ==================== */
+
+/* L1 · Split Optical Bench: live playable instrument on left 66%, dark-glass instrumentation console on right 34% */
+.mgs-stage-frame[data-layout-shell='split_console'] #mgs-sky,
+.mgs-stage-frame[data-layout-shell='split_console'] #minigame-overlay {
+  right: 310px;
+  width: calc(100% - 310px);
+}
+
+.mgs-shell-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 310px;
+  z-index: 28;
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 18px 16px;
+  background: linear-gradient(180deg, rgba(10, 16, 26, 0.96), rgba(6, 10, 17, 0.98));
+  border-left: 1px solid rgba(239, 189, 124, 0.34);
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.5);
+  color: #d6e4f2;
+  overflow-y: auto;
+}
+
+.mgs-stage-frame[data-layout-shell='split_console'] .mgs-shell-drawer {
+  display: flex;
+}
+
+.mgs-drawer-tag {
+  font: 600 9.5px/1.3 var(--font-mono);
+  letter-spacing: 0.18em;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+
+.mgs-drawer-title {
+  font: 400 19px/1.2 var(--font-serif);
+  color: #fff6e4;
+}
+
+.mgs-drawer-card {
+  padding: 11px 12px;
+  background: rgba(3, 7, 14, 0.65);
+  border: 1px solid rgba(182, 218, 254, 0.16);
+}
+
+.mgs-drawer-card h3 {
+  font: 600 9.5px/1.3 var(--font-mono);
+  letter-spacing: 0.14em;
+  color: #8bb4d8;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.mgs-drawer-card p {
+  font-size: 12px;
+  line-height: 1.48;
+  color: #c5d6e8;
+}
+
+.mgs-drawer-meter {
+  height: 5px;
+  background: rgba(182, 218, 254, 0.16);
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.mgs-drawer-meter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #74d0ff, #efbd7c);
+  transition: width 0.25s ease;
+}
+
+.mgs-drawer-spark {
+  width: 100%;
+  height: 54px;
+  display: block;
+  margin-top: 6px;
+}
+
+/* L2 · Brass Ocular Eyepiece: circular machined telescope mask framing live playable game */
+.mgs-shell-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 27;
+  pointer-events: none;
+  display: none;
+}
+
+.mgs-stage-frame[data-layout-shell]:not([data-layout-shell='fullbleed']):not([data-layout-shell='split_console']) .mgs-shell-overlay {
+  display: block;
+}
+
+.mgs-shell-overlay canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* L3 · Darkroom Blueprint Plate subtle plate tint */
+.mgs-stage-frame[data-layout-shell='blueprint_plate'] #minigame-mount {
+  filter: contrast(1.08) saturate(0.88);
+}
+
+/* L4 · 3D Gimballed Observatory Bay subtle perspective tilt */
+.mgs-stage-frame[data-layout-shell='gimbal_3d'] {
+  perspective: 1200px;
+}
+
+.mgs-stage-frame[data-layout-shell='gimbal_3d'] #minigame-overlay {
+  transform: rotateX(var(--mgs-tilt-x, 3deg)) rotateY(var(--mgs-tilt-y, -4deg)) scale(0.95);
+  transform-style: preserve-3d;
+  transition: transform 0.16s ease-out;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(154, 218, 250, 0.24);
+}
+
+.mgs-studio-crosslink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid rgba(239, 189, 124, 0.36);
+  border-radius: 3px;
+  color: #ffe7bf !important;
+  background: rgba(239, 189, 124, 0.10) !important;
+  font: 500 11px var(--font-mono) !important;
+  letter-spacing: 0.08em;
+}
+
+.mgs-studio-crosslink:hover {
+  background: rgba(239, 189, 124, 0.22) !important;
+  border-color: var(--gold);
+}
+
+/* ==================== 5-CARD COMPARISON OVERLAY ==================== */
+
+.mgs-all5-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(3, 6, 12, 0.84);
+  backdrop-filter: blur(12px);
+}
+
+.mgs-all5-modal[hidden] {
+  display: none !important;
+}
+
+.mgs-all5-sheet {
+  width: min(1120px, 100%);
+  max-height: 90%;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #0d1522, #070c15);
+  border: 1px solid rgba(239, 189, 124, 0.34);
+  padding: 20px 22px;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.72);
+}
+
+.mgs-all5-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.mgs-all5-head small {
+  display: block;
+  font: 600 10px/1.3 var(--font-mono);
+  letter-spacing: 0.16em;
+  color: var(--gold);
+}
+
+.mgs-all5-head h2 {
+  margin-top: 3px;
+  font: 400 20px/1.2 var(--font-serif);
+  color: #fff6e6;
+}
+
+.mgs-all5-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 12px;
+}
+
+.mgs-all5-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  background: rgba(4, 8, 15, 0.78);
+  border: 1px solid rgba(182, 218, 254, 0.18);
+}
+
+.mgs-all5-card.is-active {
+  border-color: var(--gold);
+  box-shadow: 0 0 18px rgba(239, 189, 124, 0.18);
+}
+
+.mgs-all5-card.is-picked {
+  border-color: #8be9c0;
+}
+
+.mgs-all5-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mgs-all5-card h3 {
+  font: 500 14px/1.3 var(--font-sans);
+  color: #fff4df;
+}
+
+.mgs-all5-card p {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #b4c8dc;
+  flex: 1;
+}
+
+.mgs-all5-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+@media (max-width: 900px) and (min-height: 521px) {
+  .mgs-stage-frame[data-layout-shell='split_console'] #mgs-sky,
+  .mgs-stage-frame[data-layout-shell='split_console'] #minigame-overlay {
+    right: 0;
+    width: 100%;
+    bottom: 165px;
+    height: calc(100% - 165px);
+  }
+
+  .mgs-shell-drawer {
+    top: auto;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: 165px;
+    border-left: none;
+    border-top: 1px solid rgba(239, 189, 124, 0.34);
+  }
+}
+
+@media (max-height: 520px) {
+  .mgs-view-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px 8px;
+    gap: 5px;
+  }
+
+  .mgs-choice-pills {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .mgs-view-bar :is(button, select, a, span) {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .mgs-view-summary-strip {
+    display: none;
+  }
+
+  .mgs-stage-frame[data-layout-shell='split_console'] #mgs-sky,
+  .mgs-stage-frame[data-layout-shell='split_console'] #minigame-overlay {
+    right: 220px;
+    width: calc(100% - 220px);
+  }
+
+  .mgs-shell-drawer {
+    width: 220px;
+    padding: 10px 11px;
+    gap: 7px;
+  }
+}
+
+/* ==================== 8 OPTICAL GRADES (2D LAB CSS + 3D REAL WEBGL2 GPU POST) ==================== */
+
+.mgs-concept-stage[data-optical-grade='cyanotype'] [data-host-2d] {
+  filter: hue-rotate(175deg) saturate(1.45) contrast(1.16) brightness(1.04);
+}
+
+.mgs-concept-stage[data-optical-grade='infrared'] [data-host-2d] {
+  filter: hue-rotate(-32deg) saturate(1.65) contrast(1.18) brightness(1.08);
+}
+
+.mgs-concept-stage[data-optical-grade='prism_chromatic'] [data-host-2d] {
+  filter: saturate(1.52) contrast(1.14) drop-shadow(-3px 0 6px rgba(96, 224, 255, 0.42)) drop-shadow(3px 0 6px rgba(255, 118, 178, 0.42));
+}
+
+.mgs-concept-stage[data-optical-grade='oneiric_dream'] [data-host-2d],
+.mgs-concept-stage[data-optical-grade='kaleido_mandala'] [data-host-2d] {
+  filter: saturate(1.38) brightness(1.1) contrast(1.06) drop-shadow(0 0 18px rgba(176, 128, 255, 0.36));
+}
+
+.mgs-concept-stage[data-optical-grade='liquid_mercury'] [data-host-2d] {
+  filter: grayscale(0.65) contrast(1.38) brightness(1.12);
+}
+
+.mgs-concept-stage[data-optical-grade='risograph_gold'] [data-host-2d] {
+  filter: sepia(0.32) saturate(1.55) contrast(1.22);
+}
+
+/* ==================== LIVE 2D GAME vs 3D/2D CONCEPT SPLIT WIPE ==================== */
+
+.mgs-concept-stage.is-wipe {
+  background: transparent;
+  pointer-events: none;
+}
+
+.mgs-concept-stage.is-wipe .mgs-concept-canvas-host {
+  clip-path: inset(0 0 0 var(--mgs-wipe-x, 48%));
+  pointer-events: auto;
+}
+
+.mgs-concept-stage.is-wipe .mgs-concept-controls {
+  pointer-events: auto;
+}
+
+.mgs-concept-wipe-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--mgs-wipe-x, 48%);
+  width: 28px;
+  transform: translateX(-50%);
+  z-index: 6;
+  pointer-events: auto;
+  cursor: ew-resize;
+  touch-action: none;
+  background: linear-gradient(to right, transparent calc(50% - 1px), #f6cb86 50%, transparent calc(50% + 1px));
+}
+
+.mgs-wipe-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 8px 6px;
+  background: #0c1420;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font: 600 11px/1 var(--font-mono);
+  box-shadow: 0 0 18px rgba(239, 189, 124, 0.34);
+}
+
+.mgs-wipe-tag {
+  position: absolute;
+  top: 74px;
+  padding: 4px 8px;
+  background: rgba(5, 9, 16, 0.86);
+  border: 1px solid rgba(239, 189, 124, 0.34);
+  font: 600 9.5px/1 var(--font-mono);
+  letter-spacing: 0.14em;
+  color: #ffe8c2;
+  white-space: nowrap;
+}
+
+.mgs-wipe-tag.is-left {
+  right: 22px;
+}
+
+.mgs-wipe-tag.is-right {
+  left: 22px;
+  color: #8be9c0;
+  border-color: rgba(139, 233, 192, 0.38);
+}
+
+/* ==================== LIVE 60 FPS 4-UP COMPARISON MODAL ==================== */
+
+.mgs-quad-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  padding: 14px;
+  background: rgba(2, 5, 11, 0.92);
+  backdrop-filter: blur(12px);
+}
+
+.mgs-quad-modal[hidden] {
+  display: none !important;
+}
+
+.mgs-quad-sheet {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: #060b14;
+  border: 1px solid rgba(239, 189, 124, 0.36);
+  overflow: hidden;
+}
+
+.mgs-quad-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: #0a121f;
+  border-bottom: 1px solid var(--line);
+}
+
+.mgs-quad-head small {
+  display: block;
+  font: 600 9.5px var(--font-mono);
+  letter-spacing: 0.16em;
+  color: var(--gold);
+}
+
+.mgs-quad-head h2 {
+  font: 400 17px/1.2 var(--font-serif);
+  color: #fff6e6;
+}
+
+.mgs-quad-sliders {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.mgs-quad-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 1.12fr 0.88fr;
+}
+
+.mgs-quad-grid.is-lenses {
+  grid-template-rows: 1fr;
+}
+
+.mgs-quad-lens-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.mgs-quad-lens-cell {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 10px 12px;
+  background: transparent;
+  border: 1px solid rgba(239, 189, 124, 0.24);
+  cursor: pointer;
+}
+
+.mgs-quad-lens-cell:hover {
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.mgs-quad-top-gl {
+  position: relative;
+  border-bottom: 1px solid rgba(239, 189, 124, 0.28);
+  overflow: hidden;
+}
+
+.mgs-quad-top-gl canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mgs-quad-cell-overlay {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.mgs-quad-cell-overlay.is-left {
+  left: 0;
+  border-right: 1px solid rgba(239, 189, 124, 0.28);
+}
+
+.mgs-quad-cell-overlay.is-right {
+  right: 0;
+}
+
+.mgs-quad-cell-overlay:hover,
+.mgs-quad-bot-cell:hover {
+  box-shadow: inset 0 0 0 1px rgba(239, 189, 124, 0.55);
+}
+
+.mgs-quad-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  background: rgba(4, 8, 15, 0.82);
+  border: 1px solid rgba(182, 218, 254, 0.22);
+  font-size: 12px;
+  color: #fff6e6;
+}
+
+.mgs-quad-bot-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 0;
+}
+
+.mgs-quad-bot-cell {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  border-right: 1px solid rgba(239, 189, 124, 0.28);
+}
+
+.mgs-quad-2d-host {
+  position: absolute;
+  inset: 0;
+}
+
+.mgs-quad-2d-host canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mgs-quad-bot-cell .mgs-quad-pill {
+  position: relative;
+  z-index: 2;
+  margin: 10px 12px;
+}
+
+.mgs-quad-pick-abs {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 2;
+}
+
+.mgs-quad-layout-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0 14px 14px;
+  background: radial-gradient(circle at 50% 45%, #101929 0%, #050912 85%);
+  border-right: none;
+  cursor: default;
+}
+
+.mgs-quad-layout-body {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #c6d7e9;
+  padding: 4px 12px;
+}
+
+.mgs-quad-layout-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0 12px;
+}
+
+/* ==================== 21-MINIGAME FULL DIRECTION BOARD ==================== */
+
+.mgs-board-sheet {
+  width: min(1240px, 100%);
+}
+
+.mgs-board-presets {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 9px 12px;
+  background: rgba(3, 7, 14, 0.72);
+  border: 1px solid rgba(182, 218, 254, 0.16);
+}
+
+.mgs-board-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(510px, 1fr));
+  gap: 14px;
+}
+
+.mgs-board-group {
+  background: rgba(3, 7, 14, 0.68);
+  border: 1px solid rgba(182, 218, 254, 0.16);
+  padding: 12px 14px;
+}
+
+.mgs-board-group h3 {
+  font: 600 9.5px/1.3 var(--font-mono);
+  letter-spacing: 0.16em;
+  color: var(--gold);
+  margin-bottom: 9px;
+}
+
+.mgs-board-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 6px;
+  border-top: 1px solid rgba(182, 218, 254, 0.08);
+}
+
+.mgs-board-row.is-current {
+  background: rgba(239, 189, 124, 0.1);
+}
+
+.mgs-board-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mgs-board-meta code {
+  font: 600 10px var(--font-mono);
+  color: #88b8dc;
+}
+
+.mgs-board-meta strong {
+  font: 500 12px var(--font-sans);
+  color: #f6efe2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mgs-board-pills {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.mgs-board-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px;
+  border: 1px solid rgba(182, 218, 254, 0.18);
+  background: #060b14;
+  color: #b4c8dc;
+  font: 500 10px var(--font-mono);
+  cursor: pointer;
+}
+
+.mgs-board-pill:hover {
+  border-color: var(--gold);
+  color: #fff;
+}
+
+.mgs-board-pill.is-picked {
+  border-color: #8be9c0;
+  background: rgba(139, 233, 192, 0.18);
+  color: #e4fff3;
+}
+
+/* ==================== 4 ENTRY/EXIT IRIS VISUAL STYLE PROPOSALS ==================== */
+
+.mgs-stage-frame .iris-stage:not(.hidden) {
+  z-index: 42;
+  pointer-events: auto;
+}
+
+.mgs-iris-style-bar {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 46;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  background: rgba(5, 9, 17, 0.88);
+  border: 1px solid rgba(239, 189, 124, 0.38);
+  backdrop-filter: blur(8px);
+}
+
+.iris-stage[data-iris-style='cyanotype'] .iris-stage-canvas-mount {
+  filter: hue-rotate(175deg) saturate(1.45) contrast(1.14);
+}
+
+.iris-stage[data-iris-style='prism'] .iris-stage-canvas-mount {
+  filter: saturate(1.65) drop-shadow(-3px 0 8px rgba(84, 224, 255, 0.5)) drop-shadow(3px 0 8px rgba(255, 110, 175, 0.5));
+}
+
+.iris-stage[data-iris-style='oneiric'] .iris-stage-canvas-mount {
+  filter: saturate(1.42) brightness(1.12) drop-shadow(0 0 24px rgba(178, 122, 255, 0.45));
+}
+
+/* ==================== CLEAN SINGLE-DOCK GUIDED MODE IN MINIGAME STUDIO ==================== */
+
+.mgs-root.is-guided-clean .mgs-rail,
+.mgs-root.is-guided-clean .mgs-toolbar,
+.mgs-root.is-guided-clean .mgs-view-bar,
+.mgs-root.is-guided-clean .mgs-view-summary-strip,
+.mgs-root.is-guided-clean .mgs-statusbar,
+.mgs-root.is-guided-clean .mgs-concept-controls {
+  display: none !important;
+}
+
+.mgs-root.is-guided-clean {
+  grid-template-columns: 1fr !important;
+}
+
+.mgs-root.is-guided-clean .mgs-viewport-wrap {
+  padding-bottom: 148px;
+}
+
+.mgs-root.is-guided-clean.is-guided-config-open .mgs-view-bar {
+  display: flex !important;
+}
+
+.mgs-root.is-guided-clean.is-guided-config-open .mgs-concept-controls {
+  display: flex !important;
+  bottom: 12px !important;
+}
+
+/* ==================== 8:01 PM GUIDED CONCEPT VARIANT RIBBON ==================== */
+
+.mgs-pack-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 5px 12px;
+  background: linear-gradient(90deg, rgba(16, 24, 38, 0.96), rgba(9, 14, 24, 0.96));
+  border-bottom: 1px solid rgba(239, 189, 124, 0.42);
+}
+
+.mgs-pack-ribbon[hidden] {
+  display: none !important;
+}
+
+.mgs-pack-ribbon-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mgs-pack-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  font: 700 10.5px/1.2 var(--font-mono);
+  letter-spacing: 0.1em;
+}
+
+.mgs-pack-ribbon-left strong {
+  display: block;
+  font: 600 12.5px/1.25 var(--font-sans);
+  color: #fff6e6;
+}
+
+.mgs-pack-ribbon-left span {
+  display: block;
+  font-size: 11.5px;
+  color: #b4c8dc;
+}
+
+.mgs-pack-ribbon-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mgs-pack-verdicts {
+  display: flex;
+  gap: 4px;
+}
+
+.mgs-pack-note {
+  min-width: 210px;
+  max-width: 300px;
+}
+
+/* ==================== LIVE GAME-FEEL MUTATORS (CHOICES 0 & A) ==================== */
+
+.mgs-stage-frame[data-feel-mutator='zeiss_precision'] #minigame-mount {
+  filter: contrast(1.06) brightness(1.02);
+}
+
+.mgs-stage-frame[data-feel-mutator='dream_bleed_s5']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 26;
+  box-shadow: inset 0 0 90px rgba(176, 114, 255, 0.28), inset 0 0 36px rgba(244, 189, 120, 0.22);
+}
+
+.mgs-stage-frame[data-feel-mutator='syzygy_hyper']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 26;
+  box-shadow: inset 0 0 70px rgba(126, 214, 255, 0.24), inset 0 0 26px rgba(255, 118, 72, 0.20);
+}
+
+@media (max-height: 460px) {
+  .mgs-view-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px 8px;
+    gap: 5px;
+    scrollbar-width: none;
+  }
+  .mgs-view-bar > * {
+    flex: 0 0 auto;
+  }
+  .mgs-choice-pills {
+    flex-wrap: nowrap;
+  }
+  .mgs-choice-btn,
+  .mgs-shell-select,
+  .mgs-pick-btn {
+    min-height: 24px;
+    padding: 2px 7px;
+    font-size: 10.5px;
+  }
+  .mgs-view-summary-strip {
+    display: none;
+  }
+  .mgs-pack-ribbon {
+    padding: 4px 8px;
+    gap: 6px;
+  }
+  .mgs-pack-ribbon-left span {
+    display: none;
+  }
+  .mgs-pack-note {
+    min-width: 130px;
+    max-width: 180px;
+  }
+  .mgs-concept-controls {
+    padding: 4px 8px !important;
+    gap: 4px !important;
+  }
+}
+
+/* ==================== SELECTABLE MINIGAME BATCH COPY MODAL ==================== */
+
+.mgs-batch-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9980;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(3, 6, 12, 0.84);
+  backdrop-filter: blur(10px);
+}
+
+.mgs-batch-sheet {
+  width: min(620px, 100%);
+  max-height: 86dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid rgba(239, 189, 124, 0.4);
+  border-radius: 10px;
+  background: #0c121c;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+  color: #edf4fc;
+}
+
+.mgs-batch-head,
+.mgs-batch-bar,
+.mgs-batch-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mgs-choice-btn.is-danger {
+  border-color: #8f4848;
+  color: #f2bcbc;
+}
+
+.mgs-choice-btn.is-danger:hover:not(:disabled) {
+  border-color: #d96b6b;
+  color: #ffe2e2;
+}
+
+.mgs-choice-btn.is-danger.is-confirm {
+  background: #3d1a1d;
+  border-color: #e07272;
+  color: #fff0f0;
+}
+
+.mgs-batch-head small {
+  display: block;
+  font: 600 10px var(--font-mono);
+  letter-spacing: 0.14em;
+  color: var(--gold);
+}
+
+.mgs-batch-head h2 {
+  margin: 2px 0 0;
+  font: 400 19px/1.2 var(--font-serif);
+  color: #fff6e6;
+}
+
+.mgs-batch-count,
+.mgs-batch-status {
+  color: #9cddc6;
+  font: 600 11px var(--font-mono);
+}
+
+.mgs-batch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow-y: auto;
+  min-height: 0;
+  max-height: 50dvh;
+}
+
+.mgs-batch-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+  padding: 9px 10px;
+  border: 1px solid rgba(182, 218, 254, 0.18);
+  border-radius: 6px;
+  background: rgba(6, 11, 20, 0.9);
+}
+
+.mgs-batch-check {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.mgs-batch-check input {
+  margin-top: 3px;
+  accent-color: #e6ba82;
+}
+
+.mgs-batch-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mgs-batch-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #fff3dc;
+}
+
+.mgs-batch-badge {
+  padding: 1px 5px;
+  border-radius: 3px;
+  font: 700 9px/1.3 var(--font-mono);
+}
+
+.mgs-batch-badge.is-new {
+  background: rgba(230, 186, 130, 0.22);
+  color: #f4d09b;
+  border: 1px solid rgba(230, 186, 130, 0.45);
+}
+
+.mgs-batch-badge.is-logged {
+  background: rgba(156, 221, 198, 0.14);
+  color: #9cddc6;
+  border: 1px solid rgba(156, 221, 198, 0.35);
+}
+
+.mgs-batch-sub {
+  font-size: 11.5px;
+  color: #9cb8d4;
+}
+
+.mgs-batch-note {
+  font-size: 12px;
+  font-style: italic;
+  color: #dce8f3;
+}
+
+.mgs-batch-empty {
+  margin: 0;
+  color: #a9bfd4;
+  font-size: 13px;
+}
+
+.mgs-batch-fallback {
+  width: 100%;
+  min-height: 90px;
+  background: #060b14;
+  color: #edf4fc;
+  border: 1px solid #344256;
+  border-radius: 5px;
+  padding: 8px;
+  font: 11px var(--font-mono);
+}

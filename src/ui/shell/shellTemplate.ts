@@ -1,5 +1,6 @@
 import { instrumentHeader } from '../kit/instrumentPanel';
 import { dreamWorld as dreamWorldData, uiCopy } from '../../content';
+import { renderTitleSealMarkup } from '../views/TitleEmblemSvg';
 
 /**
  * Static DOM skeleton for the game stage (all layers, HUD, panels and overlays).
@@ -96,6 +97,7 @@ export function renderShellHtml(): string {
 
           <div class="title-overlay hidden" id="title-overlay">
             <div class="boot-eyebrow" id="boot-eyebrow"></div>
+            ${renderTitleSealMarkup()}
             <h1 class="boot-title" id="boot-title">INSTANCE-1419</h1>
             <div class="title-actions">
               <button class="title-primary-cta" id="btn-title-primary" type="button">OPEN APERTURE</button>

@@ -19,25 +19,6 @@ function bootstrap(): void {
   }
 
   const params = new URLSearchParams(window.location.search);
-  // Director studios are stripped from release builds (VITE_DEV_TOOLS=0 → dead branch, no chunk emitted).
-  if (import.meta.env.VITE_DEV_TOOLS !== '0') {
-    if (params.get('minigamestudio') === '1' || params.get('studio') === 'minigames') {
-      void import('./studio/minigames/MinigameStudioApp').then((m) => m.mountMinigameStudio(appRoot));
-      return;
-    }
-    if (params.get('endgamestudio') === '1' || params.get('studio') === 'endgame') {
-      void import('./studio/endgame/EndgameStudioApp').then((m) => m.mountEndgameStudio(appRoot));
-      return;
-    }
-    if (params.get('dreamstudio') === '1' || params.get('studio') === 'dream') {
-      void import('./studio/dream/DreamStudioApp').then((m) => m.mountDreamStudio(appRoot));
-      return;
-    }
-    if (params.get('studio') === '1' || params.get('cast') === '1') {
-      void import('./studio/CastStudioApp').then((m) => m.mountCastStudio(appRoot));
-      return;
-    }
-  }
 
   applyFlagAttributes();
   const store = new StateStore();
@@ -58,6 +39,34 @@ function bootstrap(): void {
   const dream = new DreamCanvas(ui.getDreamMount());
 
   ui.attachRenderers(optics, showcase, dream);
+
+  // Unified dev mode (?dev=1, with ?tune=1 alias): Scene Tuner loads lazily inside the single Director mode.
+  const devMode = import.meta.env.DEV || params.get('dev') === '1' || params.get('tune') === '1';
+  if (import.meta.env.VITE_DEV_TOOLS !== '0' && devMode) {
+    let tunerPromise: Promise<{ toggle(forceOpen?: boolean): void }> | null = null;
+    const openTuner = (forceOpen?: boolean) => {
+      if (!tunerPromise) {
+        tunerPromise = import('./studio/live/LiveGameTuner').then((m) =>
+          m.mountLiveGameTuner(appRoot, store, dream, ui),
+        );
+        return;
+      }
+      void tunerPromise.then((tuner) => tuner.toggle(forceOpen));
+    };
+    window.addEventListener('i1419:toggle-tuner', (ev) => {
+      const detail = (ev as CustomEvent<{ open?: boolean }>).detail;
+      openTuner(detail?.open);
+    });
+    window.addEventListener('keydown', (ev) => {
+      if (tunerPromise || !ev.shiftKey || ev.key.toLowerCase() !== 't' || ev.repeat) return;
+      if (ev.target instanceof HTMLElement && ev.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      ev.preventDefault();
+      openTuner(true);
+    });
+    if (params.get('tuner') === '1' || params.get('tune') === '1' || params.has('area') || params.has('scene')) {
+      openTuner(true);
+    }
+  }
 }
 
 bootstrap();
