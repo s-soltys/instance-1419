@@ -2,23 +2,19 @@ import type { WakeupAnimPhase } from '../../ui/views/WakeupBriefingCanvas';
 
 export type OverseerProposalId =
   | 'original'
-  // Phase 1: Archive Transfer
-  | 'transfer_sine_ribbon'
-  | 'transfer_harmonic_echo'
-  // Phase 2: Deep Time
-  | 'epochs_matrix_dots'
-  | 'epochs_radial_matrix'
-  // Phase 3: Survey Baseline
-  | 'shell_hybrid_net'
+  // Phase 2: Deep Time (smooth zero-click matrix + optional slow radial breath)
+  | 'epochs_matrix_breath'
+  // Phase 3: Survey Baseline (slowly rotating outer-rim constellation reveal)
   | 'shell_rim_constellation'
-  // Phase 4: Caretaker Boundary
+  | 'shell_rim_steady_orbit'
+  // Phase 4: Caretaker Boundary (3 Optical Baffle Bulkhead iterations)
   | 'boundary_baffle_wall'
-  | 'boundary_oneway_prism'
-  | 'boundary_eclipsed_cage'
-  // Phase 5: Opening the Aperture (modern electronic + blur transition -> Title)
-  | 'aperture_focus_pull'
+  | 'boundary_baffle_vault'
+  | 'boundary_baffle_hemisphere'
+  // Phase 5: Opening the Aperture (3 Electronic Sweep + center zoom + radial blur iterations)
   | 'aperture_electronic_sweep'
-  | 'aperture_horizon_unfold';
+  | 'aperture_sweep_magnifier'
+  | 'aperture_sweep_luminous';
 
 export interface OverseerProposalSpec {
   id: OverseerProposalId;
@@ -41,47 +37,26 @@ export const OVERSEER_PHASE_PROPOSALS: Readonly<Record<WakeupAnimPhase, Readonly
   anim_transfer: [
     {
       id: 'original',
-      label: '0 · Original (Cleaned)',
+      label: '0 · Applied · Tight Braided Harmonics',
       hides2dCanvas: false,
       screenBlend: false,
-      desc: 'Liked wave animation without NAMES COMPRESSED.',
-    },
-    {
-      id: 'transfer_sine_ribbon',
-      label: 'Proposal A · Tight Braided Harmonics',
-      hides2dCanvas: false,
-      screenBlend: true,
-      desc: 'Three smaller braided sine waves anchored from line start to the outer calibration circle.',
-    },
-    {
-      id: 'transfer_harmonic_echo',
-      label: 'Proposal B · Fine Harmonic Filament',
-      hides2dCanvas: false,
-      screenBlend: true,
-      desc: 'Two whisper-fine counter-oscillating filaments linking line start to the outer ring node.',
+      desc: 'Applied to game at 25% opacity and 2.0× speed. Add a note below if you want tweaks.',
     },
   ],
   anim_epochs: [
     {
       id: 'original',
-      label: '0 · Original',
+      label: '0 · Applied · 1,417-Dot Matrix (Smooth)',
       hides2dCanvas: false,
       screenBlend: false,
-      desc: 'Original concentric tick ring.',
+      desc: 'Applied to game with smooth deceleration, continuous dot cool-down, and zero-click settle.',
     },
     {
-      id: 'epochs_matrix_dots',
-      label: 'Proposal A · 1,417-Dot Matrix Cascade',
+      id: 'epochs_matrix_breath',
+      label: 'Proposal A · Smooth Matrix + Slow Radial Breath',
       hides2dCanvas: true,
       screenBlend: false,
-      desc: 'Accelerating 41,802-year counter with 1,417 popping dots filling an inner circular grid matrix.',
-    },
-    {
-      id: 'epochs_radial_matrix',
-      label: 'Proposal B · 1,417-Dot Ring Matrix',
-      hides2dCanvas: true,
-      screenBlend: false,
-      desc: 'Accelerating year counter with 1,417 dots rippling outward across tight chronological rings.',
+      desc: 'Same smooth zero-click 1,417-dot cascade plus a gentle outward shimmer wave after settling.',
     },
   ],
   anim_shell: [
@@ -93,18 +68,18 @@ export const OVERSEER_PHASE_PROPOSALS: Readonly<Record<WakeupAnimPhase, Readonly
       desc: 'Original 2D wireframe sphere with callout annotations.',
     },
     {
-      id: 'shell_hybrid_net',
-      label: 'Proposal A · 3D Survey Net + Outer-Rim Probes',
+      id: 'shell_rim_constellation',
+      label: 'Proposal A · Slow-Spinning Constellation Reveal',
       hides2dCanvas: true,
       screenBlend: false,
-      desc: 'Smaller Sol & α Centauri inside the 3D shell, with Probe 1419/1420 seated on outer-circle dots.',
+      desc: 'Outer-rim constellation slowly rotating in 3D as other shell copies gradually awaken from 1419 outward.',
     },
     {
-      id: 'shell_rim_constellation',
-      label: 'Proposal B · Outer-Rim Constellation Pulse',
+      id: 'shell_rim_steady_orbit',
+      label: 'Proposal B · Orbiting Copies + Anchored 1419/1420',
       hides2dCanvas: true,
       screenBlend: false,
-      desc: 'Same outer-rim probes with a luminous perimeter ring and pulses rippling around outer dots.',
+      desc: 'Surrounding shell copies slowly orbit and gradually appear while 1419 & 1420 stay cleanly framed on the front rim.',
     },
   ],
   anim_blind_clock: [
@@ -117,24 +92,24 @@ export const OVERSEER_PHASE_PROPOSALS: Readonly<Record<WakeupAnimPhase, Readonly
     },
     {
       id: 'boundary_baffle_wall',
-      label: 'Proposal A · 3D Optical Baffle Bulkhead',
+      label: 'Proposal A · Machined Louvered Bulkhead',
       hides2dCanvas: true,
       screenBlend: false,
-      desc: 'Incoming starlight hits a solid 3D shuttered bulkhead, sealing off a quiet inward-only core.',
+      desc: 'Animated louver slats & brass-rimmed bulkhead extinguishing incoming starlight glints on the outside face.',
     },
     {
-      id: 'boundary_oneway_prism',
-      label: 'Proposal B · 3D One-Way Isolation Prism',
+      id: 'boundary_baffle_vault',
+      label: 'Proposal B · 3-Stage Optical Baffle Vault',
       hides2dCanvas: true,
       screenBlend: false,
-      desc: 'A tilted 3D isolation lens deflects outside starlight away from the calm brass core inside.',
+      desc: 'Three staggered stray-light baffle plates trapping outside rays before a calm inward brass core.',
     },
     {
-      id: 'boundary_eclipsed_cage',
-      label: 'Proposal C · 3D Eclipsed Cage Vault',
+      id: 'boundary_baffle_hemisphere',
+      label: 'Proposal C · Concave Eclipse Bulkhead Shell',
       hides2dCanvas: true,
       screenBlend: false,
-      desc: 'Standalone 3D air-gapped hull cages ringed by severed starlight outside the barrier.',
+      desc: 'Curved ribbed blackout hemisphere cupping the inward core while deflecting outside starlight.',
     },
   ],
   anim_aperture: [
@@ -146,25 +121,25 @@ export const OVERSEER_PHASE_PROPOSALS: Readonly<Record<WakeupAnimPhase, Readonly
       desc: 'Original 2D six-arc shutter dissolve over the starfield.',
     },
     {
-      id: 'aperture_focus_pull',
-      label: 'Proposal A · Focus Pull + 2D Calibration Arcs',
-      hides2dCanvas: true,
-      screenBlend: false,
-      desc: 'Soft defocus blur pulling into sharp stars with original 2D arcs and modern corner brackets.',
-    },
-    {
       id: 'aperture_electronic_sweep',
-      label: 'Proposal B · Electronic Sweep + Signal Lock',
+      label: 'Proposal A · Electronic Sweep + Clear Zoom Lens',
       hides2dCanvas: true,
       screenBlend: false,
-      desc: 'Frosted blur clearing through an expanding clarity ring with fine electronic gain ticks.',
+      desc: 'Blurred darker outside, crisp lighter zoomed interior inside a rotating 48-tick electronic ring.',
     },
     {
-      id: 'aperture_horizon_unfold',
-      label: 'Proposal C · Breath Blur + Horizon Unfold',
+      id: 'aperture_sweep_magnifier',
+      label: 'Proposal B · Dual-Ring Optical Magnifier',
       hides2dCanvas: true,
       screenBlend: false,
-      desc: 'Gentle optical blur lift paired with 2D arcs expanding along a sleek leveling hairline.',
+      desc: 'Stronger center zoom (1.26×), deeper outer blur, and twin counter-rotating diopter rings.',
+    },
+    {
+      id: 'aperture_sweep_luminous',
+      label: 'Proposal C · Feathered Iris + Luminous Lock',
+      hides2dCanvas: true,
+      screenBlend: false,
+      desc: 'Softer feathered radial blur edge with a luminous pearl-blue inner rim and segmented lock arcs.',
     },
   ],
 };

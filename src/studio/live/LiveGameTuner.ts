@@ -87,7 +87,13 @@ export class LiveGameTuner {
     dream: DreamCanvas,
     ui?: AppShell,
   ) {
-    this.bridge = new LiveGameRenderBridge(root, dream, ui?.parts.r.optics, ui?.parts.minigameHost);
+    this.bridge = new LiveGameRenderBridge(
+      root,
+      dream,
+      ui?.parts.r.optics,
+      ui?.parts.minigameHost,
+      ui?.parts.wakeupCanvas,
+    );
     this.nav = ui ? new LiveAreaNavigator(ui) : null;
 
     for (const [k, pick] of Object.entries(this.picks)) {
@@ -397,7 +403,9 @@ export class LiveGameTuner {
         ? '▶ Preview Transition → Title'
         : this.ctx.id === 'overseer_briefing' && this.ctx.briefingPhase === 'anim_epochs'
           ? '▶ Replay Count (0 → 41,802)'
-          : 'Replay transition';
+          : this.ctx.id === 'overseer_briefing' && this.ctx.briefingPhase === 'anim_shell'
+            ? '▶ Replay Copy Reveal'
+            : 'Replay transition';
     const replayBtn = !animation && hasReplayAction(this.ctx.id, this.cfg, this.ctx.briefingPhase)
       ? `<button type="button" class="df-btn" data-tune-replay>${replayLabel}</button>`
       : '';

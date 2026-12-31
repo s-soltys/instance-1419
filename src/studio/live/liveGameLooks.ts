@@ -423,7 +423,11 @@ export function animationField(_id: LiveSectionId): SceneAnimationField | undefi
 
 export function hasReplayAction(id: LiveSectionId, cfg: LiveTuneConfig, briefingPhase?: string): boolean {
   if (id === 'overseer_briefing') {
-    return briefingPhase === 'anim_aperture' || (briefingPhase === 'anim_epochs' && cfg.overseerProposal !== 'original');
+    return (
+      briefingPhase === 'anim_aperture' ||
+      briefingPhase === 'anim_epochs' ||
+      (briefingPhase === 'anim_shell' && cfg.overseerProposal !== 'original')
+    );
   }
   if (id === 'hibernation') return cfg.cryoTransition !== 'original';
   return false;

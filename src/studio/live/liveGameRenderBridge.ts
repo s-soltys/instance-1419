@@ -2,6 +2,7 @@ import '../minigames/views/minigameLayouts.css';
 import type { DreamCanvas } from '../../engine/DreamCanvas';
 import type { OpticsScene } from '../../engine/OpticsScene';
 import type { MinigameHostView } from '../../ui/views/MinigameHostView';
+import type { WakeupBriefingCanvas } from '../../ui/views/WakeupBriefingCanvas';
 import type { DreamBiomeId } from '../visual/models/dreamWalkModels';
 import { StudioTransitionLab, type StudioTransitionId } from '../visual/StudioTransitionLab';
 import {
@@ -55,8 +56,21 @@ export class LiveGameRenderBridge {
     dream: DreamCanvas,
     private readonly optics?: OpticsScene,
     private readonly minigameHost?: MinigameHostView,
+    private readonly wakeupCanvas?: WakeupBriefingCanvas,
   ) {
     this.motion = new LiveSceneMotion(appRoot, dream);
+  }
+
+  private applyApertureZoom(scale: number): void {
+    const opticsLayer = this.appRoot.querySelector<HTMLElement>('#optics-layer');
+    if (!opticsLayer) return;
+    if (scale > 1.001) {
+      opticsLayer.style.transformOrigin = '50% 50%';
+      opticsLayer.style.transform = `scale(${scale.toFixed(4)})`;
+    } else {
+      opticsLayer.style.transform = '';
+      opticsLayer.style.transformOrigin = '';
+    }
   }
 
   sync(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
@@ -103,7 +117,10 @@ export class LiveGameRenderBridge {
       else bootScreen.appendChild(this.proposalHost);
     }
     if (!this.proposals) {
-      this.proposals = new OverseerProposalRenderer(this.proposalHost);
+      this.proposals = new OverseerProposalRenderer(
+        this.proposalHost,
+        (scale) => this.applyApertureZoom(scale),
+      );
     }
     return this.proposals;
   }
@@ -121,6 +138,7 @@ export class LiveGameRenderBridge {
 
     if (!isOverseer || propId === 'original' || !bootScreen) {
       this.proposals?.setProposal('original');
+      this.applyApertureZoom(1);
       if (this.proposalHost) {
         this.proposalHost.style.display = 'none';
         this.proposalHost.classList.remove('is-screen-blend', 'is-transition-top');
@@ -138,9 +156,9 @@ export class LiveGameRenderBridge {
 
     const renderer = this.ensureProposals(bootScreen);
     const isAperture =
-      propId === 'aperture_focus_pull' ||
       propId === 'aperture_electronic_sweep' ||
-      propId === 'aperture_horizon_unfold';
+      propId === 'aperture_sweep_magnifier' ||
+      propId === 'aperture_sweep_luminous';
     const hides2d = proposalHides2dCanvas(propId);
     const screenBlend = proposalUsesScreenBlend(propId);
 
@@ -153,11 +171,13 @@ export class LiveGameRenderBridge {
     }
 
     if (isAperture) {
-      // Reveal pure drifting starfield behind the calm iris blades — zero black hole behind the aperture!
+      // Reveal pure drifting starfield behind the calm electronic sweep lens — zero black hole behind the aperture!
       this.appRoot.querySelector('#optics-layer')?.classList.remove('hidden');
       this.optics?.setAmbientDrift(true);
       this.optics?.setTitleHorizonActive?.(false);
       this.optics?.setActive(true);
+    } else {
+      this.applyApertureZoom(1);
     }
 
     renderer.setTimeScale(cfg.cosmicSpeed);
@@ -167,13 +187,14 @@ export class LiveGameRenderBridge {
   previewApertureToTitle(proposalId: OverseerProposalId, onArriveTitle: () => void): void {
     const bootScreen = this.appRoot.querySelector('#boot-screen');
     if (!bootScreen) {
+      this.applyApertureZoom(1);
       onArriveTitle();
       return;
     }
     const activeProposal: OverseerProposalId =
-      proposalId === 'aperture_electronic_sweep' || proposalId === 'aperture_horizon_unfold'
+      proposalId === 'aperture_sweep_magnifier' || proposalId === 'aperture_sweep_luminous'
         ? proposalId
-        : 'aperture_focus_pull';
+        : 'aperture_electronic_sweep';
     const ribbon = this.appRoot.querySelector<HTMLElement>('#prologue-convo-ribbon');
     ribbon?.classList.add('is-dissolving');
     this.setWakeupCanvasOpacity(true);
@@ -194,6 +215,7 @@ export class LiveGameRenderBridge {
     renderer.setProposal(activeProposal);
     renderer.playApertureTransition(() => {
       this.apertureTransitionActive = false;
+      this.applyApertureZoom(1);
       this.proposals?.setProposal('original');
       if (this.proposalHost) {
         this.proposalHost.style.display = 'none';
@@ -420,7 +442,12 @@ export class LiveGameRenderBridge {
 
   replayAnimation(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
     if (ctx.id === 'overseer_briefing' && ctx.briefingPhase === 'anim_epochs') {
-      this.proposals?.replayEpochs();
+      if (cfg.overseerProposal === 'original') this.wakeupCanvas?.replayCurrentPhase();
+      else this.proposals?.replayEpochs();
+      return;
+    }
+    if (ctx.id === 'overseer_briefing' && ctx.briefingPhase === 'anim_shell' && cfg.overseerProposal !== 'original') {
+      this.proposals?.replaySurvey();
       return;
     }
     if (ctx.id === 'hibernation' && cfg.cryoTransition !== 'original') {
@@ -435,6 +462,7 @@ export class LiveGameRenderBridge {
     delete this.appRoot.dataset.ltTitleStyle;
     this.appRoot.removeAttribute('data-lt-dream-3d');
     this.appRoot.style.removeProperty('--lt-grade-strength');
+    this.applyApertureZoom(1);
     this.setWakeupCanvasOpacity(false);
     this.motion.dispose();
     this.transitions?.dispose();

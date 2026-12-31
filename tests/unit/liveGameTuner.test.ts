@@ -123,17 +123,27 @@ describe('Play & Tune scene boundaries', () => {
   });
 
   it('gates Overseer proposals strictly by active briefing phase', () => {
-    const transferOk = resolveSceneLook('overseer_briefing', { overseerProposal: 'transfer_sine_ribbon' }, 'anim_transfer');
-    expect(transferOk.overseerProposal).toBe('transfer_sine_ribbon');
-    const wrongPhase = resolveSceneLook('overseer_briefing', { overseerProposal: 'transfer_sine_ribbon' }, 'anim_epochs');
+    const appliedTransfer = resolveSceneLook('overseer_briefing', { overseerProposal: 'epochs_matrix_breath' }, 'anim_transfer');
+    expect(appliedTransfer.overseerProposal).toBe('original');
+    const epochsBreath = resolveSceneLook('overseer_briefing', { overseerProposal: 'epochs_matrix_breath' }, 'anim_epochs');
+    expect(epochsBreath.overseerProposal).toBe('epochs_matrix_breath');
+    const wrongPhase = resolveSceneLook('overseer_briefing', { overseerProposal: 'epochs_matrix_breath' }, 'anim_shell');
     expect(wrongPhase.overseerProposal).toBe('original');
     expect(fieldOptions('overseerProposal', wrongPhase, 'anim_shell').map(({ id }) => id)).toEqual([
-      'original', 'shell_hybrid_net', 'shell_rim_constellation',
+      'original', 'shell_rim_constellation', 'shell_rim_steady_orbit',
     ]);
-    const epochsMatrix = resolveSceneLook('overseer_briefing', { overseerProposal: 'epochs_matrix_dots' }, 'anim_epochs');
+    expect(fieldOptions('overseerProposal', wrongPhase, 'anim_blind_clock').map(({ id }) => id)).toEqual([
+      'original', 'boundary_baffle_wall', 'boundary_baffle_vault', 'boundary_baffle_hemisphere',
+    ]);
+    expect(fieldOptions('overseerProposal', wrongPhase, 'anim_aperture').map(({ id }) => id)).toEqual([
+      'original', 'aperture_electronic_sweep', 'aperture_sweep_magnifier', 'aperture_sweep_luminous',
+    ]);
+    const shellSpin = resolveSceneLook('overseer_briefing', { overseerProposal: 'shell_rim_constellation' }, 'anim_shell');
     expect(hasReplayAction('overseer_briefing', wrongPhase, 'anim_aperture')).toBe(true);
-    expect(hasReplayAction('overseer_briefing', epochsMatrix, 'anim_epochs')).toBe(true);
-    expect(hasReplayAction('overseer_briefing', wrongPhase, 'anim_epochs')).toBe(false);
+    expect(hasReplayAction('overseer_briefing', wrongPhase, 'anim_epochs')).toBe(true);
+    expect(hasReplayAction('overseer_briefing', epochsBreath, 'anim_epochs')).toBe(true);
+    expect(hasReplayAction('overseer_briefing', shellSpin, 'anim_shell')).toBe(true);
+    expect(hasReplayAction('overseer_briefing', wrongPhase, 'anim_shell')).toBe(false);
     expect(hasReplayAction('overseer_briefing', wrongPhase, 'anim_transfer')).toBe(false);
   });
 
@@ -203,8 +213,8 @@ describe('Play & Tune scene boundaries', () => {
       'titleHorizonScale', 'titleHorizonOffset', 'cosmicZeissTint', 'cosmicSpeed',
     ]);
 
-    const overseer = resolveSceneLook('overseer_briefing', { overseerProposal: 'shell_hybrid_net', cosmicOpacity: 500, cosmicSpeed: 0.05 }, 'anim_shell');
-    expect(overseer.overseerProposal).toBe('shell_hybrid_net');
+    const overseer = resolveSceneLook('overseer_briefing', { overseerProposal: 'shell_rim_constellation', cosmicOpacity: 500, cosmicSpeed: 0.05 }, 'anim_shell');
+    expect(overseer.overseerProposal).toBe('shell_rim_constellation');
     expect(overseer.cosmicOpacity).toBe(100);
     expect(overseer.cosmicSpeed).toBe(0.2);
     expect(visibleFineTuneControls('overseer_briefing', overseer).map((c) => c.key)).toEqual(['cosmicOpacity', 'cosmicSpeed']);

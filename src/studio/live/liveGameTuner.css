@@ -24,7 +24,8 @@
   display: block;
 }
 
-.lt-aperture-blur-veil {
+.lt-aperture-blur-veil,
+.lt-aperture-inner-lens {
   position: absolute;
   inset: 0;
   z-index: 0;
