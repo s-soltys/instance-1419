@@ -1179,6 +1179,22 @@
   flex-wrap: wrap;
 }
 
+.mgs-choice-btn.is-danger {
+  border-color: #8f4848;
+  color: #f2bcbc;
+}
+
+.mgs-choice-btn.is-danger:hover:not(:disabled) {
+  border-color: #d96b6b;
+  color: #ffe2e2;
+}
+
+.mgs-choice-btn.is-danger.is-confirm {
+  background: #3d1a1d;
+  border-color: #e07272;
+  color: #fff0f0;
+}
+
 .mgs-batch-head small {
   display: block;
   font: 600 10px var(--font-mono);

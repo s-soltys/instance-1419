@@ -1,14 +1,25 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { createInitialState } from '../../src/engine/gameState';
-import { buildAreaUrl, LIVE_AREAS, parseAreaParam, sectionToAreaId } from '../../src/studio/live/liveAreaNavigator';
+import {
+  ALL_LIVE_SCENES,
+  buildAreaUrl,
+  buildSceneUrl,
+  LIVE_AREAS,
+  parseAreaParam,
+  parseSceneUrl,
+  scenesForType,
+  sectionToAreaId,
+} from '../../src/studio/live/liveAreaNavigator';
 import { detectLiveSection } from '../../src/studio/live/liveGameDetector';
 import {
+  clearAllSceneLooks,
   fieldOptions,
   hasReplayAction,
   loadSceneLooks,
   primaryLookFields,
   resolveSceneLook,
+  saveSceneLooks,
   visibleFineTuneControls,
   visibleLookFields,
 } from '../../src/studio/live/liveGameLooks';
@@ -29,6 +40,26 @@ describe('Play & Tune scene boundaries', () => {
     expect(detectLiveSection(root, state).key).toBe('overseer_briefing_anim_epochs');
     boot.dataset.bootVisual = 'title';
     expect(detectLiveSection(root, state).key).toBe('title');
+  });
+
+  it('detects Signal Composer, Endgame Cinema, Ending Card, Future Echo, and specific Comms knots', () => {
+    const root = document.createElement('main');
+    const state = { ...createInitialState(), mode: 'waking_3d' as const, endingId: 'ending_cold_complete' as const };
+
+    root.innerHTML = '<div id="signal-composer-overlay"></div>';
+    expect(detectLiveSection(root, state)).toMatchObject({ id: 'ending', key: 'ending_signal_composer', label: 'Signal Composer' });
+
+    root.innerHTML = '<div id="endgame-cinema-overlay"></div>';
+    expect(detectLiveSection(root, state)).toMatchObject({ id: 'ending', key: 'ending_cinema_ending_cold_complete' });
+
+    root.innerHTML = '<div id="ending-overlay"></div>';
+    expect(detectLiveSection(root, state)).toMatchObject({ id: 'ending', key: 'ending_ending_cold_complete', label: 'Ending · Cold Complete' });
+
+    root.innerHTML = '<div id="future-panel"></div>';
+    expect(detectLiveSection(root, state)).toMatchObject({ id: 'sibling_comms', key: 'sibling_comms_future_echo', label: 'Future Humanity Echo' });
+
+    root.innerHTML = '<div id="comms-panel" data-lt-comms-knot="intro_sibling_first_call"></div>';
+    expect(detectLiveSection(root, state)).toMatchObject({ id: 'sibling_comms', key: 'sibling_comms_intro_sibling_first_call' });
   });
 
   it('keys feedback by the running instrument, independent of the title displayed by the HUD', () => {
@@ -55,6 +86,40 @@ describe('Play & Tune scene boundaries', () => {
     const dream = resolveSceneLook('dream_hub', { dreamBiome: 'original_2d', dreamLens: 9 });
     expect(visibleLookFields('dream_hub', dream)).toEqual(['dreamBiome']);
     expect(dream.dreamLens).toBe(0);
+  });
+
+  it('gates minigame 0 / A / B / C / D proposals, layout shells, optical lenses, and Markdown export', () => {
+    const orig = resolveSceneLook('minigame', { minigameView: '0', minigameShell: 'fullbleed', minigameGrade: 'infrared' });
+    expect(visibleLookFields('minigame', orig)).toEqual(['minigameView', 'minigameShell']);
+    expect(visibleFineTuneControls('minigame', orig)).toEqual([]);
+
+    const shellA = resolveSceneLook('minigame', { minigameView: 'a', minigameShell: 'brass_ocular', minigameShellOpacity: 80 });
+    expect(visibleLookFields('minigame', shellA)).toEqual(['minigameView', 'minigameShell']);
+    expect(visibleFineTuneControls('minigame', shellA).map((c) => c.key)).toEqual(['minigameShellOpacity']);
+
+    const stageB = resolveSceneLook('minigame', { minigameView: 'b', minigameShell: 'brass_ocular', minigameGrade: 'cyanotype' });
+    expect(visibleLookFields('minigame', stageB)).toEqual(['minigameView', 'minigameGrade']);
+    expect(visibleFineTuneControls('minigame', stageB)).toEqual([]);
+    expect(stageB.minigameGrade).toBe('cyanotype');
+
+    const plateD = resolveSceneLook('minigame', { minigameView: 'd', minigameGrade: 'infrared' });
+    expect(visibleLookFields('minigame', plateD)).toEqual(['minigameView']);
+
+    const opts = fieldOptions('minigameView', orig, undefined, 'constellation_recall');
+    expect(opts).toHaveLength(5);
+    expect(opts[2].label).toContain('3D Parallax Constellation Depth Cube');
+
+    const md = formatAreaConfigMarkdown(
+      LIVE_AREAS.find((a) => a.id === 'minigames'),
+      { id: 'minigame', key: 'minigame_constellation_recall', label: 'Stellar Constellation', activeMinigameId: 'constellation_recall', warmthPct: 80 },
+      'B · 3D Parallax Constellation Depth Cube',
+      stageB,
+      'Great depth cue.',
+    );
+    expect(md).toContain('### Area: 7 · Minigames (21)');
+    expect(md).toContain('B · 3D Parallax Constellation Depth Cube (3D WEBGL)');
+    expect(md).toContain('Prussian Cyanotype');
+    expect(md).toContain('Great depth cue.');
   });
 
   it('gates Overseer proposals strictly by active briefing phase', () => {
@@ -84,32 +149,44 @@ describe('Play & Tune scene boundaries', () => {
     expect(primaryLookFields('title')).toEqual(['titleStyle']);
     expect(primaryLookFields('overseer_briefing')).toEqual(['overseerProposal']);
     expect(primaryLookFields('sibling_comms')).toEqual(['siblingOverlay']);
-    expect(primaryLookFields('minigame')).toEqual(['minigameShell']);
+    expect(primaryLookFields('minigame')).toEqual(['minigameView']);
     expect(primaryLookFields('sky_optics')).toEqual(['skyOverlay']);
     expect(primaryLookFields('dream_hub')).toEqual(['dreamBiome']);
   });
 
-  it('parses all 8 canonical area params, aliases, and builds clean URLs', () => {
-    expect(LIVE_AREAS).toHaveLength(8);
+  it('defines all 9 scene types, 62 specific scenes, and backwards-compatible URL parsing', () => {
+    expect(LIVE_AREAS).toHaveLength(9);
+    expect(ALL_LIVE_SCENES).toHaveLength(62);
+    expect(scenesForType('minigames')).toHaveLength(21);
+    const groups = new Set(scenesForType('minigames').map((s) => s.groupLabel));
+    expect([...groups]).toEqual(['Wave & Spectrum', 'Gravity & Orbits', 'Deep-Sky Optics', 'Horizon & Survey']);
+
     for (const area of LIVE_AREAS) {
       expect(parseAreaParam(`?tune=1&area=${area.id}`)).toBe(area.id);
     }
+    expect(parseSceneUrl('?tune=1&area=title')).toEqual({ typeId: 'opening', sceneId: 'title' });
+    expect(parseSceneUrl('?tune=1&area=cosmos')).toEqual({ typeId: 'opening', sceneId: 'title' });
+    expect(parseSceneUrl('?tune=1&area=intake')).toEqual({ typeId: 'opening', sceneId: 'intake' });
+    expect(parseSceneUrl('?tune=1&area=overseer&scene=overseer_shell')).toEqual({ typeId: 'overseer', sceneId: 'overseer_shell' });
+    expect(parseSceneUrl('?tune=1&area=minigames&mg=wave_shaper')).toEqual({ typeId: 'minigames', sceneId: 'mg_wave_shaper' });
+    expect(parseSceneUrl('?tune=1&area=instruments')).toEqual({ typeId: 'minigames', sceneId: 'mg_wave_shaper' });
+    expect(parseSceneUrl('?tune=1&area=endgame')).toEqual({ typeId: 'endgame', sceneId: 'endgame_composer' });
+    expect(parseSceneUrl('?tune=1&scene=dream_rival')).toEqual({ typeId: 'dream_dialogue', sceneId: 'dream_rival' });
     expect(parseAreaParam('?tune=1&area=prologue')).toBe('opening');
-    expect(parseAreaParam('?tune=1&area=cosmos')).toBe('title');
     expect(parseAreaParam('?tune=1&area=briefing')).toBe('overseer');
     expect(parseAreaParam('?tune=1&area=1420')).toBe('comms');
     expect(parseAreaParam('?tune=1&area=portraits')).toBe('dream_dialogue');
     expect(parseAreaParam('?tune=1&area=cloud')).toBe('dream_hub');
     expect(parseAreaParam('?tune=1&area=hibernation')).toBe('cryo');
-    expect(parseAreaParam('?tune=1&area=minigames')).toBeNull();
-    expect(parseAreaParam('?tune=1&area=instruments')).toBeNull();
     expect(parseAreaParam('?tune=1&area=nonexistent')).toBeNull();
 
     expect(sectionToAreaId('overseer_briefing')).toBe('overseer');
-    expect(sectionToAreaId('intake')).toBe('dream_dialogue');
-    expect(sectionToAreaId('minigame')).toBeNull();
-    expect(sectionToAreaId('ending')).toBeNull();
+    expect(sectionToAreaId('intake')).toBe('opening');
+    expect(sectionToAreaId('title')).toBe('opening');
+    expect(sectionToAreaId('minigame')).toBe('minigames');
+    expect(sectionToAreaId('ending')).toBe('endgame');
     expect(buildAreaUrl('cryo', '?foo=bar')).toBe('?foo=bar&tune=1&area=cryo');
+    expect(buildSceneUrl('minigames', 'mg_lens_focus', '?mg=old')).toBe('?tune=1&area=minigames&scene=mg_lens_focus');
   });
 
   it('clamps fine-tune sliders, validates Overseer proposals & Cryo transitions, and gates controls', () => {
@@ -153,16 +230,21 @@ describe('Play & Tune scene boundaries', () => {
       dream,
       'Feels serene',
     );
-    expect(md).toContain('### Area: 7 · Dream Hub / 3D');
+    expect(md).toContain('### Area: 6 · Dream Worlds');
     expect(md).toContain('Filter intensity:** 70%');
     expect(md).toContain('Split Before / After:** On');
     expect(md).toContain('Feels serene');
   });
 
-  it('starts from a clean slate and ignores previous v1/v2 studio picks in localStorage', () => {
+  it('clears saved feedback and ignores legacy v1/v2 studio picks in localStorage', () => {
     localStorage.clear();
     localStorage.setItem('i1419_live_tune_v1', JSON.stringify({ titleSubject: 'first_signal' }));
     localStorage.setItem('i1419_live_tune_scenes_v2', JSON.stringify({ title: { titleSubject: 'gargantua_tidal' } }));
+    expect(loadSceneLooks()).toEqual({});
+
+    saveSceneLooks({ title: { sectionId: 'title', note: 'Keep gold seal' } });
+    expect(loadSceneLooks()).toHaveProperty('title');
+    clearAllSceneLooks();
     expect(loadSceneLooks()).toEqual({});
   });
 
@@ -183,7 +265,7 @@ describe('Play & Tune scene boundaries', () => {
       },
       {
         key: 'title',
-        area: LIVE_AREAS.find((a) => a.id === 'title'),
+        area: LIVE_AREAS.find((a) => a.id === 'opening'),
         pick: {
           sectionId: 'title',
           sceneLabel: 'Title Screen',
@@ -195,9 +277,8 @@ describe('Play & Tune scene boundaries', () => {
       },
     ]);
     expect(areaMd).toContain('# Instance-1419 · Visual Direction Feedback');
-    expect(areaMd).toContain('### 1 · Opening & Wake');
+    expect(areaMd).toContain('### 1 · Prologue & Title');
     expect(areaMd).toContain('Use softer fade from Title screen here.');
-    expect(areaMd).toContain('### 2 · Title Screen');
     expect(areaMd).toContain('**Black hole size:** 0.85×');
     expect(areaMd).toContain('Drop flare slightly.');
 

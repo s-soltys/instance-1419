@@ -39,8 +39,11 @@ export function openMinigameBatchModal(opts: MinigameBatchModalOptions): void {
   }
 
   let statusMsg = '';
+  let confirmClearAll = false;
+  let clearTimer: number | null = null;
 
   const close = () => {
+    if (clearTimer !== null) window.clearTimeout(clearTimer);
     window.removeEventListener('keydown', onKey);
     overlay.remove();
   };
@@ -55,6 +58,7 @@ export function openMinigameBatchModal(opts: MinigameBatchModalOptions): void {
   const render = () => {
     const items = savedItems();
     const chosenCount = items.filter((it) => selected.has(it.id)).length;
+    const loggedCount = items.filter((it) => opts.picks[it.id]?.logged).length;
     overlay.innerHTML = `
       <div class="mgs-batch-sheet">
         <div class="mgs-batch-head">
@@ -106,6 +110,13 @@ export function openMinigameBatchModal(opts: MinigameBatchModalOptions): void {
             <button type="button" class="mgs-choice-btn" data-mb-copy="keep" ${chosenCount === 0 ? 'disabled' : ''}>
               Copy Selected Only
             </button>
+            <button type="button" class="mgs-choice-btn is-danger" data-mb-clear="logged" ${loggedCount === 0 ? 'disabled' : ''}>
+              Clear Logged (${loggedCount})
+            </button>
+            ${confirmClearAll
+              ? `<button type="button" class="mgs-choice-btn is-danger is-confirm" data-mb-clear="confirm-all">Confirm Clear All (${items.length})?</button>
+                 <button type="button" class="mgs-choice-btn" data-mb-clear-cancel>Cancel</button>`
+              : `<button type="button" class="mgs-choice-btn is-danger" data-mb-clear="all">Clear All</button>`}
             <span class="mgs-batch-status" role="status">${esc(statusMsg)}</span>
           </div>
         ` : '<p class="mgs-batch-empty">No instruments picked or commented yet. Click ☆ Pick or type a note in the bottom bar on any instrument.</p>'}
@@ -135,6 +146,52 @@ export function openMinigameBatchModal(opts: MinigameBatchModalOptions): void {
         const id = btn.dataset.mbJump!;
         close();
         opts.onJump(id);
+      };
+    });
+    overlay.querySelector<HTMLButtonElement>('[data-mb-clear-cancel]')?.addEventListener('click', () => {
+      confirmClearAll = false;
+      if (clearTimer !== null) window.clearTimeout(clearTimer);
+      clearTimer = null;
+      render();
+    });
+    overlay.querySelectorAll<HTMLButtonElement>('[data-mb-clear]').forEach((btn) => {
+      btn.onclick = () => {
+        const mode = btn.dataset.mbClear;
+        if (mode === 'logged') {
+          let removed = 0;
+          for (const id of Object.keys(opts.picks)) {
+            if (opts.picks[id]?.logged) {
+              delete opts.picks[id];
+              selected.delete(id);
+              removed++;
+            }
+          }
+          opts.onSave();
+          statusMsg = `Cleared ${removed} logged.`;
+          render();
+          return;
+        }
+        if (mode === 'all') {
+          confirmClearAll = true;
+          if (clearTimer !== null) window.clearTimeout(clearTimer);
+          clearTimer = window.setTimeout(() => {
+            confirmClearAll = false;
+            clearTimer = null;
+            render();
+          }, 4000);
+          render();
+          return;
+        }
+        if (mode === 'confirm-all') {
+          if (clearTimer !== null) window.clearTimeout(clearTimer);
+          clearTimer = null;
+          confirmClearAll = false;
+          for (const id of Object.keys(opts.picks)) delete opts.picks[id];
+          selected.clear();
+          opts.onSave();
+          statusMsg = 'All minigame feedback cleared.';
+          render();
+        }
       };
     });
     overlay.querySelectorAll<HTMLButtonElement>('[data-mb-copy]').forEach((btn) => {

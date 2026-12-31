@@ -1,4 +1,11 @@
-import { MINIGAME_LAYOUT_SHELLS, type MinigameLayoutShellId } from '../minigames/views/minigameViewCatalog';
+import {
+  findMinigameViewEntry,
+  MINIGAME_LAYOUT_SHELLS,
+  MINIGAME_OPTICAL_GRADES,
+  type MinigameLayoutShellId,
+  type MinigameOpticalGradeId,
+  type MinigameViewChoice,
+} from '../minigames/views/minigameViewCatalog';
 import { DREAM_ATMOSPHERE_FX, DREAM_PRISM_MODES, EERIE_FILTERS } from '../visual/catalog';
 import { type StudioTransitionId } from '../visual/StudioTransitionLab';
 import type { CosmicSpectralMode } from '../visual/models/cosmicModels';
@@ -14,6 +21,7 @@ import {
   SECTION_OVERLAY_OPTIONS,
   type LiveSectionId,
 } from './liveGameDetector';
+import type { LiveAreaId } from './liveSceneCatalog';
 import { OVERSEER_PHASE_PROPOSALS, proposalsForPhase, type OverseerProposalId } from './overseerProposals';
 
 export type OpeningAnimation = 'original' | 'focus' | 'blink';
@@ -38,7 +46,9 @@ export interface LiveTuneConfig {
   overseerOverlay: OverlayEffectKind;
   skyOverlay: OverlayEffectKind;
   siblingOverlay: OverlayEffectKind;
+  minigameView: MinigameViewChoice;
   minigameShell: MinigameLayoutShellId;
+  minigameGrade: MinigameOpticalGradeId;
   dreamBiome: 'original_2d' | DreamBiomeId;
   dreamFilter: EerieFilterId;
   dreamAtmosphere: DreamAtmosphereFxId;
@@ -70,7 +80,9 @@ export type LookFieldKey =
   | 'overseerProposal'
   | 'skyOverlay'
   | 'siblingOverlay'
+  | 'minigameView'
   | 'minigameShell'
+  | 'minigameGrade'
   | 'dreamBiome'
   | 'dreamFilter'
   | 'dreamAtmosphere'
@@ -134,7 +146,9 @@ export function createOriginalTuneConfig(): LiveTuneConfig {
     overseerOverlay: 'none',
     skyOverlay: 'none',
     siblingOverlay: 'none',
+    minigameView: '0',
     minigameShell: 'fullbleed',
+    minigameGrade: 'zeiss',
     dreamBiome: 'original_2d',
     dreamFilter: 'velvet_phosphene',
     dreamAtmosphere: 'none',
@@ -195,7 +209,15 @@ export const LOOK_FIELDS: { [K in LookFieldKey]: LookField<K> } = {
   overseerOverlay: { label: 'Optical overlay', options: SECTION_OVERLAY_OPTIONS.overseer_briefing },
   skyOverlay: { label: 'Reticle', options: SECTION_OVERLAY_OPTIONS.sky_optics },
   siblingOverlay: { label: 'Signal overlay', options: SECTION_OVERLAY_OPTIONS.sibling_comms },
+  minigameView: { label: 'View proposal', options: [
+    { id: '0', label: '0 · Original Live Reticle' },
+    { id: 'a', label: 'A · 2D Layout Shell (Live Playable)' },
+    { id: 'b', label: 'B · 3D WebGL Concept' },
+    { id: 'c', label: 'C · 3D WebGL Concept (Alt)' },
+    { id: 'd', label: 'D · 2D Lab Plate' },
+  ] },
   minigameShell: { label: 'Instrument frame', options: MINIGAME_LAYOUT_SHELLS },
+  minigameGrade: { label: 'Optical lens', options: MINIGAME_OPTICAL_GRADES },
   dreamBiome: { label: 'Environment', options: DREAM_BIOME_OPTIONS },
   dreamFilter: { label: 'Image filter', options: EERIE_FILTERS },
   dreamAtmosphere: { label: 'Atmosphere', options: DREAM_ATMOSPHERE_FX.map(({ id, label }) => ({ id, label: label.replace('Atmos: ', '') })) },
@@ -268,11 +290,7 @@ export const LIVE_SCENE_LOOKS: Record<LiveSectionId, { fields: LookFieldKey[]; l
     { label: 'Signal ribbon', values: { siblingOverlay: 'sibling_quantum_ribbon' } },
     { label: 'Light cone', values: { siblingOverlay: 'sibling_light_cone' } },
   ] },
-  minigame: { fields: ['minigameShell'], looks: [
-    { label: 'Brass ocular', values: { minigameShell: 'brass_ocular' } },
-    { label: 'Blueprint', values: { minigameShell: 'blueprint_plate' } },
-    { label: 'Telemetry arc', values: { minigameShell: 'telemetry_arc' } },
-  ] },
+  minigame: { fields: ['minigameView', 'minigameShell', 'minigameGrade'], looks: [] },
   dream_hub: { fields: ['dreamBiome', 'dreamFilter', 'dreamAtmosphere', 'dreamLens'], looks: [
     { label: 'Sakura observatory', values: { dreamBiome: 'amber_sakura_observatory' } },
     { label: 'Cloud-step temple', values: { dreamBiome: 'floating_cloud_temple', dreamAtmosphere: 'none' } },
@@ -294,6 +312,8 @@ export interface SavedScenePick extends Partial<LiveTuneConfig> {
   lookLabel?: string;
   sceneLabel?: string;
   sectionId?: LiveSectionId;
+  sceneTypeId?: LiveAreaId;
+  specificSceneId?: string;
   warmthPct?: number;
   note?: string;
   logged?: boolean;
@@ -316,9 +336,18 @@ export function saveSceneLooks(looks: SavedSceneLooks): void {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(looks)); } catch { /* Storage can be disabled. */ }
 }
 
+export function clearAllSceneLooks(): void {
+  try { localStorage.removeItem(STORAGE_KEY); } catch { /* Storage can be disabled. */ }
+}
+
 export function visibleLookFields(id: LiveSectionId, cfg: LiveTuneConfig): LookFieldKey[] {
   return LIVE_SCENE_LOOKS[id].fields.filter((key) => {
     if (key === 'cryoOverlay') return cfg.cryoSubject === 'original';
+    if (id === 'minigame') {
+      if (key === 'minigameShell') return cfg.minigameView === '0' || cfg.minigameView === 'a';
+      if (key === 'minigameGrade') return cfg.minigameView === 'b' || cfg.minigameView === 'c';
+      return true;
+    }
     if (id !== 'dream_hub' || key === 'dreamBiome') return true;
     return cfg.dreamBiome !== 'original_2d';
   });
@@ -363,7 +392,9 @@ export function visibleFineTuneControls(id: LiveSectionId, cfg: LiveTuneConfig):
       if (cfg.cryoOverlay !== 'none') keys.push('overlayOpacity');
       break;
     case 'minigame':
-      if (cfg.minigameShell !== 'fullbleed') keys.push('minigameShellOpacity');
+      if ((cfg.minigameView === '0' || cfg.minigameView === 'a') && cfg.minigameShell !== 'fullbleed') {
+        keys.push('minigameShellOpacity');
+      }
       break;
     case 'ending':
       break;
@@ -398,10 +429,22 @@ export function hasReplayAction(id: LiveSectionId, cfg: LiveTuneConfig, briefing
   return false;
 }
 
-export function fieldOptions<K extends LookFieldKey>(key: K, _cfg: LiveTuneConfig, briefingPhase?: string) {
+export function fieldOptions<K extends LookFieldKey>(
+  key: K,
+  _cfg: LiveTuneConfig,
+  briefingPhase?: string,
+  activeMinigameId?: string | null,
+) {
   if (key === 'overseerProposal' && briefingPhase) {
     const allowed = new Set<string>(proposalsForPhase(briefingPhase).map((p) => p.id));
     return LOOK_FIELDS[key].options.filter(({ id }) => allowed.has(String(id)));
+  }
+  if (key === 'minigameView') {
+    const entry = findMinigameViewEntry(activeMinigameId ?? 'wave_shaper');
+    return entry.choices.map((c) => ({
+      id: c.key as LiveTuneConfig[K],
+      label: c.key === '0' ? '0 · Original Live Reticle' : `${c.badge} · ${c.name} (${c.dimension})`,
+    }));
   }
   return LOOK_FIELDS[key].options;
 }

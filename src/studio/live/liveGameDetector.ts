@@ -141,6 +141,19 @@ const BRIEFING_PHASES: Readonly<Record<string, string>> = {
   anim_aperture: 'Opening the Aperture',
 };
 
+const COMMS_KNOT_LABELS: Readonly<Record<string, string>> = {
+  intro_sibling_first_call: 'Sibling · First Call',
+  intro_sibling_second_call: 'Sibling · Second Call',
+  sibling_comms_hub: 'Sibling Comms Hub',
+  shift2_wake: 'Sibling · S2 Waking Call',
+};
+
+const ENDING_LABELS: Readonly<Record<string, string>> = {
+  ending_sweet_spot: 'Ending · Warm Sweet Spot',
+  ending_cold_complete: 'Ending · Cold Complete',
+  ending_whole_incomplete: 'Ending · Whole Incomplete',
+};
+
 /** Use the same scene markers the live game uses to display its layers. */
 export function detectLiveSection(appRoot: HTMLElement, state: GameState): LiveSectionContext {
   const warmthPct = Math.round(state.humanity);
@@ -157,7 +170,17 @@ export function detectLiveSection(appRoot: HTMLElement, state: GameState): LiveS
   };
 
   if (visible('.hibernation-interlude')) return scene('hibernation', 'Cryo Sleep');
-  if (state.mode === 'ending' || visible('.ending-overlay')) return scene('ending', 'Ending', state.endingId);
+  if (visible('#signal-composer-overlay')) return scene('ending', 'Signal Composer', 'signal_composer');
+  if (visible('#endgame-cinema-overlay')) {
+    const endingId = state.endingId ?? 'ending_sweet_spot';
+    const label = endingId === 'ending_cold_complete' ? 'Cinema · Cold Complete' : 'Cinema · Warm Sweet Spot';
+    return scene('ending', label, `cinema_${endingId}`);
+  }
+  if (state.mode === 'ending' || visible('#ending-overlay')) {
+    const endingId = state.endingId ?? null;
+    const label = (endingId && ENDING_LABELS[endingId]) || 'Ending';
+    return scene('ending', label, endingId);
+  }
 
   if (state.mode === 'boot') {
     switch (appRoot.querySelector<HTMLElement>('#boot-screen')?.dataset.bootVisual) {
@@ -182,7 +205,13 @@ export function detectLiveSection(appRoot: HTMLElement, state: GameState): LiveS
         || MINIGAME_VIEW_CATALOG.find((entry) => entry.id === id)?.title;
       return scene('minigame', title || 'Instrument', id);
     }
-    if (visible('#comms-panel')) return scene('sibling_comms', 'Sibling Comms');
+    if (visible('#future-panel')) return scene('sibling_comms', 'Future Humanity Echo', 'future_echo');
+    const commsPanel = visible('#comms-panel');
+    if (commsPanel) {
+      const knot = commsPanel.dataset.ltCommsKnot;
+      if (knot) return scene('sibling_comms', COMMS_KNOT_LABELS[knot] ?? 'Sibling Comms', knot);
+      return scene('sibling_comms', 'Sibling Comms');
+    }
     return scene('sky_optics', 'Sky Optics');
   }
 
