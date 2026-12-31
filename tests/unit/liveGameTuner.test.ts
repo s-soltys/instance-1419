@@ -12,7 +12,8 @@ import {
   visibleFineTuneControls,
   visibleLookFields,
 } from '../../src/studio/live/liveGameLooks';
-import { formatAreaConfigMarkdown } from '../../src/studio/live/liveTunePanelView';
+import { formatAreaConfigMarkdown, formatBatchConfigMarkdown } from '../../src/studio/live/liveTunePanelView';
+import { exportMinigameViewsMarkdown } from '../../src/studio/minigames/views/minigameViewCatalog';
 
 describe('Play & Tune scene boundaries', () => {
   it('distinguishes Intake, the individual Overseer phases, and Title in the same boot mode', () => {
@@ -148,5 +149,67 @@ describe('Play & Tune scene boundaries', () => {
     localStorage.setItem('i1419_live_tune_v1', JSON.stringify({ titleSubject: 'first_signal' }));
     localStorage.setItem('i1419_live_tune_scenes_v2', JSON.stringify({ title: { titleSubject: 'gargantua_tidal' } }));
     expect(loadSceneLooks()).toEqual({});
+  });
+
+  it('formats selective batch exports with multi-line cross-reference notes for areas and minigames', () => {
+    const areaMd = formatBatchConfigMarkdown([
+      {
+        key: 'opening',
+        area: LIVE_AREAS.find((a) => a.id === 'opening'),
+        pick: {
+          sectionId: 'opening',
+          sceneLabel: 'Opening',
+          lookLabel: 'Double blink',
+          openingAnimation: 'blink',
+          wakeDurationSec: 3.6,
+          warmthPct: 90,
+          note: 'Line 1\nUse softer fade from Title screen here.',
+        },
+      },
+      {
+        key: 'title',
+        area: LIVE_AREAS.find((a) => a.id === 'title'),
+        pick: {
+          sectionId: 'title',
+          sceneLabel: 'Title Screen',
+          lookLabel: 'Custom',
+          basedOn: 'Silver disk',
+          titleSubject: 'first_signal',
+          cosmicOpacity: 65,
+          note: 'Drop flare slightly.',
+        },
+      },
+    ]);
+    expect(areaMd).toContain('# Instance-1419 · Visual Direction Feedback');
+    expect(areaMd).toContain('### 1 · Opening & Wake');
+    expect(areaMd).toContain('Use softer fade from Title screen here.');
+    expect(areaMd).toContain('### 2 · Title Screen');
+    expect(areaMd).toContain('**3D opacity:** 65%');
+    expect(areaMd).toContain('Drop flare slightly.');
+
+    const mgStore = {
+      constellation_recall: {
+        choice: 'b' as const,
+        shell: 'fullbleed' as const,
+        grade: 'prism_chromatic',
+        backdrop: 'dome',
+        note: 'Pair with brass rings from LNS-04.',
+      },
+      lens_focus: {
+        choice: 'a' as const,
+        shell: 'brass_ocular' as const,
+        note: 'Keep subtle.',
+      },
+    };
+    const selective = exportMinigameViewsMarkdown(mgStore, ['constellation_recall']);
+    expect(selective).toContain('CON-02');
+    expect(selective).toContain('Pair with brass rings from LNS-04.');
+    expect(selective).not.toContain('LNS-04 · ');
+    expect(selective).not.toContain('*(unpicked)*');
+
+    const defaultPickedOnly = exportMinigameViewsMarkdown(mgStore);
+    expect(defaultPickedOnly).toContain('CON-02');
+    expect(defaultPickedOnly).toContain('LNS-04');
+    expect(defaultPickedOnly).not.toContain('*(unpicked)*');
   });
 });

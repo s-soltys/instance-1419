@@ -412,6 +412,154 @@
   font-size: 12px;
 }
 
+.lt-note-wrap {
+  flex: none;
+  padding: 6px 12px 0;
+  border-top: 1px solid #202b3a;
+  background: #0a1019;
+}
+
+.lt-note-input {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 44px;
+  max-height: 92px;
+  padding: 6px 8px;
+  border: 1px solid #344256;
+  border-radius: 5px;
+  background: #101927;
+  color: #edf4fc;
+  font: 12px/1.35 system-ui, sans-serif;
+}
+
+.lt-note-input::placeholder {
+  color: #7c93aa;
+}
+
+.lt-batch-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.lt-batch-count {
+  color: #9cddc6;
+  font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.lt-batch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lt-batch-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: start;
+  padding: 7px 8px;
+  border: 1px solid #2c3a4c;
+  border-radius: 6px;
+  background: #101927;
+}
+
+.lt-batch-check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.lt-batch-check input {
+  margin-top: 2px;
+  accent-color: #e6ba82;
+}
+
+.lt-batch-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lt-batch-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12px;
+  color: #fff3dc;
+}
+
+.lt-batch-badge {
+  padding: 1px 5px;
+  border-radius: 3px;
+  font: 700 9px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.06em;
+}
+
+.lt-batch-badge.is-new {
+  background: rgba(230, 186, 130, 0.22);
+  color: #f4d09b;
+  border: 1px solid rgba(230, 186, 130, 0.45);
+}
+
+.lt-batch-badge.is-logged {
+  background: rgba(156, 221, 198, 0.14);
+  color: #9cddc6;
+  border: 1px solid rgba(156, 221, 198, 0.35);
+}
+
+.lt-batch-look {
+  font-size: 11px;
+  color: #a9bfd4;
+}
+
+.lt-batch-note {
+  font-size: 11px;
+  color: #dce8f3;
+  font-style: italic;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.lt-batch-row-acts {
+  display: flex;
+  gap: 3px;
+}
+
+.lt-mini-btn {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #344256;
+  border-radius: 4px;
+  background: #0c1420;
+  color: #b8cbde;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.lt-mini-btn:hover {
+  border-color: #e6ba82;
+  color: #fff3dc;
+}
+
+.lt-batch-actions {
+  display: grid;
+  gap: 5px;
+  padding-top: 4px;
+}
+
 .lt-foot {
   justify-content: flex-start;
   flex-wrap: wrap;
@@ -432,15 +580,19 @@
     left: auto;
     right: max(14px, env(safe-area-inset-right));
     width: min(360px, 34vw);
-    max-height: min(390px, calc(100dvh - 300px));
+    max-height: min(410px, calc(100dvh - 285px));
   }
 
   .lt-panel:is([data-scene='intake'], [data-scene='dream_dialogue']) :is(.lt-head, .lt-foot) {
-    padding: 7px 10px;
+    padding: 6px 10px;
   }
 
-  .lt-panel:is([data-scene='intake'], [data-scene='dream_dialogue']) :is(.lt-area-bar, .lt-ctx-box, .lt-nav, .lt-body) {
-    padding: 5px 10px;
+  .lt-panel:is([data-scene='intake'], [data-scene='dream_dialogue']) :is(.lt-area-bar, .lt-ctx-box, .lt-nav, .lt-body, .lt-note-wrap) {
+    padding: 4px 10px;
+  }
+
+  .lt-panel:is([data-scene='intake'], [data-scene='dream_dialogue']) .lt-note-input {
+    min-height: 36px;
   }
 }
 

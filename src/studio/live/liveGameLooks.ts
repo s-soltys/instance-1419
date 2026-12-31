@@ -281,7 +281,19 @@ export const LIVE_SCENE_LOOKS: Record<LiveSectionId, { fields: LookFieldKey[]; l
 };
 
 const STORAGE_KEY = 'i1419_live_tune_scenes_v3';
-type SavedSceneLooks = Record<string, Partial<LiveTuneConfig> & { basedOn?: string }>;
+
+export interface SavedScenePick extends Partial<LiveTuneConfig> {
+  basedOn?: string;
+  lookLabel?: string;
+  sceneLabel?: string;
+  sectionId?: LiveSectionId;
+  warmthPct?: number;
+  note?: string;
+  logged?: boolean;
+  updatedAt?: string;
+}
+
+export type SavedSceneLooks = Record<string, SavedScenePick>;
 
 export function loadSceneLooks(): SavedSceneLooks {
   try {

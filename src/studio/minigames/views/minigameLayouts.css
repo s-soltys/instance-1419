@@ -1140,3 +1140,153 @@
     gap: 4px !important;
   }
 }
+
+/* ==================== SELECTABLE MINIGAME BATCH COPY MODAL ==================== */
+
+.mgs-batch-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9980;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(3, 6, 12, 0.84);
+  backdrop-filter: blur(10px);
+}
+
+.mgs-batch-sheet {
+  width: min(620px, 100%);
+  max-height: 86dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid rgba(239, 189, 124, 0.4);
+  border-radius: 10px;
+  background: #0c121c;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+  color: #edf4fc;
+}
+
+.mgs-batch-head,
+.mgs-batch-bar,
+.mgs-batch-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mgs-batch-head small {
+  display: block;
+  font: 600 10px var(--font-mono);
+  letter-spacing: 0.14em;
+  color: var(--gold);
+}
+
+.mgs-batch-head h2 {
+  margin: 2px 0 0;
+  font: 400 19px/1.2 var(--font-serif);
+  color: #fff6e6;
+}
+
+.mgs-batch-count,
+.mgs-batch-status {
+  color: #9cddc6;
+  font: 600 11px var(--font-mono);
+}
+
+.mgs-batch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow-y: auto;
+  min-height: 0;
+  max-height: 50dvh;
+}
+
+.mgs-batch-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+  padding: 9px 10px;
+  border: 1px solid rgba(182, 218, 254, 0.18);
+  border-radius: 6px;
+  background: rgba(6, 11, 20, 0.9);
+}
+
+.mgs-batch-check {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.mgs-batch-check input {
+  margin-top: 3px;
+  accent-color: #e6ba82;
+}
+
+.mgs-batch-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mgs-batch-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #fff3dc;
+}
+
+.mgs-batch-badge {
+  padding: 1px 5px;
+  border-radius: 3px;
+  font: 700 9px/1.3 var(--font-mono);
+}
+
+.mgs-batch-badge.is-new {
+  background: rgba(230, 186, 130, 0.22);
+  color: #f4d09b;
+  border: 1px solid rgba(230, 186, 130, 0.45);
+}
+
+.mgs-batch-badge.is-logged {
+  background: rgba(156, 221, 198, 0.14);
+  color: #9cddc6;
+  border: 1px solid rgba(156, 221, 198, 0.35);
+}
+
+.mgs-batch-sub {
+  font-size: 11.5px;
+  color: #9cb8d4;
+}
+
+.mgs-batch-note {
+  font-size: 12px;
+  font-style: italic;
+  color: #dce8f3;
+}
+
+.mgs-batch-empty {
+  margin: 0;
+  color: #a9bfd4;
+  font-size: 13px;
+}
+
+.mgs-batch-fallback {
+  width: 100%;
+  min-height: 90px;
+  background: #060b14;
+  color: #edf4fc;
+  border: 1px solid #344256;
+  border-radius: 5px;
+  padding: 8px;
+  font: 11px var(--font-mono);
+}

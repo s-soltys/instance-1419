@@ -2,10 +2,12 @@ import { BRIEFING_PHASE_LIST, type LiveSectionContext } from './liveGameDetector
 import {
   formatFineTuneValue,
   LOOK_FIELDS,
+  resolveSceneLook,
   visibleFineTuneControls,
   visibleLookFields,
   type FineTuneControlSpec,
   type LiveTuneConfig,
+  type SavedScenePick,
 } from './liveGameLooks';
 import { DREAM_PREVIEW_PERSONAS, LIVE_AREAS, type LiveAreaId, type LiveAreaSpec } from './liveAreaNavigator';
 
@@ -151,6 +153,74 @@ export function renderFineTuneControlsHtml(controls: ReadonlyArray<FineTuneContr
   }).join('')}</div>`;
 }
 
+export function renderSceneNoteBoxHtml(note: string): string {
+  return `<div class="lt-note-wrap">
+    <textarea class="lt-note-input" data-tune-scene-note rows="2" aria-label="Comment or cross-reference note"
+      placeholder="Comment / cross-reference (e.g. use Title black hole here, keep at 65%…)">${escapeTuneHtml(note)}</textarea>
+  </div>`;
+}
+
+export interface BatchItemSummary {
+  key: string;
+  sceneLabel: string;
+  lookLabel: string;
+  note: string;
+  logged: boolean;
+  canJump: boolean;
+}
+
+export function renderBatchViewHtml(
+  items: ReadonlyArray<BatchItemSummary>,
+  selectedKeys: ReadonlySet<string>,
+): string {
+  if (!items.length) {
+    return '<p class="lt-feedback-look">No saved picks or comments yet. Pick a look or type a note on any area, then select which ones to copy here.</p>';
+  }
+  const selectedCount = items.filter((item) => selectedKeys.has(item.key)).length;
+  return `
+    <div class="lt-batch-toolbar">
+      <div class="lt-chip-row">
+        <button type="button" class="lt-chip" data-tune-batch-sel="new">Select new</button>
+        <button type="button" class="lt-chip" data-tune-batch-sel="all">All</button>
+        <button type="button" class="lt-chip" data-tune-batch-sel="none">Clear</button>
+      </div>
+      <span class="lt-batch-count">${selectedCount} selected</span>
+    </div>
+    <div class="lt-batch-list">
+      ${items.map((item) => {
+        const checked = selectedKeys.has(item.key);
+        const badgeCls = item.logged ? 'is-logged' : 'is-new';
+        const badgeLabel = item.logged ? 'LOGGED' : 'NEW';
+        return `<div class="lt-batch-row">
+          <label class="lt-batch-check">
+            <input type="checkbox" data-tune-batch-check="${escapeTuneHtml(item.key)}" ${checked ? 'checked' : ''} />
+            <span class="lt-batch-meta">
+              <span class="lt-batch-title-row">
+                <strong>${escapeTuneHtml(item.sceneLabel)}</strong>
+                <span class="lt-batch-badge ${badgeCls}">${badgeLabel}</span>
+              </span>
+              <span class="lt-batch-look">${escapeTuneHtml(item.lookLabel)}</span>
+              ${item.note.trim() ? `<span class="lt-batch-note">${escapeTuneHtml(item.note.trim())}</span>` : ''}
+            </span>
+          </label>
+          <span class="lt-batch-row-acts">
+            ${item.canJump ? `<button type="button" class="lt-mini-btn" data-tune-batch-jump="${escapeTuneHtml(item.key)}" title="Open this area" aria-label="Open ${escapeTuneHtml(item.sceneLabel)}">↗</button>` : ''}
+            <button type="button" class="lt-mini-btn" data-tune-batch-del="${escapeTuneHtml(item.key)}" title="Remove" aria-label="Remove ${escapeTuneHtml(item.sceneLabel)}">×</button>
+          </span>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="lt-batch-actions">
+      <button type="button" class="df-btn is-primary" data-tune-batch-copy="log" ${selectedCount === 0 ? 'disabled' : ''}>
+        Copy Selected (${selectedCount}) &amp; Mark Logged
+      </button>
+      <button type="button" class="df-btn" data-tune-batch-copy="keep" ${selectedCount === 0 ? 'disabled' : ''}>
+        Copy Selected Only
+      </button>
+    </div>
+  `;
+}
+
 export function formatAreaConfigMarkdown(
   area: LiveAreaSpec | undefined,
   ctx: LiveSectionContext,
@@ -173,6 +243,48 @@ export function formatAreaConfigMarkdown(
     lines.push(`- **${ctrl.label}:** ${formatFineTuneValue(ctrl, val)}`);
   }
   lines.push(`- **Preview Warmth:** ${ctx.warmthPct}%`);
-  if (note.trim()) lines.push(`- **Note:** ${note.trim()}`);
+  if (note.trim()) lines.push(`- **Director Note:** ${note.trim()}`);
   return lines.join('\n');
+}
+
+export function formatBatchConfigMarkdown(
+  entries: ReadonlyArray<{ key: string; pick: SavedScenePick; area?: LiveAreaSpec }>,
+): string {
+  if (!entries.length) return '# Instance-1419 · Visual Direction Feedback\n\n_No entries selected._';
+  const lines: string[] = ['# Instance-1419 · Visual Direction Feedback', ''];
+  for (const { key, pick, area } of entries) {
+    const sectionId = pick.sectionId ?? (key.startsWith('overseer_briefing')
+      ? 'overseer_briefing'
+      : key.startsWith('dream_dialogue')
+        ? 'dream_dialogue'
+        : key.startsWith('minigame')
+          ? 'minigame'
+          : (key as LiveSectionContext['id']));
+    const cfg = resolveSceneLook(sectionId, pick);
+    const label = pick.sceneLabel ?? area?.title ?? key;
+    lines.push(`### ${area ? area.title : label}`);
+    if (pick.sceneLabel && pick.sceneLabel !== area?.title) {
+      lines.push(`- **Scene:** ${pick.sceneLabel} (\`${key}\`)`);
+    } else {
+      lines.push(`- **Scene Key:** \`${key}\``);
+    }
+    lines.push(`- **Look:** ${pick.lookLabel ?? 'Custom'}`);
+    if (pick.basedOn) lines.push(`- **Based on:** ${pick.basedOn}`);
+    for (const fieldKey of visibleLookFields(sectionId, cfg)) {
+      const field = LOOK_FIELDS[fieldKey];
+      const opt = field.options.find((item) => item.id === cfg[fieldKey]);
+      lines.push(`- **${field.label}:** ${opt?.label ?? cfg[fieldKey]} (\`${cfg[fieldKey]}\`)`);
+    }
+    for (const ctrl of visibleFineTuneControls(sectionId, cfg)) {
+      lines.push(`- **${ctrl.label}:** ${formatFineTuneValue(ctrl, cfg[ctrl.key])}`);
+    }
+    if (typeof pick.warmthPct === 'number') {
+      lines.push(`- **Preview Warmth:** ${pick.warmthPct}%`);
+    }
+    if (pick.note?.trim()) {
+      lines.push(`- **Director Note:** ${pick.note.trim()}`);
+    }
+    lines.push('');
+  }
+  return lines.join('\n').trimEnd();
 }

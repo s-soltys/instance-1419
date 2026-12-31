@@ -15,8 +15,9 @@ import type { MinigameStateVector } from '../../../engine/minigames/types';
 import { MinigameProposalsBoard } from './MinigameProposalsBoard';
 import {
   MinigameStudioPackCoordinator, applyMinigameBoardPreset,
-  buildMinigameFeedbackSnapshot, copyMinigamePicksMarkdown, downloadMinigamePicksMarkdown,
+  buildMinigameFeedbackSnapshot, downloadMinigamePicksMarkdown,
 } from './minigameStudioPackBar';
+import { countUnloggedMinigames, openMinigameBatchModal } from './minigameBatchExport';
 import type { VisualThemePack, VisualThemePackId } from '../../visual/VisualThemePacks';
 import {
   TOUR_STOPS, VALID_CHOICES, queryViewsDom, renderConceptStageHtml, renderViewBarHtml, type ViewsDom,
@@ -159,7 +160,23 @@ export class MinigameViewsController {
     this.barEl.querySelector<HTMLButtonElement>('#mgs-btn-all5')!.onclick = () => this.board.toggle('all21');
     d.tourBtn.onclick = () => this.toggleTour();
     const copyBtn = this.barEl.querySelector<HTMLButtonElement>('#mgs-btn-copy-md');
-    if (copyBtn) copyBtn.onclick = () => void copyMinigamePicksMarkdown(this.picks, copyBtn);
+    if (copyBtn) copyBtn.onclick = () => openMinigameBatchModal({
+      picks: this.picks,
+      onSave: () => { saveMinigameViewPicks(this.picks); this.updateCopyBadge(); },
+      onJump: (id) => this.host.onLaunchInstrument(id),
+    });
+    const noteEl = this.host.root.querySelector<HTMLInputElement>('#mgs-note-input');
+    if (noteEl) {
+      noteEl.placeholder = 'Note / cross-reference for this instrument (saved in Copy Picks)…';
+      noteEl.addEventListener('input', () => {
+        const rec = this.picks[this.activeId] ?? {};
+        rec.note = noteEl.value;
+        rec.logged = false;
+        this.picks[this.activeId] = rec;
+        saveMinigameViewPicks(this.picks);
+        this.updateCopyBadge();
+      });
+    }
     this.barEl.querySelector<HTMLButtonElement>('#mgs-btn-export-md')!.onclick = () => downloadMinigamePicksMarkdown(this.picks);
 
     d.sliderA.oninput = () => { this.tune01 = Number(d.sliderA.value) / 100; d.outA.textContent = `${Math.round(this.tune01 * 100)}%`; this.pushConceptParams(); };
@@ -360,6 +377,11 @@ export class MinigameViewsController {
     const totalPicked = Object.values(this.picks).filter((r) => Boolean(r.choice)).length;
     d.pickBtn.setAttribute('aria-pressed', String(picked));
     d.pickBtn.textContent = picked ? `★ Picked (${totalPicked}/21)` : `☆ Pick (${totalPicked}/21)`;
+    this.updateCopyBadge();
+    const noteEl = this.host.root.querySelector<HTMLInputElement>('#mgs-note-input');
+    if (noteEl && document.activeElement !== noteEl) {
+      noteEl.value = this.picks[this.activeId]?.note ?? '';
+    }
 
     const shellSpec = MINIGAME_LAYOUT_SHELLS.find((s) => s.id === this.shell);
     this.summaryEl.innerHTML = `
@@ -467,15 +489,45 @@ export class MinigameViewsController {
     this.dom.tourBtn.setAttribute('aria-pressed', 'false'); this.dom.tourBtn.textContent = '🎬 Tour';
   }
 
+  private updateCopyBadge(): void {
+    const copyBtn = this.barEl.querySelector<HTMLButtonElement>('#mgs-btn-copy-md');
+    if (!copyBtn) return;
+    const n = countUnloggedMinigames(this.picks);
+    copyBtn.textContent = n > 0 ? `📋 Copy Picks (${n} new)` : '📋 Copy Picks';
+  }
+
   private togglePick(): void {
-    if (this.picks[this.activeId]?.choice === this.choice) delete this.picks[this.activeId];
-    else this.picks[this.activeId] = { choice: this.choice, shell: this.shell };
+    const existing = this.picks[this.activeId];
+    if (existing?.choice === this.choice) {
+      if (existing.note?.trim()) {
+        this.picks[this.activeId] = { note: existing.note, logged: false };
+      } else {
+        delete this.picks[this.activeId];
+      }
+    } else {
+      this.picks[this.activeId] = {
+        choice: this.choice,
+        shell: this.shell,
+        grade: this.grade,
+        backdrop: this.backdropMode,
+        note: existing?.note ?? '',
+        logged: false,
+      };
+    }
     saveMinigameViewPicks(this.picks); this.applyActiveMode(false);
   }
 
   private pickInstrumentChoice(id: string, c: MinigameViewChoice): void {
     const entry = findMinigameViewEntry(id);
-    this.picks[id] = { choice: c, shell: c === 'a' ? entry.choices[1].recommendedShell ?? 'telemetry_arc' : 'fullbleed' };
+    const existing = this.picks[id];
+    this.picks[id] = {
+      choice: c,
+      shell: c === 'a' ? entry.choices[1].recommendedShell ?? 'telemetry_arc' : 'fullbleed',
+      grade: id === this.activeId ? this.grade : existing?.grade,
+      backdrop: id === this.activeId ? this.backdropMode : existing?.backdrop,
+      note: existing?.note ?? '',
+      logged: false,
+    };
     saveMinigameViewPicks(this.picks); if (id === this.activeId) this.setChoice(c); else this.applyActiveMode(false);
   }
 

@@ -4,11 +4,6 @@ import type { DreamCanvas } from '../../engine/DreamCanvas';
 import type { StateStore } from '../../engine/StateStore';
 import type { AppShell } from '../../ui/shell/AppShell';
 import type { WakeupAnimPhase } from '../../ui/views/WakeupBriefingCanvas';
-import {
-  loadDirectorLedger,
-  upsertAspectFeedback,
-  type FeedbackVerdict,
-} from '../shared/DirectorFeedbackStore';
 import { detectLiveSection, type LiveSectionContext } from './liveGameDetector';
 import {
   formatFineTuneValue,
@@ -28,6 +23,7 @@ import {
   type FineTuneFieldKey,
   type LiveTuneConfig,
   type LookFieldKey,
+  type SavedScenePick,
 } from './liveGameLooks';
 import {
   buildAreaUrl,
@@ -41,17 +37,17 @@ import { LiveGameRenderBridge } from './liveGameRenderBridge';
 import {
   escapeTuneHtml,
   formatAreaConfigMarkdown,
+  formatBatchConfigMarkdown,
   renderAreaSwitcherHtml,
+  renderBatchViewHtml,
   renderFineTuneControlsHtml,
   renderSceneContextHtml,
+  renderSceneNoteBoxHtml,
+  type BatchItemSummary,
 } from './liveTunePanelView';
 
-const CONCEPT_ID = 'live_playthrough_tuning';
-const VIEWS = [['looks', 'Looks'], ['fine', 'Fine-tune'], ['notes', 'Feedback']] as const;
+const VIEWS = [['looks', 'Looks'], ['fine', 'Fine-tune'], ['batch', 'Batch']] as const;
 type View = typeof VIEWS[number][0];
-const VERDICTS: ReadonlyArray<[FeedbackVerdict, string]> = [
-  ['love', 'Love'], ['keep', 'Keep'], ['tweak', 'Tweak'], ['cut', 'Cut'],
-];
 
 const AREA_PICK_MATCHERS: Readonly<Record<LiveAreaId, (key: string) => boolean>> = {
   opening: (k) => k === 'opening',
@@ -64,12 +60,20 @@ const AREA_PICK_MATCHERS: Readonly<Record<LiveAreaId, (key: string) => boolean>>
   cryo: (k) => k === 'hibernation',
 };
 
+function keyToAreaId(key: string): LiveAreaId | null {
+  for (const area of LIVE_AREAS) {
+    if (AREA_PICK_MATCHERS[area.id](key)) return area.id;
+  }
+  return null;
+}
+
 export class LiveGameTuner {
   private readonly bridge: LiveGameRenderBridge;
   private readonly nav: LiveAreaNavigator | null;
   private readonly trigger = document.createElement('button');
   private readonly panel = document.createElement('aside');
   private readonly picks = loadSceneLooks();
+  private readonly batchSelected = new Set<string>();
   private readonly timer: number;
   private ctx: LiveSectionContext;
   private cfg: LiveTuneConfig;
@@ -87,6 +91,10 @@ export class LiveGameTuner {
   ) {
     this.bridge = new LiveGameRenderBridge(root, dream);
     this.nav = ui ? new LiveAreaNavigator(ui) : null;
+
+    for (const [k, pick] of Object.entries(this.picks)) {
+      if (!pick.logged) this.batchSelected.add(k);
+    }
 
     const initialArea = parseAreaParam(window.location.search);
     if (initialArea && this.nav) {
@@ -147,6 +155,17 @@ export class LiveGameTuner {
     return result;
   }
 
+  private unloggedCount(): number {
+    return Object.values(this.picks).filter((pick) => !pick.logged).length;
+  }
+
+  private updateBatchTabLabel(): void {
+    const btn = this.panel.querySelector<HTMLButtonElement>('[data-tune-view="batch"]');
+    if (!btn) return;
+    const n = this.unloggedCount();
+    btn.textContent = n > 0 ? `Batch (${n})` : 'Batch';
+  }
+
   private followScene(): void {
     const next = detectLiveSection(this.root, this.store.getState());
     const changed = next.key !== this.ctx.key || next.label !== this.ctx.label;
@@ -201,18 +220,6 @@ export class LiveGameTuner {
       ?? { id: 'custom', label: 'Custom', cfg: this.cfg };
   }
 
-  private configSummary(): string {
-    const parts = visibleLookFields(this.ctx.id, this.cfg).map((key) => {
-      const field = LOOK_FIELDS[key];
-      const option = field.options.find(({ id }) => id === this.cfg[key]);
-      return `${field.label}: ${option?.label ?? this.cfg[key]}`;
-    });
-    for (const ctrl of visibleFineTuneControls(this.ctx.id, this.cfg)) {
-      parts.push(`${ctrl.label}: ${formatFineTuneValue(ctrl, this.cfg[ctrl.key])}`);
-    }
-    return parts.join(' · ');
-  }
-
   private setLook(cfg: LiveTuneConfig, rerender = true): void {
     this.cfg = cfg;
     if (this.currentLook().id === 'custom') this.custom = cfg;
@@ -221,16 +228,30 @@ export class LiveGameTuner {
     if (rerender) this.render();
   }
 
+  private buildSavedPick(noteOverride?: string): SavedScenePick {
+    const look = this.currentLook();
+    const existing = this.picks[this.ctx.key];
+    const basedOn = look.id === 'custom' ? this.customBase ?? existing?.basedOn : undefined;
+    const note = noteOverride !== undefined ? noteOverride : (existing?.note ?? '');
+    return {
+      ...pickSceneLook(this.ctx.id, this.cfg),
+      basedOn,
+      lookLabel: look.label,
+      sceneLabel: this.ctx.label,
+      sectionId: this.ctx.id,
+      warmthPct: this.ctx.warmthPct,
+      note,
+      logged: false,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
   private pickCurrentLook(): void {
     const look = this.currentLook();
-    const basedOn = look.id === 'custom' ? this.customBase : undefined;
-    this.picks[this.ctx.key] = { ...pickSceneLook(this.ctx.id, this.cfg), basedOn };
+    this.picks[this.ctx.key] = this.buildSavedPick();
+    this.batchSelected.add(this.ctx.key);
     saveSceneLooks(this.picks);
-    upsertAspectFeedback(CONCEPT_ID, `${this.ctx.key}_pick`, `${this.ctx.label} · Picked ${look.label}`, {
-      tags: ['Picked look'],
-      note: [basedOn && 'Based on ' + basedOn, this.configSummary()].filter(Boolean).join(' · '),
-    });
-    this.status = `${look.label} picked for ${this.ctx.label}.`;
+    this.status = `${look.label} saved to Batch.`;
     this.render();
   }
 
@@ -242,7 +263,7 @@ export class LiveGameTuner {
     return `<div class="lt-looks" role="group" aria-label="Preview a look">
       ${looks.map(({ id, label, cfg }) => `<button type="button" class="lt-look"
         data-tune-look="${id}" data-tune-focus="look-${id}" aria-pressed="${selected === id}">
-        ${escapeTuneHtml(label)}${this.picks[this.ctx.key] && this.sameLook(cfg, this.pickedLook()) ? '<small>Picked</small>' : ''}
+        ${escapeTuneHtml(label)}${this.picks[this.ctx.key] && this.sameLook(cfg, this.pickedLook()) ? '<small>Saved</small>' : ''}
       </button>`).join('')}
     </div>`;
   }
@@ -305,30 +326,22 @@ export class LiveGameTuner {
     return `<p class="lt-feedback-look">${escapeTuneHtml(label)}</p>${selects}${fineControls}`;
   }
 
-  private feedbackKey(): string {
-    const look = this.currentLook();
-    const variant = this.ctx.id === 'opening' && this.cfg.openingAnimation !== 'original' && look.id !== 'custom'
-      ? this.cfg.openingAnimation : look.id === 'custom'
-      ? visibleLookFields(this.ctx.id, this.cfg).map((key) => this.cfg[key]).join('.')
-      : look.id;
-    return `${this.ctx.key}_look_${variant}`;
-  }
-
-  private currentNote(): string {
-    return loadDirectorLedger().aspectNotes[`${CONCEPT_ID}::${this.feedbackKey()}`]?.note ?? '';
-  }
-
-  private renderFeedback(): string {
-    const look = this.currentLook();
-    const saved = loadDirectorLedger().aspectNotes[`${CONCEPT_ID}::${this.feedbackKey()}`];
-    return `<p class="lt-feedback-look">Feedback on <strong>${escapeTuneHtml(look.label)}</strong></p>
-      <div class="df-verdicts" role="group" aria-label="Rate this look">
-        ${VERDICTS.map(([id, label]) => `<button type="button" class="df-btn" data-v="${id}"
-          data-tune-verdict="${id}" data-tune-focus="verdict-${id}" aria-pressed="${saved?.verdict === id}">${label}</button>`).join('')}
-      </div>
-      <textarea class="df-textarea" data-tune-note aria-label="Note on this look"
-        placeholder="What works? What would you change?">${escapeTuneHtml(saved?.note ?? '')}</textarea>
-      <button type="button" class="df-btn" data-tune-copy data-tune-focus="copy">Copy all picks &amp; notes</button>`;
+  private buildBatchItems(): BatchItemSummary[] {
+    const entries = Object.entries(this.picks);
+    entries.sort(([ka, pa], [kb, pb]) => {
+      const aa = LIVE_AREAS.find((a) => a.id === keyToAreaId(ka))?.order ?? 99;
+      const ab = LIVE_AREAS.find((a) => a.id === keyToAreaId(kb))?.order ?? 99;
+      if (aa !== ab) return aa - ab;
+      return (pa.updatedAt ?? '').localeCompare(pb.updatedAt ?? '');
+    });
+    return entries.map(([key, pick]) => ({
+      key,
+      sceneLabel: pick.sceneLabel ?? key,
+      lookLabel: pick.lookLabel ?? 'Custom',
+      note: pick.note ?? '',
+      logged: Boolean(pick.logged),
+      canJump: Boolean(this.nav && keyToAreaId(key)),
+    }));
   }
 
   private render(): void {
@@ -345,14 +358,14 @@ export class LiveGameTuner {
     if (!views.some(([id]) => id === this.view)) this.view = views[0][0];
 
     const areaId = sectionToAreaId(this.ctx.id);
-    const usesSingleSelector = this.ctx.id === 'opening' || LIVE_SCENE_LOOKS[this.ctx.id].fields.length === 1;
-    const picked = usesSingleSelector && this.picks[this.ctx.key] && this.sameLook(this.cfg, this.pickedLook());
-    const status = this.status || (picked ? 'Saved for this scene' : '');
+    const unlogged = this.unloggedCount();
     const walking = this.ctx.id === 'dream_hub' && this.cfg.dreamBiome !== 'original_2d';
     const state = this.store.getState();
     const activePhase = this.root.querySelector<HTMLElement>('[data-wakeup-phase]')?.dataset.wakeupPhase ?? 'anim_transfer';
     const activePersona = this.ctx.id === 'intake' ? 'phantom_upload_witness' : state.activeDreamPersonaId || 'phantom_spouse';
     const activePruned = state.prunedPersonas.includes(activePersona);
+    const currentNote = this.picks[this.ctx.key]?.note ?? '';
+    const batchItems = this.view === 'batch' ? this.buildBatchItems() : [];
 
     this.panel.innerHTML = `
       <header class="lt-head">
@@ -363,7 +376,7 @@ export class LiveGameTuner {
         <button type="button" class="df-btn" data-tune-close data-tune-focus="close">${walking ? 'Back to rooms' : 'Hide'}</button>
       </header>
       ${this.nav ? renderAreaSwitcherHtml({ activeAreaId: areaId, pickedAreas: this.pickedAreas() }) : ''}
-      ${this.nav ? renderSceneContextHtml({
+      ${this.nav && this.view !== 'batch' ? renderSceneContextHtml({
         areaId,
         ctx: this.ctx,
         activeBriefingPhase: activePhase,
@@ -372,20 +385,28 @@ export class LiveGameTuner {
         activePruned,
       }) : ''}
       <nav class="lt-nav" aria-label="Scene tuning">
-        ${views.map(([id, label]) => `<button type="button" class="df-btn" data-tune-view="${id}"
-          data-tune-focus="view-${id}" aria-pressed="${this.view === id}">${label}</button>`).join('')}
+        ${views.map(([id, label]) => {
+          const text = id === 'batch' && unlogged > 0 ? `${label} (${unlogged})` : label;
+          return `<button type="button" class="df-btn" data-tune-view="${id}"
+            data-tune-focus="view-${id}" aria-pressed="${this.view === id}">${escapeTuneHtml(text)}</button>`;
+        }).join('')}
       </nav>
       <div class="lt-body">
-        ${this.view === 'looks' ? this.renderLookControls() : this.view === 'fine' ? this.renderFields() : this.renderFeedback()}
+        ${this.view === 'looks'
+          ? this.renderLookControls()
+          : this.view === 'fine'
+            ? this.renderFields()
+            : renderBatchViewHtml(batchItems, this.batchSelected)}
       </div>
+      ${this.view !== 'batch' ? renderSceneNoteBoxHtml(currentNote) : ''}
       <footer class="lt-foot">
-        ${views.length > 1 ? '<button type="button" class="df-btn is-primary" data-tune-pick data-tune-focus="pick">Pick this look</button>' : ''}
-        <button type="button" class="df-btn" data-tune-copy-area data-tune-focus="copy-area">Copy Config</button>
-        <span class="lt-status" role="status">${escapeTuneHtml(status)}</span>
+        ${this.view !== 'batch' ? '<button type="button" class="df-btn is-primary" data-tune-pick data-tune-focus="pick">Pick this look</button>' : ''}
+        <button type="button" class="df-btn" data-tune-copy-area data-tune-focus="copy-area">Copy This</button>
+        <span class="lt-status" role="status">${escapeTuneHtml(this.status)}</span>
       </footer>`;
 
     this.bindPanelEvents(areaId, activePersona, activePruned);
-    if (this.view === 'notes') this.bindNotes();
+    if (this.view === 'batch') this.bindBatchEvents();
     if (focusKey) this.panel.querySelector<HTMLElement>(`[data-tune-focus="${focusKey}"]`)?.focus({ preventScroll: true });
   }
 
@@ -394,6 +415,16 @@ export class LiveGameTuner {
     this.panel.querySelector<HTMLButtonElement>('[data-tune-pick]')?.addEventListener('click', () => this.pickCurrentLook());
     this.panel.querySelector<HTMLButtonElement>('[data-tune-copy-area]')?.addEventListener('click', () => void this.copyAreaConfig());
     this.panel.querySelector<HTMLButtonElement>('[data-tune-replay]')?.addEventListener('click', () => this.bridge.replayAnimation(this.ctx, this.cfg));
+
+    const noteInput = this.panel.querySelector<HTMLTextAreaElement>('[data-tune-scene-note]');
+    noteInput?.addEventListener('input', () => {
+      this.picks[this.ctx.key] = this.buildSavedPick(noteInput.value);
+      this.batchSelected.add(this.ctx.key);
+      saveSceneLooks(this.picks);
+      this.updateBatchTabLabel();
+      const statusEl = this.panel.querySelector('.lt-status');
+      if (statusEl) statusEl.textContent = 'Note saved';
+    });
 
     this.panel.querySelector<HTMLSelectElement>('[data-tune-area]')?.addEventListener('change', (e) => {
       this.jumpToArea((e.currentTarget as HTMLSelectElement).value as LiveAreaId);
@@ -504,29 +535,56 @@ export class LiveGameTuner {
     });
   }
 
-  private bindNotes(): void {
-    const note = this.panel.querySelector<HTMLTextAreaElement>('[data-tune-note]')!;
-    const record = (verdict?: FeedbackVerdict) => {
-      upsertAspectFeedback(CONCEPT_ID, this.feedbackKey(),
-        `${this.ctx.label} · ${this.currentLook().label} (${this.configSummary()})`, { verdict, note: note.value });
-      this.status = 'Feedback saved';
-      this.panel.querySelector('.lt-status')!.textContent = this.status;
-    };
-    note.oninput = () => record();
-    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-verdict]').forEach((button) => {
-      button.onclick = () => {
-        record(button.dataset.tuneVerdict as FeedbackVerdict);
+  private bindBatchEvents(): void {
+    this.panel.querySelectorAll<HTMLInputElement>('[data-tune-batch-check]').forEach((cb) => {
+      cb.onchange = () => {
+        const key = cb.dataset.tuneBatchCheck!;
+        if (cb.checked) this.batchSelected.add(key);
+        else this.batchSelected.delete(key);
         this.render();
       };
     });
-    this.panel.querySelector<HTMLButtonElement>('[data-tune-copy]')!.onclick = () => void this.copyReview();
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-batch-sel]').forEach((btn) => {
+      btn.onclick = () => {
+        const mode = btn.dataset.tuneBatchSel;
+        this.batchSelected.clear();
+        if (mode === 'all') {
+          Object.keys(this.picks).forEach((k) => this.batchSelected.add(k));
+        } else if (mode === 'new') {
+          Object.entries(this.picks).forEach(([k, p]) => { if (!p.logged) this.batchSelected.add(k); });
+        }
+        this.render();
+      };
+    });
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-batch-jump]').forEach((btn) => {
+      btn.onclick = () => {
+        const areaId = keyToAreaId(btn.dataset.tuneBatchJump!);
+        if (areaId) this.jumpToArea(areaId);
+      };
+    });
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-batch-del]').forEach((btn) => {
+      btn.onclick = () => {
+        const key = btn.dataset.tuneBatchDel!;
+        delete this.picks[key];
+        this.batchSelected.delete(key);
+        saveSceneLooks(this.picks);
+        this.render();
+      };
+    });
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-batch-copy]').forEach((btn) => {
+      btn.onclick = () => {
+        const markLogged = btn.dataset.tuneBatchCopy === 'log';
+        void this.copySelectedBatch(markLogged);
+      };
+    });
   }
 
-  private async copyText(markdown: string, okMsg: string): Promise<void> {
+  private async copyText(markdown: string, okMsg: string): Promise<boolean> {
     try {
       await navigator.clipboard.writeText(markdown);
       this.status = okMsg;
       this.render();
+      return true;
     } catch {
       const field = document.createElement('textarea');
       field.className = 'df-textarea';
@@ -538,33 +596,46 @@ export class LiveGameTuner {
       this.status = 'Select and copy below';
       const statusEl = this.panel.querySelector('.lt-status');
       if (statusEl) statusEl.textContent = this.status;
+      return false;
     }
   }
 
   private async copyAreaConfig(): Promise<void> {
     const areaId = sectionToAreaId(this.ctx.id);
     const area = LIVE_AREAS.find((a) => a.id === areaId);
-    const markdown = formatAreaConfigMarkdown(area, this.ctx, this.currentLook().label, this.cfg, this.currentNote());
-    await this.copyText(markdown, 'Config copied!');
+    const note = this.picks[this.ctx.key]?.note ?? '';
+    const markdown = formatAreaConfigMarkdown(area, this.ctx, this.currentLook().label, this.cfg, note);
+    const ok = await this.copyText(markdown, 'Config copied!');
+    if (ok && this.picks[this.ctx.key]) {
+      this.picks[this.ctx.key].logged = true;
+      this.batchSelected.delete(this.ctx.key);
+      saveSceneLooks(this.picks);
+      this.render();
+    }
   }
 
-  private async copyReview(): Promise<void> {
-    const entries = Object.values(loadDirectorLedger().aspectNotes)
-      .filter((entry) => entry.conceptId === CONCEPT_ID && (entry.verdict || entry.note.trim()));
-    const picks = entries.filter((entry) => entry.tags.includes('Picked look'));
-    const feedback = entries.filter((entry) => !entry.tags.includes('Picked look'));
-    const lines = ['# Play & Tune', ''];
-    if (picks.length) {
-      lines.push('## Picks', ...picks.map(({ aspectLabel, note }) => `- **${aspectLabel}** · ${note}`), '');
+  private async copySelectedBatch(markLogged: boolean): Promise<void> {
+    const chosenKeys = this.buildBatchItems()
+      .map((item) => item.key)
+      .filter((key) => this.batchSelected.has(key) && this.picks[key]);
+    if (!chosenKeys.length) return;
+
+    const entries = chosenKeys.map((key) => {
+      const areaId = keyToAreaId(key);
+      return { key, pick: this.picks[key], area: LIVE_AREAS.find((a) => a.id === areaId) };
+    });
+    const markdown = formatBatchConfigMarkdown(entries);
+    if (markLogged) {
+      for (const key of chosenKeys) {
+        this.picks[key].logged = true;
+        this.batchSelected.delete(key);
+      }
+      saveSceneLooks(this.picks);
     }
-    if (feedback.length) {
-      lines.push('## Feedback', ...feedback.map(({ aspectLabel, note, verdict }) => {
-        const rating = VERDICTS.find(([id]) => id === verdict)?.[1];
-        return [`- **${aspectLabel}**`, rating, note.trim()].filter(Boolean).join(' · ');
-      }), '');
-    }
-    if (!entries.length) lines.push('No picks or feedback saved yet.');
-    await this.copyText(lines.join('\n'), 'Review copied');
+    await this.copyText(
+      markdown,
+      markLogged ? `Copied ${chosenKeys.length} & marked logged!` : `Copied ${chosenKeys.length}!`,
+    );
   }
 
   dispose(): void {

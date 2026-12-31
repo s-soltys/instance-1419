@@ -146,7 +146,7 @@ export function renderMinigameStudioHtml(opts: {
             <button class="mgs-rate-btn" data-rate="meh">Polish</button>
             <button class="mgs-rate-btn" data-rate="bad">Rework</button>
           </div>
-          <input id="mgs-note-input" type="text" aria-label="Private review note" placeholder="Note on this look & variant…" />
+          <input id="mgs-note-input" type="text" aria-label="Note or cross-reference for this instrument" placeholder="Note / cross-reference for this instrument (saved in Copy Picks)…" />
           <button id="mgs-export" title="Download ratings and notes as JSON">Export ↓</button>
         </footer>
       </main>

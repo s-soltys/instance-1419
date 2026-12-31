@@ -678,7 +678,10 @@ export const MINIGAME_VIEW_PICKS_KEY = 'i1419.minigamestudio.viewPicks.v2';
 export interface MinigameViewPickRecord {
   choice?: MinigameViewChoice;
   shell?: MinigameLayoutShellId;
+  grade?: string;
+  backdrop?: string;
   note?: string;
+  logged?: boolean;
 }
 
 export type MinigameViewPickStore = Record<string, MinigameViewPickRecord>;
@@ -706,13 +709,25 @@ export function saveMinigameViewPicks(store: MinigameViewPickStore): void {
   }
 }
 
-export function exportMinigameViewsMarkdown(store: MinigameViewPickStore): string {
+export function exportMinigameViewsMarkdown(
+  store: MinigameViewPickStore,
+  onlyIds?: ReadonlyArray<string>,
+): string {
   const lines: string[] = [
-    '# Instance-1419 · Minigame Views & Layouts Direction Sheet (21 × 5)',
+    '# Instance-1419 · Minigame Views & Layouts Feedback',
     '',
   ];
-  for (const item of MINIGAME_VIEW_CATALOG) {
+  const hasAny = MINIGAME_VIEW_CATALOG.some((item) => {
     const rec = store[item.id];
+    return Boolean(rec && (rec.choice || rec.note?.trim()));
+  });
+  const allowed = onlyIds ? new Set(onlyIds) : null;
+  let emitted = 0;
+
+  for (const item of MINIGAME_VIEW_CATALOG) {
+    if (allowed && !allowed.has(item.id)) continue;
+    const rec = store[item.id];
+    if (!allowed && hasAny && !(rec?.choice || rec?.note?.trim())) continue;
     const picked = item.choices.find((c) => c.key === rec?.choice);
     lines.push(`## ${item.code} · ${item.title} (\`${item.id}\`)`);
     if (picked) {
@@ -724,10 +739,21 @@ export function exportMinigameViewsMarkdown(store: MinigameViewPickStore): strin
       const sh = MINIGAME_LAYOUT_SHELLS.find((s) => s.id === rec.shell);
       lines.push(`- **Layout Shell:** ${sh?.label ?? rec.shell}`);
     }
+    if (rec?.grade) {
+      const gr = MINIGAME_OPTICAL_GRADES.find((g) => g.id === rec.grade);
+      lines.push(`- **Optical Lens:** ${gr?.label ?? rec.grade}`);
+    }
+    if (rec?.backdrop) {
+      lines.push(`- **3D Backdrop:** \`${rec.backdrop}\``);
+    }
     if (rec?.note?.trim()) {
       lines.push(`- **Director Note:** ${rec.note.trim()}`);
     }
     lines.push('');
+    emitted++;
   }
-  return lines.join('\n');
+  if (!emitted) {
+    lines.push('_No minigames selected or noted yet._');
+  }
+  return lines.join('\n').trimEnd();
 }
