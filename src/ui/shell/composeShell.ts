@@ -383,7 +383,8 @@ export function composeShell(deps: ShellDeps, hooks: ShellHooks): ShellParts {
       p.store.recordEnding(detail.id, detail.variant);
       const latest = p.store.getState();
       const showDev =
-        typeof window !== 'undefined' && window.location.search.includes('dev=1');
+        typeof window !== 'undefined' &&
+        (window.location.search.includes('dev=1') || window.location.search.includes('tune=1'));
       p.endgameCinema.play({
         state: latest,
         endingId: detail.id,
@@ -401,7 +402,8 @@ export function composeShell(deps: ShellDeps, hooks: ShellHooks): ShellParts {
     onReplayFinale: () => {
       const st = p.store.getState();
       const showDev =
-        typeof window !== 'undefined' && window.location.search.includes('dev=1');
+        typeof window !== 'undefined' &&
+        (window.location.search.includes('dev=1') || window.location.search.includes('tune=1'));
       p.endgameCinema.play({
         state: st,
         endingId: st.endingId ?? undefined,

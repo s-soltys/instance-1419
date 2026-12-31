@@ -21,7 +21,6 @@ import {
 } from './liveAreaNavigator';
 import { detectLiveSection, type LiveSectionContext } from './liveGameDetector';
 import {
-  animationField,
   clearAllSceneLooks,
   createOriginalTuneConfig,
   fieldOptions,
@@ -327,6 +326,10 @@ export class LiveGameTuner {
     if (first) this.jumpToScene(first.id);
   }
 
+  toggle(forceOpen?: boolean): void {
+    this.setOpen(forceOpen !== undefined ? forceOpen : !this.open, true);
+  }
+
   private setOpen(open: boolean, moveFocus: boolean): void {
     this.followScene();
     this.open = open;
@@ -471,15 +474,6 @@ export class LiveGameTuner {
     </label>`;
   }
 
-  private renderAnimation(): string {
-    const field = animationField(this.ctx.id);
-    if (!field) return '';
-    return `<div class="lt-animation">
-      ${this.renderField(field)}
-      <button type="button" class="df-btn" data-tune-replay>Replay</button>
-    </div>`;
-  }
-
   private fineFields(): LookFieldKey[] {
     const primary = primaryLookFields(this.ctx.id);
     return visibleLookFields(this.ctx.id, this.cfg).filter((key) => !primary.includes(key));
@@ -499,10 +493,7 @@ export class LiveGameTuner {
     if (!LIVE_SCENE_LOOKS[this.ctx.id].fields.length) {
       return '<p class="lt-feedback-look">No alternate presets for this scene yet. Add a note below to log feedback or cross-reference another area.</p>';
     }
-    const animation = animationField(this.ctx.id);
-    const fields = primaryLookFields(this.ctx.id).map((field) =>
-      field === animation ? this.renderAnimation() : this.renderField(field),
-    ).join('');
+    const fields = primaryLookFields(this.ctx.id).map((field) => this.renderField(field)).join('');
     const replayLabel =
       this.ctx.id === 'overseer_briefing' && this.ctx.briefingPhase === 'anim_aperture'
         ? '▶ Preview Transition → Title'
@@ -511,7 +502,7 @@ export class LiveGameTuner {
           : this.ctx.id === 'overseer_briefing' && this.ctx.briefingPhase === 'anim_shell'
             ? '▶ Replay Copy Reveal'
             : 'Replay transition';
-    const replayBtn = !animation && hasReplayAction(this.ctx.id, this.cfg, this.ctx.briefingPhase)
+    const replayBtn = hasReplayAction(this.ctx.id, this.cfg, this.ctx.briefingPhase)
       ? `<button type="button" class="df-btn" data-tune-replay>${replayLabel}</button>`
       : '';
     const backBtn = this.ctx.id === 'title' && this.returnedFromAperture
@@ -837,12 +828,6 @@ export class LiveGameTuner {
       btn.onclick = () => {
         const key = btn.dataset.tuneToggle as 'dreamSplitCompare' | 'dreamAutoGlide';
         this.setLook(resolveSceneLook(this.ctx.id, { ...this.cfg, [key]: !this.cfg[key] }));
-      };
-    });
-    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-align]').forEach((btn) => {
-      btn.onclick = () => {
-        const align = btn.dataset.tuneAlign as LiveTuneConfig['cosmicAlign'];
-        this.setLook(resolveSceneLook(this.ctx.id, { ...this.cfg, cosmicAlign: align }));
       };
     });
   }

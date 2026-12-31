@@ -166,19 +166,11 @@ export function renderFineTuneControlsHtml(controls: ReadonlyArray<FineTuneContr
           value="${Number(val)}" data-tune-fine="${ctrl.key}" aria-label="${escapeTuneHtml(ctrl.label)}" />
       </div>`;
     }
-    if (ctrl.kind === 'toggle') {
-      const checked = Boolean(val);
-      return `<button type="button" class="lt-toggle" data-tune-toggle="${ctrl.key}" aria-pressed="${checked}">
-        <span>${escapeTuneHtml(ctrl.label)}</span>
-        <strong>${checked ? 'On' : 'Off'}</strong>
-      </button>`;
-    }
-    return `<div class="lt-ctx-row">
-      <span class="lt-fine-label">${escapeTuneHtml(ctrl.label)}</span>
-      <div class="lt-chip-row">
-        ${ctrl.options.map((opt) => `<button type="button" class="lt-chip" data-tune-align="${opt.id}" aria-pressed="${val === opt.id}">${escapeTuneHtml(opt.label)}</button>`).join('')}
-      </div>
-    </div>`;
+    const checked = Boolean(val);
+    return `<button type="button" class="lt-toggle" data-tune-toggle="${ctrl.key}" aria-pressed="${checked}">
+      <span>${escapeTuneHtml(ctrl.label)}</span>
+      <strong>${checked ? 'On' : 'Off'}</strong>
+    </button>`;
   }).join('')}</div>`;
 }
 

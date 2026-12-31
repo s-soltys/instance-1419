@@ -189,11 +189,87 @@ for (const relFile of srcTsFiles.filter((f) => f.startsWith('src/engine/'))) {
   }
 }
 
+// 6. Single Dev Mode & Rejected-Option Pruning Guard
+const mainSrc = fs.readFileSync(path.join(SRC_DIR, 'main.ts'), 'utf8');
+const FORBIDDEN_STUDIO_ROUTES = ['review', 'effects', 'visualstudio', 'minigamestudio', 'endgamestudio', 'dreamstudio', 'studio', 'cast'];
+for (const route of FORBIDDEN_STUDIO_ROUTES) {
+  if (new RegExp(`params\\.get\\(['"]${route}['"]\\)`).test(mainSrc)) {
+    console.error(`[check-hygiene] Standalone studio route "?${route}=" found in src/main.ts; keep a single unified ?dev=1 mode.`);
+    errors++;
+  }
+}
+
+const studioFiles = walkFiles(path.join(SRC_DIR, 'studio'), ['.ts', '.css']).map((f) =>
+  path.relative(ROOT, f).replace(/\\/g, '/')
+);
+const studioReachable = new Set();
+const studioQueue = ['src/studio/live/LiveGameTuner.ts'];
+while (studioQueue.length > 0) {
+  const rel = studioQueue.shift();
+  if (studioReachable.has(rel)) continue;
+  const abs = path.join(ROOT, rel);
+  if (!fs.existsSync(abs)) continue;
+  studioReachable.add(rel);
+  const src = fs.readFileSync(abs, 'utf8');
+  const dir = path.dirname(rel);
+  for (const m of src.matchAll(IMPORT_RE)) {
+    const spec = m[1] || m[2] || m[3];
+    if (!spec) continue;
+    const base = path.posix.normalize(path.posix.join(dir, spec));
+    for (const cand of [base, `${base}.ts`, `${base}/index.ts`]) {
+      if (cand.startsWith('src/studio/') && fs.existsSync(path.join(ROOT, cand)) && !studioReachable.has(cand)) {
+        studioQueue.push(cand);
+      }
+    }
+  }
+}
+for (const sf of studioFiles) {
+  if (!studioReachable.has(sf)) {
+    console.error(`[check-hygiene] Unreachable src/studio file (prune rejected/dead visual tooling): ${sf}`);
+    errors++;
+  }
+}
+
+const looksSrc = fs.readFileSync(path.join(SRC_DIR, 'studio/live/liveGameLooks.ts'), 'utf8');
+const detectorSrc = fs.readFileSync(path.join(SRC_DIR, 'studio/live/liveGameDetector.ts'), 'utf8');
+const sceneLooksBlock = looksSrc.match(/export const LIVE_SCENE_LOOKS[\s\S]*?\n\};/)?.[0] ?? '';
+const fineFnBlock = looksSrc.match(/export function visibleFineTuneControls[\s\S]*?\n\}/)?.[0] ?? '';
+const lookFieldsBlock = looksSrc.match(/export const LOOK_FIELDS[\s\S]*?\n\};/)?.[0] ?? '';
+for (const m of lookFieldsBlock.matchAll(/^  ([a-zA-Z0-9_]+): \{ label:/gm)) {
+  if (!sceneLooksBlock.includes(`'${m[1]}'`)) {
+    console.error(`[check-hygiene] Dead LOOK_FIELDS entry "${m[1]}" in liveGameLooks.ts (not in LIVE_SCENE_LOOKS). Prune rejected option.`);
+    errors++;
+  }
+}
+const fineSpecsBlock = looksSrc.match(/const FINE_CONTROL_SPECS[\s\S]*?\n\};/)?.[0] ?? '';
+for (const m of fineSpecsBlock.matchAll(/^  ([a-zA-Z0-9_]+): \{/gm)) {
+  if (!fineFnBlock.includes(`'${m[1]}'`)) {
+    console.error(`[check-hygiene] Dead FINE_CONTROL_SPECS entry "${m[1]}" in liveGameLooks.ts (not returned by visibleFineTuneControls). Prune rejected option.`);
+    errors++;
+  }
+}
+
+const overlaySrc = fs.readFileSync(path.join(SRC_DIR, 'studio/visual/renderers/OverlayEffectsCanvas.ts'), 'utf8');
+for (const m of overlaySrc.matchAll(/case '([a-z0-9_]+)':/g)) {
+  if (!detectorSrc.includes(m[1]) && !looksSrc.includes(m[1])) {
+    console.error(`[check-hygiene] Dead OverlayEffectsCanvas case "${m[1]}" (unused by live tuner). Prune rejected effect.`);
+    errors++;
+  }
+}
+const cosmicSrc = fs.readFileSync(path.join(SRC_DIR, 'studio/visual/renderers/CosmicStageRenderer.ts'), 'utf8');
+const subjUnion = cosmicSrc.match(/export type CosmicSubjectKind\s*=([\s\S]*?);/)?.[1] ?? '';
+for (const m of subjUnion.matchAll(/'([a-z0-9_]+)'/g)) {
+  if (!detectorSrc.includes(m[1]) && !looksSrc.includes(m[1])) {
+    console.error(`[check-hygiene] Dead CosmicSubjectKind "${m[1]}" in CosmicStageRenderer.ts (unused by live tuner). Prune rejected subject.`);
+    errors++;
+  }
+}
+
 if (errors > 0) {
   console.error(`[check-hygiene] FAILED with ${errors} hygiene issue(s).`);
   process.exit(1);
 }
 
 console.log(
-  `[check-hygiene] PASS (${srcTsFiles.length} TS modules imported, ${jsonFiles.length} content JSONs active, ${catalogCandidates.length} catalog file(s) active, 0 dangling storylet unlocks, 0 retired zombie symbols, ${engineProseTotal} legacy engine prose literal(s) within baseline).`
+  `[check-hygiene] PASS (${srcTsFiles.length} TS modules imported, ${jsonFiles.length} content JSONs active, ${catalogCandidates.length} catalog file(s) active, 0 dangling storylet unlocks, 0 retired zombie symbols, ${studioReachable.size}/${studioFiles.length} studio files live, 0 dead visual options, ${engineProseTotal} legacy engine prose literal(s) within baseline).`
 );

@@ -1,50 +1,27 @@
 import * as THREE from 'three';
-import type { OverseerPhaseId } from '../types';
 import {
   createCosmicNebulaBackdrop,
-  createFirstSignalBlackHole,
-  createOverseerDiagrams,
   type CosmicBackdropMode,
   type CosmicNebulaBackdrop,
-  type CosmicSpectralMode,
-  type FirstSignalRig,
-  type OverseerDiagramShot,
-  type OverseerDiagramsRig,
 } from '../models/cosmicModels';
 import { createGlassNebulaEyeRig, type GlassNebulaEyeRig } from '../models/glassNebulaEye';
-import { createAcousticMonolithRig, createGargantuaTidalRig, type ArrivalCosmicRig } from '../models/cosmicArrivalSubjects';
+import { createGargantuaTidalRig, type ArrivalCosmicRig } from '../models/cosmicArrivalSubjects';
 
 export type CosmicSubjectKind =
-  | 'first_signal'
   | 'glass_nebula_eye'
-  | 'acoustic_monolith'
   | 'gargantua_tidal';
 
 export interface CosmicStageConfig {
   subject: CosmicSubjectKind;
   mode: CosmicBackdropMode;
   transparentBg?: boolean;
-  phase?: OverseerPhaseId;
   frameAlignment?: 'left' | 'right' | 'center';
   zeissTint?: number;      // 0..1 cool champagne-silver / Zeiss cyan hybrid tint
-  relayMintTint?: number;  // 0..1 mint-teal Sibling 1420 orb & pulse tint
 }
 
-const PHASE_MAP: Record<
-  OverseerPhaseId,
-  { shot: OverseerDiagramShot; zoom: number; yaw: number; pitch: number; spread: number; open: number; bloom: number }
-> = {
-  point_bloom: { shot: 'none', zoom: 1.05, yaw: -0.58, pitch: -0.24, spread: 0, open: 0, bloom: 0.95 },
-  exploded_hull: { shot: 'hull', zoom: 1.24, yaw: 1.08, pitch: -0.14, spread: 1.18, open: 0, bloom: 1.0 },
-  sol_centauri: { shot: 'home', zoom: 1.04, yaw: 0, pitch: 0, spread: 0, open: 0, bloom: 1.0 },
-  survey_net: { shot: 'net', zoom: 0.98, yaw: 0, pitch: 0, spread: 0, open: 0, bloom: 1.0 },
-  pair_link: { shot: 'pair', zoom: 1.14, yaw: 0, pitch: 0, spread: 0, open: 0, bloom: 1.0 },
-  aperture_open: { shot: 'aperture', zoom: 1.32, yaw: 0, pitch: 0, spread: 0.28, open: 0.85, bloom: 1.0 },
-};
-
 /**
- * Interactive 3D Cosmic Stage renderer for Title, Overseer Cold-Start, Sibling Comms,
- * and Black Hole Hibernation variants (including transparent 0xA compositing over OpticsScene).
+ * Interactive 3D Cosmic Stage renderer for Cryo Sleep hibernation backdrops
+ * (including transparent compositing over live DOM/stars).
  */
 export class CosmicStageRenderer {
   private readonly container: HTMLElement;
@@ -58,27 +35,18 @@ export class CosmicStageRenderer {
   private lastDpr = 0;
 
   private readonly backdrop: CosmicNebulaBackdrop;
-  private readonly firstSignal: FirstSignalRig;
   private readonly nebulaEye: GlassNebulaEyeRig;
-  private readonly acousticMonolith: ArrivalCosmicRig;
   private readonly gargantuaTidal: ArrivalCosmicRig;
-  private readonly diagrams: OverseerDiagramsRig;
 
   private config: CosmicStageConfig = {
-    subject: 'first_signal',
-    mode: 'title',
-    transparentBg: false,
-    phase: 'point_bloom',
-    frameAlignment: 'right',
-    zeissTint: 0,
-    relayMintTint: 0,
+    subject: 'gargantua_tidal',
+    mode: 'hibernation',
+    transparentBg: true,
+    frameAlignment: 'center',
+    zeissTint: 0.85,
   };
 
   private voicePulseEnabled = true;
-  private phaseStartedAt = 0;
-  private bloomFromPoint = false;
-  private flareAge = -1;
-  private spectralMode: CosmicSpectralMode = 'default';
 
   private dragging = false;
   private dragLastX = 0;
@@ -90,10 +58,6 @@ export class CosmicStageRenderer {
   private az = 0;
   private el = 0;
   private curZoom = 1;
-  private curSpread = 0;
-  private curOpen = 0;
-  private curYaw = -0.58;
-  private curPitch = -0.24;
 
   private rafId = 0;
   private lastMs = 0;
@@ -150,19 +114,13 @@ export class CosmicStageRenderer {
     this.scene.add(rimAmber);
 
     this.backdrop = createCosmicNebulaBackdrop();
-    this.firstSignal = createFirstSignalBlackHole();
     this.nebulaEye = createGlassNebulaEyeRig();
-    this.acousticMonolith = createAcousticMonolithRig();
     this.gargantuaTidal = createGargantuaTidalRig();
-    this.diagrams = createOverseerDiagrams();
 
     this.scene.add(
       this.backdrop.mesh,
-      this.firstSignal.root,
       this.nebulaEye.root,
-      this.acousticMonolith.root,
-      this.gargantuaTidal.root,
-      this.diagrams.root
+      this.gargantuaTidal.root
     );
     // Own the shared shadow pass so its shader program is released with the stage.
     this.scene.traverse((object) => {
@@ -175,37 +133,12 @@ export class CosmicStageRenderer {
     this.resize();
   }
 
-  configure(next: CosmicStageConfig, replayBloom = false): void {
-    const phaseChanged = next.phase !== this.config.phase || next.subject !== this.config.subject;
+  configure(next: CosmicStageConfig, _replayBloom = false): void {
     this.config = { ...next };
-    if (phaseChanged || replayBloom) {
-      this.phaseStartedAt = this.worldTime;
-      this.bloomFromPoint = replayBloom;
-    }
     this.turn = 0;
     this.tilt = 0;
     this.backdrop.mesh.visible = !next.transparentBg;
     this.renderer.setClearColor(0x000000, next.transparentBg ? 0 : 1);
-  }
-
-  resetOpeningAnimation(): void {
-    this.bloomFromPoint = false;
-    this.flareAge = -1;
-  }
-
-  replayColdStartBloom(): void {
-    this.phaseStartedAt = this.worldTime;
-    this.bloomFromPoint = true;
-  }
-
-  triggerRelativisticFlare(): void {
-    this.flareAge = 0;
-    if (this.config.subject === 'acoustic_monolith') this.acousticMonolith.triggerFlare?.();
-    if (this.config.subject === 'gargantua_tidal') this.gargantuaTidal.triggerFlare?.();
-  }
-
-  setSpectralMode(mode: CosmicSpectralMode): void {
-    this.spectralMode = mode;
   }
 
   setTimeScale(scale: number): void {
@@ -308,14 +241,10 @@ export class CosmicStageRenderer {
     const {
       subject,
       mode,
-      phase = 'point_bloom',
       frameAlignment = 'right',
       zeissTint = 0,
-      relayMintTint = 0,
       transparentBg = false,
     } = this.config;
-    const phaseSpec = mode === 'wake' ? (PHASE_MAP[phase] ?? PHASE_MAP.point_bloom) : PHASE_MAP.point_bloom;
-    const phaseAge = Math.max(0, this.worldTime - this.phaseStartedAt);
     if (this.getAudioEnergy && worldDt > 0) {
       const sample = this.getAudioEnergy();
       if (!this.active || this.disposed) return;
@@ -325,21 +254,8 @@ export class CosmicStageRenderer {
     const voice = Math.min(1, this.getSimulatedVoiceLevel() + this.liveAudio * 0.55);
     const damp = 1 - Math.exp(-5 * worldDt);
 
-    const targetZoom =
-      mode === 'hibernation'
-        ? 0.72
-        : mode === 'radio'
-          ? 0.94
-          : mode === 'wake'
-            ? phaseSpec.zoom
-            : subject === 'first_signal'
-              ? 1.04
-              : 0.98;
+    const targetZoom = mode === 'hibernation' ? 0.72 : mode === 'radio' ? 0.94 : 0.98;
     this.curZoom += (targetZoom - this.curZoom) * damp;
-    this.curSpread += ((mode === 'wake' ? phaseSpec.spread : 0) - this.curSpread) * damp;
-    this.curOpen += ((mode === 'wake' ? phaseSpec.open : 0) - this.curOpen) * damp;
-    this.curYaw += ((mode === 'wake' ? phaseSpec.yaw : -0.58) - this.curYaw) * damp;
-    this.curPitch += ((mode === 'wake' ? phaseSpec.pitch : -0.24) - this.curPitch) * damp;
 
     this.camera.position.z = (15.6 * Math.max(1, 1.52 / Math.max(this.camera.aspect, 0.8))) / this.curZoom;
     this.camera.updateProjectionMatrix();
@@ -354,61 +270,13 @@ export class CosmicStageRenderer {
           : 0.0;
     this.camera.projectionMatrix.elements[8] = shiftX;
 
-    const activeShot: OverseerDiagramShot = mode === 'wake' ? phaseSpec.shot : 'none';
-    const diagramRes = this.diagrams.update({
-      shot: activeShot,
-      t: this.worldTime,
-      age: phaseAge,
-      az: this.az,
-      el: this.el,
-      voiceLevel: voice,
-      zeissTint,
-    });
-    const hiddenByMap = diagramRes.hidesPrimarySubject;
+    this.nebulaEye.root.visible = subject === 'glass_nebula_eye';
+    this.gargantuaTidal.root.visible = subject === 'gargantua_tidal';
 
-    this.firstSignal.root.visible = subject === 'first_signal';
-    this.nebulaEye.root.visible = subject === 'glass_nebula_eye' && !hiddenByMap;
-    this.acousticMonolith.root.visible = subject === 'acoustic_monolith' && !hiddenByMap;
-    this.gargantuaTidal.root.visible = subject === 'gargantua_tidal' && !hiddenByMap;
-
-    let skyExposure = 1.0;
-    let flareProgress = 0;
-    if (this.flareAge >= 0) {
-      this.flareAge += worldDt;
-      const dur = 4.2;
-      if (this.flareAge >= dur) {
-        this.flareAge = -1;
-      } else {
-        flareProgress = this.flareAge / dur;
-      }
-    }
-    if (subject === 'first_signal') {
-      const bloomProgress = this.bloomFromPoint
-        ? Math.min(1, phaseAge < 1.1 ? 0.01 : (phaseAge - 1.1) / 4.2)
-        : 1.0;
-      const res = this.firstSignal.update({
-        t: this.worldTime,
-        mode,
-        bloomProgress,
-        voiceLevel: voice,
-        az: this.az,
-        el: this.el,
-        hiddenByMap,
-        reducedMotion: false,
-        zeissTint,
-        relayMintTint,
-        transparentComposite: transparentBg,
-        flareProgress,
-        spectralMode: this.spectralMode,
-      });
-      skyExposure = res.skyExposure;
-    } else if (subject === 'glass_nebula_eye') {
+    if (subject === 'glass_nebula_eye') {
       this.nebulaEye.update({
         t: this.worldTime, mode, voiceLevel: voice, az: this.az, el: this.el, zeissTint, transparentComposite: transparentBg, reducedMotion: false,
       });
-    } else if (subject === 'acoustic_monolith') {
-      this.acousticMonolith.root.rotation.set(this.el * 0.25, this.az * 0.45, 0);
-      this.acousticMonolith.update(this.worldTime, voice, zeissTint, false);
     } else if (subject === 'gargantua_tidal') {
       this.gargantuaTidal.root.rotation.set(this.el * 0.22, this.az * 0.42, 0);
       this.gargantuaTidal.update(this.worldTime, voice, zeissTint, false);
@@ -418,7 +286,7 @@ export class CosmicStageRenderer {
       this.backdrop.update({
         t: this.worldTime,
         cold: zeissTint * 0.72,
-        exposure: mode === 'hibernation' ? 0.42 : skyExposure,
+        exposure: mode === 'hibernation' ? 0.42 : 1.0,
         warmthBoost: 0.0,
       });
     }
@@ -446,47 +314,10 @@ export class CosmicStageRenderer {
     this.keyLight.dispose();
     this.shadowDepth.dispose();
     this.backdrop.dispose();
-    this.firstSignal.dispose();
     this.nebulaEye.dispose();
-    this.acousticMonolith.dispose();
     this.gargantuaTidal.dispose();
-    this.diagrams.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     el.remove();
   }
-}
-
-export function renderEngravedSealSvg(): string {
-  return `
-    <svg class="vs-engraved-seal" viewBox="0 0 680 310" fill="none" aria-label="INSTANCE 1419">
-      <defs>
-        <linearGradient id="vsSealGold" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#fff8dd"/>
-          <stop offset="52%" stop-color="#ffdea2"/>
-          <stop offset="84%" stop-color="#e1ac69"/>
-          <stop offset="100%" stop-color="#ffe9c2"/>
-        </linearGradient>
-        <filter id="vsSealGlow" x="-15%" y="-15%" width="130%" height="130%">
-          <feGaussianBlur stdDeviation="3.5" result="blur"/>
-          <feMerge>
-            <feMergeNode in="blur"/>
-            <feMergeNode in="SourceGraphic"/>
-          </feMerge>
-        </filter>
-      </defs>
-      <g transform="translate(15, 22)" filter="url(#vsSealGlow)">
-        <g stroke="url(#vsSealGold)" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 3V56 M44 56V4L100 55V3 M194 5H155 C133 5 133 29 155 29H177 C200 29 200 54 177 54H138 M224 5H290 M257 5V56 M300 56L332 3L364 56 M400 56V4L456 55V3 M550 9A29 26 0 1 0 550 50 M590 5H649 M590 29H641 M590 54H649"/>
-        </g>
-        <circle cx="332" cy="47" r="3.8" fill="#ffcd89"/>
-        <g transform="translate(-20, 0)">
-          <path d="M95 143L141 106V263 M293 104L194 223H328 M295 157V264 M369 143L415 106V263 M477 165A60 60 0 1 0 597 165A60 60 0 1 0 477 165 M583 204L530 266"
-            stroke="url(#vsSealGold)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M584 169 A48 48 0 1 1 564 126" stroke="#ffdf9f" stroke-width="1.2" opacity="0.72"/>
-          <circle cx="537" cy="165" r="5" fill="#ffdf9f"/>
-        </g>
-      </g>
-    </svg>
-  `;
 }

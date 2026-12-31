@@ -65,6 +65,14 @@ Shifts `2–6` ship **one Shift at a time** along a fixed cross-persona sequence
 
 ---
 
+## 1.7 Single Dev Mode & Mandatory Pruning of Rejected Options
+
+1. **One Unified Dev Mode (`?dev=1`):** Zero standalone studio apps (`?studio=1`, `?review=1`, `?visualstudio=1`, `?minigamestudio=1`, `?dreamstudio=1`, `?endgamestudio=1` are retired). All live dev tools live under **`?dev=1`**: the QA Harness drawer (`~`) plus the lazily loaded **Scene Tuner** (`Shift+T`, button inside QA Harness, or `?dev=1&area=...&scene=...`; legacy `?tune=1` aliases cleanly into the same mode). Bulk script/VO review uses the offline HTML sheet (`npm run export:review` → `artifacts/shift_review.html`).
+2. **Prune-On-Decision Rule (Same Commit):** Whenever the Creative Director locks or rejects visual proposals, delete rejected proposal IDs, unused renderers/shaders/models, dead `LOOK_FIELDS` / `FINE_CONTROL_SPECS`, obsolete CSS, and stale unit tests in the **same commit** — never park rejected variants inside permanent studio catalogs.
+3. **Mechanical Guard (`scripts/check-hygiene.mjs` Check 6):** Runs on every `npm run verify:fast` and CI run, failing on (a) any standalone studio route in `src/main.ts`, (b) any `src/studio/**` file unreachable from `src/studio/live/LiveGameTuner.ts` (even if still imported by a stale test), (c) any orphaned `LOOK_FIELDS` or `FINE_CONTROL_SPECS` entry in `liveGameLooks.ts`, or (d) any dead `OverlayEffectsCanvas` case or `CosmicSubjectKind` subject.
+
+---
+
 ## 2. Harness Architecture & Daily Vibe-Coding Loop
 
 ```mermaid

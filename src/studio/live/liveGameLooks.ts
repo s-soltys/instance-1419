@@ -8,12 +8,11 @@ import {
 } from '../minigames/views/minigameViewCatalog';
 import { DREAM_ATMOSPHERE_FX, DREAM_PRISM_MODES, EERIE_FILTERS } from '../visual/catalog';
 import { type StudioTransitionId } from '../visual/StudioTransitionLab';
-import type { CosmicSpectralMode } from '../visual/models/cosmicModels';
 import type { DreamAtmosphereFxId } from '../visual/models/dreamAtmosphereFx';
 import type { DreamBiomeId } from '../visual/models/dreamWalkModels';
 import type { CosmicSubjectKind } from '../visual/renderers/CosmicStageRenderer';
 import type { OverlayEffectKind } from '../visual/renderers/OverlayEffectsCanvas';
-import type { DreamPrismFoldMode, EerieFilterId, OverseerPhaseId } from '../visual/types';
+import type { DreamPrismFoldMode, EerieFilterId } from '../visual/types';
 import {
   COSMIC_SUBJECT_OPTIONS,
   CRYO_TRANSITION_OPTIONS,
@@ -25,25 +24,16 @@ import type { LiveAreaId } from './liveSceneCatalog';
 import { OVERSEER_PHASE_PROPOSALS, proposalsForPhase, type OverseerProposalId } from './overseerProposals';
 import { SIBLING_PROPOSALS, type SiblingProposalId } from './SiblingCommsProposalRenderer';
 
-export type OpeningAnimation = 'original' | 'focus' | 'blink';
-export type TitleAnimation = 'original' | 'fade' | 'iris' | 'bloom' | 'flare';
 export type TitleStyle = 'engraved_seal' | 'engraved_seal_ornate' | 'golden_serif';
-export type SceneAnimationField = 'openingAnimation' | 'titleAnimation';
-export type CosmicAlign = 'right' | 'center' | 'left';
 
 type ImageGrade = 'original' | 'warm' | 'cool';
 
 export interface LiveTuneConfig {
   imageGrade: ImageGrade;
-  openingAnimation: OpeningAnimation;
-  titleAnimation: TitleAnimation;
   titleStyle: TitleStyle;
   titleHorizonScale: number;
   titleHorizonOffset: number;
-  titleSubject: 'original' | CosmicSubjectKind;
-  titleSpectral: CosmicSpectralMode;
   overseerProposal: OverseerProposalId;
-  overseerPhase3d: 'original' | OverseerPhaseId;
   overseerOverlay: OverlayEffectKind;
   skyOverlay: OverlayEffectKind;
   siblingOverlay: SiblingProposalId;
@@ -58,13 +48,11 @@ export interface LiveTuneConfig {
   cryoSubject: 'original' | CosmicSubjectKind;
   cryoOverlay: OverlayEffectKind;
   cryoTransition: 'original' | StudioTransitionId;
-  // Fine-tune numeric / toggle / alignment parameters
-  wakeDurationSec: number;
+  // Fine-tune numeric / toggle parameters
   gradeStrength: number;
   cosmicOpacity: number;
   cosmicZeissTint: number;
   cosmicSpeed: number;
-  cosmicAlign: CosmicAlign;
   overlayOpacity: number;
   dreamFilterIntensity: number;
   dreamSplitCompare: boolean;
@@ -75,8 +63,6 @@ export interface LiveTuneConfig {
 
 export type LookFieldKey =
   | 'imageGrade'
-  | 'openingAnimation'
-  | 'titleAnimation'
   | 'titleStyle'
   | 'overseerProposal'
   | 'skyOverlay'
@@ -97,12 +83,10 @@ export type LookFieldKey =
 export type FineTuneFieldKey =
   | 'titleHorizonScale'
   | 'titleHorizonOffset'
-  | 'wakeDurationSec'
   | 'gradeStrength'
   | 'cosmicOpacity'
   | 'cosmicZeissTint'
   | 'cosmicSpeed'
-  | 'cosmicAlign'
   | 'overlayOpacity'
   | 'dreamFilterIntensity'
   | 'dreamSplitCompare'
@@ -113,7 +97,7 @@ export type FineTuneFieldKey =
 export type FineTuneControlSpec =
   | {
       kind: 'range';
-      key: Exclude<FineTuneFieldKey, 'cosmicAlign' | 'dreamSplitCompare' | 'dreamAutoGlide'>;
+      key: Exclude<FineTuneFieldKey, 'dreamSplitCompare' | 'dreamAutoGlide'>;
       label: string;
       min: number;
       max: number;
@@ -124,26 +108,15 @@ export type FineTuneControlSpec =
       kind: 'toggle';
       key: 'dreamSplitCompare' | 'dreamAutoGlide';
       label: string;
-    }
-  | {
-      kind: 'select';
-      key: 'cosmicAlign';
-      label: string;
-      options: ReadonlyArray<{ id: CosmicAlign; label: string }>;
     };
 
 export function createOriginalTuneConfig(): LiveTuneConfig {
   return {
     imageGrade: 'original',
-    openingAnimation: 'original',
-    titleAnimation: 'original',
     titleStyle: 'engraved_seal',
     titleHorizonScale: 0.75,
     titleHorizonOffset: 28,
-    titleSubject: 'original',
-    titleSpectral: 'default',
     overseerProposal: 'original',
-    overseerPhase3d: 'original',
     overseerOverlay: 'none',
     skyOverlay: 'none',
     siblingOverlay: 'none',
@@ -158,12 +131,10 @@ export function createOriginalTuneConfig(): LiveTuneConfig {
     cryoSubject: 'original',
     cryoOverlay: 'none',
     cryoTransition: 'original',
-    wakeDurationSec: 3.2,
     gradeStrength: 100,
     cosmicOpacity: 100,
     cosmicZeissTint: 42,
     cosmicSpeed: 1.2,
-    cosmicAlign: 'right',
     overlayOpacity: 100,
     dreamFilterIntensity: 85,
     dreamSplitCompare: false,
@@ -188,18 +159,6 @@ export const LOOK_FIELDS: { [K in LookFieldKey]: LookField<K> } = {
     { id: 'original', label: 'Original' },
     { id: 'warm', label: 'Warm lamplight' },
     { id: 'cool', label: 'Cool dusk' },
-  ] },
-  openingAnimation: { label: 'Wake-up animation', options: [
-    { id: 'original', label: '0 · Original wake' },
-    { id: 'focus', label: 'Slow focus' },
-    { id: 'blink', label: 'Double blink' },
-  ] },
-  titleAnimation: { label: 'Title animation', options: [
-    { id: 'original', label: 'Original title reveal' },
-    { id: 'fade', label: 'Afterlight fade' },
-    { id: 'iris', label: 'Aperture opens' },
-    { id: 'bloom', label: 'Black hole forms' },
-    { id: 'flare', label: 'Accretion flare' },
   ] },
   titleStyle: { label: 'Title typography', options: [
     { id: 'engraved_seal', label: 'Ornate Gold Seal (Applied)' },
@@ -233,21 +192,10 @@ export const LOOK_FIELDS: { [K in LookFieldKey]: LookField<K> } = {
 const FINE_CONTROL_SPECS: Readonly<Record<FineTuneFieldKey, FineTuneControlSpec>> = {
   titleHorizonScale: { kind: 'range', key: 'titleHorizonScale', label: 'Black hole size', min: 0.55, max: 1.35, step: 0.05, unit: '×' },
   titleHorizonOffset: { kind: 'range', key: 'titleHorizonOffset', label: 'Right offset', min: 8, max: 36, step: 1, unit: '°' },
-  wakeDurationSec: { kind: 'range', key: 'wakeDurationSec', label: 'Wake duration', min: 1.8, max: 5.0, step: 0.2, unit: 's' },
   gradeStrength: { kind: 'range', key: 'gradeStrength', label: 'Tone strength', min: 0, max: 100, step: 5, unit: '%' },
   cosmicOpacity: { kind: 'range', key: 'cosmicOpacity', label: '3D opacity', min: 20, max: 100, step: 5, unit: '%' },
   cosmicZeissTint: { kind: 'range', key: 'cosmicZeissTint', label: 'Zeiss tint', min: 0, max: 100, step: 2, unit: '%' },
   cosmicSpeed: { kind: 'range', key: 'cosmicSpeed', label: 'Motion speed', min: 0.2, max: 2.0, step: 0.1, unit: '×' },
-  cosmicAlign: {
-    kind: 'select',
-    key: 'cosmicAlign',
-    label: 'Framing',
-    options: [
-      { id: 'right', label: 'Right' },
-      { id: 'center', label: 'Center' },
-      { id: 'left', label: 'Left' },
-    ],
-  },
   overlayOpacity: { kind: 'range', key: 'overlayOpacity', label: 'Overlay opacity', min: 15, max: 100, step: 5, unit: '%' },
   dreamFilterIntensity: { kind: 'range', key: 'dreamFilterIntensity', label: 'Filter intensity', min: 0, max: 100, step: 5, unit: '%' },
   dreamSplitCompare: { kind: 'toggle', key: 'dreamSplitCompare', label: 'Split Before / After' },
@@ -419,10 +367,6 @@ export function primaryLookFields(id: LiveSectionId): LookFieldKey[] {
   return LIVE_SCENE_LOOKS[id].fields.slice(0, 1);
 }
 
-export function animationField(_id: LiveSectionId): SceneAnimationField | undefined {
-  return undefined;
-}
-
 export function hasReplayAction(id: LiveSectionId, cfg: LiveTuneConfig, briefingPhase?: string): boolean {
   if (id === 'overseer_briefing') {
     return (
@@ -476,7 +420,6 @@ function clampStepped(raw: unknown, fallback: number, min: number, max: number, 
 
 export function formatFineTuneValue(spec: FineTuneControlSpec, value: LiveTuneConfig[FineTuneFieldKey]): string {
   if (spec.kind === 'toggle') return value ? 'On' : 'Off';
-  if (spec.kind === 'select') return spec.options.find((opt) => opt.id === value)?.label ?? String(value);
   const num = typeof value === 'number' ? value : Number(value);
   const formatted = num.toFixed(stepDecimals(spec.step));
   return `${formatted}${spec.unit}`;
@@ -514,11 +457,8 @@ export function resolveSceneLook(
         ctrl.max,
         ctrl.step,
       );
-    } else if (ctrl.kind === 'toggle') {
-      (resolved as unknown as Record<string, unknown>)[ctrl.key] = typeof raw === 'boolean' ? raw : original[ctrl.key];
     } else {
-      const ok = ctrl.options.some((opt) => opt.id === raw);
-      (resolved as unknown as Record<string, unknown>)[ctrl.key] = ok ? raw : original[ctrl.key];
+      (resolved as unknown as Record<string, unknown>)[ctrl.key] = typeof raw === 'boolean' ? raw : original[ctrl.key];
     }
   }
   return resolved;

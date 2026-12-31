@@ -75,9 +75,11 @@ describe('Play & Tune scene boundaries', () => {
 
   it('drops settings that do not apply to the scene or its active visual mode', () => {
     const intake = resolveSceneLook('intake', {
-      imageGrade: 'warm', titleSubject: 'first_signal', overseerOverlay: 'overseer_orrery_rings',
+      imageGrade: 'warm', overseerOverlay: 'overseer_orrery_rings',
     });
-    expect(intake).toMatchObject({ imageGrade: 'warm', titleSubject: 'original', overseerOverlay: 'none' });
+    expect(intake).toMatchObject({ imageGrade: 'warm', overseerOverlay: 'none' });
+    expect(intake).not.toHaveProperty('titleSubject');
+    expect(intake).not.toHaveProperty('openingAnimation');
     const title = resolveSceneLook('title', { titleStyle: 'engraved_seal_ornate', titleHorizonScale: 0.75, titleHorizonOffset: 28 });
     expect(visibleLookFields('title', title)).toEqual(['titleStyle']);
     expect(title).toMatchObject({ titleStyle: 'engraved_seal_ornate', titleHorizonScale: 0.75, titleHorizonOffset: 28, cosmicSpeed: 1.2 });
@@ -229,12 +231,12 @@ describe('Play & Tune scene boundaries', () => {
     expect(sectionToAreaId('title')).toBe('opening');
     expect(sectionToAreaId('minigame')).toBe('minigames');
     expect(sectionToAreaId('ending')).toBe('endgame');
-    expect(buildAreaUrl('cryo', '?foo=bar')).toBe('?foo=bar&tune=1&area=cryo');
-    expect(buildSceneUrl('minigames', 'mg_lens_focus', '?mg=old')).toBe('?tune=1&area=minigames&scene=mg_lens_focus');
+    expect(buildAreaUrl('cryo', '?foo=bar')).toBe('?foo=bar&dev=1&area=cryo');
+    expect(buildSceneUrl('minigames', 'mg_lens_focus', '?mg=old')).toBe('?dev=1&area=minigames&scene=mg_lens_focus');
   });
 
   it('clamps fine-tune sliders, validates Overseer proposals & Cryo transitions, and gates controls', () => {
-    const opening = resolveSceneLook('opening', { openingAnimation: 'blink', wakeDurationSec: 9.9, imageGrade: 'warm', gradeStrength: -10 });
+    const opening = resolveSceneLook('opening', { imageGrade: 'warm', gradeStrength: -10 });
     expect(visibleLookFields('opening', opening)).toEqual([]);
     expect(visibleFineTuneControls('opening', opening)).toEqual([]);
 
@@ -300,9 +302,7 @@ describe('Play & Tune scene boundaries', () => {
         pick: {
           sectionId: 'opening',
           sceneLabel: 'Opening',
-          lookLabel: 'Double blink',
-          openingAnimation: 'blink',
-          wakeDurationSec: 3.6,
+          lookLabel: '0 · Original',
           warmthPct: 90,
           note: 'Line 1\nUse softer fade from Title screen here.',
         },

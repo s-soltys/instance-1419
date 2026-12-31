@@ -16,7 +16,6 @@ import { Minigame3DConceptStage } from '../minigames/views/Minigame3DConceptStag
 import { MinigameLayoutShell } from '../minigames/views/MinigameLayoutShell';
 import { findMinigameViewEntry } from '../minigames/views/minigameViewCatalog';
 import type { LiveSectionContext, LiveSectionId } from './liveGameDetector';
-import { LiveSceneMotion } from './LiveSceneMotion';
 import type { LiveTuneConfig } from './liveGameLooks';
 import { OverseerProposalRenderer } from './OverseerProposalRenderer';
 import { SiblingCommsProposalRenderer } from './SiblingCommsProposalRenderer';
@@ -52,17 +51,13 @@ export class LiveGameRenderBridge {
   private lastCosmicMount: Element | null = null;
   private apertureTransitionActive = false;
 
-  private readonly motion: LiveSceneMotion;
-
   constructor(
     private readonly appRoot: HTMLElement,
-    dream: DreamCanvas,
+    _dream: DreamCanvas,
     private readonly optics?: OpticsScene,
     private readonly minigameHost?: MinigameHostView,
     private readonly wakeupCanvas?: WakeupBriefingCanvas,
-  ) {
-    this.motion = new LiveSceneMotion(appRoot, dream);
-  }
+  ) {}
 
   private applyApertureZoom(scale: number): void {
     const opticsLayer = this.appRoot.querySelector<HTMLElement>('#optics-layer');
@@ -84,7 +79,6 @@ export class LiveGameRenderBridge {
     this.syncOverlay(ctx, cfg);
     this.syncMinigame(ctx, cfg);
     this.syncDreamWalk(ctx, cfg);
-    this.motion.sync(ctx.id, cfg, this.cosmic, this.cosmicHost);
     if (cfg.imageGrade !== 'original') {
       this.appRoot.dataset.ltImageGrade = cfg.imageGrade;
       this.appRoot.style.setProperty('--lt-grade-strength', String(cfg.gradeStrength / 100));
@@ -273,7 +267,6 @@ export class LiveGameRenderBridge {
       frameAlignment: 'center',
       zeissTint: 0.85,
     }, false);
-    c.setSpectralMode('default');
     c.setTimeScale(cfg.cosmicSpeed);
     c.setActive(true);
   }
@@ -507,9 +500,7 @@ export class LiveGameRenderBridge {
     }
     if (ctx.id === 'hibernation' && cfg.cryoTransition !== 'original') {
       this.playTransition(cfg.cryoTransition);
-      return;
     }
-    this.motion.sync(ctx.id, cfg, this.cosmic, this.cosmicHost, true);
   }
 
   dispose(): void {
@@ -519,7 +510,6 @@ export class LiveGameRenderBridge {
     this.appRoot.style.removeProperty('--lt-grade-strength');
     this.applyApertureZoom(1);
     this.setWakeupCanvasOpacity(false);
-    this.motion.dispose();
     this.transitions?.dispose();
     this.proposals?.dispose();
     this.siblingRenderer?.dispose();

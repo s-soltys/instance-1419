@@ -249,7 +249,8 @@ export function buildSceneUrl(
   currentSearch = window.location.search,
 ): string {
   const params = new URLSearchParams(currentSearch);
-  params.set('tune', '1');
+  params.set('dev', '1');
+  params.delete('tune');
   params.set('area', typeId);
   params.delete('mg');
   if (sceneId && SCENE_BY_ID.has(sceneId)) {

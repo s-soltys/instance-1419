@@ -12,10 +12,10 @@ if (!fs.existsSync(assetsDir)) {
   process.exit(1);
 }
 
-const FORBIDDEN_CHUNKS = [/^DevHarness-/, /^CastStudioApp-/, /^LiveGameTuner-/];
+const FORBIDDEN_CHUNKS = [/^DevHarness-/, /^LiveGameTuner-/];
 // The Director Overlay's stylesheet lives in src/dev/devHarness.css and must ride in the DevHarness chunk.
 const FORBIDDEN_CSS = ['#qa-harness-root', '.qa-pull-tab', '.lt-panel'];
-const FORBIDDEN_SYMBOLS = ['mountCastStudio', 'mountLiveGameTuner', 'class DevHarness', '__i1419'];
+const FORBIDDEN_SYMBOLS = ['mountLiveGameTuner', 'class DevHarness', '__i1419'];
 
 let errors = 0;
 for (const file of fs.readdirSync(assetsDir)) {

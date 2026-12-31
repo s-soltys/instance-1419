@@ -1,12 +1,9 @@
 import type { GameState } from '../../engine/StateStore';
 import type { WakeupAnimPhase } from '../../ui/views/WakeupBriefingCanvas';
-import { OVERSEER_PHASES } from '../visual/catalog';
 import { STUDIO_TRANSITIONS, type StudioTransitionId } from '../visual/StudioTransitionLab';
-import type { CosmicSpectralMode } from '../visual/models/cosmicModels';
 import type { DreamBiomeId } from '../visual/models/dreamWalkModels';
 import type { CosmicSubjectKind } from '../visual/renderers/CosmicStageRenderer';
 import type { OverlayEffectKind } from '../visual/renderers/OverlayEffectsCanvas';
-import type { OverseerPhaseId } from '../visual/types';
 import { characters } from '../../content';
 import { MINIGAME_VIEW_CATALOG } from '../minigames/views/minigameViewCatalog';
 
@@ -36,19 +33,8 @@ export interface LiveSectionContext {
 
 export const COSMIC_SUBJECT_OPTIONS: ReadonlyArray<{ id: 'original' | CosmicSubjectKind; label: string }> = [
   { id: 'original', label: 'Original Game (No 3D Overlay)' },
-  { id: 'first_signal', label: 'Silver Disk Black Hole' },
   { id: 'glass_nebula_eye', label: 'Zeiss Optical Nebula Eye' },
-  { id: 'acoustic_monolith', label: 'Alpine Acoustic Monolith' },
   { id: 'gargantua_tidal', label: 'Relativistic Dual-Arch Horizon' },
-];
-
-export const SPECTRAL_OPTIONS: ReadonlyArray<{ id: CosmicSpectralMode; label: string }> = [
-  { id: 'default', label: 'Silver & Gold (Default)' },
-  { id: 'infrared', label: 'JWST Deep Infrared' },
-  { id: 'cherenkov', label: 'Cherenkov Ice Blue' },
-  { id: 'solarized', label: 'Solarized Corona' },
-  { id: 'ultraviolet_x', label: 'Chandra X-Ray Quasar' },
-  { id: 'crimson_horizon', label: 'Crimson Eclipse' },
 ];
 
 export const DREAM_BIOME_OPTIONS: ReadonlyArray<{ id: 'original_2d' | DreamBiomeId; label: string }> = [
@@ -96,11 +82,6 @@ export const SECTION_OVERLAY_OPTIONS: Record<
     { id: 'instrument_quantum_interferometer', label: 'Michelson Cryo-Interferometer' },
   ],
 };
-
-export const OVERSEER_PHASE_OPTIONS: ReadonlyArray<{ id: 'original' | OverseerPhaseId; label: string }> = [
-  { id: 'original', label: 'Original 2D Schematic' },
-  ...OVERSEER_PHASES.map((phase) => ({ id: phase.id, label: phase.label })),
-];
 
 export const CRYO_TRANSITION_OPTIONS: ReadonlyArray<{ id: 'original' | StudioTransitionId; label: string }> = [
   { id: 'original', label: 'Original (No Extra Transition)' },

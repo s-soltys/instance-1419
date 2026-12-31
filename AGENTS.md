@@ -36,13 +36,13 @@ Read this first every session. Keep this file `<80` lines; deeper specs live in 
 5. **Engine vs. Content Isolation & Pure HTML:** Zero hardcoded prose/balance in `src/engine/`; keep saves/platform calls in `src/platform/PlatformAdapter.ts`; no Electron/Capacitor until Phase 6.
 6. **Taste & Cohesion (SSOT):** Honor `docs/STYLE_GUIDE.md`, `docs/EXPOSITION_LEDGER.md`, `docs/HARNESS.md`, `docs/VOICE_GUIDE.md` (plain speech, `1–3`-line bursts, `<=5` choices, `◇` Q&A hubs), `docs/ART_DIRECTION.md` (Zeiss-glass, Layout A, zero Warm/Cold dots), and Shift Cohesion (`docs/HARNESS.md` §1.6: 3 required Shift 1 / 2 required Shifts 2–6 + `1–2` optional).
 7. **Canon Is Not Script:** `CANON.md`, `BEAT_SHEET.md` and `CHARACTER_BIBLE.md` are background truth. Never paraphrase them into lines; after the Overseer briefing, facts are shown, not restated.
-8. **Code Layout:** story progression is data in `src/engine/flow/` (`mainFlow.ts` + `FlowDirector`); screens are scenes in `src/ui/scenes/<scene>/` that report flow events; `src/ui/shell/` (incl. `AppShell.ts`) only composes and routes; reusable UI pieces live in `src/ui/kit/`; dev tools live in `src/dev/`. Files stay ≤500 lines (ratchet: `scripts/max-lines-baseline.json`). See `docs/ARCHITECTURE.md` §1.
+8. **Code Layout:** story progression is data in `src/engine/flow/` (`mainFlow.ts` + `FlowDirector`); screens are scenes in `src/ui/scenes/<scene>/` that report flow events; `src/ui/shell/` (incl. `AppShell.ts`) only composes and routes; reusable UI pieces live in `src/ui/kit/`; unified dev mode (`?dev=1`, incl. lazy Scene Tuner `Shift+T`) lives in `src/dev/` + `src/studio/live/` (zero standalone studios; rejected options pruned same commit, enforced by `scripts/check-hygiene.mjs`). Files stay ≤500 lines (ratchet: `scripts/max-lines-baseline.json`). See `docs/ARCHITECTURE.md` §1.
 
 ## 6. Session Protocol & CLI Commands
 * **Protocol:** Read `PROGRESS.md`, `features.json`, and `git log -n 5`; pick **one** pending item; verify with `npm run verify:fast` (+ targeted `--smoke`/`--flows=` for UI/shader changes); update `features.json` + `PROGRESS.md` in the same atomic commit.
 * **Git LFS:** audio/images (`*.mp3|wav|webp|bin|...`) live in LFS — run `git lfs install` once per machine; `verify` fails on unfetched pointers.
-* `npm run dev` — Local Vite dev server (`?dev=1` Director Overlay).
-* `npm run build` — Static pure-HTML playtest bundle (`dist/`, keeps `?dev=1` & studios). `npm run build:release` strips them into `dist-release/`.
+* `npm run dev` — Local Vite dev server (unified `?dev=1` QA Harness + Scene Tuner `Shift+T`).
+* `npm run build` — Static pure-HTML playtest bundle (`dist/`, keeps `?dev=1`). `npm run build:release` strips it into `dist-release/`.
 * `npm run export:review` — Export `artifacts/playscript.md` + 1-file HTML `artifacts/shift_review.html` (with anchor players & Voice QA badges).
 * `npm run lint:prose` — Style & exposition lint (`docs/STYLE_GUIDE.md`, limits in `src/content/narrative_rules.json`); hard rules fail, style rules warn.
 * `npm run audit:voices` / `npm run audit:voices:strict` — Deterministic audio consistency, anchor lock, loudness & prosody QA check.
