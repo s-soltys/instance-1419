@@ -1,5 +1,51 @@
 /* ==================== LIVE IN-GAME PLAY & TUNE OVERLAY (?tune=1) ==================== */
 
+.lt-proposal-host {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.lt-proposal-host.is-screen-blend {
+  mix-blend-mode: screen;
+}
+
+.lt-proposal-host.is-transition-top {
+  z-index: 20;
+}
+
+.lt-proposal-host > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+[data-lt-title-style='engraved_seal'] #boot-title {
+  display: none;
+}
+
+.lt-engraved-seal-wrap {
+  width: min(380px, 38vw);
+  margin: 4px 0 18px;
+}
+
+.lt-engraved-seal-wrap .vs-engraved-seal {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.lt-proposal-desc {
+  margin: 0;
+  color: #b4cbe0;
+  font-size: 11.5px;
+  line-height: 1.38;
+}
+
 .lt-live-cosmic-host {
   position: absolute;
   inset: 0;
@@ -41,7 +87,53 @@
   pointer-events: none;
 }
 
-.hibernation-interlude > .lt-live-cosmic-host {
+.hibernation-interlude > .lt-proposal-host {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.lt-proposal-host.is-screen-blend {
+  mix-blend-mode: screen;
+}
+
+.lt-proposal-host.is-transition-top {
+  z-index: 20;
+}
+
+.lt-proposal-host > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+[data-lt-title-style='engraved_seal'] #boot-title {
+  display: none;
+}
+
+.lt-engraved-seal-wrap {
+  width: min(380px, 38vw);
+  margin: 4px 0 18px;
+}
+
+.lt-engraved-seal-wrap .vs-engraved-seal {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.lt-proposal-desc {
+  margin: 0;
+  color: #b4cbe0;
+  font-size: 11.5px;
+  line-height: 1.38;
+}
+
+.lt-live-cosmic-host {
   z-index: 0;
 }
 
@@ -85,10 +177,11 @@
 }
 
 .lt-pill {
-  top: max(10px, env(safe-area-inset-top));
+  bottom: max(10px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
-  padding: 8px 14px;
+  padding: 6px 14px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -574,25 +667,31 @@
 }
 
 @media (min-width: 1050px) and (min-height: 580px) {
-  /* Place the dock in the empty dark space above the dialogue on the right, clearing SETTINGS & SPOUSE text. */
-  .lt-panel:is([data-scene='intake'], [data-scene='dream_dialogue']) {
-    top: max(42px, calc(env(safe-area-inset-top) + 34px));
+  /* Place the dock in the empty dark space above the dialogue on the right, clearing SETTINGS, schematics & dialogue text. */
+  .lt-panel:is([data-scene='intake'], [data-scene='dream_dialogue'], [data-scene='overseer_briefing']) {
+    top: max(14px, env(safe-area-inset-top));
     left: auto;
     right: max(14px, env(safe-area-inset-right));
-    width: min(360px, 34vw);
-    max-height: min(410px, calc(100dvh - 285px));
+    width: min(360px, 33vw);
+    max-height: min(465px, calc(100dvh - 235px));
   }
 
-  .lt-panel:is([data-scene='intake'], [data-scene='dream_dialogue']) :is(.lt-head, .lt-foot) {
+  .lt-panel:is([data-scene='intake'], [data-scene='dream_dialogue'], [data-scene='overseer_briefing']) :is(.lt-head, .lt-foot) {
     padding: 6px 10px;
   }
 
-  .lt-panel:is([data-scene='intake'], [data-scene='dream_dialogue']) :is(.lt-area-bar, .lt-ctx-box, .lt-nav, .lt-body, .lt-note-wrap) {
+  .lt-panel:is([data-scene='intake'], [data-scene='dream_dialogue'], [data-scene='overseer_briefing']) :is(.lt-area-bar, .lt-ctx-box, .lt-nav, .lt-body, .lt-note-wrap) {
     padding: 4px 10px;
   }
 
-  .lt-panel:is([data-scene='intake'], [data-scene='dream_dialogue']) .lt-note-input {
+  .lt-panel:is([data-scene='intake'], [data-scene='dream_dialogue'], [data-scene='overseer_briefing']) .lt-note-input {
     min-height: 36px;
+  }
+
+  .lt-panel[data-scene='intake'],
+  .lt-panel[data-scene='dream_dialogue'] {
+    top: max(42px, calc(env(safe-area-inset-top) + 34px));
+    max-height: min(410px, calc(100dvh - 285px));
   }
 }
 
@@ -613,13 +712,44 @@
   min-height: 30px;
 }
 
-.lt-panel:is([data-scene='opening'], [data-scene='title']) {
+.lt-panel:is([data-scene='opening']) {
   width: min(306px, calc(44vw - 20px));
 }
 
+@media (min-width: 760px) {
+  .lt-panel[data-scene='title'] {
+    top: auto;
+    left: max(14px, env(safe-area-inset-left));
+    right: auto;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    width: min(390px, 44vw);
+    max-height: min(335px, calc(100dvh - 28px));
+  }
+
+  .lt-panel[data-scene='title'] :is(.lt-head, .lt-foot) {
+    padding: 6px 10px;
+  }
+
+  .lt-panel[data-scene='title'] :is(.lt-area-bar, .lt-nav, .lt-body, .lt-note-wrap) {
+    padding: 4px 10px;
+  }
+
+  .lt-panel[data-scene='title'] .lt-area-footer-link {
+    display: none;
+  }
+
+  .lt-panel[data-scene='title'] .lt-note-input {
+    min-height: 34px;
+  }
+
+  body:has(.lt-panel:not([hidden])[data-scene='title']) .title-overlay {
+    transform: translateY(-112px);
+  }
+}
+
 @media (min-width: 680px) and (max-width: 1380px) {
-  body:has(.lt-panel:not([hidden]):is([data-scene='opening'], [data-scene='title']))
-    :is(#title-overlay, #prologue-breath-panel) {
+  body:has(.lt-panel:not([hidden]):is([data-scene='opening']))
+    #prologue-breath-panel {
     --lt-plate-clearance: min(300px, 30vw);
     margin-inline-start: var(--lt-plate-clearance);
     max-width: calc(100vw - var(--lt-plate-clearance) - 56px);

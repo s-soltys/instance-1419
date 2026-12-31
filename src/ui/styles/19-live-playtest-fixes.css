@@ -58,8 +58,14 @@
     padding: 36px 18px 14px 36px;
   }
 
+  .boot-screen[data-boot-visual='title'] {
+    padding-left: clamp(20px, 6vw, 48px);
+    padding-right: 40vw;
+  }
+
   .boot-title {
     font-size: 30px;
+    letter-spacing: 0.16em;
     margin: 2px 0 12px;
   }
 }

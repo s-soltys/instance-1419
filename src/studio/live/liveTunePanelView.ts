@@ -260,7 +260,7 @@ export function formatBatchConfigMarkdown(
         : key.startsWith('minigame')
           ? 'minigame'
           : (key as LiveSectionContext['id']));
-    const cfg = resolveSceneLook(sectionId, pick);
+    const cfg = resolveSceneLook(sectionId, pick, sectionId === 'overseer_briefing' ? key.replace('overseer_briefing_', '') : undefined);
     const label = pick.sceneLabel ?? area?.title ?? key;
     lines.push(`### ${area ? area.title : label}`);
     if (pick.sceneLabel && pick.sceneLabel !== area?.title) {

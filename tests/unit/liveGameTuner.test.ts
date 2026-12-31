@@ -47,9 +47,9 @@ describe('Play & Tune scene boundaries', () => {
       imageGrade: 'warm', titleSubject: 'first_signal', overseerOverlay: 'overseer_orrery_rings',
     });
     expect(intake).toMatchObject({ imageGrade: 'warm', titleSubject: 'original', overseerOverlay: 'none' });
-    const title = resolveSceneLook('title', { titleSubject: 'gargantua_tidal', titleSpectral: 'infrared' });
-    expect(visibleLookFields('title', title)).toEqual(['titleSubject', 'titleAnimation']);
-    expect(title.titleSpectral).toBe('default');
+    const title = resolveSceneLook('title', { titleStyle: 'engraved_seal', titleHorizonScale: 0.9, titleHorizonOffset: 20 });
+    expect(visibleLookFields('title', title)).toEqual(['titleStyle']);
+    expect(title).toMatchObject({ titleStyle: 'engraved_seal', titleHorizonScale: 0.9, titleHorizonOffset: 20 });
     const cryo = resolveSceneLook('hibernation', { cryoSubject: 'gargantua_tidal', cryoOverlay: 'instrument_quantum_interferometer' });
     expect(cryo.cryoOverlay).toBe('none');
     const dream = resolveSceneLook('dream_hub', { dreamBiome: 'original_2d', dreamLens: 9 });
@@ -57,13 +57,16 @@ describe('Play & Tune scene boundaries', () => {
     expect(dream.dreamLens).toBe(0);
   });
 
-  it('only offers black-hole effects with that animated background and clears them when it changes', () => {
-    const blackHole = resolveSceneLook('title', { titleSubject: 'first_signal', titleAnimation: 'bloom' });
-    expect(blackHole.titleAnimation).toBe('bloom');
-    expect(fieldOptions('titleAnimation', blackHole).map(({ id }) => id)).toContain('flare');
-    const nebulaEye = resolveSceneLook('title', { ...blackHole, titleSubject: 'glass_nebula_eye' });
-    expect(nebulaEye.titleAnimation).toBe('original');
-    expect(fieldOptions('titleAnimation', nebulaEye).map(({ id }) => id)).toEqual(['original', 'fade', 'iris']);
+  it('gates Overseer proposals strictly by active briefing phase', () => {
+    const transferOk = resolveSceneLook('overseer_briefing', { overseerProposal: 'transfer_sine_ribbon' }, 'anim_transfer');
+    expect(transferOk.overseerProposal).toBe('transfer_sine_ribbon');
+    const wrongPhase = resolveSceneLook('overseer_briefing', { overseerProposal: 'transfer_sine_ribbon' }, 'anim_epochs');
+    expect(wrongPhase.overseerProposal).toBe('original');
+    expect(fieldOptions('overseerProposal', wrongPhase, 'anim_shell').map(({ id }) => id)).toEqual([
+      'original', 'shell_hybrid_net', 'shell_expanded_net',
+    ]);
+    expect(hasReplayAction('overseer_briefing', wrongPhase, 'anim_aperture')).toBe(true);
+    expect(hasReplayAction('overseer_briefing', wrongPhase, 'anim_transfer')).toBe(false);
   });
 
   it('keeps the dialogue panel at its game default even with a legacy saved look', () => {
@@ -75,7 +78,8 @@ describe('Play & Tune scene boundaries', () => {
   });
 
   it('surfaces the relevant control on each scene’s Looks tab', () => {
-    expect(primaryLookFields('title')).toEqual(['titleSubject', 'titleAnimation']);
+    expect(primaryLookFields('title')).toEqual(['titleStyle']);
+    expect(primaryLookFields('overseer_briefing')).toEqual(['overseerProposal']);
     expect(primaryLookFields('sibling_comms')).toEqual(['siblingOverlay']);
     expect(primaryLookFields('minigame')).toEqual(['minigameShell']);
     expect(primaryLookFields('sky_optics')).toEqual(['skyOverlay']);
@@ -105,14 +109,22 @@ describe('Play & Tune scene boundaries', () => {
     expect(buildAreaUrl('cryo', '?foo=bar')).toBe('?foo=bar&tune=1&area=cryo');
   });
 
-  it('clamps fine-tune sliders, validates Overseer 3D phases & Cryo transitions, and gates controls', () => {
+  it('clamps fine-tune sliders, validates Overseer proposals & Cryo transitions, and gates controls', () => {
     const opening = resolveSceneLook('opening', { openingAnimation: 'blink', wakeDurationSec: 9.9, imageGrade: 'warm', gradeStrength: -10 });
-    expect(opening.wakeDurationSec).toBe(5.0);
-    expect(opening.gradeStrength).toBe(0);
-    expect(visibleFineTuneControls('opening', opening).map((c) => c.key)).toEqual(['wakeDurationSec', 'gradeStrength']);
+    expect(visibleLookFields('opening', opening)).toEqual([]);
+    expect(visibleFineTuneControls('opening', opening)).toEqual([]);
 
-    const overseer = resolveSceneLook('overseer_briefing', { overseerPhase3d: 'exploded_hull', cosmicOpacity: 500, cosmicSpeed: 0.05 });
-    expect(overseer.overseerPhase3d).toBe('exploded_hull');
+    const title = resolveSceneLook('title', { titleHorizonScale: 4.5, titleHorizonOffset: 2, cosmicZeissTint: 120, cosmicSpeed: 0.05 });
+    expect(title.titleHorizonScale).toBe(1.35);
+    expect(title.titleHorizonOffset).toBe(8);
+    expect(title.cosmicZeissTint).toBe(100);
+    expect(title.cosmicSpeed).toBe(0.2);
+    expect(visibleFineTuneControls('title', title).map((c) => c.key)).toEqual([
+      'titleHorizonScale', 'titleHorizonOffset', 'cosmicZeissTint', 'cosmicSpeed',
+    ]);
+
+    const overseer = resolveSceneLook('overseer_briefing', { overseerProposal: 'shell_hybrid_net', cosmicOpacity: 500, cosmicSpeed: 0.05 }, 'anim_shell');
+    expect(overseer.overseerProposal).toBe('shell_hybrid_net');
     expect(overseer.cosmicOpacity).toBe(100);
     expect(overseer.cosmicSpeed).toBe(0.2);
     expect(visibleFineTuneControls('overseer_briefing', overseer).map((c) => c.key)).toEqual(['cosmicOpacity', 'cosmicSpeed']);
@@ -173,9 +185,8 @@ describe('Play & Tune scene boundaries', () => {
           sectionId: 'title',
           sceneLabel: 'Title Screen',
           lookLabel: 'Custom',
-          basedOn: 'Silver disk',
-          titleSubject: 'first_signal',
-          cosmicOpacity: 65,
+          titleStyle: 'golden_serif',
+          titleHorizonScale: 0.85,
           note: 'Drop flare slightly.',
         },
       },
@@ -184,7 +195,7 @@ describe('Play & Tune scene boundaries', () => {
     expect(areaMd).toContain('### 1 · Opening & Wake');
     expect(areaMd).toContain('Use softer fade from Title screen here.');
     expect(areaMd).toContain('### 2 · Title Screen');
-    expect(areaMd).toContain('**3D opacity:** 65%');
+    expect(areaMd).toContain('**Black hole size:** 0.85×');
     expect(areaMd).toContain('Drop flare slightly.');
 
     const mgStore = {

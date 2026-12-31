@@ -30,6 +30,7 @@ export interface LiveSectionContext {
   key: string;
   label: string;
   activeMinigameId: string | null;
+  briefingPhase?: WakeupAnimPhase;
   warmthPct: number;
 }
 
@@ -164,9 +165,9 @@ export function detectLiveSection(appRoot: HTMLElement, state: GameState): LiveS
       case 'prologue_assistant': return scene('intake', 'Intake Assistant');
       case 'prologue_handoff': return scene('overseer_handoff', 'Transfer Standby');
       case 'prologue_wakeup': {
-        const phase = appRoot.querySelector<HTMLElement>('[data-wakeup-phase]')?.dataset.wakeupPhase ?? 'anim_transfer';
+        const phase = (appRoot.querySelector<HTMLElement>('[data-wakeup-phase]')?.dataset.wakeupPhase ?? 'anim_transfer') as WakeupAnimPhase;
         const label = BRIEFING_PHASES[phase];
-        return scene('overseer_briefing', label ? 'Overseer · ' + label : 'Overseer Briefing', label ? phase : null);
+        return { ...scene('overseer_briefing', label ? 'Overseer · ' + label : 'Overseer Briefing', label ? phase : null), briefingPhase: phase };
       }
       default: return scene('opening', 'Opening');
     }

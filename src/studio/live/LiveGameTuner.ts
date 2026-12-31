@@ -34,6 +34,7 @@ import {
   type LiveAreaId,
 } from './liveAreaNavigator';
 import { LiveGameRenderBridge } from './liveGameRenderBridge';
+import { findOverseerProposal, proposalsForPhase } from './overseerProposals';
 import {
   escapeTuneHtml,
   formatAreaConfigMarkdown,
@@ -82,6 +83,7 @@ export class LiveGameTuner {
   private status = '';
   private custom: LiveTuneConfig | null = null;
   private customBase: string | undefined;
+  private returnedFromAperture = false;
 
   constructor(
     private readonly root: HTMLElement,
@@ -89,7 +91,7 @@ export class LiveGameTuner {
     dream: DreamCanvas,
     ui?: AppShell,
   ) {
-    this.bridge = new LiveGameRenderBridge(root, dream);
+    this.bridge = new LiveGameRenderBridge(root, dream, ui?.parts.r.optics);
     this.nav = ui ? new LiveAreaNavigator(ui) : null;
 
     for (const [k, pick] of Object.entries(this.picks)) {
@@ -143,7 +145,7 @@ export class LiveGameTuner {
   };
 
   private pickedLook(): LiveTuneConfig {
-    return resolveSceneLook(this.ctx.id, this.picks[this.ctx.key] ?? this.picks[this.ctx.id]);
+    return resolveSceneLook(this.ctx.id, this.picks[this.ctx.key] ?? this.picks[this.ctx.id], this.ctx.briefingPhase);
   }
 
   private pickedAreas(): Set<LiveAreaId> {
@@ -211,8 +213,15 @@ export class LiveGameTuner {
   }
 
   private curatedLooks() {
+    if (this.ctx.id === 'overseer_briefing') {
+      return proposalsForPhase(this.ctx.briefingPhase).map((p, index) => ({
+        id: String(index),
+        label: p.label,
+        cfg: resolveSceneLook(this.ctx.id, { overseerProposal: p.id }, this.ctx.briefingPhase),
+      }));
+    }
     return [{ label: '0 · Original', values: {} }, ...LIVE_SCENE_LOOKS[this.ctx.id].looks]
-      .map(({ label, values }, index) => ({ id: String(index), label, cfg: resolveSceneLook(this.ctx.id, values) }));
+      .map(({ label, values }, index) => ({ id: String(index), label, cfg: resolveSceneLook(this.ctx.id, values, this.ctx.briefingPhase) }));
   }
 
   private currentLook() {
@@ -273,8 +282,8 @@ export class LiveGameTuner {
     const original = createOriginalTuneConfig()[key];
     return `<label class="lt-field"><span>${escapeTuneHtml(LOOK_FIELDS[key].label)}</span>
       <select class="lt-select" data-tune-field="${key}" data-tune-focus="field-${key}">
-        ${fieldOptions(key, this.cfg).map(({ id, label }) => `<option value="${id}" ${this.cfg[key] === id ? 'selected' : ''}>
-          ${escapeTuneHtml(singleField && id === original ? '0 · Original' : label)}
+        ${fieldOptions(key, this.cfg, this.ctx.briefingPhase).map(({ id, label }) => `<option value="${id}" ${this.cfg[key] === id ? 'selected' : ''}>
+          ${escapeTuneHtml(singleField && id === original && key !== 'titleStyle' && key !== 'overseerProposal' ? '0 · Original' : label)}
         </option>`).join('')}
       </select>
     </label>`;
@@ -295,6 +304,7 @@ export class LiveGameTuner {
   }
 
   private reviewViews(): ReadonlyArray<typeof VIEWS[number]> {
+    if (this.ctx.id === 'opening') return [VIEWS[0], VIEWS[2]];
     if (!LIVE_SCENE_LOOKS[this.ctx.id].fields.length) return [VIEWS[2]];
     const hasFine = this.fineFields().length > 0 || visibleFineTuneControls(this.ctx.id, this.cfg).length > 0;
     if (!hasFine) return [VIEWS[0], VIEWS[2]];
@@ -302,20 +312,30 @@ export class LiveGameTuner {
   }
 
   private renderLookControls(): string {
+    if (this.ctx.id === 'opening') {
+      return '<p class="lt-feedback-look">Locked to <strong>0 · Original</strong> (approved). Add a note below only if you want to reopen it.</p>';
+    }
     const animation = animationField(this.ctx.id);
     const fields = primaryLookFields(this.ctx.id).map((field) =>
       field === animation ? this.renderAnimation() : this.renderField(field),
     ).join('');
-    const replayBtn = !animation && hasReplayAction(this.ctx.id, this.cfg)
-      ? '<button type="button" class="df-btn" data-tune-replay>Replay transition</button>'
+    const replayLabel = this.ctx.id === 'overseer_briefing' && this.ctx.briefingPhase === 'anim_aperture'
+      ? '▶ Preview Transition → Title'
+      : 'Replay transition';
+    const replayBtn = !animation && hasReplayAction(this.ctx.id, this.cfg, this.ctx.briefingPhase)
+      ? `<button type="button" class="df-btn" data-tune-replay>${replayLabel}</button>`
+      : '';
+    const backBtn = this.ctx.id === 'title' && this.returnedFromAperture
+      ? '<button type="button" class="df-btn" data-tune-back-aperture>↺ Return to 05 Aperture</button>'
+      : '';
+    const showList = LIVE_SCENE_LOOKS[this.ctx.id].fields.length > 1 || this.ctx.id === 'overseer_briefing';
+    const propDesc = this.ctx.id === 'overseer_briefing'
+      ? `<p class="lt-proposal-desc">${escapeTuneHtml(findOverseerProposal(this.cfg.overseerProposal, this.ctx.briefingPhase).desc)}</p>`
       : '';
     const inlineFine = this.fineFields().length === 0
       ? renderFineTuneControlsHtml(visibleFineTuneControls(this.ctx.id, this.cfg), this.cfg)
       : '';
-    if (this.ctx.id === 'opening') {
-      return fields + inlineFine + '<p class="lt-feedback-look">Play as usual. These controls follow the scene.</p>';
-    }
-    return fields + replayBtn + (LIVE_SCENE_LOOKS[this.ctx.id].fields.length > 1 ? this.renderLooks() : '') + inlineFine;
+    return fields + propDesc + replayBtn + backBtn + (showList ? this.renderLooks() : '') + inlineFine;
   }
 
   private renderFields(): string {
@@ -414,7 +434,26 @@ export class LiveGameTuner {
     this.panel.querySelector<HTMLButtonElement>('[data-tune-close]')!.onclick = () => this.setOpen(false, true);
     this.panel.querySelector<HTMLButtonElement>('[data-tune-pick]')?.addEventListener('click', () => this.pickCurrentLook());
     this.panel.querySelector<HTMLButtonElement>('[data-tune-copy-area]')?.addEventListener('click', () => void this.copyAreaConfig());
-    this.panel.querySelector<HTMLButtonElement>('[data-tune-replay]')?.addEventListener('click', () => this.bridge.replayAnimation(this.ctx, this.cfg));
+    this.panel.querySelector<HTMLButtonElement>('[data-tune-replay]')?.addEventListener('click', () => {
+      if (this.ctx.id === 'overseer_briefing' && this.ctx.briefingPhase === 'anim_aperture') {
+        this.status = 'Opening iris → Title…';
+        const statusEl = this.panel.querySelector('.lt-status');
+        if (statusEl) statusEl.textContent = this.status;
+        this.bridge.previewApertureToTitle(this.cfg.overseerProposal, () => {
+          this.returnedFromAperture = true;
+          this.jumpToArea('title');
+        });
+        return;
+      }
+      this.bridge.replayAnimation(this.ctx, this.cfg);
+    });
+    this.panel.querySelector<HTMLButtonElement>('[data-tune-back-aperture]')?.addEventListener('click', () => {
+      this.returnedFromAperture = false;
+      this.jumpToArea('overseer');
+      this.nav?.setBriefingPhase('anim_aperture');
+      this.followScene();
+      this.render();
+    });
 
     const noteInput = this.panel.querySelector<HTMLTextAreaElement>('[data-tune-scene-note]');
     noteInput?.addEventListener('input', () => {
@@ -503,18 +542,18 @@ export class LiveGameTuner {
     this.panel.querySelectorAll<HTMLSelectElement>('[data-tune-field]').forEach((select) => {
       select.onchange = () => {
         const key = select.dataset.tuneField as LookFieldKey;
-        const option = fieldOptions(key, this.cfg).find(({ id }) => String(id) === select.value);
+        const option = fieldOptions(key, this.cfg, this.ctx.briefingPhase).find(({ id }) => String(id) === select.value);
         if (!option) return;
         const before = this.currentLook();
         if (before.id !== 'custom') this.customBase = before.label;
-        this.setLook(resolveSceneLook(this.ctx.id, { ...this.cfg, [key]: option.id }));
+        this.setLook(resolveSceneLook(this.ctx.id, { ...this.cfg, [key]: option.id }, this.ctx.briefingPhase));
       };
     });
 
     this.panel.querySelectorAll<HTMLInputElement>('[data-tune-fine]').forEach((input) => {
       input.addEventListener('input', () => {
         const key = input.dataset.tuneFine as FineTuneFieldKey;
-        const next = resolveSceneLook(this.ctx.id, { ...this.cfg, [key]: Number(input.value) });
+        const next = resolveSceneLook(this.ctx.id, { ...this.cfg, [key]: Number(input.value) }, this.ctx.briefingPhase);
         const spec = visibleFineTuneControls(this.ctx.id, next).find((c) => c.key === key);
         const out = this.panel.querySelector<HTMLOutputElement>(`[data-tune-fine-out="${key}"]`);
         if (spec && out) out.textContent = formatFineTuneValue(spec, next[key]);

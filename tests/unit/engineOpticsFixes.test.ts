@@ -348,7 +348,7 @@ describe('Engine, Canvas, Audio & Minigame core fixes (#3, #4a, #4b, #5, #7, #9,
     expect(early.hasCompLabel).toBe(false);
     expect(mid.maxDy).toBeGreaterThan(early.maxDy * 2.5);
     expect(locked.maxDy).toBeGreaterThan(mid.maxDy);
-    expect(locked.hasCompLabel).toBe(true);
+    expect(locked.hasCompLabel).toBe(false);
     expect(rec.shadowBlurs.every((v) => v === 0)).toBe(true);
 
     // #4b: anim_shell renders orthographic wireframe sphere net (32 nodes + geodesic edges) and nearest-neighbor copy

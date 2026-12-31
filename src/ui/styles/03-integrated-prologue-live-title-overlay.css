@@ -32,7 +32,10 @@
 }
 
 .boot-screen[data-boot-visual='title'] {
-  background: radial-gradient(circle at 50% 48%, rgba(4, 7, 13, 0.36) 0%, rgba(3, 5, 9, 0.12) 56%, rgba(2, 4, 8, 0.44) 100%);
+  justify-content: flex-start;
+  padding-left: clamp(28px, 8.5vw, 132px);
+  padding-right: clamp(24px, 42vw, 560px);
+  background: linear-gradient(90deg, rgba(2, 4, 10, 0.58) 0%, rgba(2, 4, 10, 0.24) 44%, rgba(2, 4, 10, 0.04) 72%, rgba(2, 4, 10, 0.26) 100%);
   cursor: pointer;
 }
 
@@ -305,9 +308,9 @@
   z-index: 4;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  max-width: 720px;
+  align-items: flex-start;
+  text-align: left;
+  max-width: none;
   gap: 14px;
   animation: arriveGlideUp 2.1s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -321,25 +324,42 @@
   font-size: 10.5px;
   letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: rgba(218, 232, 244, 0.72);
+  color: rgba(235, 208, 166, 0.8);
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.96);
 }
 
 .boot-title {
   font-family: var(--font-serif);
   font-weight: 400;
-  font-size: clamp(34px, 5vw, 58px);
-  letter-spacing: 0.22em;
-  color: #f7f9fc;
-  text-shadow: 0 4px 32px rgba(0, 0, 0, 0.92), 0 0 42px rgba(126, 200, 232, 0.2);
+  font-size: clamp(26px, 4.1vw, 54px);
+  letter-spacing: 0.17em;
+  white-space: nowrap;
+  color: #f6daa6;
+  background: linear-gradient(180deg, #fff8e2 0%, #f7d99c 48%, #d9a15a 86%, #f6dfaf 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 26px rgba(0, 0, 0, 0.94)) drop-shadow(0 0 28px rgba(235, 176, 98, 0.3));
   margin: 4px 0 22px;
 }
 
 .title-actions {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 14px;
+}
+
+@media (max-width: 720px) {
+  .boot-screen[data-boot-visual='title'] {
+    padding-left: clamp(20px, 6vw, 48px);
+    padding-right: 40vw;
+  }
+
+  .boot-title {
+    font-size: clamp(26px, 6vw, 38px);
+    letter-spacing: 0.14em;
+  }
 }
 
 .title-primary-cta {

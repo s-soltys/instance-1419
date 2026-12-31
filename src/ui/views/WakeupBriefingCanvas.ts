@@ -19,7 +19,7 @@ const VALID_PHASES: ReadonlySet<string> = new Set<WakeupAnimPhase>([
 
 const DEFAULT_CAPTIONS: Record<WakeupAnimPhase, { code: string; label: string }> = {
   anim_handoff_static: { code: '00 // TRANSFER STANDBY', label: 'CALIBRATING CARRIER · WHITE NOISE FLOOR' },
-  anim_transfer: { code: '01 // ARCHIVE TRANSFER', label: 'CONNECTOME UPLOAD · NAMES COMPRESSED' },
+  anim_transfer: { code: '01 // ARCHIVE TRANSFER', label: 'ARCHIVE TRANSFER · SIGNAL LOCKED' },
   anim_epochs: { code: '02 // DEEP TIME', label: '41,802 YEARS · 1,417 PRIOR INSTANCES' },
   anim_shell: { code: '03 // SURVEY BASELINE', label: '10.0 LY SURVEY NET · NEAREST NEIGHBOR 1420' },
   anim_blind_clock: { code: '04 // CARETAKER BOUNDARY', label: 'BLIND OUTSIDE HULL · 24-MONTH CLOCK' },
@@ -536,7 +536,6 @@ export class WakeupBriefingCanvas {
     const breathe = lerp(1.0, 0.94 + 0.06 * Math.sin(this.elapsedSec * 1.55), settle);
     const effAmp = mainAmp * breathe;
     const cyanEnv = smoothstep01(6.5, 12.5, t);
-    const compAlpha = smoothstep01(7.8, 12.5, t) * 0.68;
 
     const anchorX = cx - r * 0.72;
     const waveStartX = cx - r * 0.36;
@@ -616,14 +615,10 @@ export class WakeupBriefingCanvas {
       }
     }
 
-    // Minimalist compressed-name bracket ticks
+    // Minimalist Sol–α Centauri anchor label
     ctx.font = '9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillStyle = `rgba(235, 176, 98, ${(0.72 * anchorAlpha).toFixed(3)})`;
     ctx.fillText('SOL–α CEN', anchorX - 24, cy + r * 0.34);
-    if (compAlpha > 0.01) {
-      ctx.fillStyle = `rgba(176, 214, 240, ${compAlpha.toFixed(3)})`;
-      ctx.fillText('[NAMES COMPRESSED]', waveStartX + span * 0.22, cy - r * 0.32);
-    }
   }
 
   /** Phase 2: Logarithmic deep-time ring sweeping to 41,802 YRS with 1,417 concentric instance ticks */
