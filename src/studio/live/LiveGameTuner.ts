@@ -56,7 +56,7 @@ import {
 import { findOverseerProposal, proposalsForPhase } from './overseerProposals';
 import { SIBLING_PROPOSALS } from './SiblingCommsProposalRenderer';
 
-const VIEWS = [['looks', 'Looks'], ['fine', 'Fine-tune'], ['batch', 'Batch']] as const;
+const VIEWS = [['looks', 'Looks'], ['fine', 'Fine-tune'], ['batch', 'Feedback']] as const;
 type View = typeof VIEWS[number][0];
 
 const ANOMALY_LABELS = new Map(anomalies.map((a) => [a.id, a.label]));
@@ -194,11 +194,64 @@ export class LiveGameTuner {
     return Object.values(this.picks).filter((pick) => !pick.logged).length;
   }
 
-  private updateBatchTabLabel(): void {
-    const btn = this.panel.querySelector<HTMLButtonElement>('[data-tune-view="batch"]');
-    if (!btn) return;
-    const n = this.unloggedCount();
-    btn.textContent = n > 0 ? `Batch (${n})` : 'Batch';
+  private totalSavedCount(): number {
+    return Object.keys(this.picks).length;
+  }
+
+  private feedbackTabLabel(): string {
+    const unlogged = this.unloggedCount();
+    const total = this.totalSavedCount();
+    if (unlogged > 0) return `Feedback (${unlogged})`;
+    if (total > 0) return `Feedback (${total})`;
+    return 'Feedback';
+  }
+
+  private pickButtonLabel(): string {
+    const existing = this.picks[this.ctx.key];
+    if (!existing) return '+ Add to Feedback';
+    return this.sameLook(this.pickedLook(), this.cfg) ? '✓ In Feedback' : 'Update Feedback';
+  }
+
+  private copyAllButtonLabel(): string {
+    const unlogged = this.unloggedCount();
+    const total = this.totalSavedCount();
+    return unlogged > 0 ? `Copy All (${unlogged})` : `Copy All (${total})`;
+  }
+
+  private syncFooterAndTabCounters(): void {
+    const tabBtn = this.panel.querySelector<HTMLButtonElement>('[data-tune-view="batch"]');
+    if (tabBtn) tabBtn.textContent = this.feedbackTabLabel();
+    const pickBtn = this.panel.querySelector<HTMLButtonElement>('[data-tune-pick]');
+    if (pickBtn) {
+      pickBtn.textContent = this.pickButtonLabel();
+      pickBtn.classList.toggle('is-primary', !this.picks[this.ctx.key]);
+    }
+    const copyAllBtn = this.panel.querySelector<HTMLButtonElement>('[data-tune-copy-all]');
+    const total = this.totalSavedCount();
+    const unlogged = this.unloggedCount();
+    if (copyAllBtn) {
+      copyAllBtn.hidden = total === 0;
+      copyAllBtn.textContent = this.copyAllButtonLabel();
+      copyAllBtn.classList.toggle('is-primary', unlogged > 0);
+    } else if (total > 0 && this.view !== 'batch') {
+      const row = this.panel.querySelector('.lt-foot-actions');
+      if (row) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = unlogged > 0 ? 'df-btn is-primary' : 'df-btn';
+        btn.dataset.tuneCopyAll = '';
+        btn.dataset.tuneFocus = 'copy-all';
+        btn.textContent = this.copyAllButtonLabel();
+        btn.addEventListener('click', () => void this.copyAllFeedback(true));
+        const copyArea = row.querySelector('[data-tune-copy-area]');
+        if (copyArea) {
+          copyArea.textContent = 'Copy 1';
+          row.insertBefore(btn, copyArea);
+        } else {
+          row.append(btn);
+        }
+      }
+    }
   }
 
   private clearAllConfirmReset(): void {
@@ -337,9 +390,15 @@ export class LiveGameTuner {
   private setLook(cfg: LiveTuneConfig, rerender = true): void {
     this.cfg = cfg;
     if (this.currentLook().id === 'custom') this.custom = cfg;
+    if (this.picks[this.ctx.key]) {
+      this.picks[this.ctx.key] = this.buildSavedPick();
+      this.batchSelected.add(this.ctx.key);
+      saveSceneLooks(this.picks);
+    }
     this.status = '';
     this.syncPreview();
     if (rerender) this.render();
+    else this.syncFooterAndTabCounters();
   }
 
   private buildSavedPick(noteOverride?: string): SavedScenePick {
@@ -368,7 +427,8 @@ export class LiveGameTuner {
     this.picks[this.ctx.key] = this.buildSavedPick();
     this.batchSelected.add(this.ctx.key);
     saveSceneLooks(this.picks);
-    this.status = `${look.label} saved to Batch.`;
+    const total = this.totalSavedCount();
+    this.status = `${look.label} added (${total} scene${total === 1 ? '' : 's'} gathered).`;
     this.render();
   }
 
@@ -535,6 +595,7 @@ export class LiveGameTuner {
     const typeScenes = scenesForType(areaId);
     const activeSceneId = activeScene?.id ?? typeScenes[0]?.id ?? '';
     const unlogged = this.unloggedCount();
+    const totalSaved = this.totalSavedCount();
     const walking = this.ctx.id === 'dream_hub' && this.cfg.dreamBiome !== 'original_2d';
     const activePersona = this.ctx.id === 'intake' ? 'phantom_upload_witness' : state.activeDreamPersonaId || 'phantom_spouse';
     const activePruned = state.prunedPersonas.includes(activePersona);
@@ -542,6 +603,10 @@ export class LiveGameTuner {
     const hasCurrentPick = Boolean(this.picks[this.ctx.key]);
     const batchItems = this.view === 'batch' ? this.buildBatchItems() : [];
     const skyTargets = areaId === 'sky' ? this.resolveSkyTargets(state.shift) : [];
+    const footStatusText = this.status
+      || (this.view !== 'batch' && totalSaved > 0
+        ? `${totalSaved} scene${totalSaved === 1 ? '' : 's'} gathered · open Feedback tab to review`
+        : '');
 
     this.panel.innerHTML = `
       <header class="lt-head">
@@ -570,7 +635,7 @@ export class LiveGameTuner {
       }) : ''}
       <nav class="lt-nav" aria-label="Scene tuning">
         ${views.map(([id, label]) => {
-          const text = id === 'batch' && unlogged > 0 ? `${label} (${unlogged})` : label;
+          const text = id === 'batch' ? this.feedbackTabLabel() : label;
           return `<button type="button" class="df-btn" data-tune-view="${id}"
             data-tune-focus="view-${id}" aria-pressed="${this.view === id}">${escapeTuneHtml(text)}</button>`;
         }).join('')}
@@ -584,12 +649,13 @@ export class LiveGameTuner {
       </div>
       ${this.view !== 'batch' ? renderSceneNoteBoxHtml(currentNote) : ''}
       <footer class="lt-foot">
-        ${this.view !== 'batch' ? '<button type="button" class="df-btn is-primary" data-tune-pick data-tune-focus="pick">Pick this look</button>' : ''}
-        <button type="button" class="df-btn" data-tune-copy-area data-tune-focus="copy-area">Copy This</button>
-        ${this.view !== 'batch' && hasCurrentPick
-          ? '<button type="button" class="df-btn is-danger" data-tune-clear-current data-tune-focus="clear-current">Clear</button>'
-          : ''}
-        <span class="lt-status" role="status">${escapeTuneHtml(this.status)}</span>
+        ${this.view !== 'batch' ? `<div class="lt-foot-actions">
+          <button type="button" class="df-btn ${hasCurrentPick ? '' : 'is-primary'}" data-tune-pick data-tune-focus="pick">${escapeTuneHtml(this.pickButtonLabel())}</button>
+          ${totalSaved > 0 ? `<button type="button" class="df-btn ${unlogged > 0 ? 'is-primary' : ''}" data-tune-copy-all data-tune-focus="copy-all">${escapeTuneHtml(this.copyAllButtonLabel())}</button>` : ''}
+          <button type="button" class="df-btn" data-tune-copy-area data-tune-focus="copy-area">${totalSaved > 0 ? 'Copy 1' : 'Copy This'}</button>
+          ${hasCurrentPick ? '<button type="button" class="df-btn is-danger" data-tune-clear-current data-tune-focus="clear-current">Clear</button>' : ''}
+        </div>` : ''}
+        ${footStatusText ? `<span class="lt-status ${this.status ? '' : 'is-hint'}" role="status">${escapeTuneHtml(footStatusText)}</span>` : ''}
       </footer>`;
 
     this.bindPanelEvents(areaId, activeSceneId, activePersona, activePruned);
@@ -610,6 +676,7 @@ export class LiveGameTuner {
       this.render();
     });
     this.panel.querySelector<HTMLButtonElement>('[data-tune-pick]')?.addEventListener('click', () => this.pickCurrentLook());
+    this.panel.querySelector<HTMLButtonElement>('[data-tune-copy-all]')?.addEventListener('click', () => void this.copyAllFeedback(true));
     this.panel.querySelector<HTMLButtonElement>('[data-tune-copy-area]')?.addEventListener('click', () => void this.copyAreaConfig());
     this.panel.querySelector<HTMLButtonElement>('[data-tune-clear-current]')?.addEventListener('click', () => this.clearCurrentFeedback());
     this.panel.querySelector<HTMLButtonElement>('[data-tune-replay]')?.addEventListener('click', () => {
@@ -635,9 +702,20 @@ export class LiveGameTuner {
       this.picks[this.ctx.key] = this.buildSavedPick(noteInput.value);
       this.batchSelected.add(this.ctx.key);
       saveSceneLooks(this.picks);
-      this.updateBatchTabLabel();
-      const statusEl = this.panel.querySelector('.lt-status');
-      if (statusEl) statusEl.textContent = 'Note saved';
+      this.syncFooterAndTabCounters();
+      const foot = this.panel.querySelector('.lt-foot');
+      let statusEl = this.panel.querySelector<HTMLElement>('.lt-status');
+      if (!statusEl && foot) {
+        statusEl = document.createElement('span');
+        statusEl.className = 'lt-status';
+        statusEl.setAttribute('role', 'status');
+        foot.append(statusEl);
+      }
+      if (statusEl) {
+        statusEl.classList.remove('is-hint');
+        const total = this.totalSavedCount();
+        statusEl.textContent = `Saved to Feedback (${total} scene${total === 1 ? '' : 's'})`;
+      }
     });
 
     this.panel.querySelector<HTMLSelectElement>('[data-tune-type]')?.addEventListener('change', (e) => {
@@ -811,8 +889,12 @@ export class LiveGameTuner {
     });
     this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-batch-copy]').forEach((btn) => {
       btn.onclick = () => {
-        const markLogged = btn.dataset.tuneBatchCopy === 'log';
-        void this.copySelectedBatch(markLogged);
+        const mode = btn.dataset.tuneBatchCopy;
+        if (mode === 'all-log') {
+          void this.copyAllFeedback(true, true);
+          return;
+        }
+        void this.copySelectedBatch(mode === 'log');
       };
     });
     this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-batch-clear]').forEach((btn) => {
@@ -913,12 +995,25 @@ export class LiveGameTuner {
     }
   }
 
+  private async copyAllFeedback(markLogged: boolean, forceAll = false): Promise<void> {
+    const allItems = this.buildBatchItems();
+    const unloggedKeys = allItems.filter((item) => !item.logged).map((item) => item.key);
+    const chosenKeys = forceAll || unloggedKeys.length === 0
+      ? allItems.map((item) => item.key)
+      : unloggedKeys;
+    if (!chosenKeys.length) return;
+    await this.copyKeys(chosenKeys, markLogged);
+  }
+
   private async copySelectedBatch(markLogged: boolean): Promise<void> {
     const chosenKeys = this.buildBatchItems()
       .map((item) => item.key)
       .filter((key) => this.batchSelected.has(key) && this.picks[key]);
     if (!chosenKeys.length) return;
+    await this.copyKeys(chosenKeys, markLogged);
+  }
 
+  private async copyKeys(chosenKeys: string[], markLogged: boolean): Promise<void> {
     const entries = chosenKeys.map((key) => {
       const areaId = this.picks[key]?.sceneTypeId ?? keyToAreaId(key);
       return { key, pick: this.picks[key], area: LIVE_AREAS.find((a) => a.id === areaId) };
@@ -931,9 +1026,10 @@ export class LiveGameTuner {
       }
       saveSceneLooks(this.picks);
     }
+    const label = `${chosenKeys.length} scene${chosenKeys.length === 1 ? '' : 's'}`;
     await this.copyText(
       markdown,
-      markLogged ? `Copied ${chosenKeys.length} & marked logged!` : `Copied ${chosenKeys.length}!`,
+      markLogged ? `Copied ${label} & marked logged!` : `Copied ${label}!`,
     );
   }
 

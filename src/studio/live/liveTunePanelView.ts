@@ -204,7 +204,7 @@ export function renderBatchViewHtml(
   confirmClearAll = false,
 ): string {
   if (!items.length) {
-    return '<p class="lt-feedback-look">No saved picks or comments yet. Pick a look or type a note on any scene, then select which ones to copy here.</p>';
+    return '<p class="lt-feedback-look">No feedback gathered yet. Browse any scenes, pick a look or type a comment, and click <strong>+ Add to Feedback</strong> — everything you gather appears here so you can copy it all together.</p>';
   }
   const selectedCount = items.filter((item) => selectedKeys.has(item.key)).length;
   const loggedCount = items.filter((item) => item.logged).length;
@@ -242,7 +242,10 @@ export function renderBatchViewHtml(
       }).join('')}
     </div>
     <div class="lt-batch-actions">
-      <button type="button" class="df-btn is-primary" data-tune-batch-copy="log" ${selectedCount === 0 ? 'disabled' : ''}>
+      <button type="button" class="df-btn is-primary" data-tune-batch-copy="all-log">
+        Copy All Feedback (${items.length})
+      </button>
+      <button type="button" class="df-btn" data-tune-batch-copy="log" ${selectedCount === 0 ? 'disabled' : ''}>
         Copy Selected (${selectedCount}) &amp; Mark Logged
       </button>
       <button type="button" class="df-btn" data-tune-batch-copy="keep" ${selectedCount === 0 ? 'disabled' : ''}>

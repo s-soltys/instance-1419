@@ -697,10 +697,21 @@
   border-top: 1px solid #293546;
 }
 
+.lt-foot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  width: 100%;
+}
+
 .lt-status {
   color: #9cddc6;
   font-size: 11px;
   width: 100%;
+}
+
+.lt-status.is-hint {
+  color: #8fa6bd;
 }
 
 /* ==================== DOCKING & RESPONSIVE PLACEMENT ==================== */

@@ -23,7 +23,7 @@ import {
   visibleFineTuneControls,
   visibleLookFields,
 } from '../../src/studio/live/liveGameLooks';
-import { formatAreaConfigMarkdown, formatBatchConfigMarkdown } from '../../src/studio/live/liveTunePanelView';
+import { formatAreaConfigMarkdown, formatBatchConfigMarkdown, renderBatchViewHtml } from '../../src/studio/live/liveTunePanelView';
 import { exportMinigameViewsMarkdown } from '../../src/studio/minigames/views/minigameViewCatalog';
 
 describe('Play & Tune scene boundaries', () => {
@@ -350,5 +350,41 @@ describe('Play & Tune scene boundaries', () => {
     expect(defaultPickedOnly).toContain('CON-02');
     expect(defaultPickedOnly).toContain('LNS-04');
     expect(defaultPickedOnly).not.toContain('*(unpicked)*');
+
+    const multiMd = formatBatchConfigMarkdown([
+      {
+        key: 'title',
+        area: LIVE_AREAS.find((a) => a.id === 'opening'),
+        pick: { sectionId: 'title', sceneLabel: 'Title Screen', lookLabel: 'Ornate Seal', titleStyle: 'engraved_seal', note: 'Keep centered.' },
+      },
+      {
+        key: 'minigame_wave_shaper',
+        area: LIVE_AREAS.find((a) => a.id === 'minigames'),
+        pick: { sectionId: 'minigame', specificSceneId: 'mg_wave_shaper', sceneLabel: 'CARINA RIFT NURSERY', lookLabel: 'H · Playable 3D Standing-Wave Ribbon', minigameView: 'hybrid', note: 'Looks crisp.' },
+      },
+      {
+        key: 'sibling_comms_intro_sibling_first_call',
+        area: LIVE_AREAS.find((a) => a.id === 'comms'),
+        pick: { sectionId: 'sibling_comms', sceneLabel: 'Sibling · First Call', lookLabel: 'Proposal A · Anchored Orbital Relay', siblingOverlay: 'sibling_ribbon_anchored', note: 'Like the rotation.' },
+      },
+    ]);
+    expect(multiMd).toContain('Title Screen');
+    expect(multiMd).toContain('CARINA RIFT NURSERY');
+    expect(multiMd).toContain('Sibling · First Call');
+    expect(multiMd).toContain('Keep centered.');
+    expect(multiMd).toContain('Looks crisp.');
+    expect(multiMd).toContain('Like the rotation.');
+
+    const batchHtml = renderBatchViewHtml(
+      [
+        { key: 'title', sceneLabel: 'Title Screen', lookLabel: 'Ornate Seal', note: 'Keep centered.', logged: false, canJump: true },
+        { key: 'minigame_wave_shaper', sceneLabel: 'CARINA RIFT NURSERY', lookLabel: 'H', note: 'Looks crisp.', logged: false, canJump: true },
+        { key: 'sibling_comms_intro_sibling_first_call', sceneLabel: 'Sibling · First Call', lookLabel: 'Proposal A', note: '', logged: true, canJump: true },
+      ],
+      new Set(['title']),
+    );
+    expect(batchHtml).toContain('Copy All Feedback (3)');
+    expect(batchHtml).toContain('data-tune-batch-copy="all-log"');
+    expect(batchHtml).toContain('Copy Selected (1) &amp; Mark Logged');
   });
 });
