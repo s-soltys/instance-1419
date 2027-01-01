@@ -63,7 +63,7 @@ function bootstrap(): void {
       ev.preventDefault();
       openTuner(true);
     });
-    if (params.get('tuner') === '1' || params.get('tune') === '1' || params.has('area') || params.has('scene')) {
+    if (params.get('dev') === '1' || params.get('tuner') === '1' || params.get('tune') === '1' || params.has('area') || params.has('scene')) {
       openTuner(true);
     }
   }

@@ -19,6 +19,7 @@ import {
   loadSceneLooks,
   primaryLookFields,
   resolveSceneLook,
+  sameFullLook,
   saveSceneLooks,
   visibleFineTuneControls,
   visibleLookFields,
@@ -86,8 +87,14 @@ describe('Play & Tune scene boundaries', () => {
     const cryo = resolveSceneLook('hibernation', { cryoSubject: 'gargantua_tidal', cryoOverlay: 'instrument_quantum_interferometer' });
     expect(cryo.cryoOverlay).toBe('none');
     const dream = resolveSceneLook('dream_hub', { dreamBiome: 'original_2d', dreamLens: 9 });
-    expect(visibleLookFields('dream_hub', dream)).toEqual(['dreamBiome']);
-    expect(dream.dreamLens).toBe(0);
+    expect(visibleLookFields('dream_hub', dream)).toEqual(['dreamBiome', 'dreamFilter', 'dreamAtmosphere', 'dreamLens']);
+    expect(dream.dreamLens).toBe(9);
+    expect(visibleFineTuneControls('dream_hub', dream).map((c) => c.key)).toEqual([
+      'dreamFilterIntensity', 'dreamSplitCompare', 'dreamAutoGlide', 'dreamSpeed',
+    ]);
+    const dreamMod = resolveSceneLook('dream_hub', { dreamBiome: 'original_2d', dreamLens: 9, dreamFilterIntensity: 45 });
+    expect(sameFullLook('dream_hub', dream, dreamMod)).toBe(false);
+    expect(sameFullLook('dream_hub', dream, { ...dream })).toBe(true);
   });
 
   it('gates minigame 0 / A / B / C / D proposals, layout shells, optical lenses, and Markdown export', () => {
@@ -166,20 +173,18 @@ describe('Play & Tune scene boundaries', () => {
     const wrongPhase = resolveSceneLook('overseer_briefing', { overseerProposal: 'epochs_matrix_breath' }, 'anim_shell');
     expect(wrongPhase.overseerProposal).toBe('original');
     expect(fieldOptions('overseerProposal', wrongPhase, 'anim_shell').map(({ id }) => id)).toEqual([
-      'original', 'shell_rim_constellation', 'shell_rim_steady_orbit',
+      'original',
     ]);
     expect(fieldOptions('overseerProposal', wrongPhase, 'anim_blind_clock').map(({ id }) => id)).toEqual([
       'original', 'boundary_baffle_wall', 'boundary_baffle_vault', 'boundary_baffle_hemisphere',
     ]);
     expect(fieldOptions('overseerProposal', wrongPhase, 'anim_aperture').map(({ id }) => id)).toEqual([
-      'original', 'aperture_electronic_sweep', 'aperture_sweep_magnifier', 'aperture_sweep_luminous',
+      'original',
     ]);
-    const shellSpin = resolveSceneLook('overseer_briefing', { overseerProposal: 'shell_rim_constellation' }, 'anim_shell');
     expect(hasReplayAction('overseer_briefing', wrongPhase, 'anim_aperture')).toBe(true);
     expect(hasReplayAction('overseer_briefing', wrongPhase, 'anim_epochs')).toBe(true);
     expect(hasReplayAction('overseer_briefing', epochsBreath, 'anim_epochs')).toBe(true);
-    expect(hasReplayAction('overseer_briefing', shellSpin, 'anim_shell')).toBe(true);
-    expect(hasReplayAction('overseer_briefing', wrongPhase, 'anim_shell')).toBe(false);
+    expect(hasReplayAction('overseer_briefing', wrongPhase, 'anim_shell')).toBe(true);
     expect(hasReplayAction('overseer_briefing', wrongPhase, 'anim_transfer')).toBe(false);
   });
 
@@ -249,8 +254,8 @@ describe('Play & Tune scene boundaries', () => {
       'titleHorizonScale', 'titleHorizonOffset', 'cosmicZeissTint', 'cosmicSpeed',
     ]);
 
-    const overseer = resolveSceneLook('overseer_briefing', { overseerProposal: 'shell_rim_constellation', cosmicOpacity: 500, cosmicSpeed: 0.05 }, 'anim_shell');
-    expect(overseer.overseerProposal).toBe('shell_rim_constellation');
+    const overseer = resolveSceneLook('overseer_briefing', { overseerProposal: 'boundary_baffle_wall', cosmicOpacity: 500, cosmicSpeed: 0.05 }, 'anim_blind_clock');
+    expect(overseer.overseerProposal).toBe('boundary_baffle_wall');
     expect(overseer.cosmicOpacity).toBe(100);
     expect(overseer.cosmicSpeed).toBe(0.2);
     expect(visibleFineTuneControls('overseer_briefing', overseer).map((c) => c.key)).toEqual(['cosmicOpacity', 'cosmicSpeed']);

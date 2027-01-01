@@ -353,3 +353,147 @@ export function drawEpochsMatrixSmooth(
   ctx.fillText(`${revealed.toLocaleString()} PRIOR COPIES · #1419`, cx, cy + 28);
   ctx.textAlign = 'left';
 }
+
+export interface ApertureOpticalState {
+  sweepR: number;
+  outerBlurPx: number;
+  outerDim: number;
+  featherPx: number;
+  innerBrightness: number;
+  innerGlow: number;
+  centerZoom: number;
+}
+
+/**
+ * Phase 5 (anim_aperture) applied effect: Feathered Iris + Luminous Lock
+ * with softer outer fade (Director note: "Make the outside a bit less faded out").
+ */
+export function computeLuminousApertureOptics(
+  p: number,
+  w: number,
+  h: number,
+  isTransition: boolean,
+): ApertureOpticalState {
+  const k = clamp01(p);
+  const minDim = Math.min(w, h);
+  const maxCoverR = Math.hypot(w, h) * 0.62;
+  const baseBlur = 9.5;
+  const baseDim = 0.2;
+  const feather = 56;
+  const innerBright = 1.22;
+  const glow = 0.1;
+  const zoom = 1.15;
+  const previewFrac = 0.34;
+
+  if (!isTransition) {
+    const breathe = Math.sin(k * TAU);
+    return {
+      sweepR: minDim * (previewFrac + breathe * 0.022),
+      outerBlurPx: baseBlur,
+      outerDim: baseDim,
+      featherPx: feather,
+      innerBrightness: innerBright,
+      innerGlow: glow,
+      centerZoom: zoom + breathe * 0.025,
+    };
+  }
+
+  const openEase = smootherstep(0.04, 0.94, k);
+  const fadeOut = 1 - smootherstep(0.68, 1.0, k);
+  return {
+    sweepR: minDim * 0.24 + (maxCoverR - minDim * 0.24) * Math.pow(openEase, 1.18),
+    outerBlurPx: baseBlur * (0.35 + 0.65 * fadeOut),
+    outerDim: baseDim * fadeOut,
+    featherPx: feather + 42 * openEase,
+    innerBrightness: 1 + (innerBright - 1) * fadeOut,
+    innerGlow: glow * fadeOut,
+    centerZoom: 1 + (zoom - 1) * (1 - easeOutCubic(k)),
+  };
+}
+
+/**
+ * Draws the Feathered Iris + Luminous Lock reticle ring over the unsealing starfield.
+ * Motion speed runs at 1.2× (lock arcs at 0.168 rad/s). Zero shadowBlur.
+ */
+export function drawFeatheredLuminousAperture(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  progress: number,
+  elapsedSec: number,
+  sweepR: number,
+): void {
+  const p = clamp01(progress);
+  const fade = 1 - smootherstep(0.76, 1.0, p);
+  if (fade <= 0.01) return;
+
+  const cx = w * 0.5;
+  const cy = h * 0.5;
+  const labelY = cy + Math.min(h * 0.43, sweepR + 30);
+
+  ctx.save();
+  ctx.globalAlpha = fade;
+
+  const rimGlow = ctx.createRadialGradient(cx, cy, Math.max(2, sweepR - 14), cx, cy, sweepR + 18);
+  rimGlow.addColorStop(0, 'rgba(164, 228, 255, 0)');
+  rimGlow.addColorStop(0.45, 'rgba(190, 236, 255, 0.26)');
+  rimGlow.addColorStop(1, 'rgba(164, 228, 255, 0)');
+  ctx.fillStyle = rimGlow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, sweepR + 18, 0, TAU);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(202, 240, 255, 0.85)';
+  ctx.lineWidth = 1.75;
+  ctx.beginPath();
+  ctx.arc(cx, cy, sweepR, 0, TAU);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(198, 238, 255, 0.28)';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(cx, cy, sweepR + 4, 0, TAU);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(244, 206, 144, 0.76)';
+  ctx.lineWidth = 1.45;
+  for (let q = 0; q < 6; q++) {
+    const a0 = q * (Math.PI / 3) + 0.14 + elapsedSec * 0.168;
+    ctx.beginPath();
+    ctx.arc(cx, cy, sweepR + 16, a0, a0 + 0.42);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = 'rgba(176, 228, 252, 0.34)';
+  ctx.setLineDash([2, 8]);
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(cx, cy, sweepR * 0.84, 0, TAU);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const arm = sweepR * 0.2;
+  const gap = 10;
+  ctx.strokeStyle = 'rgba(220, 242, 255, 0.36)';
+  ctx.lineWidth = 0.95;
+  ctx.beginPath();
+  ctx.moveTo(cx - arm, cy);
+  ctx.lineTo(cx - gap, cy);
+  ctx.moveTo(cx + gap, cy);
+  ctx.lineTo(cx + arm, cy);
+  ctx.moveTo(cx, cy - arm);
+  ctx.lineTo(cx, cy - gap);
+  ctx.moveTo(cx, cy + gap);
+  ctx.lineTo(cx, cy + arm);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255, 228, 174, 0.504)';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 2.0, 0, TAU);
+  ctx.fill();
+
+  ctx.textAlign = 'center';
+  ctx.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillStyle = 'rgba(206, 240, 255, 0.9)';
+  ctx.fillText(p > 0.74 ? 'VIEW CLEAR' : 'SIGNAL · TUNING', cx, labelY);
+  ctx.restore();
+}

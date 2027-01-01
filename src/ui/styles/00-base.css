@@ -43,7 +43,7 @@ body,
 
 /* Subtle photographic film grain across the entire viewport (hardware-tiled 128x128 zero-bias noise PNG) */
 .film-grain {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 60;
   pointer-events: none;

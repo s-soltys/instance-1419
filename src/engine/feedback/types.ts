@@ -107,6 +107,33 @@ export interface FeedbackContextSnapshot {
   recentTelemetryEvents: TelemetryEvent[];
 }
 
+export type DirectorReviewKind = 'decision' | 'note' | 'vault_park' | 'vault_assign';
+
+export interface DirectorReviewDiffItem {
+  label: string;
+  value: string;
+  code?: string;
+}
+
+export interface DirectorReviewMeta {
+  kind: DirectorReviewKind;
+  sceneId: string;
+  areaId: string;
+  areaTitle: string;
+  sceneLabel: string;
+  sectionKey: string;
+  lookLabel: string;
+  proposalId?: string;
+  settingsDiff: DirectorReviewDiffItem[];
+  warmthPct?: number;
+  pruneAlternatives?: boolean;
+  vaultItemId?: string;
+  vaultItemLabel?: string;
+  sourceSceneId?: string;
+  targetSceneId?: string;
+  configSnapshot?: Record<string, unknown>;
+}
+
 export interface FeedbackNoteRecord {
   id: string;
   sessionId: string;
@@ -120,6 +147,7 @@ export interface FeedbackNoteRecord {
   screenshotWidth: number;
   screenshotHeight: number;
   context: FeedbackContextSnapshot;
+  directorReview?: DirectorReviewMeta;
 }
 
 export interface FeedbackScreenshotResult {

@@ -112,9 +112,11 @@ export async function buildFeedbackArtifacts(
 
   ordered.forEach((n, idx) => {
     const num = idx + 1;
-    const catLabel = formatCategories(n.categories);
+    const dr = n.directorReview;
+    const catLabel = dr ? `${dr.kind.toUpperCase()}` : formatCategories(n.categories);
     const knotLabel = n.context.dialogue?.knot ? ` · \`${n.context.dialogue.knot}\`` : '';
-    mdLines.push(`- [ ] **#${num}** [${catLabel}] ${n.context.screenSummary}${knotLabel} — "${snippet(n.comment)}"`);
+    const titleLabel = dr ? `${dr.sceneLabel} — ${dr.vaultItemLabel ?? dr.lookLabel}` : `${n.context.screenSummary}${knotLabel}`;
+    mdLines.push(`- [ ] **#${num}** [${catLabel}] ${titleLabel} — "${snippet(n.comment)}"`);
   });
 
   mdLines.push('', '---', '');
@@ -131,6 +133,28 @@ export async function buildFeedbackArtifacts(
     mdLines.push(`> ${n.comment.replace(/\n/g, '\n> ')}`);
     mdLines.push('');
     mdLines.push(`- **Captured:** ${n.createdAtIso}`);
+
+    if (n.directorReview) {
+      const dr = n.directorReview;
+      mdLines.push(`- **Review Type:** \`${dr.kind}\``);
+      mdLines.push(`- **Scene:** \`${dr.sceneId}\` (${dr.sceneLabel})`);
+      mdLines.push(`- **Look:** ${dr.lookLabel}${dr.proposalId ? ` (\`${dr.proposalId}\`)` : ''}`);
+      for (const diff of dr.settingsDiff) {
+        mdLines.push(`- **${diff.label}:** ${diff.value}${diff.code ? ` (\`${diff.code}\`)` : ''}`);
+      }
+      if (dr.pruneAlternatives) {
+        mdLines.push(`- **Prune Alternatives:** yes`);
+      }
+      if (dr.vaultItemId) {
+        mdLines.push(`- **Vault Item:** \`${dr.vaultItemId}\` (${dr.vaultItemLabel ?? dr.vaultItemId})`);
+      }
+      if (dr.sourceSceneId) {
+        mdLines.push(`- **Unassign From:** \`${dr.sourceSceneId}\``);
+      }
+      if (dr.targetSceneId) {
+        mdLines.push(`- **Assign To:** \`${dr.targetSceneId}\``);
+      }
+    }
 
     if (shotRel) {
       mdLines.push(`- **Screenshot:** \`${shotRel}\` (${n.screenshotWidth}×${n.screenshotHeight})`);
@@ -236,6 +260,7 @@ export async function buildFeedbackArtifacts(
       screenshotWidth: n.screenshotWidth,
       screenshotHeight: n.screenshotHeight,
       context: n.context,
+      directorReview: n.directorReview ?? null,
     })),
   };
 

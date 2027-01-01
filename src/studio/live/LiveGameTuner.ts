@@ -1,17 +1,41 @@
 import '../shared/directorFeedback.css';
 import './liveGameTuner.css';
-import { anomalies, shiftsData } from '../../content';
+import './directorStudio.css';
+import { anomalies } from '../../content';
 import type { DreamCanvas } from '../../engine/DreamCanvas';
+import { FeedbackStore } from '../../engine/feedback/FeedbackStore';
+import {
+  blobToDataUrl,
+  buildAgentHandoffPrompt,
+  buildFeedbackArtifacts,
+  buildFeedbackZip,
+} from '../../engine/feedback/feedbackExporter';
+import type {
+  DirectorReviewDiffItem,
+  DirectorReviewKind,
+  FeedbackContextSnapshot,
+  FeedbackNoteRecord,
+  FeedbackScreenshotResult,
+} from '../../engine/feedback/types';
 import type { StateStore } from '../../engine/StateStore';
+import { platform } from '../../platform/PlatformAdapter';
 import type { AppShell } from '../../ui/shell/AppShell';
 import { findMinigameViewEntry } from '../minigames/views/minigameViewCatalog';
+import { buildDirectorAgentPrompt } from './directorPromptExporter';
+import { renderVisualVaultHtml } from './directorVaultView';
 import {
-  buildSceneUrl,
+  renderInspectorHtml,
+  renderReviewQueueHtml,
+  renderSceneTreeHtml,
+  renderTopBarHtml,
+  renderTransportHtml,
+  type StudioFrameMode,
+  type StudioLod,
+  type StudioRailTab,
+} from './directorWorkbenchViews';
+import {
   findSceneByContext,
   findSceneSpec,
-  keyMatchesScene,
-  keyToAreaId,
-  keyToSceneId,
   LIVE_AREAS,
   LiveAreaNavigator,
   parseSceneUrl,
@@ -32,56 +56,103 @@ import {
   pickSceneLook,
   primaryLookFields,
   resolveSceneLook,
-  saveSceneLooks,
+  sameFullLook,
   visibleFineTuneControls,
   visibleLookFields,
   type FineTuneFieldKey,
   type LiveTuneConfig,
   type LookFieldKey,
-  type SavedScenePick,
 } from './liveGameLooks';
 import { LiveGameRenderBridge } from './liveGameRenderBridge';
+import { escapeTuneHtml } from './liveTunePanelView';
+import { proposalsForPhase } from './overseerProposals';
 import {
-  escapeTuneHtml,
-  formatAreaConfigMarkdown,
-  formatBatchConfigMarkdown,
-  renderBatchViewHtml,
-  renderFineTuneControlsHtml,
-  renderSceneContextHtml,
-  renderSceneNavigatorHtml,
-  renderSceneNoteBoxHtml,
-  type BatchItemSummary,
-} from './liveTunePanelView';
-import { findOverseerProposal, proposalsForPhase } from './overseerProposals';
-import { SIBLING_PROPOSALS } from './SiblingCommsProposalRenderer';
-
-const VIEWS = [['looks', 'Looks'], ['fine', 'Fine-tune'], ['batch', 'Feedback']] as const;
-type View = typeof VIEWS[number][0];
+  findMatchingVaultItem,
+  findVaultItem,
+  VisualVaultStore,
+  type VaultFilter,
+  type VisualVaultItem,
+} from './visualVault';
 
 const ANOMALY_LABELS = new Map(anomalies.map((a) => [a.id, a.label]));
+const APP_VERSION = '0.4.0 (director-studio)';
+
+function makeId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `ds-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch { /* fallback */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
 export class LiveGameTuner {
   private readonly bridge: LiveGameRenderBridge;
   private readonly nav: LiveAreaNavigator | null;
-  private readonly trigger = document.createElement('button');
+  private readonly feedbackStore: FeedbackStore;
+  private readonly vaultStore = new VisualVaultStore();
+  private readonly getContextFn: () => Promise<FeedbackContextSnapshot>;
+  private readonly captureShotFn: () => Promise<FeedbackScreenshotResult | null>;
+  private readonly getTelemetryFn: () => Record<string, unknown>;
+  private readonly openF8Fn: (tab?: 'capture' | 'log') => void;
+
+  private readonly topbar = document.createElement('header');
+  private readonly rail = document.createElement('aside');
+  private readonly transport = document.createElement('div');
   private readonly panel = document.createElement('aside');
-  private readonly picks = loadSceneLooks();
-  private readonly batchSelected = new Set<string>();
+  private readonly trigger = document.createElement('button');
+
   private readonly timer: number;
+  private readonly unsubFeedback: () => void;
   private ctx: LiveSectionContext;
   private cfg: LiveTuneConfig;
-  private view: View = 'looks';
-  private open = true;
-  private status = '';
-  private custom: LiveTuneConfig | null = null;
-  private customBase: string | undefined;
-  private returnedFromAperture = false;
-  private dockSide: 'auto' | 'left' | 'right' = 'auto';
   private lastSceneId: string | null = null;
   private lastActiveMgRef: object | null = null;
-  private pendingUrlView: string | null = new URLSearchParams(window.location.search).get('view');
-  private confirmClearAll = false;
-  private clearAllTimer: number | null = null;
+
+  private lod: StudioLod;
+  private frameMode: StudioFrameMode = 'fit';
+  private railOpen = true;
+  private railTab: StudioRailTab = 'scenes';
+  private queueOpen = false;
+  private advancedOpen = false;
+  private previewIsolated = true;
+  private comparing = false;
+  private compareBackupCfg: LiveTuneConfig | null = null;
+
+  private sceneSearch = '';
+  private readonly expandedAreas = new Set<LiveAreaId>();
+  private readonly draftNotesByScene = new Map<string, string>();
+  private vaultFilter: VaultFilter = { mode: 'parked', category: 'all', query: '' };
+  private editingVaultNoteId: string | null = null;
+
+  private notesCache: FeedbackNoteRecord[] = [];
+  private editingQueueId: string | null = null;
+  private queueStatus = '';
+  private queueThumbUrls: Map<string, string> = new Map();
+  private workspaceAvailable = false;
+
+  private toast = '';
+  private lastUndoNoteId: string | null = null;
+  private toastTimer: number | null = null;
 
   constructor(
     private readonly root: HTMLElement,
@@ -90,263 +161,288 @@ export class LiveGameTuner {
     private readonly ui?: AppShell,
   ) {
     this.bridge = new LiveGameRenderBridge(
-      root,
-      dream,
-      ui?.parts.r.optics,
-      ui?.parts.minigameHost,
-      ui?.parts.wakeupCanvas,
+      root, dream, ui?.parts.r.optics, ui?.parts.minigameHost, ui?.parts.wakeupCanvas, ui?.parts.dreamWorld,
     );
     this.nav = ui ? new LiveAreaNavigator(ui) : null;
 
-    for (const [k, pick] of Object.entries(this.picks)) {
-      if (!pick.logged) this.batchSelected.add(k);
-    }
+    const fbSvc = ui?.getFeedbackServices();
+    this.feedbackStore = fbSvc?.store ?? new FeedbackStore();
+    this.getContextFn = fbSvc?.getContext ?? (async () => this.buildFallbackContext());
+    this.captureShotFn = fbSvc?.captureScreenshot ?? (async () => null);
+    this.getTelemetryFn = fbSvc?.getTelemetrySummary ?? (() => ({}));
+    this.openF8Fn = fbSvc?.openFeedbackOverlay ?? (() => {});
 
     const initial = parseSceneUrl(window.location.search);
     const initialSpec = initial && this.nav ? this.nav.jumpToScene(initial.sceneId) : undefined;
     if (initialSpec) this.lastSceneId = initialSpec.id;
 
     this.ctx = detectLiveSection(root, store.getState());
-    this.cfg = this.pickedLook();
-    this.applyPendingUrlView();
-    this.view = this.reviewViews()[0][0];
-    this.customBase = this.picks[this.ctx.key]?.basedOn;
-    this.trigger.type = 'button';
-    this.trigger.className = 'lt-pill';
-    this.trigger.setAttribute('aria-controls', 'live-tune-panel');
-    this.trigger.title = 'Open Scene Tuner (Shift+T)';
-    this.trigger.onclick = () => this.setOpen(true, true);
+    const activeScene = this.activeSceneSpec();
+    this.expandedAreas.add(activeScene?.typeId ?? sectionToAreaId(this.ctx.id));
+    this.cfg = resolveSceneLook(this.ctx.id, {}, this.ctx.briefingPhase);
 
+    this.lod = window.innerWidth >= 1024 ? 'director' : 'cinema';
+    this.store.setPersistenceSuppressed(this.previewIsolated);
+
+    this.topbar.className = 'ds-topbar';
+    this.topbar.setAttribute('aria-label', 'Director Studio toolbar');
+    this.rail.className = 'ds-rail';
+    this.rail.setAttribute('aria-label', 'Scene browser and Visual Vault');
+    this.transport.className = 'ds-transport';
     this.panel.id = 'live-tune-panel';
     this.panel.className = 'lt-panel';
     this.panel.setAttribute('aria-labelledby', 'live-tune-scene');
-    this.panel.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' || this.isShortcut(event)) {
-        event.preventDefault();
-        this.setOpen(false, true);
-      }
-      event.stopPropagation();
-    });
-    this.trigger.addEventListener('keydown', (event) => {
-      if (!this.isShortcut(event)) event.stopPropagation();
-    });
-    document.body.append(this.trigger, this.panel);
-    window.addEventListener('keydown', this.handleShortcut);
-    this.timer = window.setInterval(() => this.followScene(), 160);
+
+    this.trigger.type = 'button';
+    this.trigger.className = 'lt-pill';
+    this.trigger.setAttribute('aria-controls', 'live-tune-panel');
+    this.trigger.title = 'Open Director Studio (Shift+T)';
+    this.trigger.textContent = 'Director Studio [Shift+T]';
+    this.trigger.onclick = () => this.setLod('director');
+
+    document.body.prepend(this.topbar, this.rail, this.transport);
+    document.body.append(this.panel, this.trigger);
+
+    this.bindGlobalEvents();
+    this.unsubFeedback = this.feedbackStore.subscribe(() => { void this.refreshNotesCache(); });
+    void this.migrateLegacyPicks();
+    void this.refreshNotesCache();
+    void this.probeWorkspaceEndpoint();
+
+    this.timer = window.setInterval(() => this.followScene(), 180);
+    this.applyBodyClasses();
     this.syncPreview();
     if (initialSpec?.transitionId) this.bridge.playTransition(initialSpec.transitionId);
     this.render();
+    this.requestViewportResize();
   }
 
-  private isShortcut(event: KeyboardEvent): boolean {
-    return event.shiftKey && event.key.toLowerCase() === 't' && !event.repeat;
+  private buildFallbackContext(): FeedbackContextSnapshot {
+    const s = this.store.getState();
+    return {
+      capturedAtIso: new Date().toISOString(),
+      url: window.location.href,
+      viewport: { width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio || 1 },
+      screenSummary: this.ctx.label,
+      gameState: { ...s },
+      activeSurfaces: {},
+      dialogue: null,
+      optics: null,
+      minigame: null,
+      audio: { activeMusicCueLabel: '', muted: false, voiceEnabled: true, dialoguePacing: 'normal' },
+      perf: null,
+      recentConsole: [],
+      recentTelemetryEvents: [],
+    };
   }
 
-  private readonly handleShortcut = (event: KeyboardEvent): void => {
-    if (!this.isShortcut(event) || (event.target instanceof HTMLElement &&
-        event.target.closest('input, textarea, select, [contenteditable="true"]'))) return;
-    event.preventDefault();
-    this.setOpen(!this.open, true);
+  private bindGlobalEvents(): void {
+    window.addEventListener('keydown', this.handleShortcut);
+    window.addEventListener('i1419:qa-drawer-state', this.handleQaState);
+    this.panel.addEventListener('keydown', (ev) => {
+      const target = ev.target instanceof HTMLElement ? ev.target : null;
+      const inInput = Boolean(target?.closest('input, textarea, select, [contenteditable="true"]'));
+      if (inInput && (ev.metaKey || ev.ctrlKey) && ev.key === 'Enter' && target?.matches('[data-tune-scene-note]')) {
+        ev.preventDefault();
+        void this.recordDecision();
+        return;
+      }
+      if (ev.key === 'Escape') {
+        if (inInput && target) { target.blur(); return; }
+        ev.preventDefault();
+        this.setLod('cinema');
+        return;
+      }
+      if (!inInput && this.isShortcut(ev)) {
+        ev.preventDefault();
+        this.setLod(this.lod === 'cinema' ? 'director' : 'cinema');
+      }
+    });
+  }
+
+  private isShortcut(ev: KeyboardEvent): boolean {
+    return ev.shiftKey && ev.key.toLowerCase() === 't' && !ev.repeat;
+  }
+
+  private readonly handleShortcut = (ev: KeyboardEvent): void => {
+    const target = ev.target instanceof HTMLElement ? ev.target : null;
+    if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (this.isShortcut(ev)) {
+      ev.preventDefault();
+      this.setLod(this.lod === 'cinema' ? 'director' : 'cinema');
+    }
   };
 
-  private autoDockSide(): 'left' | 'right' {
-    const isDesktop = window.innerWidth >= 1050 && window.innerHeight >= 580;
-    if (isDesktop && (this.ctx.id === 'intake' || this.ctx.id === 'dream_dialogue' || this.ctx.id === 'overseer_briefing')) {
-      return 'right';
+  private readonly handleQaState = (ev: Event): void => {
+    const open = Boolean((ev as CustomEvent<{ open?: boolean }>).detail?.open);
+    if (open && this.lod === 'director') {
+      this.lod = 'qa';
+      this.applyBodyClasses();
+      this.renderTopBar();
+      this.requestViewportResize();
+    } else if (!open && this.lod === 'qa') {
+      this.lod = 'director';
+      this.applyBodyClasses();
+      this.renderTopBar();
+      this.requestViewportResize();
     }
-    return 'left';
+  };
+
+  private applyBodyClasses(): void {
+    const active = this.lod !== 'cinema';
+    document.body.classList.toggle('ds-studio-active', active);
+    document.body.classList.toggle('ds-lod-director', this.lod === 'director');
+    document.body.classList.toggle('ds-lod-qa', this.lod === 'qa');
+    document.body.classList.toggle('ds-rail-collapsed', !this.railOpen);
+    document.body.classList.toggle('ds-queue-open', this.queueOpen);
+    document.body.dataset.dsFrame = this.frameMode;
+    this.panel.hidden = !active;
+    this.trigger.hidden = active;
   }
 
-  private effectiveDockSide(): 'left' | 'right' {
-    return this.dockSide === 'auto' ? this.autoDockSide() : this.dockSide;
+  private requestViewportResize(): void {
+    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
   }
 
-  private pickedLook(): LiveTuneConfig {
-    return resolveSceneLook(this.ctx.id, this.picks[this.ctx.key] ?? this.picks[this.ctx.id], this.ctx.briefingPhase);
-  }
-
-  private pickedAreas(): Set<LiveAreaId> {
-    const keys = Object.keys(this.picks);
-    const result = new Set<LiveAreaId>();
-    for (const k of keys) {
-      const areaId = this.picks[k]?.sceneTypeId ?? keyToAreaId(k);
-      if (areaId) result.add(areaId);
+  setLod(next: StudioLod): void {
+    if (this.lod === next) return;
+    this.lod = next;
+    this.applyBodyClasses();
+    if (next === 'qa') {
+      window.dispatchEvent(new CustomEvent('i1419:qa-drawer', { detail: { open: true } }));
+    } else {
+      window.dispatchEvent(new CustomEvent('i1419:qa-drawer', { detail: { open: false } }));
     }
-    return result;
+    this.render();
+    this.requestViewportResize();
   }
 
-  private pickedScenes(typeId: LiveAreaId): Set<string> {
-    const result = new Set<string>();
-    const scenes = scenesForType(typeId);
-    for (const [k, pick] of Object.entries(this.picks)) {
-      if (pick.specificSceneId && scenes.some((s) => s.id === pick.specificSceneId)) {
-        result.add(pick.specificSceneId);
-        continue;
+  toggle(forceOpen?: boolean): void {
+    if (forceOpen === true) this.setLod(this.lod === 'cinema' ? 'director' : this.lod);
+    else if (forceOpen === false) this.setLod('cinema');
+    else this.setLod(this.lod === 'cinema' ? 'director' : 'cinema');
+  }
+
+  private async migrateLegacyPicks(): Promise<void> {
+    const legacy = loadSceneLooks();
+    const keys = Object.keys(legacy);
+    if (!keys.length) return;
+    const existing = await this.feedbackStore.listNotes();
+    const alreadyHasIds = new Set(existing.map((n) => n.directorReview?.sceneId).filter(Boolean));
+    for (const key of keys) {
+      const pick = legacy[key];
+      const sceneId = pick.specificSceneId ?? key;
+      if (alreadyHasIds.has(sceneId)) continue;
+      const areaId = pick.sceneTypeId ?? 'opening';
+      const area = LIVE_AREAS.find((a) => a.id === areaId);
+      const nowIso = pick.updatedAt ?? new Date().toISOString();
+      await this.feedbackStore.saveNote({
+        id: makeId(),
+        sessionId: this.feedbackStore.getSessionId(),
+        createdAtIso: nowIso,
+        updatedAtIso: nowIso,
+        comment: pick.note ?? '',
+        categories: ['visual'],
+        pin: null,
+        screenshotBlob: null,
+        screenshotMime: null,
+        screenshotWidth: 0,
+        screenshotHeight: 0,
+        context: await this.getContextFn(),
+        directorReview: {
+          kind: 'decision',
+          sceneId,
+          areaId,
+          areaTitle: area?.title ?? areaId,
+          sceneLabel: pick.sceneLabel ?? sceneId,
+          sectionKey: key,
+          lookLabel: pick.lookLabel ?? 'Saved Pick',
+          settingsDiff: [],
+          warmthPct: pick.warmthPct,
+          configSnapshot: { ...pick },
+        },
+      });
+    }
+    clearAllSceneLooks();
+  }
+
+  private async refreshNotesCache(): Promise<void> {
+    this.notesCache = await this.feedbackStore.listNotes();
+    this.renderTopBar();
+    this.renderRail();
+    if (this.queueOpen) this.renderQueue();
+    else this.renderInspector();
+  }
+
+  private async probeWorkspaceEndpoint(): Promise<void> {
+    try {
+      const res = await fetch('/__dev/feedback/status', { method: 'GET' });
+      if (res.ok) {
+        const data = (await res.json()) as { ok?: boolean };
+        this.workspaceAvailable = Boolean(data?.ok);
       }
-      const match = scenes.find((s) => keyMatchesScene(k, s));
-      if (match) result.add(match.id);
+    } catch {
+      this.workspaceAvailable = false;
     }
-    return result;
+    if (this.queueOpen) this.renderQueue();
   }
 
-  private unloggedCount(): number {
-    return Object.values(this.picks).filter((pick) => !pick.logged).length;
+  private activeSceneSpec() {
+    return findSceneByContext(this.ctx, this.store.getState().shift, this.lastSceneId);
   }
 
-  private totalSavedCount(): number {
-    return Object.keys(this.picks).length;
+  private activeSceneId(): string {
+    return this.activeSceneSpec()?.id ?? this.ctx.key;
   }
 
-  private feedbackTabLabel(): string {
-    const unlogged = this.unloggedCount();
-    const total = this.totalSavedCount();
-    if (unlogged > 0) return `Feedback (${unlogged})`;
-    if (total > 0) return `Feedback (${total})`;
-    return 'Feedback';
-  }
-
-  private pickButtonLabel(): string {
-    const existing = this.picks[this.ctx.key];
-    if (!existing) return '+ Add to Feedback';
-    return this.sameLook(this.pickedLook(), this.cfg) ? '✓ In Feedback' : 'Update Feedback';
-  }
-
-  private copyAllButtonLabel(): string {
-    const unlogged = this.unloggedCount();
-    const total = this.totalSavedCount();
-    return unlogged > 0 ? `Copy All (${unlogged})` : `Copy All (${total})`;
-  }
-
-  private syncFooterAndTabCounters(): void {
-    const tabBtn = this.panel.querySelector<HTMLButtonElement>('[data-tune-view="batch"]');
-    if (tabBtn) tabBtn.textContent = this.feedbackTabLabel();
-    const pickBtn = this.panel.querySelector<HTMLButtonElement>('[data-tune-pick]');
-    if (pickBtn) {
-      pickBtn.textContent = this.pickButtonLabel();
-      pickBtn.classList.toggle('is-primary', !this.picks[this.ctx.key]);
+  private recordedDecisionFor(sceneId: string): FeedbackNoteRecord | undefined {
+    for (let i = this.notesCache.length - 1; i >= 0; i--) {
+      const n = this.notesCache[i];
+      if (n.directorReview?.kind === 'decision' && n.directorReview.sceneId === sceneId) return n;
     }
-    const copyAllBtn = this.panel.querySelector<HTMLButtonElement>('[data-tune-copy-all]');
-    const total = this.totalSavedCount();
-    const unlogged = this.unloggedCount();
-    if (copyAllBtn) {
-      copyAllBtn.hidden = total === 0;
-      copyAllBtn.textContent = this.copyAllButtonLabel();
-      copyAllBtn.classList.toggle('is-primary', unlogged > 0);
-    } else if (total > 0 && this.view !== 'batch') {
-      const row = this.panel.querySelector('.lt-foot-actions');
-      if (row) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = unlogged > 0 ? 'df-btn is-primary' : 'df-btn';
-        btn.dataset.tuneCopyAll = '';
-        btn.dataset.tuneFocus = 'copy-all';
-        btn.textContent = this.copyAllButtonLabel();
-        btn.addEventListener('click', () => void this.copyAllFeedback(true));
-        const copyArea = row.querySelector('[data-tune-copy-area]');
-        if (copyArea) {
-          copyArea.textContent = 'Copy 1';
-          row.insertBefore(btn, copyArea);
-        } else {
-          row.append(btn);
-        }
-      }
-    }
+    return undefined;
   }
 
-  private clearAllConfirmReset(): void {
-    this.confirmClearAll = false;
-    if (this.clearAllTimer !== null) {
-      window.clearTimeout(this.clearAllTimer);
-      this.clearAllTimer = null;
+  private recordedSceneIds(): Set<string> {
+    const out = new Set<string>();
+    for (const n of this.notesCache) {
+      if (n.directorReview?.kind === 'decision') out.add(n.directorReview.sceneId);
     }
+    return out;
   }
 
-  private applyPendingUrlView(): void {
-    const viewParam = this.pendingUrlView;
-    if (!viewParam) return;
-    if (this.ctx.id === 'minigame') {
-      if (viewParam === 'hybrid') {
-        const entry = findMinigameViewEntry(this.ctx.activeMinigameId ?? 'wave_shaper');
-        if (entry.hybrid) {
-          this.cfg = resolveSceneLook('minigame', {
-            minigameView: 'hybrid',
-            minigameShell: entry.hybrid.recommendedShell ?? 'fullbleed',
-          });
-        }
-      }
-      this.pendingUrlView = null;
-    } else if (this.ctx.id === 'sibling_comms') {
-      if (SIBLING_PROPOSALS.some((p) => p.id === viewParam)) {
-        this.cfg = resolveSceneLook('sibling_comms', {
-          siblingOverlay: viewParam as LiveTuneConfig['siblingOverlay'],
-        });
-      }
-      this.pendingUrlView = null;
-    }
+  private recordedCfgFor(sceneId: string): LiveTuneConfig | null {
+    const rec = this.recordedDecisionFor(sceneId);
+    const snap = rec?.directorReview?.configSnapshot as Partial<LiveTuneConfig> | undefined;
+    if (!snap) return null;
+    return resolveSceneLook(this.ctx.id, snap, this.ctx.briefingPhase);
   }
 
   private followScene(): void {
     const next = detectLiveSection(this.root, this.store.getState());
-    const changed = next.key !== this.ctx.key || next.label !== this.ctx.label;
-    const warmthChanged = next.warmthPct !== this.ctx.warmthPct;
-    const mgRef = this.ui?.parts.minigameHost.getActiveMinigame() ?? null;
-    const mgChanged = mgRef !== this.lastActiveMgRef;
-    this.lastActiveMgRef = mgRef;
+    const activeMgRef = this.ui?.parts.minigameHost.getActiveMinigame() ?? null;
+    const mgChanged = activeMgRef !== this.lastActiveMgRef;
+    this.lastActiveMgRef = activeMgRef;
+    if (next.key === this.ctx.key && next.briefingPhase === this.ctx.briefingPhase && next.warmthPct === this.ctx.warmthPct) {
+      if (mgChanged && next.id === 'minigame') this.syncPreview();
+      return;
+    }
+    const keyChanged = next.key !== this.ctx.key || next.briefingPhase !== this.ctx.briefingPhase;
     this.ctx = next;
-    if (changed) {
-      this.cfg = this.pickedLook();
-      this.applyPendingUrlView();
-      this.view = this.reviewViews()[0][0];
-      this.custom = null;
-      this.customBase = this.picks[next.key]?.basedOn;
-      this.status = '';
-      this.clearAllConfirmReset();
-      this.render();
-    }
-    if (changed || warmthChanged || mgChanged || (this.ctx.id === 'minigame' && this.cfg.minigameView === 'hybrid' && this.cfg.minigameShell !== 'fullbleed')) {
+    if (keyChanged) {
+      this.comparing = false;
+      this.compareBackupCfg = null;
+      const spec = this.activeSceneSpec();
+      if (spec) this.expandedAreas.add(spec.typeId);
+      const recCfg = this.recordedCfgFor(this.activeSceneId());
+      this.cfg = recCfg ?? resolveSceneLook(next.id, {}, next.briefingPhase);
       this.syncPreview();
+      this.render();
+    } else {
+      this.syncPreview();
+      const out = this.panel.querySelector<HTMLOutputElement>('[data-tune-warmth-out]');
+      if (out) out.textContent = `${next.warmthPct}%`;
     }
-  }
-
-  private jumpToScene(sceneId: string): void {
-    if (!this.nav) return;
-    const jumped = this.nav.jumpToScene(sceneId);
-    if (!jumped) return;
-    this.lastSceneId = jumped.id;
-    window.history.replaceState(null, '', buildSceneUrl(jumped.typeId, jumped.id));
-    this.open = true;
-    this.clearAllConfirmReset();
-    this.followScene();
-    if (jumped.transitionId) this.bridge.playTransition(jumped.transitionId);
-    this.render();
-  }
-
-  private jumpToArea(areaId: LiveAreaId): void {
-    const first = scenesForType(areaId)[0];
-    if (first) this.jumpToScene(first.id);
-  }
-
-  toggle(forceOpen?: boolean): void {
-    this.setOpen(forceOpen !== undefined ? forceOpen : !this.open, true);
-  }
-
-  private setOpen(open: boolean, moveFocus: boolean): void {
-    this.followScene();
-    this.open = open;
-    this.syncPreview();
-    this.render();
-    if (moveFocus) {
-      if (open) this.panel.querySelector<HTMLElement>('[data-tune-view]')?.focus();
-      else this.trigger.focus();
-    }
-  }
-
-  private syncPreview(): void {
-    this.bridge.sync(this.ctx, this.cfg);
-  }
-
-  private sameLook(a: LiveTuneConfig, b: LiveTuneConfig): boolean {
-    return LIVE_SCENE_LOOKS[this.ctx.id].fields.every((key) => a[key] === b[key]);
   }
 
   private curatedLooks() {
@@ -355,18 +451,21 @@ export class LiveGameTuner {
         id: String(index),
         label: p.label,
         cfg: resolveSceneLook(this.ctx.id, { overseerProposal: p.id }, this.ctx.briefingPhase),
+        vaultId: undefined as string | undefined,
       }));
     }
     if (this.ctx.id === 'minigame') {
-      const entry = findMinigameViewEntry(this.ctx.activeMinigameId ?? 'wave_shaper');
+      const mgId = this.ctx.activeMinigameId ?? 'wave_shaper';
+      const entry = findMinigameViewEntry(mgId);
       const items = entry.choices.map((c) => {
         const vals: Partial<LiveTuneConfig> = { minigameView: c.key };
         if (c.key === '0') vals.minigameShell = 'fullbleed';
         else if (c.key === 'a') vals.minigameShell = c.recommendedShell ?? 'telemetry_arc';
         return {
           id: c.key,
-          label: c.key === '0' ? '0 · Original Live Reticle' : `${c.badge} · ${c.name}`,
+          label: c.key === '0' ? '0 · Current Build (Live Reticle)' : `${c.badge} · ${c.name}`,
           cfg: resolveSceneLook(this.ctx.id, vals, this.ctx.briefingPhase),
+          vaultId: c.key === '0' ? undefined : `mg_concept:${mgId}:${c.key}`,
         };
       });
       if (entry.hybrid) {
@@ -377,654 +476,664 @@ export class LiveGameTuner {
             minigameView: 'hybrid',
             minigameShell: entry.hybrid.recommendedShell ?? 'fullbleed',
           }, this.ctx.briefingPhase),
+          vaultId: `mg_concept:${mgId}:hybrid`,
         });
       }
       return items;
     }
-    return [{ label: '0 · Original', values: {} }, ...LIVE_SCENE_LOOKS[this.ctx.id].looks]
-      .map(({ label, values }, index) => ({ id: String(index), label, cfg: resolveSceneLook(this.ctx.id, values, this.ctx.briefingPhase) }));
+    return [{ label: '0 · Current Build', values: {} }, ...LIVE_SCENE_LOOKS[this.ctx.id].looks]
+      .map(({ label, values }, index) => ({
+        id: String(index),
+        label,
+        cfg: resolveSceneLook(this.ctx.id, values, this.ctx.briefingPhase),
+        vaultId: undefined as string | undefined,
+      }));
   }
 
   private currentLook() {
-    return this.curatedLooks().find(({ cfg }) => this.sameLook(cfg, this.cfg))
-      ?? { id: 'custom', label: 'Custom', cfg: this.cfg };
-  }
-
-  private setLook(cfg: LiveTuneConfig, rerender = true): void {
-    this.cfg = cfg;
-    if (this.currentLook().id === 'custom') this.custom = cfg;
-    if (this.picks[this.ctx.key]) {
-      this.picks[this.ctx.key] = this.buildSavedPick();
-      this.batchSelected.add(this.ctx.key);
-      saveSceneLooks(this.picks);
-    }
-    this.status = '';
-    this.syncPreview();
-    if (rerender) this.render();
-    else this.syncFooterAndTabCounters();
-  }
-
-  private buildSavedPick(noteOverride?: string): SavedScenePick {
-    const look = this.currentLook();
-    const existing = this.picks[this.ctx.key];
-    const basedOn = look.id === 'custom' ? this.customBase ?? existing?.basedOn : undefined;
-    const note = noteOverride !== undefined ? noteOverride : (existing?.note ?? '');
-    const activeScene = findSceneByContext(this.ctx, this.store.getState().shift, this.lastSceneId);
-    return {
-      ...pickSceneLook(this.ctx.id, this.cfg),
-      basedOn,
-      lookLabel: look.label,
-      sceneLabel: this.ctx.label,
-      sectionId: this.ctx.id,
-      sceneTypeId: activeScene?.typeId ?? sectionToAreaId(this.ctx.id),
-      specificSceneId: activeScene?.id,
-      warmthPct: this.ctx.warmthPct,
-      note,
-      logged: false,
-      updatedAt: new Date().toISOString(),
-    };
-  }
-
-  private pickCurrentLook(): void {
-    const look = this.currentLook();
-    this.picks[this.ctx.key] = this.buildSavedPick();
-    this.batchSelected.add(this.ctx.key);
-    saveSceneLooks(this.picks);
-    const total = this.totalSavedCount();
-    this.status = `${look.label} added (${total} scene${total === 1 ? '' : 's'} gathered).`;
-    this.render();
-  }
-
-  private clearCurrentFeedback(): void {
-    if (!this.picks[this.ctx.key]) return;
-    delete this.picks[this.ctx.key];
-    this.batchSelected.delete(this.ctx.key);
-    saveSceneLooks(this.picks);
-    this.custom = null;
-    this.customBase = undefined;
-    this.cfg = resolveSceneLook(this.ctx.id, {}, this.ctx.briefingPhase);
-    this.status = 'Cleared this scene.';
-    this.syncPreview();
-    this.render();
-  }
-
-  private renderLooks(): string {
-    const selected = this.currentLook().id;
     const looks = this.curatedLooks();
-    const custom = this.custom ?? (selected === 'custom' ? this.cfg : null);
-    if (custom) looks.push({ id: 'custom', label: 'Custom', cfg: custom });
-    return `<div class="lt-looks" role="group" aria-label="Preview a look">
-      ${looks.map(({ id, label, cfg }) => `<button type="button" class="lt-look"
-        data-tune-look="${id}" data-tune-focus="look-${id}" aria-pressed="${selected === id}">
-        ${escapeTuneHtml(label)}${this.picks[this.ctx.key] && this.sameLook(cfg, this.pickedLook()) ? '<small>Saved</small>' : ''}
-      </button>`).join('')}
-    </div>`;
+    return looks.find(({ cfg }) => sameFullLook(this.ctx.id, cfg, this.cfg))
+      ?? { id: 'custom', label: 'Custom', cfg: this.cfg, vaultId: undefined };
   }
 
-  private renderField(key: LookFieldKey): string {
-    const singleField = LIVE_SCENE_LOOKS[this.ctx.id].fields.length === 1;
-    const original = createOriginalTuneConfig()[key];
-    const options = fieldOptions(key, this.cfg, this.ctx.briefingPhase, this.ctx.activeMinigameId);
-    return `<label class="lt-field"><span>${escapeTuneHtml(LOOK_FIELDS[key].label)}</span>
-      <select class="lt-select" data-tune-field="${key}" data-tune-focus="field-${key}">
-        ${options.map(({ id, label }) => `<option value="${id}" ${this.cfg[key] === id ? 'selected' : ''}>
-          ${escapeTuneHtml(singleField && id === original && key !== 'titleStyle' && key !== 'overseerProposal' ? '0 · Original' : label)}
-        </option>`).join('')}
-      </select>
-    </label>`;
+  private syncPreview(): void {
+    const effective = this.comparing
+      ? resolveSceneLook(this.ctx.id, {}, this.ctx.briefingPhase)
+      : this.cfg;
+    this.bridge.sync(this.ctx, effective);
   }
 
-  private fineFields(): LookFieldKey[] {
-    const primary = primaryLookFields(this.ctx.id);
-    return visibleLookFields(this.ctx.id, this.cfg).filter((key) => !primary.includes(key));
-  }
-
-  private reviewViews(): ReadonlyArray<typeof VIEWS[number]> {
-    if (this.ctx.id === 'opening' || !LIVE_SCENE_LOOKS[this.ctx.id].fields.length) return [VIEWS[0], VIEWS[2]];
-    const hasFine = this.fineFields().length > 0 || visibleFineTuneControls(this.ctx.id, this.cfg).length > 0;
-    if (!hasFine) return [VIEWS[0], VIEWS[2]];
-    return VIEWS;
-  }
-
-  private renderLookControls(): string {
-    if (this.ctx.id === 'opening') {
-      return '<p class="lt-feedback-look">Locked to <strong>0 · Original</strong> (approved). Add a note below only if you want to reopen it.</p>';
+  private computeSettingsDiff(cfg: LiveTuneConfig): DirectorReviewDiffItem[] {
+    const base = createOriginalTuneConfig();
+    const diff: DirectorReviewDiffItem[] = [];
+    for (const key of visibleLookFields(this.ctx.id, cfg)) {
+      if (cfg[key] !== base[key]) {
+        const opt = fieldOptions(key, cfg, this.ctx.briefingPhase, this.ctx.activeMinigameId)
+          .find((o) => o.id === cfg[key]);
+        diff.push({ label: LOOK_FIELDS[key].label, value: opt?.label ?? String(cfg[key]), code: String(cfg[key]) });
+      }
     }
-    if (!LIVE_SCENE_LOOKS[this.ctx.id].fields.length) {
-      return '<p class="lt-feedback-look">No alternate presets for this scene yet. Add a note below to log feedback or cross-reference another area.</p>';
+    for (const ctrl of visibleFineTuneControls(this.ctx.id, cfg)) {
+      if (cfg[ctrl.key] !== base[ctrl.key]) {
+        diff.push({ label: ctrl.label, value: formatFineTuneValue(ctrl, cfg[ctrl.key]), code: ctrl.key });
+      }
     }
-    const fields = primaryLookFields(this.ctx.id).map((field) => this.renderField(field)).join('');
-    const replayLabel =
-      this.ctx.id === 'overseer_briefing' && this.ctx.briefingPhase === 'anim_aperture'
-        ? '▶ Preview Transition → Title'
-        : this.ctx.id === 'overseer_briefing' && this.ctx.briefingPhase === 'anim_epochs'
-          ? '▶ Replay Count (0 → 41,802)'
-          : this.ctx.id === 'overseer_briefing' && this.ctx.briefingPhase === 'anim_shell'
-            ? '▶ Replay Copy Reveal'
-            : 'Replay transition';
-    const replayBtn = hasReplayAction(this.ctx.id, this.cfg, this.ctx.briefingPhase)
-      ? `<button type="button" class="df-btn" data-tune-replay>${replayLabel}</button>`
-      : '';
-    const backBtn = this.ctx.id === 'title' && this.returnedFromAperture
-      ? '<button type="button" class="df-btn" data-tune-back-aperture>↺ Return to 05 Aperture</button>'
-      : '';
-    const showList = LIVE_SCENE_LOOKS[this.ctx.id].fields.length > 1
-      || this.ctx.id === 'overseer_briefing'
-      || this.ctx.id === 'minigame';
-    const propDesc = this.ctx.id === 'overseer_briefing'
-      ? `<p class="lt-proposal-desc">${escapeTuneHtml(findOverseerProposal(this.cfg.overseerProposal, this.ctx.briefingPhase).desc)}</p>`
-      : this.ctx.id === 'sibling_comms'
-        ? `<p class="lt-proposal-desc">${escapeTuneHtml(
-            SIBLING_PROPOSALS.find((p) => p.id === this.cfg.siblingOverlay)?.desc ?? '',
-          )}</p>`
-        : this.ctx.id === 'minigame'
-          ? `<p class="lt-proposal-desc">${escapeTuneHtml(
-              this.cfg.minigameView === 'hybrid'
-                ? (findMinigameViewEntry(this.ctx.activeMinigameId ?? 'wave_shaper').hybrid?.summary ?? '')
-                : (findMinigameViewEntry(this.ctx.activeMinigameId ?? 'wave_shaper').choices.find((c) => c.key === this.cfg.minigameView)?.summary ?? ''),
-            )}</p>`
-          : '';
-    const inlineFine = this.fineFields().length === 0
-      ? renderFineTuneControlsHtml(visibleFineTuneControls(this.ctx.id, this.cfg), this.cfg)
-      : '';
-    return fields + propDesc + replayBtn + backBtn + (showList ? this.renderLooks() : '') + inlineFine;
+    return diff;
   }
 
-  private renderFields(): string {
-    const look = this.currentLook();
-    const label = look.id === 'custom' && this.customBase ? 'Custom from ' + this.customBase : look.label;
-    const selects = this.fineFields().map((key) => this.renderField(key)).join('');
-    const fineControls = renderFineTuneControlsHtml(visibleFineTuneControls(this.ctx.id, this.cfg), this.cfg);
-    return `<p class="lt-feedback-look">${escapeTuneHtml(label)}</p>${selects}${fineControls}`;
+  private async saveReviewRecord(kind: DirectorReviewKind, extra: {
+    comment: string;
+    lookLabel?: string;
+    vaultItem?: VisualVaultItem;
+    sourceSceneId?: string;
+    targetSceneId?: string;
+    pruneAlternatives?: boolean;
+  }): Promise<FeedbackNoteRecord> {
+    const sceneId = this.activeSceneId();
+    const spec = this.activeSceneSpec();
+    const areaId = spec?.typeId ?? sectionToAreaId(this.ctx.id);
+    const area = LIVE_AREAS.find((a) => a.id === areaId);
+    const ctxSnap = await this.getContextFn();
+    const shot = await this.captureShotFn();
+    const nowIso = new Date().toISOString();
+    const curLook = this.currentLook();
+    const record: FeedbackNoteRecord = {
+      id: makeId(),
+      sessionId: this.feedbackStore.getSessionId(),
+      createdAtIso: nowIso,
+      updatedAtIso: nowIso,
+      comment: extra.comment,
+      categories: ['visual'],
+      pin: null,
+      screenshotBlob: shot?.blob ?? null,
+      screenshotMime: shot?.mime ?? null,
+      screenshotWidth: shot?.width ?? 0,
+      screenshotHeight: shot?.height ?? 0,
+      context: ctxSnap,
+      directorReview: {
+        kind,
+        sceneId,
+        areaId,
+        areaTitle: area?.title ?? areaId,
+        sceneLabel: spec?.label ?? this.ctx.label,
+        sectionKey: this.ctx.key,
+        lookLabel: extra.lookLabel ?? curLook.label,
+        proposalId: this.ctx.id === 'overseer_briefing' ? this.cfg.overseerProposal : undefined,
+        settingsDiff: this.computeSettingsDiff(this.cfg),
+        warmthPct: this.ctx.warmthPct,
+        pruneAlternatives: extra.pruneAlternatives,
+        vaultItemId: extra.vaultItem?.id,
+        vaultItemLabel: extra.vaultItem?.label,
+        sourceSceneId: extra.sourceSceneId,
+        targetSceneId: extra.targetSceneId,
+        configSnapshot: pickSceneLook(this.ctx.id, this.cfg) as Record<string, unknown>,
+      },
+    };
+    const existingDec = kind === 'decision' ? this.recordedDecisionFor(sceneId) : undefined;
+    if (existingDec) {
+      await this.feedbackStore.updateNote(existingDec.id, {
+        comment: record.comment,
+        directorReview: record.directorReview,
+      });
+      return existingDec;
+    }
+    await this.feedbackStore.saveNote(record);
+    return record;
   }
 
-  private buildBatchItems(): BatchItemSummary[] {
-    const entries = Object.entries(this.picks);
-    entries.sort(([ka, pa], [kb, pb]) => {
-      const areaA = pa.sceneTypeId ?? keyToAreaId(ka);
-      const areaB = pb.sceneTypeId ?? keyToAreaId(kb);
-      const aa = LIVE_AREAS.find((a) => a.id === areaA)?.order ?? 99;
-      const ab = LIVE_AREAS.find((a) => a.id === areaB)?.order ?? 99;
-      if (aa !== ab) return aa - ab;
-      return (pa.updatedAt ?? '').localeCompare(pb.updatedAt ?? '');
+  private flashToast(message: string, undoId: string | null = null): void {
+    this.toast = message;
+    this.lastUndoNoteId = undoId;
+    if (this.toastTimer !== null) window.clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => {
+      this.toast = '';
+      this.lastUndoNoteId = null;
+      this.toastTimer = null;
+      if (!this.queueOpen) this.renderInspector();
+    }, 4500);
+    if (!this.queueOpen) this.renderInspector();
+  }
+
+  private async recordDecision(): Promise<void> {
+    const sceneId = this.activeSceneId();
+    const note = (this.draftNotesByScene.get(sceneId) ?? '').trim();
+    const hadExisting = Boolean(this.recordedDecisionFor(sceneId));
+    const saved = await this.saveReviewRecord('decision', { comment: note, pruneAlternatives: true });
+    this.flashToast(hadExisting ? '✓ Decision updated' : '✓ Decision recorded', hadExisting ? null : saved.id);
+  }
+
+  private async addNoteOnly(): Promise<void> {
+    const sceneId = this.activeSceneId();
+    const note = (this.draftNotesByScene.get(sceneId) ?? '').trim();
+    if (!note) {
+      this.panel.querySelector<HTMLTextAreaElement>('[data-tune-scene-note]')?.focus();
+      return;
+    }
+    const saved = await this.saveReviewRecord('note', { comment: note });
+    this.draftNotesByScene.set(sceneId, '');
+    this.flashToast('✓ Note added to queue', saved.id);
+  }
+
+  private async parkActiveItem(explicitId?: string): Promise<void> {
+    const item = explicitId ? findVaultItem(explicitId) : findMatchingVaultItem(this.ctx, this.cfg);
+    if (!item) return;
+    const sceneId = this.activeSceneId();
+    const note = (this.draftNotesByScene.get(sceneId) ?? '').trim();
+    this.vaultStore.parkItem(item.id, { sourceSceneId: sceneId, note });
+    await this.saveReviewRecord('vault_park', {
+      comment: note || `Park and unassign from ${this.activeSceneSpec()?.label ?? sceneId}.`,
+      vaultItem: item,
+      sourceSceneId: sceneId,
     });
-    return entries.map(([key, pick]) => ({
-      key,
-      sceneLabel: pick.sceneLabel ?? key,
-      lookLabel: pick.lookLabel ?? 'Custom',
-      note: pick.note ?? '',
-      logged: Boolean(pick.logged),
-      canJump: Boolean(this.nav && (pick.specificSceneId && findSceneSpec(pick.specificSceneId) || keyToSceneId(key))),
-    }));
+    if (!explicitId) {
+      this.cfg = resolveSceneLook(this.ctx.id, {}, this.ctx.briefingPhase);
+      this.syncPreview();
+    }
+    this.flashToast(`✓ Parked "${item.label}" in Vault`);
+    this.render();
   }
 
-  private resolveSkyTargets(shift: number): ReadonlyArray<{ id: string; label: string }> {
-    const shiftDef = shiftsData.shifts.find((sh) => sh.shift === shift);
-    const ids = shiftDef?.targetAnomalies ?? [];
-    if (!ids.length) return anomalies.map((a) => ({ id: a.id, label: a.label }));
-    return ids.map((id) => ({ id, label: ANOMALY_LABELS.get(id) ?? id }));
+  private async assignVaultItemHere(itemId: string): Promise<void> {
+    const item = findVaultItem(itemId);
+    if (!item) return;
+    const sceneId = this.activeSceneId();
+    this.vaultStore.assignItem(item.id, sceneId);
+    if (item.previewSectionId === this.ctx.id) {
+      this.cfg = resolveSceneLook(this.ctx.id, { ...this.cfg, ...item.previewPatch }, this.ctx.briefingPhase);
+      this.syncPreview();
+    }
+    await this.saveReviewRecord('vault_assign', {
+      comment: `Assign/adapt "${item.label}" for ${this.activeSceneSpec()?.label ?? sceneId}.`,
+      vaultItem: item,
+      targetSceneId: sceneId,
+    });
+    this.flashToast(`✓ Assigned "${item.label}" here`);
+    this.render();
+  }
+
+  private previewVaultItem(itemId: string): void {
+    const item = findVaultItem(itemId);
+    if (!item) return;
+    if (item.previewSectionId !== this.ctx.id && this.nav) {
+      const targetSceneId = item.originSceneId
+        ?? (item.previewSectionId === 'minigame' ? 'mg_wave_shaper'
+          : item.previewSectionId === 'dream_hub' ? 'dream_hub_s1'
+          : item.previewSectionId === 'sibling_comms' ? 'comms_hub'
+          : item.previewSectionId === 'sky_optics' ? 'sky_s1'
+          : item.previewSectionId === 'hibernation' ? 'cryo_sleep'
+          : undefined);
+      if (targetSceneId) {
+        this.lastSceneId = targetSceneId;
+        this.nav.jumpToScene(targetSceneId);
+        this.ctx = detectLiveSection(this.root, this.store.getState());
+      }
+    }
+    this.cfg = resolveSceneLook(this.ctx.id, { ...this.cfg, ...item.previewPatch }, this.ctx.briefingPhase);
+    this.syncPreview();
+    this.render();
+  }
+
+  private jumpToScene(sceneId: string): void {
+    if (!this.nav) return;
+    const spec = this.nav.jumpToScene(sceneId);
+    if (!spec) return;
+    this.lastSceneId = spec.id;
+    this.expandedAreas.add(spec.typeId);
+    this.ctx = detectLiveSection(this.root, this.store.getState());
+    this.cfg = this.recordedCfgFor(spec.id) ?? resolveSceneLook(this.ctx.id, {}, this.ctx.briefingPhase);
+    this.comparing = false;
+    this.syncPreview();
+    if (spec.transitionId) this.bridge.playTransition(spec.transitionId);
+    this.render();
+  }
+
+  private stepScene(delta: number): void {
+    const spec = this.activeSceneSpec();
+    const list = scenesForType(spec?.typeId ?? sectionToAreaId(this.ctx.id));
+    if (!list.length) return;
+    const idx = Math.max(0, list.findIndex((s) => s.id === spec?.id));
+    const next = list[(idx + delta + list.length) % list.length];
+    if (next) this.jumpToScene(next.id);
   }
 
   private render(): void {
-    this.trigger.hidden = this.open;
-    this.trigger.setAttribute('aria-expanded', String(this.open));
-    this.trigger.textContent = `Tune ${this.ctx.label}`;
-    this.panel.hidden = !this.open;
-    this.panel.dataset.scene = this.ctx.id;
-    if (this.dockSide === 'auto') delete this.panel.dataset.dock;
-    else this.panel.dataset.dock = this.dockSide;
-    if (!this.open) return;
-
-    const focused = document.activeElement as HTMLElement | null;
-    const focusKey = this.panel.contains(focused) ? focused?.dataset.tuneFocus : undefined;
-    const views = this.reviewViews();
-    if (!views.some(([id]) => id === this.view)) this.view = views[0][0];
-
-    const state = this.store.getState();
-    const activeScene = findSceneByContext(this.ctx, state.shift, this.lastSceneId);
-    const areaId: LiveAreaId = activeScene?.typeId ?? sectionToAreaId(this.ctx.id);
-    const typeScenes = scenesForType(areaId);
-    const activeSceneId = activeScene?.id ?? typeScenes[0]?.id ?? '';
-    const unlogged = this.unloggedCount();
-    const totalSaved = this.totalSavedCount();
-    const walking = this.ctx.id === 'dream_hub' && this.cfg.dreamBiome !== 'original_2d';
-    const activePersona = this.ctx.id === 'intake' ? 'phantom_upload_witness' : state.activeDreamPersonaId || 'phantom_spouse';
-    const activePruned = state.prunedPersonas.includes(activePersona);
-    const currentNote = this.picks[this.ctx.key]?.note ?? '';
-    const hasCurrentPick = Boolean(this.picks[this.ctx.key]);
-    const batchItems = this.view === 'batch' ? this.buildBatchItems() : [];
-    const skyTargets = areaId === 'sky' ? this.resolveSkyTargets(state.shift) : [];
-    const footStatusText = this.status
-      || (this.view !== 'batch' && totalSaved > 0
-        ? `${totalSaved} scene${totalSaved === 1 ? '' : 's'} gathered · open Feedback tab to review`
-        : '');
-
-    this.panel.innerHTML = `
-      <header class="lt-head">
-        <div>
-          <div class="lt-head-eyebrow">Scene Tuner</div>
-          <h2 class="lt-head-title" id="live-tune-scene">${escapeTuneHtml(this.ctx.label)}</h2>
-        </div>
-        <div class="lt-head-actions">
-          <button type="button" class="lt-icon-btn" data-tune-dock-flip data-tune-focus="dock-flip"
-            title="Move sidebar to other side" aria-label="Move sidebar to other side">⇄</button>
-          <button type="button" class="df-btn" data-tune-close data-tune-focus="close">${walking ? 'Back to rooms' : 'Hide'}</button>
-        </div>
-      </header>
-      ${this.nav ? renderSceneNavigatorHtml({
-        activeTypeId: areaId,
-        activeSceneId,
-        scenes: typeScenes,
-        pickedAreas: this.pickedAreas(),
-        pickedScenes: this.pickedScenes(areaId),
-      }) : ''}
-      ${this.nav && this.view !== 'batch' ? renderSceneContextHtml({
-        areaId,
-        ctx: this.ctx,
-        skyTargets,
-        activePruned,
-      }) : ''}
-      <nav class="lt-nav" aria-label="Scene tuning">
-        ${views.map(([id, label]) => {
-          const text = id === 'batch' ? this.feedbackTabLabel() : label;
-          return `<button type="button" class="df-btn" data-tune-view="${id}"
-            data-tune-focus="view-${id}" aria-pressed="${this.view === id}">${escapeTuneHtml(text)}</button>`;
-        }).join('')}
-      </nav>
-      <div class="lt-body">
-        ${this.view === 'looks'
-          ? this.renderLookControls()
-          : this.view === 'fine'
-            ? this.renderFields()
-            : renderBatchViewHtml(batchItems, this.batchSelected, this.confirmClearAll)}
-      </div>
-      ${this.view !== 'batch' ? renderSceneNoteBoxHtml(currentNote) : ''}
-      <footer class="lt-foot">
-        ${this.view !== 'batch' ? `<div class="lt-foot-actions">
-          <button type="button" class="df-btn ${hasCurrentPick ? '' : 'is-primary'}" data-tune-pick data-tune-focus="pick">${escapeTuneHtml(this.pickButtonLabel())}</button>
-          ${totalSaved > 0 ? `<button type="button" class="df-btn ${unlogged > 0 ? 'is-primary' : ''}" data-tune-copy-all data-tune-focus="copy-all">${escapeTuneHtml(this.copyAllButtonLabel())}</button>` : ''}
-          <button type="button" class="df-btn" data-tune-copy-area data-tune-focus="copy-area">${totalSaved > 0 ? 'Copy 1' : 'Copy This'}</button>
-          ${hasCurrentPick ? '<button type="button" class="df-btn is-danger" data-tune-clear-current data-tune-focus="clear-current">Clear</button>' : ''}
-        </div>` : ''}
-        ${footStatusText ? `<span class="lt-status ${this.status ? '' : 'is-hint'}" role="status">${escapeTuneHtml(footStatusText)}</span>` : ''}
-      </footer>`;
-
-    this.bindPanelEvents(areaId, activeSceneId, activePersona, activePruned);
-    if (this.view === 'batch') this.bindBatchEvents();
-    if (focusKey) this.panel.querySelector<HTMLElement>(`[data-tune-focus="${focusKey}"]`)?.focus({ preventScroll: true });
+    this.renderTopBar();
+    this.renderRail();
+    this.renderTransport();
+    if (this.queueOpen) this.renderQueue();
+    else this.renderInspector();
   }
 
-  private bindPanelEvents(
-    areaId: LiveAreaId,
-    activeSceneId: string,
-    activePersona: string,
-    activePruned: boolean,
-  ): void {
-    this.panel.querySelector<HTMLButtonElement>('[data-tune-close]')!.onclick = () => this.setOpen(false, true);
-    this.panel.querySelector<HTMLButtonElement>('[data-tune-dock-flip]')?.addEventListener('click', () => {
-      const nextSide = this.effectiveDockSide() === 'right' ? 'left' : 'right';
-      this.dockSide = nextSide === this.autoDockSide() ? 'auto' : nextSide;
-      this.render();
+  private renderTopBar(): void {
+    this.topbar.innerHTML = renderTopBarHtml({
+      lod: this.lod,
+      frameMode: this.frameMode,
+      previewIsolated: this.previewIsolated,
+      railOpen: this.railOpen,
+      railTab: this.railTab,
+      parkedCount: this.vaultStore.parkedCount(),
+      queueCount: this.notesCache.length,
+      queueOpen: this.queueOpen,
     });
-    this.panel.querySelector<HTMLButtonElement>('[data-tune-pick]')?.addEventListener('click', () => this.pickCurrentLook());
-    this.panel.querySelector<HTMLButtonElement>('[data-tune-copy-all]')?.addEventListener('click', () => void this.copyAllFeedback(true));
-    this.panel.querySelector<HTMLButtonElement>('[data-tune-copy-area]')?.addEventListener('click', () => void this.copyAreaConfig());
-    this.panel.querySelector<HTMLButtonElement>('[data-tune-clear-current]')?.addEventListener('click', () => this.clearCurrentFeedback());
-    this.panel.querySelector<HTMLButtonElement>('[data-tune-replay]')?.addEventListener('click', () => {
-      if (this.ctx.id === 'overseer_briefing' && this.ctx.briefingPhase === 'anim_aperture') {
-        this.status = 'Opening iris → Title…';
-        const statusEl = this.panel.querySelector('.lt-status');
-        if (statusEl) statusEl.textContent = this.status;
-        this.bridge.previewApertureToTitle(this.cfg.overseerProposal, () => {
-          this.returnedFromAperture = true;
-          this.jumpToScene('title');
+    this.topbar.querySelectorAll<HTMLButtonElement>('[data-ds-lod]').forEach((btn) => {
+      btn.onclick = () => this.setLod(btn.dataset.dsLod as StudioLod);
+    });
+    this.topbar.querySelectorAll<HTMLButtonElement>('[data-ds-frame-mode]').forEach((btn) => {
+      btn.onclick = () => {
+        this.frameMode = btn.dataset.dsFrameMode as StudioFrameMode;
+        this.applyBodyClasses();
+        this.renderTopBar();
+        this.requestViewportResize();
+      };
+    });
+    this.topbar.querySelector<HTMLButtonElement>('[data-ds-toggle-rail]')!.onclick = () => {
+      this.railOpen = !this.railOpen;
+      this.applyBodyClasses();
+      this.renderTopBar();
+      this.requestViewportResize();
+    };
+    this.topbar.querySelector<HTMLButtonElement>('[data-ds-toggle-isolated]')!.onclick = () => {
+      this.previewIsolated = !this.previewIsolated;
+      this.store.setPersistenceSuppressed(this.previewIsolated);
+      this.renderTopBar();
+    };
+    this.topbar.querySelector<HTMLButtonElement>('[data-ds-open-vault]')!.onclick = () => {
+      this.railOpen = true;
+      this.railTab = 'vault';
+      this.applyBodyClasses();
+      this.renderTopBar();
+      this.renderRail();
+      this.requestViewportResize();
+    };
+    this.topbar.querySelector<HTMLButtonElement>('[data-ds-toggle-queue]')!.onclick = () => {
+      this.queueOpen = !this.queueOpen;
+      this.applyBodyClasses();
+      this.renderTopBar();
+      if (this.queueOpen) this.renderQueue();
+      else this.renderInspector();
+      this.requestViewportResize();
+    };
+  }
+
+  private renderRail(): void {
+    const activeSpec = this.activeSceneSpec();
+    const parkedCount = this.vaultStore.parkedCount();
+    const tabs = `<div class="ds-rail-tabs" role="tablist">
+      <button type="button" class="ds-seg-btn ${this.railTab === 'scenes' ? 'is-active' : ''}" data-ds-rail-tab="scenes">Scenes (62)</button>
+      <button type="button" class="ds-seg-btn ${this.railTab === 'vault' ? 'is-active' : ''}" data-ds-rail-tab="vault">Vault (${parkedCount})</button>
+    </div>`;
+    const body = this.railTab === 'scenes'
+      ? renderSceneTreeHtml({
+          activeSceneId: activeSpec?.id ?? '',
+          searchQuery: this.sceneSearch,
+          expandedAreas: this.expandedAreas,
+          recordedSceneIds: this.recordedSceneIds(),
+          parkedCountByScene: (id) => this.vaultStore.parkedCountForScene(id),
+        })
+      : renderVisualVaultHtml({
+          filter: this.vaultFilter,
+          entries: this.vaultStore.listAll(this.vaultFilter),
+          parkedCount,
+          activeSceneId: this.activeSceneId(),
+          activeSceneLabel: activeSpec?.label ?? this.ctx.label,
+          editingNoteId: this.editingVaultNoteId,
         });
-        return;
-      }
+    this.rail.innerHTML = `${tabs}<div class="ds-rail-body">${body}</div>`;
+
+    this.rail.querySelectorAll<HTMLButtonElement>('[data-ds-rail-tab]').forEach((b) => {
+      b.onclick = () => { this.railTab = b.dataset.dsRailTab as StudioRailTab; this.renderRail(); this.renderTopBar(); };
+    });
+    const sceneSearch = this.rail.querySelector<HTMLInputElement>('[data-ds-scene-search]');
+    if (sceneSearch) {
+      sceneSearch.oninput = () => { this.sceneSearch = sceneSearch.value; this.renderRail(); const el = this.rail.querySelector<HTMLInputElement>('[data-ds-scene-search]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } };
+    }
+    // Expanding/collapsing a group NEVER launches a scene.
+    this.rail.querySelectorAll<HTMLButtonElement>('[data-ds-toggle-area]').forEach((b) => {
+      b.onclick = () => {
+        const id = b.dataset.dsToggleArea as LiveAreaId;
+        if (this.expandedAreas.has(id)) this.expandedAreas.delete(id);
+        else this.expandedAreas.add(id);
+        this.renderRail();
+      };
+    });
+    this.rail.querySelectorAll<HTMLButtonElement>('[data-ds-jump-scene]').forEach((b) => {
+      b.onclick = () => this.jumpToScene(b.dataset.dsJumpScene!);
+    });
+    this.rail.querySelectorAll<HTMLButtonElement>('[data-vault-mode]').forEach((b) => {
+      b.onclick = () => { this.vaultFilter.mode = b.dataset.vaultMode as 'parked' | 'all'; this.renderRail(); };
+    });
+    this.rail.querySelectorAll<HTMLButtonElement>('[data-vault-cat]').forEach((b) => {
+      b.onclick = () => { this.vaultFilter.category = b.dataset.vaultCat as VaultFilter['category']; this.renderRail(); };
+    });
+    const vSearch = this.rail.querySelector<HTMLInputElement>('[data-vault-search]');
+    if (vSearch) {
+      vSearch.oninput = () => { this.vaultFilter.query = vSearch.value; this.renderRail(); const el = this.rail.querySelector<HTMLInputElement>('[data-vault-search]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } };
+    }
+    this.rail.querySelectorAll<HTMLButtonElement>('[data-vault-preview]').forEach((b) => {
+      b.onclick = () => this.previewVaultItem(b.dataset.vaultPreview!);
+    });
+    this.rail.querySelectorAll<HTMLButtonElement>('[data-vault-park]').forEach((b) => {
+      b.onclick = () => void this.parkActiveItem(b.dataset.vaultPark!);
+    });
+    this.rail.querySelectorAll<HTMLButtonElement>('[data-vault-assign]').forEach((b) => {
+      b.onclick = () => void this.assignVaultItemHere(b.dataset.vaultAssign!);
+    });
+    this.rail.querySelectorAll<HTMLButtonElement>('[data-vault-restore]').forEach((b) => {
+      b.onclick = () => { this.vaultStore.restoreToOrigin(b.dataset.vaultRestore!); this.render(); };
+    });
+    this.rail.querySelectorAll<HTMLButtonElement>('[data-vault-note-edit]').forEach((b) => {
+      b.onclick = () => { this.editingVaultNoteId = b.dataset.vaultNoteEdit!; this.renderRail(); };
+    });
+    this.rail.querySelectorAll<HTMLButtonElement>('[data-vault-note-cancel]').forEach((b) => {
+      b.onclick = () => { this.editingVaultNoteId = null; this.renderRail(); };
+    });
+    this.rail.querySelectorAll<HTMLButtonElement>('[data-vault-note-save]').forEach((b) => {
+      b.onclick = () => {
+        const id = b.dataset.vaultNoteSave!;
+        const val = this.rail.querySelector<HTMLTextAreaElement>(`[data-vault-note-input="${id}"]`)?.value ?? '';
+        this.vaultStore.updateNote(id, val);
+        this.editingVaultNoteId = null;
+        this.renderRail();
+      };
+    });
+  }
+
+  private renderTransport(): void {
+    const sceneId = this.activeSceneId();
+    const recCfg = this.recordedCfgFor(sceneId);
+    const isLiveDefault = sameFullLook(this.ctx.id, this.cfg, resolveSceneLook(this.ctx.id, {}, this.ctx.briefingPhase));
+    const matchesRec = recCfg ? sameFullLook(this.ctx.id, this.cfg, recCfg) : false;
+    const statusKind = matchesRec ? 'recorded' : isLiveDefault ? 'live' : 'preview';
+    const statusText = this.comparing ? 'LIVE · COMPARING' : matchesRec ? 'RECORDED' : isLiveDefault ? 'LIVE' : 'PREVIEW';
+    const parkable = findMatchingVaultItem(this.ctx, this.cfg);
+    this.transport.innerHTML = renderTransportHtml({
+      statusKind,
+      statusText,
+      sceneLabel: this.activeSceneSpec()?.label ?? this.ctx.label,
+      canCompare: !isLiveDefault,
+      comparing: this.comparing,
+      canReplay: hasReplayAction(this.ctx.id, this.cfg, this.ctx.briefingPhase),
+      parkableLabel: parkable?.label ?? null,
+    });
+    const cmpBtn = this.transport.querySelector<HTMLButtonElement>('[data-ds-compare]');
+    if (cmpBtn) {
+      const startCmp = () => { this.compareBackupCfg = this.cfg; this.comparing = true; this.syncPreview(); this.renderTransport(); };
+      const endCmp = () => { if (!this.comparing) return; this.comparing = false; if (this.compareBackupCfg) this.cfg = this.compareBackupCfg; this.syncPreview(); this.renderTransport(); };
+      cmpBtn.onpointerdown = startCmp;
+      cmpBtn.onpointerup = endCmp;
+      cmpBtn.onpointerleave = endCmp;
+      cmpBtn.onpointercancel = endCmp;
+    }
+    this.transport.querySelector<HTMLButtonElement>('[data-ds-replay]')?.addEventListener('click', () => {
       this.bridge.replayAnimation(this.ctx, this.cfg);
     });
-    this.panel.querySelector<HTMLButtonElement>('[data-tune-back-aperture]')?.addEventListener('click', () => {
-      this.returnedFromAperture = false;
-      this.jumpToScene('overseer_aperture');
+    this.transport.querySelector<HTMLButtonElement>('[data-ds-park-active]')?.addEventListener('click', () => {
+      void this.parkActiveItem();
+    });
+    this.transport.querySelector<HTMLButtonElement>('[data-ds-quick-f8]')?.addEventListener('click', () => {
+      this.openF8Fn('capture');
+    });
+  }
+
+  private renderInspector(): void {
+    const spec = this.activeSceneSpec();
+    const areaId = spec?.typeId ?? sectionToAreaId(this.ctx.id);
+    const area = LIVE_AREAS.find((a) => a.id === areaId);
+    const list = scenesForType(areaId);
+    const sceneIdx = Math.max(0, list.findIndex((s) => s.id === spec?.id));
+    const sceneId = this.activeSceneId();
+    const rec = this.recordedDecisionFor(sceneId);
+    const recCfg = this.recordedCfgFor(sceneId);
+    const curLook = this.currentLook();
+    const isLiveDefault = sameFullLook(this.ctx.id, this.cfg, resolveSceneLook(this.ctx.id, {}, this.ctx.briefingPhase));
+    const matchesRec = recCfg ? sameFullLook(this.ctx.id, this.cfg, recCfg) : false;
+
+    const statusTone: 'live' | 'preview' | 'recorded' = matchesRec ? 'recorded' : isLiveDefault ? 'live' : 'preview';
+    const statusLine = rec
+      ? (matchesRec ? `RECORDED · ${rec.directorReview?.lookLabel ?? curLook.label}` : `PREVIEWING ${curLook.label} · ${rec.directorReview?.lookLabel} recorded`)
+      : (isLiveDefault ? 'LIVE · Current build default' : `PREVIEW · ${curLook.label}`);
+    const primaryCtaLabel = rec
+      ? (matchesRec ? 'Update Decision Note' : `Replace Decision with ${curLook.label.split(' · ')[0]}`)
+      : 'Record Decision';
+
+    const primFields = primaryLookFields(this.ctx.id);
+    const advFields = visibleLookFields(this.ctx.id, this.cfg).filter((k) => !primFields.includes(k));
+    const fineControls = visibleFineTuneControls(this.ctx.id, this.cfg);
+    const parkable = findMatchingVaultItem(this.ctx, this.cfg) ?? null;
+    const activePersona = this.store.getState().activeDreamPersonaId;
+    const activePruned = this.store.getState().prunedPersonas.includes(activePersona);
+
+    this.panel.innerHTML = renderInspectorHtml({
+      areaTitle: area?.title ?? this.ctx.id,
+      sceneLabel: spec?.label ?? this.ctx.label,
+      sceneIndex: sceneIdx,
+      sceneCount: Math.max(1, list.length),
+      ctx: this.ctx,
+      cfg: this.cfg,
+      statusLine,
+      statusTone,
+      looks: this.curatedLooks().map((lk) => ({
+        id: lk.id,
+        label: lk.label,
+        isSelected: curLook.id === lk.id,
+        isRecorded: Boolean(recCfg && sameFullLook(this.ctx.id, lk.cfg, recCfg)),
+        isParked: Boolean(lk.vaultId && this.vaultStore.isParked(lk.vaultId)),
+        vaultId: lk.vaultId,
+      })),
+      primaryFields: primFields,
+      advancedFields: advFields,
+      fineControls,
+      fieldOptionsHtml: (key: LookFieldKey) => {
+        const opts = fieldOptions(key, this.cfg, this.ctx.briefingPhase, this.ctx.activeMinigameId);
+        return opts.map((o) => `<option value="${escapeTuneHtml(String(o.id))}" ${this.cfg[key] === o.id ? 'selected' : ''}>${escapeTuneHtml(o.label)}</option>`).join('');
+      },
+      advancedOpen: this.advancedOpen,
+      warmthPct: this.ctx.warmthPct,
+      showWarmth: ['sky', 'comms', 'dream_dialogue', 'dream_hub', 'minigames'].includes(areaId),
+      activePruned,
+      showPruned: areaId === 'dream_dialogue',
+      skyTargets: areaId === 'sky' ? [...ANOMALY_LABELS.entries()].map(([id, label]) => ({ id, label })) : [],
+      showTransitions: areaId === 'cryo',
+      noteDraft: this.draftNotesByScene.get(sceneId) ?? rec?.comment ?? '',
+      primaryCtaLabel,
+      hasRecordedDecision: Boolean(rec),
+      recordedNoteMatches: true,
+      parkableItem: parkable,
+      toast: this.toast,
+      canUndo: Boolean(this.lastUndoNoteId),
     });
 
-    const noteInput = this.panel.querySelector<HTMLTextAreaElement>('[data-tune-scene-note]');
-    noteInput?.addEventListener('input', () => {
-      this.picks[this.ctx.key] = this.buildSavedPick(noteInput.value);
-      this.batchSelected.add(this.ctx.key);
-      saveSceneLooks(this.picks);
-      this.syncFooterAndTabCounters();
-      const foot = this.panel.querySelector('.lt-foot');
-      let statusEl = this.panel.querySelector<HTMLElement>('.lt-status');
-      if (!statusEl && foot) {
-        statusEl = document.createElement('span');
-        statusEl.className = 'lt-status';
-        statusEl.setAttribute('role', 'status');
-        foot.append(statusEl);
-      }
-      if (statusEl) {
-        statusEl.classList.remove('is-hint');
-        const total = this.totalSavedCount();
-        statusEl.textContent = `Saved to Feedback (${total} scene${total === 1 ? '' : 's'})`;
-      }
-    });
-
-    this.panel.querySelector<HTMLSelectElement>('[data-tune-type]')?.addEventListener('change', (e) => {
-      this.jumpToArea((e.currentTarget as HTMLSelectElement).value as LiveAreaId);
-    });
-    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-type-step]').forEach((btn) => {
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-look]').forEach((btn) => {
       btn.onclick = () => {
-        const idx = Math.max(0, LIVE_AREAS.findIndex((a) => a.id === areaId));
-        const delta = Number(btn.dataset.tuneTypeStep ?? '0');
-        const nextIdx = (idx + delta + LIVE_AREAS.length) % LIVE_AREAS.length;
-        this.jumpToArea(LIVE_AREAS[nextIdx].id);
-      };
-    });
-
-    this.panel.querySelector<HTMLSelectElement>('[data-tune-scene]')?.addEventListener('change', (e) => {
-      this.jumpToScene((e.currentTarget as HTMLSelectElement).value);
-    });
-    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-scene-step]').forEach((btn) => {
-      btn.onclick = () => {
-        const scenes = scenesForType(areaId);
-        if (!scenes.length) return;
-        const idx = Math.max(0, scenes.findIndex((s) => s.id === activeSceneId));
-        const delta = Number(btn.dataset.tuneSceneStep ?? '0');
-        const nextIdx = (idx + delta + scenes.length) % scenes.length;
-        this.jumpToScene(scenes[nextIdx].id);
-      };
-    });
-
-    this.panel.querySelector<HTMLSelectElement>('[data-tune-sky-target]')?.addEventListener('change', (e) => {
-      const targetId = (e.currentTarget as HTMLSelectElement).value;
-      if (targetId) this.nav?.slewToSkyTarget(targetId);
-    });
-    this.panel.querySelector<HTMLButtonElement>('[data-tune-pruned]')?.addEventListener('click', () => {
-      this.nav?.setDreamPersona(activePersona, !activePruned);
-      this.followScene();
-      this.render();
-    });
-    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-transition]').forEach((btn) => {
-      btn.onclick = () => {
-        const trId = btn.dataset.tuneTransition as LiveTuneConfig['cryoTransition'];
-        if (trId !== 'original') this.bridge.playTransition(trId);
-      };
-    });
-
-    const warmthInput = this.panel.querySelector<HTMLInputElement>('[data-tune-warmth]');
-    const warmthOut = this.panel.querySelector<HTMLOutputElement>('[data-tune-warmth-out]');
-    warmthInput?.addEventListener('input', () => {
-      const val = Number(warmthInput.value);
-      this.nav?.setWarmth(val);
-      this.ctx = { ...this.ctx, warmthPct: val };
-      if (warmthOut) warmthOut.textContent = `${val}%`;
-      this.syncPreview();
-    });
-    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-warmth-chip]').forEach((btn) => {
-      btn.onclick = () => {
-        const val = Number(btn.dataset.tuneWarmthChip ?? '84');
-        this.nav?.setWarmth(val);
-        this.ctx = { ...this.ctx, warmthPct: val };
+        const lk = this.curatedLooks().find((item) => item.id === btn.dataset.tuneLook);
+        if (!lk) return;
+        this.cfg = lk.cfg;
         this.syncPreview();
-        this.render();
+        this.renderTransport();
+        this.renderInspector();
       };
     });
-
-    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-view]').forEach((button) => {
-      button.onclick = () => {
-        this.view = button.dataset.tuneView as View;
-        this.status = '';
-        this.clearAllConfirmReset();
-        this.render();
+    this.panel.querySelectorAll<HTMLSelectElement>('[data-tune-field]').forEach((sel) => {
+      sel.onchange = () => {
+        const key = sel.dataset.tuneField as LookFieldKey;
+        const raw = sel.value;
+        const val = key === 'dreamLens' ? Number(raw) : raw;
+        this.cfg = resolveSceneLook(this.ctx.id, { ...this.cfg, [key]: val }, this.ctx.briefingPhase);
+        this.syncPreview();
+        this.renderTransport();
+        this.renderInspector();
       };
     });
-    const looks = this.curatedLooks();
-    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-look]').forEach((button) => {
-      button.onclick = () => {
-        const lookId = button.dataset.tuneLook;
-        if (lookId === 'custom') {
-          this.setLook(this.custom ?? this.cfg);
-          return;
-        }
-        const match = looks.find((l) => l.id === lookId);
-        if (match) this.setLook(match.cfg);
-      };
-    });
-    this.panel.querySelectorAll<HTMLSelectElement>('[data-tune-field]').forEach((select) => {
-      select.onchange = () => {
-        const key = select.dataset.tuneField as LookFieldKey;
-        const option = fieldOptions(key, this.cfg, this.ctx.briefingPhase, this.ctx.activeMinigameId)
-          .find(({ id }) => String(id) === select.value);
-        if (!option) return;
-        const before = this.currentLook();
-        if (before.id !== 'custom') this.customBase = before.label;
-        const patch: Partial<LiveTuneConfig> = { ...this.cfg, [key]: option.id };
-        if (this.ctx.id === 'minigame' && key === 'minigameView') {
-          if (option.id === '0') {
-            patch.minigameShell = 'fullbleed';
-          } else if (option.id === 'hybrid') {
-            const entry = findMinigameViewEntry(this.ctx.activeMinigameId ?? 'wave_shaper');
-            patch.minigameShell = entry.hybrid?.recommendedShell ?? 'fullbleed';
-          } else if (option.id === 'a') {
-            const entry = findMinigameViewEntry(this.ctx.activeMinigameId ?? 'wave_shaper');
-            patch.minigameShell = entry.choices[1].recommendedShell ?? 'telemetry_arc';
-          }
-        }
-        this.setLook(resolveSceneLook(this.ctx.id, patch, this.ctx.briefingPhase));
-      };
-    });
-
-    this.panel.querySelectorAll<HTMLInputElement>('[data-tune-fine]').forEach((input) => {
-      input.addEventListener('input', () => {
-        const key = input.dataset.tuneFine as FineTuneFieldKey;
-        const next = resolveSceneLook(this.ctx.id, { ...this.cfg, [key]: Number(input.value) }, this.ctx.briefingPhase);
-        const spec = visibleFineTuneControls(this.ctx.id, next).find((c) => c.key === key);
+    this.panel.querySelectorAll<HTMLInputElement>('[data-tune-fine]').forEach((inp) => {
+      inp.oninput = () => {
+        const key = inp.dataset.tuneFine as FineTuneFieldKey;
+        this.cfg = resolveSceneLook(this.ctx.id, { ...this.cfg, [key]: Number(inp.value) }, this.ctx.briefingPhase);
+        const ctrl = visibleFineTuneControls(this.ctx.id, this.cfg).find((c) => c.key === key);
         const out = this.panel.querySelector<HTMLOutputElement>(`[data-tune-fine-out="${key}"]`);
-        if (spec && out) out.textContent = formatFineTuneValue(spec, next[key]);
-        this.setLook(next, false);
-      });
+        if (ctrl && out) out.textContent = formatFineTuneValue(ctrl, this.cfg[key]);
+        this.syncPreview();
+        this.renderTransport();
+      };
     });
     this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-toggle]').forEach((btn) => {
       btn.onclick = () => {
         const key = btn.dataset.tuneToggle as 'dreamSplitCompare' | 'dreamAutoGlide';
-        this.setLook(resolveSceneLook(this.ctx.id, { ...this.cfg, [key]: !this.cfg[key] }));
+        this.cfg = resolveSceneLook(this.ctx.id, { ...this.cfg, [key]: !this.cfg[key] }, this.ctx.briefingPhase);
+        this.syncPreview();
+        this.renderTransport();
+        this.renderInspector();
       };
     });
-  }
-
-  private bindBatchEvents(): void {
-    this.panel.querySelectorAll<HTMLInputElement>('[data-tune-batch-check]').forEach((cb) => {
-      cb.onchange = () => {
-        const key = cb.dataset.tuneBatchCheck!;
-        if (cb.checked) this.batchSelected.add(key);
-        else this.batchSelected.delete(key);
-        this.render();
-      };
+    this.panel.querySelector<HTMLButtonElement>('[data-ds-toggle-adv]')?.addEventListener('click', () => {
+      this.advancedOpen = !this.advancedOpen;
+      this.renderInspector();
     });
-    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-batch-sel]').forEach((btn) => {
-      btn.onclick = () => {
-        const mode = btn.dataset.tuneBatchSel;
-        this.batchSelected.clear();
-        if (mode === 'all') {
-          Object.keys(this.picks).forEach((k) => this.batchSelected.add(k));
-        } else if (mode === 'new') {
-          Object.entries(this.picks).forEach(([k, p]) => { if (!p.logged) this.batchSelected.add(k); });
-        }
-        this.render();
-      };
-    });
-    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-batch-jump]').forEach((btn) => {
-      btn.onclick = () => {
-        const key = btn.dataset.tuneBatchJump!;
-        const pick = this.picks[key];
-        const sceneId = pick?.specificSceneId && findSceneSpec(pick.specificSceneId)
-          ? pick.specificSceneId
-          : keyToSceneId(key);
-        if (sceneId) this.jumpToScene(sceneId);
-      };
-    });
-    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-batch-del]').forEach((btn) => {
-      btn.onclick = () => {
-        const key = btn.dataset.tuneBatchDel!;
-        delete this.picks[key];
-        this.batchSelected.delete(key);
-        saveSceneLooks(this.picks);
-        this.render();
-      };
-    });
-    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-batch-copy]').forEach((btn) => {
-      btn.onclick = () => {
-        const mode = btn.dataset.tuneBatchCopy;
-        if (mode === 'all-log') {
-          void this.copyAllFeedback(true, true);
-          return;
-        }
-        void this.copySelectedBatch(mode === 'log');
-      };
-    });
-    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-batch-clear]').forEach((btn) => {
-      btn.onclick = () => {
-        const mode = btn.dataset.tuneBatchClear;
-        if (mode === 'logged') {
-          let removed = 0;
-          for (const key of Object.keys(this.picks)) {
-            if (this.picks[key]?.logged) {
-              delete this.picks[key];
-              this.batchSelected.delete(key);
-              removed++;
-            }
-          }
-          saveSceneLooks(this.picks);
-          this.status = `Cleared ${removed} logged.`;
-          this.render();
-          return;
-        }
-        if (mode === 'selected') {
-          let removed = 0;
-          for (const key of [...this.batchSelected]) {
-            if (this.picks[key]) {
-              delete this.picks[key];
-              removed++;
-            }
-            this.batchSelected.delete(key);
-          }
-          saveSceneLooks(this.picks);
-          this.status = `Cleared ${removed} selected.`;
-          this.render();
-          return;
-        }
-        if (mode === 'all') {
-          this.clearAllConfirmReset();
-          this.confirmClearAll = true;
-          this.clearAllTimer = window.setTimeout(() => {
-            this.confirmClearAll = false;
-            this.clearAllTimer = null;
-            this.render();
-          }, 4000);
-          this.render();
-          return;
-        }
-        if (mode === 'cancel') {
-          this.clearAllConfirmReset();
-          this.render();
-          return;
-        }
-        if (mode === 'confirm-all') {
-          this.clearAllConfirmReset();
-          clearAllSceneLooks();
-          for (const key of Object.keys(this.picks)) delete this.picks[key];
-          this.batchSelected.clear();
-          this.custom = null;
-          this.customBase = undefined;
-          this.cfg = resolveSceneLook(this.ctx.id, {}, this.ctx.briefingPhase);
-          this.syncPreview();
-          this.status = 'All feedback cleared.';
-          this.render();
-        }
-      };
-    });
-  }
-
-  private async copyText(markdown: string, okMsg: string): Promise<boolean> {
-    try {
-      await navigator.clipboard.writeText(markdown);
-      this.status = okMsg;
-      this.render();
-      return true;
-    } catch {
-      const field = document.createElement('textarea');
-      field.className = 'df-textarea';
-      field.readOnly = true;
-      field.setAttribute('aria-label', 'Config text');
-      field.value = markdown;
-      this.panel.querySelector('.lt-body')?.append(field);
-      field.select();
-      this.status = 'Select and copy below';
-      const statusEl = this.panel.querySelector('.lt-status');
-      if (statusEl) statusEl.textContent = this.status;
-      return false;
+    const noteEl = this.panel.querySelector<HTMLTextAreaElement>('[data-tune-scene-note]');
+    if (noteEl) {
+      noteEl.oninput = () => { this.draftNotesByScene.set(sceneId, noteEl.value); };
     }
-  }
-
-  private async copyAreaConfig(): Promise<void> {
-    const areaId = sectionToAreaId(this.ctx.id);
-    const area = LIVE_AREAS.find((a) => a.id === areaId);
-    const note = this.picks[this.ctx.key]?.note ?? '';
-    const markdown = formatAreaConfigMarkdown(area, this.ctx, this.currentLook().label, this.cfg, note);
-    const ok = await this.copyText(markdown, 'Config copied!');
-    if (ok && this.picks[this.ctx.key]) {
-      this.picks[this.ctx.key].logged = true;
-      this.batchSelected.delete(this.ctx.key);
-      saveSceneLooks(this.picks);
-      this.render();
-    }
-  }
-
-  private async copyAllFeedback(markLogged: boolean, forceAll = false): Promise<void> {
-    const allItems = this.buildBatchItems();
-    const unloggedKeys = allItems.filter((item) => !item.logged).map((item) => item.key);
-    const chosenKeys = forceAll || unloggedKeys.length === 0
-      ? allItems.map((item) => item.key)
-      : unloggedKeys;
-    if (!chosenKeys.length) return;
-    await this.copyKeys(chosenKeys, markLogged);
-  }
-
-  private async copySelectedBatch(markLogged: boolean): Promise<void> {
-    const chosenKeys = this.buildBatchItems()
-      .map((item) => item.key)
-      .filter((key) => this.batchSelected.has(key) && this.picks[key]);
-    if (!chosenKeys.length) return;
-    await this.copyKeys(chosenKeys, markLogged);
-  }
-
-  private async copyKeys(chosenKeys: string[], markLogged: boolean): Promise<void> {
-    const entries = chosenKeys.map((key) => {
-      const areaId = this.picks[key]?.sceneTypeId ?? keyToAreaId(key);
-      return { key, pick: this.picks[key], area: LIVE_AREAS.find((a) => a.id === areaId) };
+    this.panel.querySelector<HTMLInputElement>('[data-tune-warmth]')?.addEventListener('input', (ev) => {
+      const val = Number((ev.target as HTMLInputElement).value);
+      this.nav?.setWarmth(val);
+      const out = this.panel.querySelector<HTMLOutputElement>('[data-tune-warmth-out]');
+      if (out) out.textContent = `${val}%`;
     });
-    const markdown = formatBatchConfigMarkdown(entries);
-    if (markLogged) {
-      for (const key of chosenKeys) {
-        this.picks[key].logged = true;
-        this.batchSelected.delete(key);
+    this.panel.querySelector<HTMLButtonElement>('[data-tune-pruned]')?.addEventListener('click', () => {
+      this.nav?.setDreamPersona(activePersona, !activePruned);
+      this.renderInspector();
+    });
+    this.panel.querySelector<HTMLSelectElement>('[data-tune-sky-target]')?.addEventListener('change', (ev) => {
+      const val = (ev.target as HTMLSelectElement).value;
+      if (val) this.nav?.slewToSkyTarget(val);
+    });
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-transition]').forEach((btn) => {
+      btn.onclick = () => this.bridge.playTransition(btn.dataset.tuneTransition as 'sleep_dive' | 'memory_crossing');
+    });
+    this.panel.querySelector<HTMLButtonElement>('[data-ds-record-decision]')?.addEventListener('click', () => void this.recordDecision());
+    this.panel.querySelector<HTMLButtonElement>('[data-ds-add-note]')?.addEventListener('click', () => void this.addNoteOnly());
+    this.panel.querySelector<HTMLButtonElement>('[data-ds-park-active]')?.addEventListener('click', () => void this.parkActiveItem());
+    this.panel.querySelector<HTMLButtonElement>('[data-ds-undo]')?.addEventListener('click', () => {
+      if (!this.lastUndoNoteId) return;
+      const id = this.lastUndoNoteId;
+      this.lastUndoNoteId = null;
+      this.toast = '';
+      void this.feedbackStore.deleteNote(id);
+    });
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-scene-step]').forEach((btn) => {
+      btn.onclick = () => this.stepScene(Number(btn.dataset.tuneSceneStep));
+    });
+  }
+
+  private revokeQueueThumbs(): void {
+    for (const url of this.queueThumbUrls.values()) URL.revokeObjectURL(url);
+    this.queueThumbUrls.clear();
+  }
+
+  private renderQueue(): void {
+    this.revokeQueueThumbs();
+    for (const item of this.notesCache) {
+      if (item.screenshotBlob && item.screenshotBlob.size > 0) {
+        this.queueThumbUrls.set(item.id, URL.createObjectURL(item.screenshotBlob));
       }
-      saveSceneLooks(this.picks);
     }
-    const label = `${chosenKeys.length} scene${chosenKeys.length === 1 ? '' : 's'}`;
-    await this.copyText(
-      markdown,
-      markLogged ? `Copied ${label} & marked logged!` : `Copied ${label}!`,
-    );
+    this.panel.innerHTML = renderReviewQueueHtml({
+      items: this.notesCache,
+      thumbUrls: this.queueThumbUrls,
+      workspaceAvailable: this.workspaceAvailable,
+      editingId: this.editingQueueId,
+      statusBanner: this.queueStatus,
+    });
+    this.panel.querySelector<HTMLButtonElement>('[data-ds-toggle-queue]')?.addEventListener('click', () => {
+      this.queueOpen = false;
+      this.applyBodyClasses();
+      this.renderTopBar();
+      this.renderInspector();
+      this.requestViewportResize();
+    });
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-ds-q-jump]').forEach((b) => {
+      b.onclick = () => {
+        const sid = b.dataset.dsQJump!;
+        if (findSceneSpec(sid)) this.jumpToScene(sid);
+      };
+    });
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-ds-q-del]').forEach((b) => {
+      b.onclick = () => void this.feedbackStore.deleteNote(b.dataset.dsQDel!);
+    });
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-ds-q-edit]').forEach((b) => {
+      b.onclick = () => { this.editingQueueId = b.dataset.dsQEdit!; this.renderQueue(); };
+    });
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-ds-q-cancel]').forEach((b) => {
+      b.onclick = () => { this.editingQueueId = null; this.renderQueue(); };
+    });
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-ds-q-save]').forEach((b) => {
+      b.onclick = () => {
+        const id = b.dataset.dsQSave!;
+        const val = this.panel.querySelector<HTMLTextAreaElement>(`[data-ds-q-input="${id}"]`)?.value ?? '';
+        this.editingQueueId = null;
+        void this.feedbackStore.updateNote(id, { comment: val.trim() });
+      };
+    });
+    this.panel.querySelector<HTMLButtonElement>('[data-ds-export-prompt]')?.addEventListener('click', async () => {
+      const prompt = buildDirectorAgentPrompt(this.notesCache);
+      const ok = await copyText(prompt);
+      this.queueStatus = ok
+        ? `Copied prompt (${this.notesCache.length} item${this.notesCache.length === 1 ? '' : 's'})! Queue unchanged.`
+        : 'Clipboard blocked — use Download .zip instead.';
+      this.renderQueue();
+    });
+    this.panel.querySelector<HTMLButtonElement>('[data-ds-export-zip]')?.addEventListener('click', async () => {
+      const { filename, blob } = await buildFeedbackZip(this.notesCache, {
+        sessionId: this.feedbackStore.getSessionId(),
+        appVersion: APP_VERSION,
+        telemetrySummary: this.getTelemetryFn(),
+      });
+      platform.exportBlobFile(filename, blob);
+      this.queueStatus = `Downloaded ${filename}.`;
+      this.renderQueue();
+    });
+    this.panel.querySelector<HTMLButtonElement>('[data-ds-export-workspace]')?.addEventListener('click', async () => {
+      const artifacts = await buildFeedbackArtifacts(this.notesCache, {
+        sessionId: this.feedbackStore.getSessionId(),
+        appVersion: APP_VERSION,
+        telemetrySummary: this.getTelemetryFn(),
+      });
+      const encodedShots = await Promise.all(
+        artifacts.screenshots.map(async (s) => ({ filename: s.filename, dataUrl: await blobToDataUrl(s.blob) })),
+      );
+      const res = await fetch('/__dev/feedback/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sessionId: artifacts.sessionId,
+          markdown: artifacts.markdown,
+          json: artifacts.jsonText,
+          screenshots: encodedShots,
+        }),
+      });
+      if (!res.ok) { this.queueStatus = `Workspace save failed (${res.status}).`; this.renderQueue(); return; }
+      const result = (await res.json()) as { markdownPath?: string };
+      const mdPath = result.markdownPath ?? `.feedback-sessions/${artifacts.sessionId}/FEEDBACK.md`;
+      await copyText(buildAgentHandoffPrompt(mdPath, this.notesCache.length));
+      this.queueStatus = `Saved to ${mdPath} & prompt copied!`;
+      this.renderQueue();
+    });
   }
 
   dispose(): void {
-    this.clearAllConfirmReset();
+    if (this.toastTimer !== null) window.clearTimeout(this.toastTimer);
     window.clearInterval(this.timer);
     window.removeEventListener('keydown', this.handleShortcut);
+    window.removeEventListener('i1419:qa-drawer-state', this.handleQaState);
+    this.unsubFeedback();
+    this.revokeQueueThumbs();
+    this.store.setPersistenceSuppressed(false);
+    document.body.classList.remove('ds-studio-active', 'ds-lod-director', 'ds-lod-qa', 'ds-rail-collapsed', 'ds-queue-open');
     this.bridge.dispose();
-    this.trigger.remove();
+    this.topbar.remove();
+    this.rail.remove();
+    this.transport.remove();
     this.panel.remove();
+    this.trigger.remove();
   }
 }
 

@@ -292,9 +292,9 @@ export class PrologueController {
     this.root.querySelector('#optics-layer')?.classList.remove('hidden');
     this.optics.setVisibleTargetIds([INTRO_TARGET_1_ID]);
     this.optics.setAmbientDrift(true);
-    this.optics.setTitleHorizonActive?.(true);
+    this.optics.setTitleHorizonActive?.(false);
     this.optics.setActive(true);
-    this.timers.after('step', 1600, () => {
+    this.timers.after('step', 1850, () => {
       this.wakeupCanvas.setActive(false);
       this.host.dispatchFlow({ type: 'prologue.finished' });
       this.enterTitleOverlay(false);
@@ -381,6 +381,7 @@ export class PrologueController {
         this.root.querySelector('#optics-layer')?.classList.remove('hidden');
         this.optics.setVisibleTargetIds([INTRO_TARGET_1_ID]);
         this.optics.setAmbientDrift(true);
+        this.optics.setTitleHorizonActive?.(false);
         this.optics.setActive(true);
       }
     }

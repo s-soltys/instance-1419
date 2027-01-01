@@ -1,31 +1,34 @@
 import type { AudioEngine } from '../../engine/AudioEngine';
 import type { DialogueSnapshot } from '../../engine/DialogueRunner';
 import { captureStageScreenshot } from '../../engine/feedback/screenshotCapture';
-import type { FeedbackContextSnapshot, FeedbackDialogueContext } from '../../engine/feedback/types';
+import type { FeedbackContextSnapshot, FeedbackDialogueContext, FeedbackScreenshotResult } from '../../engine/feedback/types';
 import type { VoiceEngine } from '../../engine/voice/VoiceEngine';
 import { FeedbackOverlay } from '../views/FeedbackOverlay';
 import { getPerfSnapshotData } from './perfSnapshot';
 import { filterVisibleDialogueEntries, stripInlineHighlights } from '../views/DialogueFeedView';
 import type { ShellParts } from './composeShell';
 
+export function captureAppStageScreenshot(p: ShellParts): Promise<FeedbackScreenshotResult | null> {
+  const stageEl = p.shellRefs?.stage;
+  if (!stageEl) return Promise.resolve(null);
+  return captureStageScreenshot(stageEl, [
+    () => p.r.optics?.renderForCapture?.() ?? null,
+    () => p.r.dream?.renderForCapture?.() ?? null,
+    () => p.dreamWorld?.renderForCapture?.() ?? null,
+    () => p.r.showcase?.renderForCapture?.() ?? null,
+  ]);
+}
+
 /** The playtest feedback overlay (`?feedback=1` or Settings) and the context a report carries. */
 export function createFeedbackOverlay(p: ShellParts, onModalChange: () => void): FeedbackOverlay {
   return new FeedbackOverlay({
+    store: p.feedbackStore,
     settingsStore: p.settingsStore,
     getContext: () => buildFeedbackContext(p),
     onBeforeOpen: () => {
       setFeedbackAudioSuppressed(p, true);
     },
-    captureScreenshot: () => {
-      const stageEl = p.shellRefs?.stage;
-      if (!stageEl) return Promise.resolve(null);
-      return captureStageScreenshot(stageEl, [
-        () => p.r.optics?.renderForCapture?.() ?? null,
-        () => p.r.dream?.renderForCapture?.() ?? null,
-        () => p.dreamWorld?.renderForCapture?.() ?? null,
-        () => p.r.showcase?.renderForCapture?.() ?? null,
-      ]);
-    },
+    captureScreenshot: () => captureAppStageScreenshot(p),
     getTelemetrySummary: () => p.telemetry.exportSummary(p.store.getState()),
     onOpenChange: (open) => {
       setFeedbackAudioSuppressed(p, open);

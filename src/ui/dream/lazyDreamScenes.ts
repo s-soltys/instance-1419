@@ -14,7 +14,7 @@ import type { DreamWorldCallbacks, DreamWorldConfig, DreamWorldScene } from './D
  */
 export type DreamWorldHandle = Pick<
   DreamWorldScene,
-  'configure' | 'setActive' | 'resetCamera' | 'renderForCapture' | 'panToPrimaryPersona' | 'panToWakeThreshold'
+  'configure' | 'setActive' | 'resetCamera' | 'renderForCapture' | 'panToPrimaryPersona' | 'panToWakeThreshold' | 'setTemplePreview'
 >;
 export type DreamRitualHandle = Pick<
   DreamRitualOverlay,
@@ -59,6 +59,7 @@ export class LazyDreamScenes {
       renderForCapture: () => this.worldScene?.renderForCapture() ?? null,
       panToPrimaryPersona: () => this.worldScene?.panToPrimaryPersona(),
       panToWakeThreshold: () => this.worldScene?.panToWakeThreshold(),
+      setTemplePreview: (opts) => this.worldScene?.setTemplePreview(opts),
     };
     this.ritual = {
       isActive: () => (this.ritualOverlay?.isActive() ?? false) || this.queuedRitual !== null,

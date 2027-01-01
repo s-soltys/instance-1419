@@ -146,6 +146,12 @@ async function ensureQaOpen(page) {
 }
 
 async function ensureQaClosed(page) {
+  const studioActive = await page.evaluate(() => document.body.classList.contains('ds-studio-active'));
+  if (studioActive) {
+    await page.click('.ds-topbar [data-ds-lod="cinema"]');
+    await page.waitForFunction(() => !document.body.classList.contains('ds-studio-active'), { timeout: 3000 });
+    await page.waitForTimeout(160);
+  }
   const isOpen = await page.evaluate(() =>
     document.querySelector('#qa-drawer')?.classList.contains('open')
   );
@@ -226,6 +232,36 @@ async function run() {
       await page.goto(url, { waitUntil: 'networkidle' });
       await page.waitForSelector('#boot-screen:not(.hidden)');
       await page.waitForSelector('#qa-drawer');
+      await page.waitForSelector('.ds-topbar', { timeout: 8000 });
+      const studioGeom = await page.evaluate(() => {
+        const rail = document.querySelector('.ds-rail')?.getBoundingClientRect();
+        const app = document.querySelector('#app')?.getBoundingClientRect();
+        const insp = document.querySelector('#live-tune-panel')?.getBoundingClientRect();
+        const top = document.querySelector('.ds-topbar')?.getBoundingClientRect();
+        return {
+          active: document.body.classList.contains('ds-studio-active'),
+          lodDirector: document.body.classList.contains('ds-lod-director'),
+          railRight: rail?.right ?? 0,
+          appLeft: app?.left ?? 0,
+          appRight: app?.right ?? 0,
+          appTop: app?.top ?? 0,
+          appWidth: app?.width ?? 0,
+          appHeight: app?.height ?? 0,
+          inspLeft: insp?.left ?? 0,
+          topBottom: top?.bottom ?? 0,
+        };
+      });
+      if (!studioGeom.active || !studioGeom.lodDirector) {
+        throw new Error(`Expected Director Studio active on desktop ?dev=1: ${JSON.stringify(studioGeom)}`);
+      }
+      if (studioGeom.appLeft < studioGeom.railRight - 1 || studioGeom.appRight > studioGeom.inspLeft + 1 || studioGeom.appTop < studioGeom.topBottom - 1) {
+        throw new Error(`Director Studio chrome overlapped #app viewport: ${JSON.stringify(studioGeom)}`);
+      }
+      if (studioGeom.appWidth < 500 || studioGeom.appHeight < 350) {
+        throw new Error(`Framed #app viewport too small inside Director Studio: ${JSON.stringify(studioGeom)}`);
+      }
+      await page.waitForTimeout(300);
+      await saveCheckedScreenshot(page, '00a_director_studio.png');
       await ensureQaClosed(page);
 
       const inspectLayerCount = await page.locator('#inspect-layer').count();

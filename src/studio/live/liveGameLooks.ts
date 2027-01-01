@@ -298,8 +298,8 @@ export function visibleLookFields(id: LiveSectionId, cfg: LiveTuneConfig): LookF
       if (key === 'minigameGrade') return cfg.minigameView === 'b' || cfg.minigameView === 'c';
       return true;
     }
-    if (id !== 'dream_hub' || key === 'dreamBiome') return true;
-    return cfg.dreamBiome !== 'original_2d';
+    // Dream Worlds: stage (dreamBiome) and effects pipeline (filter/atmosphere/lens) are decoupled.
+    return true;
   });
 }
 
@@ -333,9 +333,7 @@ export function visibleFineTuneControls(id: LiveSectionId, cfg: LiveTuneConfig):
       if (id === 'intake' && cfg.imageGrade !== 'original') keys.push('gradeStrength');
       break;
     case 'dream_hub':
-      if (cfg.dreamBiome !== 'original_2d') {
-        keys.push('dreamFilterIntensity', 'dreamSplitCompare', 'dreamAutoGlide', 'dreamSpeed');
-      }
+      keys.push('dreamFilterIntensity', 'dreamSplitCompare', 'dreamAutoGlide', 'dreamSpeed');
       break;
     case 'hibernation':
       if (cfg.cryoSubject !== 'original') keys.push('cosmicOpacity', 'cosmicSpeed');
@@ -363,6 +361,18 @@ export function pickSceneLook(id: LiveSectionId, cfg: LiveTuneConfig): Partial<L
   return picked;
 }
 
+/** Compares all active look fields AND visible fine-tune parameters for exact equality. */
+export function sameFullLook(id: LiveSectionId, a: LiveTuneConfig, b: LiveTuneConfig): boolean {
+  const fieldsA = visibleLookFields(id, a);
+  const fieldsB = visibleLookFields(id, b);
+  if (fieldsA.length !== fieldsB.length || fieldsA.some((k, i) => k !== fieldsB[i])) return false;
+  if (!fieldsA.every((key) => a[key] === b[key])) return false;
+  const fineA = visibleFineTuneControls(id, a);
+  const fineB = visibleFineTuneControls(id, b);
+  if (fineA.length !== fineB.length || fineA.some((c, i) => c.key !== fineB[i].key)) return false;
+  return fineA.every((c) => a[c.key] === b[c.key]);
+}
+
 export function primaryLookFields(id: LiveSectionId): LookFieldKey[] {
   return LIVE_SCENE_LOOKS[id].fields.slice(0, 1);
 }
@@ -372,7 +382,7 @@ export function hasReplayAction(id: LiveSectionId, cfg: LiveTuneConfig, briefing
     return (
       briefingPhase === 'anim_aperture' ||
       briefingPhase === 'anim_epochs' ||
-      (briefingPhase === 'anim_shell' && cfg.overseerProposal !== 'original')
+      briefingPhase === 'anim_shell'
     );
   }
   if (id === 'hibernation') return cfg.cryoTransition !== 'original';
