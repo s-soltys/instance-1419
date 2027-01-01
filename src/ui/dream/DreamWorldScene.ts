@@ -1,6 +1,15 @@
 import { RenderLoop } from '../../engine/render/RenderLoop';
 import { defaultDreamPersonaId, dreamWorld as dreamWorldRaw } from '../../content';
 import { clamp, lerp } from '../../shared/math';
+import { getSharedCloudStamps, type VolumetricStampBank } from './dreamCloudStamps';
+import { tryCreateDreamTempleRenderer, type DreamTempleRenderer } from './DreamTempleRenderer';
+import {
+  DreamTempleOverlay,
+  mapFlashesToEchoes,
+  mapRoomsToShrines,
+  type TempleEchoBinding,
+  type TempleRoomBinding,
+} from './dreamTempleOverlay';
 
 // ---------------------------------------------------------------------------
 // Public Contracts (shared with UIController & DevHarness)
@@ -186,164 +195,7 @@ function drawImageCover(
 // Pre-Baked Offscreen Volumetric Cloud Stamps & Tactile Material Textures
 // ---------------------------------------------------------------------------
 
-interface VolumetricStampBank {
-  deep: HTMLCanvasElement;
-  mid: HTMLCanvasElement;
-  warm: HTMLCanvasElement;
-  wisp: HTMLCanvasElement;
-  ash: HTMLCanvasElement;
-  surfaces: Record<SurfaceKind, HTMLCanvasElement>;
-}
-
-let sharedStamps: VolumetricStampBank | null = null;
-
-function buildCloudPuff(size: number, primary: Rgb, secondary: Rgb, seed: number, elongated: boolean): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
-  const g = c.getContext('2d');
-  if (!g) return c;
-
-  const rand = mulberry32(seed);
-  const cx = size * 0.5;
-  const cy = size * 0.5;
-  const lobes = elongated ? 14 : 18;
-  for (let i = 0; i < lobes; i++) {
-    const t = i / lobes;
-    const ang = rand() * Math.PI * 2;
-    const dist = (0.04 + rand() * 0.27) * size;
-    const lx = cx + Math.cos(ang) * dist * (elongated ? 1.34 : 1.0);
-    const ly = cy + Math.sin(ang) * dist * (elongated ? 0.52 : 0.88);
-    const r = size * (elongated ? 0.16 + rand() * 0.2 : 0.18 + rand() * 0.25);
-    const col = mixRgb(primary, secondary, t * 0.65 + rand() * 0.25);
-    const alpha = elongated ? 0.08 + rand() * 0.09 : 0.085 + rand() * 0.11;
-
-    const grad = g.createRadialGradient(lx, ly, r * 0.06, lx, ly, r);
-    grad.addColorStop(0, rgba(col, alpha));
-    grad.addColorStop(0.56, rgba(col, alpha * 0.45));
-    grad.addColorStop(1, rgba(col, 0));
-    g.fillStyle = grad;
-    g.beginPath();
-    g.arc(lx, ly, r, 0, Math.PI * 2);
-    g.fill();
-  }
-  return c;
-}
-
-function buildSurfaceStamp(kind: SurfaceKind, seed: number): HTMLCanvasElement {
-  const size = 192;
-  const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
-  const g = c.getContext('2d');
-  if (!g) return c;
-  const rand = mulberry32(seed);
-
-  if (kind === 'rain_glass') {
-    g.fillStyle = 'rgba(26, 33, 56, 0.55)';
-    g.fillRect(0, 0, size, size);
-    g.strokeStyle = 'rgba(204, 218, 240, 0.14)';
-    g.lineWidth = 1;
-    for (let i = 0; i < 36; i++) {
-      const x = rand() * size;
-      const y = rand() * size;
-      const len = 18 + rand() * 38;
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x - len * 0.12, y + len);
-      g.stroke();
-    }
-    for (let i = 0; i < 42; i++) {
-      g.fillStyle = `rgba(225, 232, 248, ${(0.08 + rand() * 0.14).toFixed(3)})`;
-      g.beginPath();
-      g.arc(rand() * size, rand() * size, 1 + rand() * 2.2, 0, Math.PI * 2);
-      g.fill();
-    }
-  } else if (kind === 'damp_plaster') {
-    g.fillStyle = 'rgba(34, 34, 48, 0.58)';
-    g.fillRect(0, 0, size, size);
-    for (let i = 0; i < 24; i++) {
-      const x = rand() * size;
-      const y = rand() * size;
-      const r = 14 + rand() * 32;
-      const grad = g.createRadialGradient(x, y, 2, x, y, r);
-      const warm = rand() > 0.5;
-      grad.addColorStop(0, warm ? 'rgba(182, 148, 114, 0.11)' : 'rgba(18, 22, 36, 0.18)');
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = grad;
-      g.beginPath();
-      g.arc(x, y, r, 0, Math.PI * 2);
-      g.fill();
-    }
-    for (let i = 0; i < 180; i++) {
-      g.fillStyle = rand() > 0.5 ? 'rgba(240, 224, 200, 0.045)' : 'rgba(8, 10, 18, 0.06)';
-      g.fillRect(rand() * size, rand() * size, 2, 2);
-    }
-  } else if (kind === 'worn_wood') {
-    g.fillStyle = 'rgba(38, 28, 24, 0.62)';
-    g.fillRect(0, 0, size, size);
-    for (let y = 0; y < size; y += 3) {
-      const wave = Math.sin(y * 0.09) * 6;
-      g.strokeStyle = y % 6 === 0 ? 'rgba(218, 168, 114, 0.09)' : 'rgba(16, 12, 12, 0.14)';
-      g.lineWidth = 1.4;
-      g.beginPath();
-      g.moveTo(0, y);
-      g.quadraticCurveTo(size * 0.5, y + wave, size, y);
-      g.stroke();
-    }
-    // Faint warm mug ring impression
-    g.strokeStyle = 'rgba(232, 186, 130, 0.14)';
-    g.lineWidth = 1.6;
-    g.beginPath();
-    g.arc(size * 0.62, size * 0.54, 22, 0, Math.PI * 2);
-    g.stroke();
-  } else {
-    // fogged_mirror
-    g.fillStyle = 'rgba(36, 42, 62, 0.58)';
-    g.fillRect(0, 0, size, size);
-    const sheen = g.createLinearGradient(0, 0, size, size);
-    sheen.addColorStop(0, 'rgba(210, 220, 242, 0.14)');
-    sheen.addColorStop(0.5, 'rgba(165, 178, 210, 0.04)');
-    sheen.addColorStop(1, 'rgba(220, 198, 174, 0.12)');
-    g.fillStyle = sheen;
-    g.fillRect(0, 0, size, size);
-    g.strokeStyle = 'rgba(225, 232, 245, 0.09)';
-    g.lineWidth = 6;
-    g.beginPath();
-    g.arc(size * 0.5, size * 0.55, 42, -2.5, -0.5);
-    g.stroke();
-  }
-
-  // Feather edges smoothly into organic surface cloud so zero rectangular edges ever appear
-  g.globalCompositeOperation = 'destination-in';
-  const mask = g.createRadialGradient(size * 0.5, size * 0.5, size * 0.12, size * 0.5, size * 0.5, size * 0.49);
-  mask.addColorStop(0, 'rgba(255,255,255,1)');
-  mask.addColorStop(0.58, 'rgba(255,255,255,0.72)');
-  mask.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = mask;
-  g.fillRect(0, 0, size, size);
-  g.globalCompositeOperation = 'source-over';
-  return c;
-}
-
-function getSharedStamps(): VolumetricStampBank | null {
-  if (typeof document === 'undefined') return null;
-  if (sharedStamps) return sharedStamps;
-  sharedStamps = {
-    deep: buildCloudPuff(192, TWILIGHT.cloudDeep, TWILIGHT.cloudMid, 9101, false),
-    mid: buildCloudPuff(192, TWILIGHT.cloudMid, TWILIGHT.cloudSilver, 9111, false),
-    warm: buildCloudPuff(192, TWILIGHT.warmOchre, TWILIGHT.warmCream, 9123, false),
-    wisp: buildCloudPuff(192, TWILIGHT.cloudSilver, TWILIGHT.warmCream, 9137, true),
-    ash: buildCloudPuff(192, TWILIGHT.ashDark, TWILIGHT.ashCool, 9151, false),
-    surfaces: {
-      rain_glass: buildSurfaceStamp('rain_glass', 9201),
-      damp_plaster: buildSurfaceStamp('damp_plaster', 9202),
-      worn_wood: buildSurfaceStamp('worn_wood', 9203),
-      fogged_mirror: buildSurfaceStamp('fogged_mirror', 9204),
-    },
-  };
-  return sharedStamps;
-}
+const getSharedStamps = (): VolumetricStampBank | null => getSharedCloudStamps(TWILIGHT);
 
 // ---------------------------------------------------------------------------
 // Internal Scene Data Structures
@@ -501,6 +353,11 @@ const AMBIENT_SURFACE_SLOTS: ReadonlyArray<{ wx: number; wy: number; kind: Surfa
 export class DreamWorldScene {
   private readonly container: HTMLElement;
   private readonly callbacks: DreamWorldCallbacks;
+  private readonly templeHost: HTMLDivElement;
+  private readonly temple3d: DreamTempleRenderer | null;
+  private readonly templeOverlay = new DreamTempleOverlay();
+  private templeRooms: TempleRoomBinding[] = [];
+  private templeEchoes: TempleEchoBinding[] = [];
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly imageCache = new Map<string, HTMLImageElement>();
@@ -592,8 +449,21 @@ export class DreamWorldScene {
     this.container = container;
     this.callbacks = callbacks;
 
+    this.templeHost = document.createElement('div');
+    this.templeHost.className = 'dream-temple-3d-host';
+    Object.assign(this.templeHost.style, {
+      position: 'absolute',
+      inset: '0',
+      zIndex: '0',
+      pointerEvents: 'none',
+    });
+    this.container.appendChild(this.templeHost);
+    this.temple3d = tryCreateDreamTempleRenderer(this.templeHost);
+
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'dream-world-canvas';
+    this.canvas.style.position = 'relative';
+    this.canvas.style.zIndex = '1';
     this.canvas.style.width = '100%';
     this.canvas.style.height = '100%';
     this.canvas.style.display = 'block';
@@ -784,12 +654,20 @@ export class DreamWorldScene {
         phase: rand() * Math.PI * 2,
       };
     });
+
+    if (this.temple3d) {
+      this.temple3d.setWarmth(config.humanity);
+      this.temple3d.setMirrorPruned(prunedSet.has('phantom_younger_self'));
+      this.templeRooms = mapRoomsToShrines(this.temple3d, this.rooms);
+      this.templeEchoes = mapFlashesToEchoes(this.temple3d, this.flashes.map((f) => f.flash));
+    }
   }
 
   setActive(active: boolean): void {
     if (this.disposed) return;
     if (this.active === active) return;
     this.active = active;
+    this.temple3d?.setActive(active);
     if (active) {
       this.resize();
       this.lastFrameMs = performance.now();
@@ -834,6 +712,12 @@ export class DreamWorldScene {
   }
 
   panToPrimaryPersona(): void {
+    if (this.temple3d) {
+      const target = this.templeRooms.find((r) => !r.isPruned && !r.isVisited) ?? this.templeRooms.find((r) => !r.isPruned);
+      if (target) this.temple3d.panTowardWorldPoint(target.worldPos);
+      this.markFirstExplore();
+      return;
+    }
     const primary = this.rooms.find((r) => !r.isPruned && !r.isVisited) ?? this.rooms.find((r) => !r.isPruned);
     if (!primary) return;
     this.glideTarget = { x: primary.wx, y: primary.wy };
@@ -860,23 +744,40 @@ export class DreamWorldScene {
 
   panToWakeThreshold(): void {
     if (!this.isWakeThresholdUnlocked()) return;
+    if (this.temple3d) {
+      const wakeLm = this.temple3d.getLandmarks().find((l) => l.id === 'threshold');
+      if (wakeLm) this.temple3d.panTowardWorldPoint(wakeLm.lookAt);
+      this.markFirstExplore();
+      return;
+    }
     this.glideTarget = { x: this.WAKE_THRESHOLD_WX, y: this.WAKE_THRESHOLD_WY };
     this.velX = 0;
     this.velY = 0;
     this.markFirstExplore();
   }
 
+  setTemplePreview(opts: { effectId: 'none' | 'velvet_phosphene'; intensity: number; autoGlide: boolean; timeScale: number } | null): void {
+    if (!this.temple3d) return;
+    if (!opts) { this.temple3d.setEffect({ id: 'velvet_phosphene', intensity: 0.85 }); this.temple3d.setAutoGlide(true); this.temple3d.setTimeScale(1.0); return; }
+    this.temple3d.setEffect({ id: opts.effectId, intensity: opts.intensity });
+    this.temple3d.setAutoGlide(opts.autoGlide);
+    this.temple3d.setTimeScale(opts.timeScale);
+  }
   renderForCapture(): HTMLCanvasElement | null {
     if (this.disposed) return null;
     this.resize();
     this.renderFrame(0.016);
+    if (this.temple3d) {
+      const composite = document.createElement('canvas');
+      composite.width = this.canvas.width; composite.height = this.canvas.height;
+      const g = composite.getContext('2d');
+      if (g) { g.drawImage(this.temple3d.captureCanvas(), 0, 0, composite.width, composite.height); g.drawImage(this.canvas, 0, 0, composite.width, composite.height); return composite; }
+    }
     return this.canvas;
   }
-
   dispose(): void {
-    this.disposed = true;
-    this.active = false;
-    this.frames.stop();
+    this.disposed = true; this.active = false; this.frames.stop();
+    this.temple3d?.dispose(); this.templeHost.remove();
 
     this.canvas.removeEventListener('pointerdown', this.onPointerDownBound);
     this.canvas.removeEventListener('pointermove', this.onPointerMoveBound);
@@ -947,6 +848,7 @@ export class DreamWorldScene {
     this.canvas.width = bw;
     this.canvas.height = bh;
     this.fogInitialized = false;
+    this.temple3d?.resize();
   }
 
   private ensureFogBuffer(): void {
@@ -1202,6 +1104,15 @@ export class DreamWorldScene {
       this.glideTarget = null;
       const dxPx = dnx * this.width;
       const dyPx = dny * this.height;
+      if (this.temple3d) {
+        this.temple3d.rotateBy(dxPx, dyPx);
+        this.dragAccum += moveDist;
+        this.exploreTravelAccum += Math.hypot(dxPx, dyPx);
+        if (this.exploreTravelAccum > 42) this.markFirstExplore();
+        this.lastNx = nx;
+        this.lastNy = ny;
+        return;
+      }
       this.camX = clamp(this.camX - dxPx * 0.96, -this.CAM_BOUND_X, this.CAM_BOUND_X);
       this.camY = clamp(this.camY - dyPx * 0.96, -this.CAM_BOUND_Y, this.CAM_BOUND_Y);
       this.velX = clamp(-dxPx * 4.5, -420, 420);
@@ -1223,6 +1134,23 @@ export class DreamWorldScene {
 
     const px = nx * this.width;
     const py = ny * this.height;
+
+    if (this.temple3d) {
+      const hit = this.templeOverlay.hitTest(px, py);
+      if (hit?.kind === 'persona') {
+        this.markFirstExplore();
+        this.callbacks.onEnterPersona(hit.id, { x: nx, y: ny });
+      } else if (hit?.kind === 'wake') {
+        this.markFirstExplore();
+        this.callbacks.onWakeThreshold?.();
+      } else if (hit?.kind === 'echo') {
+        const fp = this.flashes.find((f) => f.flash.id === hit.id);
+        if (fp) this.triggerFlashPocket(fp);
+      } else {
+        this.temple3d.triggerWaterRipple(e.clientX, e.clientY);
+      }
+      return;
+    }
 
     // 1. Check active Persona Room surfaces first
     const roomW = clamp(this.width * 0.34, 240, 420);
@@ -1317,6 +1245,33 @@ export class DreamWorldScene {
     const ctx = this.ctx;
 
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    if (this.temple3d) {
+      ctx.clearRect(0, 0, width, height);
+      this.temple3d.stepAndRender(dt, this.dragging);
+      const hovered = this.templeOverlay.render(
+        ctx,
+        this.temple3d,
+        this.templeRooms,
+        this.templeEchoes,
+        this.isWakeThresholdUnlocked(),
+        {
+          width,
+          height,
+          pointerX: this.pointerX,
+          pointerY: this.pointerY,
+          pointerActive: this.pointerActive,
+          elapsed,
+          getImage: (key) => this.getReadyImage(key),
+          enterPrompt: CONTENT.uiCopy?.enterSurfacePrompt || 'CLICK TO ENTER MEMORY',
+          visitedTag: CONTENT.uiCopy?.roomVisitedTag || 'VISITED',
+          wakeLabel: CONTENT.uiCopy?.wakeThresholdLabel || 'WAKE THRESHOLD',
+          wakeCue: CONTENT.uiCopy?.wakeThresholdCue || 'STEP THROUGH TO WAKE',
+        }
+      );
+      this.canvas.style.cursor = this.dragging ? 'grabbing' : hovered ? 'pointer' : 'grab';
+      return;
+    }
 
     const h01 = this.config.humanity > 1.5 ? clamp(this.config.humanity / 100, 0, 1) : clamp(this.config.humanity, 0, 1);
     const warmth = clamp((h01 - 0.15) / 0.85, 0, 1);

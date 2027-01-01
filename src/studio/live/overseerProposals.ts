@@ -4,17 +4,10 @@ export type OverseerProposalId =
   | 'original'
   // Phase 2: Deep Time (smooth zero-click matrix + optional slow radial breath)
   | 'epochs_matrix_breath'
-  // Phase 3: Survey Baseline (slowly rotating outer-rim constellation reveal)
-  | 'shell_rim_constellation'
-  | 'shell_rim_steady_orbit'
   // Phase 4: Caretaker Boundary (3 Optical Baffle Bulkhead iterations)
   | 'boundary_baffle_wall'
   | 'boundary_baffle_vault'
-  | 'boundary_baffle_hemisphere'
-  // Phase 5: Opening the Aperture (3 Electronic Sweep + center zoom + radial blur iterations)
-  | 'aperture_electronic_sweep'
-  | 'aperture_sweep_magnifier'
-  | 'aperture_sweep_luminous';
+  | 'boundary_baffle_hemisphere';
 
 export interface OverseerProposalSpec {
   id: OverseerProposalId;
@@ -62,24 +55,10 @@ export const OVERSEER_PHASE_PROPOSALS: Readonly<Record<WakeupAnimPhase, Readonly
   anim_shell: [
     {
       id: 'original',
-      label: '0 · Original 2D Schematic',
+      label: '0 · Applied · Slow-Spinning Constellation Reveal',
       hides2dCanvas: false,
       screenBlend: false,
-      desc: 'Original 2D wireframe sphere with callout annotations.',
-    },
-    {
-      id: 'shell_rim_constellation',
-      label: 'Proposal A · Slow-Spinning Constellation Reveal',
-      hides2dCanvas: true,
-      screenBlend: false,
-      desc: 'Outer-rim constellation slowly rotating in 3D as other shell copies gradually awaken from 1419 outward.',
-    },
-    {
-      id: 'shell_rim_steady_orbit',
-      label: 'Proposal B · Orbiting Copies + Anchored 1419/1420',
-      hides2dCanvas: true,
-      screenBlend: false,
-      desc: 'Surrounding shell copies slowly orbit and gradually appear while 1419 & 1420 stay cleanly framed on the front rim.',
+      desc: 'Applied to game with sphere-aligned probes, no vertical circle, and slower rotation.',
     },
   ],
   anim_blind_clock: [
@@ -115,31 +94,10 @@ export const OVERSEER_PHASE_PROPOSALS: Readonly<Record<WakeupAnimPhase, Readonly
   anim_aperture: [
     {
       id: 'original',
-      label: '0 · Original 2D Shutter',
+      label: '0 · Applied · Feathered Iris + Luminous Lock',
       hides2dCanvas: false,
       screenBlend: false,
-      desc: 'Original 2D six-arc shutter dissolve over the starfield.',
-    },
-    {
-      id: 'aperture_electronic_sweep',
-      label: 'Proposal A · Electronic Sweep + Clear Zoom Lens',
-      hides2dCanvas: true,
-      screenBlend: false,
-      desc: 'Blurred darker outside, crisp lighter zoomed interior inside a rotating 48-tick electronic ring.',
-    },
-    {
-      id: 'aperture_sweep_magnifier',
-      label: 'Proposal B · Dual-Ring Optical Magnifier',
-      hides2dCanvas: true,
-      screenBlend: false,
-      desc: 'Stronger center zoom (1.26×), deeper outer blur, and twin counter-rotating diopter rings.',
-    },
-    {
-      id: 'aperture_sweep_luminous',
-      label: 'Proposal C · Feathered Iris + Luminous Lock',
-      hides2dCanvas: true,
-      screenBlend: false,
-      desc: 'Softer feathered radial blur edge with a luminous pearl-blue inner rim and segmented lock arcs.',
+      desc: 'Applied to game with softer outer fade and 1.2× lock-arc motion.',
     },
   ],
 };

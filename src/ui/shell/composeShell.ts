@@ -4,6 +4,7 @@ import { CodexEngine } from '../../engine/CodexEngine';
 import { DialogueRunner } from '../../engine/DialogueRunner';
 import type { DreamCanvas } from '../../engine/DreamCanvas';
 import { ConsoleRingBuffer } from '../../engine/feedback/consoleCapture';
+import { FeedbackStore } from '../../engine/feedback/FeedbackStore';
 import type { FlowDirector } from '../../engine/flow/FlowDirector';
 import type { GameMode, GameState, StateStore } from '../../engine/StateStore';
 import type { MinigameRegistry } from '../../engine/minigames/MinigameRegistry';
@@ -37,6 +38,7 @@ import { BootView } from '../views/BootView';
 import { CodexView } from '../views/CodexView';
 import { DialogueFeedView } from '../views/DialogueFeedView';
 import { EndingView } from '../views/EndingView';
+import { IntakeAuraOverlay } from '../views/IntakeAuraOverlay';
 import { MinigameHostView } from '../views/MinigameHostView';
 import { OpticalIrisStageView } from '../views/OpticalIrisStageView';
 import { SettingsView } from '../views/SettingsView';
@@ -90,6 +92,7 @@ export interface ShellParts {
   voice: VoiceEngine;
   minigames: MinigameRegistry;
   consoleCapture: ConsoleRingBuffer;
+  feedbackStore: FeedbackStore;
   feedbackUrlEnabled: boolean;
   /** Every timed beat in the UI: named, pausable, skippable (decision D5). */
   timers: Sequencer;
@@ -144,6 +147,7 @@ export function composeShell(deps: ShellDeps, hooks: ShellHooks): ShellParts {
     minigames,
     settingsStore: deps.settingsStore ?? new SettingsStore(),
     consoleCapture: new ConsoleRingBuffer(),
+    feedbackStore: new FeedbackStore(),
     feedbackUrlEnabled:
       typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('feedback') === '1',
     timers: new Sequencer(),
@@ -198,7 +202,20 @@ export function composeShell(deps: ShellDeps, hooks: ShellHooks): ShellParts {
   });
   p.bootView = new BootView(p.root);
   p.bootView.populate();
-  p.wakeupCanvas = new WakeupBriefingCanvas(p.root.querySelector<HTMLElement>('#wakeup-canvas-mount')!);
+  p.wakeupCanvas = new WakeupBriefingCanvas(
+    p.root.querySelector<HTMLElement>('#wakeup-canvas-mount')!,
+    (scale) => {
+      const opticsLayer = p.root.querySelector<HTMLElement>('#optics-layer');
+      if (!opticsLayer) return;
+      if (scale > 1.001) {
+        opticsLayer.style.transformOrigin = '50% 50%';
+        opticsLayer.style.transform = `scale(${scale.toFixed(4)})`;
+      } else {
+        opticsLayer.style.transform = '';
+        opticsLayer.style.transformOrigin = '';
+      }
+    }
+  );
   p.wakeupCanvas.setCaptions(uiCopy.wakeupAnim);
   p.entryIrisStage = new OpticalIrisStageView(
     p.root.querySelector<HTMLElement>('#reticle-brief')!,
@@ -339,6 +356,7 @@ export function composeShell(deps: ShellDeps, hooks: ShellHooks): ShellParts {
       prologueDialogue,
       bootView: p.bootView,
       wakeupCanvas: p.wakeupCanvas,
+      intakeAura: new IntakeAuraOverlay(p.root.querySelector<HTMLElement>('#dream-layer') ?? stageEl),
       transitions: p.transitions,
       late: () => ({ dream: p.r.dream, optics: p.r.optics }),
     },

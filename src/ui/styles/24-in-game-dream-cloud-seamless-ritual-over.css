@@ -1,7 +1,7 @@
 /* ==================== IN-GAME DREAM CLOUD & SEAMLESS RITUAL OVERLAY ==================== */
 
 #dream-ritual-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 68;
   pointer-events: none;

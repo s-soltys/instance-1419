@@ -28,7 +28,7 @@ import {
   drawOpticalStar,
 } from '../render/StarPSFAtlas';
 import { clamp, lerp } from '../tactilePhysics';
-import type { InstrumentFieldGuide } from '../types';
+import type { InstrumentFieldGuide, MinigameVisualMode } from '../types';
 import { smoothstep } from '../../../shared/math';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 
@@ -74,7 +74,6 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
   private accSum = 0;
   private accCount = 0;
   private lastDipSparkAt = -10;
-  private visualMode: 'classic' | '3d_hybrid' = 'classic';
   private stage3d: Exoplanet3DStage | null = null;
 
   // Pre-allocated render buffers (ZERO per-frame allocations)
@@ -82,8 +81,8 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
   private readonly userCurveXY = new Float32Array((CURVE_SAMPLES + 1) * 2);
   private readonly sizeStops: SizeStopRect[] = [];
 
-  setVisualMode(mode: 'classic' | '3d_hybrid'): void {
-    this.visualMode = mode;
+  override setVisualMode(mode: MinigameVisualMode): void {
+    super.setVisualMode(mode);
     if (mode === '3d_hybrid' && this.ctx?.container) {
       if (!this.stage3d) this.stage3d = new Exoplanet3DStage(this.ctx.container);
     } else if (this.stage3d) {

@@ -39,6 +39,7 @@ import type {
   MinigameGrade,
   MinigameStateVector,
   MinigameVariantSpec,
+  MinigameVisualMode,
   SolvabilityHarness,
 } from '../types';
 import { stageLabel } from './vernierWidgets';
@@ -92,9 +93,9 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   protected palette!: CosmicPalette;
   protected profile!: CognitiveInstrumentProfile;
   protected clarity01 = 0.65;
-
-  protected elapsedSec = 0;
-  protected startedAt = 0;
+  protected elapsedSec = 0; protected startedAt = 0;
+  protected visualMode: MinigameVisualMode = 'classic';
+  setVisualMode(mode: MinigameVisualMode): void { this.visualMode = mode; }
   protected completed = false;
   protected postCompleteAmbient = false;
   protected maxStages: 2 | 3 | 4 = 3;
@@ -105,7 +106,6 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   protected stageClearTimer = 0;
   protected lockHoldSec = 0;
   protected lockHoldTargetSec = pacing.minigames.lockHoldTargetSec;
-
   private stageTransitionPhase: 'idle' | 'holding' | 'closing' | 'opening' = 'idle';
   private stageTransitionElapsed = 0;
   private stageTransitionDuration = 0;

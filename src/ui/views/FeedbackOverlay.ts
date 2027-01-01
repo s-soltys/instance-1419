@@ -18,6 +18,7 @@ import { platform } from '../../platform/PlatformAdapter';
 import { escapeHtml } from './DialogueFeedView';
 
 export interface FeedbackOverlayOptions {
+  store?: FeedbackStore;
   settingsStore: SettingsStore;
   getContext: () => FeedbackContextSnapshot;
   captureScreenshot: () => Promise<FeedbackScreenshotResult | null>;
@@ -76,7 +77,7 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
  * feedback chrome and never interfere with the game's diegetic UI.
  */
 export class FeedbackOverlay {
-  private readonly store = new FeedbackStore();
+  private readonly store: FeedbackStore;
   private readonly host: HTMLElement;
   private readonly dialog: HTMLDialogElement;
   private readonly options: FeedbackOverlayOptions;
@@ -99,15 +100,18 @@ export class FeedbackOverlay {
 
   constructor(options: FeedbackOverlayOptions) {
     this.options = options;
+    this.store = options.store ?? new FeedbackStore();
     document.getElementById('feedback-overlay-root')?.remove();
-
     this.host = document.createElement('div');
     this.host.id = 'feedback-overlay-root';
     document.body.appendChild(this.host);
-
     this.renderShell();
     this.dialog = this.host.querySelector<HTMLDialogElement>('#fb-dialog')!;
     this.bindEvents();
+    this.store.subscribe(() => {
+      void this.refreshCount();
+      if (this.openState && this.activeTab === 'log') void this.renderLogList();
+    });
     void this.refreshCount();
     void this.probeWorkspaceSaveEndpoint();
   }
@@ -918,16 +922,10 @@ export class FeedbackOverlay {
   }
 
   private revokeDraftShotUrl(): void {
-    if (this.draftScreenshotUrl) {
-      URL.revokeObjectURL(this.draftScreenshotUrl);
-      this.draftScreenshotUrl = null;
-    }
+    if (this.draftScreenshotUrl) { URL.revokeObjectURL(this.draftScreenshotUrl); this.draftScreenshotUrl = null; }
   }
-
   private revokeLogUrls(): void {
-    for (const url of this.logObjectUrls) {
-      URL.revokeObjectURL(url);
-    }
+    for (const url of this.logObjectUrls) URL.revokeObjectURL(url);
     this.logObjectUrls = [];
   }
 }

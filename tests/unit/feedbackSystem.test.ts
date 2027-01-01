@@ -353,4 +353,69 @@ describe('FeedbackOverlay audio suppression lifecycle (#4a)', () => {
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
     expect(overlay.isOpen()).toBe(false);
   });
+
+  it('round-trips directorReview metadata and notifies subscribers on FeedbackStore mutations', async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    const store = new FeedbackStore();
+    const events = vi.fn();
+    const unsub = store.subscribe(events);
+
+    await store.saveNote(
+      makeSampleNote({
+        id: 'dir-1',
+        comment: 'Align probes to sphere dots.',
+        directorReview: {
+          kind: 'decision',
+          sceneId: 'overseer_shell',
+          areaId: 'overseer',
+          areaTitle: '2 · Overseer Briefing',
+          sceneLabel: '03 · Survey Baseline',
+          sectionKey: 'overseer_briefing_anim_shell',
+          lookLabel: 'Proposal A · Slow-Spinning Constellation Reveal',
+          proposalId: 'original',
+          settingsDiff: [{ label: 'Motion speed', value: '1.2×', code: 'cosmicSpeed' }],
+          warmthPct: 90,
+          pruneAlternatives: true,
+        },
+      }),
+    );
+    await store.saveNote(
+      makeSampleNote({
+        id: 'vp-1',
+        comment: 'Cool shader but save for another instrument.',
+        screenshotBlob: null,
+        directorReview: {
+          kind: 'vault_park',
+          sceneId: 'mg_wave_shaper',
+          areaId: 'minigames',
+          areaTitle: '7 · Minigames (21)',
+          sceneLabel: 'WAV-01 · Carina Wave Tuner',
+          sectionKey: 'minigame_wave_shaper',
+          lookLabel: 'B · Concept',
+          settingsDiff: [],
+          vaultItemId: 'mg_concept:wave_shaper:b',
+          vaultItemLabel: 'WAV-01 B · 3D Concept',
+          sourceSceneId: 'mg_wave_shaper',
+        },
+      }),
+    );
+
+    expect(events).toHaveBeenCalledTimes(2);
+    const list = await store.listNotes();
+    expect(list).toHaveLength(2);
+    expect(list[0].directorReview?.kind).toBe('decision');
+    expect(list[1].directorReview?.kind).toBe('vault_park');
+
+    const artifacts = await buildFeedbackArtifacts(list, {
+      sessionId: store.getSessionId(),
+      appVersion: '0.4.0',
+    });
+    expect(artifacts.markdown).toContain('[DECISION]');
+    expect(artifacts.markdown).toContain('[VAULT_PARK]');
+    expect(artifacts.markdown).toContain('Prune Alternatives:** yes');
+    expect(artifacts.markdown).toContain('Unassign From:** `mg_wave_shaper`');
+    expect(JSON.parse(artifacts.jsonText).notes[1].directorReview.vaultItemId).toBe('mg_concept:wave_shaper:b');
+    unsub();
+  });
 });

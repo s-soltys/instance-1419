@@ -54,9 +54,21 @@ export class FeedbackStore {
   private dbPromise: Promise<IDBDatabase | null> | null = null;
   private storageKind: 'indexeddb' | 'localstorage' = 'indexeddb';
   private sessionId: string;
+  private readonly listeners = new Set<() => void>();
 
   constructor() {
     this.sessionId = this.loadOrCreateSessionId();
+  }
+
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private notify(): void {
+    for (const listener of this.listeners) {
+      listener();
+    }
   }
 
   private loadOrCreateSessionId(): string {
@@ -144,6 +156,7 @@ export class FeedbackStore {
           screenshotWidth: n.screenshotWidth ?? 0,
           screenshotHeight: n.screenshotHeight ?? 0,
           context: n.context,
+          ...(n.directorReview ? { directorReview: n.directorReview } : {}),
         }))
         .sort((a, b) => a.createdAtIso.localeCompare(b.createdAtIso));
     } catch {
@@ -167,6 +180,7 @@ export class FeedbackStore {
         screenshotWidth: note.screenshotWidth,
         screenshotHeight: note.screenshotHeight,
         context: note.context,
+        ...(note.directorReview ? { directorReview: note.directorReview } : {}),
         screenshotDataUrl,
       });
     }
@@ -204,6 +218,7 @@ export class FeedbackStore {
       const notes = this.readFallbackNotes();
       notes.push(note);
       await this.writeFallbackNotes(notes);
+      this.notify();
       return;
     }
     await new Promise<void>((resolve, reject) => {
@@ -221,11 +236,12 @@ export class FeedbackStore {
       notes.push(note);
       await this.writeFallbackNotes(notes);
     });
+    this.notify();
   }
 
   async updateNote(
     id: string,
-    patch: Partial<Pick<FeedbackNoteRecord, 'comment' | 'categories' | 'pin'>>
+    patch: Partial<Pick<FeedbackNoteRecord, 'comment' | 'categories' | 'pin' | 'directorReview'>>
   ): Promise<FeedbackNoteRecord | null> {
     const notes = await this.listNotes();
     const target = notes.find((n) => n.id === id);
@@ -239,6 +255,7 @@ export class FeedbackStore {
     if (!db) {
       const next = notes.map((n) => (n.id === id ? updated : n));
       await this.writeFallbackNotes(next);
+      this.notify();
       return updated;
     }
     await new Promise<void>((resolve, reject) => {
@@ -251,6 +268,7 @@ export class FeedbackStore {
       const next = notes.map((n) => (n.id === id ? updated : n));
       await this.writeFallbackNotes(next);
     });
+    this.notify();
     return updated;
   }
 
@@ -259,6 +277,7 @@ export class FeedbackStore {
     if (!db) {
       const next = this.readFallbackNotes().filter((n) => n.id !== id);
       await this.writeFallbackNotes(next);
+      this.notify();
       return;
     }
     await new Promise<void>((resolve) => {
@@ -271,13 +290,17 @@ export class FeedbackStore {
         resolve();
       }
     });
+    this.notify();
   }
 
   async clearAll(): Promise<void> {
     this.rotateSessionId();
     platform.clearState(FALLBACK_KEY);
     const db = await this.getDb();
-    if (!db) return;
+    if (!db) {
+      this.notify();
+      return;
+    }
     await new Promise<void>((resolve) => {
       try {
         const tx = db.transaction(STORE_NAME, 'readwrite');
@@ -288,6 +311,7 @@ export class FeedbackStore {
         resolve();
       }
     });
+    this.notify();
   }
 
   async getCount(): Promise<number> {

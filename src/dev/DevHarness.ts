@@ -156,8 +156,7 @@ export class DevHarness {
     this.bridge = bridge;
     const params = new URLSearchParams(window.location.search);
     this.devUrlEnabled = params.get('dev') === '1' || params.get('tune') === '1';
-    const wantsTuner = params.get('tuner') === '1' || params.get('tune') === '1' || params.has('area') || params.has('scene');
-    this.isOpen = this.devUrlEnabled && !wantsTuner;
+    this.isOpen = false;
 
     document.getElementById('qa-harness-root')?.remove();
     this.host = document.createElement('div');
@@ -572,11 +571,8 @@ export class DevHarness {
       const span = tab.querySelector('span:nth-child(2)');
       if (span) span.textContent = open ? '▲ HIDE QA TEST HARNESS' : '▾ QA TEST HARNESS';
     }
-    if (open) {
-      this.startPerfMonitor();
-    } else {
-      this.stopPerfMonitor();
-    }
+    if (open) this.startPerfMonitor(); else this.stopPerfMonitor();
+    window.dispatchEvent(new CustomEvent('i1419:qa-drawer-state', { detail: { open } }));
   }
 
   private startPerfMonitor(): void {
@@ -660,14 +656,10 @@ export class DevHarness {
       this.autoHide = autoCheck.checked;
     });
 
+    window.addEventListener('i1419:qa-drawer', (e) => this.setOpen(Boolean((e as CustomEvent<{ open?: boolean }>).detail?.open)));
     window.addEventListener('keydown', (e) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
-        return;
-      }
-      if (e.key === '`' || e.key === '~') {
-        e.preventDefault();
-        this.setOpen(!this.isOpen);
-      }
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (e.key === '`' || e.key === '~') { e.preventDefault(); this.setOpen(!this.isOpen); }
     });
 
     this.host.querySelectorAll<HTMLButtonElement>('[data-qa-tab]').forEach((btn) => {

@@ -145,6 +145,19 @@ export class AppShell {
     return this.parts.root.querySelector<HTMLElement>('#dream-mount')!;
   }
 
+  getFeedbackServices() {
+    const p = this.parts;
+    return {
+      store: p.feedbackStore,
+      getContext: async () => (await import('./feedbackContext')).buildFeedbackContext(p),
+      captureScreenshot: async () => (await import('./feedbackContext')).captureAppStageScreenshot(p),
+      getTelemetrySummary: () => p.telemetry.exportSummary(p.store.getState()),
+      openFeedbackOverlay: (tab?: 'capture' | 'log') => {
+        void p.ensureFeedbackOverlay().then((ov) => ov.openCapture(tab));
+      },
+    };
+  }
+
   onOpticsTelemetry(t: OpticsTelemetry): void {
     this.parts.sky.onTelemetry(t);
   }

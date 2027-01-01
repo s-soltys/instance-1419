@@ -2,10 +2,14 @@ import { RenderLoop } from '../../engine/render/RenderLoop';
 import { clamp01, lerp } from '../../shared/math';
 import {
   buildSmoothEpochMatrix,
+  computeLuminousApertureOptics,
   drawEpochsMatrixSmooth,
+  drawFeatheredLuminousAperture,
   drawTransferBraidedHarmonics,
+  type ApertureOpticalState,
   type SmoothEpochMatrix,
 } from './wakeupBriefingEffects';
+import { tryCreateWakeupSurveyScene, type WakeupSurveyScene } from './wakeupSurveyScene';
 export type WakeupAnimPhase =
   | 'anim_handoff_static'
   | 'anim_transfer'
@@ -53,6 +57,10 @@ export class WakeupBriefingCanvas {
   private readonly container: HTMLElement;
   private readonly canvas: HTMLCanvasElement;
   private readonly c2d: CanvasRenderingContext2D;
+  private readonly blurVeil: HTMLDivElement;
+  private readonly innerLens: HTMLDivElement;
+  private readonly survey3d: WakeupSurveyScene | null;
+  private readonly onApertureZoom?: (scale: number) => void;
   private resizeObserver: ResizeObserver | null = null;
   private width = 1280;
   private height = 720;
@@ -82,13 +90,22 @@ export class WakeupBriefingCanvas {
   private readonly shellProjY: Float32Array;
   private readonly shellProjZ: Float32Array;
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, onApertureZoom?: (scale: number) => void) {
     this.container = container;
+    this.onApertureZoom = onApertureZoom;
+    this.blurVeil = document.createElement('div');
+    this.blurVeil.className = 'wakeup-aperture-blur-veil';
+    this.blurVeil.style.display = 'none';
+    this.innerLens = document.createElement('div');
+    this.innerLens.className = 'wakeup-aperture-inner-lens';
+    this.innerLens.style.display = 'none';
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'wakeup-briefing-canvas';
     this.canvas.dataset.wakeupPhase = this.phase;
     this.canvas.setAttribute('aria-hidden', 'true');
     container.innerHTML = '';
+    container.append(this.blurVeil, this.innerLens);
+    this.survey3d = tryCreateWakeupSurveyScene(container);
     container.appendChild(this.canvas);
     this.c2d = this.canvas.getContext('2d')!;
 
@@ -267,7 +284,41 @@ export class WakeupBriefingCanvas {
       this.frames.start(this.loop);
     } else {
       this.frames.stop();
+      this.survey3d?.setVisible(false);
+      this.clearApertureVeils();
     }
+  }
+
+  private clearApertureVeils(): void {
+    this.blurVeil.style.display = 'none';
+    this.innerLens.style.display = 'none';
+    this.onApertureZoom?.(1);
+  }
+
+  private applyApertureVeils(optics: ApertureOpticalState): void {
+    if (optics.outerBlurPx <= 0.15 && optics.outerDim <= 0.005 && optics.innerGlow <= 0.005) {
+      this.clearApertureVeils();
+      return;
+    }
+    const innerEdge = Math.max(0, optics.sweepR - optics.featherPx * 0.45);
+    const outerEdge = optics.sweepR + optics.featherPx * 0.55;
+    const outerMask = `radial-gradient(circle at 50% 50%, transparent ${innerEdge.toFixed(1)}px, black ${outerEdge.toFixed(1)}px)`;
+    const innerMask = `radial-gradient(circle at 50% 50%, black 0px, black ${innerEdge.toFixed(1)}px, transparent ${outerEdge.toFixed(1)}px)`;
+    const outerFilter = `blur(${optics.outerBlurPx.toFixed(1)}px) brightness(0.88)`;
+    this.blurVeil.style.display = 'block';
+    this.blurVeil.style.backdropFilter = outerFilter;
+    this.blurVeil.style.setProperty('-webkit-backdrop-filter', outerFilter);
+    this.blurVeil.style.background = `rgba(2, 5, 13, ${optics.outerDim.toFixed(3)})`;
+    this.blurVeil.style.maskImage = outerMask;
+    this.blurVeil.style.setProperty('-webkit-mask-image', outerMask);
+    const innerFilter = `brightness(${optics.innerBrightness.toFixed(3)}) contrast(1.05)`;
+    this.innerLens.style.display = 'block';
+    this.innerLens.style.backdropFilter = innerFilter;
+    this.innerLens.style.setProperty('-webkit-backdrop-filter', innerFilter);
+    this.innerLens.style.background = `radial-gradient(circle at 50% 50%, rgba(196, 232, 255, ${(optics.innerGlow * 1.1).toFixed(3)}) 0%, rgba(144, 212, 246, ${(optics.innerGlow * 0.5).toFixed(3)}) 68%, rgba(0, 0, 0, 0) 100%)`;
+    this.innerLens.style.maskImage = innerMask;
+    this.innerLens.style.setProperty('-webkit-mask-image', innerMask);
+    this.onApertureZoom?.(optics.centerZoom);
   }
 
   private syncSize(): void {
@@ -279,6 +330,7 @@ export class WakeupBriefingCanvas {
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
     this.c2d.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.survey3d?.resize(w, h, this.dpr);
   }
 
   private loop = (now: number): void => {
@@ -302,19 +354,16 @@ export class WakeupBriefingCanvas {
 
     ctx.clearRect(0, 0, w, h);
 
-    // Subtle dark schematic scrim on non-aperture phases so lines read crisply while aperture lets 3D stars breathe
-    const apertureFade =
-      this.phase === 'anim_aperture'
-        ? this.dismissAperture
-          ? Math.max(0, 0.25 * (1 - easeOutCubic(clamp01(this.phaseElapsed / 1.1))))
-          : 1 - easeOutCubic(clamp01(this.phaseElapsed / 2.8))
-        : 1;
+    const isSurvey3d = this.phase === 'anim_shell' && this.survey3d !== null;
+    const isAperture = this.phase === 'anim_aperture';
+    this.survey3d?.setVisible(isSurvey3d && this.active);
+    if (!isAperture) this.clearApertureVeils();
 
     if (this.phase === 'anim_handoff_static') {
       ctx.fillStyle = 'rgba(2, 4, 8, 0.96)';
       ctx.fillRect(0, 0, w, h);
-    } else if (apertureFade > 0.01) {
-      ctx.fillStyle = `rgba(3, 6, 12, ${(0.82 * apertureFade).toFixed(3)})`;
+    } else if (!isAperture) {
+      ctx.fillStyle = isSurvey3d ? 'rgba(3, 6, 12, 0.88)' : 'rgba(3, 6, 12, 0.82)';
       ctx.fillRect(0, 0, w, h);
     }
 
@@ -324,20 +373,28 @@ export class WakeupBriefingCanvas {
     const cy = h * 0.5;
     const radius = Math.min(w * (compact ? 0.27 : 0.24), h * 0.34);
 
-    // Ambient subtle coordinate field + motes
-    if (this.phase !== 'anim_handoff_static') {
-      this.drawAmbientField(ctx, w, h, cx, cy, radius, apertureFade);
+    // Ambient subtle coordinate field + motes (skipped for clean starfield aperture & 3D survey)
+    if (this.phase !== 'anim_handoff_static' && !isAperture && !isSurvey3d) {
+      this.drawAmbientField(ctx, w, h, cx, cy, radius, 1);
     }
 
     const easeIn = easeOutCubic(this.transitionT);
-    if (this.prevPhase && this.prevPhase !== 'anim_handoff_static' && this.transitionT < 1) {
+    if (this.prevPhase && this.prevPhase !== 'anim_handoff_static' && !isAperture && !isSurvey3d && this.transitionT < 1) {
       const fadeOut = (1 - easeIn) * 0.85;
       if (fadeOut > 0.02) {
         this.drawPhase(ctx, this.prevPhase, cx, cy, radius, fadeOut, this.phaseElapsed + 1.5, w, h);
       }
     }
 
-    this.drawPhase(ctx, this.phase, cx, cy, radius, easeIn, this.phaseElapsed, w, h);
+    if (isSurvey3d) {
+      this.survey3d!.render(this.elapsedSec, this.phaseElapsed);
+      ctx.save();
+      ctx.globalAlpha = clamp01(easeIn);
+      this.survey3d!.drawAnnotations(ctx, w, h);
+      ctx.restore();
+    } else {
+      this.drawPhase(ctx, this.phase, cx, cy, radius, easeIn, this.phaseElapsed, w, h);
+    }
 
     // Minimalist etched phase caption in lower-left negative space
     const cap = this.captions[this.phase];
@@ -433,7 +490,7 @@ export class WakeupBriefingCanvas {
         this.drawBlindClock(ctx, cx, cy, r, tSec);
         break;
       case 'anim_aperture':
-        this.drawAperture(ctx, cx, cy, r, tSec);
+        this.drawAperture(ctx, w, h, tSec);
         break;
     }
 
@@ -889,42 +946,21 @@ export class WakeupBriefingCanvas {
     ctx.fillText('24-MONTH CLOCK', cx + 14, cy + r * 0.58);
   }
 
-  /** Phase 5: Schematic expands & thins radially outward, unsealing 6 counter-rotating shutter arcs into 3D cosmos */
-  private drawAperture(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, tSec: number): void {
-    const dur = this.dismissAperture ? 1.45 : 3.2;
-    const dissolve = easeOutCubic(clamp01(tSec / dur));
-    const fade = this.dismissAperture ? 1 - dissolve : 1 - dissolve * 0.88;
-    if (fade <= 0.02) return;
-
-    const expand = this.dismissAperture ? 1.15 + dissolve * 0.95 : 1 + dissolve * 0.65;
-    ctx.strokeStyle = `rgba(182, 220, 246, ${(0.58 * fade).toFixed(3)})`;
-    ctx.lineWidth = 1.25;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.96 * expand, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = `rgba(235, 176, 98, ${(0.48 * fade).toFixed(3)})`;
-    ctx.setLineDash([4, 10]);
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.68 * expand, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // 6 counter-rotating Zeiss-glass shutter arcs opening radially
-    const bR = r * 1.12 * expand;
-    const rot = dissolve * (this.dismissAperture ? 0.68 : 0.42);
-    ctx.strokeStyle = `rgba(220, 238, 252, ${(0.48 * fade).toFixed(3)})`;
-    ctx.lineWidth = 1.3;
-    for (let q = 0; q < 6; q++) {
-      const a0 = q * (Math.PI / 3) + 0.2 + (q % 2 === 0 ? rot : -rot);
-      ctx.beginPath();
-      ctx.arc(cx, cy, bR, a0, a0 + 0.24);
-      ctx.stroke();
-    }
+  /** Phase 5: Feathered Iris + Luminous Lock (softer outer fade, 1.2× motion) */
+  private drawAperture(ctx: CanvasRenderingContext2D, w: number, h: number, tSec: number): void {
+    const isTransition = this.dismissAperture;
+    const p = isTransition ? clamp01(tSec / 1.8) : (this.elapsedSec * 0.264) % 1;
+    const optics = computeLuminousApertureOptics(p, w, h, isTransition);
+    this.applyApertureVeils(optics);
+    drawFeatheredLuminousAperture(ctx, w, h, isTransition ? p : 0.42, this.elapsedSec, optics.sweepR);
   }
 
   dispose(): void {
     this.setActive(false);
+    this.survey3d?.dispose();
+    this.clearApertureVeils();
+    this.blurVeil.remove();
+    this.innerLens.remove();
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
   }

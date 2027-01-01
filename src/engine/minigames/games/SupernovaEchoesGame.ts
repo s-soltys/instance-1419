@@ -1,4 +1,5 @@
 import { drawDustSheet, drawNormal } from './stellar/echoes';
+import { drawEchoStepGuidance, drawEchoVariantEffects } from './stellar/echoVisualFx';
 import { drawStellarDisc } from './stellar/stellarDisc';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
@@ -140,9 +141,9 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
     this.lockHoldSec = 0;
     this.rewindVal = 1.0;
     this.rewindTargetVal = 0.18 + rng() * 0.24; // [0.18, 0.42]
-    this.pingActive = false;
+    this.pingActive = true;
     this.pingProgress01 = 0;
-    this.normalStubFlash = 0;
+    this.normalStubFlash = 0.85;
     this.dragMode = null;
     this.hoverCollar = false;
     if (this.canvas?.style) this.canvas.style.cursor = 'default';
@@ -746,19 +747,11 @@ export class SupernovaEchoesGame extends BaseCosmicMinigame {
       this.drawRewindCollar(c2d, w, h, tYears, overCollapsed);
     }
 
-    this.drawSharedOverlays(
-      c2d,
-      w,
-      h,
-      this.lockHoldSec > 0.02
-        ? {
-            cx: reticleX,
-            cy: reticleY,
-            radius: 26,
-            progress01: this.lockHoldSec / (this.phase === 'locate' ? this.lockHoldTargetSec : 0.48),
-          }
-        : undefined
-    );
+    const focus01 = clamp(1 - Math.abs(this.rewindVal - this.rewindTargetVal) / 0.35, 0, 1);
+    const align01 = clamp(1 - this.getEpicenterErrorPx() / Math.max(60, Math.min(w, h) * 0.4), 0, 1);
+    drawEchoVariantEffects(c2d, this.visualMode, this.phase, ex, ey, ux, uy, bounds.maxR, align01, focus01, this.arcs, this.elapsedSec, this.palette);
+    drawEchoStepGuidance(c2d, w, h, this.phase, align01, locked, this.isRewindFocused(), overCollapsed, ex, ey, ux, uy, bounds.maxR, this.palette, this.elapsedSec);
+    this.drawSharedOverlays(c2d, w, h, this.lockHoldSec > 0.02 ? { cx: reticleX, cy: reticleY, radius: 26, progress01: this.lockHoldSec / (this.phase === 'locate' ? this.lockHoldTargetSec : 0.48) } : undefined);
   }
 
   private drawRewindCollar(

@@ -2,7 +2,6 @@ const TAU = Math.PI * 2;
 
 export const PHYSICS_LAWS_BY_ID: Record<string, string> = {
   wave_shaper: 'CHLADNI NODAL LAW · cos(nπx)cos(mπy) − cos(mπx)cos(nπy) = 0',
-  light_dispersion: 'CAUCHY DISPERSION · n(λ) = A + B / λ²',
   spectral_prism: 'DOPPLER REDSHIFT · 1 + z = λ_obs / λ_emit',
   michelson_fringe: 'INTERFEROMETRIC PATH · ΔL = m · λ / 2',
   polarization_filter: 'MALUS EXTINCTION · I(θ) = I₀ · cos²(θ)',
@@ -17,11 +16,6 @@ export const PHYSICS_LAWS_BY_ID: Record<string, string> = {
   radio_triangulation: 'VLBI FRINGE PHASE · Φ = (2π / λ) · B⃗ · ŝ',
   coronagraph_mask: 'LYOT AIRY NULL · I(θ) = I₀ [2 J₁(x) / x]²',
   exposure_stacker: 'PHOTON STACK SNR · SNR_N = √N · SNR₁ (σ-clipped)',
-  cepheid_ladder: 'LEAVITT PERIOD-LUMINOSITY · M_V = −2.81 log₁₀(P) − 1.43',
-  supernova_echoes: 'PARABOLIC LIGHT ECHO · ρ² = 2 c t · z + (c t)²',
-  horizon_seam_stitcher: '93-BLY ENCLOSURE PARITY · Ψ(r⃗, t) ≡ Ψ(−r⃗, t + Δτ)',
-  multiband_loupe: 'WIEN THERMAL BANDS · λ_max · T = 2.898 × 10⁻³ m·K',
-  parallax_depth: 'TRIGONOMETRIC PARALLAX · d (pc) = 1 / p (arcsec)',
 };
 
 /**

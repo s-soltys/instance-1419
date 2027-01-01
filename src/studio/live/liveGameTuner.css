@@ -24,30 +24,6 @@
   display: block;
 }
 
-.lt-aperture-blur-veil,
-.lt-aperture-inner-lens {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-[data-lt-title-style='engraved_seal_ornate'] .title-star-rule {
-  display: flex;
-}
-
-[data-lt-title-style='golden_serif'] .title-seal-block {
-  display: none;
-}
-
-[data-lt-title-style='golden_serif'] .boot-title {
-  position: static;
-  width: auto;
-  height: auto;
-  overflow: visible;
-  clip-path: none;
-}
-
 .lt-proposal-desc {
   margin: 0;
   color: #b4cbe0;
@@ -74,7 +50,7 @@
 }
 
 .lt-live-overlay-host {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 38;
   pointer-events: none;

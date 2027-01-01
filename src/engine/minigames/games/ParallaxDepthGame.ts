@@ -1,4 +1,5 @@
 import { bracketStar, paintPass, placeStar, travel } from './imaging/parallax';
+import { drawParallaxVariantFx } from './horizon/horizonVisualFx';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
@@ -758,21 +759,19 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
     }
 
     // Curved orbital-phase arc integrated along bottom rim of circular starfield aperture
+    const layFx = this.getApertureLayout(w, h);
+    drawParallaxVariantFx(c2d, this.visualMode, layFx.cx, layFx.cy, layFx.apR, bx, this.stars.map((st) => {
+      const p = this.getStarScreenPos(st, w, h);
+      const prev = (st.trailHead - 1 + TRAIL_LEN) % TRAIL_LEN;
+      return { found: st.found, screenX: p.x, screenY: p.y, velX: st.trailInitialized ? p.x - st.trailX[prev] : 0, velY: st.trailInitialized ? p.y - st.trailY[prev] : 0 };
+    }), this.elapsedSec, this.palette);
     this.drawApertureAndOrbitalArc(c2d, w, h);
-
     this.drawSharedOverlays(c2d, w, h);
   }
-
   protected solveCurrentStage(_stage: 1 | 2 | 3): void {
-    for (let i = 0; i < this.stars.length; i++) {
-      if (this.stars[i].isTarget) {
-        this.stars[i].found = true;
-      }
-    }
+    for (let i = 0; i < this.stars.length; i++) { if (this.stars[i].isTarget) this.stars[i].found = true; }
   }
-
   protected override verifySolved(_stage: 1 | 2 | 3): boolean {
-    const targs = this.stars.filter((s) => s.isTarget);
-    return targs.length > 0 && targs.every((s) => s.found);
+    const targs = this.stars.filter((s) => s.isTarget); return targs.length > 0 && targs.every((s) => s.found);
   }
 }

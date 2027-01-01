@@ -21,7 +21,6 @@ const PLATE_THEMES: ReadonlyArray<{ id: Plate2DThemeId; label: string; bg0: stri
 
 const LABELS_BY_ID: Record<string, Concept2DLabels> = {
   wave_shaper: { tuneLabel: 'Mode Frequency', tuneBLabel: 'Phase Symmetry' },
-  light_dispersion: { tuneLabel: 'Slit Angle', tuneBLabel: 'Dispersion Spread' },
   spectral_prism: { tuneLabel: 'Element Mix', tuneBLabel: 'Redshift z' },
   michelson_fringe: { tuneLabel: 'Mirror Arm A', tuneBLabel: 'Mirror Arm B' },
   polarization_filter: { tuneLabel: 'Analyzer Angle', tuneBLabel: 'Retardation' },
@@ -36,11 +35,6 @@ const LABELS_BY_ID: Record<string, Concept2DLabels> = {
   radio_triangulation: { tuneLabel: 'Array Bearing', tuneBLabel: 'Baseline Null' },
   coronagraph_mask: { tuneLabel: 'Occulter Mask', tuneBLabel: 'Apodizer Contrast' },
   exposure_stacker: { tuneLabel: 'Integration', tuneBLabel: 'Sigma Clip' },
-  cepheid_ladder: { tuneLabel: 'Pulse Period', tuneBLabel: 'Dust Extinction' },
-  supernova_echoes: { tuneLabel: 'Blast Rewind', tuneBLabel: 'Dust Depth' },
-  horizon_seam_stitcher: { tuneLabel: 'Tile Shift', tuneBLabel: 'Parity Rotation' },
-  multiband_loupe: { tuneLabel: 'Sector Angle', tuneBLabel: 'Loupe Zoom' },
-  parallax_depth: { tuneLabel: 'Orbital Baseline', tuneBLabel: 'Depth Stratum' },
 };
 
 export function getConcept2DLabels(id: string): Concept2DLabels {

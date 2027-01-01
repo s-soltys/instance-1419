@@ -36,6 +36,7 @@ export class StateStore {
   private shiftListeners = new Set<StatusShiftListener>();
   private saveTimerId: ReturnType<typeof setTimeout> | null = null;
   private dirtySave = false;
+  private persistenceSuppressed = false;
   private readonly onPageHideBound = () => this.flushSave();
   private readonly onVisibilityChangeBound = () => {
     if (typeof document !== 'undefined' && document.hidden) {
@@ -108,14 +109,30 @@ export class StateStore {
     }
   }
 
+  setPersistenceSuppressed(suppressed: boolean): void {
+    this.persistenceSuppressed = suppressed;
+    if (suppressed) {
+      if (this.saveTimerId !== null) {
+        clearTimeout(this.saveTimerId);
+        this.saveTimerId = null;
+      }
+      this.dirtySave = false;
+    }
+  }
+
+  isPersistenceSuppressed(): boolean {
+    return this.persistenceSuppressed;
+  }
+
   private scheduleSave(): void {
+    if (this.persistenceSuppressed) return;
     this.dirtySave = true;
     if (this.saveTimerId !== null) {
       clearTimeout(this.saveTimerId);
     }
     this.saveTimerId = setTimeout(() => {
       this.saveTimerId = null;
-      if (this.dirtySave) {
+      if (this.dirtySave && !this.persistenceSuppressed) {
         this.dirtySave = false;
         platform.saveState(STORAGE_KEY, toSlicedSave(this.state));
       }
@@ -123,6 +140,14 @@ export class StateStore {
   }
 
   flushSave(): void {
+    if (this.persistenceSuppressed) {
+      if (this.saveTimerId !== null) {
+        clearTimeout(this.saveTimerId);
+        this.saveTimerId = null;
+      }
+      this.dirtySave = false;
+      return;
+    }
     if (this.saveTimerId !== null) {
       clearTimeout(this.saveTimerId);
       this.saveTimerId = null;

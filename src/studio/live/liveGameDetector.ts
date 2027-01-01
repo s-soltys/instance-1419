@@ -38,7 +38,7 @@ export const COSMIC_SUBJECT_OPTIONS: ReadonlyArray<{ id: 'original' | CosmicSubj
 ];
 
 export const DREAM_BIOME_OPTIONS: ReadonlyArray<{ id: 'original_2d' | DreamBiomeId; label: string }> = [
-  { id: 'original_2d', label: 'Original 2D Dream Cloud' },
+  { id: 'original_2d', label: '0 · Applied · Floating Cloud-Step Temple (Live 3D)' },
   { id: 'brutalist_desert_cathedral', label: '3D · Wind-Organ Basalt Cathedral' },
   { id: 'trisol_syzygy_plain', label: '3D · Three-Sun Syzygy Plain' },
   { id: 'two_d_foil_horizon', label: '3D · 2D-Foil Horizon' },

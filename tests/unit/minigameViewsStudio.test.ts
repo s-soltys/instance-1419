@@ -13,18 +13,47 @@ import { getConcept2DLabels } from '../../src/studio/minigames/views/Minigame2DC
 import { MG3D_POST_FRAGMENT, MG3D_POST_VERTEX } from '../../src/studio/minigames/views/mg3dPostShader';
 import { MINIGAME_3D_BACKDROPS, Minigame3DStageBackdrop } from '../../src/studio/minigames/views/mg3dStageBackdrop';
 
+const HORIZON_LIVE_VARIANT_IDS = new Set([
+  'parallax_depth',
+  'multiband_loupe',
+  'horizon_seam_stitcher',
+  'supernova_echoes',
+  'cepheid_ladder',
+]);
+
 describe('Minigame Views & Layouts Studio (21 x 5 = 105 proposals)', () => {
   const registry = new MinigameRegistry();
   const realIds = registry.listIds();
   const validShells = new Set(MINIGAME_LAYOUT_SHELLS.map((s) => s.id));
 
-  it('covers every single registered minigame with exactly 5 distinct choices (0, A, B, C, D)', () => {
+  it('covers every registered minigame, honoring pruned WAV-01/DSP-05, Horizon live variants, and 5 choices on the remaining 14', () => {
     expect(MINIGAME_VIEW_CATALOG.length).toBe(realIds.length);
     expect(realIds.length).toBe(21);
 
     for (const id of realIds) {
       const entry = findMinigameViewEntry(id);
       expect(entry.id).toBe(id);
+      if (id === 'wave_shaper') {
+        expect(entry.choices.map((c) => c.key)).toEqual(['0']);
+        expect(entry.vaultConcepts?.map((c) => c.key)).toEqual(['c', 'd']);
+        continue;
+      }
+      if (id === 'light_dispersion') {
+        expect(entry.choices.map((c) => c.key)).toEqual(['0']);
+        expect(entry.vaultConcepts).toBeUndefined();
+        continue;
+      }
+      if (HORIZON_LIVE_VARIANT_IDS.has(id)) {
+        expect(entry.choices.map((c) => c.key)).toEqual(['0', 'a', 'b', 'd']);
+        for (const c of entry.choices) expect(c.dimension).toBe('2D LIVE');
+        expect(entry.choices.slice(1).map((c) => c.liveVariantMode)).toEqual(['live_v1', 'live_v2', 'live_v3']);
+        if (id === 'multiband_loupe') {
+          expect(entry.vaultConcepts?.map((c) => c.key)).toEqual(['c']);
+        } else {
+          expect(entry.vaultConcepts).toBeUndefined();
+        }
+        continue;
+      }
       expect(entry.choices.map((c) => c.key)).toEqual(['0', 'a', 'b', 'c', 'd']);
       expect(entry.choices[0].dimension).toBe('2D LIVE');
       expect(entry.choices[1].dimension).toBe('2D LAYOUT');
@@ -40,9 +69,15 @@ describe('Minigame Views & Layouts Studio (21 x 5 = 105 proposals)', () => {
     }
   });
 
-  it('constructs, animates (warm, cold, reducedMotion), and disposes all 42 bespoke 3D concept rigs', () => {
+  it('constructs, animates (warm, cold, reducedMotion), and disposes all active & vaulted 3D concept rigs', () => {
     for (const id of realIds) {
-      for (const slot of ['b', 'c'] as const) {
+      const slots: Array<'b' | 'c'> =
+        id === 'wave_shaper' || id === 'multiband_loupe'
+          ? ['c']
+          : id === 'light_dispersion' || HORIZON_LIVE_VARIANT_IDS.has(id)
+            ? []
+            : ['b', 'c'];
+      for (const slot of slots) {
         const rig = createMinigame3DConceptRig(id, slot);
         expect(rig.root.children.length).toBeGreaterThan(0);
         // Must be a real bespoke rig, not the fallback placeholder
@@ -81,20 +116,17 @@ describe('Minigame Views & Layouts Studio (21 x 5 = 105 proposals)', () => {
     }
   });
 
-  it('defines bespoke 2D Lab axis labels for all 21 minigames and exports Markdown cleanly', () => {
+  it('defines bespoke 2D Lab axis labels for active & vaulted minigames and exports Markdown cleanly', () => {
     for (const id of realIds) {
+      if (id === 'light_dispersion' || HORIZON_LIVE_VARIANT_IDS.has(id)) continue;
       const labels = getConcept2DLabels(id);
       expect(labels.tuneLabel).not.toBe('Primary Tune');
       expect(labels.tuneBLabel).not.toBe('Secondary Tune');
     }
 
     const md = exportMinigameViewsMarkdown({
-      wave_shaper: { choice: 'b', shell: 'fullbleed', note: 'Love the Carina standing-wave canyon' },
       lens_focus: { choice: 'a', shell: 'brass_ocular' },
     });
-    expect(md).toContain('WAV-01 · Carina Wave Tuner');
-    expect(md).toContain('3D Volumetric Standing-Wave Ribbon');
-    expect(md).toContain('Love the Carina standing-wave canyon');
     expect(md).toContain('Brass Ocular Eyepiece');
     expect(MINIGAME_LAYOUT_SHELLS).toHaveLength(7);
     expect(validShells.has('polar_radar')).toBe(true);

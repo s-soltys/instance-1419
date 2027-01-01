@@ -1,6 +1,7 @@
 import '../minigames/views/minigameLayouts.css';
 import type { DreamCanvas } from '../../engine/DreamCanvas';
 import type { OpticsScene } from '../../engine/OpticsScene';
+import type { DreamWorldHandle } from '../../ui/dream/lazyDreamScenes';
 import type { MinigameHostView } from '../../ui/views/MinigameHostView';
 import type { WakeupBriefingCanvas } from '../../ui/views/WakeupBriefingCanvas';
 import type { DreamBiomeId } from '../visual/models/dreamWalkModels';
@@ -50,6 +51,7 @@ export class LiveGameRenderBridge {
   private lastBiome: DreamBiomeId | null = null;
   private lastCosmicMount: Element | null = null;
   private apertureTransitionActive = false;
+  private titleBlackHolePreview = false;
 
   constructor(
     private readonly appRoot: HTMLElement,
@@ -57,22 +59,11 @@ export class LiveGameRenderBridge {
     private readonly optics?: OpticsScene,
     private readonly minigameHost?: MinigameHostView,
     private readonly wakeupCanvas?: WakeupBriefingCanvas,
+    private readonly dreamWorld?: DreamWorldHandle,
   ) {}
 
-  private applyApertureZoom(scale: number): void {
-    const opticsLayer = this.appRoot.querySelector<HTMLElement>('#optics-layer');
-    if (!opticsLayer) return;
-    if (scale > 1.001) {
-      opticsLayer.style.transformOrigin = '50% 50%';
-      opticsLayer.style.transform = `scale(${scale.toFixed(4)})`;
-    } else {
-      opticsLayer.style.transform = '';
-      opticsLayer.style.transformOrigin = '';
-    }
-  }
-
   sync(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
-    this.syncTitleLiveControls(ctx, cfg);
+    this.syncTitleBlackHole(ctx);
     this.syncOverseerProposals(ctx, cfg);
     this.syncSiblingProposals(ctx, cfg);
     this.syncCosmic(ctx, cfg);
@@ -88,20 +79,21 @@ export class LiveGameRenderBridge {
     }
   }
 
-  private syncTitleLiveControls(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
-    if (ctx.id !== 'title') {
-      delete this.appRoot.dataset.ltTitleStyle;
-      return;
-    }
-
-    this.optics?.updateTitleHorizonOptions({
-      scale: cfg.titleHorizonScale,
-      offsetYawDeg: cfg.titleHorizonOffset,
-      zeissTint: cfg.cosmicZeissTint / 100,
-      speed: cfg.cosmicSpeed,
+  setTitleBlackHolePreview(active: boolean): void {
+    this.titleBlackHolePreview = active;
+    this.optics?.setTitleHorizonActive?.(active, {
+      scale: 0.70,
+      offsetYawDeg: 18,
+      zeissTint: 0.42,
+      speed: 1.2,
     });
+  }
 
-    this.appRoot.dataset.ltTitleStyle = cfg.titleStyle;
+  private syncTitleBlackHole(ctx: LiveSectionContext): void {
+    if (ctx.id !== 'title' && this.titleBlackHolePreview) {
+      this.titleBlackHolePreview = false;
+      this.optics?.setTitleHorizonActive?.(false);
+    }
   }
 
   private ensureProposals(bootScreen: Element): OverseerProposalRenderer {
@@ -115,10 +107,7 @@ export class LiveGameRenderBridge {
       else bootScreen.appendChild(this.proposalHost);
     }
     if (!this.proposals) {
-      this.proposals = new OverseerProposalRenderer(
-        this.proposalHost,
-        (scale) => this.applyApertureZoom(scale),
-      );
+      this.proposals = new OverseerProposalRenderer(this.proposalHost);
     }
     return this.proposals;
   }
@@ -136,13 +125,12 @@ export class LiveGameRenderBridge {
 
     if (!isOverseer || propId === 'original' || !bootScreen) {
       this.proposals?.setProposal('original');
-      this.applyApertureZoom(1);
       if (this.proposalHost) {
         this.proposalHost.style.display = 'none';
         this.proposalHost.classList.remove('is-screen-blend', 'is-transition-top');
       }
       this.setWakeupCanvasOpacity(false);
-      // Still keep aperture clean of black hole during Phase 5 original review
+      // Keep aperture starfield clean of black hole during Phase 5 live review
       if (isOverseer && ctx.briefingPhase === 'anim_aperture') {
         this.appRoot.querySelector('#optics-layer')?.classList.remove('hidden');
         this.optics?.setAmbientDrift(true);
@@ -153,10 +141,6 @@ export class LiveGameRenderBridge {
     }
 
     const renderer = this.ensureProposals(bootScreen);
-    const isAperture =
-      propId === 'aperture_electronic_sweep' ||
-      propId === 'aperture_sweep_magnifier' ||
-      propId === 'aperture_sweep_luminous';
     const hides2d = proposalHides2dCanvas(propId);
     const screenBlend = proposalUsesScreenBlend(propId);
 
@@ -168,61 +152,27 @@ export class LiveGameRenderBridge {
       this.proposalHost.classList.remove('is-transition-top');
     }
 
-    if (isAperture) {
-      // Reveal pure drifting starfield behind the calm electronic sweep lens — zero black hole behind the aperture!
-      this.appRoot.querySelector('#optics-layer')?.classList.remove('hidden');
-      this.optics?.setAmbientDrift(true);
-      this.optics?.setTitleHorizonActive?.(false);
-      this.optics?.setActive(true);
-    } else {
-      this.applyApertureZoom(1);
-    }
-
     renderer.setTimeScale(cfg.cosmicSpeed);
     renderer.setProposal(propId);
   }
 
-  previewApertureToTitle(proposalId: OverseerProposalId, onArriveTitle: () => void): void {
-    const bootScreen = this.appRoot.querySelector('#boot-screen');
-    if (!bootScreen) {
-      this.applyApertureZoom(1);
-      onArriveTitle();
-      return;
-    }
-    const activeProposal: OverseerProposalId =
-      proposalId === 'aperture_sweep_magnifier' || proposalId === 'aperture_sweep_luminous'
-        ? proposalId
-        : 'aperture_electronic_sweep';
+  previewApertureToTitle(_proposalId: OverseerProposalId, onArriveTitle: () => void): void {
     const ribbon = this.appRoot.querySelector<HTMLElement>('#prologue-convo-ribbon');
     ribbon?.classList.add('is-dissolving');
-    this.setWakeupCanvasOpacity(true);
+    this.setWakeupCanvasOpacity(false);
     this.appRoot.querySelector('#optics-layer')?.classList.remove('hidden');
     this.optics?.setAmbientDrift(true);
     this.optics?.setTitleHorizonActive?.(false);
     this.optics?.setActive(true);
 
-    const renderer = this.ensureProposals(bootScreen);
-    if (this.proposalHost) {
-      this.proposalHost.style.display = 'block';
-      this.proposalHost.style.opacity = '1';
-      this.proposalHost.classList.remove('is-screen-blend');
-      this.proposalHost.classList.add('is-transition-top');
-    }
-
     this.apertureTransitionActive = true;
-    renderer.setProposal(activeProposal);
-    renderer.playApertureTransition(() => {
+    this.wakeupCanvas?.triggerApertureDismiss();
+    this.wakeupCanvas?.setActive(true);
+    window.setTimeout(() => {
       this.apertureTransitionActive = false;
-      this.applyApertureZoom(1);
-      this.proposals?.setProposal('original');
-      if (this.proposalHost) {
-        this.proposalHost.style.display = 'none';
-        this.proposalHost.classList.remove('is-transition-top');
-      }
-      this.setWakeupCanvasOpacity(false);
       ribbon?.classList.remove('is-dissolving');
       onArriveTitle();
-    });
+    }, 1850);
   }
 
   private ensureCosmic(targetMount: Element): CosmicStageRenderer {
@@ -314,7 +264,8 @@ export class LiveGameRenderBridge {
     if (!this.overlayHost) {
       this.overlayHost = document.createElement('div');
       this.overlayHost.className = 'lt-live-overlay-host';
-      document.body.appendChild(this.overlayHost);
+      const mountParent = this.appRoot.querySelector<HTMLElement>('.stage') ?? this.appRoot;
+      mountParent.appendChild(this.overlayHost);
       this.overlay = new OverlayEffectsCanvas(this.overlayHost, false);
     }
     this.overlayHost.style.display = 'block';
@@ -346,6 +297,21 @@ export class LiveGameRenderBridge {
     const id = ctx.activeMinigameId;
     const entry = findMinigameViewEntry(id);
     const activeMg = this.minigameHost?.getActiveMinigame();
+    const choiceSpec = entry.choices.find((c) => c.key === cfg.minigameView);
+    if (choiceSpec?.liveVariantMode) {
+      this.hideMinigameConcepts();
+      activeMg?.setVisualMode?.(choiceSpec.liveVariantMode);
+      if (cfg.minigameShell === 'fullbleed') {
+        this.clearMinigameShell();
+        return;
+      }
+      if (!this.mgShell) this.mgShell = new MinigameLayoutShell(mgLayer);
+      mgLayer.style.setProperty('--lt-shell-opacity', String(cfg.minigameShellOpacity / 100));
+      this.mgShell.updateTelemetry({ code: entry.code, title: entry.title, group: entry.group, warmth: ctx.warmthPct });
+      this.mgShell.setShell(cfg.minigameShell);
+      return;
+    }
+
     if (cfg.minigameView === 'hybrid' && entry.hybrid) {
       this.hideMinigameConcepts();
       activeMg?.setVisualMode?.('3d_hybrid');
@@ -450,12 +416,34 @@ export class LiveGameRenderBridge {
 
   private syncDreamWalk(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
     const dreamLayer = this.appRoot.querySelector<HTMLElement>('#dream-layer');
-    if (ctx.id !== 'dream_hub' || cfg.dreamBiome === 'original_2d' || !dreamLayer) {
+    if (ctx.id !== 'dream_hub' || !dreamLayer) {
+      this.dreamWorld?.setTemplePreview(null);
       this.appRoot.removeAttribute('data-lt-dream-3d');
       this.walk?.setActive(false);
       if (this.walkHost) this.walkHost.style.display = 'none';
       return;
     }
+    // Live production DreamTempleRenderer handles default stage + decoupled filmic_clean|velvet_phosphene cleanly.
+    const useLiveTemple =
+      cfg.dreamBiome === 'original_2d' &&
+      cfg.dreamAtmosphere === 'none' &&
+      cfg.dreamLens === 0 &&
+      !cfg.dreamSplitCompare &&
+      (cfg.dreamFilter === 'filmic_clean' || cfg.dreamFilter === 'velvet_phosphene');
+    if (useLiveTemple) {
+      this.appRoot.removeAttribute('data-lt-dream-3d');
+      this.walk?.setActive(false);
+      if (this.walkHost) this.walkHost.style.display = 'none';
+      this.dreamWorld?.setTemplePreview({
+        effectId: cfg.dreamFilter === 'filmic_clean' ? 'none' : 'velvet_phosphene',
+        intensity: cfg.dreamFilterIntensity / 100,
+        autoGlide: cfg.dreamAutoGlide,
+        timeScale: cfg.dreamSpeed,
+      });
+      return;
+    }
+    this.dreamWorld?.setTemplePreview(null);
+    const biome = cfg.dreamBiome === 'original_2d' ? 'floating_cloud_temple' : cfg.dreamBiome;
     this.appRoot.setAttribute('data-lt-dream-3d', '1');
     if (!this.walkHost) {
       this.walkHost = document.createElement('div');
@@ -464,9 +452,9 @@ export class LiveGameRenderBridge {
       this.walk = new DreamWalkEngine(this.walkHost);
     }
     this.walkHost.style.display = 'block';
-    if (this.lastBiome !== cfg.dreamBiome) {
-      this.lastBiome = cfg.dreamBiome;
-      this.walk!.loadScene('open_hub', cfg.dreamBiome, false);
+    if (this.lastBiome !== biome) {
+      this.lastBiome = biome;
+      this.walk!.loadScene('open_hub', biome, false);
     }
     this.walk!.setFilter(cfg.dreamFilter);
     this.walk!.setIntensity(cfg.dreamFilterIntensity / 100);
@@ -494,8 +482,8 @@ export class LiveGameRenderBridge {
       else this.proposals?.replayEpochs();
       return;
     }
-    if (ctx.id === 'overseer_briefing' && ctx.briefingPhase === 'anim_shell' && cfg.overseerProposal !== 'original') {
-      this.proposals?.replaySurvey();
+    if (ctx.id === 'overseer_briefing' && ctx.briefingPhase === 'anim_shell') {
+      this.wakeupCanvas?.replayCurrentPhase();
       return;
     }
     if (ctx.id === 'hibernation' && cfg.cryoTransition !== 'original') {
@@ -505,10 +493,10 @@ export class LiveGameRenderBridge {
 
   dispose(): void {
     delete this.appRoot.dataset.ltImageGrade;
-    delete this.appRoot.dataset.ltTitleStyle;
     this.appRoot.removeAttribute('data-lt-dream-3d');
     this.appRoot.style.removeProperty('--lt-grade-strength');
-    this.applyApertureZoom(1);
+    if (this.titleBlackHolePreview) this.setTitleBlackHolePreview(false);
+    this.dreamWorld?.setTemplePreview(null);
     this.setWakeupCanvasOpacity(false);
     this.transitions?.dispose();
     this.proposals?.dispose();

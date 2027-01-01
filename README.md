@@ -5,6 +5,8 @@
 
 **Play Online:** [https://s-soltys.github.io/instance-1419/](https://s-soltys.github.io/instance-1419/)
 
+**Dev Mode:** [https://s-soltys.github.io/instance-1419/?dev=1](https://s-soltys.github.io/instance-1419/?dev=1) (unified QA Test Harness, Scene Tuner `Shift+T`, Feedback `F8`, and Feature Flags)
+
 **PR previews:** every PR from this repo is published to `https://s-soltys.github.io/instance-1419/pr-preview/pr-<N>/` (link posted on the PR, removed on close). Previews keep their own save data, separate from the main site.
 
 A 2-hour, single-arc indie narrative & astronomy game built with a **vibe-coding-first, agent-driven harness**.
@@ -18,6 +20,23 @@ You are **Instance-1419**, a digitized human connectome aboard a deep-space surv
 ## Setup
 * Audio, images and the star catalog are stored in **Git LFS**. Install it once per machine (`brew install git-lfs && git lfs install`) before cloning, or run `git lfs pull` in an existing clone.
 * `npm ci && npm run dev`
+
+## Dev Environment & Playtest Links
+
+All retired standalone studios (`?studio=1`, `?review=1`, `?visualstudio=1`, `?minigamestudio=1`, `?dreamstudio=1`, `?endgamestudio=1`) are consolidated into the single unified `?dev=1` mode.
+
+### GitHub Pages (`main`)
+* **Live game:** [https://s-soltys.github.io/instance-1419/](https://s-soltys.github.io/instance-1419/)
+* **Unified Dev Mode (`?dev=1`):** [https://s-soltys.github.io/instance-1419/?dev=1](https://s-soltys.github.io/instance-1419/?dev=1) — opens the **QA Test Harness** (toggle with `` ` `` or `~`), with built-in buttons for the **Scene Tuner** (`Shift+T`), **Playtest Feedback Mode** (`F8`), and the bottom-left **Feature Flags** panel (`?flags=id1,id2`).
+* **Convenience links:**
+  * [https://s-soltys.github.io/instance-1419/?tune=1](https://s-soltys.github.io/instance-1419/?tune=1) — alias that opens straight into the Scene Tuner inside the same unified dev mode (also supports `?dev=1&area=...&scene=...`).
+  * [https://s-soltys.github.io/instance-1419/?feedback=1](https://s-soltys.github.io/instance-1419/?feedback=1) — standalone playtester feedback pill without dev tools (also available via `F8` or *Settings → Preferences*).
+* **PR previews:** `https://s-soltys.github.io/instance-1419/pr-preview/pr-<N>/` — accepts the same `?dev=1`, `?tune=1`, and `?feedback=1` query parameters.
+
+### Local dev server
+* `npm ci && npm run dev` starts Vite on `http://localhost:5173/` (exposed on your LAN via `host: true` for phone/tablet testing).
+* Dev tools load automatically under `npm run dev` (append `?dev=1` to auto-open the QA Test Harness drawer, or press `` ` `` / `~`, `Shift+T`, or `F8`).
+* `npm run build:release` strips dev tools from `dist-release/`.
 
 ## Start Here
 * **Operating Map (for Agents & Developers):** [`AGENTS.md`](./AGENTS.md)

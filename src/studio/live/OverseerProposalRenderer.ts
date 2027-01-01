@@ -1,26 +1,16 @@
 import * as THREE from 'three';
 import { buildSmoothEpochMatrix, type SmoothEpochMatrix } from '../../ui/views/wakeupBriefingEffects';
 import type { OverseerProposalId } from './overseerProposals';
-import {
-  computeApertureOptics,
-  drawEpochsBreathProposal,
-  drawModernAperture,
-  type ApertureOpticalState,
-  type ModernApertureVariant,
-} from './overseerCanvasProposals';
+import { drawEpochsBreathProposal } from './overseerCanvasProposals';
 import {
   createBoundaryProposalsRig,
   createGlowSpriteTexture,
-  createHybridSurveyRig,
   type BoundaryBulkheadMode,
   type BoundaryCutawayRig,
-  type HybridSurveyRig,
 } from './overseerProposalModels';
 
 export class OverseerProposalRenderer {
   private readonly host: HTMLElement;
-  private readonly blurVeil: HTMLDivElement;
-  private readonly innerLens: HTMLDivElement;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly c2dCanvas: HTMLCanvasElement;
   private readonly c2d: CanvasRenderingContext2D;
@@ -28,8 +18,6 @@ export class OverseerProposalRenderer {
   private readonly camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.2, 120);
   private readonly glowMap: THREE.CanvasTexture;
   private readonly epochMatrix: SmoothEpochMatrix;
-
-  private readonly surveyRig: HybridSurveyRig;
   private readonly boundaryRig: BoundaryCutawayRig;
 
   private proposal: OverseerProposalId = 'original';
@@ -39,12 +27,7 @@ export class OverseerProposalRenderer {
   private lastMs = 0;
   private elapsed = 0;
   private epochRunStartMs = 0;
-  private shellRunStartMs = 0;
   private timeScale = 1;
-  private apertureStartMs = 0;
-  private apertureTransitionCallback: (() => void) | null = null;
-  private apertureTransitioning = false;
-  private apertureTransitionFired = false;
 
   private dragging = false;
   private dragX = 0;
@@ -60,7 +43,7 @@ export class OverseerProposalRenderer {
   private readonly _proj = new THREE.Vector3();
   private readonly onResizeBound = () => this.resize();
   private readonly onDownBound = (e: PointerEvent) => {
-    if (!this.active || (!this.isSurvey() && !this.isBoundary())) return;
+    if (!this.active || !this.isBoundary()) return;
     this.dragging = true;
     this.dragX = e.clientX;
     this.dragY = e.clientY;
@@ -74,19 +57,8 @@ export class OverseerProposalRenderer {
   };
   private readonly onUpBound = () => { this.dragging = false; };
 
-  constructor(
-    host: HTMLElement,
-    private readonly onApertureZoom?: (scale: number) => void,
-  ) {
+  constructor(host: HTMLElement) {
     this.host = host;
-
-    this.blurVeil = document.createElement('div');
-    this.blurVeil.className = 'lt-aperture-blur-veil';
-    this.blurVeil.style.display = 'none';
-
-    this.innerLens = document.createElement('div');
-    this.innerLens.className = 'lt-aperture-inner-lens';
-    this.innerLens.style.display = 'none';
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -116,7 +88,7 @@ export class OverseerProposalRenderer {
       pointerEvents: 'none',
     });
     this.c2d = this.c2dCanvas.getContext('2d')!;
-    this.host.append(this.blurVeil, this.innerLens, this.renderer.domElement, this.c2dCanvas);
+    this.host.append(this.renderer.domElement, this.c2dCanvas);
 
     this.scene.add(new THREE.HemisphereLight(0xffeed9, 0x5c6882, 1.35));
     const key = new THREE.DirectionalLight(0xffebc9, 3.8);
@@ -128,10 +100,8 @@ export class OverseerProposalRenderer {
 
     this.glowMap = createGlowSpriteTexture();
     this.epochMatrix = buildSmoothEpochMatrix();
-    this.surveyRig = createHybridSurveyRig(this.glowMap);
     this.boundaryRig = createBoundaryProposalsRig(this.glowMap);
-
-    this.scene.add(this.surveyRig.root, this.boundaryRig.root);
+    this.scene.add(this.boundaryRig.root);
 
     window.addEventListener('resize', this.onResizeBound);
     window.addEventListener('pointerdown', this.onDownBound);
@@ -144,17 +114,11 @@ export class OverseerProposalRenderer {
     const changed = this.proposal !== id;
     this.proposal = id;
     if (changed) {
-      const now = performance.now();
-      this.epochRunStartMs = now;
-      this.shellRunStartMs = now;
-      this.apertureTransitioning = false;
-      this.apertureTransitionFired = false;
-      this.apertureTransitionCallback = null;
+      this.epochRunStartMs = performance.now();
       this.targetAz = 0;
       this.targetEl = 0;
       this.az = 0;
       this.el = 0;
-      if (!this.apertureVariant()) this.onApertureZoom?.(1);
     }
     this.setActive(id !== 'original');
   }
@@ -167,32 +131,6 @@ export class OverseerProposalRenderer {
     this.epochRunStartMs = performance.now();
   }
 
-  replaySurvey(): void {
-    this.shellRunStartMs = performance.now();
-  }
-
-  playApertureTransition(onComplete: () => void): void {
-    this.apertureStartMs = performance.now();
-    this.apertureTransitioning = true;
-    this.apertureTransitionFired = false;
-    this.apertureTransitionCallback = onComplete;
-    if (!this.active) this.setActive(true);
-  }
-
-  private clearApertureVeils(): void {
-    this.blurVeil.style.display = 'none';
-    this.blurVeil.style.backdropFilter = '';
-    this.blurVeil.style.setProperty('-webkit-backdrop-filter', '');
-    this.blurVeil.style.maskImage = '';
-    this.blurVeil.style.setProperty('-webkit-mask-image', '');
-    this.innerLens.style.display = 'none';
-    this.innerLens.style.backdropFilter = '';
-    this.innerLens.style.setProperty('-webkit-backdrop-filter', '');
-    this.innerLens.style.maskImage = '';
-    this.innerLens.style.setProperty('-webkit-mask-image', '');
-    this.onApertureZoom?.(1);
-  }
-
   setActive(active: boolean): void {
     if (this.disposed || this.active === active) return;
     this.active = active;
@@ -200,12 +138,10 @@ export class OverseerProposalRenderer {
       this.resize();
       this.lastMs = performance.now();
       if (this.epochRunStartMs === 0) this.epochRunStartMs = this.lastMs;
-      if (this.shellRunStartMs === 0) this.shellRunStartMs = this.lastMs;
       this.rafId = requestAnimationFrame(this.loop);
     } else {
       cancelAnimationFrame(this.rafId);
       this.rafId = 0;
-      this.clearApertureVeils();
       this.host.style.background = '';
       this.c2d.clearRect(0, 0, this.width, this.height);
       this.renderer.clear();
@@ -227,56 +163,12 @@ export class OverseerProposalRenderer {
     this.camera.updateProjectionMatrix();
   }
 
-  private isSurvey(): boolean {
-    return this.proposal === 'shell_rim_constellation' || this.proposal === 'shell_rim_steady_orbit';
-  }
-
   private isBoundary(): boolean {
     return (
       this.proposal === 'boundary_baffle_wall' ||
       this.proposal === 'boundary_baffle_vault' ||
       this.proposal === 'boundary_baffle_hemisphere'
     );
-  }
-
-  private apertureVariant(): ModernApertureVariant | null {
-    if (this.proposal === 'aperture_electronic_sweep') return 'electronic_sweep';
-    if (this.proposal === 'aperture_sweep_magnifier') return 'sweep_magnifier';
-    if (this.proposal === 'aperture_sweep_luminous') return 'sweep_luminous';
-    return null;
-  }
-
-  private updateApertureLens(optics: ApertureOpticalState): void {
-    if (optics.outerBlurPx <= 0.15 && optics.outerDim <= 0.005 && optics.innerGlow <= 0.005) {
-      this.clearApertureVeils();
-      return;
-    }
-
-    const innerEdge = Math.max(0, optics.sweepR - optics.featherPx * 0.45);
-    const outerEdge = optics.sweepR + optics.featherPx * 0.55;
-    const outerMask = `radial-gradient(circle at 50% 50%, transparent ${innerEdge.toFixed(1)}px, black ${outerEdge.toFixed(1)}px)`;
-    const innerMask = `radial-gradient(circle at 50% 50%, black 0px, black ${innerEdge.toFixed(1)}px, transparent ${outerEdge.toFixed(1)}px)`;
-
-    // Outside circle: noticeably blurred & darker
-    this.blurVeil.style.display = 'block';
-    const outerFilter = `blur(${optics.outerBlurPx.toFixed(1)}px) brightness(0.74)`;
-    this.blurVeil.style.backdropFilter = outerFilter;
-    this.blurVeil.style.setProperty('-webkit-backdrop-filter', outerFilter);
-    this.blurVeil.style.background = `rgba(2, 5, 13, ${optics.outerDim.toFixed(3)})`;
-    this.blurVeil.style.maskImage = outerMask;
-    this.blurVeil.style.setProperty('-webkit-mask-image', outerMask);
-
-    // Inside circle: lighter, crisper, subtly luminous glass lens
-    this.innerLens.style.display = 'block';
-    const innerFilter = `brightness(${optics.innerBrightness.toFixed(3)}) contrast(1.06)`;
-    this.innerLens.style.backdropFilter = innerFilter;
-    this.innerLens.style.setProperty('-webkit-backdrop-filter', innerFilter);
-    this.innerLens.style.background =
-      `radial-gradient(circle at 50% 50%, rgba(196, 232, 255, ${(optics.innerGlow * 1.15).toFixed(3)}) 0%, rgba(144, 212, 246, ${(optics.innerGlow * 0.55).toFixed(3)}) 68%, rgba(0, 0, 0, 0) 100%)`;
-    this.innerLens.style.maskImage = innerMask;
-    this.innerLens.style.setProperty('-webkit-mask-image', innerMask);
-
-    this.onApertureZoom?.(optics.centerZoom);
   }
 
   private loop = (nowMs: number): void => {
@@ -291,17 +183,14 @@ export class OverseerProposalRenderer {
     this.el += (this.targetEl - this.el) * damp;
 
     const compact = this.width < 720 || this.height < 460;
-    const isSurvey = this.isSurvey();
     const isBoundary = this.isBoundary();
-    const apertureVar = this.apertureVariant();
-    const cxRatio = apertureVar ? 0.5 : isSurvey ? (compact ? 0.36 : 0.34) : compact ? 0.36 : 0.33;
+    const cxRatio = compact ? 0.36 : 0.33;
 
-    this.camera.position.set(0, 0, isSurvey ? 16.5 : 14.4);
+    this.camera.position.set(0, 0, 14.4);
     this.camera.aspect = this.width / Math.max(1, this.height);
     this.camera.updateProjectionMatrix();
     this.camera.projectionMatrix.elements[8] = 1 - 2 * cxRatio;
 
-    this.surveyRig.root.visible = isSurvey;
     this.boundaryRig.root.visible = isBoundary;
 
     const ctx = this.c2d;
@@ -310,24 +199,10 @@ export class OverseerProposalRenderer {
 
     if (this.proposal === 'epochs_matrix_breath') {
       this.host.style.background = '';
-      this.clearApertureVeils();
       const runAgeSec = Math.max(0, ((nowMs - this.epochRunStartMs) / 1000) * this.timeScale);
       drawEpochsBreathProposal(ctx, this.width, this.height, this.elapsed, runAgeSec, this.epochMatrix);
-    } else if (isSurvey) {
-      this.host.style.background = 'rgba(3, 6, 12, 0.88)';
-      this.clearApertureVeils();
-      const runAgeSec = Math.max(0, ((nowMs - this.shellRunStartMs) / 1000) * this.timeScale);
-      this.surveyRig.update(
-        this.elapsed,
-        runAgeSec,
-        this.proposal === 'shell_rim_steady_orbit',
-        this.az,
-        this.el,
-      );
-      this.drawSurveyAnnotations(ctx);
     } else if (isBoundary) {
       this.host.style.background = 'rgba(3, 6, 12, 0.90)';
-      this.clearApertureVeils();
       const mode: BoundaryBulkheadMode =
         this.proposal === 'boundary_baffle_wall'
           ? 'baffle'
@@ -336,31 +211,8 @@ export class OverseerProposalRenderer {
             : 'hemisphere';
       this.boundaryRig.update(this.elapsed, mode, this.az, this.el);
       this.drawBoundaryAnnotations(ctx, mode);
-    } else if (apertureVar) {
-      this.host.style.background = '';
-      if (this.apertureTransitioning) {
-        const wallAge = Math.max(0, (nowMs - this.apertureStartMs) / 1000);
-        const dur = 2.25;
-        const p = Math.min(1, wallAge / dur);
-        const optics = computeApertureOptics(p, this.width, this.height, apertureVar, true);
-        this.updateApertureLens(optics);
-        drawModernAperture(ctx, this.width, this.height, p, this.elapsed, apertureVar, optics.sweepR);
-        if (!this.apertureTransitionFired && wallAge >= dur) {
-          this.apertureTransitionFired = true;
-          const cb = this.apertureTransitionCallback;
-          this.apertureTransitionCallback = null;
-          this.clearApertureVeils();
-          cb?.();
-        }
-      } else {
-        const previewPhase = (this.elapsed * 0.22) % 1;
-        const optics = computeApertureOptics(previewPhase, this.width, this.height, apertureVar, false);
-        this.updateApertureLens(optics);
-        drawModernAperture(ctx, this.width, this.height, 0.42, this.elapsed, apertureVar, optics.sweepR);
-      }
     } else {
       this.host.style.background = '';
-      this.clearApertureVeils();
     }
 
     this.renderer.render(this.scene, this.camera);
@@ -419,25 +271,6 @@ export class OverseerProposalRenderer {
     ctx.fillText(label, leftPad, bottomY);
   }
 
-  private drawSurveyAnnotations(ctx: CanvasRenderingContext2D): void {
-    const { anchors } = this.surveyRig;
-    const centerX = this.project(anchors.center).x;
-    const sideFor = (pt: THREE.Vector3) => (this.project(pt).x >= centerX ? { dx: 18, align: 'left' as const } : { dx: -18, align: 'right' as const });
-    const depthFade = (z: number) => THREE.MathUtils.clamp(0.45 + (z + 3.55) / 5.2, 0.32, 1.0);
-
-    const s1419 = sideFor(anchors.probe1419);
-    const s1420 = sideFor(anchors.probe1420);
-    const sOther = sideFor(anchors.otherCopy);
-
-    this.drawTag(ctx, anchors.sol, 'SOL · α CENTAURI', 'rgba(255, 224, 162, 1)', 0, 28, 'center', 1);
-    this.drawTag(ctx, anchors.chordMid, '10.0 LY', 'rgba(235, 198, 138, 1)', -14, -22, 'right', depthFade(anchors.probe1419Depth));
-    this.drawTag(ctx, anchors.probe1419, 'PROBE 1419 (YOU)', 'rgba(255, 232, 180, 1)', s1419.dx, -16, s1419.align, depthFade(anchors.probe1419Depth));
-    this.drawTag(ctx, anchors.arcMid, '14 LIGHT-MIN BASELINE', 'rgba(136, 238, 204, 1)', 18, 0, 'left', anchors.probe1420Reveal01 * depthFade(anchors.probe1420Depth));
-    this.drawTag(ctx, anchors.probe1420, 'PROBE 1420 (NEIGHBOR)', 'rgba(156, 244, 214, 1)', s1420.dx, 18, s1420.align, anchors.probe1420Reveal01 * depthFade(anchors.probe1420Depth));
-    this.drawTag(ctx, anchors.otherCopy, 'OTHER SHELL COPIES', 'rgba(174, 216, 244, 1)', sOther.dx, -18, sOther.align, anchors.otherReveal01 * depthFade(anchors.otherDepth));
-    this.drawCaption(ctx, '03 // SURVEY BASELINE', '10.0 LY SURVEY NET · NEAREST NEIGHBOR 1420');
-  }
-
   private drawBoundaryAnnotations(ctx: CanvasRenderingContext2D, mode: BoundaryBulkheadMode): void {
     const { anchors } = this.boundaryRig;
     if (mode === 'baffle') {
@@ -473,8 +306,6 @@ export class OverseerProposalRenderer {
       }
     });
     this.glowMap.dispose();
-    this.blurVeil.remove();
-    this.innerLens.remove();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();

@@ -63,7 +63,7 @@
   }
 
   .title-seal-block {
-    width: min(200px, 27vw);
+    width: min(460px, 64vw);
     gap: 8px;
     margin: 0 0 4px;
   }
