@@ -51,6 +51,7 @@ export class LiveGameRenderBridge {
   private lastBiome: DreamBiomeId | null = null;
   private lastCosmicMount: Element | null = null;
   private apertureTransitionActive = false;
+  private titleBlackHolePreview = false;
 
   constructor(
     private readonly appRoot: HTMLElement,
@@ -62,7 +63,7 @@ export class LiveGameRenderBridge {
   ) {}
 
   sync(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
-    this.syncTitleLiveControls(ctx, cfg);
+    this.syncTitleBlackHole(ctx);
     this.syncOverseerProposals(ctx, cfg);
     this.syncSiblingProposals(ctx, cfg);
     this.syncCosmic(ctx, cfg);
@@ -78,20 +79,21 @@ export class LiveGameRenderBridge {
     }
   }
 
-  private syncTitleLiveControls(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
-    if (ctx.id !== 'title') {
-      delete this.appRoot.dataset.ltTitleStyle;
-      return;
-    }
-
-    this.optics?.updateTitleHorizonOptions({
-      scale: cfg.titleHorizonScale,
-      offsetYawDeg: cfg.titleHorizonOffset,
-      zeissTint: cfg.cosmicZeissTint / 100,
-      speed: cfg.cosmicSpeed,
+  setTitleBlackHolePreview(active: boolean): void {
+    this.titleBlackHolePreview = active;
+    this.optics?.setTitleHorizonActive?.(active, {
+      scale: 0.70,
+      offsetYawDeg: 18,
+      zeissTint: 0.42,
+      speed: 1.2,
     });
+  }
 
-    this.appRoot.dataset.ltTitleStyle = cfg.titleStyle;
+  private syncTitleBlackHole(ctx: LiveSectionContext): void {
+    if (ctx.id !== 'title' && this.titleBlackHolePreview) {
+      this.titleBlackHolePreview = false;
+      this.optics?.setTitleHorizonActive?.(false);
+    }
   }
 
   private ensureProposals(bootScreen: Element): OverseerProposalRenderer {
@@ -476,9 +478,9 @@ export class LiveGameRenderBridge {
 
   dispose(): void {
     delete this.appRoot.dataset.ltImageGrade;
-    delete this.appRoot.dataset.ltTitleStyle;
     this.appRoot.removeAttribute('data-lt-dream-3d');
     this.appRoot.style.removeProperty('--lt-grade-strength');
+    if (this.titleBlackHolePreview) this.setTitleBlackHolePreview(false);
     this.dreamWorld?.setTemplePreview(null);
     this.setWakeupCanvasOpacity(false);
     this.transitions?.dispose();

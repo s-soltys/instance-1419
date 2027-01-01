@@ -24,22 +24,6 @@
   display: block;
 }
 
-[data-lt-title-style='engraved_seal_ornate'] .title-star-rule {
-  display: flex;
-}
-
-[data-lt-title-style='golden_serif'] .title-seal-block {
-  display: none;
-}
-
-[data-lt-title-style='golden_serif'] .boot-title {
-  position: static;
-  width: auto;
-  height: auto;
-  overflow: visible;
-  clip-path: none;
-}
-
 .lt-proposal-desc {
   margin: 0;
   color: #b4cbe0;

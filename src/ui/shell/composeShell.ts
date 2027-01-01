@@ -38,6 +38,7 @@ import { BootView } from '../views/BootView';
 import { CodexView } from '../views/CodexView';
 import { DialogueFeedView } from '../views/DialogueFeedView';
 import { EndingView } from '../views/EndingView';
+import { IntakeAuraOverlay } from '../views/IntakeAuraOverlay';
 import { MinigameHostView } from '../views/MinigameHostView';
 import { OpticalIrisStageView } from '../views/OpticalIrisStageView';
 import { SettingsView } from '../views/SettingsView';
@@ -355,6 +356,7 @@ export function composeShell(deps: ShellDeps, hooks: ShellHooks): ShellParts {
       prologueDialogue,
       bootView: p.bootView,
       wakeupCanvas: p.wakeupCanvas,
+      intakeAura: new IntakeAuraOverlay(p.root.querySelector<HTMLElement>('#dream-layer') ?? stageEl),
       transitions: p.transitions,
       late: () => ({ dream: p.r.dream, optics: p.r.optics }),
     },

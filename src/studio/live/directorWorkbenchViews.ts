@@ -14,7 +14,7 @@ import { escapeTuneHtml } from './liveTunePanelView';
 import type { VisualVaultItem } from './visualVault';
 
 export type StudioLod = 'cinema' | 'director' | 'qa';
-export type StudioFrameMode = 'fit' | '16x9' | 'phone';
+export type StudioFrameMode = 'macbook' | '16x9' | 'phone';
 export type StudioRailTab = 'scenes' | 'vault';
 
 export interface TopBarState {
@@ -49,7 +49,7 @@ export function renderTopBarHtml(state: TopBarState): string {
         ${lodBtn('qa', '3 · Deep QA')}
       </div>
       <div class="ds-seg ds-frame-seg" role="group" aria-label="Viewport framing">
-        ${frameBtn('fit', 'Fit')}
+        ${frameBtn('macbook', 'MacBook')}
         ${frameBtn('16x9', '16:9')}
         ${frameBtn('phone', 'Phone')}
       </div>
@@ -115,6 +115,7 @@ export interface TransportState {
   statusKind: 'live' | 'preview' | 'recorded';
   statusText: string;
   sceneLabel: string;
+  frameReadout: string;
   canCompare: boolean;
   comparing: boolean;
   canReplay: boolean;
@@ -127,6 +128,7 @@ export function renderTransportHtml(state: TransportState): string {
     <div class="ds-tr-left">
       <span class="ds-status-chip ${statusCls}">${escapeTuneHtml(state.statusText)}</span>
       <span class="ds-tr-scene">${escapeTuneHtml(state.sceneLabel)}</span>
+      <span class="ds-tr-scale">${escapeTuneHtml(state.frameReadout)}</span>
     </div>
     <div class="ds-tr-right">
       ${state.canCompare ? `<button type="button" class="ds-tr-btn ${state.comparing ? 'is-active' : ''}" data-ds-compare title="Hold to reveal current live build">${state.comparing ? 'Showing LIVE' : 'Hold to compare'}</button>` : ''}

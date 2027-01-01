@@ -49,6 +49,8 @@ export interface VisualVaultItem {
   dimensionBadge: string;
   previewPatch: Partial<LiveTuneConfig>;
   previewSectionId: LiveSectionId;
+  defaultParked?: boolean;
+  customPreviewAction?: 'title_black_hole';
 }
 
 export interface VaultItemOverride {
@@ -76,6 +78,21 @@ export interface VaultFilter {
 
 function buildVaultCatalog(): VisualVaultItem[] {
   const items: VisualVaultItem[] = [];
+
+  items.push({
+    id: 'cosmic:title_black_hole',
+    category: 'optical_overlay',
+    label: 'Relativistic Black Hole (Title Event Horizon)',
+    subtitle: 'Parked from Title Screen (0.70×, 18° offset)',
+    description: 'Real-time relativistic gravitational-lensing black hole moved out of Title Screen for future reuse.',
+    originSceneId: 'title',
+    originLabel: 'Title Screen',
+    dimensionBadge: '3D SHADER',
+    previewPatch: {},
+    previewSectionId: 'title',
+    defaultParked: true,
+    customPreviewAction: 'title_black_hole',
+  });
 
   for (const entry of MINIGAME_VIEW_CATALOG) {
     const originSceneId = `mg_${entry.id}`;
@@ -112,6 +129,24 @@ function buildVaultCatalog(): VisualVaultItem[] {
           ...(c.recommendedShell ? { minigameShell: c.recommendedShell } : {}),
         },
         previewSectionId: 'minigame',
+      });
+    }
+    for (const c of entry.vaultConcepts ?? []) {
+      items.push({
+        id: `mg_concept:${entry.id}:${c.key}`,
+        category: 'minigame_concept',
+        label: `${entry.code} ${c.badge} · ${c.name}`,
+        subtitle: `${entry.title} (Moved to Vault)`,
+        description: c.summary,
+        originSceneId,
+        originLabel: `${entry.code} · ${entry.title}`,
+        dimensionBadge: c.dimension,
+        previewPatch: {
+          minigameView: c.key,
+          ...(c.recommendedShell ? { minigameShell: c.recommendedShell } : {}),
+        },
+        previewSectionId: 'minigame',
+        defaultParked: true,
       });
     }
   }
@@ -376,10 +411,11 @@ export class VisualVaultStore {
     const item = CATALOG_BY_ID.get(id);
     if (!item) return undefined;
     const ov = this.overrides[id];
-    const defaultAssigned = item.originSceneId ? [item.originSceneId] : [];
+    const defaultStatus = item.defaultParked ? 'parked' : 'assigned';
+    const defaultAssigned = item.defaultParked || !item.originSceneId ? [] : [item.originSceneId];
     return {
       item,
-      status: ov?.status ?? 'assigned',
+      status: ov?.status ?? defaultStatus,
       assignedSceneIds: ov ? [...ov.assignedSceneIds] : defaultAssigned,
       note: ov?.note ?? '',
       tags: ov ? [...ov.tags] : [],
@@ -388,11 +424,17 @@ export class VisualVaultStore {
   }
 
   isParked(id: string): boolean {
-    return this.overrides[id]?.status === 'parked';
+    const ov = this.overrides[id];
+    if (ov) return ov.status === 'parked';
+    return Boolean(CATALOG_BY_ID.get(id)?.defaultParked);
   }
 
   parkedCount(): number {
-    return Object.values(this.overrides).filter((ov) => ov.status === 'parked').length;
+    let count = 0;
+    for (const item of VISUAL_VAULT_CATALOG) {
+      if (this.isParked(item.id)) count++;
+    }
+    return count;
   }
 
   parkedCountForScene(sceneId: string): number {

@@ -78,12 +78,12 @@ describe('Play & Tune scene boundaries', () => {
     const intake = resolveSceneLook('intake', {
       imageGrade: 'warm', overseerOverlay: 'overseer_orrery_rings',
     });
-    expect(intake).toMatchObject({ imageGrade: 'warm', overseerOverlay: 'none' });
+    expect(visibleLookFields('intake', intake)).toEqual([]);
     expect(intake).not.toHaveProperty('titleSubject');
     expect(intake).not.toHaveProperty('openingAnimation');
-    const title = resolveSceneLook('title', { titleStyle: 'engraved_seal_ornate', titleHorizonScale: 0.75, titleHorizonOffset: 28 });
-    expect(visibleLookFields('title', title)).toEqual(['titleStyle']);
-    expect(title).toMatchObject({ titleStyle: 'engraved_seal_ornate', titleHorizonScale: 0.75, titleHorizonOffset: 28, cosmicSpeed: 1.2 });
+    const title = resolveSceneLook('title', {});
+    expect(visibleLookFields('title', title)).toEqual([]);
+    expect(visibleFineTuneControls('title', title)).toEqual([]);
     const cryo = resolveSceneLook('hibernation', { cryoSubject: 'gargantua_tidal', cryoOverlay: 'instrument_quantum_interferometer' });
     expect(cryo.cryoOverlay).toBe('none');
     const dream = resolveSceneLook('dream_hub', { dreamBiome: 'original_2d', dreamLens: 9 });
@@ -119,8 +119,8 @@ describe('Play & Tune scene boundaries', () => {
     expect(opts[2].label).toContain('3D Parallax Constellation Depth Cube');
 
     const waveOpts = fieldOptions('minigameView', orig, undefined, 'wave_shaper');
-    expect(waveOpts).toHaveLength(6);
-    expect(waveOpts[1]).toMatchObject({ id: 'hybrid', label: 'H · Playable 3D Standing-Wave Ribbon (3D LIVE)' });
+    expect(waveOpts).toHaveLength(1);
+    expect(waveOpts[0].id).toBe('0');
     const transitOpts = fieldOptions('minigameView', orig, undefined, 'exoplanet_transit');
     expect(transitOpts).toHaveLength(6);
     expect(transitOpts[1]).toMatchObject({ id: 'hybrid', label: 'H · Playable 3D Star + Photometer Bench (3D LIVE)' });
@@ -191,13 +191,13 @@ describe('Play & Tune scene boundaries', () => {
   it('keeps the dialogue panel at its game default even with a legacy saved look', () => {
     const legacy = { imageGrade: 'warm' as const, overseerRibbon: 'dune' };
     const intake = resolveSceneLook('intake', legacy);
-    expect(intake.imageGrade).toBe('warm');
     expect(intake).not.toHaveProperty('overseerRibbon');
-    expect(visibleLookFields('intake', intake)).toEqual(['dreamPortraitOverlay', 'imageGrade']);
+    expect(visibleLookFields('intake', intake)).toEqual([]);
   });
 
   it('surfaces the relevant control on each scene’s Looks tab', () => {
-    expect(primaryLookFields('title')).toEqual(['titleStyle']);
+    expect(primaryLookFields('title')).toEqual([]);
+    expect(primaryLookFields('intake')).toEqual([]);
     expect(primaryLookFields('overseer_briefing')).toEqual(['overseerProposal']);
     expect(primaryLookFields('sibling_comms')).toEqual(['siblingOverlay']);
     expect(primaryLookFields('minigame')).toEqual(['minigameView']);
@@ -245,14 +245,12 @@ describe('Play & Tune scene boundaries', () => {
     expect(visibleLookFields('opening', opening)).toEqual([]);
     expect(visibleFineTuneControls('opening', opening)).toEqual([]);
 
-    const title = resolveSceneLook('title', { titleHorizonScale: 4.5, titleHorizonOffset: 2, cosmicZeissTint: 120, cosmicSpeed: 0.05 });
-    expect(title.titleHorizonScale).toBe(1.35);
-    expect(title.titleHorizonOffset).toBe(8);
-    expect(title.cosmicZeissTint).toBe(100);
-    expect(title.cosmicSpeed).toBe(0.2);
-    expect(visibleFineTuneControls('title', title).map((c) => c.key)).toEqual([
-      'titleHorizonScale', 'titleHorizonOffset', 'cosmicZeissTint', 'cosmicSpeed',
-    ]);
+    const title = resolveSceneLook('title', { cosmicSpeed: 0.05 });
+    expect(visibleLookFields('title', title)).toEqual([]);
+    expect(visibleFineTuneControls('title', title)).toEqual([]);
+    expect(title).not.toHaveProperty('titleStyle');
+    expect(title).not.toHaveProperty('titleHorizonScale');
+    expect(title).not.toHaveProperty('titleHorizonOffset');
 
     const overseer = resolveSceneLook('overseer_briefing', { overseerProposal: 'boundary_baffle_wall', cosmicOpacity: 500, cosmicSpeed: 0.05 }, 'anim_blind_clock');
     expect(overseer.overseerProposal).toBe('boundary_baffle_wall');
@@ -319,8 +317,6 @@ describe('Play & Tune scene boundaries', () => {
           sectionId: 'title',
           sceneLabel: 'Title Screen',
           lookLabel: 'Custom',
-          titleStyle: 'golden_serif',
-          titleHorizonScale: 0.85,
           note: 'Drop flare slightly.',
         },
       },
@@ -328,7 +324,6 @@ describe('Play & Tune scene boundaries', () => {
     expect(areaMd).toContain('# Instance-1419 · Visual Direction Feedback');
     expect(areaMd).toContain('### 1 · Prologue & Title');
     expect(areaMd).toContain('Use softer fade from Title screen here.');
-    expect(areaMd).toContain('**Black hole size:** 0.85×');
     expect(areaMd).toContain('Drop flare slightly.');
 
     const mgStore = {
@@ -360,7 +355,7 @@ describe('Play & Tune scene boundaries', () => {
       {
         key: 'title',
         area: LIVE_AREAS.find((a) => a.id === 'opening'),
-        pick: { sectionId: 'title', sceneLabel: 'Title Screen', lookLabel: 'Ornate Seal', titleStyle: 'engraved_seal', note: 'Keep centered.' },
+        pick: { sectionId: 'title', sceneLabel: 'Title Screen', lookLabel: '0 · Current Build', note: 'Keep centered.' },
       },
       {
         key: 'minigame_wave_shaper',

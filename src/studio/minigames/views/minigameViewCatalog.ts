@@ -63,13 +63,9 @@ export interface MinigameViewCatalogEntry {
   title: string;
   group: 'wave_spectrum' | 'gravity_orbits' | 'deep_sky_optics' | 'horizon_survey';
   hybrid?: MinigameHybridSpec;
-  choices: readonly [
-    MinigameChoiceSpec,
-    MinigameChoiceSpec,
-    MinigameChoiceSpec,
-    MinigameChoiceSpec,
-    MinigameChoiceSpec,
-  ];
+  choices: readonly MinigameChoiceSpec[];
+  /** Effects unassigned from this game and pre-parked in the Freeform Visual Vault. */
+  vaultConcepts?: readonly MinigameChoiceSpec[];
 }
 
 export const MINIGAME_LAYOUT_SHELLS: readonly MinigameLayoutShellSpec[] = [
@@ -192,58 +188,54 @@ function entry(
 
 export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
   // GROUP I · WAVE, SPECTRUM & INTERFEROMETRY
-  entry(
-    'wave_shaper',
-    'WAV-01',
-    'Carina Wave Tuner',
-    'wave_spectrum',
-    {
-      name: 'Split Phosphor Bench (Live Playable)',
-      summary: 'Live Wave Tuner paired with a dark-glass Fourier harmonic bench, live phase-error bar & Vernier readout.',
-      shell: 'telemetry_arc',
-    },
-    {
-      name: '3D Volumetric Standing-Wave Ribbon',
-      summary: 'Luminous 3D harmonic ribbons undulating through a Carina dust canyon, snapping into bright gold standing resonance.',
-    },
-    {
-      name: '3D Fourier Spectral Mountain Waterfall',
-      summary: 'Sculpted 3D frequency-ridge terrain hovering over a calibrated brass compass ring, locking peaks into crisp ridges.',
-    },
-    {
-      name: '2D Chladni Harmonic Nodal Plate',
-      summary: 'Acoustic Chladni sand-on-obsidian nodal plate crystallizing into symmetrical star geometry as frequency & phase lock.',
-    },
-    {
-      badge: 'H',
-      name: 'Playable 3D Standing-Wave Ribbon',
-      summary: 'Real playable Carina Wave Tuner adapted directly onto the 3D Volumetric Standing-Wave Ribbon with Zeiss glass dial ports & live vernier rails (all 3 stages playable).',
-      recommendedShell: 'fullbleed',
-    }
-  ),
-  entry(
-    'light_dispersion',
-    'DSP-05',
-    'Chromatic Light Disperser',
-    'wave_spectrum',
-    {
-      name: 'Optical Ray-Tracing Bench (Live Playable)',
-      summary: 'Live Disperser framed inside a dark-glass Cauchy refraction bench with live UV/Vis/IR channel separation telemetry.',
-      shell: 'telemetry_arc',
-    },
-    {
-      name: '3D Cut-Crystal Prism & Volumetric Cones',
-      summary: 'Rotating faceted optical glass prism refracting volumetric UV, visible & near-IR light sheets past 3D dust pillars.',
-    },
-    {
-      name: '3D Diffraction Grating Holographic Fan',
-      summary: 'Suspended micro-ruled optical grating fanning incoming starlight into arched 3D rainbow spectral order sheets.',
-    },
-    {
-      name: '2D Newton Darkroom Slit Spectrograph',
-      summary: 'Victorian brass slit camera projecting velvety chromatic dispersion bands and dust-opacity curves onto glass plates.',
-    }
-  ),
+  {
+    id: 'wave_shaper',
+    code: 'WAV-01',
+    title: 'Carina Wave Tuner',
+    group: 'wave_spectrum',
+    choices: [
+      {
+        key: '0',
+        badge: '0',
+        dimension: '2D LIVE',
+        name: 'Original · Live Full-Bleed Reticle',
+        summary: 'Current playable Instance-1419 optical instrument layout.',
+        recommendedShell: 'fullbleed',
+      },
+    ],
+    vaultConcepts: [
+      {
+        key: 'c',
+        badge: 'C',
+        dimension: '3D WEBGL',
+        name: '3D Fourier Spectral Mountain Waterfall',
+        summary: 'Sculpted 3D frequency-ridge terrain hovering over a calibrated brass compass ring, locking peaks into crisp ridges.',
+      },
+      {
+        key: 'd',
+        badge: 'D',
+        dimension: '2D LAB',
+        name: '2D Chladni Harmonic Nodal Plate',
+        summary: 'Acoustic Chladni sand-on-obsidian nodal plate crystallizing into symmetrical star geometry as frequency & phase lock.',
+      },
+    ],
+  },
+  {
+    id: 'light_dispersion',
+    code: 'DSP-05',
+    title: 'Chromatic Light Disperser',
+    group: 'wave_spectrum',
+    choices: [
+      {
+        key: '0',
+        badge: '0',
+        dimension: '2D LIVE',
+        name: 'Original · Live Full-Bleed Reticle',
+        summary: 'Current playable Instance-1419 optical instrument layout.',
+        recommendedShell: 'fullbleed',
+      },
+    ],
+  },
   entry(
     'spectral_prism',
     'PRM-09',

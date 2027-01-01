@@ -12,6 +12,7 @@ import type { VoiceEngine } from '../../engine/voice/VoiceEngine';
 import type { TransitionDirector } from '../kit/TransitionDirector';
 import type { BootView } from '../views/BootView';
 import { filterVisibleDialogueEntries, stripInlineHighlights, type DialogueFeedView } from '../views/DialogueFeedView';
+import type { IntakeAuraOverlay } from '../views/IntakeAuraOverlay';
 import type { WakeupBriefingCanvas } from '../views/WakeupBriefingCanvas';
 
 export interface PrologueControllerDeps {
@@ -26,6 +27,7 @@ export interface PrologueControllerDeps {
   prologueDialogue: DialogueRunner;
   bootView: BootView;
   wakeupCanvas: WakeupBriefingCanvas;
+  intakeAura?: IntakeAuraOverlay;
   transitions: TransitionDirector;
   /** Renderers attached after construction. */
   late: () => { dream: DreamCanvas; optics: OpticsScene };
@@ -98,20 +100,12 @@ export class PrologueController {
     return this.deps.late().optics;
   }
 
-  /** Cancels the prologue's step and sequence timers. Called from the UI-wide `clearTimers()`. */
-  clearTimers(): void {
-    this.timers.cancelAll();
-  }
-
+  clearTimers(): void { this.timers.cancelAll(); this.deps.intakeAura?.setActive(false); }
   enterPrologueBreath(): void {
-    this.host.clearTimers();
-    this.voice.stop();
-    this.prologuePhase = 'breath';
-    this.prologueTableau = 'base';
-    this.prologueCalibHumanity = 100;
-    this.activePrologueSnap = null;
-    this.prologueRevealedCount = 0;
-    this.wakeupCanvas.setActive(false);
+    this.host.clearTimers(); this.voice.stop();
+    this.prologuePhase = 'breath'; this.prologueTableau = 'base'; this.prologueCalibHumanity = 100;
+    this.activePrologueSnap = null; this.prologueRevealedCount = 0;
+    this.wakeupCanvas.setActive(false); this.deps.intakeAura?.setActive(false);
 
     // Render softly veiled half-closed intake suite canvas behind Frame 0 breath prompt
     this.root.querySelector('#optics-layer')?.classList.add('hidden');
@@ -183,6 +177,8 @@ export class PrologueController {
     this.dream.setHumanityOscillation?.(null);
     this.dream.setState(100, false, false, 'phantom_upload_witness', 'base', false);
     this.dream.setActive(true);
+    this.deps.intakeAura?.setWarmth(100);
+    this.deps.intakeAura?.setActive(true);
 
     this.bootView.showPrologueConversation('prologue_assistant');
 
@@ -203,6 +199,7 @@ export class PrologueController {
     this.dream.setHumanityOscillation?.(null);
     this.dream.setDrowsyPeek?.(false);
     this.dream.triggerSleepClose?.();
+    this.deps.intakeAura?.setActive(false);
     this.bootView.dissolvePrologueRibbon();
     this.audio.playCue('handoff_static');
 
@@ -446,8 +443,9 @@ export class PrologueController {
     const s = this.store.getState();
     this.host.applyIntroOpticsConstraints(s.introStage === 'prologue' ? 'scan_target_1' : s.introStage);
     this.optics.setAmbientDrift(true);
-    this.optics.setTitleHorizonActive?.(true);
+    this.optics.setTitleHorizonActive?.(false);
     this.optics.setActive(true);
+    this.deps.intakeAura?.setActive(false);
     this.bootView.showTitle(
       s,
       this.store.hasSavedProgress(),

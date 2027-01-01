@@ -24,15 +24,10 @@ import type { LiveAreaId } from './liveSceneCatalog';
 import { OVERSEER_PHASE_PROPOSALS, proposalsForPhase, type OverseerProposalId } from './overseerProposals';
 import { SIBLING_PROPOSALS, type SiblingProposalId } from './SiblingCommsProposalRenderer';
 
-export type TitleStyle = 'engraved_seal' | 'engraved_seal_ornate' | 'golden_serif';
-
 type ImageGrade = 'original' | 'warm' | 'cool';
 
 export interface LiveTuneConfig {
   imageGrade: ImageGrade;
-  titleStyle: TitleStyle;
-  titleHorizonScale: number;
-  titleHorizonOffset: number;
   overseerProposal: OverseerProposalId;
   overseerOverlay: OverlayEffectKind;
   skyOverlay: OverlayEffectKind;
@@ -51,7 +46,6 @@ export interface LiveTuneConfig {
   // Fine-tune numeric / toggle parameters
   gradeStrength: number;
   cosmicOpacity: number;
-  cosmicZeissTint: number;
   cosmicSpeed: number;
   overlayOpacity: number;
   dreamFilterIntensity: number;
@@ -63,7 +57,6 @@ export interface LiveTuneConfig {
 
 export type LookFieldKey =
   | 'imageGrade'
-  | 'titleStyle'
   | 'overseerProposal'
   | 'skyOverlay'
   | 'siblingOverlay'
@@ -81,11 +74,8 @@ export type LookFieldKey =
   | 'overseerOverlay';
 
 export type FineTuneFieldKey =
-  | 'titleHorizonScale'
-  | 'titleHorizonOffset'
   | 'gradeStrength'
   | 'cosmicOpacity'
-  | 'cosmicZeissTint'
   | 'cosmicSpeed'
   | 'overlayOpacity'
   | 'dreamFilterIntensity'
@@ -113,9 +103,6 @@ export type FineTuneControlSpec =
 export function createOriginalTuneConfig(): LiveTuneConfig {
   return {
     imageGrade: 'original',
-    titleStyle: 'engraved_seal',
-    titleHorizonScale: 0.75,
-    titleHorizonOffset: 28,
     overseerProposal: 'original',
     overseerOverlay: 'none',
     skyOverlay: 'none',
@@ -133,7 +120,6 @@ export function createOriginalTuneConfig(): LiveTuneConfig {
     cryoTransition: 'original',
     gradeStrength: 100,
     cosmicOpacity: 100,
-    cosmicZeissTint: 42,
     cosmicSpeed: 1.2,
     overlayOpacity: 100,
     dreamFilterIntensity: 85,
@@ -160,11 +146,6 @@ export const LOOK_FIELDS: { [K in LookFieldKey]: LookField<K> } = {
     { id: 'warm', label: 'Warm lamplight' },
     { id: 'cool', label: 'Cool dusk' },
   ] },
-  titleStyle: { label: 'Title typography', options: [
-    { id: 'engraved_seal', label: 'Ornate Gold Seal (Applied)' },
-    { id: 'engraved_seal_ornate', label: 'Ornate Seal + Star Rule' },
-    { id: 'golden_serif', label: 'Golden Serif' },
-  ] },
   overseerProposal: { label: 'Phase proposal', options: ALL_PROPOSAL_OPTIONS },
   overseerOverlay: { label: 'Optical overlay', options: SECTION_OVERLAY_OPTIONS.overseer_briefing },
   skyOverlay: { label: 'Reticle', options: SECTION_OVERLAY_OPTIONS.sky_optics },
@@ -190,11 +171,8 @@ export const LOOK_FIELDS: { [K in LookFieldKey]: LookField<K> } = {
 };
 
 const FINE_CONTROL_SPECS: Readonly<Record<FineTuneFieldKey, FineTuneControlSpec>> = {
-  titleHorizonScale: { kind: 'range', key: 'titleHorizonScale', label: 'Black hole size', min: 0.55, max: 1.35, step: 0.05, unit: '×' },
-  titleHorizonOffset: { kind: 'range', key: 'titleHorizonOffset', label: 'Right offset', min: 8, max: 36, step: 1, unit: '°' },
   gradeStrength: { kind: 'range', key: 'gradeStrength', label: 'Tone strength', min: 0, max: 100, step: 5, unit: '%' },
   cosmicOpacity: { kind: 'range', key: 'cosmicOpacity', label: '3D opacity', min: 20, max: 100, step: 5, unit: '%' },
-  cosmicZeissTint: { kind: 'range', key: 'cosmicZeissTint', label: 'Zeiss tint', min: 0, max: 100, step: 2, unit: '%' },
   cosmicSpeed: { kind: 'range', key: 'cosmicSpeed', label: 'Motion speed', min: 0.2, max: 2.0, step: 0.1, unit: '×' },
   overlayOpacity: { kind: 'range', key: 'overlayOpacity', label: 'Overlay opacity', min: 15, max: 100, step: 5, unit: '%' },
   dreamFilterIntensity: { kind: 'range', key: 'dreamFilterIntensity', label: 'Filter intensity', min: 0, max: 100, step: 5, unit: '%' },
@@ -221,11 +199,8 @@ const portraitLooks: SceneLook[] = [
 
 export const LIVE_SCENE_LOOKS: Record<LiveSectionId, { fields: LookFieldKey[]; looks: SceneLook[] }> = {
   opening: { fields: [], looks: [] },
-  intake: { fields: ['dreamPortraitOverlay', 'imageGrade'], looks: portraitLooks },
-  title: { fields: ['titleStyle'], looks: [
-    { label: 'Ornate Seal + Star Rule', values: { titleStyle: 'engraved_seal_ornate' } },
-    { label: 'Golden Serif', values: { titleStyle: 'golden_serif' } },
-  ] },
+  intake: { fields: [], looks: [] },
+  title: { fields: [], looks: [] },
   overseer_handoff: { fields: [], looks: [] },
   overseer_briefing: { fields: ['overseerProposal'], looks: [] },
   overseer_audit: { fields: ['overseerOverlay', 'imageGrade'], looks: [
@@ -307,9 +282,7 @@ export function visibleFineTuneControls(id: LiveSectionId, cfg: LiveTuneConfig):
   const keys: FineTuneFieldKey[] = [];
   switch (id) {
     case 'opening':
-      break;
     case 'title':
-      keys.push('titleHorizonScale', 'titleHorizonOffset', 'cosmicZeissTint', 'cosmicSpeed');
       break;
     case 'overseer_briefing':
       if (cfg.overseerProposal !== 'original') keys.push('cosmicOpacity', 'cosmicSpeed');
@@ -328,9 +301,7 @@ export function visibleFineTuneControls(id: LiveSectionId, cfg: LiveTuneConfig):
       if (cfg.siblingOverlay !== 'none') keys.push('overlayOpacity', 'cosmicSpeed');
       break;
     case 'dream_dialogue':
-    case 'intake':
       if (cfg.dreamPortraitOverlay !== 'none') keys.push('overlayOpacity');
-      if (id === 'intake' && cfg.imageGrade !== 'original') keys.push('gradeStrength');
       break;
     case 'dream_hub':
       keys.push('dreamFilterIntensity', 'dreamSplitCompare', 'dreamAutoGlide', 'dreamSpeed');

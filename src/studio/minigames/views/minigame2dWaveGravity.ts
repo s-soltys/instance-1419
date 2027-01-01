@@ -46,63 +46,6 @@ export function drawWaveAndGravity2DPlate(id: string, ctx: Draw2DPlateCtx): bool
       return true;
     }
 
-    case 'light_dispersion': {
-      // Victorian Brass Slit Spectrograph + Fresnel Glass Prism + 7-Band Dispersion Fan + Photometric Curve
-      const slitX = cx - R * 1.25;
-      c.strokeStyle = accent;
-      c.lineWidth = 3;
-      c.beginPath(); c.moveTo(slitX, cy - R * 0.55); c.lineTo(slitX, cy - 10); c.stroke();
-      c.beginPath(); c.moveTo(slitX, cy + 10); c.lineTo(slitX, cy + R * 0.55); c.stroke();
-      // Collimated incoming beam
-      const inGrad = c.createLinearGradient(slitX - 40, cy, cx - R * 0.14, cy);
-      inGrad.addColorStop(0, 'rgba(255,244,218,0.15)');
-      inGrad.addColorStop(1, 'rgba(255,248,230,0.95)');
-      c.strokeStyle = inGrad;
-      c.lineWidth = 5;
-      c.beginPath(); c.moveTo(slitX - 30, cy); c.lineTo(cx - R * 0.12, cy); c.stroke();
-      // Cut crystal triangular prism
-      const tilt = (u - 0.5) * 0.68;
-      c.save();
-      c.translate(cx - R * 0.08, cy);
-      c.rotate(tilt);
-      c.fillStyle = 'rgba(130, 198, 255, 0.16)';
-      c.strokeStyle = '#e8f5ff';
-      c.lineWidth = 1.8;
-      c.beginPath();
-      c.moveTo(0, -R * 0.38); c.lineTo(R * 0.36, R * 0.28); c.lineTo(-R * 0.36, R * 0.28); c.closePath();
-      c.fill(); c.stroke();
-      c.restore();
-      // 7 volumetric spectral beams hitting calibrated detector arc on right
-      const bands = [
-        { col: '#8d5cff', nm: '380nm' }, { col: '#3b8aff', nm: '450nm' }, { col: '#34e0d8', nm: '500nm' },
-        { col: '#6ce87a', nm: '540nm' }, { col: '#ffd25a', nm: '590nm' }, { col: '#ff7e3a', nm: '640nm' },
-        { col: '#ff4252', nm: '710nm' },
-      ];
-      const arcR = R * 1.32;
-      c.strokeStyle = accentSoft;
-      c.lineWidth = 1.2;
-      c.beginPath(); c.arc(cx, cy, arcR, -0.75, 0.75); c.stroke();
-      bands.forEach((b, i) => {
-        const ang = (i - 3) * (0.065 + v * 0.085) + tilt * 0.85;
-        const ex = cx + Math.cos(ang) * arcR;
-        const ey = cy + Math.sin(ang) * arcR;
-        const grad = c.createLinearGradient(cx + R * 0.08, cy, ex, ey);
-        grad.addColorStop(0, b.col);
-        grad.addColorStop(1, 'rgba(0,0,0,0.08)');
-        c.strokeStyle = grad;
-        c.lineWidth = 11;
-        c.globalAlpha = 0.68;
-        c.beginPath(); c.moveTo(cx + R * 0.08, cy); c.lineTo(ex, ey); c.stroke();
-        c.globalAlpha = 0.92;
-        c.fillStyle = b.col;
-        c.beginPath(); c.arc(ex, ey, 3.2, 0, TAU); c.fill();
-        c.font = '500 9px ui-monospace, monospace';
-        c.fillText(b.nm, ex + 8, ey + 3);
-      });
-      c.globalAlpha = 1;
-      return true;
-    }
-
     case 'spectral_prism': {
       // Alchemy Polar Ring Spectroscope with Fraunhofer Absorption Notches
       const rings = [

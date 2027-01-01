@@ -2,7 +2,6 @@ const TAU = Math.PI * 2;
 
 export const PHYSICS_LAWS_BY_ID: Record<string, string> = {
   wave_shaper: 'CHLADNI NODAL LAW · cos(nπx)cos(mπy) − cos(mπx)cos(nπy) = 0',
-  light_dispersion: 'CAUCHY DISPERSION · n(λ) = A + B / λ²',
   spectral_prism: 'DOPPLER REDSHIFT · 1 + z = λ_obs / λ_emit',
   michelson_fringe: 'INTERFEROMETRIC PATH · ΔL = m · λ / 2',
   polarization_filter: 'MALUS EXTINCTION · I(θ) = I₀ · cos²(θ)',

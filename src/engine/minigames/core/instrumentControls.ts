@@ -33,10 +33,12 @@ export function bindInstrumentControls(canvas: HTMLCanvasElement, control: Instr
   let rect = canvas.getBoundingClientRect();
   const refresh = () => { rect = canvas.getBoundingClientRect(); };
   const local = (event: PointerEvent): PointerLocalEvent => {
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-    const w = rect.width || canvas.clientWidth || window.innerWidth || 1;
-    const h = rect.height || canvas.clientHeight || window.innerHeight || 1;
+    const rw = rect.width || canvas.clientWidth || window.innerWidth || 1;
+    const rh = rect.height || canvas.clientHeight || window.innerHeight || 1;
+    const w = canvas.clientWidth || rw;
+    const h = canvas.clientHeight || rh;
+    const x = ((event.clientX - rect.left) / rw) * w;
+    const y = ((event.clientY - rect.top) / rh) * h;
     return {
       x, y, w, h,
       nx: Math.max(-1, Math.min(1, x / w * 2 - 1)),

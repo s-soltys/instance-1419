@@ -117,19 +117,22 @@ export class LiveGameTuner {
 
   private readonly topbar = document.createElement('header');
   private readonly rail = document.createElement('aside');
+  private readonly viewportSlot = document.createElement('div');
   private readonly transport = document.createElement('div');
   private readonly panel = document.createElement('aside');
   private readonly trigger = document.createElement('button');
 
   private readonly timer: number;
   private readonly unsubFeedback: () => void;
+  private readonly slotObserver: ResizeObserver | null = null;
+  private readonly onWindowResizeBound = () => this.syncViewportScale();
   private ctx: LiveSectionContext;
   private cfg: LiveTuneConfig;
   private lastSceneId: string | null = null;
   private lastActiveMgRef: object | null = null;
 
   private lod: StudioLod;
-  private frameMode: StudioFrameMode = 'fit';
+  private frameMode: StudioFrameMode = 'macbook';
   private railOpen = true;
   private railTab: StudioRailTab = 'scenes';
   private queueOpen = false;
@@ -137,6 +140,10 @@ export class LiveGameTuner {
   private previewIsolated = true;
   private comparing = false;
   private compareBackupCfg: LiveTuneConfig | null = null;
+  private currentScale = 1;
+  private lastRenderedInspectorSceneId: string | null = null;
+  private lastRenderedPanelMode: 'inspector' | 'queue' | null = null;
+  private lastRenderedRailTab: StudioRailTab | null = null;
 
   private sceneSearch = '';
   private readonly expandedAreas = new Set<LiveAreaId>();
@@ -188,6 +195,8 @@ export class LiveGameTuner {
     this.topbar.setAttribute('aria-label', 'Director Studio toolbar');
     this.rail.className = 'ds-rail';
     this.rail.setAttribute('aria-label', 'Scene browser and Visual Vault');
+    this.viewportSlot.className = 'ds-viewport-slot';
+    this.viewportSlot.setAttribute('aria-hidden', 'true');
     this.transport.className = 'ds-transport';
     this.panel.id = 'live-tune-panel';
     this.panel.className = 'lt-panel';
@@ -200,8 +209,13 @@ export class LiveGameTuner {
     this.trigger.textContent = 'Director Studio [Shift+T]';
     this.trigger.onclick = () => this.setLod('director');
 
-    document.body.prepend(this.topbar, this.rail, this.transport);
+    document.body.prepend(this.topbar, this.rail, this.viewportSlot, this.transport);
     document.body.append(this.panel, this.trigger);
+    window.addEventListener('resize', this.onWindowResizeBound);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.slotObserver = new ResizeObserver(() => this.syncViewportScale());
+      this.slotObserver.observe(this.viewportSlot);
+    }
 
     this.bindGlobalEvents();
     this.unsubFeedback = this.feedbackStore.subscribe(() => { void this.refreshNotesCache(); });
@@ -300,8 +314,44 @@ export class LiveGameTuner {
     this.trigger.hidden = active;
   }
 
+  private frameDimensions(): { width: number; height: number } {
+    if (this.frameMode === '16x9') return { width: 1280, height: 720 };
+    if (this.frameMode === 'phone') return { width: 844, height: 390 };
+    return { width: 1440, height: 900 };
+  }
+
+  private syncViewportScale(): void {
+    if (this.lod === 'cinema') {
+      this.currentScale = 1;
+      document.body.style.removeProperty('--ds-virtual-w');
+      document.body.style.removeProperty('--ds-virtual-h');
+      document.body.style.removeProperty('--ds-stage-scale');
+      document.body.style.removeProperty('--ds-vp-cx');
+      document.body.style.removeProperty('--ds-vp-cy');
+      return;
+    }
+    const { width, height } = this.frameDimensions();
+    const rect = this.viewportSlot.getBoundingClientRect();
+    const availW = Math.max(200, rect.width - 16);
+    const availH = Math.max(160, rect.height - 16);
+    const scale = Math.min(availW / width, availH / height, 1);
+    this.currentScale = scale;
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    document.body.style.setProperty('--ds-virtual-w', `${width}px`);
+    document.body.style.setProperty('--ds-virtual-h', `${height}px`);
+    document.body.style.setProperty('--ds-stage-scale', scale.toFixed(4));
+    document.body.style.setProperty('--ds-vp-cx', `${cx.toFixed(1)}px`);
+    document.body.style.setProperty('--ds-vp-cy', `${cy.toFixed(1)}px`);
+    const scaleEl = this.transport.querySelector<HTMLElement>('.ds-tr-scale');
+    if (scaleEl) scaleEl.textContent = `${width}×${height} · ${Math.round(scale * 100)}%`;
+  }
+
   private requestViewportResize(): void {
-    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    requestAnimationFrame(() => {
+      this.syncViewportScale();
+      window.dispatchEvent(new Event('resize'));
+    });
   }
 
   setLod(next: StudioLod): void {
@@ -432,6 +482,7 @@ export class LiveGameTuner {
     if (keyChanged) {
       this.comparing = false;
       this.compareBackupCfg = null;
+      this.bridge.setTitleBlackHolePreview(false);
       const spec = this.activeSceneSpec();
       if (spec) this.expandedAreas.add(spec.typeId);
       const recCfg = this.recordedCfgFor(this.activeSceneId());
@@ -589,7 +640,7 @@ export class LiveGameTuner {
       this.toast = '';
       this.lastUndoNoteId = null;
       this.toastTimer = null;
-      if (!this.queueOpen) this.renderInspector();
+      this.panel.querySelector('.ds-toast')?.remove();
     }, 4500);
     if (!this.queueOpen) this.renderInspector();
   }
@@ -654,6 +705,18 @@ export class LiveGameTuner {
   private previewVaultItem(itemId: string): void {
     const item = findVaultItem(itemId);
     if (!item) return;
+    if (item.customPreviewAction === 'title_black_hole') {
+      if (this.ctx.id !== 'title' && this.nav) {
+        this.lastSceneId = 'title';
+        this.nav.jumpToScene('title');
+        this.ctx = detectLiveSection(this.root, this.store.getState());
+      }
+      this.bridge.setTitleBlackHolePreview(true);
+      this.flashToast('✓ Previewing parked Black Hole on Title');
+      this.render();
+      return;
+    }
+    this.bridge.setTitleBlackHolePreview(false);
     if (item.previewSectionId !== this.ctx.id && this.nav) {
       const targetSceneId = item.originSceneId
         ?? (item.previewSectionId === 'minigame' ? 'mg_wave_shaper'
@@ -675,6 +738,7 @@ export class LiveGameTuner {
 
   private jumpToScene(sceneId: string): void {
     if (!this.nav) return;
+    this.bridge.setTitleBlackHolePreview(false);
     const spec = this.nav.jumpToScene(sceneId);
     if (!spec) return;
     this.lastSceneId = spec.id;
@@ -756,6 +820,9 @@ export class LiveGameTuner {
   }
 
   private renderRail(): void {
+    const prevRailScroll = this.lastRenderedRailTab === this.railTab
+      ? (this.rail.querySelector<HTMLElement>('.ds-rail-body')?.scrollTop ?? 0)
+      : 0;
     const activeSpec = this.activeSceneSpec();
     const parkedCount = this.vaultStore.parkedCount();
     const tabs = `<div class="ds-rail-tabs" role="tablist">
@@ -779,6 +846,9 @@ export class LiveGameTuner {
           editingNoteId: this.editingVaultNoteId,
         });
     this.rail.innerHTML = `${tabs}<div class="ds-rail-body">${body}</div>`;
+    const nextRailBody = this.rail.querySelector<HTMLElement>('.ds-rail-body');
+    if (nextRailBody && prevRailScroll > 0) nextRailBody.scrollTop = prevRailScroll;
+    this.lastRenderedRailTab = this.railTab;
 
     this.rail.querySelectorAll<HTMLButtonElement>('[data-ds-rail-tab]').forEach((b) => {
       b.onclick = () => { this.railTab = b.dataset.dsRailTab as StudioRailTab; this.renderRail(); this.renderTopBar(); };
@@ -846,10 +916,12 @@ export class LiveGameTuner {
     const statusKind = matchesRec ? 'recorded' : isLiveDefault ? 'live' : 'preview';
     const statusText = this.comparing ? 'LIVE · COMPARING' : matchesRec ? 'RECORDED' : isLiveDefault ? 'LIVE' : 'PREVIEW';
     const parkable = findMatchingVaultItem(this.ctx, this.cfg);
+    const dims = this.frameDimensions();
     this.transport.innerHTML = renderTransportHtml({
       statusKind,
       statusText,
       sceneLabel: this.activeSceneSpec()?.label ?? this.ctx.label,
+      frameReadout: `${dims.width}×${dims.height} · ${Math.round(this.currentScale * 100)}%`,
       canCompare: !isLiveDefault,
       comparing: this.comparing,
       canReplay: hasReplayAction(this.ctx.id, this.cfg, this.ctx.briefingPhase),
@@ -882,6 +954,13 @@ export class LiveGameTuner {
     const list = scenesForType(areaId);
     const sceneIdx = Math.max(0, list.findIndex((s) => s.id === spec?.id));
     const sceneId = this.activeSceneId();
+    const keepInspScroll = this.lastRenderedPanelMode === 'inspector' && this.lastRenderedInspectorSceneId === sceneId;
+    const prevInspScroll = keepInspScroll
+      ? (this.panel.querySelector<HTMLElement>('.ds-insp-scroll')?.scrollTop ?? 0)
+      : 0;
+    const activeNote = document.activeElement instanceof HTMLTextAreaElement && document.activeElement.matches('[data-tune-scene-note]') && this.panel.contains(document.activeElement)
+      ? { start: document.activeElement.selectionStart, end: document.activeElement.selectionEnd }
+      : null;
     const rec = this.recordedDecisionFor(sceneId);
     const recCfg = this.recordedCfgFor(sceneId);
     const curLook = this.currentLook();
@@ -942,6 +1021,17 @@ export class LiveGameTuner {
       toast: this.toast,
       canUndo: Boolean(this.lastUndoNoteId),
     });
+    const nextInspScroll = this.panel.querySelector<HTMLElement>('.ds-insp-scroll');
+    if (nextInspScroll && prevInspScroll > 0) nextInspScroll.scrollTop = prevInspScroll;
+    if (activeNote) {
+      const restored = this.panel.querySelector<HTMLTextAreaElement>('[data-tune-scene-note]');
+      if (restored) {
+        restored.focus();
+        restored.setSelectionRange(activeNote.start, activeNote.end);
+      }
+    }
+    this.lastRenderedInspectorSceneId = sceneId;
+    this.lastRenderedPanelMode = 'inspector';
 
     this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-look]').forEach((btn) => {
       btn.onclick = () => {
@@ -1030,6 +1120,9 @@ export class LiveGameTuner {
   }
 
   private renderQueue(): void {
+    const prevQScroll = this.lastRenderedPanelMode === 'queue'
+      ? (this.panel.querySelector<HTMLElement>('.ds-insp-scroll')?.scrollTop ?? 0)
+      : 0;
     this.revokeQueueThumbs();
     for (const item of this.notesCache) {
       if (item.screenshotBlob && item.screenshotBlob.size > 0) {
@@ -1043,6 +1136,9 @@ export class LiveGameTuner {
       editingId: this.editingQueueId,
       statusBanner: this.queueStatus,
     });
+    const nextQScroll = this.panel.querySelector<HTMLElement>('.ds-insp-scroll');
+    if (nextQScroll && prevQScroll > 0) nextQScroll.scrollTop = prevQScroll;
+    this.lastRenderedPanelMode = 'queue';
     this.panel.querySelector<HTMLButtonElement>('[data-ds-toggle-queue]')?.addEventListener('click', () => {
       this.queueOpen = false;
       this.applyBodyClasses();
@@ -1123,14 +1219,22 @@ export class LiveGameTuner {
     if (this.toastTimer !== null) window.clearTimeout(this.toastTimer);
     window.clearInterval(this.timer);
     window.removeEventListener('keydown', this.handleShortcut);
+    window.removeEventListener('resize', this.onWindowResizeBound);
     window.removeEventListener('i1419:qa-drawer-state', this.handleQaState);
+    this.slotObserver?.disconnect();
     this.unsubFeedback();
     this.revokeQueueThumbs();
     this.store.setPersistenceSuppressed(false);
     document.body.classList.remove('ds-studio-active', 'ds-lod-director', 'ds-lod-qa', 'ds-rail-collapsed', 'ds-queue-open');
+    document.body.style.removeProperty('--ds-virtual-w');
+    document.body.style.removeProperty('--ds-virtual-h');
+    document.body.style.removeProperty('--ds-stage-scale');
+    document.body.style.removeProperty('--ds-vp-cx');
+    document.body.style.removeProperty('--ds-vp-cy');
     this.bridge.dispose();
     this.topbar.remove();
     this.rail.remove();
+    this.viewportSlot.remove();
     this.transport.remove();
     this.panel.remove();
     this.trigger.remove();

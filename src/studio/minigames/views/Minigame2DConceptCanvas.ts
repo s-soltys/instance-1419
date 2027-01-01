@@ -21,7 +21,6 @@ const PLATE_THEMES: ReadonlyArray<{ id: Plate2DThemeId; label: string; bg0: stri
 
 const LABELS_BY_ID: Record<string, Concept2DLabels> = {
   wave_shaper: { tuneLabel: 'Mode Frequency', tuneBLabel: 'Phase Symmetry' },
-  light_dispersion: { tuneLabel: 'Slit Angle', tuneBLabel: 'Dispersion Spread' },
   spectral_prism: { tuneLabel: 'Element Mix', tuneBLabel: 'Redshift z' },
   michelson_fringe: { tuneLabel: 'Mirror Arm A', tuneBLabel: 'Mirror Arm B' },
   polarization_filter: { tuneLabel: 'Analyzer Angle', tuneBLabel: 'Retardation' },

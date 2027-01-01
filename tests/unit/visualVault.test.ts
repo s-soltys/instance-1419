@@ -30,25 +30,35 @@ describe('Freeform Visual Vault registry', () => {
     expect(VISUAL_VAULT_CATALOG.length).toBeGreaterThan(100);
   });
 
+  it('pre-parks Title black hole and WAV-01 C & D effects by default', () => {
+    const store = new VisualVaultStore('test_vault_defaults_v1');
+    for (const id of ['cosmic:title_black_hole', 'mg_concept:wave_shaper:c', 'mg_concept:wave_shaper:d']) {
+      expect(store.isParked(id)).toBe(true);
+      expect(store.getItemState(id)?.assignedSceneIds).toEqual([]);
+    }
+    expect(store.parkedCount()).toBeGreaterThanOrEqual(3);
+  });
+
   it('parks/unassigns an effect from a minigame, persists across reloads, assigns elsewhere, and restores', () => {
     const key = 'test_vault_store_v1';
     const store = new VisualVaultStore(key);
-    const id = 'mg_concept:wave_shaper:b';
+    const id = 'mg_concept:lens_focus:b';
+    const baseParked = store.parkedCount();
     expect(store.isParked(id)).toBe(false);
 
     store.parkItem(id, {
-      sourceSceneId: 'mg_wave_shaper',
+      sourceSceneId: 'mg_lens_focus',
       note: 'Great silhouette, wrong instrument.',
-      tags: ['wave', '3d'],
+      tags: ['gravity', '3d'],
     });
     expect(store.isParked(id)).toBe(true);
-    expect(store.parkedCount()).toBe(1);
-    expect(store.parkedCountForScene('mg_wave_shaper')).toBe(1);
-    expect(store.getItemState(id)?.assignedSceneIds).not.toContain('mg_wave_shaper');
+    expect(store.parkedCount()).toBe(baseParked + 1);
+    expect(store.parkedCountForScene('mg_lens_focus')).toBe(1);
+    expect(store.getItemState(id)?.assignedSceneIds).not.toContain('mg_lens_focus');
 
     // Reloaded store keeps parked state and note
     const reloaded = new VisualVaultStore(key);
-    expect(reloaded.listParked().map((e) => e.item.id)).toEqual([id]);
+    expect(reloaded.listParked().map((e) => e.item.id)).toContain(id);
     expect(reloaded.getItemState(id)?.note).toBe('Great silhouette, wrong instrument.');
 
     // Reassign to a different scene
@@ -58,17 +68,17 @@ describe('Freeform Visual Vault registry', () => {
 
     // Restore back to origin
     reloaded.restoreToOrigin(id);
-    expect(reloaded.getItemState(id)?.assignedSceneIds).toEqual(['mg_wave_shaper']);
+    expect(reloaded.getItemState(id)?.assignedSceneIds).toEqual(['mg_lens_focus']);
   });
 
   it('matches active non-default previews to parkable vault entries', () => {
     const base = createOriginalTuneConfig();
     expect(
       findMatchingVaultItem(
-        { id: 'minigame', key: 'minigame_wave_shaper', label: 'WAV-01', activeMinigameId: 'wave_shaper', warmthPct: 90 },
+        { id: 'minigame', key: 'minigame_lens_focus', label: 'LNS-04', activeMinigameId: 'lens_focus', warmthPct: 90 },
         { ...base, minigameView: 'b' },
       )?.id,
-    ).toBe('mg_concept:wave_shaper:b');
+    ).toBe('mg_concept:lens_focus:b');
     expect(
       findMatchingVaultItem(
         { id: 'dream_hub', key: 'dream_hub', label: 'Dream', activeMinigameId: null, warmthPct: 90 },
