@@ -770,7 +770,6 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
       }
       c2d.globalAlpha = 1;
     }
-    this.opticalDetail?.(c2d, this.elapsedSec, cx, cy, apR, this.exposure01, this.shutterBlade01);
     // Developing deep-field photon knots (pre-rendered PSF Row 0 — zero gradients!)
     for (let i = 0; i < this.photonKnots.length; i++) {
       const k = this.photonKnots[i];
@@ -785,6 +784,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     }
 
     drawLeaves(c2d, cx, cy, apR, this.shutterBlade01);
+    this.opticalDetail?.(c2d, this.elapsedSec, cx, cy, apR, this.exposure01, this.shutterBlade01);
     c2d.restore();
 
     // Aperture Iris Ring + Concentric Zeiss f-stop Bezel Collar (replaces detached bottom slider!)
