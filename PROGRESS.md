@@ -255,3 +255,9 @@ Each agent session reads the latest entries here before starting work and append
 * Added one interactive study to each of 20 instruments. Open `?dev=1&area=minigames&study=1` for the tour or choose Play on one instrument. Studies pause the original game and use their own input and lock state. Select 0 to resume.
 * Verified 424 tests including lock paths for all 20 studies, fast gates, hygiene and release isolation. Chromium exercised all 20 instrument previews, switching back to production, the Shift 1 sky and five Shift 6 looks. Checked 844×390 input, reset and layout on representative scenes.
 * Next review the experiments in Director Studio before selecting any new production mechanics.
+
+## Session 62 — 2027-01-01 — Live instrument refinements
+* Confirmed Liquid Glass as the canonical production sky, with Travelling Caustic inside it in Shifts 2–6.
+* Removed the standalone instrument studies and both rejected surface finishes. Each of the 20 approved instruments now offers a Studio-only drawing pass driven by its own live measurements. Compare 0 and A with `?dev=1&area=minigames&detail=1`.
+* Chromium switched from A to 0 and back on all 20 instruments without remounting their canvases. Fast verification passed with 427 tests, including live geometry and retired snapshot checks. Hygiene and release isolation passed.
+* The new details await Director review. Approved production frames and game rules are unchanged.

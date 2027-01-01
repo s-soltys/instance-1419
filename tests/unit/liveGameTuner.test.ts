@@ -97,12 +97,12 @@ describe('Play & Tune scene boundaries', () => {
     expect(sameFullLook('dream_hub', dream, { ...dream })).toBe(true);
   });
 
-  it('gates minigame live finishes and Vault concepts, layout shells, optical lenses, and Markdown export', () => {
+  it('gates minigame live refinements and Vault concepts, layout shells, optical lenses, and Markdown export', () => {
     const orig = resolveSceneLook('minigame', { minigameView: '0', minigameShell: 'fullbleed', minigameGrade: 'infrared' });
     expect(visibleLookFields('minigame', orig)).toEqual(['minigameView', 'minigameShell']);
     expect(visibleFineTuneControls('minigame', orig)).toEqual([]);
 
-    const shellA = resolveSceneLook('minigame', { minigameView: 'silver', minigameShell: 'brass_ocular', minigameShellOpacity: 80 });
+    const shellA = resolveSceneLook('minigame', { minigameView: 'detail', minigameShell: 'brass_ocular', minigameShellOpacity: 80 });
     expect(visibleLookFields('minigame', shellA)).toEqual(['minigameView', 'minigameShell']);
     expect(visibleFineTuneControls('minigame', shellA).map((c) => c.key)).toEqual(['minigameShellOpacity']);
 
@@ -115,7 +115,7 @@ describe('Play & Tune scene boundaries', () => {
     expect(visibleLookFields('minigame', plateD)).toEqual(['minigameView']);
 
     const opts = fieldOptions('minigameView', orig, undefined, 'constellation_recall');
-    expect(opts.map(o => o.id)).toEqual(['0', 'study', 'glass', 'silver']);
+    expect(opts.map(o => o.id)).toEqual(['0', 'detail']);
 
     const siblingCfg = resolveSceneLook('sibling_comms', { siblingOverlay: 'sibling_ribbon_anchored', overlayOpacity: 85, cosmicSpeed: 1.3 });
     expect(visibleLookFields('sibling_comms', siblingCfg)).toEqual(['siblingOverlay']);
@@ -308,14 +308,14 @@ describe('Play & Tune scene boundaries', () => {
 
     const mgStore = {
       constellation_recall: {
-        choice: 'silver' as const,
+        choice: 'detail' as const,
         shell: 'fullbleed' as const,
         grade: 'prism_chromatic',
         backdrop: 'dome',
         note: 'Pair with brass rings from LNS-04.',
       },
       lens_focus: {
-        choice: 'glass' as const,
+        choice: 'detail' as const,
         shell: 'brass_ocular' as const,
         note: 'Keep subtle.',
       },
@@ -340,7 +340,7 @@ describe('Play & Tune scene boundaries', () => {
       {
         key: 'minigame_wave_shaper',
         area: LIVE_AREAS.find((a) => a.id === 'minigames'),
-        pick: { sectionId: 'minigame', specificSceneId: 'mg_wave_shaper', sceneLabel: 'CARINA RIFT NURSERY', lookLabel: 'G · Meniscus Glass', minigameView: 'glass', note: 'Looks crisp.' },
+        pick: { sectionId: 'minigame', specificSceneId: 'mg_wave_shaper', sceneLabel: 'CARINA RIFT NURSERY', lookLabel: 'A · Live refinement', minigameView: 'detail', note: 'Looks crisp.' },
       },
       {
         key: 'sibling_comms_intro_sibling_first_call',

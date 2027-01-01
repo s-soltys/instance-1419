@@ -814,10 +814,3 @@ body:has(#minigame-layer:not(.hidden)) .lt-pill::after {
     width: min(312px, calc(100vw - 28px));
   }
 }
-
-/* The study reset occupies the normal bottom-right Studio shortcut slot. */
-body:has(.instrument-study) .lt-pill {
-  bottom: 50%;
-  right: 0;
-  transform: translate(35%, 50%) rotate(-90deg);
-}

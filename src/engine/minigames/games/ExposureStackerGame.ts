@@ -770,7 +770,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
       }
       c2d.globalAlpha = 1;
     }
-
+    this.opticalDetail?.(c2d, this.elapsedSec, cx, cy, apR, this.exposure01, this.shutterBlade01);
     // Developing deep-field photon knots (pre-rendered PSF Row 0 — zero gradients!)
     for (let i = 0; i < this.photonKnots.length; i++) {
       const k = this.photonKnots[i];

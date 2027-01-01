@@ -516,7 +516,6 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     const pBFront = Math.cos(angB) > 0;
     const bLocked = this.stage < 2 || this.isParamMatched('speedB');
     const planetRB = g.compact ? 4.8 : 6.0;
-
     this.drawBackdropAndAmbient(c2d, w, h, {
       blurPx: 3.5, alpha: 0.62, brightness: 0.88, tintAlpha: 0.38,
       reticleDuck: { cx: g.starCx, cy: g.starCy, r: g.maxRx * 0.72 },
@@ -541,6 +540,7 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
       vibeMode: this.palette.mode, timeSec: this.elapsedSec,
     });
     drawStellarDisc(c2d, g.starCx, g.starCy, g.starR, this.scenario.starClass, starAlpha);
+    this.opticalDetail?.(c2d, this.elapsedSec, g.starCx, g.starCy, g.starR, liveDip01);
 
     const eqLeft = g.starCx - g.maxRx * 1.06;
     const eqRight = g.starCx + g.maxRx * 1.06;

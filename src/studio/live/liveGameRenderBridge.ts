@@ -13,8 +13,7 @@ import { OverlayEffectsCanvas, type OverlayEffectKind } from '../visual/renderer
 import { Minigame2DConceptCanvas } from '../minigames/views/Minigame2DConceptCanvas';
 import { Minigame3DConceptStage } from '../minigames/views/Minigame3DConceptStage';
 import { MinigameLayoutShell } from '../minigames/views/MinigameLayoutShell';
-import { InstrumentStudy } from '../minigames/views/InstrumentStudy';
-import { findMinigameViewEntry, instrumentStudies } from '../minigames/views/minigameViewCatalog';
+import { findMinigameViewEntry, instrumentDetails } from '../minigames/views/minigameViewCatalog';
 import type { LiveSectionContext, LiveSectionId } from './liveGameDetector';
 import type { LiveTuneConfig } from './liveGameLooks';
 import { OverseerProposalRenderer } from './OverseerProposalRenderer';
@@ -41,7 +40,6 @@ export class LiveGameRenderBridge {
   private mg3d: Minigame3DConceptStage | null = null;
   private mg2dHost: HTMLDivElement | null = null;
   private mg2d: Minigame2DConceptCanvas | null = null;
-  private experiment?: InstrumentStudy;
   private mgConceptPaused = false;
   private transitions: StudioTransitionLab | null = null;
   private lastBiome: DreamBiomeId | null = null;
@@ -271,14 +269,12 @@ export class LiveGameRenderBridge {
     this.overlay!.setKind(kind);
   }
 
-  private hideMinigameConcepts(resume = true): void {
-    this.experiment?.dispose();
-    this.experiment = undefined;
+  private hideMinigameConcepts(): void {
     this.mg3d?.setActive(false);
     if (this.mg3dHost) this.mg3dHost.style.display = 'none';
     this.mg2d?.setActive(false);
     if (this.mg2dHost) this.mg2dHost.style.display = 'none';
-    if (resume && this.mgConceptPaused) {
+    if (this.mgConceptPaused) {
       this.mgConceptPaused = false;
       this.minigameHost?.setPaused(false);
     }
@@ -286,8 +282,9 @@ export class LiveGameRenderBridge {
 
   private syncMinigame(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
     const mgLayer = this.appRoot.querySelector<HTMLElement>('#minigame-layer');
+    const game = this.minigameHost?.getActiveMinigame();
     if (!mgLayer || ctx.id !== 'minigame' || !ctx.activeMinigameId) {
-      if (mgLayer) delete mgLayer.dataset.finish;
+      if (game) { game.externalFrame = false; game.opticalDetail = undefined; }
       this.hideMinigameConcepts();
       this.clearMinigameShell();
       return;
@@ -295,25 +292,13 @@ export class LiveGameRenderBridge {
 
     const id = ctx.activeMinigameId;
     const entry = findMinigameViewEntry(id);
-    const game = this.minigameHost?.getActiveMinigame();
-    if (game) game.externalFrame = cfg.minigameShell !== 'fullbleed';
-    const finish = cfg.minigameView;
-    if (finish === 'glass' || finish === 'silver') mgLayer.dataset.finish = finish;
-    else delete mgLayer.dataset.finish;
-
-    if (finish !== 'study' && this.experiment) this.hideMinigameConcepts();
-    if (finish === 'study' || finish === 'b' || finish === 'c' || finish === 'd') {
+    if (game) {
+      game.externalFrame = cfg.minigameShell !== 'fullbleed';
+      game.opticalDetail = cfg.minigameView === 'detail' && game.id === id ? instrumentDetails[id]?.draw : undefined;
+    }
+    if (cfg.minigameView === 'b' || cfg.minigameView === 'c' || cfg.minigameView === 'd') {
       this.mgConceptPaused = true;
       this.minigameHost?.setPaused(true);
-    }
-    if (finish === 'study') {
-      const study = instrumentStudies[id];
-      if (this.experiment?.study !== study) {
-        this.hideMinigameConcepts(false);
-        this.clearMinigameShell();
-        this.experiment = new InstrumentStudy(mgLayer, study, entry.code);
-      }
-      return;
     }
     if (cfg.minigameView === 'b' || cfg.minigameView === 'c') {
       this.clearMinigameShell();
@@ -476,8 +461,7 @@ export class LiveGameRenderBridge {
     this.overlay?.dispose();
     this.walk?.dispose();
     const game = this.minigameHost?.getActiveMinigame();
-    if (game) game.externalFrame = false;
-    this.appRoot.querySelector('#minigame-layer')?.removeAttribute('data-finish');
+    if (game) { game.externalFrame = false; game.opticalDetail = undefined; }
     this.hideMinigameConcepts();
     this.mg3d?.dispose();
     this.mg2d?.dispose();

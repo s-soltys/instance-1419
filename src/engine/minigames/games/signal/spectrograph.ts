@@ -37,6 +37,7 @@ export const ELEMENTS: readonly ElementSpec[] = [
 ];
 
 interface PrismView {
+  detail?: import('../../types').OpticalDetail;
   palette: CosmicPalette;
   selected: Set<ElementId>;
   target: Set<ElementId>;
@@ -174,6 +175,7 @@ function plate(c: CanvasRenderingContext2D, l: Layout, p: PrismView, top: boolea
         c.setLineDash([]);
         continue;
       }
+      p.detail?.(c, p.time, sx, y, h, nm, Number(matched));
       spectralLine(c, sx, y, h, nm, p.absorption, false);
       if (top) {
         c.strokeStyle = matched ? p.palette.lockHex : '#ffe4ba';

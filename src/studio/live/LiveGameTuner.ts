@@ -161,11 +161,11 @@ export class LiveGameTuner {
   private lastUndoNoteId: string | null = null;
   private toastTimer: number | null = null;
   private lastSkyTargetIndex = -1;
-  private readonly studyTour = new URLSearchParams(location.search).get('study') === '1';
+  private readonly detailTour = new URLSearchParams(location.search).get('detail') === '1';
 
   private sceneDefault(ctx: LiveSectionContext, sceneId?: string) {
-    if (this.studyTour && ctx.id === 'minigame') {
-      return resolveSceneLook(ctx.id, { minigameView: 'study' }, undefined, ctx.activeMinigameId);
+    if (this.detailTour && ctx.id === 'minigame') {
+      return resolveSceneLook(ctx.id, { minigameView: 'detail' }, undefined, ctx.activeMinigameId);
     }
     const saved = sceneId && this.recordedCfgFor(sceneId);
     return saved || resolveSceneLook(ctx.id, {}, ctx.briefingPhase, ctx.activeMinigameId);
@@ -521,7 +521,7 @@ export class LiveGameTuner {
         const vals: Partial<LiveTuneConfig> = { minigameView: c.key };
         return {
           id: c.key,
-          label: c.key === '0' ? '0 · Current Build (Live Reticle)' : c.key === 'study' ? `Play · ${c.name}` : `${c.badge} · ${c.name}`,
+          label: c.key === '0' ? '0 · Approved build' : `${c.badge} · ${c.name}`,
           cfg: resolveSceneLook(this.ctx.id, vals, this.ctx.briefingPhase, mgId),
           vaultId: c.key === '0' ? undefined : `mg_concept:${mgId}:${c.key}`,
         };
@@ -529,7 +529,7 @@ export class LiveGameTuner {
       return items;
     }
     const sky = this.ctx.id === 'sky_optics';
-    const base = sky ? (this.store.getState().shift === 1 ? '0 · Liquid Glass' : '0 · Liquid Glass + Travelling Caustic') : '0 · Current Build';
+    const base = sky ? (this.store.getState().shift === 1 ? '0 · Canon · Liquid Glass' : '0 · Canon · Liquid Glass + Travelling Caustic') : '0 · Current Build';
     const options = sky && this.store.getState().shift === 1 ? [] : LIVE_SCENE_LOOKS[this.ctx.id].looks;
     return [{ label: base, values: {} }, ...options]
       .map(({ label, values }, index) => ({

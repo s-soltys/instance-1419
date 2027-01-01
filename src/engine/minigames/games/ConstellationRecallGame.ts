@@ -726,7 +726,6 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
       c2d.fill();
       c2d.restore();
     }
-
     // Connected starlight filaments via 2-pass optical glow (ZERO shadowBlur!)
     if (connectedCount >= 2) {
       for (let i = 0; i < connectedCount; i++) {
@@ -735,6 +734,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
         this.chainXY[i * 2 + 1] = this.posCacheY[id];
       }
       const lineCol = this.mode === 'playback' ? this.palette.accentHex : this.palette.lockHex;
+      this.opticalDetail?.(c2d, this.elapsedSec, w / 2, h * 0.48, Math.min(w, h) * .41, connectedCount, this.recallIndex, this.chainXY);
       paintTrace(c2d, this.chainXY, connectedCount, lineCol, this.elapsedSec);
     }
 

@@ -257,6 +257,12 @@ export interface SolvabilityHarness {
   getDiagnostics(): SolvabilityDiagnostics;
 }
 
+/** Optional drawing pass in local instrument coordinates, with live measurements supplied by the game. */
+export type OpticalDetail = (
+  c: CanvasRenderingContext2D, t: number, x: number, y: number, r: number,
+  a?: number, b?: number, points?: ArrayLike<number>,
+) => void;
+
 export interface IMinigame {
   readonly id: string;
   readonly title: string;
@@ -269,6 +275,7 @@ export interface IMinigame {
   updateState?(nextState: MinigameStateVector): void;
   setBriefingHold?(active: boolean): void;
   externalFrame?: boolean;
+  opticalDetail?: OpticalDetail;
   setPaused?(paused: boolean): void;
   getRenderStats?(): { dpr: number; frameMs: number; resolutionScale: number; qualityChanges: number };
   onHelperAction?(actionId: string): void;

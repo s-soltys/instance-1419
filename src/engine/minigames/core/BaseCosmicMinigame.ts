@@ -40,7 +40,7 @@ import type {
   MinigameGrade,
   MinigameStateVector,
   MinigameVariantSpec,
-  SolvabilityHarness,
+  OpticalDetail, SolvabilityHarness,
 } from '../types';
 import { stageLabel } from './vernierWidgets';
 
@@ -77,10 +77,10 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   abstract readonly subtitle: string;
   abstract readonly instrumentCode: string;
   externalFrame = false;
+  opticalDetail?: OpticalDetail;
   readonly variants?: readonly MinigameVariantSpec[];
   readonly platePool?: readonly CosmicPlateId[];
   readonly backdrop3D?: Minigame3DConfig;
-
   protected ctx!: MinigameContext;
   protected canvas!: HTMLCanvasElement;
   protected c2d!: CanvasRenderingContext2D;

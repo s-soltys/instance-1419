@@ -795,7 +795,7 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
       const wx = toPxX(well.tx);
       const wy = toPxY(well.ty);
       const rPx = well.radius * box.scale;
-
+      this.opticalDetail?.(c2d, this.elapsedSec, wx, wy, rPx, well.gm, i);
       drawOpticalStar(c2d, wx, wy, rPx * 1.62, {
         spectralClass: well.spectral,
         spikes: 6,

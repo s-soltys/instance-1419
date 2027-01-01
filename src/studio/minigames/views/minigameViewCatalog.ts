@@ -1,10 +1,10 @@
-import { waveStudies } from './waveStudies';
-import { orbitStudies } from './orbitStudies';
-import { deepStudies } from './deepStudies';
+import { signalDetails } from './signalDetails';
+import { orbitDetails } from './orbitDetails';
+import { deepDetails } from './deepDetails';
 
-export const instrumentStudies = { ...waveStudies, ...orbitStudies, ...deepStudies };
+export const instrumentDetails = { ...signalDetails, ...orbitDetails, ...deepDetails };
 
-export type MinigameViewChoice = '0' | 'study' | 'glass' | 'silver' | 'b' | 'c' | 'd';
+export type MinigameViewChoice = '0' | 'detail' | 'b' | 'c' | 'd';
 
 export type MinigameLayoutShellId =
   | 'fullbleed'
@@ -126,12 +126,10 @@ export const OPTICAL_ALCHEMY_PRESETS: ReadonlyArray<{
 ];
 
 function choicesFor(id: string): readonly MinigameChoiceSpec[] {
-  const study = instrumentStudies[id];
+  const detail = instrumentDetails[id];
   return [
     { key: '0', badge: '0', dimension: '2D LIVE', name: 'Current Build', summary: 'Approved playable view with its production instrument frame.' },
-    { key: 'study', badge: 'P', dimension: '2D LAB', name: study.name, summary: study.hint },
-    { key: 'glass', badge: 'G', dimension: '2D LIVE', name: 'Meniscus Glass', summary: 'Cool edge reflections and a curved grazing highlight around the live field.' },
-    { key: 'silver', badge: 'S', dimension: '2D LIVE', name: 'Silver Gelatin', summary: 'Subtle photographic silver grain, split corner fiducials and warm edge fog.' },
+    { key: 'detail', badge: 'A', dimension: '2D LIVE', name: detail.name, summary: detail.summary },
   ];
 }
 

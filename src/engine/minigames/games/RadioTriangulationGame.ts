@@ -515,7 +515,7 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
       selected: this.selectedDishId, active: this.activeDishId, time: this.elapsedSec,
       shimmer: this.scenario.ionosphericShimmer, axis: this.driftAxisAngle, ...this.evalPingStrength(),
     });
-
+    this.opticalDetail?.(c2d, this.elapsedSec, srcX, srcY, radius, this.driftAxisAngle, this.cachedAvgClose);
     // Subtle top VLBI telemetry tag — keep clean gap above rim dish!
     c2d.save();
     c2d.font = `600 ${compact ? 9 : 11}px ui-monospace, SFMono-Regular, Menlo, monospace`;

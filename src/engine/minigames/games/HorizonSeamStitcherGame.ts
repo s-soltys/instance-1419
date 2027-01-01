@@ -764,13 +764,13 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
       }
     }
     c2d.restore();
-
     const centered = this.getPosErrorPx() <= this.getPosTolPx();
     const pinInk = centered ? this.palette.lockHex : northCol;
     c2d.save();
     c2d.globalAlpha = aligned ? .24 : .56;
     drawLiquidGlassFilter(c2d, pCx, pCy, patchR, this.elapsedSec + this.patchRot);
     c2d.restore();
+    this.opticalDetail?.(c2d, this.elapsedSec, pCx, pCy, patchR, relRot, corr);
     drawRegistration(c2d, nCx, nCy, pinInk, false, centered);
     drawRegistration(c2d, pCx, pCy, centered ? pinInk : '#92e0ff', true, centered);
     if (!centered && !this.isScaleActive()) drawRegistrationGuide(c2d, pCx, pCy, nCx, nCy, patchR, this.palette);

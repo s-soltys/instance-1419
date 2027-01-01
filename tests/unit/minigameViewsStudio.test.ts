@@ -18,11 +18,11 @@ describe('Minigame Views & Layouts Studio', () => {
   const realIds = new MinigameRegistry().listIds();
   const validShells = new Set(MINIGAME_LAYOUT_SHELLS.map((s) => s.id));
 
-  it('covers the active registry with production and two playable optical finishes', () => {
+  it('covers the active registry with production and a live optical refinement', () => {
     expect(MINIGAME_VIEW_CATALOG.map(e => e.id).sort()).toEqual([...realIds].sort());
     for (const entry of MINIGAME_VIEW_CATALOG) {
-      expect(entry.choices.map(c => c.key)).toEqual(['0', 'study', 'glass', 'silver']);
-      expect(entry.choices.every(c => c.dimension === (c.key === 'study' ? '2D LAB' : '2D LIVE'))).toBe(true);
+      expect(entry.choices.map(c => c.key)).toEqual(['0', 'detail']);
+      expect(entry.choices.every(c => c.dimension === '2D LIVE')).toBe(true);
     }
   });
 
@@ -87,7 +87,7 @@ describe('Minigame Views & Layouts Studio', () => {
     }
 
     const md = exportMinigameViewsMarkdown({
-      lens_focus: { choice: 'glass', shell: 'brass_ocular' },
+      lens_focus: { choice: 'detail', shell: 'brass_ocular' },
     });
     expect(md).toContain('Brass Ocular Eyepiece');
     expect(MINIGAME_LAYOUT_SHELLS).toHaveLength(7);

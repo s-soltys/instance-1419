@@ -571,7 +571,7 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
       starOpacity: 0.74,
       reticleDuck: { cx: prX + box.scale * 0.25, cy: prY, r: box.scale * 0.42 },
     });
-
+    this.opticalDetail?.(c2d, this.elapsedSec, prX, prY, this.detRadius * box.scale, this.baseAngle, this.spread);
     spectrometer(c2d, {
       box, emX, emY, prX, prY, radius: this.detRadius * box.scale,
       caliper: this.getCaliperGeometry(box), bands: this.bands, dust: this.dustClouds,

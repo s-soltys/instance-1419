@@ -524,7 +524,7 @@ export class WaveShaperGame extends BaseCosmicMinigame {
       amp: this.userAmp, harm: this.userHarm, order: this.variantCfg.harmOrder, lockedMask: this.lockedMask,
       plate: getPlateCanvasPair(this.activePlateId, w, h)?.sharp, scale, w, h,
     }, this.userXY, this.targetXY);
-
+    this.opticalDetail?.(c2d, this.elapsedSec, waveLeft, waveCy, waveW, match, WAVE_STEPS, this.userXY);
     this.drawSharedOverlays(
       c2d,
       w,

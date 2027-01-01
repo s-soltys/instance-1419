@@ -346,6 +346,7 @@ export class PolarizationFilterGame extends BaseCosmicMinigame {
       planes: this.planes, knots: this.knots, whiskers: this.scenario.showWhiskers,
       dragging: this.draggingLens, time: this.elapsedSec,
     });
+    this.opticalDetail?.(c2d, this.elapsedSec, cx, cy, lensR, this.polarizerAngle, this.getStageProgress01());
     c2d.save();
     // Position Angle (0°–180° modulo pi) + Cold H% Stokes Q/U telemetry readout
     const paDeg = ((((this.polarizerAngle * 180) / Math.PI) % 180) + 180) % 180;

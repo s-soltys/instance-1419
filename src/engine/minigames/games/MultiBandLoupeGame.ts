@@ -807,7 +807,6 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
         c2d.restore();
       }
     }
-
     // Render prominent background stars & objects visible in the active spectral passband
     drawProminentLoupeStars(c2d, lx, ly, loupeR / MAG + 20, this.band, w, h, this.elapsedSec);
     let hoveredSnrTarget: BandTarget | null = null;
@@ -818,6 +817,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       const ty = t.ny * h;
       if (Math.hypot(tx - lx, ty - ly) > loupeR / MAG + 48) continue;
       sourceEnvelope(c2d, t, tx, ty, this.elapsedSec);
+      this.opticalDetail?.(c2d, this.elapsedSec, tx, ty, loupeR / MAG, t.band === 'infrared' ? -1 : t.band === 'optical' ? 0 : 1, this.bandSwitchT);
       drawLoupeSourceGlowBoost(c2d, tx, ty, t.band, t.isDecoy, this.elapsedSec);
       this.drawBandSource(c2d, t, tx, ty);
       if (Math.hypot(tx - lx, ty - ly) < loupeR * 0.72) hoveredSnrTarget = t;
