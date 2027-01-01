@@ -24,10 +24,10 @@ function baseCtx(overrides: Partial<MusicContext> = {}): MusicContext {
 }
 
 describe('MusicDirector catalog integrity & Hybrid H% routing', () => {
-  it('maps every registered minigame (all 21) to a valid catalog cue and beatless cold stem', () => {
+  it('maps every registered minigame (all 20) to a valid catalog cue and beatless cold stem', () => {
     const registry = new MinigameRegistry();
     const ids = registry.listIds();
-    expect(ids.length).toBe(21);
+    expect(ids.length).toBe(20);
 
     for (const mgId of ids) {
       const cueId = resolveMusicCueId(baseCtx({ mode: 'waking_3d', activeMinigameId: mgId }));

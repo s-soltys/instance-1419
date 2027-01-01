@@ -19,7 +19,7 @@ export function registerMinigame3DFactory(factory: RigFactory): void {
 }
 
 /**
- * Resolves a bespoke Three.js 3D concept rig for any of the 21 minigames (Choice B or C).
+ * Resolves a bespoke Three.js 3D concept rig for a vaulted minigame proposal (Choice B or C).
  * Falls back cleanly to a parameterized Zeiss celestial sculpture only if a group module is still pending.
  */
 export function createMinigame3DConceptRig(

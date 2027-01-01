@@ -1,3 +1,4 @@
+import { skyFragments } from './skyFragments';
 import '../minigames/views/minigameLayouts.css';
 import type { DreamCanvas } from '../../engine/DreamCanvas';
 import type { OpticsScene } from '../../engine/OpticsScene';
@@ -67,6 +68,7 @@ export class LiveGameRenderBridge {
     this.syncOverseerProposals(ctx, cfg);
     this.syncSiblingProposals(ctx, cfg);
     this.syncCosmic(ctx, cfg);
+    this.optics?.setSkyFragment?.(ctx.id === 'sky_optics' ? skyFragments[cfg.skyOverlay] : undefined, cfg.overlayOpacity / 100);
     this.syncOverlay(ctx, cfg);
     this.syncMinigame(ctx, cfg);
     this.syncDreamWalk(ctx, cfg);
@@ -251,7 +253,6 @@ export class LiveGameRenderBridge {
     const kindMap: Partial<Record<LiveSectionId, OverlayEffectKind>> = {
       intake: cfg.dreamPortraitOverlay,
       overseer_audit: cfg.overseerOverlay,
-      sky_optics: cfg.skyOverlay,
       dream_dialogue: cfg.dreamPortraitOverlay,
       hibernation: cfg.cryoOverlay,
     };
@@ -289,6 +290,7 @@ export class LiveGameRenderBridge {
   private syncMinigame(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
     const mgLayer = this.appRoot.querySelector<HTMLElement>('#minigame-layer');
     if (!mgLayer || ctx.id !== 'minigame' || !ctx.activeMinigameId) {
+      if (mgLayer) delete mgLayer.dataset.finish;
       this.hideMinigameConcepts();
       this.clearMinigameShell();
       return;
@@ -296,46 +298,11 @@ export class LiveGameRenderBridge {
 
     const id = ctx.activeMinigameId;
     const entry = findMinigameViewEntry(id);
-    const activeMg = this.minigameHost?.getActiveMinigame();
-    const choiceSpec = entry.choices.find((c) => c.key === cfg.minigameView);
-    if (choiceSpec?.liveVariantMode) {
-      this.hideMinigameConcepts();
-      activeMg?.setVisualMode?.(choiceSpec.liveVariantMode);
-      if (cfg.minigameShell === 'fullbleed') {
-        this.clearMinigameShell();
-        return;
-      }
-      if (!this.mgShell) this.mgShell = new MinigameLayoutShell(mgLayer);
-      mgLayer.style.setProperty('--lt-shell-opacity', String(cfg.minigameShellOpacity / 100));
-      this.mgShell.updateTelemetry({ code: entry.code, title: entry.title, group: entry.group, warmth: ctx.warmthPct });
-      this.mgShell.setShell(cfg.minigameShell);
-      return;
-    }
-
-    if (cfg.minigameView === 'hybrid' && entry.hybrid) {
-      this.hideMinigameConcepts();
-      activeMg?.setVisualMode?.('3d_hybrid');
-      if (cfg.minigameShell === 'fullbleed') {
-        this.clearMinigameShell();
-        return;
-      }
-      if (!this.mgShell) this.mgShell = new MinigameLayoutShell(mgLayer);
-      mgLayer.style.setProperty('--lt-shell-opacity', String(cfg.minigameShellOpacity / 100));
-      const diag = activeMg?.getSolvabilityHarness?.().getDiagnostics();
-      this.mgShell.updateTelemetry({
-        code: entry.code,
-        title: entry.title,
-        group: entry.group,
-        warmth: ctx.warmthPct,
-        stageIndex: diag?.stage ?? 1,
-        stageCount: diag?.stageCount ?? 3,
-        stageProgress: diag?.stageProgress ?? 0,
-      });
-      this.mgShell.setShell(cfg.minigameShell);
-      return;
-    }
-
-    activeMg?.setVisualMode?.('classic');
+    const game = this.minigameHost?.getActiveMinigame();
+    if (game) game.externalFrame = cfg.minigameShell !== 'fullbleed';
+    const finish = cfg.minigameView;
+    if (finish === 'glass' || finish === 'silver') mgLayer.dataset.finish = finish;
+    else delete mgLayer.dataset.finish;
 
     if (cfg.minigameView === 'b' || cfg.minigameView === 'c') {
       this.clearMinigameShell();
@@ -492,6 +459,7 @@ export class LiveGameRenderBridge {
   }
 
   dispose(): void {
+    this.optics?.setSkyFragment?.();
     delete this.appRoot.dataset.ltImageGrade;
     this.appRoot.removeAttribute('data-lt-dream-3d');
     this.appRoot.style.removeProperty('--lt-grade-strength');
@@ -504,7 +472,9 @@ export class LiveGameRenderBridge {
     this.cosmic?.dispose();
     this.overlay?.dispose();
     this.walk?.dispose();
-    this.minigameHost?.getActiveMinigame()?.setVisualMode?.('classic');
+    const game = this.minigameHost?.getActiveMinigame();
+    if (game) game.externalFrame = false;
+    this.appRoot.querySelector('#minigame-layer')?.removeAttribute('data-finish');
     this.hideMinigameConcepts();
     this.mg3d?.dispose();
     this.mg2d?.dispose();

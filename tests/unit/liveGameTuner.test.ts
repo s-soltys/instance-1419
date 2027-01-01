@@ -97,12 +97,12 @@ describe('Play & Tune scene boundaries', () => {
     expect(sameFullLook('dream_hub', dream, { ...dream })).toBe(true);
   });
 
-  it('gates minigame 0 / A / B / C / D proposals, layout shells, optical lenses, and Markdown export', () => {
+  it('gates minigame live finishes and Vault concepts, layout shells, optical lenses, and Markdown export', () => {
     const orig = resolveSceneLook('minigame', { minigameView: '0', minigameShell: 'fullbleed', minigameGrade: 'infrared' });
     expect(visibleLookFields('minigame', orig)).toEqual(['minigameView', 'minigameShell']);
     expect(visibleFineTuneControls('minigame', orig)).toEqual([]);
 
-    const shellA = resolveSceneLook('minigame', { minigameView: 'a', minigameShell: 'brass_ocular', minigameShellOpacity: 80 });
+    const shellA = resolveSceneLook('minigame', { minigameView: 'silver', minigameShell: 'brass_ocular', minigameShellOpacity: 80 });
     expect(visibleLookFields('minigame', shellA)).toEqual(['minigameView', 'minigameShell']);
     expect(visibleFineTuneControls('minigame', shellA).map((c) => c.key)).toEqual(['minigameShellOpacity']);
 
@@ -115,27 +115,7 @@ describe('Play & Tune scene boundaries', () => {
     expect(visibleLookFields('minigame', plateD)).toEqual(['minigameView']);
 
     const opts = fieldOptions('minigameView', orig, undefined, 'constellation_recall');
-    expect(opts).toHaveLength(5);
-    expect(opts[2].label).toContain('3D Parallax Constellation Depth Cube');
-
-    const waveOpts = fieldOptions('minigameView', orig, undefined, 'wave_shaper');
-    expect(waveOpts).toHaveLength(1);
-    expect(waveOpts[0].id).toBe('0');
-    const transitOpts = fieldOptions('minigameView', orig, undefined, 'exoplanet_transit');
-    expect(transitOpts).toHaveLength(6);
-    expect(transitOpts[1]).toMatchObject({ id: 'hybrid', label: 'H · Playable 3D Star + Photometer Bench (3D LIVE)' });
-
-    const hybridTransit = resolveSceneLook('minigame', { minigameView: 'hybrid', minigameShell: 'telemetry_arc', minigameShellOpacity: 90 });
-    expect(visibleLookFields('minigame', hybridTransit)).toEqual(['minigameView', 'minigameShell']);
-    expect(visibleFineTuneControls('minigame', hybridTransit).map((c) => c.key)).toEqual(['minigameShellOpacity']);
-    const hybridMd = formatAreaConfigMarkdown(
-      LIVE_AREAS.find((a) => a.id === 'minigames'),
-      { id: 'minigame', key: 'minigame_exoplanet_transit', label: 'KEPLER TRANSIT ARC', activeMinigameId: 'exoplanet_transit', warmthPct: 90 },
-      'H · Playable 3D Star + Photometer Bench',
-      hybridTransit,
-      'Great B+A merge.',
-    );
-    expect(hybridMd).toContain('H · Playable 3D Star + Photometer Bench (3D LIVE)');
+    expect(opts.map(o => o.id)).toEqual(['0', 'glass', 'silver']);
 
     const siblingCfg = resolveSceneLook('sibling_comms', { siblingOverlay: 'sibling_ribbon_anchored', overlayOpacity: 85, cosmicSpeed: 1.3 });
     expect(visibleLookFields('sibling_comms', siblingCfg)).toEqual(['siblingOverlay']);
@@ -154,13 +134,13 @@ describe('Play & Tune scene boundaries', () => {
 
     const md = formatAreaConfigMarkdown(
       LIVE_AREAS.find((a) => a.id === 'minigames'),
-      { id: 'minigame', key: 'minigame_constellation_recall', label: 'Stellar Constellation', activeMinigameId: 'constellation_recall', warmthPct: 80 },
-      'B · 3D Parallax Constellation Depth Cube',
+      { id: 'minigame', key: 'minigame_gravity_slingshot', label: 'Gravity Slingshot', activeMinigameId: 'gravity_slingshot', warmthPct: 80 },
+      'B · 3D Warped Gravity-Well Funnel & Geodesic',
       stageB,
       'Great depth cue.',
     );
-    expect(md).toContain('### Area: 7 · Minigames (21)');
-    expect(md).toContain('B · 3D Parallax Constellation Depth Cube (3D WEBGL)');
+    expect(md).toContain('### Area: 7 · Minigames (20)');
+    expect(md).toContain('B · 3D Warped Gravity-Well Funnel & Geodesic (3D WEBGL)');
     expect(md).toContain('Prussian Cyanotype');
     expect(md).toContain('Great depth cue.');
   });
@@ -176,7 +156,7 @@ describe('Play & Tune scene boundaries', () => {
       'original',
     ]);
     expect(fieldOptions('overseerProposal', wrongPhase, 'anim_blind_clock').map(({ id }) => id)).toEqual([
-      'original', 'boundary_baffle_wall', 'boundary_baffle_vault', 'boundary_baffle_hemisphere',
+      'original',
     ]);
     expect(fieldOptions('overseerProposal', wrongPhase, 'anim_aperture').map(({ id }) => id)).toEqual([
       'original',
@@ -205,10 +185,10 @@ describe('Play & Tune scene boundaries', () => {
     expect(primaryLookFields('dream_hub')).toEqual(['dreamBiome']);
   });
 
-  it('defines all 9 scene types, 62 specific scenes, and backwards-compatible URL parsing', () => {
+  it('defines all 9 scene types, 61 specific scenes, and backwards-compatible URL parsing', () => {
     expect(LIVE_AREAS).toHaveLength(9);
-    expect(ALL_LIVE_SCENES).toHaveLength(62);
-    expect(scenesForType('minigames')).toHaveLength(21);
+    expect(ALL_LIVE_SCENES).toHaveLength(61);
+    expect(scenesForType('minigames')).toHaveLength(20);
     const groups = new Set(scenesForType('minigames').map((s) => s.groupLabel));
     expect([...groups]).toEqual(['Wave & Spectrum', 'Gravity & Orbits', 'Deep-Sky Optics', 'Horizon & Survey']);
 
@@ -252,8 +232,8 @@ describe('Play & Tune scene boundaries', () => {
     expect(title).not.toHaveProperty('titleHorizonScale');
     expect(title).not.toHaveProperty('titleHorizonOffset');
 
-    const overseer = resolveSceneLook('overseer_briefing', { overseerProposal: 'boundary_baffle_wall', cosmicOpacity: 500, cosmicSpeed: 0.05 }, 'anim_blind_clock');
-    expect(overseer.overseerProposal).toBe('boundary_baffle_wall');
+    const overseer = resolveSceneLook('overseer_briefing', { overseerProposal: 'epochs_matrix_breath', cosmicOpacity: 500, cosmicSpeed: 0.05 }, 'anim_epochs');
+    expect(overseer.overseerProposal).toBe('epochs_matrix_breath');
     expect(overseer.cosmicOpacity).toBe(100);
     expect(overseer.cosmicSpeed).toBe(0.2);
     expect(visibleFineTuneControls('overseer_briefing', overseer).map((c) => c.key)).toEqual(['cosmicOpacity', 'cosmicSpeed']);
@@ -328,14 +308,14 @@ describe('Play & Tune scene boundaries', () => {
 
     const mgStore = {
       constellation_recall: {
-        choice: 'b' as const,
+        choice: 'silver' as const,
         shell: 'fullbleed' as const,
         grade: 'prism_chromatic',
         backdrop: 'dome',
         note: 'Pair with brass rings from LNS-04.',
       },
       lens_focus: {
-        choice: 'a' as const,
+        choice: 'glass' as const,
         shell: 'brass_ocular' as const,
         note: 'Keep subtle.',
       },
@@ -360,7 +340,7 @@ describe('Play & Tune scene boundaries', () => {
       {
         key: 'minigame_wave_shaper',
         area: LIVE_AREAS.find((a) => a.id === 'minigames'),
-        pick: { sectionId: 'minigame', specificSceneId: 'mg_wave_shaper', sceneLabel: 'CARINA RIFT NURSERY', lookLabel: 'H · Playable 3D Standing-Wave Ribbon', minigameView: 'hybrid', note: 'Looks crisp.' },
+        pick: { sectionId: 'minigame', specificSceneId: 'mg_wave_shaper', sceneLabel: 'CARINA RIFT NURSERY', lookLabel: 'G · Meniscus Glass', minigameView: 'glass', note: 'Looks crisp.' },
       },
       {
         key: 'sibling_comms_intro_sibling_first_call',

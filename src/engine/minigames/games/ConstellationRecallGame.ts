@@ -1,4 +1,4 @@
-import { adjacent, ordinal, paintGraticule, shadeNode } from './imaging/asterism';
+import { adjacent, ordinal, paintGraticule, paintTrace, shadeNode } from './imaging/asterism';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawGlowPolylineXY } from '../render/OpticalDrawUtils';
@@ -735,11 +735,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
         this.chainXY[i * 2 + 1] = this.posCacheY[id];
       }
       const lineCol = this.mode === 'playback' ? this.palette.accentHex : this.palette.lockHex;
-      drawGlowPolylineXY(c2d, this.chainXY, connectedCount, lineCol, 2.0, {
-        outerWidthMul: 3.0,
-        outerAlpha: 0.24,
-        coreAlpha: 0.92,
-      });
+      paintTrace(c2d, this.chainXY, connectedCount, lineCol, this.elapsedSec);
     }
 
     // Faint elastic aiming tether from last linked star to hovered candidate

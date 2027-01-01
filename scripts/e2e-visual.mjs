@@ -66,7 +66,7 @@ function parseCliOptions() {
     ? `TARGETED (${[...activeFlows].join(',')})`
     : isSmoke
       ? 'SMOKE (prologue,sky,constellation_recall,dream)'
-      : 'FULL (all 21 Cosmic Instruments + V1/V2 + 7 Mobile 844x390)';
+      : 'FULL (all 20 Cosmic Instruments + V1/V2 + 7 Mobile 844x390)';
 
   return { activeFlows, mgFilter, skipVariantsAndCold, modeLabel };
 }
@@ -291,16 +291,20 @@ async function run() {
             await page.waitForTimeout(1600);
             await saveCheckedScreenshot(page, '00c_handoff_static.png');
           }
-          const continueBtn = page.locator('#prologue-choices:not(.is-locked) .prologue-continue-bar').first();
-          const advChoiceBtn = page.locator('#prologue-choices:not(.is-locked) .choice-line:not([data-choice-kind="ask"])').first();
-          const anyChoiceBtn = page.locator('#prologue-choices:not(.is-locked) .choice-line').first();
-          if ((await advChoiceBtn.count()) > 0 && (await advChoiceBtn.isVisible())) {
-            await advChoiceBtn.click({ force: true });
-          } else if ((await anyChoiceBtn.count()) > 0 && (await anyChoiceBtn.isVisible())) {
-            await anyChoiceBtn.click({ force: true });
-          } else if ((await continueBtn.count()) > 0 && (await continueBtn.isVisible())) {
-            await continueBtn.click({ force: true });
-          } else if (visual === 'breath') {
+          // A voiced beat may auto-advance between a visibility check and a forced click.
+          // Choose and activate the current unlocked control in the same browser task.
+          const advanced = await page.evaluate(() => {
+            const choices = document.querySelector('#prologue-choices:not(.is-locked)');
+            if (!choices) return false;
+            for (const selector of ['.choice-line:not([data-choice-kind="ask"])', '.choice-line', '.prologue-continue-bar']) {
+              const button = choices.querySelector(selector);
+              if (!button?.checkVisibility() || button.disabled) continue;
+              button.click();
+              return true;
+            }
+            return false;
+          });
+          if (!advanced && visual === 'breath') {
             await page.mouse.click(640, 360);
           }
           await page.waitForTimeout(420);
@@ -341,8 +345,8 @@ async function run() {
           const optCount = document.querySelectorAll('#sky-markers .sky-marker.is-optional').length;
           return { total: markers.length, scales: [...scales], glyphs, reqCount, optCount };
         });
-        if (skyScaleCheck.scales.length !== 6 || skyScaleCheck.glyphs !== 21) {
-          throw new Error(`Expected 6 scale marker classes & 21 SVG glyphs, got ${JSON.stringify(skyScaleCheck)}`);
+        if (skyScaleCheck.scales.length !== 6 || skyScaleCheck.glyphs !== 20) {
+          throw new Error(`Expected 6 scale marker classes & 20 SVG glyphs, got ${JSON.stringify(skyScaleCheck)}`);
         }
         if (skyScaleCheck.reqCount < 2 || skyScaleCheck.optCount < 1) {
           throw new Error(`Expected required/optional marker classes on Shift 1, got ${JSON.stringify(skyScaleCheck)}`);
@@ -520,7 +524,7 @@ async function run() {
       }
 
       if (activeFlows.has('minigames')) {
-        // Flow 3: Cosmic Instruments (all 21 by default, or filtered subset under --smoke / --mg)
+        // Flow 3: Cosmic Instruments (all 20 by default, or filtered subset under --smoke / --mg)
         const allInstruments = [
           { id: 'wave_shaper', code: 'WAV-01', checkCold: true, checkV2: true, capture: true },
           { id: 'constellation_recall', code: 'CON-02', checkCold: false, checkV2: false, capture: true },
@@ -537,7 +541,6 @@ async function run() {
           { id: 'exposure_stacker', code: 'EXP-13', checkCold: false, checkV2: true, capture: true },
           { id: 'binary_mass_scale', code: 'BIN-14', checkCold: false, checkV2: false, capture: true },
           { id: 'cepheid_ladder', code: 'CEP-15', checkCold: false, checkV2: true, capture: true },
-          { id: 'supernova_echoes', code: 'ECH-16', checkCold: false, checkV2: false, capture: true },
           { id: 'horizon_seam_stitcher', code: 'SEM-17', checkCold: false, checkV2: false, capture: false },
           { id: 'michelson_fringe', code: 'INT-18', checkCold: true, checkV2: false, capture: true },
           { id: 'multiband_loupe', code: 'BND-19', checkCold: false, checkV2: false, capture: true },
@@ -765,10 +768,10 @@ async function run() {
       await mPage.click('#btn-codex-close');
       await mPage.waitForSelector('#codex-overlay', { state: 'hidden', timeout: 3000 });
       const mobileTargets = [
+        'polarization_filter',
         'lens_focus',
         'exposure_stacker',
         'cepheid_ladder',
-        'supernova_echoes',
         'multiband_loupe',
         'einstein_cross',
         'parallax_depth',

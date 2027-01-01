@@ -1,3 +1,4 @@
+import { balance } from '../../../content';
 import { drawBarrel, drawLeaves, drawHazard, hazardEndpoints, type HazardTrack } from './imaging/shutter';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
@@ -14,6 +15,7 @@ import type {
 } from '../types';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 
+const pacing = balance.minigames.exposureStacker;
 const COPY = instrumentCopy('exposure_stacker');
 
 interface SubFrameCard {
@@ -221,7 +223,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     const compact = h < 450;
     const scale = Math.min(w, h);
     const minMul = 0.095;
-    const maxMul = compact ? 0.22 : 0.255;
+    const maxMul = compact ? 0.205 : 0.218;
     const minR = scale * minMul;
     const maxR = scale * maxMul;
     const apR = lerp(minR, maxR, clamp(this.iris01, 0, 1));
@@ -253,19 +255,14 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     return clamp(lerp(IRIS_MIN, IRIS_MAX, rel / BEZEL_SPAN_RAD), IRIS_MIN, IRIS_MAX);
   }
 
-  private getTelegraphLeadSec(): number {
-    // Warm H% gives generous human warning lead (1.06s); Cold H% gives brisk surgical cadence (0.78s)
-    return this.palette.mode === 'warm' ? 1.06 : this.palette.mode === 'cold' ? 0.78 : 0.92;
-  }
-
   private spawnHazard(): void {
     const rng = this.stageHazardRng;
     const ang = rng() * Math.PI * 2;
     const dirX = Math.cos(ang);
     const dirY = Math.sin(ang);
     const isFlare = rng() < (this.stage === 1 ? 0.28 : this.scenario.centralFlareBias);
-    const lead = this.getTelegraphLeadSec();
-    const baseSpeed = (this.stage === 1 ? 0.62 : this.stage === 2 ? 0.78 : 0.9) * this.scenario.speedMul;
+    const lead = pacing.warningSec[this.palette.mode];
+    const baseSpeed = pacing.trackLengthsPerSecond[this.stage - 1] * this.scenario.speedMul;
 
     if (isFlare) {
       // Central unavoidable flare (offset <= 0.045 * scale -> cuts straight through even narrowest iris!)
@@ -479,7 +476,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
 
     this.hazardCooldown -= dt;
     if (this.hazardCooldown <= 0) {
-      this.hazardCooldown = this.stage === 1 ? 1.85 : this.stage === 2 ? 1.38 : 1.16;
+      this.hazardCooldown = pacing.intervalSec[this.stage - 1];
       this.spawnHazard();
     }
 
@@ -523,18 +520,18 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
 
     if (this.shutterOpen) {
       if (hittingOpenSensor) {
-        this.exposure01 = Math.max(0, this.exposure01 - dt * 0.4);
+        this.exposure01 = Math.max(0, this.exposure01 - dt * pacing.spoilRate);
         if (this.spoilFlash <= 0.1) {
           this.spoilFlash = 1;
           haptic('rejectThud', 0.75);
           this.ctx.audio?.playSolenoidClack(true);
         }
       } else {
-        // Authentic optical gathering rate proportional to APERTURE AREA squared (closes narrow-iris exploit!)
+        // The narrowest setting trades integration speed for clearance.
         const areaFrac = (apR / Math.max(1, maxR)) * (apR / Math.max(1, maxR));
         const areaPow = areaFrac * areaFrac;
         const coldBonus = this.palette.mode === 'cold' ? 1.07 : 1.0;
-        const gatherRate = lerp(0.055, 0.44, areaPow) * coldBonus;
+        const gatherRate = lerp(pacing.minGatherRate, pacing.maxGatherRate, areaPow) * coldBonus;
         this.exposure01 = clamp(this.exposure01 + dt * gatherRate, 0, 1);
 
         if (this.elapsedSec - this.lastSparkAt > 0.24) {
@@ -807,7 +804,7 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     c2d.save();
     // 1. Inner moving diaphragm rim + 4 subtle knurled rim ticks (N/S/E/W)
     c2d.strokeStyle = this.spoilFlash > 0.1 ? '#ff6b6b' : this.shutterOpen ? this.palette.lockHex : this.palette.accentHex;
-    c2d.lineWidth = this.shutterOpen ? 2.6 : 1.9;
+    c2d.lineWidth = this.shutterOpen ? 1.6 : 1.2;
     c2d.beginPath();
     c2d.arc(cx, cy, apR, 0, Math.PI * 2);
     c2d.stroke();
@@ -907,29 +904,28 @@ export class ExposureStackerGame extends BaseCosmicMinigame {
     c2d.fill();
 
     // Inline bottom-gap f-stop etch on lens barrel
-    const modeTag = this.iris01 > 0.65 ? 'FAST' : this.iris01 < 0.42 ? 'DODGE' : 'MID';
     c2d.font = `600 ${compact ? 8.5 : 11}px ui-monospace, SFMono-Regular, Menlo, monospace`;
     c2d.fillStyle = irisCol;
     c2d.textAlign = 'center';
-    c2d.fillText(`f/${fStop.toFixed(1)} · ${modeTag}`, cx, cy + barrelR * 0.94);
+    c2d.fillText(`f/${fStop.toFixed(1)}`, cx, cy + barrelR * 0.94);
 
     // Single clean central shutter cue ONLY via subtle glowing inner crosshair dot (zero duplicate "OPEN SHUTTER" stamp!)
     if (!this.shutterOpen && this.stageClearTimer <= 0) {
       c2d.strokeStyle = this.palette.accentHex;
-      c2d.globalAlpha = 0.5 + 0.3 * Math.sin(this.elapsedSec * 3.2);
+      c2d.globalAlpha = 0.5 + 0.3 * Math.sin(this.elapsedSec * 1.8);
       c2d.lineWidth = 1.2;
       c2d.beginPath(); c2d.arc(cx, cy, Math.max(8, apR * 0.16), 0, Math.PI * 2); c2d.stroke();
       c2d.globalAlpha = 1;
     }
 
-    // Live f-stop & SNR readout cleanly above top of barrel arc (zero mobile collision!)
+    // On small screens the pass title occupies the space above the barrel.
     c2d.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
     c2d.fillStyle = 'rgba(204, 224, 244, 0.76)';
     c2d.textAlign = 'center';
     c2d.fillText(
       `${this.scenario.labelTag} · f/${fStop.toFixed(1)} · SNR ${snrSigma.toFixed(1)}σ`,
       cx,
-      compact ? 32 : cy - barrelR - 42
+      compact ? cy + barrelR + 35 : cy - barrelR - 42
     );
     c2d.restore();
 

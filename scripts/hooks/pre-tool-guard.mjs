@@ -46,7 +46,7 @@ function main() {
       !/--fast\b|--smoke\b/.test(cmd);
 
     if (isBareVerify) {
-      emitToolDecision(input, 'ask', 'Full 9-gate `npm run verify` runs the slow 21-instrument Playwright sweep locally. Prefer `npm run verify:fast` or `npm run verify:smoke` during dev, or confirm to run full verify.');
+      emitToolDecision(input, 'ask', 'Full 9-gate `npm run verify` runs the slow 20-instrument Playwright sweep locally. Prefer `npm run verify:fast` or `npm run verify:smoke` during dev, or confirm to run full verify.');
       return;
     }
   }

@@ -23,7 +23,6 @@
     "src/engine/minigames/games/ParallaxDepthGame.ts": 778,
     "src/engine/minigames/games/RadioTriangulationGame.ts": 590,
     "src/engine/minigames/games/StarfieldBlinkSpotterGame.ts": 552,
-    "src/engine/minigames/games/SupernovaEchoesGame.ts": 952,
     "src/engine/minigames/games/TelescopeLensFocusGame.ts": 1066,
     "src/engine/minigames/games/WaveShaperGame.ts": 643,
     "src/engine/minigames/render/StarPSFAtlas.ts": 708,

@@ -2,7 +2,7 @@ import type { Minigame3DConfig, ShowcaseInstrumentBridge } from '../types';
 import { setGlobal3DBackdropComposite } from './BackdropCachePipeline';
 
 /**
- * Selective Tier-A 3D Backdrop presets for all 21 instruments:
+ * Selective Tier-A 3D Backdrop presets for all 20 instruments:
  * - Pure Plate Games (EXP-13, BND-19, SEM-17, BLK-06, LNS-04, DSP-05, PRM-09, POL-12):
  *   mode: 'off' pauses TargetShowcaseScene cleanly (0ms WebGL overhead).
  * - Spatial / Orbital / Field Games:
@@ -75,14 +75,6 @@ export const DEFAULT_MINIGAME_3D_PRESETS: Record<string, Minigame3DConfig> = {
     propRig: 'dust_wisps',
     exposure: 0.48,
     driftSpeed: 0.012,
-  },
-  supernova_echoes: {
-    mode: 'ambient_stars',
-    opacity: 0.48,
-    parallaxScale: 0.03,
-    propRig: 'dust_wisps',
-    exposure: 0.5,
-    driftSpeed: 0.015,
   },
   michelson_fringe: {
     mode: 'ambient_stars',

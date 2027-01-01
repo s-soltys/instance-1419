@@ -138,14 +138,12 @@
         "vlbi_quad_beacon"
       ],
       "optionalTargets": [
-        "asterism_drift_01",
-        "compact_binary_scale"
+        "asterism_drift_01"
       ],
       "targetAnomalies": [
         "sector_s04_seam",
         "vlbi_quad_beacon",
-        "asterism_drift_01",
-        "compact_binary_scale"
+        "asterism_drift_01"
       ],
       "baseChaosPerShift": 20,
       "monthsPerShift": 4,
@@ -200,18 +198,18 @@
       "shift": 4,
       "status": "planned",
       "title": "Coordinated Desynchronization",
-      "shiftMandate": "Cross-check cosmic distance rungs and supernova light-echoes while hiding your findings from the Overseer network.",
+      "shiftMandate": "Cross-check cosmic distances and orbital timing while hiding your findings from the Overseer network.",
       "requiredTargets": [
         "cepheid_candle_field",
         "gravity_slingshot_pass"
       ],
       "optionalTargets": [
-        "tycho_echo_shell"
+        "compact_binary_scale"
       ],
       "targetAnomalies": [
         "cepheid_candle_field",
         "gravity_slingshot_pass",
-        "tycho_echo_shell"
+        "compact_binary_scale"
       ],
       "baseChaosPerShift": 22,
       "monthsPerShift": 4,

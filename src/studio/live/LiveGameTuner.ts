@@ -511,8 +511,6 @@ export class LiveGameTuner {
       const entry = findMinigameViewEntry(mgId);
       const items = entry.choices.map((c) => {
         const vals: Partial<LiveTuneConfig> = { minigameView: c.key };
-        if (c.key === '0' || c.liveVariantMode) vals.minigameShell = 'fullbleed';
-        else if (c.key === 'a') vals.minigameShell = c.recommendedShell ?? 'telemetry_arc';
         return {
           id: c.key,
           label: c.key === '0' ? '0 · Current Build (Live Reticle)' : `${c.badge} · ${c.name}`,
@@ -520,17 +518,6 @@ export class LiveGameTuner {
           vaultId: c.key === '0' ? undefined : `mg_concept:${mgId}:${c.key}`,
         };
       });
-      if (entry.hybrid) {
-        items.splice(1, 0, {
-          id: 'hybrid',
-          label: `${entry.hybrid.badge} · ${entry.hybrid.name}`,
-          cfg: resolveSceneLook(this.ctx.id, {
-            minigameView: 'hybrid',
-            minigameShell: entry.hybrid.recommendedShell ?? 'fullbleed',
-          }, this.ctx.briefingPhase, mgId),
-          vaultId: `mg_concept:${mgId}:hybrid`,
-        });
-      }
       return items;
     }
     return [{ label: '0 · Current Build', values: {} }, ...LIVE_SCENE_LOOKS[this.ctx.id].looks]

@@ -389,7 +389,7 @@ describe('FeedbackOverlay audio suppression lifecycle (#4a)', () => {
           kind: 'vault_park',
           sceneId: 'mg_wave_shaper',
           areaId: 'minigames',
-          areaTitle: '7 · Minigames (21)',
+          areaTitle: '7 · Minigames (20)',
           sceneLabel: 'WAV-01 · Carina Wave Tuner',
           sectionKey: 'minigame_wave_shaper',
           lookLabel: 'B · Concept',

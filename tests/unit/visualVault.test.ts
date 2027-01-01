@@ -30,10 +30,16 @@ describe('Freeform Visual Vault registry', () => {
     expect(VISUAL_VAULT_CATALOG.length).toBeGreaterThan(100);
   });
 
-  it('pre-parks Title black hole, WAV-01 C & D, and BND-19 C effects by default', () => {
+  it('pre-parks Title and all retained instrument concepts by default', () => {
     const store = new VisualVaultStore('test_vault_defaults_v1');
     for (const id of [
       'cosmic:title_black_hole',
+      'mg_concept:michelson_fringe:d',
+      'mg_concept:polarization_filter:c',
+      'mg_concept:polarization_filter:d',
+      'mg_concept:gravity_slingshot:b',
+      'mg_concept:pulsar_echo:c',
+      'mg_concept:coronagraph_mask:b',
       'mg_concept:wave_shaper:c',
       'mg_concept:wave_shaper:d',
       'mg_concept:multiband_loupe:c',
@@ -44,10 +50,10 @@ describe('Freeform Visual Vault registry', () => {
     expect(store.parkedCount()).toBeGreaterThanOrEqual(4);
   });
 
-  it('treats Horizon & Survey live variant keys (b/d) as live shell views, not 3D grade views', () => {
+  it('treats photographic finishes as live shell views, not 3D grade views', () => {
     const base = createOriginalTuneConfig();
-    for (const mgId of ['parallax_depth', 'multiband_loupe', 'horizon_seam_stitcher', 'supernova_echoes', 'cepheid_ladder']) {
-      for (const view of ['a', 'b', 'd'] as const) {
+    for (const mgId of ['parallax_depth', 'multiband_loupe', 'horizon_seam_stitcher', 'cepheid_ladder']) {
+      for (const view of ['glass', 'silver'] as const) {
         const fields = visibleLookFields('minigame', { ...base, minigameView: view }, mgId);
         expect(fields).toContain('minigameShell');
         expect(fields).not.toContain('minigameGrade');
@@ -58,7 +64,7 @@ describe('Freeform Visual Vault registry', () => {
   it('parks/unassigns an effect from a minigame, persists across reloads, assigns elsewhere, and restores', () => {
     const key = 'test_vault_store_v1';
     const store = new VisualVaultStore(key);
-    const id = 'mg_concept:lens_focus:b';
+    const id = 'mg_concept:lens_focus:glass';
     const baseParked = store.parkedCount();
     expect(store.isParked(id)).toBe(false);
 
@@ -92,9 +98,9 @@ describe('Freeform Visual Vault registry', () => {
     expect(
       findMatchingVaultItem(
         { id: 'minigame', key: 'minigame_lens_focus', label: 'LNS-04', activeMinigameId: 'lens_focus', warmthPct: 90 },
-        { ...base, minigameView: 'b' },
+        { ...base, minigameView: 'glass' },
       )?.id,
-    ).toBe('mg_concept:lens_focus:b');
+    ).toBe('mg_concept:lens_focus:glass');
     expect(
       findMatchingVaultItem(
         { id: 'dream_hub', key: 'dream_hub', label: 'Dream', activeMinigameId: null, warmthPct: 90 },
@@ -142,7 +148,7 @@ describe('Freeform Visual Vault registry', () => {
           kind: 'vault_park',
           sceneId: 'mg_wave_shaper',
           areaId: 'minigames',
-          areaTitle: '7 · Minigames (21)',
+          areaTitle: '7 · Minigames (20)',
           sceneLabel: 'WAV-01 · Carina Wave Tuner',
           sectionKey: 'minigame_wave_shaper',
           lookLabel: 'B',

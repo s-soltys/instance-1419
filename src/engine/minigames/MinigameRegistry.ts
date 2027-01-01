@@ -92,7 +92,6 @@ const LOADERS: Record<string, () => Promise<MinigameCtor>> = {
   exposure_stacker: async () => (await import('./games/ExposureStackerGame')).ExposureStackerGame,
   binary_mass_scale: async () => (await import('./games/BinaryMassScaleGame')).BinaryMassScaleGame,
   cepheid_ladder: async () => (await import('./games/CepheidLadderGame')).CepheidLadderGame,
-  supernova_echoes: async () => (await import('./games/SupernovaEchoesGame')).SupernovaEchoesGame,
   horizon_seam_stitcher: async () => (await import('./games/HorizonSeamStitcherGame')).HorizonSeamStitcherGame,
   michelson_fringe: async () => (await import('./games/MichelsonFringeGame')).MichelsonFringeGame,
   multiband_loupe: async () => (await import('./games/MultiBandLoupeGame')).MultiBandLoupeGame,

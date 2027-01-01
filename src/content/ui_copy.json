@@ -329,12 +329,6 @@
       "s3": "Thread past both gravity wells into the capture gate.",
       "dossier": "Slingshot trajectory cleared cleanly through {target}."
     },
-    "supernova_echoes": {
-      "s1": "Drag the crosshair and ping until the rings curve cleanly against every echo arc.",
-      "s2": "Ignore the false echo and center the ring on the real blast.",
-      "s3": "Rewind the echo shells back together until they meet at the flash.",
-      "dossier": "Light-echo rings traced back to their blast center on {target}."
-    },
     "light_dispersion": {
       "s1": "Turn the prism until the red and violet beams hit both open rings.",
       "s2": "Aim the split rays through the gap and into both collector rings.",

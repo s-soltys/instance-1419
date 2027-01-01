@@ -556,7 +556,7 @@
       "distanceLabel": "2,500 LY",
       "actionVerb": "WEIGH BINARY",
       "anomalyRole": "baseline",
-      "spoilerFloorShift": 3,
+      "spoilerFloorShift": 4,
       "optimalWavelengthNm": 280,
       "wavelengthToleranceNm": 190,
       "recommendedFovMax": 28,
@@ -585,7 +585,7 @@
         "unlocksStoryletId": null
       },
       "proofContribution": {
-        "phase": 3,
+        "phase": 4,
         "proofThread": "broadband_parity",
         "weight": 1
       }
@@ -637,55 +637,6 @@
         "phase": 4,
         "proofThread": "causal_horizon_lag",
         "weight": 1
-      }
-    },
-    {
-      "id": "tycho_echo_shell",
-      "label": "TYCHO ECHO SHELL",
-      "subtitle": "Light-Echo Wavefront Rewind",
-      "bandName": "UV / X-RAY",
-      "showcaseType": "nebula",
-      "scaleClass": "nebula",
-      "minigameId": "supernova_echoes",
-      "plateId": "cas_a",
-      "preferredVariantIndex": 0,
-      "raDeg": 6.33,
-      "decDeg": 64.14,
-      "distanceLabel": "8,000 LY",
-      "actionVerb": "REWIND ECHO",
-      "anomalyRole": "boundary_bleed",
-      "spoilerFloorShift": 4,
-      "optimalWavelengthNm": 240,
-      "wavelengthToleranceNm": 190,
-      "recommendedFovMax": 28,
-      "anomalyGain": 1,
-      "kind": "nebula_cloud",
-      "accentHex": "#ff9e75",
-      "description": "Ancient supernova flash rings sweep outward across dust sheets. Trace tangent wavefronts and rewind time to the detonation focus to calibrate interstellar dust geometry.",
-      "realCatalogRef": {
-        "catalog": "NASA/CXC/STScI",
-        "designation": "SN 1572 / 3C 10 (Tycho Remnant)",
-        "raJ2000Deg": 6.33,
-        "decJ2000Deg": 64.14,
-        "distanceLy": 8000,
-        "sourceLicense": "Public Domain (NASA/STScI) / CC BY 4.0 (ESA/Webb)"
-      },
-      "preScanBrief": {
-        "objective": "Rewind Tycho supernova light-echoes to test whether straight seams are dust-sheet flares.",
-        "instrumentAction": "Align spherical wavefront tangents back to the remnant's detonation center.",
-        "whyNow": "Light-echo geometry separates expanding blast shells from static horizon seams."
-      },
-      "postScanEcho": {
-        "dossierFinding": "Tycho light-echoes converge radially; ruled facets lie far beyond Galactic dust.",
-        "psycheVoice": "psyche_horizon",
-        "psycheLine": "Real blast light expands in honest circles. The straight lattice waits silently behind every ring.",
-        "storyFlag": "decoded_tycho_echo_shell",
-        "unlocksStoryletId": null
-      },
-      "proofContribution": {
-        "phase": 4,
-        "proofThread": "dust_extinction_control",
-        "weight": 2
       }
     },
     {

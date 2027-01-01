@@ -147,7 +147,7 @@ export const LIVE_AREAS: readonly LiveAreaSpec[] = [
   { id: 'comms', order: 4, shortLabel: '4 · Sibling Comms', title: '4 · Sibling Comms', description: '14-light-minute relay calls and Future Humanity Echo.', scenes: COMMS_SCENES },
   { id: 'dream_dialogue', order: 5, shortLabel: '5 · Dream Portraits', title: '5 · Dream Portraits', description: 'All 8 wiped-impasto personas, motes, warmth, and pruned state.', scenes: DREAM_PORTRAIT_SCENES },
   { id: 'dream_hub', order: 6, shortLabel: '6 · Dream Worlds', title: '6 · Dream Worlds', description: '2D dream cloud vs 17 3D worlds across shift crack-bleed tiers.', scenes: DREAM_HUB_SCENES },
-  { id: 'minigames', order: 7, shortLabel: '7 · Minigames (21)', title: '7 · Minigames (21)', description: 'All 21 optical instruments with live 0 / A / B / C / D proposals.', scenes: MINIGAME_SCENES },
+  { id: 'minigames', order: 7, shortLabel: '7 · Minigames (20)', title: '7 · Minigames (20)', description: 'Compare the live instruments and their optical treatments.', scenes: MINIGAME_SCENES },
   { id: 'cryo', order: 8, shortLabel: '8 · Cryo & Transitions', title: '8 · Cryo & Transitions', description: 'Hibernation backdrop, interferometer, and replayable transitions.', scenes: CRYO_SCENES },
   { id: 'endgame', order: 9, shortLabel: '9 · Endgame & Endings', title: '9 · Endgame & Endings', description: 'Shift 6 Signal Composer, finale cinema, and all 3 ending cards.', scenes: ENDGAME_SCENES },
 ];

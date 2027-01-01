@@ -48,7 +48,7 @@ All mappings live strictly in data ([src/content/music_catalog.json](../src/cont
 | `cold_frost_dm` | D minor / F major / C minor | Frozen zero-vibrato string frost + hollow deep cryo sub-resonance |
 | `cold_glass_am` | A minor / C major | Pure sustained glass harmonica + immaculate sterile corridor air |
 
-### Minigame Cues (All 21 Instruments Mapped)
+### Minigame Cues (All 20 Instruments Mapped)
 | Cue ID | Cold Stem | Instruments | Sonic Character |
 | :--- | :--- | :--- | :--- |
 | `mg_constellation_koto` | `cold_frost_em` | `constellation_recall`, `parallax_depth`, `blink_spotter`, `coronagraph_mask` | Delicate plucked koto + translucent glass constellations (E Dorian) |
@@ -56,7 +56,7 @@ All mappings live strictly in data ([src/content/music_catalog.json](../src/cont
 | `mg_ocean_gravity` | `cold_frost_dm` | `lens_focus`, `einstein_cross`, `gravity_slingshot`, `binary_mass_scale` | Vast sub-space analog ocean drone + distant cosmic bells (D minor) |
 | `mg_cello_glitch` | `cold_frost_em` | `light_dispersion`, `polarization_filter`, `spectral_prism`, `multiband_loupe` | Expressive bowed cello ostinato + delicate micro-glitch dust (E minor) |
 | `mg_pedal_void` | `cold_frost_em` | `exoplanet_transit`, `exposure_stacker`, `cepheid_ladder` | Lonely ambient pedal-steel swells across pitch-black void (G major) |
-| `mg_starlight_horizon` | `cold_frost_em` | `supernova_echoes`, `horizon_seam_stitcher` | Luminous delay-tremolo starlight guitar + restrained horizon swell (E minor/major) |
+| `mg_starlight_horizon` | `cold_frost_em` | `horizon_seam_stitcher` | Luminous delay-tremolo starlight guitar + restrained horizon swell (E minor/major) |
 
 ### 2D Dream Sequence Cues (All 9 Canonical Personas + Epilogue)
 | Cue ID | Cold Stem | Personas / Beats | Sonic Character |

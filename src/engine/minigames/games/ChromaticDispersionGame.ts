@@ -62,7 +62,7 @@ const SPREAD_MAX = 0.52;
 
 /**
  * DSP-05 — Chromatic Light Disperser
- * Authentic equilateral crown-glass prism (Cauchy dispersion: UV deflects most toward prism base,
+ * Split optical flats depict a crown-glass prism (Cauchy dispersion: UV deflects most toward prism base,
  * IR deflects least & penetrates high-Av dust!) plus NIRSpec grating variant, smooth relative
  * 360° drag (zero left-of-prism atan2 flip), tactical Stage 3 dust corridor, and zero shadowBlur/gradients.
  */

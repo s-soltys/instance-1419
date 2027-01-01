@@ -46,7 +46,7 @@ Every target entry in `src/content/anomalies.json` carries diegetic framing text
 * **`postScanEcho` (`dossierFinding`, `psycheVoice`, `psycheLine`):**
   * **`dossierFinding`:** `<= 110` characters; crisp single-sentence observational deduction surfaced in `#mg-finale-snippet` and the Proof Dossier (matching `spoilerFloorShift`).
   * **`psycheLine`:** `<= 22` words of **unvoiced** (`"voiced": false`) internal marginalia attributed to `psyche_warmth`, `psyche_clinical`, or `psyche_horizon`, floated briefly on pullback to the 3D sky.
-* **Reserved VoxCPM2-8bit Budget:** Keep all 21 `preScanBrief` and `postScanEcho` micro-lines and all Shift 2+ predecessor Codex logs **unvoiced** (`0` TTS clips). Reserve VoxCPM2-8bit strictly for Shift wakes, Sibling `1420`/`1418` comms, Overseer audits, Dream Personas, and Ending 3's minimal echo so total spoken runtime and voice cadence remain tight.
+* **Reserved VoxCPM2-8bit Budget:** Keep all 20 `preScanBrief` and `postScanEcho` micro-lines and all Shift 2+ predecessor Codex logs **unvoiced** (`0` TTS clips). Reserve VoxCPM2-8bit strictly for Shift wakes, Sibling `1420`/`1418` comms, Overseer audits, Dream Personas, and Ending 3's minimal echo so total spoken runtime and voice cadence remain tight.
 
 ---
 

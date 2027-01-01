@@ -96,23 +96,6 @@ function buildVaultCatalog(): VisualVaultItem[] {
 
   for (const entry of MINIGAME_VIEW_CATALOG) {
     const originSceneId = `mg_${entry.id}`;
-    if (entry.hybrid) {
-      items.push({
-        id: `mg_concept:${entry.id}:hybrid`,
-        category: 'minigame_concept',
-        label: `${entry.code} · ${entry.hybrid.name}`,
-        subtitle: entry.title,
-        description: entry.hybrid.summary,
-        originSceneId,
-        originLabel: `${entry.code} · ${entry.title}`,
-        dimensionBadge: '3D LIVE',
-        previewPatch: {
-          minigameView: 'hybrid',
-          minigameShell: entry.hybrid.recommendedShell ?? 'fullbleed',
-        },
-        previewSectionId: 'minigame',
-      });
-    }
     for (const c of entry.choices) {
       if (c.key === '0') continue;
       items.push({
@@ -250,6 +233,7 @@ function buildVaultCatalog(): VisualVaultItem[] {
     const secId = secKey as keyof typeof SECTION_OVERLAY_OPTIONS;
     for (const opt of list) {
       if (opt.id === 'none') continue;
+      const anomaly = opt.id === 'sky_echo' || opt.id === 'sky_caustic';
       const patch: Partial<LiveTuneConfig> =
         secId === 'sky_optics'
           ? { skyOverlay: opt.id }
@@ -263,9 +247,11 @@ function buildVaultCatalog(): VisualVaultItem[] {
         category: 'optical_overlay',
         label: opt.label,
         subtitle: `Overlay (${secId})`,
-        description: 'Reusable canvas optical overlay layer.',
+        description: secId === 'sky_optics'
+          ? anomaly ? 'Live shell shader. Strongest in infrared, growing from Shift 2 through 6.' : 'Live ocular shader over the survey sky.'
+          : 'Reusable canvas optical overlay layer.',
         originSceneId:
-          secId === 'sky_optics' ? 'sky_s1' : secId === 'hibernation' ? 'cryo_sleep' : null,
+          secId === 'sky_optics' ? (anomaly ? 'sky_s6' : 'sky_s1') : secId === 'hibernation' ? 'cryo_sleep' : null,
         originLabel: secId.replace(/_/g, ' '),
         dimensionBadge: 'OVERLAY',
         previewPatch: patch,

@@ -4,7 +4,7 @@ import { MinigameRegistry } from '../../src/engine/minigames/MinigameRegistry';
 import type { TargetScaleClass } from '../../src/engine/minigames/types';
 
 describe('MinigameRegistry catalog integrity', () => {
-  it('registers all 21 Easy-to-Hard cosmic instruments with complete metadata, 4 curated variants, & field guides', async () => {
+  it('registers all 20 Easy-to-Hard cosmic instruments with complete metadata, 4 curated variants, & field guides', async () => {
     const reg = new MinigameRegistry();
     const catalog = reg.listCatalog();
     const ids = catalog.map((m) => m.id);
@@ -25,7 +25,6 @@ describe('MinigameRegistry catalog integrity', () => {
       'exposure_stacker',
       'binary_mass_scale',
       'cepheid_ladder',
-      'supernova_echoes',
       'horizon_seam_stitcher',
       'michelson_fringe',
       'multiband_loupe',
@@ -58,9 +57,9 @@ describe('MinigameRegistry catalog integrity', () => {
     }
   });
 
-  it('resolves every anomaly target minigameId across all 21 instruments without falling back', async () => {
+  it('resolves every anomaly target minigameId across all 20 instruments without falling back', async () => {
     const reg = new MinigameRegistry();
-    expect(anomaliesData.anomalies.length).toBe(21);
+    expect(anomaliesData.anomalies.length).toBe(20);
     const mappedIds = new Set<string>();
     for (const anomaly of anomaliesData.anomalies) {
       const entry = reg.getEntry(anomaly.minigameId);
@@ -69,6 +68,6 @@ describe('MinigameRegistry catalog integrity', () => {
       expect(inst.id).toBe(anomaly.minigameId);
       mappedIds.add(inst.id);
     }
-    expect(mappedIds.size).toBe(21);
+    expect(mappedIds.size).toBe(20);
   });
 });

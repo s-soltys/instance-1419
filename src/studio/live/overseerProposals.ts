@@ -3,11 +3,7 @@ import type { WakeupAnimPhase } from '../../ui/views/WakeupBriefingCanvas';
 export type OverseerProposalId =
   | 'original'
   // Phase 2: Deep Time (smooth zero-click matrix + optional slow radial breath)
-  | 'epochs_matrix_breath'
-  // Phase 4: Caretaker Boundary (3 Optical Baffle Bulkhead iterations)
-  | 'boundary_baffle_wall'
-  | 'boundary_baffle_vault'
-  | 'boundary_baffle_hemisphere';
+  | 'epochs_matrix_breath';
 
 export interface OverseerProposalSpec {
   id: OverseerProposalId;
@@ -67,28 +63,7 @@ export const OVERSEER_PHASE_PROPOSALS: Readonly<Record<WakeupAnimPhase, Readonly
       label: '0 · Original',
       hides2dCanvas: false,
       screenBlend: false,
-      desc: 'Original split Caretaker Boundary schematic.',
-    },
-    {
-      id: 'boundary_baffle_wall',
-      label: 'Proposal A · Machined Louvered Bulkhead',
-      hides2dCanvas: true,
-      screenBlend: false,
-      desc: 'Animated louver slats & brass-rimmed bulkhead extinguishing incoming starlight glints on the outside face.',
-    },
-    {
-      id: 'boundary_baffle_vault',
-      label: 'Proposal B · 3-Stage Optical Baffle Vault',
-      hides2dCanvas: true,
-      screenBlend: false,
-      desc: 'Three staggered stray-light baffle plates trapping outside rays before a calm inward brass core.',
-    },
-    {
-      id: 'boundary_baffle_hemisphere',
-      label: 'Proposal C · Concave Eclipse Bulkhead Shell',
-      hides2dCanvas: true,
-      screenBlend: false,
-      desc: 'Curved ribbed blackout hemisphere cupping the inward core while deflecting outside starlight.',
+      desc: 'Split 2D boundary with a continuous luminous aperture rim.',
     },
   ],
   anim_aperture: [

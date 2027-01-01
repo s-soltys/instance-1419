@@ -35,7 +35,7 @@ const COLD_SHIFT5_HIGH_CLARITY: MinigameStateVector = {
   shift: 5,
 };
 
-describe('Minigame Lean 3-Axis contract across all 21 cosmic instruments', () => {
+describe('Minigame Lean 3-Axis contract across all 20 cosmic instruments', () => {
   const reg = new MinigameRegistry();
   const catalog = reg.listCatalog();
 
@@ -184,7 +184,7 @@ describe('Minigame Lean 3-Axis contract across all 21 cosmic instruments', () =>
   it('every *Game.ts invokes shared drawBackdropAndAmbient() so all 3 axes affect rendered optics', () => {
     const gamesDir = path.resolve(process.cwd(), 'src/engine/minigames/games');
     const gameFiles = fs.readdirSync(gamesDir).filter((f) => f.endsWith('Game.ts')).sort();
-    expect(gameFiles.length).toBe(21);
+    expect(gameFiles.length).toBe(20);
 
     for (const file of gameFiles) {
       const src = fs.readFileSync(path.join(gamesDir, file), 'utf8');

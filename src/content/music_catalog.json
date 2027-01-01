@@ -205,7 +205,6 @@
       "exoplanet_transit": "mg_pedal_void",
       "exposure_stacker": "mg_pedal_void",
       "cepheid_ladder": "mg_pedal_void",
-      "supernova_echoes": "mg_starlight_horizon",
       "horizon_seam_stitcher": "mg_starlight_horizon"
     },
     "personas": {

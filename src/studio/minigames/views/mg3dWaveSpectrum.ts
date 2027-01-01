@@ -126,8 +126,6 @@ function instrument() {
   return { root, rand, shader, mesh, sheet, brass, black, glass, dial, dust, star, ruled, finish };
 }
 type Kit = ReturnType<typeof instrument>;
-const filament = `float f=1.7*line(d,39.)+.42*line(d,3.)+.31*line(abs(d)-.73,87.);
-  gl_FragColor=vec4(h+.38*L,f*(1.+.38*sq(cos(16.*x-2.*T))));`;
 
 function waterfall({ root, sheet, dial, finish }: Kit) {
   const stage = group(root, 0, -.62); stage.rotation.x = .44;
@@ -154,167 +152,11 @@ function waterfall({ root, sheet, dial, finish }: Kit) {
   return finish(['Peak spacing', 'Sharpness'], (_, __, t) => { stage.rotation.y = -.25 + .09 * sin(t * .23); });
 }
 
-function nebula({ root, mesh, shader, dial, dust, rand, star, finish }: Kit) {
-  const orb = group(root), equator = dial(root, 3.03, 360);
-  equator.rotation.set(1.13, .13, -.3);
-  star(orb, 2170);
-  for (const [i, hue] of [.414, -.016, .105].entries()) {
-    const radius = 1.03 + i * .51;
-    mesh(orb, new THREE.TorusGeometry(radius, .46, 56, 240), shader(`
-      float q=x*2.*pi,f=y*2.*pi;
-      float w=sin(21.*q+sin(7.*f+q*11.))+.55*cos(43.*q-7.*f);
-      float gas=.5+.5*sin(9.*f+4.*w+sin(39.*q+3.*w));
-      float veins=.5+.5*cos(q*187.+w*8.+sin(13.*f));
-      float gain=1.+A*${i - 1}.0;
-      vec3 ion=spectrum(${hue}-B*.146);
-      gl_FragColor=vec4(mix(ion,h,.43),gain*(.028+.22*rim*rim+.16*sq(gas))*(.36+.54*veins+.23*L));`,
-    `float q=2.*pi*x,f=2.*pi*y;
-      P+=normal*(.083*sin(q*13.+f*4.)+.042*sin(q*38.-f*7.)+.023*cos(q*103.+f*3.));
-      P.z+=.23*sin(5.*q)+.14*cos(3.*q+f); P.xy*=1.+.12*A*${i - 1}.0;`));
-    dust(orb, 2800, j => {
-      const q = Math.floor(j / 26) * 2.4 + rand() * .028, r = radius + .22 + rand() ** 3 * .61;
-      return [cos(q) * r, sin(q) * r, rand() * .64 - .32];
-    }, 99, '.26+.14*L', `spectrum(${hue}-B*.146)`);
-  }
-  return finish(['Element mix', 'Redshift z'], (a, b, t) => {
-    orb.rotation.set(.52 + .24 * a, .31 + .27 * b, t * .052);
-    equator.rotation.z = .19 * t + 2 * b;
-  }, 10);
-}
-
-function helix({ root, sheet, ruled, dial, finish }: Kit) {
-  const coil = group(root); coil.rotation.set(-.21, -.19, .09);
-  for (const side of [-1, 1]) {
-    const end = dial(coil, 1.22); end.rotation.y = -half; end.position.x = side * 4.12;
-    sheet(coil, 300, 6, `float f=15.*x+T*.38+pi*B,r=${side}.0*(1.+d*.21+.21*A);
-      P=vec3(8.24*x-4.12,r*cos(f),r*sin(f));`,
-    `float bars=step(.16,fract(83.*x))*step(.15,fract(31.*x));
-      gl_FragColor=vec4(mix(spectrum(.74-.74*x+.1*B),h,.34),.41*bars+.9*line(abs(d)-.91,28.)+.21+.31*rule(6.*d));`);
-  }
-  sheet(coil, 280, 18, `float f=15.*x+T*.38+pi*B,r=d*(1.+.21*A);
-    P=vec3(8.24*x-4.12,r*cos(f),r*sin(f));`,
-  `gl_FragColor=vec4(mix(h,spectrum(.74-.74*x+.1*B),.41),.046+.24*rule(94.*x)+.18*rule(11.*y)+.42*line(d,18.));`);
-  ruled(coil, 8.24, 200, .23).position.y = -1.78;
-  for (const ghost of [false, true]) {
-    for (const q of [.096, .148, .233, .249, .393, .485, .502, .654, .715, .84, .858, .912]) {
-      sheet(coil, 1, 1, `float u=${q}${ghost ? '' : '+.119*B+.072*A*sin(23.*' + q + ')'};
-        float f=u*15.+T*.38${ghost ? '' : '+pi*B'},r=(2.*x-1.)*${ghost ? '1.' : '(1.+.21*A)'};
-        P=vec3(8.24*u-4.12+.071*d,r*cos(f),r*sin(f));`,
-      ghost ? `gl_FragColor=vec4(h,(1.-L)*step(.45,fract(x*17.))*line(d,4.));` :
-        `gl_FragColor=vec4(mix(spectrum(.74-.74*${q}),vec3(1.),.24+.54*L),(1.6+A*cos(23.*${q}))*line(d,5.));`);
-    }
-  }
-  return finish(['Line strength', 'Doppler shift'], () => {});
-}
-
-function bench({ root, mesh, glass, brass, black, shader, dial, ruled, sheet, star, finish }: Kit) {
-  const table = group(root, 0, .13); table.rotation.set(-.81, .02, -.68);
-  mesh(table, new THREE.CylinderGeometry(3.92, 3.84, .22, 128).rotateX(half), shader(`
-    vec2 grid=fract(P.xy*3.6+.5)-.5;
-    float r=length(grid);
-    gl_FragColor=vec4(vec3(.05,.074,.098)*smoothstep(.056,.114,r)+h*(.06*line(r-.11,42.)+.095*line(length(P.xy)-3.79,18.)),1.);`,
-  '', true)).position.z = -.63;
-  dial(table, 3.9, 300).position.z = -.55;
-  const arms = [0, half].map(angle => {
-    const arm = group(table); arm.rotation.z = angle;
-    for (const s of [-1, 1]) {
-      const rail = mesh(arm, new THREE.CylinderGeometry(.053, .053, 3.46, 20), brass);
-      rail.rotation.z = half; rail.position.set(1.86, s * .26, -.4);
-    }
-    ruled(arm, 3, 80, .16).position.set(1.91, .39, -.48);
-    const cart = group(arm), face = dial(cart, .42, 60); face.rotation.y = -half;
-    mesh(face, new THREE.CylinderGeometry(.416, .416, .19, 64).rotateX(half), brass).position.z = -.1;
-    mesh(cart, new THREE.CylinderGeometry(.51, .51, .19, 36).rotateX(half), black).position.z = -.365;
-    star(cart, 820).position.x = -.06;
-    const laser = group(arm);
-    mesh(laser, new THREE.CylinderGeometry(.018, .018, 1, 12).rotateZ(half).translate(.5, 0, 0),
-      shader('gl_FragColor=vec4(h+vec3(.4),1.);'));
-    sheet(laser, 1, 1, 'P=vec3(x,d*.18,0.);', filament);
-    return { cart, laser };
-  });
-  const cube = new THREE.BoxGeometry(.83, .83, .83);
-  mesh(table, cube, glass);
-  mesh(table, new THREE.PlaneGeometry(1.16, .83).rotateX(half).rotateZ(PI / 4), shader(`
-    gl_FragColor=vec4(mix(h,spectrum(.41+.23*x),.63),.19+.41*rule(x*21.)+.51*line(d,6.));`));
-  star(table, 1470);
-  attach(table, new THREE.LineSegments(new THREE.EdgesGeometry(cube), new THREE.LineBasicMaterial({ color: 0xc3ebff })));
-  const sourcePort = dial(table, .19, 40);
-  sourcePort.position.x = -2.31; sourcePort.rotation.y = half;
-  const detector = dial(table, .94); detector.position.y = -2.31; detector.rotation.x = .55;
-  mesh(detector, new THREE.CircleGeometry(.94, 90), shader(`
-    float r=length(P.xy), phase=r*r*69.+(A-B)*31.;
-    float airy=1./(1.+(9.+23.*L)*sq(sin(.5*phase)));
-    gl_FragColor=vec4(vec3(.016,.03,.051)+h*(.09+.31*sq(cos(.5*phase))+airy*(.84+.81*L))+.31*airy,1.);`, '', true));
-  for (const angle of [PI, -half]) {
-    const beam = group(table); beam.rotation.z = angle;
-    sheet(beam, 1, 1, 'P=vec3(2.31*x,d*.13,0.);', filament);
-    star(beam, 990).position.x = 2.31;
-  }
-  return finish(['Mirror X', 'Mirror Y'], (a, b) => {
-    arms.forEach(({ cart, laser }, i) => { cart.position.x = laser.scale.x = 2.38 + 1.65 * (i ? b : a); });
-  }, 12, [.5, .5], (a, b) => exp(-27 * (a - b) ** 2));
-}
-
-function mercury({ root, sheet, dial, mesh, brass, star, finish }: Kit) {
-  const pool = group(root, 0, .28); pool.rotation.x = -.99;
-  dial(pool, 3.78, 360); ring(pool, 3.68, .067, brass);
-  const pins = [-1, 1].map(s => {
-    const pin = group(pool, 2.98 * s);
-    mesh(pin, new THREE.CylinderGeometry(.13, .045, .55, 24).rotateX(half), brass).position.z = .29;
-    ring(pin, .245, .031, brass); star(pin, 1290);
-    return pin;
-  });
-  sheet(pool, 256, 150, `
-    vec2 p=3.78*y*vec2(cos(2.*pi*x),sin(2.*pi*x));
-    float l=length(p+vec2(2.98,0.)),r=length(p-vec2(2.98,0.));
-    float z=sin(l*(14.+A*6.)-T*3.+A*5.)+sin(r*(14.+B*6.)-T*3.+B*5.);
-    P=vec3(p,mix(.07*z,.11*cos(y*57.),L));`,
-  `vec3 slope=unit(cross(dFdx(V),dFdy(V))), ray=reflect(-v,slope);
-    float caustic=line(ray.x+.31*ray.y,8.)+.7*line(ray.y-.27,14.);
-    float ridge=line(P.z-.108,110.)+.32*line(P.z+.109,106.);
-    float fringe=rule(9.*y+.37*(A-B)+.46*P.z);
-    vec3 sky=mix(vec3(.026,.046,.071),vec3(.18,.28,.37),sq(ray.z));
-    gl_FragColor=vec4(sky+h*(caustic*.46+.23*fringe+ridge*(.2+.67*L))+.31*sq(caustic),1.);`, true);
-  return finish(['Left drive', 'Right drive'], (a, b, t, lock) => {
-    pins.forEach((pin, i) => { pin.position.z = .07 + .066 * (1 - lock) * sin(t * 3 - (i ? b : a) * 5); });
-  }, 11, [.5, .5]);
-}
-
-// Malus transmission is cos² of the relative angle. The hidden sky appears at extinction.
 function cluster({ dust, rand }: Kit, p: THREE.Group) {
   for (const [count, size] of [[1080, 98], [69, 320], [12, 1510]]) dust(p, count, () => {
     const r = rand() ** .67, theta = rand() * 2 * PI;
     return [r * 3.8 * cos(theta), r * 2.15 * sin(theta), rand() - .5];
   }, size, '.015+1.55*L*L', 'mix(vec3(1.,.72,.31),vec3(.77,.91,1.),.3+.3*sin(P.x*42.))');
-}
-
-function calcite(k: Kit) {
-  const { root, sheet, mesh, glass, dial, brass, finish } = k;
-  const axis = group(root); axis.rotation.set(.16, -.43, -.13);
-  cluster(k, group(root, 0, 0, -1.88));
-  const plates = [-1, 1].map(s => {
-    const lens = dial(axis, 1.77, 180); lens.position.x = s * 3.04;
-    mesh(lens, new THREE.CylinderGeometry(1.74, 1.74, .41, 12).rotateX(half), glass);
-    mesh(lens, new THREE.CylinderGeometry(.028, .028, 3.54, 12), brass).position.z = .21;
-    sheet(lens, 1, 1, 'P=vec3(3.5*x-1.75,1.75*d,.23);',
-      `float r=length(P.xy);
-       float split=rule(x*26.)+.6*rule(26.*x+.48+.83*y);
-       gl_FragColor=vec4(mix(h,spectrum(.4*x+.37),.39),step(r,1.69)*(.31*split+.42*line(r-1.57,41.)));`);
-    return lens;
-  });
-  // Resolve ordinary and extraordinary axes, then project onto the analyzer.
-  for (const mode of [0, 1, 2]) sheet(axis, 280, 12, `
-    float inputAngle=pi*(A+.25), outputAngle=pi*(B+.75), turn=outputAngle-inputAngle;
-    float theta=${mode === 2 ? 'outputAngle' : 'inputAngle'}+${mode === 1 ? 'pi*.5' : '0.'};
-    float u=${mode === 2 ? '1.+x*.25' : 'x'}, gain=${mode === 2 ? 'cos(turn)' : mode ? '.49' : '1.'};
-    float w=1.24*gain*sin(23.*u-2.*T+${mode === 1 ? '1.46' : '0.'})+.36*d;
-    P=vec3(u*6.08-3.04,w*cos(theta),-w*sin(theta));
-    P.y+=${mode === 1 ? '.42' : '-.11'}*sin(pi*x);`,
-  `float flux=${mode === 2 ? 'sq(cos(pi*(A-B-.5)))' : '1.'};
-   gl_FragColor=vec4(${mode === 1 ? 'vec3(.38,.63,1.)' : 'h+.14'},flux*(1.6*line(d,18.)+.31*line(d,2.)+.24*rule(y*6.)));`);
-  return finish(['Polarizer', 'Analyzer'], (a, b) => {
-    plates.forEach((lens, i) => lens.rotation.set(0, -half, PI * (i ? b + .75 : a + .25), 'YXZ'));
-  }, 11, [.25, .75], (a, b) => cos(PI * (a - b)) ** 2);
 }
 
 function veil(k: Kit) {
@@ -359,9 +201,7 @@ export function createWaveSpectrum3DConcept(
   const b = slot === 'b';
   switch (minigameId) {
     case 'wave_shaper': return slot === 'c' ? waterfall(instrument()) : null;
-    case 'spectral_prism': return (b ? nebula : helix)(instrument());
-    case 'michelson_fringe': return (b ? bench : mercury)(instrument());
-    case 'polarization_filter': return (b ? calcite : veil)(instrument());
+    case 'polarization_filter': return b ? null : veil(instrument());
     default: return null;
   }
 }

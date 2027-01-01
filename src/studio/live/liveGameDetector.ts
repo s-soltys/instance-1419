@@ -69,7 +69,10 @@ export const SECTION_OVERLAY_OPTIONS: Record<
   ],
   sky_optics: [
     { id: 'none', label: 'Original Sky Reticle' },
-    { id: 'sky_zeiss', label: 'Zeiss Minimal Ring' },
+    { id: 'sky_meniscus', label: 'A · Liquid Glass' },
+    { id: 'sky_frost', label: 'B · Ground Glass Edge' },
+    { id: 'sky_echo', label: 'C · Anomaly · Split Etching (S2–6)' },
+    { id: 'sky_caustic', label: 'D · Anomaly · Travelling Caustic (S2–6)' },
   ],
   dream_dialogue: [
     { id: 'none', label: 'Original Wiped Portrait' },

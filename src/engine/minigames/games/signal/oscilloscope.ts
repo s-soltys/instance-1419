@@ -40,7 +40,10 @@ interface Scope {
   harm: number;
   order: number;
   lockedMask: number;
-  hybrid3d?: boolean;
+  plate?: HTMLCanvasElement;
+  scale: number;
+  w: number;
+  h: number;
 }
 
 const getGlass = lazySurface(720, 192, (p, i, u, v) => {
@@ -52,24 +55,20 @@ const getGlass = lazySurface(720, 192, (p, i, u, v) => {
   p[i + 3] = 98 + 44 * edge + 48 * lateral + 8 * Math.cos(v * 260);
 });
 
-function graduations(c: CanvasRenderingContext2D, l: Layout, hybrid3d = false) {
+function graduations(c: CanvasRenderingContext2D, l: Layout) {
   const { frameLeft: x, frameTop: y, frameRight: ex, frameBottom: ey, waveCy: cy } = l;
-  if (!hybrid3d) {
-    const glass = getGlass();
-    if (glass) c.drawImage(glass, x, y, ex - x, ey - y);
-  }
+  const glass = getGlass();
+  if (glass) c.drawImage(glass, x, y, ex - x, ey - y);
   c.lineWidth = 1;
-  c.strokeStyle = hybrid3d ? '#bde0ff38' : '#bde0ff44';
+  c.strokeStyle = '#bde0ff44';
   c.strokeRect(x, y, ex - x, ey - y);
-  c.strokeStyle = hybrid3d ? '#d7eaff48' : '#d7eaff66';
+  c.strokeStyle = '#d7eaff66';
   c.beginPath();
   for (let i = 0; i <= 80; i++) {
     const k = lerp(l.waveLeft, l.waveRight, i / 80);
     const dy = i % 10 === 0 ? 6 : i % 5 === 0 ? 4 : 1.1;
-    if (!hybrid3d) {
-      c.moveTo(k, cy - dy);
-      c.lineTo(k, cy + dy);
-    }
+    c.moveTo(k, cy - dy);
+    c.lineTo(k, cy + dy);
     c.moveTo(k, y - dy);
     c.lineTo(k, y + dy);
     c.moveTo(k, ey - dy);
@@ -172,8 +171,23 @@ export function drawOscilloscope(
   c: CanvasRenderingContext2D, l: Layout, s: Scope, user: Float32Array, target: Float32Array,
 ) {
   c.save();
-  graduations(c, l, Boolean(s.hybrid3d));
-  if (!s.hybrid3d) trace(c, user, target, s);
+  graduations(c, l);
+  // A travelling slit resolves the same patch of sky beneath the sampled signal.
+  const i = Math.floor((s.time * .105 % 1) * STEPS) * 2;
+  const x = target[i], y = target[i + 1], slit = l.compact ? 9 : 15;
+  c.save();
+  if (s.plate) {
+    c.beginPath();
+    c.rect(x - slit, l.frameTop, slit * 2, l.frameBottom - l.frameTop);
+    c.clip();
+    c.globalAlpha = .44;
+    c.drawImage(s.plate, s.w * (1 - s.scale) / 2, s.h * (1 - s.scale) / 2, s.w * s.scale, s.h * s.scale);
+  }
+  c.restore();
+  c.strokeStyle = '#d5eeff68';
+  rule(c, x, l.frameTop, x, l.frameBottom);
+  bloom(c, x, y, 13, 9, '175,218,255', .95);
+  trace(c, user, target, s);
   const phaseDeg = Math.round(s.phase * 360 - 180);
   control(c, l, s, 2, 'freq', s.freq, 'SPACING', `k ${s.cycles.toFixed(2)}×`);
   control(c, l, s, 1, 'phase', s.phase, 'TIMING', `φ ${phaseDeg >= 0 ? '+' : ''}${phaseDeg}°`);

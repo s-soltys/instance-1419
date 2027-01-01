@@ -1,5 +1,4 @@
 import type { CosmicPalette } from '../../render/OpticalDrawUtils';
-import { drawSoftDustPuff } from '../../render/StarPSFAtlas';
 
 export type Depth = 'near' | 'mid' | 'deep' | 'rogue';
 interface Track {
@@ -49,23 +48,18 @@ export function placeStar(
   return { baseNx, baseNy };
 }
 
-/** A broken registration circle separates moving candidates from
- * ambient plate stars without giving away their distance. */
+/** Mark focus and rejected picks with four short ticks, leaving the stellar core clear. */
 export function bracketStar(
-  c: CanvasRenderingContext2D, x: number, y: number, selected: boolean, compact: boolean, ink: string,
+  c: CanvasRenderingContext2D, x: number, y: number, compact: boolean, ink: string,
 ) {
   const r = compact ? 9 : 13;
-  drawSoftDustPuff(c, x, y, r * 2.3, '#040a14', 0.7);
   c.save();
   c.translate(x, y);
-  c.strokeStyle = selected ? ink : '#d8edff9e';
-  c.lineWidth = selected ? 1.7 : 1;
+  c.strokeStyle = ink;
+  c.lineWidth = 1.4;
   for (let n = 0; n < 4; n++) {
     c.beginPath();
-    c.arc(0, 0, r, 0.45, Math.PI / 2 - 0.45);
-    if (selected) {
-      c.moveTo(r + 1, 0); c.lineTo(r + 7, 0);
-    }
+    c.moveTo(r + 1, 0); c.lineTo(r + 7, 0);
     c.stroke();
     c.rotate(Math.PI / 2);
   }

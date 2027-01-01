@@ -138,7 +138,6 @@ export interface ShowcaseCouplingUpdate {
   fringePhase?: number;
 }
 
-export type MinigameVisualMode = 'classic' | '3d_hybrid' | 'live_v1' | 'live_v2' | 'live_v3';
 
 export interface ShowcaseInstrumentBridge {
   applyInstrumentPatch(patch: ShowcaseCouplingUpdate): void;
@@ -269,8 +268,8 @@ export interface IMinigame {
   mount(ctx: MinigameContext): void;
   updateState?(nextState: MinigameStateVector): void;
   setBriefingHold?(active: boolean): void;
+  externalFrame?: boolean;
   setPaused?(paused: boolean): void;
-  setVisualMode?(mode: MinigameVisualMode): void;
   getRenderStats?(): { dpr: number; frameMs: number; resolutionScale: number; qualityChanges: number };
   onHelperAction?(actionId: string): void;
   getFieldGuide?(): InstrumentFieldGuide;

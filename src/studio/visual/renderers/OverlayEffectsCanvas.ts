@@ -7,7 +7,10 @@ export type OverlayEffectKind =
   | 'dream_motes_halo'
   | 'overseer_zeiss_glass'
   | 'overseer_orrery_rings'
-  | 'sky_zeiss'
+  | 'sky_meniscus'
+  | 'sky_frost'
+  | 'sky_echo'
+  | 'sky_caustic'
   | 'instrument_quantum_interferometer';
 
 interface DustMote {
@@ -31,7 +34,6 @@ function strokeArc(c: CanvasRenderingContext2D, radius: number, start = 0, end =
  * Lightweight DPR-capped 2D canvas overlay for:
  * - Subtle golden dust motes & rising mug steam over our real DreamCanvas wiped portraits
  * - Overseer & Sibling 1420 optical telemetry rings & wave relays
- * - Observatory Zeiss minimal ring reticle over the real OpticsScene 3D starfield
  * - Michelson Cryo-Interferometer eyepiece over the real JWST SMACS 0723 deep-field plate
  */
 export class OverlayEffectsCanvas {
@@ -190,9 +192,6 @@ export class OverlayEffectsCanvas {
         break;
       case 'overseer_orrery_rings':
         this.drawOverseerOrrery(c, w, h);
-        break;
-      case 'sky_zeiss':
-        this.drawSkyZeissReticle(c, w, h);
         break;
       case 'instrument_quantum_interferometer':
         this.drawInstrumentPlate(c, w, h);
@@ -403,36 +402,6 @@ export class OverlayEffectsCanvas {
     }
 
     this.readout(c, `EPHEMERIS ORRERY · 41,802 YR · ${this.overseerPhaseLabel}`, 0, r * 0.96, w * 0.56);
-    c.restore();
-  }
-
-  private drawSkyZeissReticle(c: CanvasRenderingContext2D, w: number, h: number): void {
-    const cx = w * 0.5;
-    const cy = h * 0.5;
-    const r = Math.min(w, h) * 0.38;
-
-    const vig = c.createRadialGradient(cx, cy, r * 0.65, cx, cy, Math.hypot(w, h) * 0.56);
-    vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(2,6,14,0.58)');
-    c.fillStyle = vig;
-    c.fillRect(0, 0, w, h);
-
-    c.save();
-    c.translate(cx, cy);
-    c.strokeStyle = 'rgba(186, 218, 242, 0.28)';
-    c.lineWidth = 1;
-    c.beginPath();
-    c.arc(0, 0, r * 0.55, 0, TAU);
-    c.stroke();
-    c.setLineDash([2, 8]);
-    c.beginPath();
-    c.arc(0, 0, r * 0.78, 0, TAU);
-    c.stroke();
-    c.setLineDash([]);
-    c.fillStyle = '#ebb062';
-    c.beginPath();
-    c.arc(0, 0, 2.2, 0, TAU);
-    c.fill();
     c.restore();
   }
 

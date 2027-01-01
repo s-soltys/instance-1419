@@ -8,7 +8,7 @@ const TAU = Math.PI * 2;
 export function drawHazard(
   c: CanvasRenderingContext2D, x: number, y: number, r: number, angle: number, danger: boolean
 ) {
-  drawDustPatch(c, x, y, r * 1.44, r * 1.44, angle, false);
+  drawDustPatch(c, x, y, r * 1.44, r * 1.44, angle);
   c.save();
   c.strokeStyle = danger ? '#ff9572' : '#f5bc95';
   c.lineWidth = danger ? 2 : 1;

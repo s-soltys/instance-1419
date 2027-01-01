@@ -68,7 +68,7 @@ describe('CodexEngine 3-section editorial articles, cross-links, and progressive
     localStorage.clear();
   });
 
-  it('exposes systems, instruments, and world sections with 21 systems and 21 instruments', () => {
+  it('exposes systems, instruments, and world sections with 20 systems and 20 instruments', () => {
     const store = new StateStore();
     const codex = new CodexEngine();
     const snap = codex.resolve(store.getState());
@@ -78,8 +78,8 @@ describe('CodexEngine 3-section editorial articles, cross-links, and progressive
     const instruments = snap.entries.filter((e) => e.spec.category === 'instruments');
     const world = snap.entries.filter((e) => e.spec.category === 'world');
 
-    expect(systems).toHaveLength(21);
-    expect(instruments).toHaveLength(21);
+    expect(systems).toHaveLength(20);
+    expect(instruments).toHaveLength(20);
     expect(world.some((e) => e.spec.id === 'inst_prior_copies')).toBe(true);
     expect(world.some((e) => e.spec.id === 'horizon_enclosure')).toBe(true);
 

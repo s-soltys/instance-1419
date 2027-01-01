@@ -3,7 +3,6 @@ import { paintWash } from './stellar/opticalWashes';
 import { drawSignalStrip } from './stellar/photometry';
 import { drawMachinedBezelHandle } from '../render/OpticalBezelWidgets';
 import { drawStellarDisc } from './stellar/stellarDisc';
-import { drawCepheidVariantFx } from './horizon/horizonVisualFx';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
@@ -942,7 +941,6 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
     const targ = this.refs[this.targetRefIdx];
     const tWave = evalCepheidWave(this.elapsedSec * targ.freqHz, false);
     const tPulse = 0.72 + 0.34 * tWave;
-    drawCepheidVariantFx(c2d, this.visualMode, cx, cy, lensR, this.refs, this.selectedRefIdx, tempoMatched, this.elapsedSec, this.palette);
 
     if (tempoMatched) {
       const openEase = 1 - Math.pow(1 - clamp(this.phaseBOpenT, 0, 1), 3);
