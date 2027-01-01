@@ -696,6 +696,43 @@ body.ds-studio-active .lt-pill {
   color: #b7c6d8;
 }
 
+.ds-field-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.ds-field-count {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  color: #7d93ad;
+}
+
+.ds-select-row {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 26px;
+  gap: 4px;
+  align-items: center;
+}
+
+.ds-step-btn {
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid #2b384b;
+  background: #121a28;
+  color: #d9e4f0;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ds-step-btn:hover {
+  border-color: #ebb062;
+  color: #fff;
+  background: #1f242c;
+}
+
 .ds-select,
 .ds-textarea {
   width: 100%;

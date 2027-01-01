@@ -160,6 +160,7 @@ export class LiveGameTuner {
   private toast = '';
   private lastUndoNoteId: string | null = null;
   private toastTimer: number | null = null;
+  private lastSkyTargetIndex = -1;
 
   constructor(
     private readonly root: HTMLElement,
@@ -465,7 +466,7 @@ export class LiveGameTuner {
     const rec = this.recordedDecisionFor(sceneId);
     const snap = rec?.directorReview?.configSnapshot as Partial<LiveTuneConfig> | undefined;
     if (!snap) return null;
-    return resolveSceneLook(this.ctx.id, snap, this.ctx.briefingPhase);
+    return resolveSceneLook(this.ctx.id, snap, this.ctx.briefingPhase, this.ctx.activeMinigameId);
   }
 
   private followScene(): void {
@@ -486,7 +487,7 @@ export class LiveGameTuner {
       const spec = this.activeSceneSpec();
       if (spec) this.expandedAreas.add(spec.typeId);
       const recCfg = this.recordedCfgFor(this.activeSceneId());
-      this.cfg = recCfg ?? resolveSceneLook(next.id, {}, next.briefingPhase);
+      this.cfg = recCfg ?? resolveSceneLook(next.id, {}, next.briefingPhase, next.activeMinigameId);
       this.syncPreview();
       this.render();
     } else {
@@ -510,12 +511,12 @@ export class LiveGameTuner {
       const entry = findMinigameViewEntry(mgId);
       const items = entry.choices.map((c) => {
         const vals: Partial<LiveTuneConfig> = { minigameView: c.key };
-        if (c.key === '0') vals.minigameShell = 'fullbleed';
+        if (c.key === '0' || c.liveVariantMode) vals.minigameShell = 'fullbleed';
         else if (c.key === 'a') vals.minigameShell = c.recommendedShell ?? 'telemetry_arc';
         return {
           id: c.key,
           label: c.key === '0' ? '0 · Current Build (Live Reticle)' : `${c.badge} · ${c.name}`,
-          cfg: resolveSceneLook(this.ctx.id, vals, this.ctx.briefingPhase),
+          cfg: resolveSceneLook(this.ctx.id, vals, this.ctx.briefingPhase, mgId),
           vaultId: c.key === '0' ? undefined : `mg_concept:${mgId}:${c.key}`,
         };
       });
@@ -526,7 +527,7 @@ export class LiveGameTuner {
           cfg: resolveSceneLook(this.ctx.id, {
             minigameView: 'hybrid',
             minigameShell: entry.hybrid.recommendedShell ?? 'fullbleed',
-          }, this.ctx.briefingPhase),
+          }, this.ctx.briefingPhase, mgId),
           vaultId: `mg_concept:${mgId}:hybrid`,
         });
       }
@@ -536,20 +537,20 @@ export class LiveGameTuner {
       .map(({ label, values }, index) => ({
         id: String(index),
         label,
-        cfg: resolveSceneLook(this.ctx.id, values, this.ctx.briefingPhase),
+        cfg: resolveSceneLook(this.ctx.id, values, this.ctx.briefingPhase, this.ctx.activeMinigameId),
         vaultId: undefined as string | undefined,
       }));
   }
 
   private currentLook() {
     const looks = this.curatedLooks();
-    return looks.find(({ cfg }) => sameFullLook(this.ctx.id, cfg, this.cfg))
+    return looks.find(({ cfg }) => sameFullLook(this.ctx.id, cfg, this.cfg, this.ctx.activeMinigameId))
       ?? { id: 'custom', label: 'Custom', cfg: this.cfg, vaultId: undefined };
   }
 
   private syncPreview(): void {
     const effective = this.comparing
-      ? resolveSceneLook(this.ctx.id, {}, this.ctx.briefingPhase)
+      ? resolveSceneLook(this.ctx.id, {}, this.ctx.briefingPhase, this.ctx.activeMinigameId)
       : this.cfg;
     this.bridge.sync(this.ctx, effective);
   }
@@ -557,14 +558,14 @@ export class LiveGameTuner {
   private computeSettingsDiff(cfg: LiveTuneConfig): DirectorReviewDiffItem[] {
     const base = createOriginalTuneConfig();
     const diff: DirectorReviewDiffItem[] = [];
-    for (const key of visibleLookFields(this.ctx.id, cfg)) {
+    for (const key of visibleLookFields(this.ctx.id, cfg, this.ctx.activeMinigameId)) {
       if (cfg[key] !== base[key]) {
         const opt = fieldOptions(key, cfg, this.ctx.briefingPhase, this.ctx.activeMinigameId)
           .find((o) => o.id === cfg[key]);
         diff.push({ label: LOOK_FIELDS[key].label, value: opt?.label ?? String(cfg[key]), code: String(cfg[key]) });
       }
     }
-    for (const ctrl of visibleFineTuneControls(this.ctx.id, cfg)) {
+    for (const ctrl of visibleFineTuneControls(this.ctx.id, cfg, this.ctx.activeMinigameId)) {
       if (cfg[ctrl.key] !== base[ctrl.key]) {
         diff.push({ label: ctrl.label, value: formatFineTuneValue(ctrl, cfg[ctrl.key]), code: ctrl.key });
       }
@@ -617,7 +618,7 @@ export class LiveGameTuner {
         vaultItemLabel: extra.vaultItem?.label,
         sourceSceneId: extra.sourceSceneId,
         targetSceneId: extra.targetSceneId,
-        configSnapshot: pickSceneLook(this.ctx.id, this.cfg) as Record<string, unknown>,
+        configSnapshot: pickSceneLook(this.ctx.id, this.cfg, this.ctx.activeMinigameId) as Record<string, unknown>,
       },
     };
     const existingDec = kind === 'decision' ? this.recordedDecisionFor(sceneId) : undefined;
@@ -744,7 +745,7 @@ export class LiveGameTuner {
     this.lastSceneId = spec.id;
     this.expandedAreas.add(spec.typeId);
     this.ctx = detectLiveSection(this.root, this.store.getState());
-    this.cfg = this.recordedCfgFor(spec.id) ?? resolveSceneLook(this.ctx.id, {}, this.ctx.briefingPhase);
+    this.cfg = this.recordedCfgFor(spec.id) ?? resolveSceneLook(this.ctx.id, {}, this.ctx.briefingPhase, this.ctx.activeMinigameId);
     this.comparing = false;
     this.syncPreview();
     if (spec.transitionId) this.bridge.playTransition(spec.transitionId);
@@ -911,8 +912,8 @@ export class LiveGameTuner {
   private renderTransport(): void {
     const sceneId = this.activeSceneId();
     const recCfg = this.recordedCfgFor(sceneId);
-    const isLiveDefault = sameFullLook(this.ctx.id, this.cfg, resolveSceneLook(this.ctx.id, {}, this.ctx.briefingPhase));
-    const matchesRec = recCfg ? sameFullLook(this.ctx.id, this.cfg, recCfg) : false;
+    const isLiveDefault = sameFullLook(this.ctx.id, this.cfg, resolveSceneLook(this.ctx.id, {}, this.ctx.briefingPhase, this.ctx.activeMinigameId), this.ctx.activeMinigameId);
+    const matchesRec = recCfg ? sameFullLook(this.ctx.id, this.cfg, recCfg, this.ctx.activeMinigameId) : false;
     const statusKind = matchesRec ? 'recorded' : isLiveDefault ? 'live' : 'preview';
     const statusText = this.comparing ? 'LIVE · COMPARING' : matchesRec ? 'RECORDED' : isLiveDefault ? 'LIVE' : 'PREVIEW';
     const parkable = findMatchingVaultItem(this.ctx, this.cfg);
@@ -964,8 +965,8 @@ export class LiveGameTuner {
     const rec = this.recordedDecisionFor(sceneId);
     const recCfg = this.recordedCfgFor(sceneId);
     const curLook = this.currentLook();
-    const isLiveDefault = sameFullLook(this.ctx.id, this.cfg, resolveSceneLook(this.ctx.id, {}, this.ctx.briefingPhase));
-    const matchesRec = recCfg ? sameFullLook(this.ctx.id, this.cfg, recCfg) : false;
+    const isLiveDefault = sameFullLook(this.ctx.id, this.cfg, resolveSceneLook(this.ctx.id, {}, this.ctx.briefingPhase, this.ctx.activeMinigameId), this.ctx.activeMinigameId);
+    const matchesRec = recCfg ? sameFullLook(this.ctx.id, this.cfg, recCfg, this.ctx.activeMinigameId) : false;
 
     const statusTone: 'live' | 'preview' | 'recorded' = matchesRec ? 'recorded' : isLiveDefault ? 'live' : 'preview';
     const statusLine = rec
@@ -976,8 +977,8 @@ export class LiveGameTuner {
       : 'Record Decision';
 
     const primFields = primaryLookFields(this.ctx.id);
-    const advFields = visibleLookFields(this.ctx.id, this.cfg).filter((k) => !primFields.includes(k));
-    const fineControls = visibleFineTuneControls(this.ctx.id, this.cfg);
+    const advFields = visibleLookFields(this.ctx.id, this.cfg, this.ctx.activeMinigameId).filter((k) => !primFields.includes(k));
+    const fineControls = visibleFineTuneControls(this.ctx.id, this.cfg, this.ctx.activeMinigameId);
     const parkable = findMatchingVaultItem(this.ctx, this.cfg) ?? null;
     const activePersona = this.store.getState().activeDreamPersonaId;
     const activePruned = this.store.getState().prunedPersonas.includes(activePersona);
@@ -995,7 +996,7 @@ export class LiveGameTuner {
         id: lk.id,
         label: lk.label,
         isSelected: curLook.id === lk.id,
-        isRecorded: Boolean(recCfg && sameFullLook(this.ctx.id, lk.cfg, recCfg)),
+        isRecorded: Boolean(recCfg && sameFullLook(this.ctx.id, lk.cfg, recCfg, this.ctx.activeMinigameId)),
         isParked: Boolean(lk.vaultId && this.vaultStore.isParked(lk.vaultId)),
         vaultId: lk.vaultId,
       })),
@@ -1005,6 +1006,10 @@ export class LiveGameTuner {
       fieldOptionsHtml: (key: LookFieldKey) => {
         const opts = fieldOptions(key, this.cfg, this.ctx.briefingPhase, this.ctx.activeMinigameId);
         return opts.map((o) => `<option value="${escapeTuneHtml(String(o.id))}" ${this.cfg[key] === o.id ? 'selected' : ''}>${escapeTuneHtml(o.label)}</option>`).join('');
+      },
+      fieldMeta: (key: LookFieldKey) => {
+        const opts = fieldOptions(key, this.cfg, this.ctx.briefingPhase, this.ctx.activeMinigameId);
+        return { count: opts.length, selectedIndex: Math.max(0, opts.findIndex((o) => o.id === this.cfg[key])) };
       },
       advancedOpen: this.advancedOpen,
       warmthPct: this.ctx.warmthPct,
@@ -1048,7 +1053,27 @@ export class LiveGameTuner {
         const key = sel.dataset.tuneField as LookFieldKey;
         const raw = sel.value;
         const val = key === 'dreamLens' ? Number(raw) : raw;
-        this.cfg = resolveSceneLook(this.ctx.id, { ...this.cfg, [key]: val }, this.ctx.briefingPhase);
+        this.cfg = resolveSceneLook(this.ctx.id, { ...this.cfg, [key]: val }, this.ctx.briefingPhase, this.ctx.activeMinigameId);
+        this.syncPreview();
+        this.renderTransport();
+        this.renderInspector();
+      };
+    });
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-field-step]').forEach((btn) => {
+      btn.onclick = () => {
+        const [keyRaw, deltaRaw] = (btn.dataset.tuneFieldStep ?? '').split(':');
+        const key = keyRaw as LookFieldKey;
+        const delta = Number(deltaRaw);
+        const opts = fieldOptions(key, this.cfg, this.ctx.briefingPhase, this.ctx.activeMinigameId);
+        if (opts.length === 0 || !Number.isFinite(delta)) return;
+        const curIdx = Math.max(0, opts.findIndex((o) => o.id === this.cfg[key]));
+        const nextIdx = (curIdx + delta + opts.length) % opts.length;
+        this.cfg = resolveSceneLook(
+          this.ctx.id,
+          { ...this.cfg, [key]: opts[nextIdx].id },
+          this.ctx.briefingPhase,
+          this.ctx.activeMinigameId,
+        );
         this.syncPreview();
         this.renderTransport();
         this.renderInspector();
@@ -1057,8 +1082,8 @@ export class LiveGameTuner {
     this.panel.querySelectorAll<HTMLInputElement>('[data-tune-fine]').forEach((inp) => {
       inp.oninput = () => {
         const key = inp.dataset.tuneFine as FineTuneFieldKey;
-        this.cfg = resolveSceneLook(this.ctx.id, { ...this.cfg, [key]: Number(inp.value) }, this.ctx.briefingPhase);
-        const ctrl = visibleFineTuneControls(this.ctx.id, this.cfg).find((c) => c.key === key);
+        this.cfg = resolveSceneLook(this.ctx.id, { ...this.cfg, [key]: Number(inp.value) }, this.ctx.briefingPhase, this.ctx.activeMinigameId);
+        const ctrl = visibleFineTuneControls(this.ctx.id, this.cfg, this.ctx.activeMinigameId).find((c) => c.key === key);
         const out = this.panel.querySelector<HTMLOutputElement>(`[data-tune-fine-out="${key}"]`);
         if (ctrl && out) out.textContent = formatFineTuneValue(ctrl, this.cfg[key]);
         this.syncPreview();
@@ -1068,7 +1093,7 @@ export class LiveGameTuner {
     this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-toggle]').forEach((btn) => {
       btn.onclick = () => {
         const key = btn.dataset.tuneToggle as 'dreamSplitCompare' | 'dreamAutoGlide';
-        this.cfg = resolveSceneLook(this.ctx.id, { ...this.cfg, [key]: !this.cfg[key] }, this.ctx.briefingPhase);
+        this.cfg = resolveSceneLook(this.ctx.id, { ...this.cfg, [key]: !this.cfg[key] }, this.ctx.briefingPhase, this.ctx.activeMinigameId);
         this.syncPreview();
         this.renderTransport();
         this.renderInspector();
@@ -1094,7 +1119,26 @@ export class LiveGameTuner {
     });
     this.panel.querySelector<HTMLSelectElement>('[data-tune-sky-target]')?.addEventListener('change', (ev) => {
       const val = (ev.target as HTMLSelectElement).value;
-      if (val) this.nav?.slewToSkyTarget(val);
+      if (val) {
+        this.lastSkyTargetIndex = [...ANOMALY_LABELS.keys()].indexOf(val);
+        this.nav?.slewToSkyTarget(val);
+      }
+    });
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-sky-target-step]').forEach((btn) => {
+      btn.onclick = () => {
+        const keys = [...ANOMALY_LABELS.keys()];
+        if (keys.length === 0) return;
+        const delta = Number(btn.dataset.tuneSkyTargetStep);
+        if (!Number.isFinite(delta)) return;
+        const nextIdx = this.lastSkyTargetIndex < 0
+          ? (delta > 0 ? 0 : keys.length - 1)
+          : (this.lastSkyTargetIndex + delta + keys.length) % keys.length;
+        this.lastSkyTargetIndex = nextIdx;
+        const id = keys[nextIdx];
+        const sel = this.panel.querySelector<HTMLSelectElement>('[data-tune-sky-target]');
+        if (sel) sel.value = id;
+        this.nav?.slewToSkyTarget(id);
+      };
     });
     this.panel.querySelectorAll<HTMLButtonElement>('[data-tune-transition]').forEach((btn) => {
       btn.onclick = () => this.bridge.playTransition(btn.dataset.tuneTransition as 'sleep_dive' | 'memory_crossing');

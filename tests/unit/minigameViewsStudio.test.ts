@@ -13,12 +13,20 @@ import { getConcept2DLabels } from '../../src/studio/minigames/views/Minigame2DC
 import { MG3D_POST_FRAGMENT, MG3D_POST_VERTEX } from '../../src/studio/minigames/views/mg3dPostShader';
 import { MINIGAME_3D_BACKDROPS, Minigame3DStageBackdrop } from '../../src/studio/minigames/views/mg3dStageBackdrop';
 
+const HORIZON_LIVE_VARIANT_IDS = new Set([
+  'parallax_depth',
+  'multiband_loupe',
+  'horizon_seam_stitcher',
+  'supernova_echoes',
+  'cepheid_ladder',
+]);
+
 describe('Minigame Views & Layouts Studio (21 x 5 = 105 proposals)', () => {
   const registry = new MinigameRegistry();
   const realIds = registry.listIds();
   const validShells = new Set(MINIGAME_LAYOUT_SHELLS.map((s) => s.id));
 
-  it('covers every registered minigame, honoring pruned WAV-01/DSP-05 and 5 choices on the remaining 19', () => {
+  it('covers every registered minigame, honoring pruned WAV-01/DSP-05, Horizon live variants, and 5 choices on the remaining 14', () => {
     expect(MINIGAME_VIEW_CATALOG.length).toBe(realIds.length);
     expect(realIds.length).toBe(21);
 
@@ -33,6 +41,17 @@ describe('Minigame Views & Layouts Studio (21 x 5 = 105 proposals)', () => {
       if (id === 'light_dispersion') {
         expect(entry.choices.map((c) => c.key)).toEqual(['0']);
         expect(entry.vaultConcepts).toBeUndefined();
+        continue;
+      }
+      if (HORIZON_LIVE_VARIANT_IDS.has(id)) {
+        expect(entry.choices.map((c) => c.key)).toEqual(['0', 'a', 'b', 'd']);
+        for (const c of entry.choices) expect(c.dimension).toBe('2D LIVE');
+        expect(entry.choices.slice(1).map((c) => c.liveVariantMode)).toEqual(['live_v1', 'live_v2', 'live_v3']);
+        if (id === 'multiband_loupe') {
+          expect(entry.vaultConcepts?.map((c) => c.key)).toEqual(['c']);
+        } else {
+          expect(entry.vaultConcepts).toBeUndefined();
+        }
         continue;
       }
       expect(entry.choices.map((c) => c.key)).toEqual(['0', 'a', 'b', 'c', 'd']);
@@ -53,7 +72,11 @@ describe('Minigame Views & Layouts Studio (21 x 5 = 105 proposals)', () => {
   it('constructs, animates (warm, cold, reducedMotion), and disposes all active & vaulted 3D concept rigs', () => {
     for (const id of realIds) {
       const slots: Array<'b' | 'c'> =
-        id === 'wave_shaper' ? ['c'] : id === 'light_dispersion' ? [] : ['b', 'c'];
+        id === 'wave_shaper' || id === 'multiband_loupe'
+          ? ['c']
+          : id === 'light_dispersion' || HORIZON_LIVE_VARIANT_IDS.has(id)
+            ? []
+            : ['b', 'c'];
       for (const slot of slots) {
         const rig = createMinigame3DConceptRig(id, slot);
         expect(rig.root.children.length).toBeGreaterThan(0);
@@ -95,7 +118,7 @@ describe('Minigame Views & Layouts Studio (21 x 5 = 105 proposals)', () => {
 
   it('defines bespoke 2D Lab axis labels for active & vaulted minigames and exports Markdown cleanly', () => {
     for (const id of realIds) {
-      if (id === 'light_dispersion') continue;
+      if (id === 'light_dispersion' || HORIZON_LIVE_VARIANT_IDS.has(id)) continue;
       const labels = getConcept2DLabels(id);
       expect(labels.tuneLabel).not.toBe('Primary Tune');
       expect(labels.tuneBLabel).not.toBe('Secondary Tune');

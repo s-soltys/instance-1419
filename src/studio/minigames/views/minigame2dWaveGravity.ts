@@ -373,59 +373,6 @@ export function drawWaveAndGravity2DPlate(id: string, ctx: Draw2DPlateCtx): bool
       return true;
     }
 
-    case 'multiband_loupe': {
-      // 120-Degree Tri-Split Multi-Band Loupe revealing DISTINCT Optical Dust / IR Protostars / X-Ray Jet!
-      const rad = R * (0.84 + v * 0.24);
-      const rot = u * TAU;
-      const bands = [
-        { bg: 'rgba(84, 126, 212, 0.26)', title: 'OPTICAL 550nm · DUST' },
-        { bg: 'rgba(235, 134, 62, 0.26)', title: 'NEAR-IR 2.1µm · PROTOSTARS' },
-        { bg: 'rgba(82, 224, 198, 0.24)', title: 'X-RAY 4 keV · JET CORE' },
-      ];
-      bands.forEach((b, i) => {
-        const a0 = rot + (i * TAU) / 3;
-        const a1 = a0 + TAU / 3;
-        c.save();
-        c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, rad, a0, a1); c.closePath();
-        c.fillStyle = b.bg;
-        c.fill();
-        c.clip();
-        if (i === 0) {
-          // Optical wispy dust clouds
-          for (let d = 0; d < 6; d++) {
-            c.fillStyle = 'rgba(145, 186, 255, 0.24)';
-            c.beginPath(); c.arc(cx + Math.cos(d * 1.1) * rad * 0.45, cy + Math.sin(d * 1.1) * rad * 0.45, rad * 0.28, 0, TAU); c.fill();
-          }
-        } else if (i === 1) {
-          // Infrared infant protostar cluster
-          for (let s = 0; s < 14; s++) {
-            const sx = cx + Math.cos(s * 2.1) * rad * (0.2 + (s % 4) * 0.17);
-            const sy = cy + Math.sin(s * 2.1) * rad * (0.2 + (s % 3) * 0.2);
-            c.fillStyle = '#ffd27a';
-            c.beginPath(); c.arc(sx, sy, 3.5 + (s % 3), 0, TAU); c.fill();
-          }
-        } else {
-          // X-ray relativistic jet core
-          c.strokeStyle = '#98ffe6';
-          c.lineWidth = 5;
-          c.beginPath(); c.moveTo(cx - rad * 0.7, cy - rad * 0.45); c.lineTo(cx + rad * 0.7, cy + rad * 0.45); c.stroke();
-          c.fillStyle = '#ffffff';
-          c.beginPath(); c.arc(cx, cy, 12, 0, TAU); c.fill();
-        }
-        c.restore();
-        c.strokeStyle = accent;
-        c.lineWidth = 1.6;
-        c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, rad, a0, a1); c.closePath(); c.stroke();
-        const mid = (a0 + a1) * 0.5;
-        c.fillStyle = '#fff6e4';
-        c.font = '600 9.5px ui-monospace, monospace';
-        c.textAlign = 'center';
-        c.fillText(b.title, cx + Math.cos(mid) * rad * 0.62, cy + Math.sin(mid) * rad * 0.62);
-      });
-      c.textAlign = 'left';
-      return true;
-    }
-
     default:
       return false;
   }

@@ -35,11 +35,6 @@ const LABELS_BY_ID: Record<string, Concept2DLabels> = {
   radio_triangulation: { tuneLabel: 'Array Bearing', tuneBLabel: 'Baseline Null' },
   coronagraph_mask: { tuneLabel: 'Occulter Mask', tuneBLabel: 'Apodizer Contrast' },
   exposure_stacker: { tuneLabel: 'Integration', tuneBLabel: 'Sigma Clip' },
-  cepheid_ladder: { tuneLabel: 'Pulse Period', tuneBLabel: 'Dust Extinction' },
-  supernova_echoes: { tuneLabel: 'Blast Rewind', tuneBLabel: 'Dust Depth' },
-  horizon_seam_stitcher: { tuneLabel: 'Tile Shift', tuneBLabel: 'Parity Rotation' },
-  multiband_loupe: { tuneLabel: 'Sector Angle', tuneBLabel: 'Loupe Zoom' },
-  parallax_depth: { tuneLabel: 'Orbital Baseline', tuneBLabel: 'Depth Stratum' },
 };
 
 export function getConcept2DLabels(id: string): Concept2DLabels {

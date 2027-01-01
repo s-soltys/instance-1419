@@ -48,6 +48,7 @@ export interface MinigameChoiceSpec {
   name: string;
   summary: string;
   recommendedShell?: MinigameLayoutShellId;
+  liveVariantMode?: 'live_v1' | 'live_v2' | 'live_v3';
 }
 
 export interface MinigameHybridSpec {
@@ -570,121 +571,75 @@ export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
   ),
 
   // GROUP IV · HORIZON, DISTANCE & COSMIC SURVEY
-  entry(
-    'cepheid_ladder',
-    'CEP-15',
-    'Cepheid Distance Ladder',
-    'horizon_survey',
-    {
-      name: 'Photometry Workbench Console (Live Playable)',
-      summary: 'Live Cepheid Ladder paired with a split Leavitt Law Period-Luminosity reference console & dust extinction meter.',
-      shell: 'telemetry_arc',
-    },
-    {
-      name: '3D Pulsating Supergiant & Distance Corridor',
-      summary: 'Living 3D variable star rhythmically expanding & glowing at the far end of a megaparsec scale-ring dust corridor.',
-    },
-    {
-      name: '3D Logarithmic Cosmic Distance Staircase',
-      summary: 'Floating 3D glass distance-rung planes stepping from Local Group to M106 illuminated by synced heartbeat rings.',
-    },
-    {
-      name: '2D Clinical Astronomical ECG Pulse Strip',
-      summary: 'Minimalist Zeiss cardiac-rhythm photometer strip overlaying live Cepheid beats against dust-reddened flux curves.',
-    }
-  ),
-  entry(
-    'supernova_echoes',
-    'ECH-16',
-    'Supernova Light-Echoes',
-    'horizon_survey',
-    {
-      name: 'Chronometric Brass Ocular (Live Playable)',
-      summary: 'Live Light-Echoes nested inside a circular time-reversal brass dial with perimeter rewind-ring calibration.',
-      shell: 'brass_ocular',
-    },
-    {
-      name: '3D Paraboloidal Dust-Sheet Echo Chamber',
-      summary: 'Translucent 3D dust sheets at staggered depths lit by an expanding blast light shell — turn time backward to zero.',
-    },
-    {
-      name: '3D Volumetric Remnant Blast Filament Shell',
-      summary: 'Sculpted 3D Cas A glowing shock-filament sphere collapsing cleanly back to its detonation point along radial vectors.',
-    },
-    {
-      name: '2D Iso-Time Ripple Tank Plate',
-      summary: 'High-contrast dark-water interference plate charting exact parabolic echo tangents & rewind residuals.',
-    }
-  ),
-  entry(
-    'horizon_seam_stitcher',
-    'SEM-17',
-    'Horizon Seam Stitcher',
-    'horizon_survey',
-    {
-      name: 'Cartographic Survey Light-Table (Live Playable)',
-      summary: 'Live Seam Stitcher inside a Palomar glass-plate coordinate frame highlighting antipodal parity & rotation angle.',
-      shell: 'blueprint_plate',
-    },
-    {
-      name: '3D Closed 93-BLY Celestial Enclosure Sphere',
-      summary: 'Translucent hollow 3D universe shell where two curved antipodal sky tiles slide & mirror-flip until the seam snaps shut.',
-    },
-    {
-      name: '3D Floating Dual-Glass Tile Comparator',
-      summary: 'Two hovering curved holographic survey plates gliding into alignment with glowing galaxy-correspondence threads.',
-    },
-    {
-      name: '2D Anaglyph Glass-Plate Stereoscope',
-      summary: 'Antique Palomar cyan/amber stereo-comparator turning duplicate spiral galaxies pure white the instant tiles lock.',
-    }
-  ),
-  entry(
-    'multiband_loupe',
-    'BND-19',
-    'Spectral Band Loupe',
-    'horizon_survey',
-    {
-      name: '3D Gimballed Tri-Band Bay (Live Playable)',
-      summary: 'Live Multi-Band Loupe inside a subtle perspective-tilted Zeiss observatory gimbal highlighting Optical / IR / X-Ray shifts.',
-      shell: 'synesthesia_ring',
-    },
-    {
-      name: '3D Multi-Layer Depth-Peeling Microscope',
-      summary: 'Floating 3D Zeiss loupe focusing physically through 3 separated strata: visible dust cloud → IR protostars → X-ray jets.',
-    },
-    {
-      name: '3D Volumetric Pillar Tomographic Slicer',
-      summary: 'Sweeping glowing spectral scan plane cutting cleanly through a sculpted 3D Pillar of Creation column.',
-    },
-    {
-      name: '2D Tri-Split 120° Multi-Band Loupe',
-      summary: 'Circular Zeiss lens divided into three simultaneous 120° live sectors revealing Optical, Infrared & X-Ray side-by-side.',
-    }
-  ),
-  entry(
-    'parallax_depth',
-    'PRX-21',
-    'Orbital Parallax Depth',
-    'horizon_survey',
-    {
-      name: 'Baseline Astrometry Console (Live Playable)',
-      summary: 'Live Parallax Depth paired with a split orbital-baseline arcsecond bar graph & rogue proper-motion tracker.',
-      shell: 'telemetry_arc',
-    },
-    {
-      name: '3D True Depth-Field Orbital Camera Swing',
-      summary: 'Real 3D starfield across 4 Z-depth strata as the camera physically glides along a glowing brass orbital baseline arc.',
-    },
-    {
-      name: '3D Stereoscopic Parallax Tunnel',
-      summary: 'Concentric engraved distance rings receding toward the horizon wall while nearby stars swing in vivid 3D ellipses.',
-    },
-    {
-      name: '2D Chronograph Orbital Loop Plotter',
-      summary: 'Crisp darkroom astrometry plate plotting figure-8 trigonometric parallax loops against a straight rogue star track.',
-    }
-  ),
+  {
+    id: 'cepheid_ladder',
+    code: 'CEP-15',
+    title: 'Cepheid Distance Ladder',
+    group: 'horizon_survey',
+    choices: [
+      { key: '0', badge: '0', dimension: '2D LIVE', name: 'Original · Live Full-Bleed Reticle', summary: 'Current playable Cepheid Distance Ladder.', recommendedShell: 'fullbleed' },
+      { key: 'a', badge: 'V1', dimension: '2D LIVE', name: 'Radiant Supergiant Coronas', summary: 'Live Cepheid gameplay with expanding heartbeat wave rings pulsing in rhythm with every reference star.', recommendedShell: 'fullbleed', liveVariantMode: 'live_v1' },
+      { key: 'b', badge: 'V2', dimension: '2D LIVE', name: 'Photometric Prism Split', summary: 'Live Cepheid gameplay with chromatic optical prism bevels framing the split-mirror comparator.', recommendedShell: 'fullbleed', liveVariantMode: 'live_v2' },
+      { key: 'd', badge: 'V3', dimension: '2D LIVE', name: 'Velvet Gold Distance Bridges', summary: 'Live Cepheid gameplay with luminous golden bridge arcs linking selected reference stars to the scope.', recommendedShell: 'fullbleed', liveVariantMode: 'live_v3' },
+    ],
+  },
+  {
+    id: 'supernova_echoes',
+    code: 'ECH-16',
+    title: 'Supernova Light-Echoes',
+    group: 'horizon_survey',
+    choices: [
+      { key: '0', badge: '0', dimension: '2D LIVE', name: 'Original · Live Full-Bleed Reticle', summary: 'Current playable Light-Echoes with Step 1/2 guidance & resonance ring.', recommendedShell: 'fullbleed' },
+      { key: 'a', badge: 'V1', dimension: '2D LIVE', name: 'Volumetric Dust-Shell Bloom', summary: 'Live Light-Echoes with luminous nebula bloom and caustic interference ripples expanding from the origin.', recommendedShell: 'fullbleed', liveVariantMode: 'live_v1' },
+      { key: 'b', badge: 'V2', dimension: '2D LIVE', name: 'Chromatic Doppler Shockfront', summary: 'Live Light-Echoes with dual blue/amber chromatic dispersion arcs and rotating pulsar beacon.', recommendedShell: 'fullbleed', liveVariantMode: 'live_v2' },
+      { key: 'd', badge: 'V3', dimension: '2D LIVE', name: 'Velvet Infrared Echo Rings', summary: 'Live Light-Echoes with warm JWST ember dust bloom and silky afterglow echo ellipses.', recommendedShell: 'fullbleed', liveVariantMode: 'live_v3' },
+    ],
+  },
+  {
+    id: 'horizon_seam_stitcher',
+    code: 'SEM-17',
+    title: 'Horizon Seam Stitcher',
+    group: 'horizon_survey',
+    choices: [
+      { key: '0', badge: '0', dimension: '2D LIVE', name: 'Original · Live Full-Bleed Reticle', summary: 'Current playable Horizon Seam Stitcher.', recommendedShell: 'fullbleed' },
+      { key: 'a', badge: 'V1', dimension: '2D LIVE', name: 'Golden Suture Filaments', summary: 'Live Seam Stitcher with luminous threads softly linking paired galaxies as correlation rises.', recommendedShell: 'fullbleed', liveVariantMode: 'live_v1' },
+      { key: 'b', badge: 'V2', dimension: '2D LIVE', name: 'Chromatic Interferometric Plate', summary: 'Live Seam Stitcher with cyan/amber plate refraction and moiré rings calming to crystal white.', recommendedShell: 'fullbleed', liveVariantMode: 'live_v2' },
+      { key: 'd', badge: 'V3', dimension: '2D LIVE', name: 'Deep Horizon Aurora Rim', summary: 'Live Seam Stitcher framed by a volumetric 93-BLY horizon aurora halo blooming on lock.', recommendedShell: 'fullbleed', liveVariantMode: 'live_v3' },
+    ],
+  },
+  {
+    id: 'multiband_loupe',
+    code: 'BND-19',
+    title: 'Spectral Band Loupe',
+    group: 'horizon_survey',
+    choices: [
+      { key: '0', badge: '0', dimension: '2D LIVE', name: 'Original · Live Liquid-Glass Loupe', summary: 'Current playable Loupe with prominent stars, liquid-glass filter & 360° guidance signal.', recommendedShell: 'fullbleed' },
+      { key: 'a', badge: 'V1', dimension: '2D LIVE', name: 'Sapphire Meniscus & Caustics', summary: 'Live Loupe with richer triple-ribbon liquid glass dispersion and intensified rim guidance.', recommendedShell: 'fullbleed', liveVariantMode: 'live_v1' },
+      { key: 'b', badge: 'V2', dimension: '2D LIVE', name: 'Thermal JWST Starburst Glass', summary: 'Live Loupe with 6-spike JWST starburst sources, hexagonal shimmer & amber-violet caustics.', recommendedShell: 'fullbleed', liveVariantMode: 'live_v2' },
+      { key: 'd', badge: 'V3', dimension: '2D LIVE', name: 'Cryo Mercury Ripple Dome', summary: 'Live Loupe with concentric expanding glass ripples and cool liquid-mercury edge refraction.', recommendedShell: 'fullbleed', liveVariantMode: 'live_v3' },
+    ],
+    vaultConcepts: [
+      {
+        key: 'c',
+        badge: 'C',
+        dimension: '3D WEBGL',
+        name: '3D Volumetric Pillar Tomographic Slicer',
+        summary: 'Sweeping glowing spectral scan plane cutting cleanly through a sculpted 3D Pillar of Creation column.',
+      },
+    ],
+  },
+  {
+    id: 'parallax_depth',
+    code: 'PRX-21',
+    title: 'Orbital Parallax Depth',
+    group: 'horizon_survey',
+    choices: [
+      { key: '0', badge: '0', dimension: '2D LIVE', name: 'Original · Live Full-Bleed Reticle', summary: 'Current playable Orbital Parallax Depth.', recommendedShell: 'fullbleed' },
+      { key: 'a', badge: 'V1', dimension: '2D LIVE', name: 'Luminous Ephemeris Trails', summary: 'Live Parallax Depth with silky dual-pass motion ribbons and concentric astrometric rings.', recommendedShell: 'fullbleed', liveVariantMode: 'live_v1' },
+      { key: 'b', badge: 'V2', dimension: '2D LIVE', name: 'Chromatic Stereo Baseline', summary: 'Live Parallax Depth with subtle velocity-coupled cyan/amber stereo parallax ghosting.', recommendedShell: 'fullbleed', liveVariantMode: 'live_v2' },
+      { key: 'd', badge: 'V3', dimension: '2D LIVE', name: 'Velvet Observatory Astrolabe', summary: 'Live Parallax Depth framed with rotating orbital meridian ellipses and warm corona haze.', recommendedShell: 'fullbleed', liveVariantMode: 'live_v3' },
+    ],
+  },
 ];
 
 export const MINIGAME_VIEW_PICKS_KEY = 'i1419.minigamestudio.viewPicks.v2';

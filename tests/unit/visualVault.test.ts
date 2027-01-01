@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StateStore } from '../../src/engine/StateStore';
-import { createOriginalTuneConfig } from '../../src/studio/live/liveGameLooks';
+import { createOriginalTuneConfig, visibleLookFields } from '../../src/studio/live/liveGameLooks';
 import { buildDirectorAgentPrompt } from '../../src/studio/live/directorPromptExporter';
 import {
   findMatchingVaultItem,
@@ -30,13 +30,29 @@ describe('Freeform Visual Vault registry', () => {
     expect(VISUAL_VAULT_CATALOG.length).toBeGreaterThan(100);
   });
 
-  it('pre-parks Title black hole and WAV-01 C & D effects by default', () => {
+  it('pre-parks Title black hole, WAV-01 C & D, and BND-19 C effects by default', () => {
     const store = new VisualVaultStore('test_vault_defaults_v1');
-    for (const id of ['cosmic:title_black_hole', 'mg_concept:wave_shaper:c', 'mg_concept:wave_shaper:d']) {
+    for (const id of [
+      'cosmic:title_black_hole',
+      'mg_concept:wave_shaper:c',
+      'mg_concept:wave_shaper:d',
+      'mg_concept:multiband_loupe:c',
+    ]) {
       expect(store.isParked(id)).toBe(true);
       expect(store.getItemState(id)?.assignedSceneIds).toEqual([]);
     }
-    expect(store.parkedCount()).toBeGreaterThanOrEqual(3);
+    expect(store.parkedCount()).toBeGreaterThanOrEqual(4);
+  });
+
+  it('treats Horizon & Survey live variant keys (b/d) as live shell views, not 3D grade views', () => {
+    const base = createOriginalTuneConfig();
+    for (const mgId of ['parallax_depth', 'multiband_loupe', 'horizon_seam_stitcher', 'supernova_echoes', 'cepheid_ladder']) {
+      for (const view of ['a', 'b', 'd'] as const) {
+        const fields = visibleLookFields('minigame', { ...base, minigameView: view }, mgId);
+        expect(fields).toContain('minigameShell');
+        expect(fields).not.toContain('minigameGrade');
+      }
+    }
   });
 
   it('parks/unassigns an effect from a minigame, persists across reloads, assigns elsewhere, and restores', () => {

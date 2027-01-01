@@ -4,6 +4,7 @@ import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { uiCopy } from '../../../content';
 import { getPlateCanvasPair } from '../render/BackdropCachePipeline';
 import { drawCorrection, drawRegistration, drawRegistrationGuide, paintGalaxy } from './imaging/horizon';
+import { drawSeamVariantFx } from './horizon/horizonVisualFx';
 import { preloadGalaxyStamps } from '../render/GalaxyStampAtlas';
 import { drawZeissBezel } from '../render/OpticalCraftPrimitives';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
@@ -766,6 +767,7 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
 
     const centered = this.getPosErrorPx() <= this.getPosTolPx();
     const pinInk = centered ? this.palette.lockHex : northCol;
+    drawSeamVariantFx(c2d, this.visualMode, nCx, nCy, pCx, pCy, patchR, corr, aligned, this.galaxies, scalePx, relRot, relScale, drawScaleX, drawScaleY, this.elapsedSec, this.palette);
     drawRegistration(c2d, nCx, nCy, pinInk, false, centered);
     drawRegistration(c2d, pCx, pCy, centered ? pinInk : '#92e0ff', true, centered);
     if (!centered && !this.isScaleActive()) drawRegistrationGuide(c2d, pCx, pCy, nCx, nCy, patchR, this.palette);
@@ -930,27 +932,10 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
     }
     c2d.restore();
 
-    this.drawSharedOverlays(
-      c2d,
-      w,
-      h,
-      this.lockHoldSec > 0.02
-        ? {
-            cx: nCx,
-            cy: nCy,
-            radius: patchR + 9,
-            progress01: this.lockHoldSec / this.lockHoldTargetSec,
-          }
-        : undefined
-    );
+    this.drawSharedOverlays(c2d, w, h, this.lockHoldSec > 0.02 ? { cx: nCx, cy: nCy, radius: patchR + 9, progress01: this.lockHoldSec / this.lockHoldTargetSec } : undefined);
   }
-
   protected solveCurrentStage(_stage: 1 | 2 | 3): void {
-    this.patchNx = this.northNx;
-    this.patchNy = this.northNy;
-    this.patchRot = this.targetRot;
-    this.patchScale = this.targetScale;
-    this.patchFlipped = this.targetFlipped;
+    this.patchNx = this.northNx; this.patchNy = this.northNy; this.patchRot = this.targetRot; this.patchScale = this.targetScale; this.patchFlipped = this.targetFlipped;
   }
 
   protected override verifySolved(_stage: 1 | 2 | 3): boolean {

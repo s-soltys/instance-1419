@@ -297,6 +297,21 @@ export class LiveGameRenderBridge {
     const id = ctx.activeMinigameId;
     const entry = findMinigameViewEntry(id);
     const activeMg = this.minigameHost?.getActiveMinigame();
+    const choiceSpec = entry.choices.find((c) => c.key === cfg.minigameView);
+    if (choiceSpec?.liveVariantMode) {
+      this.hideMinigameConcepts();
+      activeMg?.setVisualMode?.(choiceSpec.liveVariantMode);
+      if (cfg.minigameShell === 'fullbleed') {
+        this.clearMinigameShell();
+        return;
+      }
+      if (!this.mgShell) this.mgShell = new MinigameLayoutShell(mgLayer);
+      mgLayer.style.setProperty('--lt-shell-opacity', String(cfg.minigameShellOpacity / 100));
+      this.mgShell.updateTelemetry({ code: entry.code, title: entry.title, group: entry.group, warmth: ctx.warmthPct });
+      this.mgShell.setShell(cfg.minigameShell);
+      return;
+    }
+
     if (cfg.minigameView === 'hybrid' && entry.hybrid) {
       this.hideMinigameConcepts();
       activeMg?.setVisualMode?.('3d_hybrid');

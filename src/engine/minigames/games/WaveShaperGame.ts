@@ -11,7 +11,7 @@ import {
 } from './signal/waveProfiles';
 import { WaveRibbon3DStage } from './signal/waveRibbon3DStage';
 import { clamp, lerp } from '../tactilePhysics';
-import type { CosmicPlateId, MinigameVariantSpec } from '../types';
+import type { CosmicPlateId, MinigameVariantSpec, MinigameVisualMode } from '../types';
 
 const COPY = instrumentCopy('wave_shaper');
 
@@ -63,11 +63,10 @@ export class WaveShaperGame extends BaseCosmicMinigame {
   private shimmerCooldown = 0;
   private accSum = 0;
   private accCount = 0;
-  private visualMode: 'classic' | '3d_hybrid' = 'classic';
   private stage3d: WaveRibbon3DStage | null = null;
 
-  setVisualMode(mode: 'classic' | '3d_hybrid'): void {
-    this.visualMode = mode;
+  override setVisualMode(mode: MinigameVisualMode): void {
+    super.setVisualMode(mode);
     if (mode === '3d_hybrid' && this.ctx?.container) {
       if (!this.stage3d) this.stage3d = new WaveRibbon3DStage(this.ctx.container);
     } else if (this.stage3d) {

@@ -153,6 +153,7 @@ export interface InspectorState {
   advancedFields: readonly LookFieldKey[];
   fineControls: readonly FineTuneControlSpec[];
   fieldOptionsHtml: (key: LookFieldKey) => string;
+  fieldMeta?: (key: LookFieldKey) => { count: number; selectedIndex: number };
   advancedOpen: boolean;
   warmthPct: number;
   showWarmth: boolean;
@@ -169,9 +170,24 @@ export interface InspectorState {
   canUndo: boolean;
 }
 
-function renderLookSelect(key: LookFieldKey, optionsHtml: string): string {
+function renderLookSelect(
+  key: LookFieldKey,
+  optionsHtml: string,
+  meta?: { count: number; selectedIndex: number },
+): string {
+  const label = escapeTuneHtml(LOOK_FIELDS[key].label);
+  if (meta && meta.count >= 3) {
+    return `<div class="ds-field">
+      <div class="ds-field-head"><span>${label}</span><small class="ds-field-count">${meta.selectedIndex + 1} / ${meta.count}</small></div>
+      <div class="ds-select-row">
+        <button type="button" class="ds-step-btn" data-tune-field-step="${key}:-1" aria-label="Previous ${label}">‹</button>
+        <select class="ds-select" data-tune-field="${key}" data-tune-focus="field-${key}">${optionsHtml}</select>
+        <button type="button" class="ds-step-btn" data-tune-field-step="${key}:1" aria-label="Next ${label}">›</button>
+      </div>
+    </div>`;
+  }
   return `<label class="ds-field">
-    <span>${escapeTuneHtml(LOOK_FIELDS[key].label)}</span>
+    <span>${label}</span>
     <select class="ds-select" data-tune-field="${key}" data-tune-focus="field-${key}">${optionsHtml}</select>
   </label>`;
 }
@@ -216,20 +232,20 @@ export function renderInspectorHtml(s: InspectorState): string {
     controlsHtml = `
       <section class="ds-section">
         <div class="ds-sec-title">Stage · 3D World</div>
-        ${dreamStageFields.map((k) => renderLookSelect(k, s.fieldOptionsHtml(k))).join('')}
+        ${dreamStageFields.map((k) => renderLookSelect(k, s.fieldOptionsHtml(k), s.fieldMeta?.(k))).join('')}
       </section>
       <section class="ds-section">
         <div class="ds-sec-title">Effects Pipeline <small>(Decoupled)</small></div>
-        ${dreamEffectFields.map((k) => renderLookSelect(k, s.fieldOptionsHtml(k))).join('')}
+        ${dreamEffectFields.map((k) => renderLookSelect(k, s.fieldOptionsHtml(k), s.fieldMeta?.(k))).join('')}
         ${s.fineControls.map((c) => renderFineControl(c, s.cfg)).join('')}
       </section>`;
   } else {
-    const visibleAll = visibleLookFields(s.ctx.id, s.cfg);
+    const visibleAll = visibleLookFields(s.ctx.id, s.cfg, s.ctx.activeMinigameId);
     const prim = s.primaryFields.filter((k) => visibleAll.includes(k) && (s.ctx.id !== 'minigame' || k !== 'minigameView'));
     const adv = s.advancedFields.filter((k) => visibleAll.includes(k));
-    const fine = visibleFineTuneControls(s.ctx.id, s.cfg);
+    const fine = visibleFineTuneControls(s.ctx.id, s.cfg, s.ctx.activeMinigameId);
     if (prim.length) {
-      controlsHtml += `<section class="ds-section">${prim.map((k) => renderLookSelect(k, s.fieldOptionsHtml(k))).join('')}</section>`;
+      controlsHtml += `<section class="ds-section">${prim.map((k) => renderLookSelect(k, s.fieldOptionsHtml(k), s.fieldMeta?.(k))).join('')}</section>`;
     }
     if (fine.length <= 2 && adv.length === 0 && fine.length > 0) {
       controlsHtml += `<section class="ds-section">${fine.map((c) => renderFineControl(c, s.cfg)).join('')}</section>`;
@@ -238,19 +254,24 @@ export function renderInspectorHtml(s: InspectorState): string {
         <button type="button" class="ds-collapse-btn" data-ds-toggle-adv aria-expanded="${s.advancedOpen}">
           ${s.advancedOpen ? '▾' : '▸'} Advanced controls (${adv.length + fine.length})
         </button>
-        ${s.advancedOpen ? `<div class="ds-adv-body">${adv.map((k) => renderLookSelect(k, s.fieldOptionsHtml(k))).join('')}${fine.map((c) => renderFineControl(c, s.cfg)).join('')}</div>` : ''}
+        ${s.advancedOpen ? `<div class="ds-adv-body">${adv.map((k) => renderLookSelect(k, s.fieldOptionsHtml(k), s.fieldMeta?.(k))).join('')}${fine.map((c) => renderFineControl(c, s.cfg)).join('')}</div>` : ''}
       </section>`;
     }
   }
 
   const ctxParts: string[] = [];
   if (s.skyTargets.length) {
-    ctxParts.push(`<label class="ds-field"><span>Slew to target</span>
-      <select class="ds-select" data-tune-sky-target>
-        <option value="">— Choose target —</option>
-        ${s.skyTargets.map((t) => `<option value="${escapeTuneHtml(t.id)}">${escapeTuneHtml(t.label)}</option>`).join('')}
-      </select>
-    </label>`);
+    ctxParts.push(`<div class="ds-field">
+      <span>Slew to target</span>
+      <div class="ds-select-row">
+        <button type="button" class="ds-step-btn" data-tune-sky-target-step="-1" aria-label="Previous sky target">‹</button>
+        <select class="ds-select" data-tune-sky-target>
+          <option value="">— Choose target —</option>
+          ${s.skyTargets.map((t) => `<option value="${escapeTuneHtml(t.id)}">${escapeTuneHtml(t.label)}</option>`).join('')}
+        </select>
+        <button type="button" class="ds-step-btn" data-tune-sky-target-step="1" aria-label="Next sky target">›</button>
+      </div>
+    </div>`);
   }
   if (s.showPruned) {
     ctxParts.push(`<button type="button" class="ds-toggle-row" data-tune-pruned aria-pressed="${s.activePruned}"><span>Pruned persona state</span><strong>${s.activePruned ? 'On' : 'Off'}</strong></button>`);

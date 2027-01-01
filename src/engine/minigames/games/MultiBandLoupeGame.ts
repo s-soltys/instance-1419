@@ -1,6 +1,9 @@
 import {
-  type Band as SpectralBand, MAG, drawSpectrum, nearestSource, paintRegister, sourceEnvelope, spectralWash,
+  type Band as SpectralBand, MAG, nearestSource, paintRegister, sourceEnvelope, spectralWash,
 } from './imaging/loupe';
+import {
+  drawDirectionalRimSignal, drawLiquidGlassFilter, drawLoupeSourceGlowBoost, drawProminentLoupeStars,
+} from './imaging/loupeGlassFx';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
@@ -576,10 +579,10 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
         1.3,
         { outerWidthMul: 3.4, outerAlpha: 0.24, coreAlpha: 0.72 }
       );
-      drawOpticalStar(c2d, tx, ty, 8.8, {
+      drawOpticalStar(c2d, tx, ty, 10.8, {
         spectralClass: 'M',
         spikes: 6,
-        alpha: 0.96,
+        alpha: 0.98,
         timeSec: this.elapsedSec,
         scintPhase: t.pulsePhase,
         vibeMode: this.palette.mode,
@@ -605,10 +608,10 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
         c2d.stroke();
       }
       c2d.restore();
-      drawOpticalStar(c2d, tx, ty, 8.2 * pulse, {
+      drawOpticalStar(c2d, tx, ty, 10.2 * pulse, {
         spectralClass: 'O',
         spikes: 4,
-        alpha: 0.96,
+        alpha: 0.98,
         vibeMode: this.palette.mode,
       });
     } else if (!t.isDecoy) {
@@ -622,10 +625,10 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
         1.6,
         { outerAlpha: 0.26, coreAlpha: 0.88 }
       );
-      drawOpticalStar(c2d, tx, ty, 7.6, {
+      drawOpticalStar(c2d, tx, ty, 9.4, {
         spectralClass: 'F',
         spikes: 4,
-        alpha: 0.94,
+        alpha: 0.98,
         vibeMode: this.palette.mode,
       });
     } else {
@@ -799,7 +802,8 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       }
     }
 
-    // Render objects visible in the active spectral passband
+    // Render prominent background stars & objects visible in the active spectral passband
+    drawProminentLoupeStars(c2d, lx, ly, loupeR / MAG + 20, this.band, w, h, this.elapsedSec, this.visualMode);
     let hoveredSnrTarget: BandTarget | null = null;
     for (let i = 0; i < this.targets.length; i++) {
       const t = this.targets[i];
@@ -808,10 +812,9 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       const ty = t.ny * h;
       if (Math.hypot(tx - lx, ty - ly) > loupeR / MAG + 48) continue;
       sourceEnvelope(c2d, t, tx, ty, this.elapsedSec);
+      drawLoupeSourceGlowBoost(c2d, tx, ty, t.band, t.isDecoy, this.elapsedSec, this.visualMode);
       this.drawBandSource(c2d, t, tx, ty);
-      if (Math.hypot(tx - lx, ty - ly) < loupeR * 0.72) {
-        hoveredSnrTarget = t;
-      }
+      if (Math.hypot(tx - lx, ty - ly) < loupeR * 0.72) hoveredSnrTarget = t;
     }
 
     for (const t of this.targets) {
@@ -835,33 +838,14 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       c2d.restore();
     }
 
-    c2d.save();
-    c2d.strokeStyle = 'rgba(232, 246, 255, 0.24)';
-    c2d.lineWidth = 1.4;
+    drawLiquidGlassFilter(c2d, lx, ly, loupeR, bandCol, this.elapsedSec, this.visualMode);
+    c2d.strokeStyle = 'rgba(158, 232, 255, 0.24)'; c2d.lineWidth = 0.9;
     c2d.beginPath();
-    c2d.arc(lx, ly, loupeR * 0.88, -Math.PI * 0.78, -Math.PI * 0.34);
+    c2d.moveTo(lx - loupeR, ly); c2d.lineTo(lx - 14, ly); c2d.moveTo(lx + 14, ly); c2d.lineTo(lx + loupeR, ly);
+    c2d.moveTo(lx, ly - loupeR); c2d.lineTo(lx, ly - 14); c2d.moveTo(lx, ly + 14); c2d.lineTo(lx, ly + loupeR);
     c2d.stroke();
-    c2d.restore();
-
-    // Broken sight leaves the source unobstructed during keyboard aiming.
-    {
-      c2d.strokeStyle = 'rgba(158, 232, 255, 0.24)';
-      c2d.lineWidth = 0.9;
-      c2d.beginPath();
-      c2d.moveTo(lx - loupeR, ly);
-      c2d.lineTo(lx - 14, ly);
-      c2d.moveTo(lx + 14, ly);
-      c2d.lineTo(lx + loupeR, ly);
-      c2d.moveTo(lx, ly - loupeR);
-      c2d.lineTo(lx, ly - 14);
-      c2d.moveTo(lx, ly + 14);
-      c2d.lineTo(lx, ly + loupeR);
-      c2d.stroke();
-    }
-
     c2d.restore(); // end loupe clip
-
-    drawSpectrum(c2d, this.band, bandCol, lx, ly, loupeR, this.targets, w, h, this.elapsedSec);
+    const hintBand = drawDirectionalRimSignal(c2d, this.band, bandCol, lx, ly, loupeR, this.targets, w, h, this.elapsedSec, this.visualMode);
     // Machined Zeiss Glass Loupe Bezel + Degree Ticks + Passband Header
     drawZeissBezel(c2d, lx, ly, loupeR + 3, bandCol, { alpha: 0.44, tickCount: 72, majorEvery: 6, innerRingOffset: 0 });
     drawGlowStroke(
@@ -929,17 +913,15 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       const tx = startX + i * (tabW + gap);
       this.tabs[i] = { ...d, x: tx, y: tabY, w: tabW, h: tabH };
       const active = this.band === d.band;
+      const hinted = hintBand === d.band && !active;
       const tCol = this.getBandColor(d.band);
-
-      // Sleek frameless Zeiss etched filter tab (bottom rail glow, translucent glass!)
-      c2d.fillStyle = active ? 'rgba(18, 28, 44, 0.34)' : 'rgba(8, 14, 24, 0.14)';
+      c2d.fillStyle = active ? 'rgba(18, 28, 44, 0.34)' : hinted ? 'rgba(28, 40, 56, 0.42)' : 'rgba(8, 14, 24, 0.14)';
       c2d.fillRect(tx, tabY, tabW, tabH);
-      c2d.strokeStyle = active ? tCol : 'rgba(196, 224, 248, 0.28)';
-      c2d.lineWidth = active ? 2 : 0.9;
-      c2d.beginPath();
-      c2d.moveTo(tx, tabY + tabH);
-      c2d.lineTo(tx + tabW, tabY + tabH);
-      c2d.stroke();
+      c2d.strokeStyle = active || hinted ? tCol : 'rgba(196, 224, 248, 0.28)';
+      c2d.lineWidth = active || hinted ? 2 : 0.9;
+      if (hinted) c2d.globalAlpha = 0.55 + 0.45 * Math.sin(this.elapsedSec * 5.2);
+      c2d.beginPath(); c2d.moveTo(tx, tabY + tabH); c2d.lineTo(tx + tabW, tabY + tabH); c2d.stroke();
+      c2d.globalAlpha = 1;
       // Subtle top corner ticks
       c2d.strokeStyle = active ? tCol : 'rgba(186, 214, 240, 0.16)';
       c2d.lineWidth = 1;
