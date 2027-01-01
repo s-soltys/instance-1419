@@ -21,8 +21,8 @@ describe('Minigame Views & Layouts Studio', () => {
   it('covers the active registry with production and two playable optical finishes', () => {
     expect(MINIGAME_VIEW_CATALOG.map(e => e.id).sort()).toEqual([...realIds].sort());
     for (const entry of MINIGAME_VIEW_CATALOG) {
-      expect(entry.choices.map(c => c.key)).toEqual(['0', 'glass', 'silver']);
-      expect(entry.choices.every(c => c.dimension === '2D LIVE')).toBe(true);
+      expect(entry.choices.map(c => c.key)).toEqual(['0', 'study', 'glass', 'silver']);
+      expect(entry.choices.every(c => c.dimension === (c.key === 'study' ? '2D LAB' : '2D LIVE'))).toBe(true);
     }
   });
 

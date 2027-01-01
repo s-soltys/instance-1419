@@ -7,6 +7,8 @@
 
 **Dev Mode:** [https://s-soltys.github.io/instance-1419/?dev=1](https://s-soltys.github.io/instance-1419/?dev=1) (unified QA Test Harness, Scene Tuner `Shift+T`, Feedback `F8`, and Feature Flags)
 
+**Director Studio experiments** — Append `?dev=1&area=minigames&study=1` to a preview URL to start with each game’s playable experiment. Choose **0** for its production controls. Use `?dev=1&scene=sky_s6` to compare the four anomaly studies with Travelling Caustic.
+
 **PR previews:** every PR from this repo is published to `https://s-soltys.github.io/instance-1419/pr-preview/pr-<N>/` (link posted on the PR, removed on close). Previews keep their own save data, separate from the main site.
 
 A 2-hour, single-arc indie narrative & astronomy game built with a **vibe-coding-first, agent-driven harness**.

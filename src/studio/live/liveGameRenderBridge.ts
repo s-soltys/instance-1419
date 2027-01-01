@@ -7,25 +7,19 @@ import type { MinigameHostView } from '../../ui/views/MinigameHostView';
 import type { WakeupBriefingCanvas } from '../../ui/views/WakeupBriefingCanvas';
 import type { DreamBiomeId } from '../visual/models/dreamWalkModels';
 import { StudioTransitionLab, type StudioTransitionId } from '../visual/StudioTransitionLab';
-import {
-  CosmicStageRenderer,
-  type CosmicSubjectKind,
-} from '../visual/renderers/CosmicStageRenderer';
+import { CosmicStageRenderer, type CosmicSubjectKind } from '../visual/renderers/CosmicStageRenderer';
 import { DreamWalkEngine } from '../visual/renderers/DreamWalkEngine';
 import { OverlayEffectsCanvas, type OverlayEffectKind } from '../visual/renderers/OverlayEffectsCanvas';
 import { Minigame2DConceptCanvas } from '../minigames/views/Minigame2DConceptCanvas';
 import { Minigame3DConceptStage } from '../minigames/views/Minigame3DConceptStage';
 import { MinigameLayoutShell } from '../minigames/views/MinigameLayoutShell';
-import { findMinigameViewEntry } from '../minigames/views/minigameViewCatalog';
+import { InstrumentStudy } from '../minigames/views/InstrumentStudy';
+import { findMinigameViewEntry, instrumentStudies } from '../minigames/views/minigameViewCatalog';
 import type { LiveSectionContext, LiveSectionId } from './liveGameDetector';
 import type { LiveTuneConfig } from './liveGameLooks';
 import { OverseerProposalRenderer } from './OverseerProposalRenderer';
 import { SiblingCommsProposalRenderer } from './SiblingCommsProposalRenderer';
-import {
-  proposalHides2dCanvas,
-  proposalUsesScreenBlend,
-  type OverseerProposalId,
-} from './overseerProposals';
+import { proposalHides2dCanvas, proposalUsesScreenBlend, type OverseerProposalId } from './overseerProposals';
 
 /**
  * Safely mounts and pauses live WebGL2/2D visual preview layers directly inside the playable
@@ -47,6 +41,7 @@ export class LiveGameRenderBridge {
   private mg3d: Minigame3DConceptStage | null = null;
   private mg2dHost: HTMLDivElement | null = null;
   private mg2d: Minigame2DConceptCanvas | null = null;
+  private experiment?: InstrumentStudy;
   private mgConceptPaused = false;
   private transitions: StudioTransitionLab | null = null;
   private lastBiome: DreamBiomeId | null = null;
@@ -276,12 +271,14 @@ export class LiveGameRenderBridge {
     this.overlay!.setKind(kind);
   }
 
-  private hideMinigameConcepts(): void {
+  private hideMinigameConcepts(resume = true): void {
+    this.experiment?.dispose();
+    this.experiment = undefined;
     this.mg3d?.setActive(false);
     if (this.mg3dHost) this.mg3dHost.style.display = 'none';
     this.mg2d?.setActive(false);
     if (this.mg2dHost) this.mg2dHost.style.display = 'none';
-    if (this.mgConceptPaused) {
+    if (resume && this.mgConceptPaused) {
       this.mgConceptPaused = false;
       this.minigameHost?.setPaused(false);
     }
@@ -304,14 +301,24 @@ export class LiveGameRenderBridge {
     if (finish === 'glass' || finish === 'silver') mgLayer.dataset.finish = finish;
     else delete mgLayer.dataset.finish;
 
+    if (finish !== 'study' && this.experiment) this.hideMinigameConcepts();
+    if (finish === 'study' || finish === 'b' || finish === 'c' || finish === 'd') {
+      this.mgConceptPaused = true;
+      this.minigameHost?.setPaused(true);
+    }
+    if (finish === 'study') {
+      const study = instrumentStudies[id];
+      if (this.experiment?.study !== study) {
+        this.hideMinigameConcepts(false);
+        this.clearMinigameShell();
+        this.experiment = new InstrumentStudy(mgLayer, study, entry.code);
+      }
+      return;
+    }
     if (cfg.minigameView === 'b' || cfg.minigameView === 'c') {
       this.clearMinigameShell();
       this.mg2d?.setActive(false);
       if (this.mg2dHost) this.mg2dHost.style.display = 'none';
-      if (!this.mgConceptPaused) {
-        this.mgConceptPaused = true;
-        this.minigameHost?.setPaused(true);
-      }
       if (!this.mg3dHost) {
         this.mg3dHost = document.createElement('div');
         this.mg3dHost.className = 'lt-mg-concept-host';
@@ -336,10 +343,6 @@ export class LiveGameRenderBridge {
       this.clearMinigameShell();
       this.mg3d?.setActive(false);
       if (this.mg3dHost) this.mg3dHost.style.display = 'none';
-      if (!this.mgConceptPaused) {
-        this.mgConceptPaused = true;
-        this.minigameHost?.setPaused(true);
-      }
       if (!this.mg2dHost) {
         this.mg2dHost = document.createElement('div');
         this.mg2dHost.className = 'lt-mg-concept-2d-host';

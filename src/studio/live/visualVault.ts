@@ -233,7 +233,6 @@ function buildVaultCatalog(): VisualVaultItem[] {
     const secId = secKey as keyof typeof SECTION_OVERLAY_OPTIONS;
     for (const opt of list) {
       if (opt.id === 'none') continue;
-      const anomaly = opt.id === 'sky_echo' || opt.id === 'sky_caustic';
       const patch: Partial<LiveTuneConfig> =
         secId === 'sky_optics'
           ? { skyOverlay: opt.id }
@@ -248,10 +247,10 @@ function buildVaultCatalog(): VisualVaultItem[] {
         label: opt.label,
         subtitle: `Overlay (${secId})`,
         description: secId === 'sky_optics'
-          ? anomaly ? 'Live shell shader. Strongest in infrared, growing from Shift 2 through 6.' : 'Live ocular shader over the survey sky.'
+          ? 'Inside the liquid glass. Strongest in infrared, growing from Shift 2 through 6.'
           : 'Reusable canvas optical overlay layer.',
         originSceneId:
-          secId === 'sky_optics' ? (anomaly ? 'sky_s6' : 'sky_s1') : secId === 'hibernation' ? 'cryo_sleep' : null,
+          secId === 'sky_optics' ? 'sky_s6' : secId === 'hibernation' ? 'cryo_sleep' : null,
         originLabel: secId.replace(/_/g, ' '),
         dimensionBadge: 'OVERLAY',
         previewPatch: patch,

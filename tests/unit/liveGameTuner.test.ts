@@ -115,7 +115,7 @@ describe('Play & Tune scene boundaries', () => {
     expect(visibleLookFields('minigame', plateD)).toEqual(['minigameView']);
 
     const opts = fieldOptions('minigameView', orig, undefined, 'constellation_recall');
-    expect(opts.map(o => o.id)).toEqual(['0', 'glass', 'silver']);
+    expect(opts.map(o => o.id)).toEqual(['0', 'study', 'glass', 'silver']);
 
     const siblingCfg = resolveSceneLook('sibling_comms', { siblingOverlay: 'sibling_ribbon_anchored', overlayOpacity: 85, cosmicSpeed: 1.3 });
     expect(visibleLookFields('sibling_comms', siblingCfg)).toEqual(['siblingOverlay']);

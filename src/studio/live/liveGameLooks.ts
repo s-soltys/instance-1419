@@ -152,6 +152,7 @@ export const LOOK_FIELDS: { [K in LookFieldKey]: LookField<K> } = {
   siblingOverlay: { label: 'Signal overlay', options: SIBLING_PROPOSALS.map(({ id, label }) => ({ id, label })) },
   minigameView: { label: 'View proposal', options: [
     { id: '0', label: '0 · Original Live Reticle' },
+    { id: 'study', label: 'P · Playable experiment' },
     { id: 'glass', label: 'G · Meniscus Glass' },
     { id: 'silver', label: 'S · Silver Gelatin' },
     { id: 'b', label: 'B · 3D WebGL Concept' },
@@ -266,7 +267,7 @@ export function clearAllSceneLooks(): void {
 }
 
 function isLiveMinigameView(view: MinigameViewChoice, activeMinigameId?: string | null): boolean {
-  return findMinigameViewEntry(activeMinigameId ?? 'wave_shaper').choices.some(c => c.key === view);
+  return view !== 'study' && findMinigameViewEntry(activeMinigameId ?? 'wave_shaper').choices.some(c => c.key === view);
 }
 
 export function visibleLookFields(

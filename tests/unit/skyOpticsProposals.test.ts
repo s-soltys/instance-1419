@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { SKY_FRAGMENT } from '../../src/engine/shaders/opticsShaders';
+import { SKY_FRAGMENT, STAR_VERTEX } from '../../src/engine/shaders/opticsShaders';
 import { skyFragments } from '../../src/studio/live/skyFragments';
 import { computeLuminousApertureOptics } from '../../src/ui/views/wakeupBriefingEffects';
 
 describe('Director sky optics', () => {
   it('specializes both sky paths and preserves the production visibility gate', () => {
     expect(SKY_FRAGMENT).not.toContain('uPreviewStrength');
-    for (const [id, source] of Object.entries(skyFragments)) {
-      expect(source).toContain('uPreviewStrength');
-      expect(source).not.toContain('// FINISH');
-      if (id === 'sky_meniscus' || id === 'sky_frost') {
-        expect(source).toContain('finish + sampleMultiBandSky');
-        expect(source).toContain('col + finish');
-      } else {
-        expect(source).toContain('smoothstep(1.0, 6.0, uFractalStage)');
-        expect(source).toContain('mix(anomalyAdd, proposal, uPreviewStrength) * activeMask');
-      }
+    expect(STAR_VERTEX).toContain('radialBend(edge - bend)');
+    expect(SKY_FRAGMENT).toContain('caustic * (0.35 + phaseGain)');
+    expect(new Set(Object.values(skyFragments)).size).toBe(4);
+    for (const source of [SKY_FRAGMENT, ...Object.values(skyFragments)]) {
+      expect(source).toContain('aperture <= 0.0 || stageEnable');
+      expect(source).toContain('finish + sampleMultiBandSky');
+      expect(source).toContain('col + finish');
+      expect(source).toContain('smoothstep(1.0, 6.0, uFractalStage)');
+      expect(source).toContain('anomalyAdd * activeMask');
+      if (source !== SKY_FRAGMENT) expect(source).toContain('growth * proposal, uPreviewStrength');
     }
   });
 

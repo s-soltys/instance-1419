@@ -247,3 +247,11 @@ Each agent session reads the latest entries here before starting work and append
 * Brightened the survey sphere and aperture exterior and connected the 2D boundary to the opening iris. The 20 instruments now share playable Meniscus Glass and Silver Gelatin previews. Sky studies cover two glass surfaces and two evolving anomaly treatments. Dream Worlds are unchanged.
 * Fast gates passed, including 404 tests, hygiene and 500 economy simulations. Release isolation passed. Targeted Playwright prologue and sky flows passed after fixing a race with the continue button. Checked all ten changed instruments at 844×390 and compared live finishes on WAV, POL and CON. The full browser matrix remains for CI.
 * Next review the finishes in Director Studio and complete independent prose review of the deleted Tycho copy and revised Shift 4 mandate. Claude Code was signed out during this pass. Prose lint passed with four existing warnings.
+
+## Session 61 — 2027-01-01 — Liquid Glass, Travelling Caustic and instrument studies
+
+* Promoted Liquid Glass and Travelling Caustic into the sky shaders. The rim refracts the sky, catalog stars and astronomical plates at the same screen radius. The shell is visible only inside the lens, growing from Shift 2. Removed Ground Glass Edge and Split Etching.
+* Added Eclipse Current, Aurora Curtains, Tidal Contours and Needle Constellations for review in Sky Optics. Shift 1 remains clear.
+* Added one interactive study to each of 20 instruments. Open `?dev=1&area=minigames&study=1` for the tour or choose Play on one instrument. Studies pause the original game and use their own input and lock state. Select 0 to resume.
+* Verified 424 tests including lock paths for all 20 studies, fast gates, hygiene and release isolation. Chromium exercised all 20 instrument previews, switching back to production, the Shift 1 sky and five Shift 6 looks. Checked 844×390 input, reset and layout on representative scenes.
+* Next review the experiments in Director Studio before selecting any new production mechanics.

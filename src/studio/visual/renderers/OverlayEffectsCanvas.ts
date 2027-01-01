@@ -7,10 +7,10 @@ export type OverlayEffectKind =
   | 'dream_motes_halo'
   | 'overseer_zeiss_glass'
   | 'overseer_orrery_rings'
-  | 'sky_meniscus'
-  | 'sky_frost'
-  | 'sky_echo'
-  | 'sky_caustic'
+  | 'sky_eclipse'
+  | 'sky_veil'
+  | 'sky_fossil'
+  | 'sky_needles'
   | 'instrument_quantum_interferometer';
 
 interface DustMote {

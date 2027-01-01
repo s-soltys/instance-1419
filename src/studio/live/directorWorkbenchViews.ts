@@ -216,7 +216,7 @@ export function renderInspectorHtml(s: InspectorState): string {
   const dreamEffectFields = [...s.primaryFields, ...s.advancedFields].filter((k) => k !== 'dreamBiome');
   const looksHtml = s.looks.length > 0
     ? `<section class="ds-section">
-        <div class="ds-sec-title">Choose a look</div>
+        <div class="ds-sec-title">${s.ctx.id === 'minigame' ? 'Play an experiment or compare finishes' : 'Choose a look'}</div>
         <div class="ds-look-list" role="group" aria-label="Preview a look">
           ${s.looks.map((lk) => `<button type="button" class="ds-look-card ${lk.isSelected ? 'is-selected' : ''} ${lk.isParked ? 'is-parked' : ''}" data-tune-look="${escapeTuneHtml(lk.id)}" aria-pressed="${lk.isSelected}">
             <span class="ds-radio">${lk.isSelected ? '●' : '○'}</span>
@@ -241,7 +241,7 @@ export function renderInspectorHtml(s: InspectorState): string {
       </section>`;
   } else {
     const visibleAll = visibleLookFields(s.ctx.id, s.cfg, s.ctx.activeMinigameId);
-    const prim = s.primaryFields.filter((k) => visibleAll.includes(k) && (s.ctx.id !== 'minigame' || k !== 'minigameView'));
+    const prim = s.primaryFields.filter((k) => visibleAll.includes(k) && k !== 'minigameView' && k !== 'skyOverlay');
     const adv = s.advancedFields.filter((k) => visibleAll.includes(k));
     const fine = visibleFineTuneControls(s.ctx.id, s.cfg, s.ctx.activeMinigameId);
     if (prim.length) {

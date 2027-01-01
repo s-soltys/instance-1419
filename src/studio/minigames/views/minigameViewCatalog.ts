@@ -1,4 +1,10 @@
-export type MinigameViewChoice = '0' | 'glass' | 'silver' | 'b' | 'c' | 'd';
+import { waveStudies } from './waveStudies';
+import { orbitStudies } from './orbitStudies';
+import { deepStudies } from './deepStudies';
+
+export const instrumentStudies = { ...waveStudies, ...orbitStudies, ...deepStudies };
+
+export type MinigameViewChoice = '0' | 'study' | 'glass' | 'silver' | 'b' | 'c' | 'd';
 
 export type MinigameLayoutShellId =
   | 'fullbleed'
@@ -119,14 +125,18 @@ export const OPTICAL_ALCHEMY_PRESETS: ReadonlyArray<{
   { label: '⚗ Chagall Thermal', gradeA: 'chagall_gouache', gradeB: 'infrared', blend: 0.44 },
 ];
 
-const choices: readonly MinigameChoiceSpec[] = [
-  { key: '0', badge: '0', dimension: '2D LIVE', name: 'Current Build', summary: 'Approved playable view with its production instrument frame.' },
-  { key: 'glass', badge: 'G', dimension: '2D LIVE', name: 'Meniscus Glass', summary: 'Cool edge reflections and a curved grazing highlight around the live field.' },
-  { key: 'silver', badge: 'S', dimension: '2D LIVE', name: 'Silver Gelatin', summary: 'Subtle photographic silver grain, split corner fiducials and warm edge fog.' },
-];
+function choicesFor(id: string): readonly MinigameChoiceSpec[] {
+  const study = instrumentStudies[id];
+  return [
+    { key: '0', badge: '0', dimension: '2D LIVE', name: 'Current Build', summary: 'Approved playable view with its production instrument frame.' },
+    { key: 'study', badge: 'P', dimension: '2D LAB', name: study.name, summary: study.hint },
+    { key: 'glass', badge: 'G', dimension: '2D LIVE', name: 'Meniscus Glass', summary: 'Cool edge reflections and a curved grazing highlight around the live field.' },
+    { key: 'silver', badge: 'S', dimension: '2D LIVE', name: 'Silver Gelatin', summary: 'Subtle photographic silver grain, split corner fiducials and warm edge fog.' },
+  ];
+}
 
-export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
-  { id: 'wave_shaper', code: 'WAV-01', title: 'Carina Wave Tuner', group: 'wave_spectrum', choices,
+const instruments: Omit<MinigameViewCatalogEntry, 'choices'>[] = [
+  { id: 'wave_shaper', code: 'WAV-01', title: 'Carina Wave Tuner', group: 'wave_spectrum',
     vaultConcepts: [
       { key: 'c', badge: 'C', dimension: '3D WEBGL', name: '3D Fourier Spectral Mountain Waterfall',
         summary: "Sculpted 3D frequency-ridge terrain hovering over a calibrated brass compass ring, locking peaks into crisp ridges." },
@@ -134,15 +144,15 @@ export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
         summary: "Acoustic Chladni sand-on-obsidian nodal plate crystallizing into symmetrical star geometry as frequency & phase lock." },
     ],
   },
-  { id: 'light_dispersion', code: 'DSP-05', title: 'Chromatic Light Disperser', group: 'wave_spectrum', choices },
-  { id: 'spectral_prism', code: 'PRM-09', title: 'Spectral Prism Mixer', group: 'wave_spectrum', choices },
-  { id: 'michelson_fringe', code: 'INT-18', title: 'Michelson Fringe Tuner', group: 'wave_spectrum', choices,
+  { id: 'light_dispersion', code: 'DSP-05', title: 'Chromatic Light Disperser', group: 'wave_spectrum' },
+  { id: 'spectral_prism', code: 'PRM-09', title: 'Spectral Prism Mixer', group: 'wave_spectrum' },
+  { id: 'michelson_fringe', code: 'INT-18', title: 'Michelson Fringe Tuner', group: 'wave_spectrum',
     vaultConcepts: [
       { key: 'd', badge: 'D', dimension: '2D LAB', name: '2D Copperplate Moiré Interference Plate',
         summary: "Fine engraved concentric Moiré rings sharpening out of turbulent phase noise into luminous white-light fringes." },
     ],
   },
-  { id: 'polarization_filter', code: 'POL-12', title: 'Cosmic Polarization Filter', group: 'wave_spectrum', choices,
+  { id: 'polarization_filter', code: 'POL-12', title: 'Cosmic Polarization Filter', group: 'wave_spectrum',
     vaultConcepts: [
       { key: 'c', badge: 'C', dimension: '3D WEBGL', name: '3D Magnetized Horsehead Dust Veil',
         summary: "Layered 3D magnetically aligned dust ribbons fading transparent under Malus law to reveal hidden stars behind." },
@@ -150,42 +160,46 @@ export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = [
         summary: "Iridescent birefringent stress contours draining cleanly to velvet-black space when the crossed analyzer locks." },
     ],
   },
-  { id: 'lens_focus', code: 'LNS-04', title: 'Gravitational Lens Focus', group: 'gravity_orbits', choices },
-  { id: 'gravity_slingshot', code: 'ORB-07', title: 'Gravity Slingshot', group: 'gravity_orbits', choices,
+  { id: 'lens_focus', code: 'LNS-04', title: 'Gravitational Lens Focus', group: 'gravity_orbits' },
+  { id: 'gravity_slingshot', code: 'ORB-07', title: 'Gravity Slingshot', group: 'gravity_orbits',
     vaultConcepts: [
       { key: 'b', badge: 'B', dimension: '3D WEBGL', name: '3D Warped Gravity-Well Funnel & Geodesic',
         summary: "Sculpted 3D Roche potential funnel plunging around twin stars as the golden ballistic ribbon whips through the gate." },
     ],
   },
-  { id: 'exoplanet_transit', code: 'TRN-08', title: 'Exoplanet Transit Lab', group: 'gravity_orbits', choices },
-  { id: 'binary_mass_scale', code: 'BIN-14', title: 'Binary Star Mass Scale', group: 'gravity_orbits', choices },
-  { id: 'einstein_cross', code: 'MIR-20', title: 'Einstein Cross Mirage', group: 'gravity_orbits', choices },
-  { id: 'pulsar_echo', code: 'PLS-03', title: 'Pulsar Beacon Timing', group: 'gravity_orbits', choices,
+  { id: 'exoplanet_transit', code: 'TRN-08', title: 'Exoplanet Transit Lab', group: 'gravity_orbits' },
+  { id: 'binary_mass_scale', code: 'BIN-14', title: 'Binary Star Mass Scale', group: 'gravity_orbits' },
+  { id: 'einstein_cross', code: 'MIR-20', title: 'Einstein Cross Mirage', group: 'gravity_orbits' },
+  { id: 'pulsar_echo', code: 'PLS-03', title: 'Pulsar Beacon Timing', group: 'gravity_orbits',
     vaultConcepts: [
       { key: 'c', badge: 'C', dimension: '3D WEBGL', name: '3D Joy-Division Stacked Pulse Ridges',
         summary: "Stacked 3D synchrotron pulse-profile mountain ridges snapping into razor central phase alignment." },
     ],
   },
-  { id: 'constellation_recall', code: 'CON-02', title: 'Stellar Constellation', group: 'deep_sky_optics', choices },
-  { id: 'blink_spotter', code: 'BLK-06', title: 'Star Trajectory Predictor', group: 'deep_sky_optics', choices },
-  { id: 'radio_triangulation', code: 'TRI-10', title: 'Radio Dish Array', group: 'deep_sky_optics', choices },
-  { id: 'coronagraph_mask', code: 'COR-11', title: 'Solar Coronagraph Mask', group: 'deep_sky_optics', choices,
+  { id: 'constellation_recall', code: 'CON-02', title: 'Stellar Constellation', group: 'deep_sky_optics' },
+  { id: 'blink_spotter', code: 'BLK-06', title: 'Star Trajectory Predictor', group: 'deep_sky_optics' },
+  { id: 'radio_triangulation', code: 'TRI-10', title: 'Radio Dish Array', group: 'deep_sky_optics' },
+  { id: 'coronagraph_mask', code: 'COR-11', title: 'Solar Coronagraph Mask', group: 'deep_sky_optics',
     vaultConcepts: [
       { key: 'b', badge: 'B', dimension: '3D WEBGL', name: '3D Volumetric Star Corona & Floating Occulter',
         summary: "Blazing 3D solar corona physically eclipsed by a floating obsidian Lyot disk, revealing faint orbiting worlds behind." },
     ],
   },
-  { id: 'exposure_stacker', code: 'EXP-13', title: 'Long-Exposure Stacker', group: 'deep_sky_optics', choices },
-  { id: 'cepheid_ladder', code: 'CEP-15', title: 'Cepheid Distance Ladder', group: 'horizon_survey', choices },
-  { id: 'horizon_seam_stitcher', code: 'SEM-17', title: 'Horizon Seam Stitcher', group: 'horizon_survey', choices },
-  { id: 'multiband_loupe', code: 'BND-19', title: 'Spectral Band Loupe', group: 'horizon_survey', choices,
+  { id: 'exposure_stacker', code: 'EXP-13', title: 'Long-Exposure Stacker', group: 'deep_sky_optics' },
+  { id: 'cepheid_ladder', code: 'CEP-15', title: 'Cepheid Distance Ladder', group: 'horizon_survey' },
+  { id: 'horizon_seam_stitcher', code: 'SEM-17', title: 'Horizon Seam Stitcher', group: 'horizon_survey' },
+  { id: 'multiband_loupe', code: 'BND-19', title: 'Spectral Band Loupe', group: 'horizon_survey',
     vaultConcepts: [
       { key: 'c', badge: 'C', dimension: '3D WEBGL', name: '3D Volumetric Pillar Tomographic Slicer',
         summary: "Sweeping glowing spectral scan plane cutting cleanly through a sculpted 3D Pillar of Creation column." },
     ],
   },
-  { id: 'parallax_depth', code: 'PRX-21', title: 'Orbital Parallax Depth', group: 'horizon_survey', choices },
+  { id: 'parallax_depth', code: 'PRX-21', title: 'Orbital Parallax Depth', group: 'horizon_survey' },
 ];
+
+export const MINIGAME_VIEW_CATALOG: readonly MinigameViewCatalogEntry[] = instruments.map(entry => ({
+  ...entry, choices: choicesFor(entry.id),
+}));
 
 export const MINIGAME_VIEW_PICKS_KEY = 'i1419.minigamestudio.viewPicks.v2';
 
