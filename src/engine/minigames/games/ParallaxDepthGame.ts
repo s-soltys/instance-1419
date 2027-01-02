@@ -710,7 +710,7 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
       if (!s.found && (this.keyboardStar === s || this.hoveredStar === s)) {
         bracketStar(c2d, pos.x, pos.y, this.compact, this.palette.accentHex);
       }
-      this.opticalDetail?.(c2d, this.elapsedSec, pos.x, pos.y, s.apparentRadius, bx, by);
+      this.opticalDetail?.(c2d, this.elapsedSec, pos.x, pos.y, s.apparentRadius * Math.min(1, h / 620), bx, by);
       // Multi-spectral PSF Star Sprite (size & color DECOUPLED from distance — zero spoilers!)
       drawOpticalStar(c2d, pos.x, pos.y, s.found ? Math.max(7.8, s.apparentRadius) : s.apparentRadius, {
         spectralClass: s.found ? 'LOCK' : s.spectralClass,
