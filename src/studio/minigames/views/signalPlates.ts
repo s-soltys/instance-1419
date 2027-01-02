@@ -64,3 +64,58 @@ export const fringe: InstrumentVariants = {
       bloom(c, x, 0, r * .19, r * .85, gold, .2 + visibility * .34);
     }),
 };
+
+export const polarizer: InstrumentVariants = {
+  field: optic('Birefringent veil', 'A pair of luminous fans turns with the analyzer, divided by a dark extinction cross.',
+    (c, t, r, angle, progress) => {
+      clipDisc(c, r * .93);
+      c.rotate(angle);
+      for (let j = 0; j < 220; j++) {
+        const a = j * TAU / 220;
+        const x = r * cos(a), y = r * sin(a);
+        c.strokeStyle = light(c, 0, 0, x * 1.45, y * 1.45, sin(2 * a) > 0 ? ice : gold);
+        c.lineWidth = r * .022;
+        c.globalAlpha = (.4 - progress * .18) * sin(2 * a) ** 2 * (.82 + .18 * sin(j * .76 + t));
+        c.beginPath();
+        c.moveTo(.12 * x, .12 * y);
+        c.lineTo(x, y);
+        c.stroke();
+      }
+    }),
+  exposure: optic('Twin light sheets', 'Interleaved blue and amber sheets sweep through the analyzer along its transmission axis.',
+    (c, t, r, angle) => {
+      clipDisc(c, r * .93);
+      c.rotate(angle);
+      for (let k = -24; k <= 24; k++) {
+        const y = r * k / 24;
+        const sign = k % 2 ? 1 : -1;
+        const x = r * cos(t * 1.2 + k * .13) * .63 * sign;
+        const color = sign > 0 ? ice : gold;
+        c.fillStyle = light(c, x - r, y, x + r, y, color);
+        c.globalAlpha = .45;
+        c.fillRect(x - r, y, 2 * r, .018 * r);
+        c.globalAlpha = 1;
+        bloom(c, x, y, r * .23, .052 * r, color, .44);
+      }
+    }),
+  analysis: optic('Transmission lobes', 'Two orthogonal transmission curves trace the squared projections of polarized light as the analyzer turns.',
+    (c, t, r, angle) => {
+      clipDisc(c, r * .93);
+      c.rotate(angle);
+      for (const color of [ice, gold]) {
+        c.rotate(PI / 2);
+        for (let k = 1; k <= 8; k++) {
+          c.beginPath();
+          for (let j = 0; j <= 120; j++) {
+            const a = j * TAU / 120;
+            const d = .11 * k * r * cos(a) ** 2;
+            c.lineTo(d * cos(a), d * sin(a));
+          }
+          c.strokeStyle = tint(color, k === 8 ? .84 : .36);
+          c.lineWidth = k === 8 ? 2 : 1;
+          c.stroke();
+          if (k === 8) { c.fillStyle = tint(color, .14); c.fill(); }
+        }
+      }
+    }),
+};
