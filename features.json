@@ -255,7 +255,7 @@
       "title": "Full Ink prose polish, 8–12 Dream Persona vignettes/art/VO, and Phase 3 minigame polish pass",
       "owner": "ink-dialogue-writer",
       "status": "pending",
-      "instrument_progress": "20 instruments across six shifts. Binary Mass Scale moves to Shift 4 as its optional timing check. Director Studio offers 60 live comparisons across 20 instruments, with physical field, exposure and signal analysis views. Four approved instrument frames now ship in production.",
+      "instrument_progress": "20 instruments across six shifts. Binary Mass Scale moves to Shift 4 as its optional timing check. Director Studio offers 60 live comparisons across 20 instruments, with physical field, exposure and signal analysis views. The 60 views have geometry checks at 844×390 and 1280×720. Four approved instrument frames now ship in production.",
       "visual_review_progress": "Scene Tuner is unified into ?dev=1 (Shift+T / SCENE TUNER button; legacy ?tune=1 aliases cleanly) with 2-level area/scene/minigame navigation, multi-scene Feedback gathering + 1-click Copy All, and mechanical Check 6 pruning of rejected options/studios. Applied Director picks include the Title Screen 3D drifting horizon + golden serif emblem and Overseer Briefing Phases 1–5. Liquid Glass is the canonical sky optic with Travelling Caustic inside it from Shift 2. Four alternate shell studies remain in Director Studio.",
       "acceptance_criteria": [
         "All shifts & 9 persona scenes drafted, human-edited, Cast 2 VoxCPM2-8bit voiced, and cleared by consistency-auditor",
