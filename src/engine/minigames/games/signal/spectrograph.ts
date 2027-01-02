@@ -136,6 +136,13 @@ function plate(c: CanvasRenderingContext2D, l: Layout, p: PrismView, top: boolea
   const y = top ? topY : midY, z = top ? p.targetZ : p.userZ;
   const elements = top ? p.target : p.selected;
   bed(c, x, y, w, h, p.absorption);
+  if (p.detail) {
+    const lines: number[] = [];
+    for (const el of ELEMENTS) if (elements.has(el.id)) {
+      for (const rest of el.wavelengthsNm) lines.push(nmX(rest * (1 + z), 0, w));
+    }
+    p.detail(c, p.time, x, y, w, h, z, lines);
+  }
   c.strokeStyle = '#afdcfd55';
   c.lineWidth = 1;
   c.strokeRect(x + .5, y + .5, w - 1, h - 1);
@@ -175,7 +182,6 @@ function plate(c: CanvasRenderingContext2D, l: Layout, p: PrismView, top: boolea
         c.setLineDash([]);
         continue;
       }
-      p.detail?.(c, p.time, sx, y, h, nm, Number(matched));
       spectralLine(c, sx, y, h, nm, p.absorption, false);
       if (top) {
         c.strokeStyle = matched ? p.palette.lockHex : '#ffe4ba';

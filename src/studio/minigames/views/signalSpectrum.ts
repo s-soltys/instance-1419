@@ -1,8 +1,8 @@
 import type { InstrumentVariants } from './instrumentVariants';
 import { bloom } from '../../../engine/minigames/games/signal/optics';
-import { type Brush, optic, tint, gold, ice, white } from './signalOptics';
+import { type Brush, optic, tint, gold, ice, white, spectrum } from './signalOptics';
 
-const { sin, cos, floor } = Math;
+const { sin, cos, exp, floor } = Math;
 
 function rect(c: Brush, w: number, h: number, top = 0) {
   c.beginPath();
@@ -86,5 +86,65 @@ export const wave: InstrumentVariants = {
         c.stroke();
         c.globalAlpha = 1;
       }
+    }),
+};
+
+export const prism: InstrumentVariants = {
+  field: optic('Emission nebula', 'Bright gas gathers around the measured lines in each spectrum. Redshift moves the emission clouds with their source.',
+    (c, t, w, h, z, lines) => {
+      rect(c, w, h);
+      c.fillStyle = spectrum(c, 0, 0, w, 0);
+      c.globalAlpha = .29;
+      c.fillRect(0, 0, w, h);
+      c.globalAlpha = 1;
+      for (let i = 0; i < lines.length; i++) {
+        const x = lines[i], color = x > .5 * w ? gold : ice;
+        bloom(c, x, h * .5, 1.5 * h, 1.3 * h, color, .52);
+        for (let j = 0; j < 20; j++) {
+          const u = j / 20;
+          const dx = .22 * h * (sin(8 * u + t * .6 + i) + .51 * sin(18 * u - t));
+          bloom(c, x + dx, h * u, h * .65, .15 * h, color, .22);
+        }
+      }
+    }),
+  exposure: optic('Drift scan', 'Stacked spectra fan out from the measured wavelengths, exposing how far each line travels under redshift.',
+    (c, t, w, h, z, lines) => {
+      rect(c, w, h);
+      for (let j = 0; j < 14; j++) {
+        const d = j / 13;
+        const y = h * d;
+        const delta = (.5 - d) * (.13 + z);
+        c.fillStyle = spectrum(c, w * delta * .9, 0, w * (1 + 1.9 * delta), 0);
+        c.globalAlpha = .22 + d * .24;
+        c.fillRect(0, y, w, h / 20);
+        c.globalAlpha = 1;
+        for (let i = 0; i < lines.length; i++) {
+          const x = lines[i] + delta * (lines[i] + .9 * w);
+          bloom(c, x, y, w * .041, h / 12, lines[i] < w * .5 ? ice : gold, .7);
+          c.fillStyle = '#eefbffa8';
+          c.fillRect(x - 1, y - h / 34, 2, h / 17);
+        }
+      }
+    }),
+  analysis: optic('Line profiles', 'A continuous intensity profile resolves each plate into peaks. Close wavelengths share a shoulder.',
+    (c, t, w, h, z, lines) => {
+      rect(c, w, h);
+      const g = spectrum(c, 0, 0, w, 0);
+      c.fillStyle = g;
+      c.beginPath();
+      for (let j = 0; j <= 420; j++) {
+        const x = w * j / 420;
+        let v = 0;
+        for (let i = 0; i < lines.length; i++) v += 1 / (1 + ((x - lines[i]) * 74 / w) ** 2);
+        const y = h * (.84 - .78 * (1 - exp(-2.2 * v)));
+        c.lineTo(x, y);
+      }
+      c.strokeStyle = '#c9f8ff';
+      c.lineWidth = 1.5;
+      c.stroke();
+      c.lineTo(w, h);
+      c.lineTo(0, h);
+      c.globalAlpha = .65;
+      c.fill();
     }),
 };
