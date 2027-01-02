@@ -17,16 +17,28 @@ export const orbitBlink: InstrumentVariants = {
     }),
   },
   exposure: {
-    name: 'Drift scan',
-    summary: 'A shutter comb records the observed source in blue, white and amber for successive epochs.',
-    draw: plate((c, _t, x, y, r, epoch, _age, p) => {
-      mask(c, (p[0] - x) / r, (p[1] - y) / r, 1);
-      plume(c, -.39, 0, .71, .14, colors[epoch], .43);
-      for (let i = 1; i <= 21; i++) {
-        const u = -i / 23;
-        pen(c, colors[epoch], .86 * (1 + u), .022);
-        c.moveTo(u, -.061);
-        c.lineTo(u, .061);
+    name: 'Shutter chronogram',
+    summary: 'A moving slit exposes a comb across the plate. Each epoch leaves a different colour along the observed row.',
+    draw: plate((c, _t, x, y, r, epoch, age, p) => {
+      const cx = (p[0] - x) / r;
+      mask(c, cx, (p[1] - y) / r, 1);
+      const ink = colors[epoch];
+      const stacked = p[2] < 0;
+      const sweep = stacked ? 0 : cx - 1 + 2 * Math.min(1, age / .74);
+      if (!stacked) {
+        plume(c, sweep, 0, .13, 1.7, ink, .52);
+        pen(c, pearl, .52, .009);
+        c.moveTo(sweep, -2);
+        c.lineTo(sweep, 2);
+        c.stroke();
+      }
+      plume(c, 0, 0, 1.8, .18, ink, stacked ? .18 : .46);
+      for (let i = -26; i <= 26; i++) {
+        const u = cx + i / 26;
+        const h = (.04 + .14 * Math.exp(-u * u * 4)) * (i % 4 ? .68 : 1);
+        pen(c, ink, (stacked ? .43 : u < sweep ? .84 : .29) * (1 - .6 * Math.abs(u / 2)), .016);
+        c.moveTo(u, -h);
+        c.lineTo(u, h);
         c.stroke();
       }
     }),
