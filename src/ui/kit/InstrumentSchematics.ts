@@ -200,19 +200,6 @@ const SCHEMATICS: Record<string, InstrumentSchematicSpec> = {
       <text x="108" y="72" fill="#7ec8e8" font-size="8" font-family="monospace">LMC — VIRGO MPC</text>
     </svg>`,
   },
-  supernova_echoes: {
-    goalWord: 'REWIND',
-    howToPlay: 'Drop tangent ping ripples across glowing dust clouds and rewind wavefronts to t = 0.',
-    controlsHint: 'SPACE / CLICK ECHO ORIGIN · REWIND',
-    svg: `<svg class="schematic-svg" viewBox="0 0 240 84" aria-hidden="true">
-      <circle cx="120" cy="42" r="30" fill="none" stroke="#ebb062" stroke-width="1.3" stroke-dasharray="4 3"/>
-      <circle cx="120" cy="42" r="18" fill="none" stroke="#7ec8e8" stroke-width="1.3"/>
-      <line x1="94" y1="26" x2="120" y2="42" stroke="#6fd6b6" stroke-width="1.2"/>
-      <line x1="148" y1="28" x2="120" y2="42" stroke="#6fd6b6" stroke-width="1.2"/>
-      <circle cx="120" cy="42" r="3.5" fill="#6fd6b6"/>
-      <text x="156" y="72" fill="#ebb062" font-size="8" font-family="monospace">ORIGIN t → 0</text>
-    </svg>`,
-  },
   horizon_seam_stitcher: {
     goalWord: 'STITCH',
     howToPlay: 'Translate, rotate, and flip opposing sky tiles until identical stars lock across the seam.',

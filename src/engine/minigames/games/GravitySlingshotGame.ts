@@ -3,7 +3,7 @@ import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { getAspectFieldBox } from '../core/vernierWidgets';
-import { drawCaptureLens, drawHazard, drawPullCue } from './stellar/slingshotOptics';
+import { drawCaptureLens, drawHazard, drawMassLabel, drawPullCue } from './stellar/slingshotOptics';
 import { drawEquipotentialContours } from '../render/OpticalBezelWidgets';
 import { drawGlowPolylineXY, drawGlowStroke } from '../render/OpticalDrawUtils';
 import { drawOpticalStar } from '../render/StarPSFAtlas';
@@ -723,9 +723,7 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
     const toPxY = (ty: number) => box.top + ty * box.scale;
 
     this.drawBackdropAndAmbient(c2d, w, h, {
-      blurPx: 3.5,
-      alpha: 0.48,
-      brightness: 0.78,
+      blurPx: 3.5, alpha: 0.48, brightness: 0.78,
       scale: 1.03,
       tintAlpha: 0.48,
       starOpacity: 0.74,
@@ -735,6 +733,10 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
     if (aiming) this.refreshPreviewCache();
     const ready = aiming && this.previewEnd === 'captured';
     const warning = aiming && this.previewEnd === 'crashed';
+    const wells = this.stageSpec.wells;
+    const detail = this.opticalDetail;
+    if (detail) wells.forEach((well, i) => detail(c2d, this.elapsedSec,
+      toPxX(well.tx), toPxY(well.ty), well.radius * box.scale, well.gm, i));
     // The amber silhouette traces the same radius used for collision.
     for (let i = 0; i < this.stageSpec.hazards.length; i++) {
       const d = this.stageSpec.hazards[i];
@@ -757,7 +759,6 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
     }
 
     // Individual Hill-sphere equipotential contours + binary L1 Lagrange saddle cross
-    const wells = this.stageSpec.wells;
     if (wells.length >= 2) {
       const w0 = wells[0];
       const w1 = wells[1];
@@ -795,7 +796,6 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
       const wx = toPxX(well.tx);
       const wy = toPxY(well.ty);
       const rPx = well.radius * box.scale;
-
       drawOpticalStar(c2d, wx, wy, rPx * 1.62, {
         spectralClass: well.spectral,
         spikes: 6,
@@ -806,12 +806,8 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
 
       drawStellarDisc(c2d, wx, wy, rPx, well.spectral);
       drawEquipotentialContours(c2d, wx, wy, rPx, this.palette.accentRgb, 4, this.elapsedSec);
-      c2d.save();
-      c2d.font = `600 ${this.compact ? 9 : 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-      c2d.fillStyle = `rgba(${this.palette.secondaryRgb}, 0.8)`;
-      c2d.textAlign = 'center';
-      c2d.fillText(`${well.massSolar.toFixed(1)} M☉`, wx, wy - rPx * 1.45 - 8);
-      c2d.restore();
+      drawMassLabel(c2d, wx, wy - rPx * 1.45 - 8, well.massSolar,
+        this.compact, this.palette.secondaryRgb, Boolean(detail));
 
       // Subtle infalling orbital dust specks around each well
       for (let d = 0; d < 4; d++) {

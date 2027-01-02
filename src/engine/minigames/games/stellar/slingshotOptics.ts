@@ -8,7 +8,7 @@ const TAU = Math.PI * 2;
 export function drawHazard(
   c: CanvasRenderingContext2D, x: number, y: number, r: number, angle: number, danger: boolean
 ) {
-  drawDustPatch(c, x, y, r * 1.44, r * 1.44, angle, false);
+  drawDustPatch(c, x, y, r * 1.44, r * 1.44, angle);
   c.save();
   c.strokeStyle = danger ? '#ff9572' : '#f5bc95';
   c.lineWidth = danger ? 2 : 1;
@@ -78,5 +78,24 @@ export function drawCaptureLens(
     c.lineTo(x + Math.cos(a) * radius, y + Math.sin(a) * radius);
   }
   c.stroke();
+  c.restore();
+}
+
+export function drawMassLabel(
+  c: CanvasRenderingContext2D, x: number, y: number, mass: number,
+  compact: boolean, ink: string, overLight: boolean,
+) {
+  c.save();
+  c.font = `600 ${compact ? 9 : 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+  c.fillStyle = `rgba(${ink}, 0.8)`;
+  c.textAlign = 'center';
+  const label = `${mass.toFixed(1)} M☉`;
+  if (overLight) {
+    c.strokeStyle = '#070e1b';
+    c.lineWidth = 3;
+    c.lineJoin = 'round';
+    c.strokeText(label, x, y);
+  }
+  c.fillText(label, x, y);
   c.restore();
 }

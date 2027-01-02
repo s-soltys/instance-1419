@@ -1,9 +1,37 @@
+import type { OpticalDetail } from '../../types';
 import type { CosmicPalette } from '../../render/OpticalDrawUtils';
 import { drawOpticalStar, drawSoftDustPuff } from '../../render/StarPSFAtlas';
 import type { comparatorField, EpochPt } from './epochGeometry';
 
 type Field = ReturnType<typeof comparatorField>;
 type Brush = CanvasRenderingContext2D;
+
+/** Leave the measurement glyphs and epoch labels clear even on a stacked exposure. */
+export function drawEpochDetail(
+  c: Brush, draw: OpticalDetail, f: Field, primary: EpochPt[], secondary: EpochPt[],
+  active: number, elapsed: number, cycle: number,
+) {
+  const r = (f.compact ? 10 : 16) + 3;
+  const centre = [f.cx, f.cy, active];
+  c.save();
+  for (const track of [primary, secondary]) {
+    for (let i = 0; i < Math.min(track.length, 3); i++) {
+      const x = f.left + track[i].tx * f.scale;
+      const y = f.top + track[i].ty * f.scale;
+      // Intersect separately so overlapping cutouts stay empty.
+      c.beginPath();
+      c.rect(f.cx - f.radius, f.cy - f.radius, 2 * f.radius, 2 * f.radius);
+      c.rect(x - r, y - r, r * 2, r * 2 + 15);
+      c.clip('evenodd');
+    }
+  }
+  for (let i = 0; i < 3; i++) {
+    if (active >= 0 && active !== i) continue;
+    const p = primary[i];
+    draw(c, elapsed, f.left + p.tx * f.scale, f.top + p.ty * f.scale, f.radius, i, active < 0 ? 1 : cycle, centre);
+  }
+  c.restore();
+}
 
 function vector(c: Brush, dx: number, dy: number, length: number, startGap: number, endGap: number) {
   const end = length - endGap;

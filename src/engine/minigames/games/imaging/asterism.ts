@@ -1,4 +1,6 @@
-import { drawSoftDustPuff } from '../../render/StarPSFAtlas';
+import { lerp } from '../../tactilePhysics';
+import { drawGlowPolylineXY } from '../../render/OpticalDrawUtils';
+import { drawOpticalStar, drawSoftDustPuff } from '../../render/StarPSFAtlas';
 
 type Brush = CanvasRenderingContext2D;
 
@@ -65,4 +67,23 @@ export function ordinal(c: Brush, x: number, y: number, radius: number, n: numbe
  * nebula and a black deep field without covering the photograph. */
 export function shadeNode(c: Brush, x: number, y: number, r: number) {
   drawSoftDustPuff(c, x, y, r * 3.8, '#030b18', 0.82);
+}
+
+export function paintTrace(
+  c2d: Brush, chainXY: Float32Array, connectedCount: number, lineCol: string, elapsedSec: number,
+): void {
+  drawGlowPolylineXY(c2d, chainXY, connectedCount, lineCol, 2.0, {
+    outerWidthMul: 3.0,
+    outerAlpha: 0.24,
+    coreAlpha: 0.92,
+  });
+  // Travel only across links already exposed by playback or the player.
+  const phase = (elapsedSec * 1.35) % (connectedCount - 1);
+  const i = Math.floor(phase) * 2;
+  const t = phase % 1;
+  drawOpticalStar(c2d, lerp(chainXY[i], chainXY[i + 2], t),
+    lerp(chainXY[i + 1], chainXY[i + 3], t), 5.2, {
+      spectralClass: 'A', spikes: 4, alpha: 0.72 * Math.sin(Math.PI * t),
+      timeSec: elapsedSec,
+    });
 }

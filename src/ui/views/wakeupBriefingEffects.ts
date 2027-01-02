@@ -377,8 +377,8 @@ export function computeLuminousApertureOptics(
   const k = clamp01(p);
   const minDim = Math.min(w, h);
   const maxCoverR = Math.hypot(w, h) * 0.62;
-  const baseBlur = 9.5;
-  const baseDim = 0.2;
+  const baseBlur = 2.1;
+  const baseDim = 0.075;
   const feather = 56;
   const innerBright = 1.22;
   const glow = 0.1;
@@ -401,7 +401,7 @@ export function computeLuminousApertureOptics(
   const openEase = smootherstep(0.04, 0.94, k);
   const fadeOut = 1 - smootherstep(0.68, 1.0, k);
   return {
-    sweepR: minDim * 0.24 + (maxCoverR - minDim * 0.24) * Math.pow(openEase, 1.18),
+    sweepR: minDim * previewFrac + (maxCoverR - minDim * previewFrac) * Math.pow(openEase, 1.18),
     outerBlurPx: baseBlur * (0.35 + 0.65 * fadeOut),
     outerDim: baseDim * fadeOut,
     featherPx: feather + 42 * openEase,
@@ -422,17 +422,17 @@ export function drawFeatheredLuminousAperture(
   progress: number,
   elapsedSec: number,
   sweepR: number,
+  cx = w * 0.5, rimOnly = false,
 ): void {
   const p = clamp01(progress);
   const fade = 1 - smootherstep(0.76, 1.0, p);
   if (fade <= 0.01) return;
 
-  const cx = w * 0.5;
   const cy = h * 0.5;
   const labelY = cy + Math.min(h * 0.43, sweepR + 30);
 
   ctx.save();
-  ctx.globalAlpha = fade;
+  ctx.globalAlpha *= fade;
 
   const rimGlow = ctx.createRadialGradient(cx, cy, Math.max(2, sweepR - 14), cx, cy, sweepR + 18);
   rimGlow.addColorStop(0, 'rgba(164, 228, 255, 0)');
@@ -472,6 +472,7 @@ export function drawFeatheredLuminousAperture(
   ctx.stroke();
   ctx.setLineDash([]);
 
+  if (rimOnly) { ctx.restore(); return; }
   const arm = sweepR * 0.2;
   const gap = 10;
   ctx.strokeStyle = 'rgba(220, 242, 255, 0.36)';

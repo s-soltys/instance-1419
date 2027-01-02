@@ -31,6 +31,14 @@
     "cleanGain": 4
   },
   "minigames": {
+    "exposureStacker": {
+      "warningSec": { "warm": 1.52, "balanced": 1.34, "cold": 1.16 },
+      "trackLengthsPerSecond": [0.46, 0.55, 0.64],
+      "intervalSec": [2.85, 2.36, 2.04],
+      "minGatherRate": 0.045,
+      "maxGatherRate": 0.22,
+      "spoilRate": 0.19
+    },
     "vibeThresholds": {
       "warmMinH": 65,
       "coldMaxH": 44

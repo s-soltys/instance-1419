@@ -325,30 +325,6 @@
       "variantLabels": ["Local Group Rung", "Virgo / M51 Core", "Dust-Veiled Starburst", "Overtone Decoy Rung"]
     },
     {
-      "id": "supernova_echoes",
-      "instrumentCode": "ECH-16",
-      "title": "Supernova Light-Echoes",
-      "subtitle": "Light-Echo Triangulation & Blast Rewind",
-      "physicalPrinciple": "Light from one flash can bounce off clouds of dust and reach us years later.",
-      "physicsArticle": "When a supernova flash strikes surrounding interstellar dust sheets, scattered photons arrive late along expanding paraboloidal wavefronts governed by light-travel geometry. Rewinding tangent echo rings pinpoints the original detonation center in three dimensions.",
-      "probePurpose": "Probe 1419 traces Tycho remnant light-echoes to prove that curved blast reflections cannot produce static, ruled facets across deep sky.",
-      "warmthNote": "When warm, the ring settles more easily. When cold, smaller errors in the fit show.",
-      "guide": {
-        "goalSummary": "Find the flash that produced the arcs. When the time ring appears, wind the echoes back to their source.",
-        "controlsDesktop": "Drag the crosshair or move it with the arrows. Press Space to send a test ring. Turn the time ring with a drag or the wheel.",
-        "controlsTouch": "Drag the crosshair and tap Test Ping. Turn the time ring to bring the arcs together."
-      },
-      "passes": [
-        {"label": "Origin", "tip": "Send a test ring. Shift the crosshair until the ring follows the curve of each bright arc."},
-        {"label": "Reflections", "tip": "Check several arcs with the same ring. A stray reflection can lead you off center."},
-        {"label": "Rewind", "tip": "Find the common center first. When the time ring appears, wind the echoes back to a point."}
-      ],
-      "supportedScales": ["nebula"],
-      "supportsAnomalyBleed": true,
-      "platePool": ["cas_a", "crab", "tarantula"],
-      "variantLabels": ["Cas A Echo Sheets", "Crab 1054 Remnant", "SN 1987A Tarantula", "Asymmetric Dust Echo"]
-    },
-    {
       "id": "horizon_seam_stitcher",
       "instrumentCode": "SEM-17",
       "title": "Horizon Seam Stitcher",

@@ -25,7 +25,7 @@ export interface Stage3DCallbacks {
 }
 
 /**
- * Interactive Three.js WebGL2 Concept Stage powering Choices B & C across all 21 minigames.
+ * Interactive Three.js WebGL2 Concept Stage powering Choices B & C in the Visual Vault.
  * Features a real WebGL2 offscreen post-processing pass (8 optical & psychedelic GPU lenses),
  * smooth pointer orbit + zoom, Shift+Drag direct dial tuning, camera presets, auto-orbit,
  * Warmth H% lighting, and leak-free GPU disposal.

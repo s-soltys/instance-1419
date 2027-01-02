@@ -3,7 +3,6 @@ import { paintWash } from './stellar/opticalWashes';
 import { drawSignalStrip } from './stellar/photometry';
 import { drawMachinedBezelHandle } from '../render/OpticalBezelWidgets';
 import { drawStellarDisc } from './stellar/stellarDisc';
-import { drawCepheidVariantFx } from './horizon/horizonVisualFx';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
@@ -942,7 +941,6 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
     const targ = this.refs[this.targetRefIdx];
     const tWave = evalCepheidWave(this.elapsedSec * targ.freqHz, false);
     const tPulse = 0.72 + 0.34 * tWave;
-    drawCepheidVariantFx(c2d, this.visualMode, cx, cy, lensR, this.refs, this.selectedRefIdx, tempoMatched, this.elapsedSec, this.palette);
 
     if (tempoMatched) {
       const openEase = 1 - Math.pow(1 - clamp(this.phaseBOpenT, 0, 1), 3);
@@ -978,13 +976,13 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
       c2d.arc(cx, cy, drawLensR, 0, Math.PI * 2);
       c2d.fill();
       c2d.restore();
-
       // LEFT HALF: Reference Standard Candle (intrinsic luminosity)
       c2d.save();
       c2d.beginPath();
       c2d.arc(cx, cy, Math.max(4, drawLensR - 1), Math.PI * 0.5, Math.PI * 1.5);
       c2d.closePath();
       c2d.clip?.();
+      this.opticalDetail?.(c2d, this.elapsedSec, cx, cy, refDiscR, tWave, this.elapsedSec * targ.freqHz);
       drawStellarDisc(c2d, cx, cy, refDiscR, tWave > 0.55 ? 'F' : 'G', 0.96 * openEase);
       drawOpticalStar(c2d, cx, cy, refDiscR * 0.42, {
         spectralClass: 'F',
@@ -1009,7 +1007,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
       let rightClass: SpectralClass = tWave > 0.55 ? 'F' : 'G';
       if (deltaEbv > 0.08) rightClass = deltaEbv > 0.24 ? 'M' : 'K';
       else if (deltaEbv < -0.08) rightClass = deltaEbv < -0.24 ? 'O' : 'B';
-
+      this.opticalDetail?.(c2d, this.elapsedSec, cx, cy, targDiscR, tWave, this.elapsedSec * targ.freqHz);
       drawStellarDisc(c2d, cx, cy, targDiscR, rightClass, 0.96 * openEase);
       drawOpticalStar(c2d, cx, cy, targDiscR * 0.42, {
         spectralClass: rightClass,
@@ -1113,7 +1111,6 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
         c2d.fillText(read, cx, needleY + 26);
       }
       c2d.restore();
-
       // Welded Cepheid Light-Curve Photometry Plot with left Y-axis Distance rail & right Y-axis IR rail
       this.drawPhotometricLightCurvePlot(c2d, lay, targ.freqHz, deltaEbv, openEase);
     } else {
@@ -1133,6 +1130,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
         alpha: 0.84 + tWave * 0.16,
         vibeMode: this.palette.mode,
       });
+      this.opticalDetail?.(c2d, this.elapsedSec, cx, scopeY, scopeR * tPulse * 0.48, tWave, this.elapsedSec * targ.freqHz, [scopeR]);
       drawStellarDisc(c2d, cx, scopeY, scopeR * tPulse * 0.48, tWave > 0.55 ? 'F' : 'G');
       const labelY = compact ? h * 0.67 : cy + scopeR + 21;
       c2d.save();

@@ -91,7 +91,7 @@ function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 }
 
-describe('Minigame solvability matrix (all 21 cosmic games x 4 curated iterations x Easy->Medium->Hard x H% regimes)', () => {
+describe('Minigame solvability matrix (all 20 cosmic games x 4 curated iterations x Easy->Medium->Hard x H% regimes)', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
     installJsdomCanvasAndObservers();
@@ -217,7 +217,7 @@ describe('Minigame solvability matrix (all 21 cosmic games x 4 curated iteration
       .filter((f) => f.endsWith('Game.ts'))
       .sort();
 
-    expect(gameFiles.length).toBe(21);
+    expect(gameFiles.length).toBe(20);
 
     const violations: string[] = [];
     for (const file of gameFiles) {

@@ -1,4 +1,3 @@
-import { drawDeepAndHorizon2DPlate } from './minigame2dDeepHorizon';
 import { drawWaveAndGravity2DPlate } from './minigame2dWaveGravity';
 import { drawPlateFormulaAndLoupe, drawPlateStarfieldBackdrop } from './minigame2dLoupeOverlay';
 import { drawGameplayLabOverlay, type GameplayLabSnapshot } from './MinigameGameplayLab';
@@ -21,20 +20,8 @@ const PLATE_THEMES: ReadonlyArray<{ id: Plate2DThemeId; label: string; bg0: stri
 
 const LABELS_BY_ID: Record<string, Concept2DLabels> = {
   wave_shaper: { tuneLabel: 'Mode Frequency', tuneBLabel: 'Phase Symmetry' },
-  spectral_prism: { tuneLabel: 'Element Mix', tuneBLabel: 'Redshift z' },
   michelson_fringe: { tuneLabel: 'Mirror Arm A', tuneBLabel: 'Mirror Arm B' },
   polarization_filter: { tuneLabel: 'Analyzer Angle', tuneBLabel: 'Retardation' },
-  lens_focus: { tuneLabel: 'Caustic Rotation', tuneBLabel: 'Focal Depth' },
-  gravity_slingshot: { tuneLabel: 'Launch Azimuth', tuneBLabel: 'Periapsis Thrust' },
-  exoplanet_transit: { tuneLabel: 'Orbital Period', tuneBLabel: 'Planet Radius' },
-  binary_mass_scale: { tuneLabel: 'Fulcrum Radius', tuneBLabel: 'Companion Mass' },
-  einstein_cross: { tuneLabel: 'Delay Offset', tuneBLabel: 'Cadence Lock' },
-  pulsar_echo: { tuneLabel: 'Sweep Phase', tuneBLabel: 'Glitch Rate' },
-  constellation_recall: { tuneLabel: 'Rete Rotation', tuneBLabel: 'Declination' },
-  blink_spotter: { tuneLabel: 'Epoch Cadence', tuneBLabel: 'Curvature Fit' },
-  radio_triangulation: { tuneLabel: 'Array Bearing', tuneBLabel: 'Baseline Null' },
-  coronagraph_mask: { tuneLabel: 'Occulter Mask', tuneBLabel: 'Apodizer Contrast' },
-  exposure_stacker: { tuneLabel: 'Integration', tuneBLabel: 'Sigma Clip' },
 };
 
 export function getConcept2DLabels(id: string): Concept2DLabels {
@@ -42,7 +29,7 @@ export function getConcept2DLabels(id: string): Concept2DLabels {
 }
 
 /**
- * Interactive 2D Scientific & Editorial Visualization Lab (Choice D) for all 21 astronomy minigames.
+ * Interactive 2D Scientific & Editorial Visualization Lab (Choice D) for vaulted plates.
  * Pairs museum-grade bespoke scientific plates with a live 2.1x Zeiss glass magnifying loupe,
  * deep-field archival star dust, and real astrophysics law readouts.
  */
@@ -211,9 +198,7 @@ export class Minigame2DConceptCanvas {
       lock, warm, accent, accentSoft, second, pointerX: this.pointerX, pointerY: this.pointerY,
     };
     c.save();
-    if (!drawWaveAndGravity2DPlate(this.minigameId, drawCtx)) {
-      drawDeepAndHorizon2DPlate(this.minigameId, drawCtx);
-    }
+    drawWaveAndGravity2DPlate(this.minigameId, drawCtx);
     c.restore();
 
     drawPlateFormulaAndLoupe(

@@ -239,3 +239,44 @@ Each agent session reads the latest entries here before starting work and append
 * **Applied Director visual feedback (Batches 1–4):** Title Screen 3D drifting dual-arch black hole (`TitleHorizonRig.ts`, `0.75×`, `21°` right offset) + centered ornate golden serif emblem (`TitleEmblemSvg.ts`); Overseer Briefing Phase 1 tight braided harmonics + `"MIND TRANSFER · SIGNAL LOCKED"` and Phase 2 smooth 1,417-dot matrix cascade + `"41,802 YEARS ELAPSED · 1,417 PRIOR COPIES"` (`WakeupBriefingCanvas.ts`, `wakeupBriefingEffects.ts`, `ui_copy.json`, independent `prose-critic` `PASS`); playable opt-in `'3d_hybrid'` stages for `WaveShaperGame` (`waveRibbon3DStage.ts`) and `ExoplanetTransitGame` (`exoplanet3DStage.ts`, both still defaulting to `'classic'` in production); and app-connected rotating Quantum Ribbon proposals (`SiblingCommsProposalRenderer.ts`).
 * **Unified `?dev=1` mode & studio pruning (8 → 1):** Removed all 6 standalone studios (`?review=1`/`?effects=1`, `?visualstudio=1`, `?minigamestudio=1`, `?dreamstudio=1`, `?endgamestudio=1`, and Cast Studio `?studio=1`/`?cast=1`), wired lazy `LiveGameTuner` loading inside `?dev=1` (`Shift+T` / `SCENE TUNER` button / `?dev=1&area=...`, legacy `?tune=1` alias), upgraded multi-scene Feedback gathering with 1-click `Copy All`, pruned rejected visual options/renderers (`LiveSceneMotion.ts`, dead Sibling overlay cases, rejected `first_signal`/`acoustic_monolith` cosmic subjects), and added Check 6 in `scripts/check-hygiene.mjs` + `docs/HARNESS.md` §1.7 + `AGENTS.md` + `scripts/hooks/session-start.mjs` + `tests/unit/harness4Contracts.test.ts`.
 * **Verified:** `npm run verify:fast` (57/57 Vitest files, `[check-hygiene] PASS`), `npm run build`, `npm run build:release` (`[check-release-bundle] PASS`), and headless Chromium smoke checks (`ERRORS []`).
+
+## Session 60 — 2027-01-01 — Director review of instruments, briefing and sky
+
+* Applied the 26 review decisions. Removed ECH-16 and the Tycho target. BIN-14 moves from Shift 3 to the optional slot in Shift 4, preserving all required scans and one or more optional scans per shift.
+* Promoted brass ocular frames on POL-12 and LNS-04 and photographic grids on CON-02 and BLK-06. Refined the constellation trace, Carina scan, exposure timing and iris, seam glass, stellar optics and disperser. Parked six selected concepts and removed rejected renderers.
+* Brightened the survey sphere and aperture exterior and connected the 2D boundary to the opening iris. The 20 instruments now share playable Meniscus Glass and Silver Gelatin previews. Sky studies cover two glass surfaces and two evolving anomaly treatments. Dream Worlds are unchanged.
+* Fast gates passed, including 404 tests, hygiene and 500 economy simulations. Release isolation passed. Targeted Playwright prologue and sky flows passed after fixing a race with the continue button. Checked all ten changed instruments at 844×390 and compared live finishes on WAV, POL and CON. The full browser matrix remains for CI.
+* Next review the finishes in Director Studio and complete independent prose review of the deleted Tycho copy and revised Shift 4 mandate. Claude Code was signed out during this pass. Prose lint passed with four existing warnings.
+
+## Session 61 — 2027-01-01 — Liquid Glass, Travelling Caustic and instrument studies
+
+* Promoted Liquid Glass and Travelling Caustic into the sky shaders. The rim refracts the sky, catalog stars and astronomical plates at the same screen radius. The shell is visible only inside the lens, growing from Shift 2. Removed Ground Glass Edge and Split Etching.
+* Added Eclipse Current, Aurora Curtains, Tidal Contours and Needle Constellations for review in Sky Optics. Shift 1 remains clear.
+* Added one interactive study to each of 20 instruments. Open `?dev=1&area=minigames&study=1` for the tour or choose Play on one instrument. Studies pause the original game and use their own input and lock state. Select 0 to resume.
+* Verified 424 tests including lock paths for all 20 studies, fast gates, hygiene and release isolation. Chromium exercised all 20 instrument previews, switching back to production, the Shift 1 sky and five Shift 6 looks. Checked 844×390 input, reset and layout on representative scenes.
+* Next review the experiments in Director Studio before selecting any new production mechanics.
+
+## Session 62 — 2027-01-01 — Live instrument refinements
+* Confirmed Liquid Glass as the canonical production sky, with Travelling Caustic inside it in Shifts 2–6.
+* Removed the standalone instrument studies and both rejected surface finishes. Each of the 20 approved instruments now offers a Studio-only drawing pass driven by its own live measurements. Compare 0 and A with `?dev=1&area=minigames&detail=1`.
+* Chromium switched from A to 0 and back on all 20 instruments without remounting their canvases. Fast verification passed with 427 tests, including live geometry and retired snapshot checks. Hygiene and release isolation passed.
+* The new details await Director review. Approved production frames and game rules are unchanged.
+
+## Session 63 — 2027-01-02 — Three live directions per instrument
+* Completed all 60 proposals on the 20 approved playable instruments. Open `?dev=1&area=minigames&detail=field` or change the last value to `exposure` or `analysis`. All three share the current game state with 0. No new game rules or production look changes.
+* Reviewed 1280×720 canvas comparisons for all 20. Adjusted detector brightness, Cepheid visibility, binary exposure, lens trails and prism separation. Chromium switched all four choices on every instrument in Director Studio without replacing its canvas. Fast gates passed with 472 tests and release isolation passed.
+* Overnight follow-up includes compact layout, playability and performance. Local comparison sheets live under `artifacts/visual-check/variants/` in 0/A/B/C order. Reproduce locally with `node /tmp/plates87.cjs 844` or `node /tmp/plates87.cjs 1280`. These isolated canvases omit the host HUD and Three backdrop. Run `node /tmp/studio87.cjs` after building for live switching checks. Continue to commit every improvement separately.
+
+## Session 64 — 2027-01-02 — Compact landscape review
+* Reviewed the 20 compact canvas comparison sheets and checked the four affected instruments in the full 844×390 touch viewport. Contained atlas trails, separated blink registration rulers from epoch marks, scaled parallax optics and spaced the seam gratings.
+* Extended live rendering tests to both 844×390 and 1280×720 for all 60 proposals. Fast verification passed with 532 tests, hygiene and release isolation passed. Next checkpoint covers interaction and performance.
+
+## Session 65 — 2027-01-02 — Input and performance checkpoint
+* Exercised keyboard and pointer dispatch across all 60 proposals at 1280×720 and 844×390 using mounted games in Chromium. Expanded tests to render and solve every stage while proposals are enabled. All 532 tests, fast gates, hygiene and release isolation passed.
+* Fixed Hold to compare getting stuck when the toolbar replaced its pressed button. Chromium checked drag-off release, cancellation and window blur. The temporary reproduction is `/tmp/compareregress87.cjs`.
+* Cached the analyzer veil, waveform gradient and warped lens grid. Median isolated first-stage canvas timings at 1280×720 fell from 17.7 to 1.1 ms, 10.0 to 4.1 ms and 8.2 to 2.0 ms respectively. These are warm software-canvas measurements from `node /tmp/bench87.cjs 1280`, excluding host UI and GPU scene work. They do not measure full frame rate. No game rules or approved sky changes.
+
+## Session 66 — 2027-01-02 — Prominence and control clarity
+* Strengthened the orbital time strip and shadowgram, inward gravity vectors, epoch-driven shutter and passband-specific drift scan. Placed slingshot observations behind hazards and added contrast to the mass readout during previews.
+* Checked first and second stages on 1280×720 and 844×390 canvas sheets, then reviewed all five revised looks in compact Chromium with the host HUD. All 532 tests, hygiene, fast gates and release isolation passed. The approved controls, sky and rules remain unchanged.
+* The remaining checkpoints are for verification and handoff. No additional review jobs are needed.

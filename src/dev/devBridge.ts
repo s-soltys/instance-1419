@@ -78,8 +78,8 @@ const MINIGAME_META = new Map(
 const SWEET_SPOT_OPTIONALS = [
   'carina_rift_nebula',
   'fomalhaut_glare_well',
+  'asterism_drift_01',
   'compact_binary_scale',
-  'tycho_echo_shell',
   'einstein_cross_quasar',
 ];
 

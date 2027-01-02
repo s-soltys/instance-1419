@@ -4,14 +4,10 @@ import { anomalies, introSequence, pacing, shifts } from '../content';
 import * as THREE from 'three';
 import starCatalogUrl from '../../assets/astro/star_catalog_10ly.bin?url';
 import {
-  ANOMALY_FRAGMENT,
-  ANOMALY_VERTEX,
-  SKY_BAKE_FRAGMENT,
-  SKY_BAKE_VERTEX,
-  SKY_FRAGMENT,
-  SKY_VERTEX,
-  STAR_FRAGMENT,
-  STAR_VERTEX,
+  ANOMALY_FRAGMENT, ANOMALY_VERTEX,
+  SKY_BAKE_FRAGMENT, SKY_BAKE_VERTEX,
+  SKY_FRAGMENT, SKY_VERTEX,
+  STAR_FRAGMENT, STAR_VERTEX,
 } from './shaders/opticsShaders';
 import type { ScaleClass, AnomalyRole, AnomalySpec } from '../content/schema/anomaly';
 import { TitleHorizonRig, type TitleHorizonOptions } from './TitleHorizonRig';
@@ -959,6 +955,15 @@ export class OpticsScene {
     } else {
       this.pendingTitleHorizon = null; this.titleHorizon?.setActive(false, this.yawDeg, this.pitchDeg);
     }
+  }
+  setSkyFragment(source: string = SKY_FRAGMENT, strength = 1): void {
+    const mat = this.skyMat;
+    if (!mat) return;
+    if (source !== mat.fragmentShader) {
+      mat.fragmentShader = source;
+      mat.needsUpdate = true;
+    }
+    if (source !== SKY_FRAGMENT) (mat.uniforms.uPreviewStrength ??= { value: 1 }).value = strength;
   }
   setTitleHorizonActive(active: boolean, opts?: Partial<TitleHorizonOptions>): void {
     this.pendingTitleHorizon = active ? opts ?? {} : null;

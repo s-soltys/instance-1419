@@ -19,7 +19,6 @@ import {
   type SizeStopRect,
   type TransitScenarioConfig,
 } from './stellar/transitData';
-import { Exoplanet3DStage } from './stellar/exoplanet3DStage';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawGlowPolylineXY, drawInclinedAstrometryRing } from '../render/OpticalDrawUtils';
@@ -28,7 +27,7 @@ import {
   drawOpticalStar,
 } from '../render/StarPSFAtlas';
 import { clamp, lerp } from '../tactilePhysics';
-import type { InstrumentFieldGuide, MinigameVisualMode } from '../types';
+import type { InstrumentFieldGuide } from '../types';
 import { smoothstep } from '../../../shared/math';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 
@@ -74,27 +73,11 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
   private accSum = 0;
   private accCount = 0;
   private lastDipSparkAt = -10;
-  private stage3d: Exoplanet3DStage | null = null;
 
   // Pre-allocated render buffers (ZERO per-frame allocations)
   private readonly targetCurveXY = new Float32Array((CURVE_SAMPLES + 1) * 2);
   private readonly userCurveXY = new Float32Array((CURVE_SAMPLES + 1) * 2);
   private readonly sizeStops: SizeStopRect[] = [];
-
-  override setVisualMode(mode: MinigameVisualMode): void {
-    super.setVisualMode(mode);
-    if (mode === '3d_hybrid' && this.ctx?.container) {
-      if (!this.stage3d) this.stage3d = new Exoplanet3DStage(this.ctx.container);
-    } else if (this.stage3d) {
-      this.stage3d.dispose();
-      this.stage3d = null;
-    }
-  }
-
-  protected override onDestroy(): void {
-    this.stage3d?.dispose();
-    this.stage3d = null;
-  }
 
   protected override onMount(): void {
     this.scenario = SCENARIOS[this.iterationIndex % SCENARIOS.length];
@@ -102,9 +85,6 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     this.accSum = 0;
     this.accCount = 0;
     this.hasInteracted = false;
-    if (this.visualMode === '3d_hybrid' && this.ctx?.container && !this.stage3d) {
-      this.stage3d = new Exoplanet3DStage(this.ctx.container);
-    }
   }
 
   protected onSetupStage(stage: 1 | 2 | 3, rng: () => number): void {
@@ -514,8 +494,6 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     const g = this.getLayoutGeometry(w, h);
     const match = this.cachedMatch;
     const lockedNow = match >= this.getMatchThreshold() && (this.stage < 3 || this.userSizeIdx === this.targetSizeIdx);
-    const useHybrid3d = this.visualMode === '3d_hybrid' && Boolean(this.stage3d?.isReady());
-
     const uLive = (this.elapsedSec * 0.14) % 1;
     const liveFlux = this.evalFlux(uLive, this.userSpeedA, this.userSpeedB, this.userPhase, this.userSizeIdx, false);
     const liveDip01 = clamp((1.0 - liveFlux) / 0.018, 0, 1);
@@ -537,44 +515,33 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     const pBFront = Math.cos(angB) > 0;
     const bLocked = this.stage < 2 || this.isParamMatched('speedB');
     const planetRB = g.compact ? 4.8 : 6.0;
-
-    if (useHybrid3d && this.stage3d) {
-      c2d.clearRect(0, 0, w, h);
-      this.stage3d.render({
-        width: w, height: h, elapsedSec: this.elapsedSec,
-        starCx: g.starCx, starCy: g.starCy, starR: g.starR, starClass: this.scenario.starClass,
-        rxA, ryA: g.ryA, rxB, ryB: g.ryB, angA, angB, planetRA, planetRB,
-        stage: this.stage, aLocked, bLocked, liveDip01, warmth01: this.profile.warmth01,
-        pointerX: this.pointerNormX, pointerY: this.pointerNormY,
-      });
-    } else {
-      this.drawBackdropAndAmbient(c2d, w, h, {
-        blurPx: 3.5, alpha: 0.62, brightness: 0.88, tintAlpha: 0.38,
-        reticleDuck: { cx: g.starCx, cy: g.starCy, r: g.maxRx * 0.72 },
-      });
-      drawInclinedAstrometryRing(c2d, g.starCx, g.starCy, g.maxRx * 1.06, g.ryB * 1.25, 0, this.palette.secondaryRgb, {
-        backAlpha: 0.06, frontAlpha: 0.15, ticks: 6,
-      });
-      this.drawOrbitArcHalf(c2d, g.starCx, g.starCy, rxA, g.ryA, Math.PI, Math.PI * 2, aLocked, this.activeOrbitKey === 'A', true);
-      if (this.stage >= 2) {
-        this.drawOrbitArcHalf(c2d, g.starCx, g.starCy, rxB, g.ryB, Math.PI, Math.PI * 2, bLocked, this.activeOrbitKey === 'B', true);
-      }
-      if (!pAFront) {
-        drawCrescentPlanet(c2d, pAx, pAy, planetRA, Math.atan2(g.starCy - pAy, g.starCx - pAx), aLocked ? this.palette.lockHex : this.scenario.planetColorA, '#0a1220');
-      }
-      if (this.stage >= 2 && !pBFront) {
-        drawCrescentPlanet(c2d, pBx, pBy, planetRB, Math.atan2(g.starCy - pBy, g.starCx - pBx), bLocked ? this.palette.lockHex : this.scenario.planetColorB, '#0a1220');
-      }
-      const starAlpha = clamp(1 - liveDip01 * 0.22, 0.72, 1.0);
-      drawOpticalStar(c2d, g.starCx, g.starCy, g.starR * 1.65, {
-        spectralClass: this.scenario.starClass, spikes: 6,
-        alpha: starAlpha * (this.palette.mode === 'cold' ? 0.56 : 0.72),
-        vibeMode: this.palette.mode, timeSec: this.elapsedSec,
-      });
-      drawStellarDisc(c2d, g.starCx, g.starCy, g.starR, this.scenario.starClass, starAlpha);
+    this.drawBackdropAndAmbient(c2d, w, h, {
+      blurPx: 3.5, alpha: 0.62, brightness: 0.88, tintAlpha: 0.38,
+      reticleDuck: { cx: g.starCx, cy: g.starCy, r: g.maxRx * 0.72 },
+    });
+    this.opticalDetail?.(c2d, this.elapsedSec, g.starCx, g.starCy, g.starR, liveDip01, this.stage,
+      [angA, rxA, g.ryA, planetRA, angB, rxB, g.ryB, planetRB, g.maxRx, freqA, freqB]);
+    drawInclinedAstrometryRing(c2d, g.starCx, g.starCy, g.maxRx * 1.06, g.ryB * 1.25, 0, this.palette.secondaryRgb, {
+      backAlpha: 0.06, frontAlpha: 0.15, ticks: 6,
+    });
+    this.drawOrbitArcHalf(c2d, g.starCx, g.starCy, rxA, g.ryA, Math.PI, Math.PI * 2, aLocked, this.activeOrbitKey === 'A', true);
+    if (this.stage >= 2) {
+      this.drawOrbitArcHalf(c2d, g.starCx, g.starCy, rxB, g.ryB, Math.PI, Math.PI * 2, bLocked, this.activeOrbitKey === 'B', true);
     }
+    if (!pAFront) {
+      drawCrescentPlanet(c2d, pAx, pAy, planetRA, Math.atan2(g.starCy - pAy, g.starCx - pAx), aLocked ? this.palette.lockHex : this.scenario.planetColorA, '#0a1220');
+    }
+    if (this.stage >= 2 && !pBFront) {
+      drawCrescentPlanet(c2d, pBx, pBy, planetRB, Math.atan2(g.starCy - pBy, g.starCx - pBx), bLocked ? this.palette.lockHex : this.scenario.planetColorB, '#0a1220');
+    }
+    const starAlpha = clamp(1 - liveDip01 * 0.22, 0.72, 1.0);
+    drawOpticalStar(c2d, g.starCx, g.starCy, g.starR * 1.65, {
+      spectralClass: this.scenario.starClass, spikes: 6,
+      alpha: starAlpha * (this.palette.mode === 'cold' ? 0.56 : 0.72),
+      vibeMode: this.palette.mode, timeSec: this.elapsedSec,
+    });
+    drawStellarDisc(c2d, g.starCx, g.starCy, g.starR, this.scenario.starClass, starAlpha);
 
-    // Calibrated equatorial radial scale ticks across orbital plane
     const eqLeft = g.starCx - g.maxRx * 1.06;
     const eqRight = g.starCx + g.maxRx * 1.06;
     c2d.save();
@@ -598,17 +565,15 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     c2d.stroke();
     c2d.restore();
 
-    if (!useHybrid3d) {
-      this.drawOrbitArcHalf(c2d, g.starCx, g.starCy, rxA, g.ryA, 0, Math.PI, aLocked, this.activeOrbitKey === 'A', false);
-      if (this.stage >= 2) {
-        this.drawOrbitArcHalf(c2d, g.starCx, g.starCy, rxB, g.ryB, 0, Math.PI, bLocked, this.activeOrbitKey === 'B', false);
-      }
-      if (pAFront) {
-        drawCrescentPlanet(c2d, pAx, pAy, planetRA, Math.atan2(g.starCy - pAy, g.starCx - pAx), aLocked ? this.palette.lockHex : this.scenario.planetColorA, '#05070e');
-      }
-      if (this.stage >= 2 && pBFront) {
-        drawCrescentPlanet(c2d, pBx, pBy, planetRB, Math.atan2(g.starCy - pBy, g.starCx - pBx), bLocked ? this.palette.lockHex : this.scenario.planetColorB, '#05070e');
-      }
+    this.drawOrbitArcHalf(c2d, g.starCx, g.starCy, rxA, g.ryA, 0, Math.PI, aLocked, this.activeOrbitKey === 'A', false);
+    if (this.stage >= 2) {
+      this.drawOrbitArcHalf(c2d, g.starCx, g.starCy, rxB, g.ryB, 0, Math.PI, bLocked, this.activeOrbitKey === 'B', false);
+    }
+    if (pAFront) {
+      drawCrescentPlanet(c2d, pAx, pAy, planetRA, Math.atan2(g.starCy - pAy, g.starCx - pAx), aLocked ? this.palette.lockHex : this.scenario.planetColorA, '#05070e');
+    }
+    if (this.stage >= 2 && pBFront) {
+      drawCrescentPlanet(c2d, pBx, pBy, planetRB, Math.atan2(g.starCy - pBy, g.starCx - pBx), bLocked ? this.palette.lockHex : this.scenario.planetColorB, '#05070e');
     }
 
     // Integrated Zeiss caliper beads + live orbital period tags welded directly onto orbital apses

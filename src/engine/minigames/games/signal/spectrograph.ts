@@ -37,6 +37,7 @@ export const ELEMENTS: readonly ElementSpec[] = [
 ];
 
 interface PrismView {
+  detail?: import('../../types').OpticalDetail;
   palette: CosmicPalette;
   selected: Set<ElementId>;
   target: Set<ElementId>;
@@ -135,6 +136,13 @@ function plate(c: CanvasRenderingContext2D, l: Layout, p: PrismView, top: boolea
   const y = top ? topY : midY, z = top ? p.targetZ : p.userZ;
   const elements = top ? p.target : p.selected;
   bed(c, x, y, w, h, p.absorption);
+  if (p.detail) {
+    const lines: number[] = [];
+    for (const el of ELEMENTS) if (elements.has(el.id)) {
+      for (const rest of el.wavelengthsNm) lines.push(nmX(rest * (1 + z), 0, w));
+    }
+    p.detail(c, p.time, x, y, w, h, z, lines);
+  }
   c.strokeStyle = '#afdcfd55';
   c.lineWidth = 1;
   c.strokeRect(x + .5, y + .5, w - 1, h - 1);

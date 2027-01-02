@@ -269,10 +269,7 @@ function formatFieldLine(
   const rawVal = cfg[fieldKey];
   if (sectionId === 'minigame' && fieldKey === 'minigameView') {
     const entry = findMinigameViewEntry(activeMinigameId ?? 'wave_shaper');
-    if (rawVal === 'hybrid' && entry.hybrid) {
-      return `- **${field.label}:** ${entry.hybrid.badge} · ${entry.hybrid.name} (3D LIVE) (\`${rawVal}\`)`;
-    }
-    const choice = entry.choices.find((c) => c.key === rawVal);
+    const choice = [...entry.choices, ...(entry.vaultConcepts ?? [])].find((c) => c.key === rawVal);
     const label = choice
       ? (choice.key === '0' ? '0 · Original Live Reticle' : `${choice.badge} · ${choice.name} (${choice.dimension})`)
       : String(rawVal);

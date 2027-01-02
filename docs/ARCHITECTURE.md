@@ -61,7 +61,7 @@ flowchart TD
   * `VoiceEngine` reads `voice_profiles.json` (`voiced: false` skips unvoiced Psyche marginalia), prefetches audio before engaging `-6 dB` music ducking, applies `40ms` clip fade-outs on `stop()`, inserts `220ms`/`420ms` inter-line pauses, and exposes `waitForQueueNearEnd()` for audio-synced Overseer interrupts.
 
 ## 2.5 Content Cohesion, Catalog & Minigame Extension Contracts
-1. **`src/content/anomalies.json` (`schema_version: 2`):** Each of the 21 targets extends its optical coordinates with:
+1. **`src/content/anomalies.json` (`schema_version: 2`):** Each of the 20 targets extends its optical coordinates with:
    * `scaleClass` (`'planet' | 'star_system' | 'nebula' | 'galaxy' | 'galaxy_cluster' | 'horizon_anomaly'`), `plateId` (`CosmicPlateId`), `preferredVariantIndex` (`0..3`), `distanceLabel`, `actionVerb`.
    * `anomalyRole` (`'baseline' | 'boundary_bleed' | 'direct_anomaly'`), `spoilerFloorShift` (`1..6`).
    * `realCatalogRef`: `{ catalog, designation, raJ2000Deg, decJ2000Deg, distanceLy, sourceLicense }` (commercial-safe only; zero `CC BY-SA`).

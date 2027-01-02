@@ -68,8 +68,11 @@ export const SECTION_OVERLAY_OPTIONS: Record<
     { id: 'overseer_orrery_rings', label: 'Ephemeris Orrery Rings' },
   ],
   sky_optics: [
-    { id: 'none', label: 'Original Sky Reticle' },
-    { id: 'sky_zeiss', label: 'Zeiss Minimal Ring' },
+    { id: 'none', label: 'Applied · Liquid Glass + Travelling Caustic' },
+    { id: 'sky_eclipse', label: 'A · Eclipse Current (S2–6)' },
+    { id: 'sky_veil', label: 'B · Aurora Curtains (S2–6)' },
+    { id: 'sky_fossil', label: 'C · Tidal Contours (S2–6)' },
+    { id: 'sky_needles', label: 'D · Needle Constellations (S2–6)' },
   ],
   dream_dialogue: [
     { id: 'none', label: 'Original Wiped Portrait' },

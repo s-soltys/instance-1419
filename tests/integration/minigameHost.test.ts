@@ -414,7 +414,7 @@ describe('MinigameHostView lifecycle & crash regressions', () => {
     }
   });
 
-  it('renders Proposal C OpticalIrisStageView across all 21 instruments in entry, dive, and exit modes, and pauses rAF on hide', () => {
+  it('renders Proposal C OpticalIrisStageView across all 20 instruments in entry, dive, and exit modes, and pauses rAF on hide', () => {
     const reg = new MinigameRegistry();
     const hostEl = document.createElement('div');
     const mountEl = document.createElement('div');
@@ -427,7 +427,7 @@ describe('MinigameHostView lifecycle & crash regressions', () => {
     expect(OpticalIrisStageView.computeRadius(844, 390)).toBeLessThanOrEqual(178);
 
     const catalog = reg.listCatalog();
-    expect(catalog.length).toBe(21);
+    expect(catalog.length).toBe(20);
 
     for (const meta of catalog) {
       expect(() =>

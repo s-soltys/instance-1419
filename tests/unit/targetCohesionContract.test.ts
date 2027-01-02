@@ -10,8 +10,8 @@ import { getInstrumentSchematic } from '../../src/ui/kit/InstrumentSchematics';
 const DISALLOWED_LICENSE_RX = /\b(?:CC\s*BY-SA|CC\s*BY-NC|GPL|AGPL)\b/i;
 
 describe('Target Cohesion, Sky Reveal & StoryletScheduler Contracts', () => {
-  it('enforces MINIGAME_CATALOG[a.minigameId].supportedScales includes a.scaleClass for all 21 anomalies', () => {
-    expect(anomaliesData.anomalies.length).toBe(21);
+  it('enforces MINIGAME_CATALOG[a.minigameId].supportedScales includes a.scaleClass for all 20 anomalies', () => {
+    expect(anomaliesData.anomalies.length).toBe(20);
     for (const anomaly of anomaliesData.anomalies) {
       const entry = MINIGAME_CATALOG[anomaly.minigameId];
       expect(entry, `Missing MINIGAME_CATALOG entry for ${anomaly.minigameId}`).toBeDefined();
@@ -134,9 +134,9 @@ describe('Target Cohesion, Sky Reveal & StoryletScheduler Contracts', () => {
     expect(scheduler.pickAvailable(flagWithOptional, 'waking_3d')?.id).toBe('high_prio');
   });
 
-  it('provides an in-world Zeiss SVG schematic, 1-word goal, how-to-play, and controls for all 21 instruments', () => {
+  it('provides an in-world Zeiss SVG schematic, 1-word goal, how-to-play, and controls for all 20 instruments', () => {
     const ids = Object.keys(MINIGAME_CATALOG);
-    expect(ids.length).toBe(21);
+    expect(ids.length).toBe(20);
     for (const id of ids) {
       const sch = getInstrumentSchematic(id);
       expect(sch.goalWord.trim().length).toBeGreaterThan(1);

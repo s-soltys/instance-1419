@@ -450,8 +450,8 @@ export class EinsteinCrossGame extends BaseCosmicMinigame {
     });
 
     this.drawReferenceCadenceLegend(c2d, w, h);
-
     drawLensedArcs(c2d, ring, this.variantProfile.lensTiltRad, collapseFrac);
+    this.opticalDetail?.(c2d, this.elapsedSec, ring.cx, ring.cy, ring.rx, collapseFrac, this.variantProfile.lensTiltRad);
     // Central Elliptical Lensing Galaxy (photographic cutout + rich de Vaucouleurs golden core)
     drawRealGalaxyStamp(c2d, 2, ring.cx, ring.cy, 86 * ring.scale, {
       tilt: this.variantProfile.lensTiltRad,

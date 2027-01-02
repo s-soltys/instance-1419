@@ -1,5 +1,4 @@
 import { bracketStar, paintPass, placeStar, travel } from './imaging/parallax';
-import { drawParallaxVariantFx } from './horizon/horizonVisualFx';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
@@ -537,7 +536,7 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
       if (star.isTarget) count++;
       if (star.found) found++;
     }
-    paintPass(c2d, this.palette, cx, cy - apR - 18, compact,
+    paintPass(c2d, this.palette, cx, cy - apR - (compact ? 7 : 18), compact,
       this.stage === 3 ? 'μ' : this.variantProfile.elliptical2D ? '2D ELLIPSE' : '±1.0 AU', count, found);
 
     // Subtle circular starfield aperture reticle ring
@@ -708,16 +707,16 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
         }
         c2d.restore();
       }
-
-      if (!s.found) {
-        bracketStar(c2d, pos.x, pos.y, this.keyboardStar === s || this.hoveredStar === s,
-          this.compact, this.palette.accentHex);
+      if (!s.found && (this.keyboardStar === s || this.hoveredStar === s)) {
+        bracketStar(c2d, pos.x, pos.y, this.compact, this.palette.accentHex);
       }
+      this.opticalDetail?.(c2d, this.elapsedSec, pos.x, pos.y, s.apparentRadius * Math.min(1, h / 620), bx, by);
       // Multi-spectral PSF Star Sprite (size & color DECOUPLED from distance — zero spoilers!)
       drawOpticalStar(c2d, pos.x, pos.y, s.found ? Math.max(7.8, s.apparentRadius) : s.apparentRadius, {
         spectralClass: s.found ? 'LOCK' : s.spectralClass,
         spikes: s.apparentRadius > 7.4 || s.found ? 6 : 4,
-        alpha: s.found ? 0.98 : 0.88,
+        alpha: 1,
+        rotationRad: Math.PI / 8,
         timeSec: this.elapsedSec,
         scintPhase: s.id * 1.37,
         vibeMode: this.palette.mode,
@@ -725,22 +724,15 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
 
       if (s.rejectFlash > 0.02) {
         c2d.save();
-        c2d.strokeStyle = '#ff6b6b';
         c2d.globalAlpha = s.rejectFlash;
-        c2d.lineWidth = 1.8;
-        c2d.beginPath();
-        c2d.arc(pos.x, pos.y, 15 + (1 - s.rejectFlash) * 10, 0, Math.PI * 2);
-        c2d.stroke();
+        bracketStar(c2d, pos.x, pos.y, this.compact, '#ff8976');
         c2d.restore();
       }
 
       if (s.found) {
         c2d.save();
-        c2d.strokeStyle = this.palette.lockHex;
-        c2d.lineWidth = 1.6;
-        c2d.beginPath();
-        c2d.arc(pos.x, pos.y, 15, 0, Math.PI * 2);
-        c2d.stroke();
+        c2d.fillStyle = this.palette.lockHex;
+        c2d.fillRect(pos.x - 4, pos.y + 12, 8, 1.2);
 
         // Real astrometric parsec / proper-motion telemetry upon lock (especially crisp in Cold H%!)
         if (this.profile.showNumericDeltas || s.layer === 'rogue') {
@@ -759,12 +751,6 @@ export class ParallaxDepthGame extends BaseCosmicMinigame {
     }
 
     // Curved orbital-phase arc integrated along bottom rim of circular starfield aperture
-    const layFx = this.getApertureLayout(w, h);
-    drawParallaxVariantFx(c2d, this.visualMode, layFx.cx, layFx.cy, layFx.apR, bx, this.stars.map((st) => {
-      const p = this.getStarScreenPos(st, w, h);
-      const prev = (st.trailHead - 1 + TRAIL_LEN) % TRAIL_LEN;
-      return { found: st.found, screenX: p.x, screenY: p.y, velX: st.trailInitialized ? p.x - st.trailX[prev] : 0, velY: st.trailInitialized ? p.y - st.trailY[prev] : 0 };
-    }), this.elapsedSec, this.palette);
     this.drawApertureAndOrbitalArc(c2d, w, h);
     this.drawSharedOverlays(c2d, w, h);
   }

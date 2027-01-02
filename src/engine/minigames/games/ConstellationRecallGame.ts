@@ -1,4 +1,4 @@
-import { adjacent, ordinal, paintGraticule, shadeNode } from './imaging/asterism';
+import { adjacent, ordinal, paintGraticule, paintTrace, shadeNode } from './imaging/asterism';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { drawGlowPolylineXY } from '../render/OpticalDrawUtils';
@@ -195,7 +195,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
   private stage3ArchetypeTag = '';
 
   // Reusable polyline buffer for zero-GC filament rendering
-  private readonly chainXY = new Float32Array(28);
+  private readonly chainXY = new Float32Array(40);
   private readonly posCacheX = new Float32Array(20);
   private readonly posCacheY = new Float32Array(20);
 
@@ -697,11 +697,8 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
       parallaxX: this.smoothPx * bgParallax,
       parallaxY: this.smoothPy * bgParallax,
     });
-
     this.computeNodePositions(w, h);
-
     paintGraticule(c2d, w / 2, h * 0.48, Math.min(w, h) * 0.41, this.palette.secondaryHex);
-
     // Count of stars already arrived/connected
     const connectedCount =
       this.mode === 'playback'
@@ -711,7 +708,13 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
         : this.mode === 'stage_clear'
         ? this.sequence.length
         : this.recallIndex;
-
+    if (this.opticalDetail) {
+      for (let i = 0; i < this.nodes.length; i++) {
+        this.chainXY[2 * i] = this.posCacheX[i];
+        this.chainXY[2 * i + 1] = this.posCacheY[i];
+      }
+      this.opticalDetail(c2d, this.elapsedSec, w / 2, h / 2, Math.min(w, h) * .41, this.nodes.length, connectedCount, this.chainXY);
+    }
     // Luminous asterism polygon wash when constellation locks
     if (this.mode === 'stage_clear' && connectedCount >= 3) {
       c2d.save();
@@ -726,7 +729,6 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
       c2d.fill();
       c2d.restore();
     }
-
     // Connected starlight filaments via 2-pass optical glow (ZERO shadowBlur!)
     if (connectedCount >= 2) {
       for (let i = 0; i < connectedCount; i++) {
@@ -735,13 +737,8 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
         this.chainXY[i * 2 + 1] = this.posCacheY[id];
       }
       const lineCol = this.mode === 'playback' ? this.palette.accentHex : this.palette.lockHex;
-      drawGlowPolylineXY(c2d, this.chainXY, connectedCount, lineCol, 2.0, {
-        outerWidthMul: 3.0,
-        outerAlpha: 0.24,
-        coreAlpha: 0.92,
-      });
+      paintTrace(c2d, this.chainXY, connectedCount, lineCol, this.elapsedSec);
     }
-
     // Faint elastic aiming tether from last linked star to hovered candidate
     const aimTargetId =
       this.mode === 'recall' && this.recallIndex > 0
@@ -764,7 +761,6 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
         c2d.restore();
       }
     }
-
     // Active traveling comet segment during playback (flies from playbackStep-1 -> playbackStep)
     if (
       this.mode === 'playback' &&

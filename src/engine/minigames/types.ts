@@ -138,7 +138,6 @@ export interface ShowcaseCouplingUpdate {
   fringePhase?: number;
 }
 
-export type MinigameVisualMode = 'classic' | '3d_hybrid' | 'live_v1' | 'live_v2' | 'live_v3';
 
 export interface ShowcaseInstrumentBridge {
   applyInstrumentPatch(patch: ShowcaseCouplingUpdate): void;
@@ -258,6 +257,12 @@ export interface SolvabilityHarness {
   getDiagnostics(): SolvabilityDiagnostics;
 }
 
+/** Optional drawing pass in local instrument coordinates, with live measurements supplied by the game. */
+export type OpticalDetail = (
+  c: CanvasRenderingContext2D, t: number, x: number, y: number, r: number,
+  a?: number, b?: number, points?: ArrayLike<number>,
+) => void;
+
 export interface IMinigame {
   readonly id: string;
   readonly title: string;
@@ -269,8 +274,9 @@ export interface IMinigame {
   mount(ctx: MinigameContext): void;
   updateState?(nextState: MinigameStateVector): void;
   setBriefingHold?(active: boolean): void;
+  externalFrame?: boolean;
+  opticalDetail?: OpticalDetail;
   setPaused?(paused: boolean): void;
-  setVisualMode?(mode: MinigameVisualMode): void;
   getRenderStats?(): { dpr: number; frameMs: number; resolutionScale: number; qualityChanges: number };
   onHelperAction?(actionId: string): void;
   getFieldGuide?(): InstrumentFieldGuide;

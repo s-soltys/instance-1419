@@ -1,21 +1,13 @@
 const TAU = Math.PI * 2;
 
 export const PHYSICS_LAWS_BY_ID: Record<string, string> = {
+  multiband_loupe: 'SPECTRAL FLUX · F = ∫ Fλ dλ',
   wave_shaper: 'CHLADNI NODAL LAW · cos(nπx)cos(mπy) − cos(mπx)cos(nπy) = 0',
-  spectral_prism: 'DOPPLER REDSHIFT · 1 + z = λ_obs / λ_emit',
   michelson_fringe: 'INTERFEROMETRIC PATH · ΔL = m · λ / 2',
   polarization_filter: 'MALUS EXTINCTION · I(θ) = I₀ · cos²(θ)',
-  lens_focus: 'EINSTEIN RADIUS · θ_E = √(4GM / c² · D_LS / (D_L D_S))',
   gravity_slingshot: 'VIS-VIVA EQUATION · v² = μ (2/r − 1/a)',
-  exoplanet_transit: 'TRANSIT DEPTH · ΔF / F ≈ (R_p / R_★)²',
-  binary_mass_scale: 'BARYCENTER BALANCE · M₁ r₁ = M₂ r₂',
-  einstein_cross: 'REFSDAL TIME DELAY · Δt = (1 + z_L) / c · D_Δt · Δφ',
   pulsar_echo: 'DIPOLE SPIN-DOWN · P · Ṗ = 8π² B² R⁶ / (3 I c³)',
-  constellation_recall: 'CELESTIAL ASTROMETRY · cos θ = sin δ₁ sin δ₂ + cos δ₁ cos δ₂ cos Δα',
-  blink_spotter: 'PROPER MOTION · μ² = (μα cos δ)² + μδ²',
-  radio_triangulation: 'VLBI FRINGE PHASE · Φ = (2π / λ) · B⃗ · ŝ',
   coronagraph_mask: 'LYOT AIRY NULL · I(θ) = I₀ [2 J₁(x) / x]²',
-  exposure_stacker: 'PHOTON STACK SNR · SNR_N = √N · SNR₁ (σ-clipped)',
 };
 
 /**

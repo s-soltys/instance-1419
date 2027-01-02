@@ -24,7 +24,7 @@ export interface MasteryThresholds {
 }
 
 /**
- * Shared honest mastery tracker across all 21 Cosmic Instruments.
+ * Shared honest mastery tracker across all 20 Cosmic Instruments.
  *
  * Completion always advances the story (no frustrating hard-fail gates), while
  * `CLEAN LOCK` vs `ASSISTED LOCK` (`partial`) accurately reflects how cleanly

@@ -1,3 +1,4 @@
+import { drawInstrumentFrame, instrumentFrames } from '../render/instrumentFrames';
 import { instrumentEntry } from './instrumentCopy';
 import { FieldGlass } from '../render/fieldGlass';
 import { RenderLoop, scaledDpr } from '../../render/RenderLoop';
@@ -39,8 +40,7 @@ import type {
   MinigameGrade,
   MinigameStateVector,
   MinigameVariantSpec,
-  MinigameVisualMode,
-  SolvabilityHarness,
+  OpticalDetail, SolvabilityHarness,
 } from '../types';
 import { stageLabel } from './vernierWidgets';
 
@@ -61,7 +61,7 @@ export interface StageClearOptions {
 }
 
 /**
- * Shared abstract lifecycle shell for all 21+ cosmic minigames.
+ * Shared abstract lifecycle shell for all cosmic minigames.
  * Owns:
  * - DPR-clamped Retina canvas + ResizeObserver + cached logical w/h/rect (0 layout reads in render/pointermove)
  * - Clamped rAF loop (dt <= 0.05)
@@ -76,11 +76,11 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   abstract readonly title: string;
   abstract readonly subtitle: string;
   abstract readonly instrumentCode: string;
-
+  externalFrame = false;
+  opticalDetail?: OpticalDetail;
   readonly variants?: readonly MinigameVariantSpec[];
   readonly platePool?: readonly CosmicPlateId[];
   readonly backdrop3D?: Minigame3DConfig;
-
   protected ctx!: MinigameContext;
   protected canvas!: HTMLCanvasElement;
   protected c2d!: CanvasRenderingContext2D;
@@ -94,8 +94,6 @@ export abstract class BaseCosmicMinigame implements IMinigame {
   protected profile!: CognitiveInstrumentProfile;
   protected clarity01 = 0.65;
   protected elapsedSec = 0; protected startedAt = 0;
-  protected visualMode: MinigameVisualMode = 'classic';
-  setVisualMode(mode: MinigameVisualMode): void { this.visualMode = mode; }
   protected completed = false;
   protected postCompleteAmbient = false;
   protected maxStages: 2 | 3 | 4 = 3;
@@ -553,8 +551,6 @@ export abstract class BaseCosmicMinigame implements IMinigame {
       c2d.strokeRect(inset, inset, Math.max(10, w - inset * 2), Math.max(10, h - inset * 2));
       c2d.restore();
     }
-
-
   }
 
   protected drawSharedOverlays(
@@ -563,6 +559,9 @@ export abstract class BaseCosmicMinigame implements IMinigame {
     h: number,
     lockRing?: { cx: number; cy: number; radius: number; progress01: number; label?: string; colorHex?: string }
   ): void {
+    const frame = instrumentFrames.get(this.id);
+    if (frame && !this.externalFrame)
+      drawInstrumentFrame(c2d, w, h, frame, this.profile.warmth01, this.getStageProgress01(), this.instrumentCode);
     if (lockRing && lockRing.progress01 > 0.008) {
       this.lockRingRequestedThisFrame = true;
       this.lockRingSpec = {

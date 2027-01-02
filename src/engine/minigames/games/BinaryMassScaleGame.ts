@@ -561,20 +561,19 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
       c2d.arc(gx, gy, 7.5, 0, Math.PI * 2);
       c2d.stroke();
     }
-
     // User Model Wobble Orbit
     c2d.setLineDash?.([]);
     c2d.strokeStyle = lockedNow ? this.palette.lockHex : this.palette.accentHex;
     c2d.lineWidth = 2.1;
     drawOrbitEllipse(c2d, g.cx, g.cy, r1UPx, g.inclY);
     c2d.restore();
-
     const ux = Math.cos(this.phaseUser);
     const uy = Math.sin(this.phaseUser);
     const starX = g.cx + ux * r1UPx;
     const starY = g.cy + uy * r1UPx * g.inclY;
     const compX = g.cx - ux * r2UPx;
     const compY = g.cy - uy * r2UPx * g.inclY;
+    this.opticalDetail?.(c2d, this.elapsedSec, g.cx, g.cy, r1UPx + r2UPx, this.phaseUser, g.inclY, [r1UPx, r2UPx]);
 
     // Tapered orbital wake ribbon behind primary star (Warm H% luminous wake; Cold H% crisp hairline)
     c2d.save();

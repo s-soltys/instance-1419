@@ -5,7 +5,7 @@ import {
   type EpochPt, type GravityMass, SAFE_TX_MIN, SAFE_TX_MAX, SAFE_TY_MIN, SAFE_TY_MAX,
   integrateGravityEpochs, buildLinearGlide, comparatorField,
 } from './imaging/epochGeometry';
-import { drawEpochTrack, drawSight } from './imaging/epochMarks';
+import { drawEpochDetail, drawEpochTrack, drawSight } from './imaging/epochMarks';
 import { drawBlinkComparatorFrame } from '../render/OpticalBezelWidgets';
 import { drawGlowPolylineXY } from '../render/OpticalDrawUtils';
 import { drawLimbDarkenedStar, drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
@@ -396,7 +396,6 @@ export class StarfieldBlinkSpotterGame extends BaseCosmicMinigame {
       tintAlpha: 0.23,
       starOpacity: 0.65,
     });
-
     // Subtle Moffat pinpoint field stars (NO 18 giant colliding cartoon snowflakes!)
     for (let i = 0; i < this.staticStars.length; i++) {
       const s = this.staticStars[i];
@@ -409,14 +408,12 @@ export class StarfieldBlinkSpotterGame extends BaseCosmicMinigame {
         scintPhase: s.phase,
       });
     }
-
     // Authentic exposure epoch header & cadence dots (top-left safe margin)
     const dtYr = this.variantCfg.epochStepYears;
     drawBlinkComparatorFrame(c2d, box.cx, box.cy, box.radius, this.compact ? 36 : 52,
       this.compact, dtYr, this.activeEpochIdx, this.showAllEpochs, this.stageClearTimer > 0,
       this.palette.accentHex, this.palette.accentRgb, this.palette.secondaryHex, this.palette.secondaryRgb,
       this.palette.lockHex, this.palette.lockRgb);
-
     // Stage 3 Compact Remnant Gravity Well(s) (ZERO per-frame radial gradients!)
     for (let m = 0; m < this.masses.length; m++) {
       const mass = this.masses[m];
@@ -459,8 +456,9 @@ export class StarfieldBlinkSpotterGame extends BaseCosmicMinigame {
         });
       }
     }
-
     const active = this.showAllEpochs ? -1 : this.activeEpochIdx;
+    if (this.opticalDetail) drawEpochDetail(c2d, this.opticalDetail, box, this.primaryEpochs,
+      this.secondaryEpochs, active, this.elapsedSec, this.cycleTimer);
     if (this.secondaryEpochs.length) {
       drawEpochTrack(c2d, this.secondaryEpochs, box, this.palette, active,
         this.stage === 3 ? 'decoy' : 'companion', this.cycleTimer);

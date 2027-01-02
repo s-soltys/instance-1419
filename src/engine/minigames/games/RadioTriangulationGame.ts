@@ -501,7 +501,6 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
     const src = this.getCurrentSourceUnit();
     const srcX = cx + src.sx * radius;
     const srcY = cy + src.sy * radius;
-
     this.drawBackdropAndAmbient(c2d, w, h, {
       blurPx: 5,
       alpha: 0.44,
@@ -509,13 +508,16 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
       tintAlpha: 0.48,
       reticleDuck: { cx, cy, r: radius * 0.78 },
     });
-
+    if (this.opticalDetail) {
+      const axes = [cx, cy, this.evalPingStrength().ringFrac];
+      for (const dish of this.dishes) axes.push(dish.rimAngle, dish.aimAngle);
+      this.opticalDetail(c2d, this.elapsedSec, srcX, srcY, radius, this.driftAxisAngle, this.cachedAvgClose, axes);
+    }
     radioArray(c2d, {
       cx, cy, radius, compact, srcX, srcY, dishes: this.dishes, ghosts: this.ghosts, palette: this.palette,
       selected: this.selectedDishId, active: this.activeDishId, time: this.elapsedSec,
       shimmer: this.scenario.ionosphericShimmer, axis: this.driftAxisAngle, ...this.evalPingStrength(),
     });
-
     // Subtle top VLBI telemetry tag — keep clean gap above rim dish!
     c2d.save();
     c2d.font = `600 ${compact ? 9 : 11}px ui-monospace, SFMono-Regular, Menlo, monospace`;
@@ -532,7 +534,6 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
       : `${this.scenario.bandLabel} · VLBI CORRELATION ${Math.round(this.cachedAvgClose * 100)}%`;
     c2d.fillText(infoLine, w * .06, compact ? 48 : 76);
     c2d.restore();
-
     this.drawSharedOverlays(
       c2d,
       w,
@@ -548,7 +549,6 @@ export class RadioTriangulationGame extends BaseCosmicMinigame {
         : undefined
     );
   }
-
   protected getStageProgress01(): number {
     return clamp((this.stage - 1 + this.cachedAvgClose) / 3, 0, 1);
   }

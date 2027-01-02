@@ -4,7 +4,7 @@ import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { uiCopy } from '../../../content';
 import { getPlateCanvasPair } from '../render/BackdropCachePipeline';
 import { drawCorrection, drawRegistration, drawRegistrationGuide, paintGalaxy } from './imaging/horizon';
-import { drawSeamVariantFx } from './horizon/horizonVisualFx';
+import { drawLiquidGlassFilter } from './imaging/opticalGlass';
 import { preloadGalaxyStamps } from '../render/GalaxyStampAtlas';
 import { drawZeissBezel } from '../render/OpticalCraftPrimitives';
 import { drawGlowStroke } from '../render/OpticalDrawUtils';
@@ -764,10 +764,13 @@ export class HorizonSeamStitcherGame extends BaseCosmicMinigame {
       }
     }
     c2d.restore();
-
     const centered = this.getPosErrorPx() <= this.getPosTolPx();
     const pinInk = centered ? this.palette.lockHex : northCol;
-    drawSeamVariantFx(c2d, this.visualMode, nCx, nCy, pCx, pCy, patchR, corr, aligned, this.galaxies, scalePx, relRot, relScale, drawScaleX, drawScaleY, this.elapsedSec, this.palette);
+    c2d.save();
+    c2d.globalAlpha = aligned ? .24 : .56;
+    drawLiquidGlassFilter(c2d, pCx, pCy, patchR, this.elapsedSec + this.patchRot);
+    c2d.restore();
+    this.opticalDetail?.(c2d, this.elapsedSec, pCx, pCy, patchR, relRot, corr);
     drawRegistration(c2d, nCx, nCy, pinInk, false, centered);
     drawRegistration(c2d, pCx, pCy, centered ? pinInk : '#92e0ff', true, centered);
     if (!centered && !this.isScaleActive()) drawRegistrationGuide(c2d, pCx, pCy, nCx, nCy, patchR, this.palette);

@@ -249,7 +249,7 @@ export class DevHarness {
                 </div>
                 <div class="qa-card-title" style="margin-top:12px;">VISUAL LOOKDEV</div>
                 <div class="qa-btn-row">
-                  <button class="qa-btn primary" data-qa-open-tuner type="button">Scene Tuner (All Scenes &amp; 21 Minigames) [Shift+T]</button>
+                  <button class="qa-btn primary" data-qa-open-tuner type="button">Scene Tuner (All Scenes &amp; 20 Minigames) [Shift+T]</button>
                 </div>
                 <div class="qa-card-title" style="margin-top:12px;">SHIFT 6 SIGNAL &amp; ENDINGS</div>
                 <div class="qa-btn-row">

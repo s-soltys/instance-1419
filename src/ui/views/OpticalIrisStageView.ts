@@ -857,9 +857,6 @@ export class OpticalIrisStageView {
       case 'cepheid_ladder':
         this.drawCepheidLadder(c, cx, cy, r, tSec, completed, sealCol);
         break;
-      case 'supernova_echoes':
-        this.drawSupernovaEchoes(c, cx, cy, r, tSec, completed, sealCol);
-        break;
       case 'horizon_seam_stitcher':
         this.drawHorizonSeamStitcher(c, cx, cy, r, tSec, completed, sealCol);
         break;
@@ -1827,43 +1824,6 @@ export class OpticalIrisStageView {
       c.lineTo(cx + r * 0.84, y);
       c.stroke();
     }
-  }
-
-  // 16. ECH-16: Supernova Echoes
-  private drawSupernovaEchoes(
-    c: CanvasRenderingContext2D,
-    cx: number,
-    cy: number,
-    r: number,
-    tSec: number,
-    completed: boolean,
-    sealCol: string
-  ): void {
-    const rewind = completed ? 0 : (tSec * 0.36) % 1;
-    for (let i = 0; i < 3; i++) {
-      const u = completed ? (i + 1) * 0.26 : ((1 - rewind + i * 0.33) % 1);
-      const rr = r * (0.14 + u * 0.72);
-      c.strokeStyle = completed || i === 0 ? sealCol : i === 1 ? COL_AMBER : COL_CYAN;
-      c.globalAlpha = completed ? 0.75 - i * 0.15 : Math.sin(u * Math.PI) * 0.82;
-      c.setLineDash(i === 2 && !completed ? DASH_GUIDE : DASH_NONE);
-      c.lineWidth = 1.3;
-      c.beginPath();
-      c.arc(cx, cy, rr, 0, TAU);
-      c.stroke();
-    }
-    c.setLineDash(DASH_NONE);
-
-    // Tangent sightlines converging to progenitor origin t = 0
-    c.strokeStyle = sealCol;
-    c.globalAlpha = 0.56;
-    c.lineWidth = 1.1;
-    c.beginPath();
-    c.moveTo(cx - r * 0.62, cy - r * 0.38);
-    c.lineTo(cx, cy);
-    c.lineTo(cx + r * 0.64, cy - r * 0.3);
-    c.stroke();
-
-    this.drawSpikedStar(c, cx, cy, 3.6, sealCol, 0.95, 6);
   }
 
   // 17. SEM-17: Horizon Seam Stitcher

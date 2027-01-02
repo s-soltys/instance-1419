@@ -87,28 +87,22 @@ function optic(c: CanvasRenderingContext2D, a: Spectrometer) {
       p[i + 2] = 146 + shine * 130;
       p[i + 3] = 105 + shine * 66;
     });
+    // Two offset optical flats. Their inner edges track the outgoing fan.
     c.save();
     c.beginPath();
-    c.moveTo(0, -size);
-    c.lineTo(.94 * size, .71 * size);
-    c.lineTo(-.94 * size, .71 * size);
-    c.closePath();
-    c.strokeStyle = '#d7eaff';
-    c.lineWidth = 1.7;
-    c.stroke();
+    c.arc(0, 0, size, 0, TAU);
     c.clip();
     if (glass) c.drawImage(glass, -size, -size, 2 * size, 2 * size);
-    c.strokeStyle = '#fff7dfcc';
-    c.lineWidth = 1.2;
-    rule(c, 0, -size, -.22 * size, .4 * size);
-    rule(c, -.94 * size, .71 * size, -.22 * size, .4 * size);
-    rule(c, .94 * size, .71 * size, -.22 * size, .4 * size);
-    c.fillStyle = '#081a3488';
-    c.beginPath();
-    c.moveTo(-.94 * size, .71 * size);
-    c.lineTo(-.22 * size, .4 * size);
-    c.lineTo(.94 * size, .71 * size);
-    c.fill();
+    c.fillStyle = '#03132899';
+    c.fillRect(-size, -size, size, size * 2);
+    c.lineWidth = selected ? 1.6 : 1;
+    for (const sign of [-1, 1]) {
+      const dx = sign * size * .15;
+      c.strokeStyle = sign < 0 ? '#ffe4bca8' : '#cbeffff0';
+      rule(c, dx - size * .22, -size, dx + size * .22, size);
+      c.strokeStyle = '#e0edff5a';
+      rule(c, 0, 0, size, sign * size * Math.tan(a.spread));
+    }
     c.restore();
   }
   bloom(c, 0, 0, size, size * .5, '180, 214, 254', .7);

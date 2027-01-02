@@ -47,7 +47,7 @@ export interface InstrumentSessionHost {
 }
 
 /**
- * One instrument run, for any of the 21 registered instruments: reticle brief, iris dive,
+ * One instrument run, for any registered instrument: reticle brief, iris dive,
  * minigame host launch, hint coaching, result and pull-back to the sky (decision D6).
  */
 export class InstrumentSession {

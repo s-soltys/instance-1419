@@ -647,10 +647,10 @@ export class CoronagraphMaskGame extends BaseCosmicMinigame {
         : sizeStatus === 'too_small'
         ? '#ffb366'
         : '#ff7a6b';
-
     const stopColor = this.stage >= 2 && sizeStatus !== 'ok' ? bezelStatusCol : this.servoLocked || masked ? this.palette.lockHex : this.palette.accentHex;
     const fieldR = Math.min(w * 0.42, h * 0.338);
     drawLyotSpiderMount(c2d, sx, sy, fieldR, mx, my, mr, this.servoLocked ? this.palette.lockHex : this.palette.accentHex, this.palette.accentHex, false);
+    this.opticalDetail?.(c2d, this.elapsedSec, mx, my, mr, sx - mx, sy - my);
     drawStop(c2d, mx, my, mr, stopColor, centered, sizeStatus === 'ok', this.dragging === 'mask');
     if (!centered && this.dragging !== 'mask') {
       c2d.font = `600 ${this.compact ? 9 : 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;

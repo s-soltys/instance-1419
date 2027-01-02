@@ -364,6 +364,7 @@ export class MichelsonFringeGame extends BaseCosmicMinigame {
 
     this.plate.draw(c2d, g, this.activePlateId, { visA, visB, combined, errA, errB },
       this.variantProfile.fringeFreq, this.stage === 3, this.elapsedSec, this.palette, locked);
+    this.opticalDetail?.(c2d, this.elapsedSec, g.cx, g.cy, g.plateR, combined, errA);
     drawResolvedTarget(this.variantProfile, this.palette, locked, c2d, g.cx, g.cy, g.plateR, combined);
 
     // Telemetry header above plate (band + live Visibility V in Cold/Balanced)

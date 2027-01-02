@@ -15,7 +15,6 @@ const paths: Record<string, string> = {
   exposure_stacker: 'M3 12 16 5l13 7-13 7zM3 17l13 7 13-7M3 22l13 7 13-7M13 12h6m-3-3v6',
   binary_mass_scale: 'M4 22C-1 13 24 2 28 10S9 31 4 22ZM10 19a4 4 0 1 0 .01 0M22 9a2 2 0 1 0 .01 0M14 16h4m-2-2v4',
   cepheid_ladder: 'M2 17 7 5l5 12 4-9 5 9 4-6 5 6M4 26h24M4 23v6m8-6v6m8-6v6m8-6v6',
-  supernova_echoes: 'M6 10a12 12 0 0 1 21 3M26 22a12 12 0 0 1-21-3M10 20a7 7 0 0 1 10-10m2 2a7 7 0 0 1-10 10M16 12v8m-4-4h8',
   horizon_seam_stitcher: 'M15 8a10 10 0 1 0 0 16M17 8a10 10 0 1 1 0 16M16 3v26M12 12h8m-8 4h8m-8 4h8',
   michelson_fringe: 'M4 16a12 12 0 1 0 24 0 12 12 0 1 0-24 0M8 16a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 16a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
   multiband_loupe: 'M4 14a10 10 0 1 0 20 0 10 10 0 1 0-20 0M21 21l8 8M9 14h10m-5-5v10',

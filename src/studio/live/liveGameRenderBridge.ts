@@ -1,3 +1,5 @@
+import { isDirection } from '../minigames/views/instrumentVariants';
+import { skyFragments } from './skyFragments';
 import '../minigames/views/minigameLayouts.css';
 import type { DreamCanvas } from '../../engine/DreamCanvas';
 import type { OpticsScene } from '../../engine/OpticsScene';
@@ -6,25 +8,18 @@ import type { MinigameHostView } from '../../ui/views/MinigameHostView';
 import type { WakeupBriefingCanvas } from '../../ui/views/WakeupBriefingCanvas';
 import type { DreamBiomeId } from '../visual/models/dreamWalkModels';
 import { StudioTransitionLab, type StudioTransitionId } from '../visual/StudioTransitionLab';
-import {
-  CosmicStageRenderer,
-  type CosmicSubjectKind,
-} from '../visual/renderers/CosmicStageRenderer';
+import { CosmicStageRenderer, type CosmicSubjectKind } from '../visual/renderers/CosmicStageRenderer';
 import { DreamWalkEngine } from '../visual/renderers/DreamWalkEngine';
 import { OverlayEffectsCanvas, type OverlayEffectKind } from '../visual/renderers/OverlayEffectsCanvas';
 import { Minigame2DConceptCanvas } from '../minigames/views/Minigame2DConceptCanvas';
 import { Minigame3DConceptStage } from '../minigames/views/Minigame3DConceptStage';
 import { MinigameLayoutShell } from '../minigames/views/MinigameLayoutShell';
-import { findMinigameViewEntry } from '../minigames/views/minigameViewCatalog';
+import { findMinigameViewEntry, instrumentDetails } from '../minigames/views/minigameViewCatalog';
 import type { LiveSectionContext, LiveSectionId } from './liveGameDetector';
 import type { LiveTuneConfig } from './liveGameLooks';
 import { OverseerProposalRenderer } from './OverseerProposalRenderer';
 import { SiblingCommsProposalRenderer } from './SiblingCommsProposalRenderer';
-import {
-  proposalHides2dCanvas,
-  proposalUsesScreenBlend,
-  type OverseerProposalId,
-} from './overseerProposals';
+import { proposalHides2dCanvas, proposalUsesScreenBlend, type OverseerProposalId } from './overseerProposals';
 
 /**
  * Safely mounts and pauses live WebGL2/2D visual preview layers directly inside the playable
@@ -67,6 +62,7 @@ export class LiveGameRenderBridge {
     this.syncOverseerProposals(ctx, cfg);
     this.syncSiblingProposals(ctx, cfg);
     this.syncCosmic(ctx, cfg);
+    this.optics?.setSkyFragment?.(ctx.id === 'sky_optics' ? skyFragments[cfg.skyOverlay] : undefined, cfg.overlayOpacity / 100);
     this.syncOverlay(ctx, cfg);
     this.syncMinigame(ctx, cfg);
     this.syncDreamWalk(ctx, cfg);
@@ -251,7 +247,6 @@ export class LiveGameRenderBridge {
     const kindMap: Partial<Record<LiveSectionId, OverlayEffectKind>> = {
       intake: cfg.dreamPortraitOverlay,
       overseer_audit: cfg.overseerOverlay,
-      sky_optics: cfg.skyOverlay,
       dream_dialogue: cfg.dreamPortraitOverlay,
       hibernation: cfg.cryoOverlay,
     };
@@ -288,7 +283,9 @@ export class LiveGameRenderBridge {
 
   private syncMinigame(ctx: LiveSectionContext, cfg: LiveTuneConfig): void {
     const mgLayer = this.appRoot.querySelector<HTMLElement>('#minigame-layer');
+    const game = this.minigameHost?.getActiveMinigame();
     if (!mgLayer || ctx.id !== 'minigame' || !ctx.activeMinigameId) {
+      if (game) { game.externalFrame = false; game.opticalDetail = undefined; }
       this.hideMinigameConcepts();
       this.clearMinigameShell();
       return;
@@ -296,55 +293,18 @@ export class LiveGameRenderBridge {
 
     const id = ctx.activeMinigameId;
     const entry = findMinigameViewEntry(id);
-    const activeMg = this.minigameHost?.getActiveMinigame();
-    const choiceSpec = entry.choices.find((c) => c.key === cfg.minigameView);
-    if (choiceSpec?.liveVariantMode) {
-      this.hideMinigameConcepts();
-      activeMg?.setVisualMode?.(choiceSpec.liveVariantMode);
-      if (cfg.minigameShell === 'fullbleed') {
-        this.clearMinigameShell();
-        return;
-      }
-      if (!this.mgShell) this.mgShell = new MinigameLayoutShell(mgLayer);
-      mgLayer.style.setProperty('--lt-shell-opacity', String(cfg.minigameShellOpacity / 100));
-      this.mgShell.updateTelemetry({ code: entry.code, title: entry.title, group: entry.group, warmth: ctx.warmthPct });
-      this.mgShell.setShell(cfg.minigameShell);
-      return;
+    if (game) {
+      game.externalFrame = cfg.minigameShell !== 'fullbleed';
+      game.opticalDetail = isDirection(cfg.minigameView) && game.id === id ? instrumentDetails[id][cfg.minigameView].draw : undefined;
     }
-
-    if (cfg.minigameView === 'hybrid' && entry.hybrid) {
-      this.hideMinigameConcepts();
-      activeMg?.setVisualMode?.('3d_hybrid');
-      if (cfg.minigameShell === 'fullbleed') {
-        this.clearMinigameShell();
-        return;
-      }
-      if (!this.mgShell) this.mgShell = new MinigameLayoutShell(mgLayer);
-      mgLayer.style.setProperty('--lt-shell-opacity', String(cfg.minigameShellOpacity / 100));
-      const diag = activeMg?.getSolvabilityHarness?.().getDiagnostics();
-      this.mgShell.updateTelemetry({
-        code: entry.code,
-        title: entry.title,
-        group: entry.group,
-        warmth: ctx.warmthPct,
-        stageIndex: diag?.stage ?? 1,
-        stageCount: diag?.stageCount ?? 3,
-        stageProgress: diag?.stageProgress ?? 0,
-      });
-      this.mgShell.setShell(cfg.minigameShell);
-      return;
+    if (cfg.minigameView === 'b' || cfg.minigameView === 'c' || cfg.minigameView === 'd') {
+      this.mgConceptPaused = true;
+      this.minigameHost?.setPaused(true);
     }
-
-    activeMg?.setVisualMode?.('classic');
-
     if (cfg.minigameView === 'b' || cfg.minigameView === 'c') {
       this.clearMinigameShell();
       this.mg2d?.setActive(false);
       if (this.mg2dHost) this.mg2dHost.style.display = 'none';
-      if (!this.mgConceptPaused) {
-        this.mgConceptPaused = true;
-        this.minigameHost?.setPaused(true);
-      }
       if (!this.mg3dHost) {
         this.mg3dHost = document.createElement('div');
         this.mg3dHost.className = 'lt-mg-concept-host';
@@ -369,10 +329,6 @@ export class LiveGameRenderBridge {
       this.clearMinigameShell();
       this.mg3d?.setActive(false);
       if (this.mg3dHost) this.mg3dHost.style.display = 'none';
-      if (!this.mgConceptPaused) {
-        this.mgConceptPaused = true;
-        this.minigameHost?.setPaused(true);
-      }
       if (!this.mg2dHost) {
         this.mg2dHost = document.createElement('div');
         this.mg2dHost.className = 'lt-mg-concept-2d-host';
@@ -492,6 +448,7 @@ export class LiveGameRenderBridge {
   }
 
   dispose(): void {
+    this.optics?.setSkyFragment?.();
     delete this.appRoot.dataset.ltImageGrade;
     this.appRoot.removeAttribute('data-lt-dream-3d');
     this.appRoot.style.removeProperty('--lt-grade-strength');
@@ -504,7 +461,8 @@ export class LiveGameRenderBridge {
     this.cosmic?.dispose();
     this.overlay?.dispose();
     this.walk?.dispose();
-    this.minigameHost?.getActiveMinigame()?.setVisualMode?.('classic');
+    const game = this.minigameHost?.getActiveMinigame();
+    if (game) { game.externalFrame = false; game.opticalDetail = undefined; }
     this.hideMinigameConcepts();
     this.mg3d?.dispose();
     this.mg2d?.dispose();

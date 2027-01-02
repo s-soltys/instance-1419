@@ -37,7 +37,7 @@ export function instrumentHintLadder(mg: IMinigame, touch: boolean) {
 
 /**
  * Watches an instrument's heartbeats and decides which hint, if any, to show. DOM-free and
- * clock-free (callers pass time), so it runs the same for all 21 instruments and in tests.
+ * clock-free (callers pass time), so it runs the same for all 20 instruments and in tests.
  */
 export class HintCoach {
   private stage = -1;

@@ -177,8 +177,8 @@ export function drawHazard(
     const urgency = 1 - hz.telegraphSec / hz.maxTelegraphSec;
     c.globalAlpha = 0.58 + 0.3 * urgency;
     c.setLineDash(hz.isFlare ? [8, 4, 2, 4] : [5, 6]);
-    c.lineDashOffset = -urgency * 44;
-    c.lineWidth = hz.isFlare ? 1.9 : 1.35;
+    c.lineDashOffset = -urgency * 24;
+    c.lineWidth = hz.isFlare ? 1.35 : 1;
     c.beginPath(); c.moveTo(0, 0); c.lineTo(span, 0); c.stroke();
     c.setLineDash([]);
     const p = span * (0.26 + 0.08 * urgency);
@@ -187,7 +187,7 @@ export function drawHazard(
   } else {
     const x = span * hz.progress;
     const end = Math.max(0, x - 0.17 * span);
-    c.lineWidth = hz.isFlare ? 6 : 3.5;
+    c.lineWidth = hz.isFlare ? 2.4 : 1.5;
     const stride = (x - end) / 16;
     for (let k = 0; k < 16; k++) {
       c.globalAlpha = (k + 1) / 16;
@@ -196,7 +196,7 @@ export function drawHazard(
       c.lineTo(end + (k + 1) * stride, 0);
       c.stroke();
     }
-    drawOpticalStar(c, x, 0, hz.isFlare ? 13 : 9, {
+    drawOpticalStar(c, x, 0, hz.isFlare ? 6.8 : 4.8, {
       spectralClass: hz.isFlare ? 'K' : 'F', spikes: 6, alpha: 1,
     });
     c.strokeStyle = col;

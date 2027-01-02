@@ -393,7 +393,7 @@ export class SpectralPrismMixerGame extends BaseCosmicMinigame {
       userZ: this.userZ, targetZ: this.targetZ, matched: this.isDopplerMatched(),
       exact: this.isCompositionExact(), absorption: this.scenario.absorptionMode,
       hovered: this.hover, dragging: !!this.dragMode, tiles: this.tileRects,
-      slider: COPY.sliderLabel, time: this.elapsedSec,
+      slider: COPY.sliderLabel, time: this.elapsedSec, detail: this.opticalDetail,
     });
     this.drawSharedOverlays(
       c2d,

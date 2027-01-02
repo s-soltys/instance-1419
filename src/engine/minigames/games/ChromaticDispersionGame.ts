@@ -62,7 +62,7 @@ const SPREAD_MAX = 0.52;
 
 /**
  * DSP-05 — Chromatic Light Disperser
- * Authentic equilateral crown-glass prism (Cauchy dispersion: UV deflects most toward prism base,
+ * Split optical flats depict a crown-glass prism (Cauchy dispersion: UV deflects most toward prism base,
  * IR deflects least & penetrates high-Av dust!) plus NIRSpec grating variant, smooth relative
  * 360° drag (zero left-of-prism atan2 flip), tactical Stage 3 dust corridor, and zero shadowBlur/gradients.
  */
@@ -571,7 +571,7 @@ export class ChromaticDispersionGame extends BaseCosmicMinigame {
       starOpacity: 0.74,
       reticleDuck: { cx: prX + box.scale * 0.25, cy: prY, r: box.scale * 0.42 },
     });
-
+    this.opticalDetail?.(c2d, this.elapsedSec, prX, prY, this.detRadius * box.scale, this.baseAngle, this.spread);
     spectrometer(c2d, {
       box, emX, emY, prX, prY, radius: this.detRadius * box.scale,
       caliper: this.getCaliperGeometry(box), bands: this.bands, dust: this.dustClouds,

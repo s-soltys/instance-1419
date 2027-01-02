@@ -96,23 +96,6 @@ function buildVaultCatalog(): VisualVaultItem[] {
 
   for (const entry of MINIGAME_VIEW_CATALOG) {
     const originSceneId = `mg_${entry.id}`;
-    if (entry.hybrid) {
-      items.push({
-        id: `mg_concept:${entry.id}:hybrid`,
-        category: 'minigame_concept',
-        label: `${entry.code} · ${entry.hybrid.name}`,
-        subtitle: entry.title,
-        description: entry.hybrid.summary,
-        originSceneId,
-        originLabel: `${entry.code} · ${entry.title}`,
-        dimensionBadge: '3D LIVE',
-        previewPatch: {
-          minigameView: 'hybrid',
-          minigameShell: entry.hybrid.recommendedShell ?? 'fullbleed',
-        },
-        previewSectionId: 'minigame',
-      });
-    }
     for (const c of entry.choices) {
       if (c.key === '0') continue;
       items.push({
@@ -263,9 +246,11 @@ function buildVaultCatalog(): VisualVaultItem[] {
         category: 'optical_overlay',
         label: opt.label,
         subtitle: `Overlay (${secId})`,
-        description: 'Reusable canvas optical overlay layer.',
+        description: secId === 'sky_optics'
+          ? 'Inside the liquid glass. Strongest in infrared, growing from Shift 2 through 6.'
+          : 'Reusable canvas optical overlay layer.',
         originSceneId:
-          secId === 'sky_optics' ? 'sky_s1' : secId === 'hibernation' ? 'cryo_sleep' : null,
+          secId === 'sky_optics' ? 'sky_s6' : secId === 'hibernation' ? 'cryo_sleep' : null,
         originLabel: secId.replace(/_/g, ' '),
         dimensionBadge: 'OVERLAY',
         previewPatch: patch,

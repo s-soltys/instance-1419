@@ -1,3 +1,4 @@
+import { directions, directionInfo } from '../minigames/views/instrumentVariants';
 import {
   findMinigameViewEntry,
   MINIGAME_LAYOUT_SHELLS,
@@ -148,12 +149,11 @@ export const LOOK_FIELDS: { [K in LookFieldKey]: LookField<K> } = {
   ] },
   overseerProposal: { label: 'Phase proposal', options: ALL_PROPOSAL_OPTIONS },
   overseerOverlay: { label: 'Optical overlay', options: SECTION_OVERLAY_OPTIONS.overseer_briefing },
-  skyOverlay: { label: 'Reticle', options: SECTION_OVERLAY_OPTIONS.sky_optics },
+  skyOverlay: { label: 'Sky optics', options: SECTION_OVERLAY_OPTIONS.sky_optics },
   siblingOverlay: { label: 'Signal overlay', options: SIBLING_PROPOSALS.map(({ id, label }) => ({ id, label })) },
   minigameView: { label: 'View proposal', options: [
     { id: '0', label: '0 · Original Live Reticle' },
-    { id: 'hybrid', label: 'H · Playable 3D Hybrid (Live)' },
-    { id: 'a', label: 'A · 2D Layout Shell (Live Playable)' },
+    ...directions.map(id => ({ id, label: directionInfo[id].badge + ' · ' + directionInfo[id].label })),
     { id: 'b', label: 'B · 3D WebGL Concept' },
     { id: 'c', label: 'C · 3D WebGL Concept (Alt)' },
     { id: 'd', label: 'D · 2D Lab Plate' },
@@ -207,9 +207,9 @@ export const LIVE_SCENE_LOOKS: Record<LiveSectionId, { fields: LookFieldKey[]; l
     { label: 'Glass calipers', values: { overseerOverlay: 'overseer_zeiss_glass' } },
     { label: 'Cool light', values: { imageGrade: 'cool' } },
   ] },
-  sky_optics: { fields: ['skyOverlay'], looks: [
-    { label: 'Zeiss minimal ring', values: { skyOverlay: 'sky_zeiss' } },
-  ] },
+  sky_optics: { fields: ['skyOverlay'], looks: SECTION_OVERLAY_OPTIONS.sky_optics.slice(1).map(({ id, label }) => ({
+    label, values: { skyOverlay: id },
+  })) },
   sibling_comms: { fields: ['siblingOverlay'], looks: [
     { label: 'Proposal A · Anchored Orbital Relay', values: { siblingOverlay: 'sibling_ribbon_anchored' } },
     { label: 'Proposal B · Deep-Zoom Twin Probe Tether', values: { siblingOverlay: 'sibling_ribbon_twin_orbit' } },
@@ -266,9 +266,7 @@ export function clearAllSceneLooks(): void {
 }
 
 function isLiveMinigameView(view: MinigameViewChoice, activeMinigameId?: string | null): boolean {
-  if (view === '0' || view === 'a' || view === 'hybrid') return true;
-  if (!activeMinigameId) return false;
-  return Boolean(findMinigameViewEntry(activeMinigameId).choices.find((c) => c.key === view)?.liveVariantMode);
+  return findMinigameViewEntry(activeMinigameId ?? 'wave_shaper').choices.some(c => c.key === view);
 }
 
 export function visibleLookFields(
@@ -401,12 +399,7 @@ export function fieldOptions<K extends LookFieldKey>(
       id: c.key as LiveTuneConfig[K],
       label: c.key === '0' ? '0 · Original Live Reticle' : `${c.badge} · ${c.name} (${c.dimension})`,
     }));
-    if (entry.hybrid) {
-      items.splice(1, 0, {
-        id: 'hybrid' as LiveTuneConfig[K],
-        label: `${entry.hybrid.badge} · ${entry.hybrid.name} (3D LIVE)`,
-      });
-    }
+
     return items;
   }
   return LOOK_FIELDS[key].options;
@@ -438,6 +431,11 @@ export function resolveSceneLook(
   activeMinigameId?: string | null,
 ): LiveTuneConfig {
   const original = createOriginalTuneConfig();
+  if (id === 'minigame' && values.minigameView && activeMinigameId) {
+    const entry = findMinigameViewEntry(activeMinigameId);
+    // Drop stale saved proposals and their old frame together. Vault previews remain valid.
+    if (![...entry.choices, ...(entry.vaultConcepts ?? [])].some(c => c.key === values.minigameView)) return original;
+  }
   const validLook = Object.fromEntries(
     LIVE_SCENE_LOOKS[id].fields
       .filter((key) => {

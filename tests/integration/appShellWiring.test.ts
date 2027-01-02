@@ -81,7 +81,7 @@ describe('AppShell <-> MinigameHostView <-> DevHarness wiring', () => {
     expect(scaleSet).toEqual(
       new Set(['planet', 'star_system', 'nebula', 'galaxy', 'galaxy_cluster', 'horizon_anomaly'])
     );
-    expect(appRoot.querySelectorAll('#sky-markers .sky-marker svg.sky-glyph').length).toBe(21);
+    expect(appRoot.querySelectorAll('#sky-markers .sky-marker svg.sky-glyph').length).toBe(20);
 
     // Clicking DevHarness launch button reproduces the direct sky -> minigame path with text-light 3.6s optical_dive
     const lensBtn = document.querySelector<HTMLButtonElement>('[data-launch-mg="lens_focus"]');

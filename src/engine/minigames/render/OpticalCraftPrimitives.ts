@@ -8,7 +8,6 @@ export {
   drawOrganicDustCloud,
   drawParamStatusStrip,
   drawPullbackHintCue,
-  drawTaperedEchoArc,
   drawZeissBezel,
 } from './OpticalBezelWidgets';
 

@@ -1,3 +1,4 @@
+import { tourDirection } from '../minigames/views/instrumentVariants';
 import '../shared/directorFeedback.css';
 import './liveGameTuner.css';
 import './directorStudio.css';
@@ -139,7 +140,7 @@ export class LiveGameTuner {
   private advancedOpen = false;
   private previewIsolated = true;
   private comparing = false;
-  private compareBackupCfg: LiveTuneConfig | null = null;
+  private compareHold?: AbortController;
   private currentScale = 1;
   private lastRenderedInspectorSceneId: string | null = null;
   private lastRenderedPanelMode: 'inspector' | 'queue' | null = null;
@@ -161,6 +162,15 @@ export class LiveGameTuner {
   private lastUndoNoteId: string | null = null;
   private toastTimer: number | null = null;
   private lastSkyTargetIndex = -1;
+  private readonly detailTour = tourDirection(location.search);
+
+  private sceneDefault(ctx: LiveSectionContext, sceneId?: string) {
+    if (this.detailTour && ctx.id === 'minigame') {
+      return resolveSceneLook(ctx.id, { minigameView: this.detailTour }, undefined, ctx.activeMinigameId);
+    }
+    const saved = sceneId && this.recordedCfgFor(sceneId);
+    return saved || resolveSceneLook(ctx.id, {}, ctx.briefingPhase, ctx.activeMinigameId);
+  }
 
   constructor(
     private readonly root: HTMLElement,
@@ -187,7 +197,7 @@ export class LiveGameTuner {
     this.ctx = detectLiveSection(root, store.getState());
     const activeScene = this.activeSceneSpec();
     this.expandedAreas.add(activeScene?.typeId ?? sectionToAreaId(this.ctx.id));
-    this.cfg = resolveSceneLook(this.ctx.id, {}, this.ctx.briefingPhase);
+    this.cfg = this.sceneDefault(this.ctx);
 
     this.lod = window.innerWidth >= 1024 ? 'director' : 'cinema';
     this.store.setPersistenceSuppressed(this.previewIsolated);
@@ -466,7 +476,9 @@ export class LiveGameTuner {
     const rec = this.recordedDecisionFor(sceneId);
     const snap = rec?.directorReview?.configSnapshot as Partial<LiveTuneConfig> | undefined;
     if (!snap) return null;
-    return resolveSceneLook(this.ctx.id, snap, this.ctx.briefingPhase, this.ctx.activeMinigameId);
+    const restored = resolveSceneLook(this.ctx.id, snap, this.ctx.briefingPhase, this.ctx.activeMinigameId);
+    // Keep retired notes in the review queue without marking the fallback as an approved pick.
+    return this.ctx.id === 'minigame' && snap.minigameView && snap.minigameView !== restored.minigameView ? null : restored;
   }
 
   private followScene(): void {
@@ -482,12 +494,11 @@ export class LiveGameTuner {
     this.ctx = next;
     if (keyChanged) {
       this.comparing = false;
-      this.compareBackupCfg = null;
+      this.compareHold?.abort();
       this.bridge.setTitleBlackHolePreview(false);
       const spec = this.activeSceneSpec();
       if (spec) this.expandedAreas.add(spec.typeId);
-      const recCfg = this.recordedCfgFor(this.activeSceneId());
-      this.cfg = recCfg ?? resolveSceneLook(next.id, {}, next.briefingPhase, next.activeMinigameId);
+      this.cfg = this.sceneDefault(next, this.activeSceneId());
       this.syncPreview();
       this.render();
     } else {
@@ -511,29 +522,19 @@ export class LiveGameTuner {
       const entry = findMinigameViewEntry(mgId);
       const items = entry.choices.map((c) => {
         const vals: Partial<LiveTuneConfig> = { minigameView: c.key };
-        if (c.key === '0' || c.liveVariantMode) vals.minigameShell = 'fullbleed';
-        else if (c.key === 'a') vals.minigameShell = c.recommendedShell ?? 'telemetry_arc';
         return {
           id: c.key,
-          label: c.key === '0' ? '0 · Current Build (Live Reticle)' : `${c.badge} · ${c.name}`,
+          label: c.key === '0' ? '0 · Approved build' : `${c.badge} · ${c.name}`,
           cfg: resolveSceneLook(this.ctx.id, vals, this.ctx.briefingPhase, mgId),
           vaultId: c.key === '0' ? undefined : `mg_concept:${mgId}:${c.key}`,
         };
       });
-      if (entry.hybrid) {
-        items.splice(1, 0, {
-          id: 'hybrid',
-          label: `${entry.hybrid.badge} · ${entry.hybrid.name}`,
-          cfg: resolveSceneLook(this.ctx.id, {
-            minigameView: 'hybrid',
-            minigameShell: entry.hybrid.recommendedShell ?? 'fullbleed',
-          }, this.ctx.briefingPhase, mgId),
-          vaultId: `mg_concept:${mgId}:hybrid`,
-        });
-      }
       return items;
     }
-    return [{ label: '0 · Current Build', values: {} }, ...LIVE_SCENE_LOOKS[this.ctx.id].looks]
+    const sky = this.ctx.id === 'sky_optics';
+    const base = sky ? (this.store.getState().shift === 1 ? '0 · Canon · Liquid Glass' : '0 · Canon · Liquid Glass + Travelling Caustic') : '0 · Current Build';
+    const options = sky && this.store.getState().shift === 1 ? [] : LIVE_SCENE_LOOKS[this.ctx.id].looks;
+    return [{ label: base, values: {} }, ...options]
       .map(({ label, values }, index) => ({
         id: String(index),
         label,
@@ -745,7 +746,7 @@ export class LiveGameTuner {
     this.lastSceneId = spec.id;
     this.expandedAreas.add(spec.typeId);
     this.ctx = detectLiveSection(this.root, this.store.getState());
-    this.cfg = this.recordedCfgFor(spec.id) ?? resolveSceneLook(this.ctx.id, {}, this.ctx.briefingPhase, this.ctx.activeMinigameId);
+    this.cfg = this.sceneDefault(this.ctx, spec.id);
     this.comparing = false;
     this.syncPreview();
     if (spec.transitionId) this.bridge.playTransition(spec.transitionId);
@@ -930,12 +931,27 @@ export class LiveGameTuner {
     });
     const cmpBtn = this.transport.querySelector<HTMLButtonElement>('[data-ds-compare]');
     if (cmpBtn) {
-      const startCmp = () => { this.compareBackupCfg = this.cfg; this.comparing = true; this.syncPreview(); this.renderTransport(); };
-      const endCmp = () => { if (!this.comparing) return; this.comparing = false; if (this.compareBackupCfg) this.cfg = this.compareBackupCfg; this.syncPreview(); this.renderTransport(); };
-      cmpBtn.onpointerdown = startCmp;
-      cmpBtn.onpointerup = endCmp;
-      cmpBtn.onpointerleave = endCmp;
-      cmpBtn.onpointercancel = endCmp;
+      cmpBtn.onpointerdown = (event) => {
+        if (event.button !== 0 || !event.isPrimary || this.comparing) return;
+        // The toolbar replaces the pressed button when it redraws. Track release
+        // on the window so a drag, cancellation or lost focus always ends comparison.
+        this.compareHold?.abort();
+        const hold = this.compareHold = new AbortController();
+        const end = (release: PointerEvent | Event) => {
+          if ('pointerId' in release && release.pointerId !== event.pointerId) return;
+          hold.abort();
+          if (!this.comparing) return;
+          this.comparing = false;
+          this.syncPreview();
+          this.renderTransport();
+        };
+        window.addEventListener('pointerup', end, { signal: hold.signal, capture: true });
+        window.addEventListener('pointercancel', end, { signal: hold.signal, capture: true });
+        window.addEventListener('blur', end, { signal: hold.signal });
+        this.comparing = true;
+        this.syncPreview();
+        this.renderTransport();
+      };
     }
     this.transport.querySelector<HTMLButtonElement>('[data-ds-replay]')?.addEventListener('click', () => {
       this.bridge.replayAnimation(this.ctx, this.cfg);
@@ -1260,6 +1276,7 @@ export class LiveGameTuner {
   }
 
   dispose(): void {
+    this.compareHold?.abort();
     if (this.toastTimer !== null) window.clearTimeout(this.toastTimer);
     window.clearInterval(this.timer);
     window.removeEventListener('keydown', this.handleShortcut);

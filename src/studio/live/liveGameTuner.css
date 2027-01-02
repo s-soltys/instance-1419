@@ -165,6 +165,20 @@
   cursor: pointer;
 }
 
+/* Leave the instrument's centered control hint clear in cinema mode. */
+body:has(#minigame-layer:not(.hidden)) .lt-pill {
+  left: auto;
+  right: max(10px, env(safe-area-inset-right));
+  transform: none;
+  padding: 5px 8px;
+  font-size: 0;
+}
+
+body:has(#minigame-layer:not(.hidden)) .lt-pill::after {
+  content: 'Shift+T';
+  font-size: 11px;
+}
+
 .lt-panel {
   display: flex;
   flex-direction: column;

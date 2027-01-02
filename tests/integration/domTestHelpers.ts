@@ -48,6 +48,7 @@ export function installJsdomCanvasAndObservers(): void {
     fill: noop,
     stroke: noop,
     fillText: noop,
+    strokeText: noop,
     setLineDash: noop,
     measureText: (t: string) => ({ width: t.length * 6 }),
     createRadialGradient: () => gradStub,

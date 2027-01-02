@@ -1,3 +1,4 @@
+import { GLASS_PROFILE, GLASS_RAY, TRAVELLING_CAUSTIC } from './liquidGlass';
 export const SKY_BAKE_VERTEX = /* glsl */ `
 varying vec2 vUv;
 void main() {
@@ -58,8 +59,11 @@ void main() {
 
 export const SKY_VERTEX = /* glsl */ `
 varying vec3 vDir;
+varying vec3 vOcular;
 void main() {
   vDir = normalize(position);
+  vec3 eye = (modelViewMatrix * vec4(position, 1.0)).xyz;
+  vOcular = vec3(eye.xy * projectionMatrix[1][1], -eye.z);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `;
@@ -68,6 +72,7 @@ export const SKY_FRAGMENT = /* glsl */ `
 precision highp float;
 
 varying vec3 vDir;
+varying vec3 vOcular;
 uniform sampler2D uSkyNoiseTex;
 uniform float uTime;
 uniform float uWavelengthNorm;   // 0.0 = 200nm (UV/X-ray), 0.225 = Visible, 0.61 = Near-IR, 1.0 = 1800nm (Mid-IR)
@@ -209,8 +214,10 @@ vec3 sampleMultiBandSky(vec3 dSample, vec3 galAxis, vec3 galCenter) {
   return col;
 }
 
+${GLASS_PROFILE}
 void main() {
   vec3 d = normalize(vDir);
+  ${GLASS_RAY}
   vec3 galAxis = normalize(uGalAxis);
   vec3 galCenter = normalize(uGalCenter);
   vec3 apexN = normalize(uApexDir);
@@ -227,8 +234,8 @@ void main() {
   float expandCos = cos(min(expandAngle, 3.14159)) - smoothstep(0.96, 1.0, expandCov) * 0.06;
   float apexDot = clamp(dot(d, apexN), -1.0, 1.0);
 
-  if (stageEnable <= 0.002 || apexDot <= expandCos - 0.14) {
-    gl_FragColor = vec4(sampleMultiBandSky(d, galAxis, galCenter), 1.0);
+  if (aperture <= 0.0 || stageEnable <= 0.002 || apexDot <= expandCos - 0.14) {
+    gl_FragColor = vec4(finish + sampleMultiBandSky(d, galAxis, galCenter), 1.0);
     return;
   }
 
@@ -337,48 +344,8 @@ void main() {
     col = mix(col, obsidian, darkMix);
   }
 
-  // Zeiss Ice & Gold Dual-Octave Breathing Silk Moire
-  vec3 iceCol = vec3(0.47, 0.82, 0.96);
-  vec3 goldCol = mix(vec3(0.95, 0.72, 0.39), vec3(0.98, 0.76, 0.44), humanityWarmth * 0.5 + nearMidIr * 0.35);
-
-  float seamW = mix(0.0185, 0.0072, clamp(uOpticalFidelity, 0.0, 1.0));
-  float seamT = edgeDist / max(seamW, 0.0005);
-  float primarySeam = exp(-(seamT * seamT));
-  float vtxProx = exp(-(edgeDist * edgeDist) / max(seamW * seamW * 3.0, 0.00005)) * smoothstep(0.24, 0.52, cellDist);
-
-  vec3 anomalyAdd = vec3(0.0);
-  if (capMask > 0.001) {
-    float ringGlobalA = 0.5 + 0.5 * cos(apexTheta * 34.0 - phaseTime * 1.90);
-    float ringGlobalB = 0.5 + 0.5 * cos(apexTheta * 40.5 + apexPhi * 3.0 - phaseTime * 1.35);
-    float fpCell = 0.5 + 0.5 * cos(cellDist * 38.0 - phaseTime * 2.45 + cellHash * 6.2831853);
-    float fpMoire = pow(max(fpCell * ringGlobalA, 0.0001), 1.70);
-
-    float hexA = hexLatticeWave(
-      apexDiscUv + vec2(cellHash * 0.09, cellHash2 * 0.09),
-      31.0,
-      phaseTime * 0.06,
-      phaseTime * 0.68
-    );
-    float hexB = hexLatticeWave(
-      apexDiscUv,
-      33.8,
-      -phaseTime * 0.045 + 0.12,
-      -phaseTime * 0.50
-    );
-    float dualOctave = pow(max(hexA * hexB, 0.0001), 1.68) * (0.58 + 0.42 * ringGlobalB);
-    float moirePattern = mix(fpMoire, dualOctave, 0.56);
-
-    vec3 waveCol = mix(iceCol, goldCol, smoothstep(0.05, 0.92, hitA));
-    vec3 seamCol = mix(iceCol, goldCol, 0.42 + 0.32 * smoothstep(0.1, 0.9, hitA));
-
-    anomalyAdd += waveCol * moirePattern * cellWaveHit * 0.72 * moireGain * breathPulse * fidelityGain;
-    anomalyAdd += seamCol * primarySeam * (0.44 + 0.92 * totalWaveHit) * fidelityGain;
-    anomalyAdd += vec3(0.96, 0.93, 0.86) * vtxProx * (0.20 + 0.60 * totalWaveHit);
-
-    float bevelGlint = exp(-edgeDist * 28.0) * (1.0 - primarySeam) * (0.35 + 0.65 * totalWaveHit);
-    anomalyAdd += mix(iceCol, goldCol, cellHash2) * bevelGlint * 0.40 * refStr;
-  }
-
+  ${TRAVELLING_CAUSTIC}
+  // ANOMALY_STUDY
   col += anomalyAdd * activeMask;
   col += mix(iceCol, goldCol, 0.45) * frontierGlow * stageEnable * spectralGain * progressGain * fidelityGain * breathPulse;
   col += mix(goldCol, iceCol, 0.35) * snapFlash * primarySeam * stageEnable * spectralGain * progressGain * 0.88;
@@ -393,7 +360,8 @@ void main() {
     col += vec3(0.92, 0.78, 0.56) * meridian * meridianGain * 0.28;
   }
 
-  gl_FragColor = vec4(col, 1.0);
+  if (aperture < 1.0) col = mix(sampleMultiBandSky(d, galAxis, galCenter), col, aperture);
+  gl_FragColor = vec4(col + finish, 1.0);
 }
 `;
 
@@ -409,6 +377,8 @@ varying float vSize;
 varying float vPhase;
 varying float vBandVis;
 
+uniform float uTime;
+${GLASS_PROFILE}
 uniform float uFovScale;
 uniform float uPixelRatio;
 uniform float uWavelengthNorm;
@@ -460,6 +430,11 @@ void main() {
   float size = aSize * uPixelRatio * mix(0.95, 1.78, uFovScale) * (0.55 + 0.62 * clamp(bandVis, 0.0, 1.15));
   vSize = size;
   gl_PointSize = bandVis < 0.02 ? 0.0 : clamp(size, 1.35, 44.0);
+  // Invert the liquid edge sample for catalog stars. Leave the aim point fixed.
+  vec2 p = mvPosition.xy * projectionMatrix[1][1] / max(0.001, -mvPosition.z);
+  float edge = rimDistance(p, uTime);
+  float bend = radialBend(edge);
+  mvPosition.xy *= 1.0 - radialBend(edge - bend) / max(length(p), 0.001);
   gl_Position = projectionMatrix * mvPosition;
 }
 `;
@@ -505,8 +480,11 @@ void main() {
 
 export const ANOMALY_VERTEX = /* glsl */ `
 varying vec2 vUv;
+varying vec3 vOcular;
 void main() {
   vUv = uv;
+  vec3 eye = (modelViewMatrix * vec4(position, 1.0)).xyz;
+  vOcular = vec3(eye.xy * projectionMatrix[1][1], -eye.z);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `;
@@ -519,6 +497,7 @@ export const ANOMALY_FRAGMENT = /* glsl */ `
 precision highp float;
 
 varying vec2 vUv;
+varying vec3 vOcular;
 uniform sampler2D uTexture;
 uniform float uHasTexture;
 uniform float uTime;
@@ -534,8 +513,16 @@ uniform float uDecoded;         // 0.0 or 1.0
 uniform float uDecodePulse;     // 0.0..1.0 arrival pulse
 uniform float uAmbientScale;    // 1.0 for active targets, ~0.26 for outer-flank next-shift silhouettes
 
+${GLASS_PROFILE}
 void main() {
-  vec2 p = vUv * 2.0 - 1.0;
+  vec2 ocular = vOcular.xy / max(vOcular.z, 0.0001);
+  float edge = rimDistance(ocular, uTime);
+  // Convert the glass displacement to plate UVs before texture sampling.
+  // Derivatives preserve the apparent bend across differently sized targets.
+  vec2 shift = ocular * radialBend(edge) / max(length(ocular), 0.001);
+  vec2 pixel = shift / max(abs(vec2(dFdx(ocular.x), dFdy(ocular.y))), vec2(0.00001));
+  vec2 plateUv = vUv + dFdx(vUv) * pixel.x + dFdy(vUv) * pixel.y;
+  vec2 p = plateUv * 2.0 - 1.0;
   float r = length(p);
   if (r > 1.0) discard;
 
@@ -546,7 +533,7 @@ void main() {
 
   if (uKind < 0.5) {
     // KIND 0: JWST SMACS 0723 / Gravitational Lens + Hexagonal Horizon Seam & Hair-thin IR Notch
-    vec3 photo = uHasTexture > 0.5 ? texture2D(uTexture, vUv).rgb : vec3(0.0);
+    vec3 photo = uHasTexture > 0.5 ? texture2D(uTexture, plateUv).rgb : vec3(0.0);
     float lum = max(photo.r, max(photo.g, photo.b));
     float blackFloor = smoothstep(0.04, 0.22, lum);
     vec3 irTint = mix(vec3(0.72, 0.80, 0.96), vec3(1.12, 1.02, 0.90), uWavelengthMatch);
@@ -570,7 +557,7 @@ void main() {
     alpha = clamp(max(blackFloor * (0.4 + 0.6 * uWavelengthMatch), max(seam * seamReveal, notch * notchReveal)) * feather, 0.0, 1.0);
   } else if (uKind < 1.5) {
     // KIND 1: Pulsar Rift / Deep Field + Lattice Seam
-    vec3 photo = uHasTexture > 0.5 ? texture2D(uTexture, vUv).rgb : vec3(0.0);
+    vec3 photo = uHasTexture > 0.5 ? texture2D(uTexture, plateUv).rgb : vec3(0.0);
     float lum = max(photo.r, max(photo.g, photo.b));
     float blackFloor = smoothstep(0.05, 0.24, lum);
     vec3 uvTint = mix(vec3(0.84, 0.88, 1.02), vec3(0.74, 0.92, 1.32), uWavelengthMatch);
@@ -607,7 +594,7 @@ void main() {
     alpha = clamp(length(col) * feather, 0.0, 1.0);
   } else if (uKind < 3.5) {
     // KIND 3: Nebula Nursery (Dark veiled dust in Visible, radiant JWST Cosmic Cliffs in tuned band)
-    vec3 photo = uHasTexture > 0.5 ? texture2D(uTexture, vUv).rgb : vec3(0.0);
+    vec3 photo = uHasTexture > 0.5 ? texture2D(uTexture, plateUv).rgb : vec3(0.0);
     float lum = max(photo.r, max(photo.g, photo.b));
     float blackFloor = smoothstep(0.05, 0.25, lum);
     float reveal = smoothstep(0.12, 0.95, uWavelengthMatch);
@@ -617,7 +604,7 @@ void main() {
     alpha = clamp(blackFloor * (0.2 + 0.8 * reveal) * feather, 0.0, 1.0);
   } else {
     // KIND 4: Visible Stellar / Exoplanet / Galaxy Plate
-    vec3 photo = uHasTexture > 0.5 ? texture2D(uTexture, vUv).rgb : vec3(0.0);
+    vec3 photo = uHasTexture > 0.5 ? texture2D(uTexture, plateUv).rgb : vec3(0.0);
     float lum = max(photo.r, max(photo.g, photo.b));
     float blackFloor = smoothstep(0.04, 0.22, lum);
     vec3 visTint = mix(vec3(0.84, 0.88, 0.98), vec3(1.08, 1.02, 0.94), uWavelengthMatch);
@@ -642,7 +629,7 @@ void main() {
       q = q * 1.68 - vec2(0.46, 0.28);
     }
     float wave = 0.75 + 0.25 * sin(uTime * 0.85 - r * 9.0);
-    float mask = smoothstep(0.88, 0.24, r) * bleedAmt * (0.28 + 0.72 * max(uWavelengthMatch, uAnomalyProgress));
+    float mask = (1.0 - smoothstep(-0.035, -0.003, edge)) * smoothstep(0.88, 0.24, r) * bleedAmt * (0.28 + 0.72 * max(uWavelengthMatch, uAnomalyProgress));
     vec3 bleedCol = mix(vec3(0.48, 0.82, 0.98), vec3(0.95, 0.76, 0.48), 0.32);
     col += bleedCol * fracFil * mask * wave * 0.48;
     alpha = clamp(max(alpha, fracFil * mask * 0.55 * feather), 0.0, 1.0);

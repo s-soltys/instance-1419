@@ -297,49 +297,6 @@ export function drawLyotSpiderMount(
 }
 
 /**
- * Draws a Gaussian-tapered calligraphic supernova light-echo filament arc (0 → peak → 0).
- * Eliminates blunt uniform-width yellow noodle caps completely.
- */
-export function drawTaperedEchoArc(
-  c2d: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  radius: number,
-  midAngle: number,
-  spanRad: number,
-  colorHex: string,
-  opts?: { maxWidth?: number; peakAlpha?: number; segments?: number }
-): void {
-  const segs = Math.max(8, opts?.segments ?? 18);
-  const maxW = opts?.maxWidth ?? 3.6;
-  const peakA = clamp(opts?.peakAlpha ?? 0.9, 0, 1);
-  const a0 = midAngle - spanRad * 0.5;
-  c2d.save();
-  c2d.strokeStyle = colorHex;
-  c2d.lineCap = 'butt';
-  const overlap = 0.012;
-  for (let i = 0; i < segs; i++) {
-    const u0 = i / segs;
-    const u1 = (i + 1) / segs;
-    const um = (u0 + u1) * 0.5;
-    const taper = Math.pow(Math.sin(um * Math.PI), 1.35);
-    if (taper < 0.04) continue;
-    c2d.globalAlpha = peakA * taper;
-    c2d.lineWidth = Math.max(0.6, maxW * taper);
-    c2d.beginPath();
-    c2d.arc(cx, cy, radius, a0 + u0 * spanRad - overlap * 0.5, a0 + u1 * spanRad + overlap * 0.5);
-    c2d.stroke();
-  }
-  c2d.strokeStyle = '#fff9eb';
-  c2d.globalAlpha = peakA * 0.34;
-  c2d.lineWidth = 0.85;
-  c2d.beginPath();
-  c2d.arc(cx, cy, radius, midAngle - spanRad * 0.24, midAngle + spanRad * 0.24);
-  c2d.stroke();
-  c2d.restore();
-}
-
-/**
  * Draws an organic multi-lobed backlit molecular dust cloud (replaces flat dashed circles/blobs).
  */
 export function drawOrganicDustCloud(

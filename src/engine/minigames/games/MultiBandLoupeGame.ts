@@ -1,8 +1,9 @@
+import { drawLiquidGlassFilter } from './imaging/opticalGlass';
 import {
   type Band as SpectralBand, MAG, nearestSource, paintRegister, sourceEnvelope, spectralWash,
 } from './imaging/loupe';
 import {
-  drawDirectionalRimSignal, drawLiquidGlassFilter, drawLoupeSourceGlowBoost, drawProminentLoupeStars,
+  drawDirectionalRimSignal, drawLoupeSourceGlowBoost, drawProminentLoupeStars,
 } from './imaging/loupeGlassFx';
 import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
@@ -565,7 +566,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
    */
   private drawBandSource(c2d: CanvasRenderingContext2D, t: BandTarget, tx: number, ty: number): void {
     if (t.band === 'infrared' && !t.isDecoy) {
-      // Embedded IR protostar: warm crimson-amber PSF core + delicate bipolar Herbig-Haro outflow wisps!
+      // Faint emission knots travel outwards along both jets.
       const cosA = Math.cos(t.jetAngle);
       const sinA = Math.sin(t.jetAngle);
       const jetLen = this.compact ? 22 : 28;
@@ -579,7 +580,12 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
         1.3,
         { outerWidthMul: 3.4, outerAlpha: 0.24, coreAlpha: 0.72 }
       );
-      drawOpticalStar(c2d, tx, ty, 10.8, {
+      for (const sign of [-1, 1]) {
+        const u = (this.elapsedSec * .28 + t.pulsePhase) % 1;
+        const d = sign * jetLen * u;
+        drawSoftDustPuff(c2d, tx + cosA * d, ty + sinA * d, 2 + u * 4, '#ffa675', .58 * Math.sin(u * Math.PI));
+      }
+      drawOpticalStar(c2d, tx, ty, 7.6, {
         spectralClass: 'M',
         spikes: 6,
         alpha: 0.98,
@@ -608,7 +614,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
         c2d.stroke();
       }
       c2d.restore();
-      drawOpticalStar(c2d, tx, ty, 10.2 * pulse, {
+      drawOpticalStar(c2d, tx, ty, 7.8 * pulse, {
         spectralClass: 'O',
         spikes: 4,
         alpha: 0.98,
@@ -625,7 +631,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
         1.6,
         { outerAlpha: 0.26, coreAlpha: 0.88 }
       );
-      drawOpticalStar(c2d, tx, ty, 9.4, {
+      drawOpticalStar(c2d, tx, ty, 7.2, {
         spectralClass: 'F',
         spikes: 4,
         alpha: 0.98,
@@ -753,7 +759,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       }
     }
 
-    // Stage 2 cross-band clue: organic tapered synchrotron jet plume pointing toward buried IR protostar
+    this.opticalDetail?.(c2d, this.elapsedSec, lx, ly, loupeR / MAG, this.band === 'infrared' ? -1 : this.band === 'optical' ? 0 : 1, this.bandSwitchT);
     if (this.stage === 2 && this.band === 'xray') {
       const irTarget = this.targets.find((item) => item.band === 'infrared' && !item.isDecoy);
       const xTarget = this.targets.find((item) => item.band === 'xray' && !item.isDecoy);
@@ -801,9 +807,8 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
         c2d.restore();
       }
     }
-
     // Render prominent background stars & objects visible in the active spectral passband
-    drawProminentLoupeStars(c2d, lx, ly, loupeR / MAG + 20, this.band, w, h, this.elapsedSec, this.visualMode);
+    drawProminentLoupeStars(c2d, lx, ly, loupeR / MAG + 20, this.band, w, h, this.elapsedSec);
     let hoveredSnrTarget: BandTarget | null = null;
     for (let i = 0; i < this.targets.length; i++) {
       const t = this.targets[i];
@@ -812,7 +817,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       const ty = t.ny * h;
       if (Math.hypot(tx - lx, ty - ly) > loupeR / MAG + 48) continue;
       sourceEnvelope(c2d, t, tx, ty, this.elapsedSec);
-      drawLoupeSourceGlowBoost(c2d, tx, ty, t.band, t.isDecoy, this.elapsedSec, this.visualMode);
+      drawLoupeSourceGlowBoost(c2d, tx, ty, t.band, t.isDecoy, this.elapsedSec);
       this.drawBandSource(c2d, t, tx, ty);
       if (Math.hypot(tx - lx, ty - ly) < loupeR * 0.72) hoveredSnrTarget = t;
     }
@@ -838,14 +843,14 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       c2d.restore();
     }
 
-    drawLiquidGlassFilter(c2d, lx, ly, loupeR, bandCol, this.elapsedSec, this.visualMode);
+    drawLiquidGlassFilter(c2d, lx, ly, loupeR, this.elapsedSec);
     c2d.strokeStyle = 'rgba(158, 232, 255, 0.24)'; c2d.lineWidth = 0.9;
     c2d.beginPath();
     c2d.moveTo(lx - loupeR, ly); c2d.lineTo(lx - 14, ly); c2d.moveTo(lx + 14, ly); c2d.lineTo(lx + loupeR, ly);
     c2d.moveTo(lx, ly - loupeR); c2d.lineTo(lx, ly - 14); c2d.moveTo(lx, ly + 14); c2d.lineTo(lx, ly + loupeR);
     c2d.stroke();
     c2d.restore(); // end loupe clip
-    const hintBand = drawDirectionalRimSignal(c2d, this.band, bandCol, lx, ly, loupeR, this.targets, w, h, this.elapsedSec, this.visualMode);
+    const hintBand = drawDirectionalRimSignal(c2d, this.band, bandCol, lx, ly, loupeR, this.targets, w, h, this.elapsedSec);
     // Machined Zeiss Glass Loupe Bezel + Degree Ticks + Passband Header
     drawZeissBezel(c2d, lx, ly, loupeR + 3, bandCol, { alpha: 0.44, tickCount: 72, majorEvery: 6, innerRingOffset: 0 });
     drawGlowStroke(
