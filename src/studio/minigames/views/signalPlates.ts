@@ -65,22 +65,39 @@ export const fringe: InstrumentVariants = {
     }),
 };
 
+// The angular transmission pattern is fixed in the analyzer's local coordinates.
+// Build its 220 gradient strokes once, then rotate the image with the live lens.
+let veilPlate: HTMLCanvasElement | undefined;
+function polarizerVeil() {
+  if (veilPlate) return veilPlate;
+  const canvas = document.createElement('canvas');
+  const r = 320;
+  canvas.width = canvas.height = 2 * r;
+  const c = canvas.getContext('2d')!;
+  c.translate(r, r);
+  c.globalCompositeOperation = 'lighter';
+  c.lineWidth = r * .022;
+  for (let j = 0; j < 220; j++) {
+    const a = j * TAU / 220;
+    const x = r * cos(a), y = r * sin(a);
+    c.strokeStyle = light(c, 0, 0, x * 1.45, y * 1.45, sin(2 * a) > 0 ? ice : gold);
+    c.globalAlpha = .4 * sin(2 * a) ** 2 * (.82 + .18 * sin(j * .76));
+    c.beginPath();
+    c.moveTo(.12 * x, .12 * y);
+    c.lineTo(x, y);
+    c.stroke();
+  }
+  return veilPlate = canvas;
+}
+
 export const polarizer: InstrumentVariants = {
   field: optic('Birefringent veil', 'A pair of luminous fans turns with the analyzer, divided by a dark extinction cross.',
     (c, t, r, angle, progress) => {
       clipDisc(c, r * .93);
       c.rotate(angle);
-      for (let j = 0; j < 220; j++) {
-        const a = j * TAU / 220;
-        const x = r * cos(a), y = r * sin(a);
-        c.strokeStyle = light(c, 0, 0, x * 1.45, y * 1.45, sin(2 * a) > 0 ? ice : gold);
-        c.lineWidth = r * .022;
-        c.globalAlpha = (.4 - progress * .18) * sin(2 * a) ** 2 * (.82 + .18 * sin(j * .76 + t));
-        c.beginPath();
-        c.moveTo(.12 * x, .12 * y);
-        c.lineTo(x, y);
-        c.stroke();
-      }
+      const veil = polarizerVeil();
+      c.globalAlpha = (1 - progress * .45) * (.93 + .07 * sin(t));
+      c.drawImage(veil, -r, -r, 2 * r, 2 * r);
     }),
   exposure: optic('Twin light sheets', 'Interleaved blue and amber sheets sweep through the analyzer along its transmission axis.',
     (c, t, r, angle) => {
