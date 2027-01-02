@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from 'vitest';
 import { MinigameRegistry } from '../../src/engine/minigames/MinigameRegistry';
+import { directions } from '../../src/studio/minigames/views/instrumentVariants';
 import { instrumentDetails } from '../../src/studio/minigames/views/minigameViewCatalog';
 import { resolveSceneLook } from '../../src/studio/live/liveGameLooks';
 import { createMockAudioEngine, createMockShowcaseScene, installJsdomCanvasAndObservers } from '../integration/domTestHelpers';
@@ -8,7 +9,9 @@ import { createMockAudioEngine, createMockShowcaseScene, installJsdomCanvasAndOb
 const registry = new MinigameRegistry();
 beforeEach(() => { installJsdomCanvasAndObservers(); });
 
-it.each(registry.listIds())('renders %s with its live geometry and preserves the stage', async id => {
+const comparisons = registry.listIds().flatMap(id => directions.map(direction => ({ id, direction })));
+
+it.each(comparisons)('renders $id / $direction with live geometry and preserves the stage', async ({ id, direction }) => {
   const game = await registry.createAsync(id);
   expect(game.opticalDetail).toBeUndefined();
   const container = document.createElement('div');
@@ -21,7 +24,7 @@ it.each(registry.listIds())('renders %s with its live geometry and preserves the
     onComplete: () => {},
   });
   try {
-    const draw = vi.fn(instrumentDetails[id].draw);
+    const draw = vi.fn(instrumentDetails[id][direction].draw);
     const harness = game.getSolvabilityHarness!();
     // The plate draws no links until the second star has been revealed.
     if (id === 'constellation_recall') Object.assign(game, { mode: 'playback', playbackLeadDelay: 0, playbackStep: 2 });
@@ -45,7 +48,7 @@ it.each(registry.listIds())('renders %s with its live geometry and preserves the
   }
 });
 
-it.each(['study', 'silver', 'glass'])('discards retired %s snapshots and their frame overrides', old => {
+it.each(['study', 'silver', 'glass', 'detail'])('discards retired %s snapshots and their frame overrides', old => {
   const snapshot = { minigameView: old, minigameShell: 'polar_radar' } as Parameters<typeof resolveSceneLook>[1];
   const restored = resolveSceneLook('minigame', snapshot, undefined, 'lens_focus');
   expect(restored.minigameView).toBe('0');
