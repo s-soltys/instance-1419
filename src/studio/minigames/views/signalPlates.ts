@@ -204,7 +204,8 @@ export const lens: InstrumentVariants = {
     (c, _t, outer, _inner, blur) => {
       const grid = sourceGrid(outer);
       c.globalAlpha = .79 - .1 * blur;
-      c.drawImage(grid, -grid.width / 2, -grid.height / 2);
+      const span = Math.max(outer * 2, grid.width);
+      c.drawImage(grid, -span / 2, -span / 2, span, span);
     }),
 };
 
