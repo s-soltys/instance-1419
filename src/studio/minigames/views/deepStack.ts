@@ -62,9 +62,12 @@ export const stackVariants: InstrumentVariants = {
             c.lineTo(i, v - peak * (26 + exposure * 42) + noise);
           }
           c.lineTo(102, 110);
+          // Composite each ridge over the previous one so the blue floor never sums to white.
+          c.globalCompositeOperation = 'source-over';
           c.fillStyle = '#041229';
           c.globalAlpha = .32;
           c.fill();
+          c.globalCompositeOperation = 'lighter';
           trace(c, v < 0 ? ice : gold, 1.1, .84);
         }
         light(c, 0, (t * 44 % 200) - 100, 145, 8, ice, .4 + .45 * shutter);
