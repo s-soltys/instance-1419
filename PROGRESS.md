@@ -261,3 +261,8 @@ Each agent session reads the latest entries here before starting work and append
 * Removed the standalone instrument studies and both rejected surface finishes. Each of the 20 approved instruments now offers a Studio-only drawing pass driven by its own live measurements. Compare 0 and A with `?dev=1&area=minigames&detail=1`.
 * Chromium switched from A to 0 and back on all 20 instruments without remounting their canvases. Fast verification passed with 427 tests, including live geometry and retired snapshot checks. Hygiene and release isolation passed.
 * The new details await Director review. Approved production frames and game rules are unchanged.
+
+## Session 63 — 2027-01-02 — Three live directions per instrument
+* Completed all 60 proposals on the 20 approved playable instruments. Open `?dev=1&area=minigames&detail=field` or change the last value to `exposure` or `analysis`. All three share the current game state with 0. No new game rules or production look changes.
+* Reviewed 1280×720 canvas comparisons for all 20. Adjusted detector brightness, Cepheid visibility, binary exposure, lens trails and prism separation. Chromium switched all four choices on every instrument in Director Studio without replacing its canvas. Fast gates passed with 472 tests and release isolation passed.
+* Overnight follow-up includes compact layout, playability and performance. Local comparison sheets live under `artifacts/visual-check/variants/` in 0/A/B/C order. Reproduce locally with `node /tmp/plates87.cjs 844` or `node /tmp/plates87.cjs 1280`. These isolated canvases omit the host HUD and Three backdrop. Run `node /tmp/studio87.cjs` after building for live switching checks. Continue to commit every improvement separately.
