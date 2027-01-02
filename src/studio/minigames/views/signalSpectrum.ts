@@ -21,24 +21,38 @@ function trace(c: Brush, xy: ArrayLike<number>, w: number, shift: number, base: 
   }
 }
 
+// Each waveform sample stretches the same blue-to-amber emissivity profile.
+let column: HTMLCanvasElement | undefined;
+function plasmaColumn() {
+  if (column) return column;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1;
+  canvas.height = 256;
+  const c = canvas.getContext('2d')!;
+  const g = c.createLinearGradient(0, 0, 0, canvas.height);
+  g.addColorStop(0, tint(ice, 0));
+  g.addColorStop(.38, tint(ice, .43));
+  g.addColorStop(.5, tint(white, .65));
+  g.addColorStop(.62, tint(gold, .34));
+  g.addColorStop(1, tint(gold, 0));
+  c.fillStyle = g;
+  c.fillRect(0, 0, 1, canvas.height);
+  column = canvas;
+  return canvas;
+}
+
 export const wave: InstrumentVariants = {
   field: optic('Carina plasma curtain', 'The live trace forms the glowing edge of a turbulent emission cloud. The curtain narrows as the waves agree.',
     (c, t, w, match, h, xy, base) => {
       rect(c, w, 2 * h, -h);
       const n = xy.length / 2 - 1;
-      for (let j = 0; j <= n; j++) {
+      const profile = plasmaColumn();
+      for (let j = 0; j < n; j++) {
         const x = w * j / n;
         const y = xy[2 * j + 1] - base;
         const phase = sin(j * .17 - t) + .42 * cos(j * .39 + t * 1.5) + .22 * sin(j * 3);
         const reach = h * (.82 + phase * .29) * (1 - match * .38);
-        const g = c.createLinearGradient(x, y - reach, x, y + reach);
-        g.addColorStop(0, tint(ice, 0));
-        g.addColorStop(.38, tint(ice, .43));
-        g.addColorStop(.5, tint(white, .65));
-        g.addColorStop(.62, tint(gold, .34));
-        g.addColorStop(1, tint(gold, 0));
-        c.fillStyle = g;
-        c.fillRect(x, y - reach, w / n, 2 * reach);
+        c.drawImage(profile, x, y - reach, w / n, 2 * reach);
       }
     }),
   exposure: optic('Stacked sweep', 'Successive phase offsets form a receding stack of luminous waveform ridges beneath the trace.',
