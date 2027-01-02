@@ -494,7 +494,6 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
     const g = this.getLayoutGeometry(w, h);
     const match = this.cachedMatch;
     const lockedNow = match >= this.getMatchThreshold() && (this.stage < 3 || this.userSizeIdx === this.targetSizeIdx);
-
     const uLive = (this.elapsedSec * 0.14) % 1;
     const liveFlux = this.evalFlux(uLive, this.userSpeedA, this.userSpeedB, this.userPhase, this.userSizeIdx, false);
     const liveDip01 = clamp((1.0 - liveFlux) / 0.018, 0, 1);
@@ -520,6 +519,8 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
       blurPx: 3.5, alpha: 0.62, brightness: 0.88, tintAlpha: 0.38,
       reticleDuck: { cx: g.starCx, cy: g.starCy, r: g.maxRx * 0.72 },
     });
+    this.opticalDetail?.(c2d, this.elapsedSec, g.starCx, g.starCy, g.starR, liveDip01, this.stage,
+      [angA, rxA, g.ryA, planetRA, angB, rxB, g.ryB, planetRB]);
     drawInclinedAstrometryRing(c2d, g.starCx, g.starCy, g.maxRx * 1.06, g.ryB * 1.25, 0, this.palette.secondaryRgb, {
       backAlpha: 0.06, frontAlpha: 0.15, ticks: 6,
     });
@@ -540,7 +541,6 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
       vibeMode: this.palette.mode, timeSec: this.elapsedSec,
     });
     drawStellarDisc(c2d, g.starCx, g.starCy, g.starR, this.scenario.starClass, starAlpha);
-    this.opticalDetail?.(c2d, this.elapsedSec, g.starCx, g.starCy, g.starR, liveDip01);
 
     const eqLeft = g.starCx - g.maxRx * 1.06;
     const eqRight = g.starCx + g.maxRx * 1.06;
