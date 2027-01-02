@@ -248,8 +248,29 @@ export const slingshot: InstrumentVariants = {
         bloom(c, d * r * cos(a), d * r * sin(a), 4, 6, white, .63 * sin(PI * u));
       }
     }),
-  analysis: optic('Gravity vectors', 'A field of inward arrows charts each well. Arrow length follows the inverse-square pull of the star.',
-    (c, _t, r, gm) => {
+  analysis: optic('Gravity vectors', 'Inward arrows measure the pull of each well. Light pulses accelerate toward the star along the same vectors.',
+    (c, t, r, gm) => {
+      // Equal steps in d³ give the flow a speed proportional to GM / d².
+      for (let lane = 0; lane < 32; lane++) {
+        const a = lane * TAU / 32;
+        const ink = lane % 4 ? ice : gold;
+        const phase = (t * gm * 1.45 + lane * .618) % 1;
+        const d = 5.6 * Math.cbrt(1 - phase * .99);
+        const intensity = sin(PI * phase) ** .65;
+        c.save();
+        c.rotate(a);
+        const tail = r * (d + .9);
+        c.strokeStyle = light(c, r, 0, tail, 0, ink);
+        c.lineWidth = Math.max(1.3, r * .085);
+        c.globalAlpha = .28 * intensity;
+        c.beginPath();
+        c.moveTo(r, 0);
+        c.lineTo(tail, 0);
+        c.stroke();
+        c.globalAlpha = intensity;
+        bloom(c, r * d, 0, r * .78, r * .13, ink, .78);
+        c.restore();
+      }
       const step = .65 * r;
       for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) {
         const d = Math.hypot(i, j);
@@ -259,7 +280,7 @@ export const slingshot: InstrumentVariants = {
         c.translate(i * step, j * step);
         c.rotate(Math.atan2(-j, -i));
         c.strokeStyle = tint(d < 4 ? gold : ice, .78 * Math.min(1, (7.5 - d) / 2));
-        c.lineWidth = 1.35;
+        c.lineWidth = Math.max(1.55, r * .05);
         c.beginPath();
         c.moveTo(-length / 2, 0);
         c.lineTo(length / 2, 0);
