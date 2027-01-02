@@ -37,14 +37,22 @@ export const orbitBlink: InstrumentVariants = {
     draw: plate((c, _t, x, y, r, epoch, _age, p) => {
       mask(c, (p[0] - x) / r, (p[1] - y) / r, 1);
       for (let axis = 0; axis < 2; axis++) {
-        pen(c, colors[epoch], .55, .006);
-        c.moveTo(-2, 0);
-        c.lineTo(2, 0);
-        for (let i = -40; i <= 40; i++) {
-          c.moveTo(i / 20, -.013);
-          c.lineTo(i / 20, i % 5 ? .018 : .073);
+        // A split ruler leaves the observed star and its marker unobstructed.
+        const spacing = r < 150 ? .08 : .05;
+        const ink = colors[epoch];
+        for (const sign of [-1, 1]) {
+          plume(c, sign * .64, 0, .54, .093, ink, .34);
+          pen(c, ink, .86, Math.max(.006, 1.15 / r));
+          c.moveTo(sign * .105, 0);
+          c.lineTo(sign * 2, 0);
+          for (let i = 2; i * spacing < 2; i++) {
+            const u = sign * i * spacing;
+            const size = i % 5 ? .028 : .072;
+            c.moveTo(u, -size);
+            c.lineTo(u, size);
+          }
+          c.stroke();
         }
-        c.stroke();
         c.rotate(Math.PI / 2);
       }
     }),
