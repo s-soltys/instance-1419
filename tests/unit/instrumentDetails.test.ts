@@ -9,12 +9,18 @@ import { createMockAudioEngine, createMockShowcaseScene, installJsdomCanvasAndOb
 const registry = new MinigameRegistry();
 beforeEach(() => { installJsdomCanvasAndObservers(); });
 
-const comparisons = registry.listIds().flatMap(id => directions.map(direction => ({ id, direction })));
+const comparisons = [{ width: 1280, height: 720 }, { width: 844, height: 390 }].flatMap(size =>
+  registry.listIds().flatMap(id => directions.map(direction => ({ id, direction, ...size }))),
+);
 
-it.each(comparisons)('renders $id / $direction with live geometry and preserves the stage', async ({ id, direction }) => {
+it.each(comparisons)('renders $id / $direction at $width × $height and preserves the stage', async ({ id, direction, width, height }) => {
   const game = await registry.createAsync(id);
   expect(game.opticalDetail).toBeUndefined();
   const container = document.createElement('div');
+  Object.defineProperties(container, {
+    clientWidth: { value: width },
+    clientHeight: { value: height },
+  });
   document.body.appendChild(container);
   game.mount({
     container, targetId: 'sol_centauri_bearing', targetName: 'SOL', minigameId: id,
@@ -24,6 +30,7 @@ it.each(comparisons)('renders $id / $direction with live geometry and preserves 
     onComplete: () => {},
   });
   try {
+    expect(game).toMatchObject({ width, height, compact: height < 450 });
     const draw = vi.fn(instrumentDetails[id][direction].draw);
     const harness = game.getSolvabilityHarness!();
     // The plate draws no links until the second star has been revealed.
