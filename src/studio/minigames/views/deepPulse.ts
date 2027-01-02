@@ -40,7 +40,11 @@ export const pulseVariants: InstrumentVariants = {
     name: 'Plasma fountain',
     summary: 'Arches of plasma open around the pulsing star. The same texture expands at each half of the comparator’s own scale.',
     draw(c, t, x, y, r, wave = 0, cycles = 0, scope) {
-      if (scope) wings(c, 'field', wave, cycles);
+      if (scope) {
+        plate(c, x, y, scope[0] * .48);
+        wings(c, 'field', wave, cycles);
+        c.restore();
+      }
       plate(c, x, y, r);
       light(c, 0, 0, 225, 225, '#ff762a', .86);
       for (let i = 0; i < 87; i++) {
@@ -60,7 +64,11 @@ export const pulseVariants: InstrumentVariants = {
     name: 'Pulsation echoes',
     summary: 'A new luminous shell leaves the photosphere every cycle. Older shells fade as they travel to the field stop.',
     draw(c, _t, x, y, r, wave = 0, cycles = 0, scope) {
-      if (scope) wings(c, 'exposure', wave, cycles);
+      if (scope) {
+        plate(c, x, y, scope[0] * .48);
+        wings(c, 'exposure', wave, cycles);
+        c.restore();
+      }
       plate(c, x, y, r);
       for (let i = 0; i < 4; i++) {
         const age = (cycles % 1 + i) / 4;
@@ -82,7 +90,11 @@ export const pulseVariants: InstrumentVariants = {
     name: 'Radial photometer',
     summary: 'A fan of photometer bars rises with luminosity. A bright sweep makes one turn per pulse.',
     draw(c, _t, x, y, r, wave = 0, cycles = 0, scope) {
-      if (scope) wings(c, 'analysis', wave, cycles);
+      if (scope) {
+        plate(c, x, y, scope[0] * .48);
+        wings(c, 'analysis', wave, cycles);
+        c.restore();
+      }
       plate(c, x, y, r);
       for (let i = 0; i < 72; i++) {
         const phase = (cycles + 1 - i / 72) % 1;
