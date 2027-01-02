@@ -49,6 +49,15 @@ it.each(comparisons)('renders $id / $direction at $width × $height and preserve
     render();
     expect(draw).toHaveBeenCalledTimes(calls);
     expect(harness.getDiagnostics()).toEqual(before);
+
+    // Re-enable the same proposal, then render and verify every stage with it active.
+    game.opticalDetail = draw;
+    for (const stage of [1, 2, 3, 4] as const) {
+      if (stage > before.stageCount) break;
+      render();
+      harness.solveStage(stage);
+    }
+    expect(harness.getDiagnostics().completed).toBe(true);
   } finally {
     game.destroy();
     container.remove();
