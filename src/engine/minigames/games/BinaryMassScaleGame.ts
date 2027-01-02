@@ -573,8 +573,7 @@ export class BinaryMassScaleGame extends BaseCosmicMinigame {
     const starY = g.cy + uy * r1UPx * g.inclY;
     const compX = g.cx - ux * r2UPx;
     const compY = g.cy - uy * r2UPx * g.inclY;
-    this.opticalDetail?.(c2d, this.elapsedSec, g.cx, g.cy, r1UPx, this.phaseUser, g.inclY);
-    this.opticalDetail?.(c2d, this.elapsedSec, g.cx, g.cy, r2UPx, this.phaseUser + Math.PI, g.inclY);
+    this.opticalDetail?.(c2d, this.elapsedSec, g.cx, g.cy, r1UPx + r2UPx, this.phaseUser, g.inclY, [r1UPx, r2UPx]);
 
     // Tapered orbital wake ribbon behind primary star (Warm H% luminous wake; Cold H% crisp hairline)
     c2d.save();
