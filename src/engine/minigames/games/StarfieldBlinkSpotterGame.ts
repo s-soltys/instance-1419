@@ -459,7 +459,7 @@ export class StarfieldBlinkSpotterGame extends BaseCosmicMinigame {
     const active = this.showAllEpochs ? -1 : this.activeEpochIdx;
     if (this.opticalDetail) for (let i = 0; i < 3; i++) {
       const p = this.primaryEpochs[i];
-      if (active < 0 || active === i) this.opticalDetail(c2d, this.elapsedSec, toPxX(p.tx), toPxY(p.ty), box.radius, i, active < 0 ? 1 : this.cycleTimer);
+      if (active < 0 || active === i) this.opticalDetail(c2d, this.elapsedSec, toPxX(p.tx), toPxY(p.ty), box.radius, i, active < 0 ? 1 : this.cycleTimer, [box.cx, box.cy, active]);
     }
     if (this.secondaryEpochs.length) {
       drawEpochTrack(c2d, this.secondaryEpochs, box, this.palette, active,
