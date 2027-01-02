@@ -759,7 +759,7 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       }
     }
 
-    // Stage 2 cross-band clue: organic tapered synchrotron jet plume pointing toward buried IR protostar
+    this.opticalDetail?.(c2d, this.elapsedSec, lx, ly, loupeR / MAG, this.band === 'infrared' ? -1 : this.band === 'optical' ? 0 : 1, this.bandSwitchT);
     if (this.stage === 2 && this.band === 'xray') {
       const irTarget = this.targets.find((item) => item.band === 'infrared' && !item.isDecoy);
       const xTarget = this.targets.find((item) => item.band === 'xray' && !item.isDecoy);
@@ -817,7 +817,6 @@ export class MultiBandLoupeGame extends BaseCosmicMinigame {
       const ty = t.ny * h;
       if (Math.hypot(tx - lx, ty - ly) > loupeR / MAG + 48) continue;
       sourceEnvelope(c2d, t, tx, ty, this.elapsedSec);
-      this.opticalDetail?.(c2d, this.elapsedSec, tx, ty, loupeR / MAG, t.band === 'infrared' ? -1 : t.band === 'optical' ? 0 : 1, this.bandSwitchT);
       drawLoupeSourceGlowBoost(c2d, tx, ty, t.band, t.isDecoy, this.elapsedSec);
       this.drawBandSource(c2d, t, tx, ty);
       if (Math.hypot(tx - lx, ty - ly) < loupeR * 0.72) hoveredSnrTarget = t;
