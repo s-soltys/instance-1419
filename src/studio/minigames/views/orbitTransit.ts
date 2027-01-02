@@ -68,21 +68,29 @@ export const orbitTransit: InstrumentVariants = {
     name: 'Transit shadowgram',
     summary: 'A moving cut through the stellar spectrum shows each planet carving a gap in the light.',
     draw: plate((c, _t, _x, _y, r, dip, stage, p) => {
-      const extent = Math.max(3, p[1] / r, stage >= 2 ? p[5] / r : 0);
-      for (let i = -15; i <= 15; i++) {
-        const y = i / 11, f = 1 - abs(i) / 17;
-        const col = i < 0 ? ice : gold;
-        pen(c, col, (.35 + .22 * cos(i * 8)) * f, .056);
-        for (let j = -55; j <= 55; j++) {
-          const x = j / 55 * extent;
-          let depth = 0;
-          for (let k = 0; k < (stage >= 2 ? 8 : 4); k += 4) {
-            const d = (x - sin(p[k]) * p[k + 1] / r) / (.21 + p[k + 3] / r);
-            depth += Math.exp(-d * d) * (.36 + dip * .4);
-          }
-          c.lineTo(x, y + (i < 0 ? -1 : 1) * depth);
+      const extent = p[8] / r;
+      const bins = 160;
+      const dx = extent * 2 / bins;
+      // Split above and below the equator to leave caliper beads and period tags clear.
+      for (let j = 0; j < bins; j++) {
+        const x = (j + .5) * dx - extent;
+        let depth = 0;
+        for (let k = 0; k < (stage >= 2 ? 8 : 4); k += 4) {
+          const d = (x - sin(p[k]) * p[k + 1] / r) / (.21 + p[k + 3] / r);
+          depth += Math.exp(-d * d) * (.44 + .35 * dip);
         }
-        c.stroke();
+        const absorption = Math.min(1, depth);
+        const envelope = Math.min(1, abs(x) / 2.4, (extent - abs(x)) / 1.3);
+        for (const sign of [-1, 1]) {
+          const strength = .68 + .23 * cos(j * .31 + sign) + .09 * cos(j * 2.19);
+          const edge = .48 + absorption * .69;
+          const height = (.25 + strength * .61) * (1 - absorption * .85);
+          c.fillStyle = sign < 0 ? ice : gold;
+          c.globalAlpha = envelope * (.24 + strength * .26);
+          c.fillRect(x - dx * .37, sign * edge, dx * .74, height * sign);
+          c.globalAlpha = envelope * .9;
+          c.fillRect(x - dx * .5, sign * edge, dx, sign * .052);
+        }
       }
     }),
   },
