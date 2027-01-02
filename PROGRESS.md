@@ -270,3 +270,8 @@ Each agent session reads the latest entries here before starting work and append
 ## Session 64 — 2027-01-02 — Compact landscape review
 * Reviewed the 20 compact canvas comparison sheets and checked the four affected instruments in the full 844×390 touch viewport. Contained atlas trails, separated blink registration rulers from epoch marks, scaled parallax optics and spaced the seam gratings.
 * Extended live rendering tests to both 844×390 and 1280×720 for all 60 proposals. Fast verification passed with 532 tests, hygiene and release isolation passed. Next checkpoint covers interaction and performance.
+
+## Session 65 — 2027-01-02 — Input and performance checkpoint
+* Exercised keyboard and pointer dispatch across all 60 proposals at 1280×720 and 844×390 using mounted games in Chromium. Expanded tests to render and solve every stage while proposals are enabled. All 532 tests, fast gates, hygiene and release isolation passed.
+* Fixed Hold to compare getting stuck when the toolbar replaced its pressed button. Chromium checked drag-off release, cancellation and window blur. The temporary reproduction is `/tmp/compareregress87.cjs`.
+* Cached the analyzer veil, waveform gradient and warped lens grid. Median isolated first-stage canvas timings at 1280×720 fell from 17.7 to 1.1 ms, 10.0 to 4.1 ms and 8.2 to 2.0 ms respectively. These are warm software-canvas measurements from `node /tmp/bench87.cjs 1280`, excluding host UI and GPU scene work. They do not measure full frame rate. No game rules or approved sky changes.
