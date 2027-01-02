@@ -140,7 +140,7 @@ export class LiveGameTuner {
   private advancedOpen = false;
   private previewIsolated = true;
   private comparing = false;
-  private compareBackupCfg: LiveTuneConfig | null = null;
+  private compareHold?: AbortController;
   private currentScale = 1;
   private lastRenderedInspectorSceneId: string | null = null;
   private lastRenderedPanelMode: 'inspector' | 'queue' | null = null;
@@ -494,7 +494,7 @@ export class LiveGameTuner {
     this.ctx = next;
     if (keyChanged) {
       this.comparing = false;
-      this.compareBackupCfg = null;
+      this.compareHold?.abort();
       this.bridge.setTitleBlackHolePreview(false);
       const spec = this.activeSceneSpec();
       if (spec) this.expandedAreas.add(spec.typeId);
@@ -931,12 +931,27 @@ export class LiveGameTuner {
     });
     const cmpBtn = this.transport.querySelector<HTMLButtonElement>('[data-ds-compare]');
     if (cmpBtn) {
-      const startCmp = () => { this.compareBackupCfg = this.cfg; this.comparing = true; this.syncPreview(); this.renderTransport(); };
-      const endCmp = () => { if (!this.comparing) return; this.comparing = false; if (this.compareBackupCfg) this.cfg = this.compareBackupCfg; this.syncPreview(); this.renderTransport(); };
-      cmpBtn.onpointerdown = startCmp;
-      cmpBtn.onpointerup = endCmp;
-      cmpBtn.onpointerleave = endCmp;
-      cmpBtn.onpointercancel = endCmp;
+      cmpBtn.onpointerdown = (event) => {
+        if (event.button !== 0 || !event.isPrimary || this.comparing) return;
+        // The toolbar replaces the pressed button when it redraws. Track release
+        // on the window so a drag, cancellation or lost focus always ends comparison.
+        this.compareHold?.abort();
+        const hold = this.compareHold = new AbortController();
+        const end = (release: PointerEvent | Event) => {
+          if ('pointerId' in release && release.pointerId !== event.pointerId) return;
+          hold.abort();
+          if (!this.comparing) return;
+          this.comparing = false;
+          this.syncPreview();
+          this.renderTransport();
+        };
+        window.addEventListener('pointerup', end, { signal: hold.signal, capture: true });
+        window.addEventListener('pointercancel', end, { signal: hold.signal, capture: true });
+        window.addEventListener('blur', end, { signal: hold.signal });
+        this.comparing = true;
+        this.syncPreview();
+        this.renderTransport();
+      };
     }
     this.transport.querySelector<HTMLButtonElement>('[data-ds-replay]')?.addEventListener('click', () => {
       this.bridge.replayAnimation(this.ctx, this.cfg);
@@ -1261,6 +1276,7 @@ export class LiveGameTuner {
   }
 
   dispose(): void {
+    this.compareHold?.abort();
     if (this.toastTimer !== null) window.clearTimeout(this.toastTimer);
     window.clearInterval(this.timer);
     window.removeEventListener('keydown', this.handleShortcut);
