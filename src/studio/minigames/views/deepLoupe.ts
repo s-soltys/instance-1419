@@ -30,17 +30,25 @@ export const loupeVariants: InstrumentVariants = {
   },
   exposure: {
     name: 'Drift scan',
-    summary: 'Long spectral streaks run through the moving glass. Bright knots pass along the streaks as the selected wavelength changes.',
-    draw(c, t, x, y, r, band = 0) {
+    summary: 'Stretched spectra collect at the edges of the loupe. The scan direction and line spacing shift with the passband.',
+    draw(c, t, x, y, r, band = 0, settled = 1) {
       plate(c, x, y, r);
-      c.rotate(-.36);
-      for (let i = 0; i < 63; i++) {
-        const yy = i * 3.13 - 98;
-        const xx = ((i * 73 + t * 11 + band * 31 + 190) % 310) - 155;
-        const width = 17 + 65 * sin(i * 35) ** 4;
-        const ink = i % 4 ? dye(band) : ice;
-        light(c, xx, yy, width, i % 6 ? 1.4 : 4, ink, .72);
-        if (!(i % 6)) light(c, xx, yy, 2, 12, pearl, .76);
+      c.rotate(-.36 + .23 * band);
+      const ink = dye(band);
+      const pitch = 11 + band * 2;
+      for (let i = -11; i <= 11; i++) {
+        const yy = i * pitch;
+        if (Math.abs(yy) > 102 || Math.abs(yy) < 19) continue;
+        const xx = ((i * 73 + t * 20 + band * 31 + 1240) % 310) - 155;
+        const width = 64 + 46 * sin(i * 35) ** 4;
+        const color = i % 3 ? ink : ice;
+        light(c, xx, yy, width, 8, color, .62);
+        light(c, xx, yy, width, 2.4, pearl, .92);
+        for (let j = 0; j < 4; j++) {
+          const line = xx - j * (6 + band * 2);
+          light(c, line, yy, 2, 13 - j, color, .9);
+        }
+        light(c, xx, yy, 3, 5, pearl, settled);
       }
       c.restore();
     },
