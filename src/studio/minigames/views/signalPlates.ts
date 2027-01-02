@@ -137,6 +137,38 @@ export const polarizer: InstrumentVariants = {
     }),
 };
 
+// Each ring clips and rotates the same distorted source. Share the plate
+// across rings, with a second spacing only for large desktop instruments.
+const grids = new Map<number, HTMLCanvasElement>();
+function sourceGrid(outer: number) {
+  const scale = Math.max(1, Math.min(2, Math.ceil(outer / 320)));
+  const cached = grids.get(scale);
+  if (cached) return cached;
+  const canvas = document.createElement('canvas');
+  const radius = 320 * scale;
+  canvas.width = canvas.height = radius * 2;
+  const c = canvas.getContext('2d')!;
+  c.translate(radius, radius);
+  c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 2; i++) {
+    c.rotate(PI / 2);
+    c.strokeStyle = tint(i ? gold : ice, 1);
+    const step = scale * 14;
+    for (let j = -Math.floor(radius / step); j <= radius / step; j++) {
+      c.lineWidth = j % 4 ? 1.35 : 2.2;
+      c.beginPath();
+      for (let x = -radius; x <= radius; x += 2) {
+        const y = j * step;
+        const lensing = 1 + 1.6 / (1 + (x * x + y * y) / 1800);
+        c.lineTo(x * lensing, y * lensing);
+      }
+      c.stroke();
+    }
+  }
+  grids.set(scale, canvas);
+  return canvas;
+}
+
 export const lens: InstrumentVariants = {
   field: optic('Lensed spiral', 'A two-armed galaxy winds through all the moving shells. Fine filaments brighten as the calipers bring it into focus.',
     (c, _t, outer, inner, blur) => {
@@ -170,21 +202,9 @@ export const lens: InstrumentVariants = {
     }),
   analysis: optic('Bent source grid', 'A warped coordinate grid crosses each independently rotating ring. Misaligned shells interrupt the lines.',
     (c, _t, outer, _inner, blur) => {
-      for (let i = 0; i < 2; i++) {
-        c.rotate(PI / 2);
-        c.strokeStyle = tint(i ? gold : ice, .79 - .1 * blur);
-        const step = Math.max(12, Math.ceil(outer / 320) * 14);
-        for (let j = -Math.floor(outer / step); j <= outer / step; j++) {
-          c.lineWidth = j % 4 ? 1.35 : 2.2;
-          c.beginPath();
-          for (let k = -60; k <= 60; k++) {
-            const x = k * outer / 60, y = j * step;
-            const lensing = 1 + 1.6 / (1 + (x * x + y * y) / 1800);
-            c.lineTo(x * lensing, y * lensing);
-          }
-          c.stroke();
-        }
-      }
+      const grid = sourceGrid(outer);
+      c.globalAlpha = .79 - .1 * blur;
+      c.drawImage(grid, -grid.width / 2, -grid.height / 2);
     }),
 };
 
