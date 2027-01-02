@@ -42,7 +42,7 @@ export const wave: InstrumentVariants = {
       }
     }),
   exposure: optic('Stacked sweep', 'Successive phase offsets form a receding stack of luminous waveform ridges beneath the trace.',
-    (c, t, w, match, h, xy, base) => {
+    (c, _t, w, match, h, xy, base) => {
       rect(c, w, 2 * h, -h);
       for (let j = 26; j >= 0; j--) {
         const d = j / 26;
@@ -62,7 +62,7 @@ export const wave: InstrumentVariants = {
       }
     }),
   analysis: optic('Phase portrait', 'A gridded delay plot folds the signal against a delayed copy. Adjust spacing and overtone to reshape the lobes.',
-    (c, t, w, match, h, xy, base) => {
+    (c, _t, w, _match, h, xy, base) => {
       rect(c, w, 2 * h, -h);
       const n = xy.length / 2 - 1;
       const k = Math.min(.13 * w / h, .92);
@@ -91,7 +91,7 @@ export const wave: InstrumentVariants = {
 
 export const prism: InstrumentVariants = {
   field: optic('Emission nebula', 'Bright gas gathers around the measured lines in each spectrum. Redshift moves the emission clouds with their source.',
-    (c, t, w, h, z, lines) => {
+    (c, t, w, h, _z, lines) => {
       rect(c, w, h);
       c.fillStyle = spectrum(c, 0, 0, w, 0);
       c.globalAlpha = .29;
@@ -108,7 +108,7 @@ export const prism: InstrumentVariants = {
       }
     }),
   exposure: optic('Drift scan', 'Stacked spectra fan out from the measured wavelengths, exposing how far each line travels under redshift.',
-    (c, t, w, h, z, lines) => {
+    (c, _t, w, h, z, lines) => {
       rect(c, w, h);
       for (let j = 0; j < 14; j++) {
         const d = j / 13;
@@ -127,7 +127,7 @@ export const prism: InstrumentVariants = {
       }
     }),
   analysis: optic('Line profiles', 'A continuous intensity profile resolves each plate into peaks. Close wavelengths share a shoulder.',
-    (c, t, w, h, z, lines) => {
+    (c, _t, w, h, _z, lines) => {
       rect(c, w, h);
       const g = spectrum(c, 0, 0, w, 0);
       c.fillStyle = g;
@@ -190,7 +190,7 @@ export const dispersion: InstrumentVariants = {
       }
     }),
   analysis: optic('Ray transfer lattice', 'A ruled projection shows where equal angular intervals land across the detector.',
-    (c, t, r, a, spread) => {
+    (c, _t, r, a, spread) => {
       c.rotate(a);
       c.strokeStyle = light(c, 0, 0, 1.5 * r, 0, ice);
       for (let i = -10; i <= 10; i++) {

@@ -6,7 +6,7 @@ const { sin, cos, sqrt, exp, PI } = Math;
 
 export const fringe: InstrumentVariants = {
   field: optic('White light fringes', 'Two sets of colored fringes overlap across the mirror. Their separation follows the delay.',
-    (c, t, r, visibility, delay) => {
+    (c, _t, r, visibility, delay) => {
       clipDisc(c, r * .98);
       for (const sign of [-1, 1]) {
         const x = sign * r * .63 * Math.tanh(delay * 6);
@@ -41,7 +41,7 @@ export const fringe: InstrumentVariants = {
       }
     }),
   analysis: optic('Coherence packet', 'A central interferogram slides between two envelope curves. A narrow amber line marks the sampled delay.',
-    (c, t, r, visibility, delay) => {
+    (c, _t, r, visibility, delay) => {
       clipDisc(c, .97 * r);
       const x = r * Math.tanh(delay * 4) * .72;
       c.fillStyle = light(c, x, -r, x, r, gold);
@@ -99,7 +99,7 @@ export const polarizer: InstrumentVariants = {
       }
     }),
   analysis: optic('Transmission lobes', 'Two orthogonal transmission curves trace the squared projections of polarized light as the analyzer turns.',
-    (c, t, r, angle) => {
+    (c, _t, r, angle) => {
       clipDisc(c, r * .93);
       c.rotate(angle);
       for (const color of [ice, gold]) {
@@ -122,7 +122,7 @@ export const polarizer: InstrumentVariants = {
 
 export const lens: InstrumentVariants = {
   field: optic('Lensed spiral', 'A two-armed galaxy winds through all the moving shells. Fine filaments brighten as the calipers bring it into focus.',
-    (c, t, outer, inner, blur) => {
+    (c, _t, outer, inner, blur) => {
       for (let j = 0; j < 46; j++) {
         const seed = j * 12.723;
         const offset = (j % 2) * PI + .25 * sin(seed) + .1 * sin(7 * seed);
@@ -152,7 +152,7 @@ export const lens: InstrumentVariants = {
       }
     }),
   analysis: optic('Bent source grid', 'A warped coordinate grid crosses each independently rotating ring. Misaligned shells interrupt the lines.',
-    (c, t, outer, inner, blur) => {
+    (c, _t, outer, _inner, blur) => {
       for (let i = 0; i < 2; i++) {
         c.rotate(PI / 2);
         c.strokeStyle = tint(i ? gold : ice, .57 - .13 * blur);
@@ -211,7 +211,7 @@ export const slingshot: InstrumentVariants = {
       }
     }),
   analysis: optic('Gravity vectors', 'A field of inward arrows charts each well. Arrow length follows the inverse-square pull of the star.',
-    (c, t, r, gm) => {
+    (c, _t, r, gm) => {
       const step = .65 * r;
       for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) {
         const d = Math.hypot(i, j);
