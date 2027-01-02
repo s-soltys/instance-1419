@@ -1,6 +1,6 @@
 import type { InstrumentVariants } from './instrumentVariants';
 import { bloom } from '../../../engine/minigames/games/signal/optics';
-import { type Brush, optic, tint, gold, ice, white, spectrum } from './signalOptics';
+import { type Brush, optic, tint, gold, ice, white, spectrum, light } from './signalOptics';
 
 const { sin, cos, exp, floor } = Math;
 
@@ -146,5 +146,73 @@ export const prism: InstrumentVariants = {
       c.lineTo(0, h);
       c.globalAlpha = .65;
       c.fill();
+    }),
+};
+
+export const dispersion: InstrumentVariants = {
+  field: optic('Continuous spectrum', 'A luminous fan fills the space between the outer beams, widening with the prism’s spread.',
+    (c, t, r, a, spread) => {
+      c.rotate(a);
+      const span = r * sin(spread);
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.arc(0, 0, r, -spread, spread);
+      c.closePath();
+      c.clip();
+      c.fillStyle = spectrum(c, 0, -span, 0, span);
+      c.globalAlpha = .42;
+      c.fillRect(0, -span, r, span * 2);
+      c.strokeStyle = '#d7ffff';
+      for (let j = -40; j <= 40; j++) {
+        const theta = spread * j / 40;
+        c.globalAlpha = .03 + .15 * sin(j * 7.8 + t * .37) ** 6;
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(r * cos(theta), r * sin(theta));
+        c.stroke();
+      }
+    }),
+  exposure: optic('Wave packet train', 'A succession of curved pulses travels to the detector. The cold and warm edges separate as the optic opens.',
+    (c, t, r, a, spread) => {
+      c.rotate(a);
+      for (let j = 0; j < 11; j++) {
+        const d = (j + (t * 1.5) % 1) / 11;
+        const span = d * r * sin(spread);
+        c.strokeStyle = spectrum(c, 0, -span, 0, span);
+        c.globalAlpha = .7 * sin(Math.PI * d);
+        c.lineWidth = r * .038;
+        c.beginPath();
+        c.arc(0, 0, r * d, -spread, spread);
+        c.stroke();
+        c.lineWidth = 1;
+        c.strokeStyle = '#dbffff';
+        c.stroke();
+      }
+    }),
+  analysis: optic('Ray transfer lattice', 'A ruled projection shows where equal angular intervals land across the detector.',
+    (c, t, r, a, spread) => {
+      c.rotate(a);
+      c.strokeStyle = light(c, 0, 0, 1.5 * r, 0, ice);
+      for (let i = -10; i <= 10; i++) {
+        const theta = spread * i / 10;
+        const x = r * cos(theta), y = r * sin(theta);
+        c.lineWidth = i % 5 ? .7 : 2;
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(x, y);
+        c.lineTo(r, y);
+        c.stroke();
+        bloom(c, x, y, r * .054, 4, gold, .78);
+      }
+      c.strokeStyle = tint(gold, .53);
+      c.lineWidth = 1;
+      for (let j = 1; j <= 16; j++) {
+        const x = j * r / 16;
+        const span = Math.min(x * Math.tan(spread), r * sin(spread));
+        c.beginPath();
+        c.moveTo(x, -span);
+        c.lineTo(x, span);
+        c.stroke();
+      }
     }),
 };
