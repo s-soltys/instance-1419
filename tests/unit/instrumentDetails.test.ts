@@ -53,7 +53,7 @@ it.each(comparisons)('renders $id / $direction at $width × $height and preserve
     // Re-enable the same proposal, then render and verify every stage with it active.
     game.opticalDetail = draw;
     for (const stage of [1, 2, 3, 4] as const) {
-      if (stage > before.stageCount) break;
+      if (harness.getDiagnostics().completed) break;
       render();
       harness.solveStage(stage);
     }
