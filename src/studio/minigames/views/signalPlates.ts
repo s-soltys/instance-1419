@@ -139,16 +139,16 @@ export const lens: InstrumentVariants = {
     }),
   exposure: optic('Tracking arcs', 'Starlight draws broken arcs about the optical axis. The trails contract into bright pinpoints at focus.',
     (c, t, outer, inner, blur) => {
-      for (let j = 0; j < 84; j++) {
-        const d = inner + (outer - inner) * (j + .5) / 84;
+      for (let j = 0; j < 38; j++) {
+        const d = inner + (outer - inner) * (j + .5) / 38;
         const a = j * 2.4 + sin(j * 7.3) + t * .042;
         const color = j % 4 ? ice : gold;
         c.beginPath();
-        c.arc(0, 0, d, a - (.05 + blur * 1.5) * (.8 + .35 * sin(j * 36)), a);
+        c.arc(0, 0, d, a - (.05 + blur * .86) * (.8 + .35 * sin(j * 36)), a);
         c.lineWidth = j % 5 ? .9 : 2;
-        c.strokeStyle = tint(color, .22 + .26 * (j % 3) / 2);
+        c.strokeStyle = tint(color, .19 + .2 * (j % 3) / 2);
         c.stroke();
-        bloom(c, d * cos(a), d * sin(a), 5, 5, color, .8);
+        bloom(c, d * cos(a), d * sin(a), 4, 4, color, .68);
       }
     }),
   analysis: optic('Bent source grid', 'A warped coordinate grid crosses each independently rotating ring. Misaligned shells interrupt the lines.',
