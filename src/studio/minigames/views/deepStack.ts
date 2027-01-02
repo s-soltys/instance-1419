@@ -51,8 +51,6 @@ export const stackVariants: InstrumentVariants = {
       summary: 'A rolling CCD scan develops a landscape of photon counts. The trace smooths and its peaks rise with the measured stack.',
       draw(c, t, x, y, r, exposure = 0, shutter = 0) {
         plate(c, x, y, r);
-        // Occlude the previous row so the detector stays dark between peaks.
-        c.globalCompositeOperation = "source-over";
         for (let j = 0; j < 37; j++) {
           const v = j * 5 - 82;
           c.beginPath();
