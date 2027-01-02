@@ -8,6 +8,7 @@ export const orbitBinary: InstrumentVariants = {
     summary: 'Two lobes of gas stretch toward the barycentre as you change the mass and separation.',
     draw: plate((c, t, _x, _y, r, phase, incl, p) => {
       c.scale(1, incl);
+      c.lineCap = "butt";
       c.rotate(phase);
       for (let j = 0; j < 2; j++) {
         const d = p[j] / r, col = j ? gold : ice;
@@ -29,6 +30,7 @@ export const orbitBinary: InstrumentVariants = {
     summary: 'Two broad swept tails record the different radii of the primary and companion.',
     draw: plate((c, t, _x, _y, r, phase, incl, p) => {
       c.scale(1, incl);
+      c.lineCap = "butt";
       for (let j = 0; j < 2; j++) {
         const d = p[j] / r, col = j ? gold : ice;
         for (let i = 0; i < 120; i++) {
