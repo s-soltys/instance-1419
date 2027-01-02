@@ -385,8 +385,8 @@ export class PulsarEchoGame extends BaseCosmicMinigame {
         vibeMode: this.palette.mode,
       });
     }
-    this.opticalDetail?.(c2d, this.elapsedSec, cx, cy, orbitRx, orbitRy, this.beamAngle);
-    if (this.stage >= 2) this.opticalDetail?.(c2d, this.elapsedSec, cx, cy, orbitRx, orbitRy, this.beamAngle + Math.PI);
+    this.opticalDetail?.(c2d, this.elapsedSec, cx, cy, orbitRx, orbitRy, this.beamAngle, [this.sweepDir]);
+    if (this.stage >= 2) this.opticalDetail?.(c2d, this.elapsedSec, cx, cy, orbitRx, orbitRy, this.beamAngle + Math.PI, [this.sweepDir]);
     drawPulsar(c2d, {
       cx, cy, orbitRx, orbitRy, palette: this.palette,
       angle: this.beamAngle, dir: this.sweepDir, twin: this.stage >= 2,
