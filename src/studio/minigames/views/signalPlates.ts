@@ -170,3 +170,66 @@ export const lens: InstrumentVariants = {
       }
     }),
 };
+
+export const slingshot: InstrumentVariants = {
+  field: optic('Coronal mass flow', 'Fine streamers spiral out from each stellar limb. More massive wells sustain a broader wind.',
+    (c, t, r, gm, index) => {
+      const extent = r * (3 + gm * 5);
+      bloom(c, 0, 0, extent, extent, gold, .32);
+      for (let j = 0; j < 104; j++) {
+        const a = j * TAU / 104 + index + t * .075;
+        const length = extent * (.76 + .17 * sin(a * 5) + .11 * sin(31 * j));
+        c.strokeStyle = light(c, .4 * r * cos(a), .4 * r * sin(a), length * cos(a), length * sin(a), j % 4 ? gold : ice);
+        c.globalAlpha = .16 + .28 * sin(j * .76) ** 2;
+        c.lineWidth = j % 3 ? 1 : 2;
+        c.beginPath();
+        for (let k = 0; k <= 16; k++) {
+          const u = k / 16;
+          const d = r + (length - r) * u;
+          const angle = a - u * u * gm + .045 * sin(t + j + u * 5);
+          c.lineTo(d * cos(angle), d * sin(angle));
+        }
+        c.stroke();
+      }
+    }),
+  exposure: optic('Keplerian drift', 'Luminous dust orbits the well in a tilted disk. Inner trails outrun the outer lanes.',
+    (c, t, r, gm, index) => {
+      c.rotate(index % 2 ? .4 : -.36);
+      c.scale(1, .52);
+      bloom(c, 0, 0, r * 5, r * 3, ice, .28);
+      for (let j = 0; j < 114; j++) {
+        const u = j / 114;
+        const d = 1.65 + 3.17 * u;
+        const speed = 5 * sqrt(gm / d ** 3);
+        const a = t * speed + j * 2.4 + sin(j);
+        c.beginPath();
+        c.arc(0, 0, d * r, a - speed * 1.5, a);
+        c.lineWidth = 1 + .9 * cos(j);
+        c.strokeStyle = tint(j % 4 ? ice : gold, .56 * sin(PI * u));
+        c.stroke();
+        bloom(c, d * r * cos(a), d * r * sin(a), 4, 6, white, .63 * sin(PI * u));
+      }
+    }),
+  analysis: optic('Gravity vectors', 'A field of inward arrows charts each well. Arrow length follows the inverse-square pull of the star.',
+    (c, t, r, gm) => {
+      const step = .65 * r;
+      for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) {
+        const d = Math.hypot(i, j);
+        if (d < 2 || d > 7.5) continue;
+        const length = step * Math.min(.84, 36 * gm / d ** 2);
+        c.save();
+        c.translate(i * step, j * step);
+        c.rotate(Math.atan2(-j, -i));
+        c.strokeStyle = tint(d < 4 ? gold : ice, .78 * Math.min(1, (7.5 - d) / 2));
+        c.lineWidth = 1.35;
+        c.beginPath();
+        c.moveTo(-length / 2, 0);
+        c.lineTo(length / 2, 0);
+        c.moveTo(length * .2, -length * .24);
+        c.lineTo(length / 2, 0);
+        c.lineTo(length * .2, length * .24);
+        c.stroke();
+        c.restore();
+      }
+    }),
+};
