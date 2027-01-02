@@ -1130,7 +1130,7 @@ export class CepheidLadderGame extends BaseCosmicMinigame {
         alpha: 0.84 + tWave * 0.16,
         vibeMode: this.palette.mode,
       });
-      this.opticalDetail?.(c2d, this.elapsedSec, cx, scopeY, scopeR * tPulse * 0.48, tWave, this.elapsedSec * targ.freqHz);
+      this.opticalDetail?.(c2d, this.elapsedSec, cx, scopeY, scopeR * tPulse * 0.48, tWave, this.elapsedSec * targ.freqHz, [scopeR]);
       drawStellarDisc(c2d, cx, scopeY, scopeR * tPulse * 0.48, tWave > 0.55 ? 'F' : 'G');
       const labelY = compact ? h * 0.67 : cy + scopeR + 21;
       c2d.save();
