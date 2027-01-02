@@ -3,7 +3,7 @@ import { haptic } from '../core/minigameServices';
 import { BaseCosmicMinigame, type PointerLocalEvent } from '../core/BaseCosmicMinigame';
 import { fillCopy, instrumentCopy } from '../core/instrumentCopy';
 import { getAspectFieldBox } from '../core/vernierWidgets';
-import { drawCaptureLens, drawHazard, drawPullCue } from './stellar/slingshotOptics';
+import { drawCaptureLens, drawHazard, drawMassLabel, drawPullCue } from './stellar/slingshotOptics';
 import { drawEquipotentialContours } from '../render/OpticalBezelWidgets';
 import { drawGlowPolylineXY, drawGlowStroke } from '../render/OpticalDrawUtils';
 import { drawOpticalStar } from '../render/StarPSFAtlas';
@@ -806,12 +806,8 @@ export class GravitySlingshotGame extends BaseCosmicMinigame {
 
       drawStellarDisc(c2d, wx, wy, rPx, well.spectral);
       drawEquipotentialContours(c2d, wx, wy, rPx, this.palette.accentRgb, 4, this.elapsedSec);
-      c2d.save();
-      c2d.font = `600 ${this.compact ? 9 : 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-      c2d.fillStyle = `rgba(${this.palette.secondaryRgb}, 0.8)`;
-      c2d.textAlign = 'center';
-      c2d.fillText(`${well.massSolar.toFixed(1)} M☉`, wx, wy - rPx * 1.45 - 8);
-      c2d.restore();
+      drawMassLabel(c2d, wx, wy - rPx * 1.45 - 8, well.massSolar,
+        this.compact, this.palette.secondaryRgb, Boolean(detail));
 
       // Subtle infalling orbital dust specks around each well
       for (let d = 0; d < 4; d++) {

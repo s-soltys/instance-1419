@@ -80,3 +80,22 @@ export function drawCaptureLens(
   c.stroke();
   c.restore();
 }
+
+export function drawMassLabel(
+  c: CanvasRenderingContext2D, x: number, y: number, mass: number,
+  compact: boolean, ink: string, overLight: boolean,
+) {
+  c.save();
+  c.font = `600 ${compact ? 9 : 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+  c.fillStyle = `rgba(${ink}, 0.8)`;
+  c.textAlign = 'center';
+  const label = `${mass.toFixed(1)} M☉`;
+  if (overLight) {
+    c.strokeStyle = '#070e1b';
+    c.lineWidth = 3;
+    c.lineJoin = 'round';
+    c.strokeText(label, x, y);
+  }
+  c.fillText(label, x, y);
+  c.restore();
+}
