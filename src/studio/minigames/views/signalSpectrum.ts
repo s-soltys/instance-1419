@@ -99,11 +99,11 @@ export const prism: InstrumentVariants = {
       c.globalAlpha = 1;
       for (let i = 0; i < lines.length; i++) {
         const x = lines[i], color = x > .5 * w ? gold : ice;
-        bloom(c, x, h * .5, 1.5 * h, 1.3 * h, color, .52);
+        bloom(c, x, h * .5, .87 * h, 1.3 * h, color, .27);
         for (let j = 0; j < 20; j++) {
           const u = j / 20;
           const dx = .22 * h * (sin(8 * u + t * .6 + i) + .51 * sin(18 * u - t));
-          bloom(c, x + dx, h * u, h * .65, .15 * h, color, .22);
+          bloom(c, x + dx, h * u, h * .52, .15 * h, color, .13);
         }
       }
     }),
