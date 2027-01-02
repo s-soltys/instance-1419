@@ -5,7 +5,7 @@ import {
   type EpochPt, type GravityMass, SAFE_TX_MIN, SAFE_TX_MAX, SAFE_TY_MIN, SAFE_TY_MAX,
   integrateGravityEpochs, buildLinearGlide, comparatorField,
 } from './imaging/epochGeometry';
-import { drawEpochTrack, drawSight } from './imaging/epochMarks';
+import { drawEpochDetail, drawEpochTrack, drawSight } from './imaging/epochMarks';
 import { drawBlinkComparatorFrame } from '../render/OpticalBezelWidgets';
 import { drawGlowPolylineXY } from '../render/OpticalDrawUtils';
 import { drawLimbDarkenedStar, drawOpticalStar, drawSoftDustPuff } from '../render/StarPSFAtlas';
@@ -457,10 +457,8 @@ export class StarfieldBlinkSpotterGame extends BaseCosmicMinigame {
       }
     }
     const active = this.showAllEpochs ? -1 : this.activeEpochIdx;
-    if (this.opticalDetail) for (let i = 0; i < 3; i++) {
-      const p = this.primaryEpochs[i];
-      if (active < 0 || active === i) this.opticalDetail(c2d, this.elapsedSec, toPxX(p.tx), toPxY(p.ty), box.radius, i, active < 0 ? 1 : this.cycleTimer, [box.cx, box.cy, active]);
-    }
+    if (this.opticalDetail) drawEpochDetail(c2d, this.opticalDetail, box, this.primaryEpochs,
+      this.secondaryEpochs, active, this.elapsedSec, this.cycleTimer);
     if (this.secondaryEpochs.length) {
       drawEpochTrack(c2d, this.secondaryEpochs, box, this.palette, active,
         this.stage === 3 ? 'decoy' : 'companion', this.cycleTimer);
