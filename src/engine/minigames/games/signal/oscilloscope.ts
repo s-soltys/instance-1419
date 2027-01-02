@@ -24,6 +24,7 @@ export function getWaveLayout(w: number, h: number) {
 
 type Layout = ReturnType<typeof getWaveLayout>;
 interface Scope {
+  detail?: import('../../types').OpticalDetail;
   palette: CosmicPalette;
   tag: string;
   delta: string;
@@ -172,6 +173,7 @@ export function drawOscilloscope(
 ) {
   c.save();
   graduations(c, l);
+  s.detail?.(c, s.time, l.waveLeft, l.waveCy, l.waveW, s.match, l.waveCy - l.frameTop, user);
   // A travelling slit resolves the same patch of sky beneath the sampled signal.
   const i = Math.floor((s.time * .105 % 1) * STEPS) * 2;
   const x = target[i], y = target[i + 1], slit = l.compact ? 9 : 15;

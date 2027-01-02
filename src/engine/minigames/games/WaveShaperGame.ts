@@ -519,12 +519,11 @@ export class WaveShaperGame extends BaseCosmicMinigame {
       palette: this.palette, tag: this.variantCfg.lineLabel,
       delta: this.profile.showNumericDeltas ? `Δφ ${dPhi}° · Δk ${dNu.toFixed(2)}` : '',
       stage: this.stage, selected: this.selectedStripIdx, active: this.activeDrag,
-      time: this.elapsedSec, lock: match >= this.getLockThreshold(), match,
+      time: this.elapsedSec, detail: this.opticalDetail, lock: match >= this.getLockThreshold(), match,
       phase: this.userPhase, freq: this.userFreq, cycles: lerp(range[0], range[1], this.userFreq),
       amp: this.userAmp, harm: this.userHarm, order: this.variantCfg.harmOrder, lockedMask: this.lockedMask,
       plate: getPlateCanvasPair(this.activePlateId, w, h)?.sharp, scale, w, h,
     }, this.userXY, this.targetXY);
-    this.opticalDetail?.(c2d, this.elapsedSec, waveLeft, waveCy, waveW, match, WAVE_STEPS, this.userXY);
     this.drawSharedOverlays(
       c2d,
       w,
