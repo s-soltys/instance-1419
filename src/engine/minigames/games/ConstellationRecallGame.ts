@@ -713,7 +713,7 @@ export class ConstellationRecallGame extends BaseCosmicMinigame {
         this.chainXY[2 * i] = this.posCacheX[i];
         this.chainXY[2 * i + 1] = this.posCacheY[i];
       }
-      this.opticalDetail(c2d, this.elapsedSec, w / 2, h * .48, Math.min(w, h) * .41, this.nodes.length, connectedCount, this.chainXY);
+      this.opticalDetail(c2d, this.elapsedSec, w / 2, h / 2, Math.min(w, h) * .41, this.nodes.length, connectedCount, this.chainXY);
     }
     // Luminous asterism polygon wash when constellation locks
     if (this.mode === 'stage_clear' && connectedCount >= 3) {

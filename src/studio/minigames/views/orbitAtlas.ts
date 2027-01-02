@@ -1,12 +1,27 @@
+import { blueprintBounds } from '../../../engine/minigames/render/instrumentFrames';
+import type { OpticalDetail } from '../../../engine/minigames/types';
 import type { InstrumentVariants } from './instrumentVariants';
 import { plate, plume, pen, ice, gold, pearl, tau } from './orbitPlate';
 const { sin, cos } = Math;
+
+function atlasPlate(pass: Parameters<typeof plate>[0]): OpticalDetail {
+  const draw = plate(pass);
+  return (c, t, x, y, r, count, links, points) => {
+    const { left, right, top, bot } = blueprintBounds(x * 2, y * 2);
+    c.save();
+    c.beginPath();
+    c.rect(left, top, right - left, bot - top);
+    c.clip();
+    draw(c, t, x, y, r, count, links, points);
+    c.restore();
+  };
+}
 
 export const orbitAtlas: InstrumentVariants = {
   field: {
     name: 'Stellar nursery',
     summary: 'Every atlas star lights a folded cloud of dust. Its filaments brighten as links develop.',
-    draw: plate((c, t, x, y, r, count, links, p) => {
+    draw: atlasPlate((c, t, x, y, r, count, links, p) => {
       for (let i = 0; i < count; i++) {
         c.save();
         c.translate((p[i * 2] - x) / r, (p[i * 2 + 1] - y) / r);
@@ -26,7 +41,7 @@ export const orbitAtlas: InstrumentVariants = {
   exposure: {
     name: 'Polar drift',
     summary: 'Sidereal streaks turn about the pole of the plate, terminating at the observed stars.',
-    draw: plate((c, _t, x, y, r, count, _links, p) => {
+    draw: atlasPlate((c, _t, x, y, r, count, _links, p) => {
       c.translate(-.55, -.68);
       for (let i = 0; i < count; i++) {
         const a = (p[i * 2] - x) / r + .55, b = (p[i * 2 + 1] - y) / r + .68;
@@ -46,7 +61,7 @@ export const orbitAtlas: InstrumentVariants = {
   analysis: {
     name: 'Photometric contours',
     summary: 'Elliptical contours map the measured spread of light around every point on the plate.',
-    draw: plate((c, _t, x, y, r, count, _links, p) => {
+    draw: atlasPlate((c, _t, x, y, r, count, _links, p) => {
       for (let i = 0; i < count; i++) {
         const u = (p[i * 2] - x) / r, v = (p[i * 2 + 1] - y) / r;
         for (let j = 1; j <= 9; j++) {

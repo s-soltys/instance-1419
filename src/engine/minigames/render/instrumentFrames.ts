@@ -2,6 +2,11 @@ const TAU = Math.PI * 2;
 
 export type InstrumentFrame = 'brass_ocular' | 'blueprint_plate';
 
+export function blueprintBounds(w: number, h: number) {
+  const pad = Math.min(26, w * .035);
+  return { left: pad, right: w - pad, top: pad + 38, bot: h - pad - 20 };
+}
+
 export function drawInstrumentFrame(
   c: CanvasRenderingContext2D, w: number, h: number, shell: InstrumentFrame,
   warm: number, prog: number, code: string,
@@ -51,16 +56,11 @@ export function drawInstrumentFrame(
     c.stroke();
     c.restore();
   } else if (shell === 'blueprint_plate') {
-    const pad = Math.min(26, w * .035);
+    const { left, right, top, bot } = blueprintBounds(w, h);
     c.save();
     c.strokeStyle = subtle;
     c.lineWidth = 1;
-    c.strokeRect(pad, pad + 38, w - pad * 2, h - pad * 2 - 58);
-
-    const top = pad + 38;
-    const bot = h - pad - 20;
-    const left = pad;
-    const right = w - pad;
+    c.strokeRect(left, top, right - left, bot - top);
     for (let i = 0; i <= 32; i++) {
       const x = left + ((right - left) * i) / 32;
       const tick = i % 4 === 0 ? 9 : 4;
