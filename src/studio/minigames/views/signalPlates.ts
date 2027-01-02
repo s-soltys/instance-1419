@@ -155,10 +155,10 @@ export const lens: InstrumentVariants = {
     (c, _t, outer, _inner, blur) => {
       for (let i = 0; i < 2; i++) {
         c.rotate(PI / 2);
-        c.strokeStyle = tint(i ? gold : ice, .57 - .13 * blur);
+        c.strokeStyle = tint(i ? gold : ice, .79 - .1 * blur);
         const step = Math.max(12, Math.ceil(outer / 320) * 14);
         for (let j = -Math.floor(outer / step); j <= outer / step; j++) {
-          c.lineWidth = j % 4 ? .8 : 1.8;
+          c.lineWidth = j % 4 ? 1.35 : 2.2;
           c.beginPath();
           for (let k = -60; k <= 60; k++) {
             const x = k * outer / 60, y = j * step;
