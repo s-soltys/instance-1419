@@ -476,7 +476,9 @@ export class LiveGameTuner {
     const rec = this.recordedDecisionFor(sceneId);
     const snap = rec?.directorReview?.configSnapshot as Partial<LiveTuneConfig> | undefined;
     if (!snap) return null;
-    return resolveSceneLook(this.ctx.id, snap, this.ctx.briefingPhase, this.ctx.activeMinigameId);
+    const restored = resolveSceneLook(this.ctx.id, snap, this.ctx.briefingPhase, this.ctx.activeMinigameId);
+    // Keep retired notes in the review queue without marking the fallback as an approved pick.
+    return this.ctx.id === 'minigame' && snap.minigameView && snap.minigameView !== restored.minigameView ? null : restored;
   }
 
   private followScene(): void {
