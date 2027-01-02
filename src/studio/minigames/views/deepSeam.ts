@@ -61,13 +61,14 @@ export const seamVariants: InstrumentVariants = {
         c.save();
         c.rotate(PI / 6 + sign * (.5 * rotation + .15 * (1 - correlation)));
         c.beginPath();
-        for (let i = -16; i <= 16; i++) {
-          const h = i * 6 + sign * 1.5 * (1 - correlation);
+        const rows = Math.min(16, Math.max(6, Math.floor(r / 8)));
+        for (let i = -rows; i <= rows; i++) {
+          const h = i * 96 / rows + sign * 1.5 * (1 - correlation);
           c.moveTo(-100, h);
           c.quadraticCurveTo(0, h * 1.68, 100, h);
         }
         trace(c, sign > 0 ? blue : gold, 3.5, .15);
-        trace(c, sign > 0 ? ice : gold, .86, .59);
+        trace(c, sign > 0 ? ice : gold, Math.max(.86, 90 / r), .47);
         c.restore();
       }
       c.restore();
