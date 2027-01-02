@@ -275,3 +275,8 @@ Each agent session reads the latest entries here before starting work and append
 * Exercised keyboard and pointer dispatch across all 60 proposals at 1280×720 and 844×390 using mounted games in Chromium. Expanded tests to render and solve every stage while proposals are enabled. All 532 tests, fast gates, hygiene and release isolation passed.
 * Fixed Hold to compare getting stuck when the toolbar replaced its pressed button. Chromium checked drag-off release, cancellation and window blur. The temporary reproduction is `/tmp/compareregress87.cjs`.
 * Cached the analyzer veil, waveform gradient and warped lens grid. Median isolated first-stage canvas timings at 1280×720 fell from 17.7 to 1.1 ms, 10.0 to 4.1 ms and 8.2 to 2.0 ms respectively. These are warm software-canvas measurements from `node /tmp/bench87.cjs 1280`, excluding host UI and GPU scene work. They do not measure full frame rate. No game rules or approved sky changes.
+
+## Session 66 — 2027-01-02 — Prominence and control clarity
+* Strengthened the orbital time strip and shadowgram, inward gravity vectors, epoch-driven shutter and passband-specific drift scan. Placed slingshot observations behind hazards and added contrast to the mass readout during previews.
+* Checked first and second stages on 1280×720 and 844×390 canvas sheets, then reviewed all five revised looks in compact Chromium with the host HUD. All 532 tests, hygiene, fast gates and release isolation passed. The approved controls, sky and rules remain unchanged.
+* The remaining checkpoints are for verification and handoff. No additional review jobs are needed.
