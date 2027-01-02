@@ -592,7 +592,7 @@ export class TelescopeLensFocusGame extends BaseCosmicMinigame {
           : 'rgba(20, 32, 48, 0.35)';
         c2d.fillRect(cx - rOut, cy - rOut, rOut * 2, rOut * 2);
       }
-      if (isActive) this.opticalDetail?.(c2d, this.elapsedSec, cx, cy, rOut, rIn, blurMix);
+      this.opticalDetail?.(c2d, this.elapsedSec, cx, cy, rOut, rIn, blurMix);
       // Asymmetric, color-distinct lensed galaxy arc filaments + radial caustic bridges
       const rMid = (rIn + rOut) * 0.5;
       for (let l = 0; l < landmarks.length; l++) {

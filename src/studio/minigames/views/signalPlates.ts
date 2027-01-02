@@ -119,3 +119,54 @@ export const polarizer: InstrumentVariants = {
       }
     }),
 };
+
+export const lens: InstrumentVariants = {
+  field: optic('Lensed spiral', 'A two-armed galaxy winds through all the moving shells. Fine filaments brighten as the calipers bring it into focus.',
+    (c, t, outer, inner, blur) => {
+      for (let j = 0; j < 46; j++) {
+        const seed = j * 12.723;
+        const offset = (j % 2) * PI + .25 * sin(seed) + .1 * sin(7 * seed);
+        c.beginPath();
+        for (let k = 0; k <= 58; k++) {
+          const d = inner + (outer - inner) * k / 58;
+          const a = 1.65 * Math.log(1 + d * .066) + offset + .03 * sin(.21 * d + seed);
+          c.lineTo(d * cos(a), d * sin(a));
+        }
+        c.lineWidth = 1 + 3 * blur;
+        c.strokeStyle = tint(j % 3 ? ice : gold, .042 + .12 * (1 - blur));
+        c.stroke();
+      }
+    }),
+  exposure: optic('Tracking arcs', 'Starlight draws broken arcs about the optical axis. The trails contract into bright pinpoints at focus.',
+    (c, t, outer, inner, blur) => {
+      for (let j = 0; j < 84; j++) {
+        const d = inner + (outer - inner) * (j + .5) / 84;
+        const a = j * 2.4 + sin(j * 7.3) + t * .042;
+        const color = j % 4 ? ice : gold;
+        c.beginPath();
+        c.arc(0, 0, d, a - (.05 + blur * 1.5) * (.8 + .35 * sin(j * 36)), a);
+        c.lineWidth = j % 5 ? .9 : 2;
+        c.strokeStyle = tint(color, .22 + .26 * (j % 3) / 2);
+        c.stroke();
+        bloom(c, d * cos(a), d * sin(a), 5, 5, color, .8);
+      }
+    }),
+  analysis: optic('Bent source grid', 'A warped coordinate grid crosses each independently rotating ring. Misaligned shells interrupt the lines.',
+    (c, t, outer, inner, blur) => {
+      for (let i = 0; i < 2; i++) {
+        c.rotate(PI / 2);
+        c.strokeStyle = tint(i ? gold : ice, .57 - .13 * blur);
+        const step = Math.max(12, Math.ceil(outer / 320) * 14);
+        for (let j = -Math.floor(outer / step); j <= outer / step; j++) {
+          c.lineWidth = j % 4 ? .8 : 1.8;
+          c.beginPath();
+          for (let k = -60; k <= 60; k++) {
+            const x = k * outer / 60, y = j * step;
+            const lensing = 1 + 1.6 / (1 + (x * x + y * y) / 1800);
+            c.lineTo(x * lensing, y * lensing);
+          }
+          c.stroke();
+        }
+      }
+    }),
+};
