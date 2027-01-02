@@ -1,3 +1,4 @@
+import { isDirection } from '../minigames/views/instrumentVariants';
 import { skyFragments } from './skyFragments';
 import '../minigames/views/minigameLayouts.css';
 import type { DreamCanvas } from '../../engine/DreamCanvas';
@@ -294,7 +295,7 @@ export class LiveGameRenderBridge {
     const entry = findMinigameViewEntry(id);
     if (game) {
       game.externalFrame = cfg.minigameShell !== 'fullbleed';
-      game.opticalDetail = cfg.minigameView === 'detail' && game.id === id ? instrumentDetails[id]?.draw : undefined;
+      game.opticalDetail = isDirection(cfg.minigameView) && game.id === id ? instrumentDetails[id][cfg.minigameView].draw : undefined;
     }
     if (cfg.minigameView === 'b' || cfg.minigameView === 'c' || cfg.minigameView === 'd') {
       this.mgConceptPaused = true;

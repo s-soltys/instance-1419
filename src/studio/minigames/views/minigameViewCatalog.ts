@@ -1,10 +1,11 @@
+import { directionInfo, directions, type Direction } from './instrumentVariants';
 import { signalDetails } from './signalDetails';
 import { orbitDetails } from './orbitDetails';
 import { deepDetails } from './deepDetails';
 
 export const instrumentDetails = { ...signalDetails, ...orbitDetails, ...deepDetails };
 
-export type MinigameViewChoice = '0' | 'detail' | 'b' | 'c' | 'd';
+export type MinigameViewChoice = '0' | Direction | 'b' | 'c' | 'd';
 
 export type MinigameLayoutShellId =
   | 'fullbleed'
@@ -129,7 +130,10 @@ function choicesFor(id: string): readonly MinigameChoiceSpec[] {
   const detail = instrumentDetails[id];
   return [
     { key: '0', badge: '0', dimension: '2D LIVE', name: 'Current Build', summary: 'Approved playable view with its production instrument frame.' },
-    { key: 'detail', badge: 'A', dimension: '2D LIVE', name: detail.name, summary: detail.summary },
+    ...directions.map((key): MinigameChoiceSpec => ({
+      key, badge: directionInfo[key].badge, dimension: '2D LIVE',
+      name: detail[key].name, summary: detail[key].summary,
+    })),
   ];
 }
 

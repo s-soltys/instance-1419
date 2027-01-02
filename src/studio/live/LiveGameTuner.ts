@@ -1,3 +1,4 @@
+import { tourDirection } from '../minigames/views/instrumentVariants';
 import '../shared/directorFeedback.css';
 import './liveGameTuner.css';
 import './directorStudio.css';
@@ -161,11 +162,11 @@ export class LiveGameTuner {
   private lastUndoNoteId: string | null = null;
   private toastTimer: number | null = null;
   private lastSkyTargetIndex = -1;
-  private readonly detailTour = new URLSearchParams(location.search).get('detail') === '1';
+  private readonly detailTour = tourDirection(location.search);
 
   private sceneDefault(ctx: LiveSectionContext, sceneId?: string) {
     if (this.detailTour && ctx.id === 'minigame') {
-      return resolveSceneLook(ctx.id, { minigameView: 'detail' }, undefined, ctx.activeMinigameId);
+      return resolveSceneLook(ctx.id, { minigameView: this.detailTour }, undefined, ctx.activeMinigameId);
     }
     const saved = sceneId && this.recordedCfgFor(sceneId);
     return saved || resolveSceneLook(ctx.id, {}, ctx.briefingPhase, ctx.activeMinigameId);

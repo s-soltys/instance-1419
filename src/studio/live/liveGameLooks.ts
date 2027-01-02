@@ -1,3 +1,4 @@
+import { directions, directionInfo } from '../minigames/views/instrumentVariants';
 import {
   findMinigameViewEntry,
   MINIGAME_LAYOUT_SHELLS,
@@ -152,7 +153,7 @@ export const LOOK_FIELDS: { [K in LookFieldKey]: LookField<K> } = {
   siblingOverlay: { label: 'Signal overlay', options: SIBLING_PROPOSALS.map(({ id, label }) => ({ id, label })) },
   minigameView: { label: 'View proposal', options: [
     { id: '0', label: '0 · Original Live Reticle' },
-    { id: 'detail', label: 'A · Live refinement' },
+    ...directions.map(id => ({ id, label: directionInfo[id].badge + ' · ' + directionInfo[id].label })),
     { id: 'b', label: 'B · 3D WebGL Concept' },
     { id: 'c', label: 'C · 3D WebGL Concept (Alt)' },
     { id: 'd', label: 'D · 2D Lab Plate' },

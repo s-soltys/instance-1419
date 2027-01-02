@@ -53,7 +53,7 @@ describe('Freeform Visual Vault registry', () => {
   it('treats optical refinements as live shell views, not 3D grade views', () => {
     const base = createOriginalTuneConfig();
     for (const mgId of ['parallax_depth', 'multiband_loupe', 'horizon_seam_stitcher', 'cepheid_ladder']) {
-      for (const view of ['0', 'detail'] as const) {
+      for (const view of ['0', 'field', 'exposure', 'analysis'] as const) {
         const fields = visibleLookFields('minigame', { ...base, minigameView: view }, mgId);
         expect(fields).toContain('minigameShell');
         expect(fields).not.toContain('minigameGrade');
@@ -64,7 +64,7 @@ describe('Freeform Visual Vault registry', () => {
   it('parks/unassigns an effect from a minigame, persists across reloads, assigns elsewhere, and restores', () => {
     const key = 'test_vault_store_v1';
     const store = new VisualVaultStore(key);
-    const id = 'mg_concept:lens_focus:detail';
+    const id = 'mg_concept:lens_focus:field';
     const baseParked = store.parkedCount();
     expect(store.isParked(id)).toBe(false);
 
@@ -98,9 +98,9 @@ describe('Freeform Visual Vault registry', () => {
     expect(
       findMatchingVaultItem(
         { id: 'minigame', key: 'minigame_lens_focus', label: 'LNS-04', activeMinigameId: 'lens_focus', warmthPct: 90 },
-        { ...base, minigameView: 'detail' },
+        { ...base, minigameView: 'field' },
       )?.id,
-    ).toBe('mg_concept:lens_focus:detail');
+    ).toBe('mg_concept:lens_focus:field');
     expect(
       findMatchingVaultItem(
         { id: 'dream_hub', key: 'dream_hub', label: 'Dream', activeMinigameId: null, warmthPct: 90 },

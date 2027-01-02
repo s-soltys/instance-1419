@@ -1,3 +1,4 @@
+import { isDirection, directionInfo } from '../minigames/views/instrumentVariants';
 import { instrumentDetails } from '../minigames/views/minigameViewCatalog';
 import type { FeedbackNoteRecord } from '../../engine/feedback/types';
 import type { LiveSectionContext } from './liveGameDetector';
@@ -212,7 +213,10 @@ function renderFineControl(ctrl: FineTuneControlSpec, cfg: LiveTuneConfig): stri
 }
 
 export function renderInspectorHtml(s: InspectorState): string {
-  const detail = s.ctx.activeMinigameId && instrumentDetails[s.ctx.activeMinigameId];
+  const view = s.cfg.minigameView;
+  const detail = s.ctx.activeMinigameId && isDirection(view)
+    ? directionInfo[view].label + ' · ' + instrumentDetails[s.ctx.activeMinigameId][view].summary
+    : '';
   const isDreamHub = s.ctx.id === 'dream_hub';
   const dreamStageFields = s.primaryFields.filter((k) => k === 'dreamBiome');
   const dreamEffectFields = [...s.primaryFields, ...s.advancedFields].filter((k) => k !== 'dreamBiome');
@@ -226,7 +230,7 @@ export function renderInspectorHtml(s: InspectorState): string {
             ${lk.isRecorded ? '<span class="ds-badge is-rec">Recorded</span>' : lk.isParked ? '<span class="ds-badge is-parked">Parked</span>' : ''}
           </button>`).join('')}
         </div>
-        ${detail && s.looks.some(l => l.id === 'detail') ? `<div class="ds-foot-hint">${escapeTuneHtml(detail.summary)}</div>` : ''}
+        ${detail ? `<div class="ds-foot-hint">${escapeTuneHtml(detail)}</div>` : ''}
       </section>`
     : '';
 
