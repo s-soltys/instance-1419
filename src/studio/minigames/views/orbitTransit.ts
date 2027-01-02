@@ -50,7 +50,12 @@ export const orbitTransit: InstrumentVariants = {
           const x = (2 * u - 1) * span;
           const y = centre + sin(phase) * .31;
           plume(c, x, y, .23, .29, color, .36);
-          if (cos(phase) > 0 && abs(sin(phase)) * rx < 1) plume(c, x, y, .058, .39, pearl, .94);
+        }
+        // Locate conjunctions analytically so narrow transits cannot flicker between samples.
+        const turn = p[k] / tau;
+        for (let n = Math.floor(turn); n >= turn - frequency; n--) {
+          const u = 1 - (turn - n) / frequency;
+          plume(c, (2 * u - 1) * span, centre, .083, .46, pearl, .98);
         }
         for (let i = 1; i < 41; i++) {
           const a = p[k] - i * .145;
