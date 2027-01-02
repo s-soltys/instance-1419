@@ -25,11 +25,33 @@ export const orbitTransit: InstrumentVariants = {
   },
   exposure: {
     name: 'Orbital chronograph',
-    summary: 'The current period and inclination paint a chain of planet exposures across the whole orbit.',
+    summary: 'A time strip below the orbit records projected positions. Shorter periods leave more crossings on the strip.',
     draw: plate((c, _t, _x, _y, r, _dip, stage, p) => {
       for (let k = 0; k < (stage >= 2 ? 8 : 4); k += 4) {
         const color = k ? gold : ice;
         const rx = p[k + 1] / r, ry = p[k + 2] / r, size = p[k + 3] / r;
+        // A fixed observation window keeps the true period readable even on short orbits.
+        const span = p[8] / r;
+        const frequency = p[k ? 10 : 9];
+        const centre = 1.94;
+        for (let j = 0; j < 5; j++) {
+          pen(c, color, j === 0 ? .9 : .16, j === 0 ? .043 : .065);
+          for (let i = 0; i <= 192; i++) {
+            const u = i / 192;
+            const phase = p[k] - (1 - u) * frequency * tau;
+            const offset = sin(phase) * (.31 - j * .049);
+            c.lineTo((2 * u - 1) * span, centre + offset);
+          }
+          c.stroke();
+        }
+        for (let i = 0; i <= 64; i++) {
+          const u = i / 64;
+          const phase = p[k] - (1 - u) * frequency * tau;
+          const x = (2 * u - 1) * span;
+          const y = centre + sin(phase) * .31;
+          plume(c, x, y, .23, .29, color, .36);
+          if (cos(phase) > 0 && abs(sin(phase)) * rx < 1) plume(c, x, y, .058, .39, pearl, .94);
+        }
         for (let i = 1; i < 41; i++) {
           const a = p[k] - i * .145;
           const x = sin(a) * rx, y = cos(a) * ry;

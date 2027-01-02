@@ -520,7 +520,7 @@ export class ExoplanetTransitGame extends BaseCosmicMinigame {
       reticleDuck: { cx: g.starCx, cy: g.starCy, r: g.maxRx * 0.72 },
     });
     this.opticalDetail?.(c2d, this.elapsedSec, g.starCx, g.starCy, g.starR, liveDip01, this.stage,
-      [angA, rxA, g.ryA, planetRA, angB, rxB, g.ryB, planetRB]);
+      [angA, rxA, g.ryA, planetRA, angB, rxB, g.ryB, planetRB, g.maxRx, freqA, freqB]);
     drawInclinedAstrometryRing(c2d, g.starCx, g.starCy, g.maxRx * 1.06, g.ryB * 1.25, 0, this.palette.secondaryRgb, {
       backAlpha: 0.06, frontAlpha: 0.15, ticks: 6,
     });
